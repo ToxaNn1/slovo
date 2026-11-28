@@ -163,6 +163,27 @@ function scaledRole(role: TypeRole, side: number) {
   return { fontSize: fontSize * ratio, lineHeight: lineHeight * ratio };
 }
 
+/**
+ * Where a white cell of `side` draws its number and how far its letter moves
+ * down: the number keeps the board's corner, scaled with the cell, and the
+ * letter keeps the middle unless the number, larger with the text size, would
+ * reach its capital's top; then the letter moves down under the number, never
+ * past the cell's foot.
+ */
+function cellInk(side: number, fontScale: number, numbered: boolean) {
+  const ratio = side / crossingCrosswordLayout.cell;
+  const numberLeft = crosswordLayout.cellNumberLeft * ratio;
+  const numberTop = crosswordLayout.cellNumberTop * ratio;
+  if (!numbered) return { numberLeft, numberTop, letterDrop: 0 };
+  const scale = Math.min(fontScale, fontScaleCap.number);
+  const numberBottom = numberTop + roleSize('crosswordCellNumber').lineHeight * ratio * scale;
+  const capital =
+    crossingCrosswordLayout.capHeight * roleSize('crosswordLetter').fontSize * ratio * scale;
+  const capitalTop = (side - capital) / 2;
+  const drop = Math.max(0, numberBottom + crossingCrosswordLayout.numberGap - capitalTop);
+  return { numberLeft, numberTop, letterDrop: Math.min(drop, capitalTop - numberTop) };
+}
+
 /** A white cell: a tile that pops once as its Word is solved; drawn again only when its props change. */
 interface CellProps {
   testID: string;
@@ -201,6 +222,8 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
   }, [cell.solved, reduceMotion, scale]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const ink = cell.solved ? colors.onAccent : colors.ink;
+  const { fontScale } = useWindowDimensions();
+  const cellLayout = cellInk(side, fontScale, cell.number !== undefined);
 
   return (
     <Animated.View style={popStyle}>
@@ -228,7 +251,7 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
               typeStyle('crosswordCellNumber', tokens),
               scaledRole('crosswordCellNumber', side),
               styles.cellNumber,
-              { color: ink },
+              { left: cellLayout.numberLeft, top: cellLayout.numberTop, color: ink },
             ]}
           >
             {String(cell.number)}
@@ -241,6 +264,7 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
             typeStyle('crosswordLetter', tokens),
             scaledRole('crosswordLetter', side),
             { color: ink },
+            cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
           ]}
         >
           {cell.letter ?? ''}
@@ -359,11 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cellNumber: {
-    position: 'absolute',
-    left: crosswordLayout.cellNumberLeft,
-    top: crosswordLayout.cellNumberTop,
-  },
+  cellNumber: { position: 'absolute' },
   clueRoom: { alignSelf: 'stretch', marginTop: crossingCrosswordLayout.clueGap },
   clueBar: {
     flexDirection: 'row',

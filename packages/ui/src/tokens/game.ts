@@ -196,6 +196,10 @@ export const crossingCrosswordLayout = {
   cell: 54,
   minCell: 30,
   cellGap: 7,
+  /** How much of a cell letter's size its capitals stand, a little over the word face's. */
+  capHeight: 0.75,
+  /** The least room between a cell's number and its letter's capitals. */
+  numberGap: 1,
   pop: 1.12,
   clueGap: 14,
   slotGap: 8,
