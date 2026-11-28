@@ -1,6 +1,6 @@
 'use no memo';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -60,7 +60,9 @@ const POP_UP = {
  * white cells with their numbers and letters, the current Word's cells
  * highlighted and a solved Word's cells red, with a short pop as they turn,
  * calmed under Reduce Motion. A tap on a white cell asks `onSelect`; the grid
- * holds no rules.
+ * holds no rules. It takes the room its owner leaves it, so its cell is the
+ * board's, or less on a short screen, but never below the smallest cell that
+ * keeps its letter legible; the owner keeps that room steady during play.
  */
 export function CrossingGrid({
   cells,
@@ -80,25 +82,13 @@ export function CrossingGrid({
     onSelectRef.current(place);
   }, []);
   const columns = Math.max(0, ...cells.map((row) => row.length));
-  const { cell: boardCell, minCell, cellGap } = crossingCrosswordLayout;
-  // A white cell stands on its tile's edge, so each row is that much taller than its cells.
-  const edge = offsetShadow.rest.depth;
   const [room, setRoom] = useState<{ width: number; height: number }>();
-  // The board's cell, or less when the room left between the header and the Letter Wheel is
-  // smaller, but never below the smallest cell that keeps its letter legible.
-  const side =
-    room === undefined
-      ? boardCell
-      : Math.max(
-          minCell,
-          Math.min(
-            boardCell,
-            (room.height - (cells.length - 1) * cellGap) / Math.max(cells.length, 1) - edge,
-            (room.width - (columns - 1) * cellGap) / Math.max(columns, 1),
-          ),
-        );
-  const span = (cell: number) => cells.length * (cell + edge) + (cells.length - 1) * cellGap;
+  const side = crossingCellSide(room, cells.length, columns);
   const size = { width: side, height: side };
+  const { cell: boardCell, minCell } = crossingCrosswordLayout;
+  const span = (cell: number) =>
+    cells.length * (cell + offsetShadow.rest.depth) +
+    (cells.length - 1) * crossingCrosswordLayout.cellGap;
   return (
     <View
       testID={`${testID}-room`}
@@ -139,6 +129,30 @@ export function CrossingGrid({
         ))}
       </View>
     </View>
+  );
+}
+
+/**
+ * A grid cell's side in `room` for `rows` rows of `columns` cells: the
+ * board's, or less when the room is smaller, but never below the smallest
+ * legible cell. A white cell stands on its tile's edge, so each row is that
+ * much taller than its cells.
+ */
+function crossingCellSide(
+  room: { readonly width: number; readonly height: number } | undefined,
+  rows: number,
+  columns: number,
+): number {
+  const { cell: boardCell, minCell, cellGap } = crossingCrosswordLayout;
+  if (room === undefined) return boardCell;
+  const edge = offsetShadow.rest.depth;
+  return Math.max(
+    minCell,
+    Math.min(
+      boardCell,
+      (room.height - (rows - 1) * cellGap) / Math.max(rows, 1) - edge,
+      (room.width - (columns - 1) * cellGap) / Math.max(columns, 1),
+    ),
   );
 }
 
@@ -258,7 +272,9 @@ function sameCell(before: CellProps, after: CellProps) {
 /**
  * The ink clue bar over the crossing Daily Crossword's grid: the current
  * Word's number and direction on a red chip, its clue, read with both, and
- * «next», which moves to the next open Word.
+ * «next», which moves to the next open Word. It keeps the room of a clue of
+ * three lines whatever its clue, so the grid over it keeps its size as the
+ * Words change.
  */
 export function CrossingClueBar({
   number,
@@ -283,47 +299,56 @@ export function CrossingClueBar({
   const { voice } = useEdition();
   // The clue bar is the key ink plate in both Themes, as board 08 draws it.
   const plate = useSchemeColors('light');
+  const { fontScale } = useWindowDimensions();
+  const clueLine = roleSize('crosswordClue').lineHeight * Math.min(fontScale, fontScaleCap.text);
+  const room = CLUE_LINES * clueLine + 2 * crosswordLayout.cluePadding;
   return (
-    <View
-      testID={testID}
-      style={[styles.clueBar, { backgroundColor: plate.ink, borderRadius: radii.tile }]}
-    >
+    <View testID={`${testID}-room`} style={[styles.clueRoom, { minHeight: room }]}>
       <View
-        accessible
-        accessibilityLabel={label}
-        accessibilityLiveRegion="polite"
-        {...voice}
-        style={styles.clueText}
+        testID={testID}
+        style={[styles.clueBar, { backgroundColor: plate.ink, borderRadius: radii.tile }]}
       >
-        <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
+        <View
+          accessible
+          accessibilityLabel={label}
+          accessibilityLiveRegion="polite"
+          {...voice}
+          style={styles.clueText}
+        >
+          <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.number}
+              style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
+            >
+              {number}
+            </Text>
+          </View>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
-            style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
+            testID={`${testID}-clue`}
+            maxFontSizeMultiplier={fontScaleCap.text}
+            style={[typeStyle('crosswordClue', tokens), styles.clue, { color: plate.background }]}
           >
-            {number}
+            {clue}
           </Text>
         </View>
-        <Text
-          testID={`${testID}-clue`}
-          style={[typeStyle('crosswordClue', tokens), styles.clue, { color: plate.background }]}
+        <PressedTile
+          testID={`${testID}-next`}
+          tone="none"
+          accessibilityLabel={next}
+          onPress={onNext}
+          faceStyle={styles.next}
         >
-          {clue}
-        </Text>
+          <Text style={[typeStyle('crosswordClueNumber', tokens), { color: plate.background }]}>
+            →
+          </Text>
+        </PressedTile>
       </View>
-      <PressedTile
-        testID={`${testID}-next`}
-        tone="none"
-        accessibilityLabel={next}
-        onPress={onNext}
-        faceStyle={styles.next}
-      >
-        <Text style={[typeStyle('crosswordClueNumber', tokens), { color: plate.background }]}>
-          →
-        </Text>
-      </PressedTile>
     </View>
   );
 }
+
+/** The lines of clue the clue bar keeps room for: the longest clue's on a phone. */
+const CLUE_LINES = 3;
 
 const styles = StyleSheet.create({
   // The room the grid may take: its full size at most, shrinking when the screen is short.
@@ -339,9 +364,8 @@ const styles = StyleSheet.create({
     left: crosswordLayout.cellNumberLeft,
     top: crosswordLayout.cellNumberTop,
   },
+  clueRoom: { alignSelf: 'stretch', marginTop: crossingCrosswordLayout.clueGap },
   clueBar: {
-    alignSelf: 'stretch',
-    marginTop: crossingCrosswordLayout.clueGap,
     flexDirection: 'row',
     alignItems: 'center',
     gap: crosswordLayout.clueGap,

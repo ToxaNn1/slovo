@@ -12,7 +12,7 @@ import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { router } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
-import { AccessibilityInfo, Share } from 'react-native';
+import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 
 import GameScreen from '../app/game';
 import GameLayout from '../app/game/_layout';
@@ -154,6 +154,8 @@ async function renderGame({
           id: `w_${lemma}`,
           lemma,
           stress: [0],
+          // Clues of one line and of three, as the Edition's are.
+          primaryDefinition: `The meaning of ${lemma}.${' A longer clue.'.repeat(lemma.length - 3)}`,
         })),
       ],
     }),
@@ -392,7 +394,59 @@ describe('the crossing Daily Crossword', () => {
     expect(screen.getByTestId('crossing-crossword-miss')).toHaveTextContent(
       'Десь закралася помилка. Шукай уважніше!',
     );
-    expect(screen.getByText('Веди пальцем по літерах, щоб скласти слово')).toBeOnTheScreen();
+    expect(screen.queryByText('Веди пальцем по літерах, щоб скласти слово')).toBeNull();
+  });
+
+  it('keeps the grid’s cell and the room under it as the clue changes, the reader traces and a miss shows', async () => {
+    await renderGame();
+    await openFromCard();
+    const { words } = await crossingPuzzle();
+    const [first] = words;
+    const other = words.find(({ clue }) => clue.length !== first?.clue.length);
+    if (first === undefined || other === undefined) throw new Error('Expected two clues');
+    await settle(() =>
+      fireEvent(screen.getByTestId('crossing-crossword-grid-room'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 370, height: 250 } },
+      }),
+    );
+    const { row, column } = first.start;
+    const cell = `crossing-crossword-grid-${String(row)}-${String(column)}-face`;
+    /** The cell's side and the heights the clue bar and the path slot keep. */
+    /** A size this view's style sets, such as `width`. */
+    const size = (testID: string, key: 'width' | 'minHeight') => {
+      const style: unknown = StyleSheet.flatten(screen.getByTestId(testID).props['style']);
+      const value: unknown =
+        typeof style === 'object' && style !== null ? Reflect.get(style, key) : undefined;
+      return value;
+    };
+    const sizes = () => ({
+      cell: size(cell, 'width'),
+      clue: size('crossing-crossword-clue-room', 'minHeight'),
+      slot: size('crossing-crossword-wheel-slot', 'minHeight'),
+    });
+    const before = sizes();
+    expect(before).toEqual({
+      cell: expect.any(Number),
+      clue: expect.any(Number),
+      slot: expect.any(Number),
+    });
+    expect(before.cell).toBeLessThan(54);
+
+    await selectWord(other);
+    expect(screen.getByTestId('crossing-crossword-clue-clue')).toHaveTextContent(other.clue);
+    expect(sizes()).toEqual(before);
+
+    await settle(() => fireEvent.press(screen.getByTestId('crossing-crossword-wheel-tile-0')));
+    expect(screen.getByTestId('crossing-crossword-wheel-chip-0')).toBeOnTheScreen();
+    expect(sizes()).toEqual(before);
+
+    const right = tilesOf(other);
+    const decoy = other.wheel.findIndex((_, i) => !right.includes(i));
+    // A tap on the last traced tile steps back from it.
+    await settle(() => fireEvent.press(screen.getByTestId('crossing-crossword-wheel-tile-0')));
+    await trace([decoy, ...right.slice(1)]);
+    expect(screen.getByTestId('crossing-crossword-miss')).toBeOnTheScreen();
+    expect(sizes()).toEqual(before);
   });
 
   it('shows «Розгадано!» once every Word is solved, and the card marks it solved', async () => {
