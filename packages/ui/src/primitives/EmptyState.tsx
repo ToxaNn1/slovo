@@ -8,8 +8,8 @@ import { useTokens } from '../providers/TokensProvider';
 
 /**
  * An empty list's state (board 09): the Mascot on top when the app shows it,
- * a title, a muted text and an optional primary
- * button, centred in the room its list gives it. VoiceOver reads the title and
+ * a title, a muted text, what the caller puts under it (such as the suggested
+ * searches) and an optional primary button, centred in the room its list gives it. VoiceOver reads the title and
  * the text as one element.
  */
 export function EmptyState({
@@ -17,6 +17,7 @@ export function EmptyState({
   message,
   action,
   mascot,
+  children,
   testID,
 }: {
   title: string;
@@ -25,6 +26,8 @@ export function EmptyState({
   action?: { readonly label: string; readonly onPress: () => void; readonly testID?: string };
   /** The Mascot at the width the state gives it (board 09: 140), drawn on top, if the app shows it. */
   mascot?: (width: number) => ReactNode;
+  /** What goes under the text and over the button, such as chips that run a search. */
+  children?: ReactNode;
   testID?: string;
 }) {
   const tokens = useTokens();
@@ -45,6 +48,7 @@ export function EmptyState({
           {message}
         </Text>
       </View>
+      {children}
       {action !== undefined && (
         <View style={styles.action}>
           <Button testID={action.testID} label={action.label} onPress={action.onPress} />

@@ -37,6 +37,14 @@ describe('EmptyState', () => {
     );
   });
 
+  it('draws what the caller gives under its text', async () => {
+    await renderState({ children: <Text>Suggestions</Text> });
+
+    expect(screen.getByTestId('empty')).toHaveTextContent(
+      'Nothing to learn yetMark «Don’t know» on a card.Suggestions',
+    );
+  });
+
   it('offers its button only when it has one, and runs it on a press', async () => {
     await renderState();
     expect(screen.queryByRole('button')).toBeNull();

@@ -6,6 +6,7 @@ import {
   RecentQueries,
   SearchField,
   SearchLabel,
+  SearchSuggestions,
   minTouchTarget,
   space,
   typeStyle,
@@ -36,7 +37,9 @@ const strings = editionStrings.search;
  * Search («Пошук»), from the magnifier of the «Стрічка» header (board 09,
  * screens 78 and 79): the field with «Скасувати», which closes Search, and
  * under a label what it shows. The empty field lists the recent queries under
- * «Нещодавно» with «Очистити»; a tap on one runs it again. A query too short
+ * «Нещодавно» with «Очистити»; a tap on one runs it again. With none kept
+ * yet, it shows the shouting Rupor, «Що шукаємо?» and suggested searches,
+ * each of which runs on a tap. A query too short
  * reads «Продовжуй вводити»; what it finds comes under «Знайдено», each kind
  * in its group under its chip, «За значенням» last; from 3 letters a query
  * that finds nothing reads «Нічого не знайдено» with the sleeping Rupor. A
@@ -102,6 +105,7 @@ export default function SearchScreen() {
               }}
             />
             {fieldEmpty ? (
+              recent.queries !== undefined &&
               recent.queries.length > 0 && (
                 <View style={styles.label}>
                   <SearchLabel testID="search-label" text={strings.recent} onClear={recent.clear} />
@@ -114,7 +118,11 @@ export default function SearchScreen() {
           </>
         }
         ListEmptyComponent={
-          fieldEmpty ? undefined : model.state === 'nothingFound' ? (
+          fieldEmpty ? (
+            recent.queries?.length === 0 ? (
+              <Welcome onRun={setQuery} />
+            ) : undefined
+          ) : model.state === 'nothingFound' ? (
             <NothingFound />
           ) : model.state === 'failed' ? (
             <FeedError
@@ -204,6 +212,23 @@ function NothingFound() {
       title={strings.nothingFound}
       message={strings.nothingFoundHint}
     />
+  );
+}
+
+/**
+ * The empty field while no query is kept yet: the shouting Rupor, «Що
+ * шукаємо?», its line and the suggested searches, each of which runs on a tap.
+ */
+function Welcome({ onRun }: { onRun: (query: string) => void }) {
+  return (
+    <EmptyState
+      testID="search-welcome"
+      mascot={(width) => <MascotAs state="shouts" width={width} />}
+      title={strings.emptyTitle}
+      message={strings.emptyMessage}
+    >
+      <SearchSuggestions queries={strings.suggestions} onRun={onRun} />
+    </EmptyState>
   );
 }
 

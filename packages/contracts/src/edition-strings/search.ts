@@ -35,6 +35,12 @@ export const SearchStringsSchema = z.strictObject({
   found: TextSchema,
   /** The small capitals while the query is too short to search by meaning and finds nothing yet (board 09). */
   keepTyping: TextSchema,
+  /** The title of the empty field's state while no query is kept yet, under the shouting Mascot. */
+  emptyTitle: TextSchema,
+  /** The line under `emptyTitle`, which leads to the suggested searches. */
+  emptyMessage: TextSchema,
+  /** The suggested searches under `emptyMessage`: each runs on a tap and finds Entries by meaning. */
+  suggestions: z.array(TextSchema).min(1),
   /** What VoiceOver reads for a result. Takes `{kind}` and `{text}`. */
   resultLabel: templateOf('kind', 'text'),
 });
