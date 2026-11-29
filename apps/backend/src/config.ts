@@ -579,6 +579,9 @@ export const CronConfigSchema = ServerVariablesSchema.pick({
   CLOUDFLARE_API_TOKEN: true,
   R2_ACCOUNT_ID: true,
   R2_BUCKET: true,
+  // The studio's cleanup deletes its невдалі videos from the bucket.
+  R2_ACCESS_KEY_ID: true,
+  R2_SECRET_ACCESS_KEY: true,
 }).transform(
   ({
     POSTHOG_PERSONAL_API_KEY,
@@ -587,11 +590,19 @@ export const CronConfigSchema = ServerVariablesSchema.pick({
     RAILWAY_READ_TOKEN,
     RAILWAY_PROJECT_ID,
     RAILWAY_ENVIRONMENT_ID,
+    R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY,
     ...rest
   }) => ({
     ...rest,
     posthog: posthogOf({ POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID, POSTHOG_HOST }),
     railway: railwayOf({ RAILWAY_READ_TOKEN, RAILWAY_PROJECT_ID, RAILWAY_ENVIRONMENT_ID }),
+    r2: r2Of({
+      R2_ACCOUNT_ID: rest.R2_ACCOUNT_ID,
+      R2_BUCKET: rest.R2_BUCKET,
+      R2_ACCESS_KEY_ID,
+      R2_SECRET_ACCESS_KEY,
+    }),
   }),
 );
 
