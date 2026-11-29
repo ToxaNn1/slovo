@@ -27,7 +27,7 @@ export function httpHistoryApi(fetcher: typeof fetch = fetch): HistoryApi {
       return HistoryPageSchema.parse(await response.json());
     },
     async rate(generationId, scenario, rating) {
-      const path = `/api/generations/${encodeURIComponent(generationId)}/scenarios/${String(scenario)}/rating`;
+      const path = `/api/generations/${encodeURIComponent(generationId)}/ratings/${String(scenario)}`;
       const response = await fetcher(path, {
         method: 'PUT',
         credentials: 'same-origin',
