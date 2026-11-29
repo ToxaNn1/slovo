@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { STUDIO_WRITE_HEADER, type Generation, type Spend } from '@slovo/contracts/studio';
+import type { Generation, Spend } from '@slovo/contracts/studio';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -13,12 +13,12 @@ import {
   studioSettings,
 } from '../../database/schema';
 import { testApp } from '../../test-support';
+import { studio as signedInStudio } from '../auth/studio-test-support';
 import type { TokenUsage } from '../studio-ports';
 import { referenceFrameKey } from './generation-routes';
 import { costUsd } from './pricing';
 import { STYLE_PROMPT, VIDEO_SCRIPT_RULE, VOICE_RULES } from './style-prompt';
 
-const STUDIO = 'https://studio.slovoapp.org';
 const USAGE: TokenUsage = { input: 3000, output: 4000, cacheRead: 2000, cacheWrite: 0 };
 /** Noon in Kyiv, 29 November 2026. */
 const NOON = new Date('2026-11-29T10:00:00Z');
@@ -78,14 +78,11 @@ async function studio() {
   await db.delete(studioOwnerAlerts);
   await db.delete(studioSettings);
   const { writer, messenger } = backend.studioPorts;
+  // Every Generation route is behind the studio's door: the test signs a device in first.
+  const door = signedInStudio(backend);
+  const cookie = await door.device();
   const call = (path: string, body?: unknown) =>
-    backend.send(
-      new Request(`${STUDIO}/api${path}`, {
-        method: body === undefined ? 'GET' : 'POST',
-        headers: { 'content-type': 'application/json', [STUDIO_WRITE_HEADER]: '1' },
-        body: body === undefined ? null : JSON.stringify(body),
-      }),
-    );
+    door.call(`/api${path}`, body === undefined ? { cookie } : { method: 'POST', body, cookie });
   const generate = (text = 'слово про осінь') =>
     call('/generations', { subject: { kind: 'idea', text } });
   const spend = async () => (await (await call('/spend')).json()) as Spend;
