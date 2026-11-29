@@ -11,6 +11,11 @@ import {
   httpGenerationApi,
 } from './features/generation/generation-api';
 import { sampleScenario } from './features/generation/sample-scenario';
+import {
+  fakeFreestyleApi,
+  type FreestyleApi,
+  httpFreestyleApi,
+} from './features/freestyle/freestyle-api';
 import { fakeHistoryApi, httpHistoryApi } from './features/history/history-api';
 import type { HistoryPageApi } from './features/history/history-page';
 import { fakeMusicApi, httpMusicApi } from './features/music/music-api';
@@ -26,7 +31,7 @@ export interface SessionApi {
 }
 
 /** The studio's one way to its backend (ADR 0219): screens take it, tests pass the fake. */
-export type StudioApi = SessionApi & GenerationApi & HistoryPageApi & OverlayApi;
+export type StudioApi = SessionApi & GenerationApi & HistoryPageApi & OverlayApi & FreestyleApi;
 
 export type SignInResult =
   { kind: 'signed-in'; session: StudioSession } | { kind: 'wrong-password' };
@@ -40,6 +45,7 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
     ...httpRenderApi(fetcher),
     ...httpMusicApi(fetcher),
     ...httpOverlayApi(fetcher),
+    ...httpFreestyleApi(fetcher),
   };
 }
 
@@ -76,6 +82,7 @@ export function fakeStudioApi({
   generation = fakeGenerationApi({ write: sampleScenario }),
   library = { ...fakeHistoryApi({ items: [] }), ...fakeRenderApi(), ...fakeMusicApi() },
   overlay = fakeOverlayApi(),
+  freestyle = fakeFreestyleApi(),
 }: {
   password: string;
   expiresAt?: string;
@@ -83,11 +90,13 @@ export function fakeStudioApi({
   generation?: GenerationApi;
   library?: HistoryPageApi;
   overlay?: OverlayApi;
+  freestyle?: FreestyleApi;
 }): StudioApi {
   let session: StudioSession | null = signedIn ? { expiresAt } : null;
   return {
     ...library,
     ...overlay,
+    ...freestyle,
     ...generation,
     session: () => Promise.resolve(session),
     signIn(input) {

@@ -1,0 +1,166 @@
+import type { FreestyleVideo } from '@slovo/contracts/studio';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { expect, test } from 'vitest';
+
+import { fakeGenerationApi } from '../generation/generation-api';
+import { sampleScenario } from '../generation/sample-scenario';
+import { fakeFreestyleApi } from './freestyle-api';
+import { FreestylePage, type FreestyleRecorder } from './freestyle-page';
+import type { FreestylePreview } from './freestyle-preview';
+
+const withQuery = (node: ReactNode) => (
+  <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
+);
+
+/** Shows what the frame would be given, and lets a test break the module. */
+const preview: FreestylePreview = ({ video, onError }) => (
+  <div>
+    <pre data-testid="preview">{JSON.stringify(video)}</pre>
+    <button
+      type="button"
+      onClick={() => {
+        onError('x is not defined');
+      }}
+    >
+      зламати
+    </button>
+  </div>
+);
+const shown = () => JSON.parse(screen.getByTestId('preview').textContent) as FreestyleVideo;
+
+const recorder = (calls: FreestyleVideo[] = []): FreestyleRecorder => ({
+  render(video, onProgress) {
+    calls.push(video);
+    onProgress(1);
+    return Promise.resolve(new Blob(['mp4'], { type: 'video/mp4' }));
+  },
+});
+
+function setup(freestyle = fakeFreestyleApi(), calls: FreestyleVideo[] = []) {
+  const generation = fakeGenerationApi({ write: sampleScenario });
+  const api = { ...generation, ...freestyle };
+  render(
+    withQuery(<FreestylePage api={api} preview={preview} recorder={recorder(calls)} pollMs={10} />),
+  );
+  return { api: freestyle, user: userEvent.setup() };
+}
+
+async function write(user: ReturnType<typeof userEvent.setup>, prompt = 'Людина йде вулицею') {
+  await user.type(screen.getByLabelText('Що на відео'), prompt);
+  await user.click(screen.getByRole('button', { name: 'Намалювати відео' }));
+}
+
+test('the form sends the prompt with its options, and the frame shows the module', async () => {
+  const { api, user } = setup();
+  expect(screen.getByText(/≈ \$0,1–0,5/)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Намалювати відео' }).disabled).toBe(
+    true,
+  );
+
+  fireEvent.change(screen.getByLabelText('Довжина'), { target: { value: '30' } });
+  expect(screen.getByText('30 с')).toBeTruthy();
+  await user.click(screen.getByLabelText('1:1'));
+  await user.upload(
+    screen.getByLabelText('Додати скриншот'),
+    new File([new Uint8Array(10)], 'екран.png', { type: 'image/png' }),
+  );
+  await screen.findByText('екран.png');
+  await user.click(screen.getByLabelText('Логотип SLOVO в кінці'));
+  await write(user);
+
+  await screen.findByTestId('preview');
+  expect(api.requests).toHaveLength(1);
+  expect(api.requests[0]).toMatchObject({
+    prompt: 'Людина йде вулицею',
+    seconds: 30,
+    size: '1:1',
+    endCard: false,
+  });
+  expect(api.requests[0]?.screenshots).toHaveLength(1);
+  expect(shown()).toMatchObject({ size: '1:1', seconds: 30, endCard: false });
+  expect(shown().screenshots).toHaveLength(1);
+  expect(screen.getByText('Це відео коштувало $0,2 · версія 1')).toBeTruthy();
+});
+
+test('a refusal keeps the form with the server words', async () => {
+  const { user } = setup(
+    fakeFreestyleApi({ answer: () => ({ kind: 'refused', message: 'На сьогодні все.' }) }),
+  );
+  await write(user);
+  expect((await screen.findByRole('alert')).textContent).toBe('На сьогодні все.');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Що на відео').value).toBe(
+    'Людина йде вулицею',
+  );
+  expect(screen.queryByTestId('preview')).toBeNull();
+});
+
+test('a module the frame cannot draw is repaired once, then the owner is told', async () => {
+  const { api, user } = setup();
+  await write(user);
+  await screen.findByTestId('preview');
+
+  await user.click(screen.getByRole('button', { name: 'зламати' }));
+  await waitFor(() => {
+    expect(api.repairs).toEqual([{ version: 1, error: 'x is not defined' }]);
+  });
+  await screen.findByText('Claude виправив відео автоматично.');
+
+  await user.click(screen.getByRole('button', { name: 'зламати' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/у «Попросити Claude»/);
+  expect(api.repairs).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'зламати' }));
+  expect(api.repairs).toHaveLength(2);
+});
+
+test('«Попросити Claude» rewrites the module by the note, and a rating is sent', async () => {
+  const { api, user } = setup();
+  await write(user);
+  await screen.findByTestId('preview');
+  const ask = screen.getByRole<HTMLButtonElement>('button', { name: 'Попросити Claude' });
+  expect(ask.disabled).toBe(true);
+  await user.type(screen.getByLabelText('Що змінити'), 'Синє небо');
+  await user.click(ask);
+  await waitFor(() => {
+    expect(shown().module).toMatch(/Синє небо/);
+  });
+  expect(api.notes).toEqual(['Синє небо']);
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Що змінити').value).toBe('');
+
+  await user.click(screen.getByRole('button', { name: 'Вдале' }));
+  await screen.findByText('Оцінено: вдале. Такі відео стають прикладами для Claude.');
+});
+
+test('«Зробити відео» renders on the server, polls, and shows the video', async () => {
+  const api = fakeFreestyleApi({
+    states: [
+      { status: 'queued', position: 1, etaSeconds: 40 },
+      { status: 'done', by: 'server', url: 'https://r2.test/freestyle.mp4', seconds: 10 },
+    ],
+  });
+  const { user } = setup(api);
+  await write(user);
+  await screen.findByTestId('preview');
+  await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
+  await screen.findByText(/У черзі: місце 1/);
+  api.advance();
+  const video = await screen.findByLabelText('Готове відео');
+  expect(video.getAttribute('src')).toBe('https://r2.test/freestyle.mp4');
+});
+
+test('a failed server render is made in the browser in the render size and uploaded', async () => {
+  const api = fakeFreestyleApi({ states: [{ status: 'failed', error: 'chromium died' }] });
+  const calls: FreestyleVideo[] = [];
+  const { user } = setup(api, calls);
+  await write(user);
+  await screen.findByTestId('preview');
+  await user.click(screen.getByLabelText('16:9'));
+  expect(shown().size).toBe('16:9');
+  await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
+  await user.click(await screen.findByRole('button', { name: 'Зробити в браузері' }));
+  await screen.findByText('Зроблено в браузері');
+  expect(calls).toMatchObject([{ size: '16:9', seconds: 10 }]);
+  expect(api.uploads).toHaveLength(1);
+});
