@@ -18,6 +18,8 @@ export const FREESTYLE_SCREENSHOTS = 4;
 export const FREESTYLE_MODULE_CHARACTERS = 60_000;
 /** The rated вдале modules that go into the prompt as examples. */
 export const FREESTYLE_EXAMPLES = 5;
+/** The seconds our SLOVO end card covers at the end of a video that has one. */
+export const FREESTYLE_END_CARD_SECONDS = 2;
 
 export const FreestyleRequestSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(2000),
@@ -74,3 +76,32 @@ export const FreestyleVideoSchema = z.strictObject({
   endCard: z.boolean(),
 });
 export type FreestyleVideo = z.infer<typeof FreestyleVideoSchema>;
+
+/*
+ * The page's Player of a free-style video is a sandboxed frame
+ * (`sandbox="allow-scripts"`, an opaque origin) the backend serves with its own policy.
+ */
+
+/** The frame page's own path on the studio's host. */
+export const FREESTYLE_FRAME_PATH = '/freestyle-frame.html';
+
+/**
+ * The frame page's Content-Security-Policy: scripts, styles and fonts of
+ * the studio alone, pictures from R2's https addresses or the page's own
+ * data, and no network at all for anything the module could reach.
+ */
+export const FREESTYLE_FRAME_CSP = [
+  "default-src 'none'",
+  "script-src 'self' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  'img-src https: data: blob:',
+  "media-src 'none'",
+  "connect-src 'none'",
+  "worker-src 'none'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join('; ');
