@@ -138,15 +138,17 @@ describe('the onboarding', () => {
 
     await press('onboarding-next');
     expect(screen.getByText(strings.level.title)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Мовний гурман' })).toBeTruthy();
+    // #2215: the options and «Пізніше» sit in the pinned footer, as every step's buttons do.
+    const footer = within(screen.getByTestId('onboarding-footer'));
+    expect(footer.getByRole('button', { name: 'Мовний гурман' })).toBeTruthy();
+    expect(footer.getByTestId('onboarding-later')).toBeTruthy();
     await press('onboarding-answer-good');
     // «Рівень» sets no Rarity Range.
     expect(composition.rarityRange.state).toEqual({ from: 1, to: 5 });
 
     expect(screen.getByText(strings.why.title)).toBeTruthy();
-    // Owner test pass B-003: «Пізніше» sits right under the options, not pinned to the bottom.
     expect(
-      within(screen.getByTestId('onboarding-content')).getByTestId('onboarding-later'),
+      within(screen.getByTestId('onboarding-footer')).getByTestId('onboarding-later'),
     ).toBeTruthy();
     // «Пізніше» goes on and keeps the Mix kind weights.
     const weights = composition.mix.state;

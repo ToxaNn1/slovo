@@ -27,7 +27,7 @@ import {
   type MixCoverTone,
   type MixSettingBar,
 } from '@slovo/ui';
-import { mixScreenDrawing as drawing } from '@slovo/ui/tokens';
+import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
 import { memo, useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -83,6 +83,7 @@ export function MixChoices() {
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
             style={styles.sheetScroll}
+            contentContainerStyle={styles.sheetContent}
             testID="mix-sheet-scroll"
           >
             <SheetContent sheet={sheet.showing} model={model} open={open} />
@@ -304,24 +305,22 @@ function RaritySheet() {
   return (
     <>
       <SheetTitle>{strings.sheets.rarity}</SheetTitle>
-      <View style={styles.sheetBody}>
-        <RarityRangePicker
-          testID="mix-rarity"
-          rarities={RARITIES}
-          range={range}
-          onChange={setRange}
+      <RarityRangePicker
+        testID="mix-rarity"
+        rarities={RARITIES}
+        range={range}
+        onChange={setRange}
+      />
+      {rarityTest && (
+        <Button
+          variant="neutral"
+          testID="mix-rarity-test"
+          label={editionStrings.rarityTest.retake}
+          onPress={() => {
+            openScreen('/settings/rarity-test');
+          }}
         />
-        {rarityTest && (
-          <Button
-            variant="neutral"
-            testID="mix-rarity-test"
-            label={editionStrings.rarityTest.retake}
-            onPress={() => {
-              openScreen('/settings/rarity-test');
-            }}
-          />
-        )}
-      </View>
+      )}
     </>
   );
 }
@@ -769,7 +768,9 @@ const styles = StyleSheet.create({
   // A ScrollView grows by default; the sheet takes the content's height, up to the screen's.
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
   hidden: { marginTop: drawing.groupGap },
-  sheetBody: { gap: space[3], marginTop: space[2], marginBottom: space[3] },
+  // The sheet's one gap between the plate, the body and the buttons; the body's rows sit closer.
+  sheetContent: { gap: sheetLayout.gap },
+  sheetBody: { gap: space[3] },
   kind: { gap: space[3], paddingTop: space[3] },
   groupToggle: { minHeight: minTouchTarget, justifyContent: 'center' },
   kindText: { gap: space[1] },

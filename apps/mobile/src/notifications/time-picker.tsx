@@ -1,5 +1,5 @@
 import type DateTimePicker from '@react-native-community/datetimepicker';
-import { BottomSheet, Button, SheetTitle, space, useEdition, useTokens } from '@slovo/ui';
+import { BottomSheet, Button, SheetTitle, useEdition, useTokens } from '@slovo/ui';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -85,26 +85,24 @@ function SheetContent({
           />
         )}
       </View>
-      <View style={styles.done}>
-        <Button
-          testID="time-picker-done"
-          label={strings.done}
-          onPress={() => {
-            onPick(picked);
-          }}
-        />
-        <Button
-          testID="time-picker-cancel"
-          variant="neutral"
-          label={strings.cancel}
-          onPress={onCancel}
-        />
-      </View>
+      <Button
+        testID="time-picker-done"
+        label={strings.done}
+        onPress={() => {
+          onPick(picked);
+        }}
+      />
+      <Button
+        testID="time-picker-cancel"
+        variant="neutral"
+        label={strings.cancel}
+        onPress={onCancel}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  picker: { alignItems: 'center', paddingVertical: space[2] },
-  done: { marginTop: space[4], gap: space[3] },
+  // The sheet's own gap spaces the plate, the spinner and each button.
+  picker: { alignItems: 'center' },
 });

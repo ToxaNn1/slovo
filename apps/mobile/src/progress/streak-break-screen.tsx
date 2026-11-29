@@ -52,7 +52,7 @@ export function StreakBreakScreen() {
   return (
     <SafeAreaView
       testID="streak-break"
-      edges={['top']}
+      edges={['top', 'bottom']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.bar}>
@@ -99,13 +99,6 @@ export function StreakBreakScreen() {
                 {longest >= BREAK_DAYS_AT_MOST ? strings.most : plural(strings.mostLeft, longest)}
               </Text>
             )}
-            <Button
-              testID="streak-break-start"
-              label={strings.start}
-              onPress={() => {
-                void keep('the Break', streakBreak.start(chosen));
-              }}
-            />
           </View>
         )}
         {state.kind === 'running' && (
@@ -122,13 +115,6 @@ export function StreakBreakScreen() {
             <Text {...voice} testID="streak-break-days-left" style={textStyle}>
               {plural(strings.daysLeft, state.daysLeft)}
             </Text>
-            <Button
-              testID="streak-break-end"
-              label={strings.end}
-              onPress={() => {
-                void keep('the Break end', streakBreak.end());
-              }}
-            />
           </View>
         )}
         {state.kind === 'waiting' && (
@@ -137,6 +123,28 @@ export function StreakBreakScreen() {
           </Text>
         )}
       </ScrollView>
+      {state.kind !== 'waiting' && (
+        // Pinned to the bottom edge, under the scroll (#2215).
+        <View style={styles.footer}>
+          {state.kind === 'available' ? (
+            <Button
+              testID="streak-break-start"
+              label={strings.start}
+              onPress={() => {
+                void keep('the Break', streakBreak.start(chosen));
+              }}
+            />
+          ) : (
+            <Button
+              testID="streak-break-end"
+              label={strings.end}
+              onPress={() => {
+                void keep('the Break end', streakBreak.end());
+              }}
+            />
+          )}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -145,6 +153,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
-  content: { paddingHorizontal: space[5], paddingBottom: space[8] },
+  content: { paddingHorizontal: space[5], paddingBottom: space[5] },
   section: { gap: space[3], paddingTop: space[2], paddingBottom: space[5] },
+  footer: { paddingHorizontal: space[5], paddingVertical: space[4] },
 });

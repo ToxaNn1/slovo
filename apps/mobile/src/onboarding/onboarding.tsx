@@ -429,25 +429,27 @@ function Question({
       shout={shout}
       mascot={mascot}
       onSkip={onSkip}
-      footer={null}
+      // Pinned to the bottom edge, where every other step keeps its buttons.
+      footer={
+        <>
+          {options.map(({ id, label }) => (
+            <Button
+              size="small"
+              variant="neutral"
+              key={id}
+              testID={`onboarding-answer-${id}`}
+              label={label}
+              onPress={() => {
+                onAnswer(id);
+              }}
+            />
+          ))}
+          <LaterButton testID="onboarding-later" onPress={onLater} />
+        </>
+      }
     >
       <View style={stepStyles.heading}>
         <Title>{title}</Title>
-      </View>
-      <View style={styles.options}>
-        {options.map(({ id, label }) => (
-          <Button
-            size="small"
-            variant="neutral"
-            key={id}
-            testID={`onboarding-answer-${id}`}
-            label={label}
-            onPress={() => {
-              onAnswer(id);
-            }}
-          />
-        ))}
-        <LaterButton testID="onboarding-later" onPress={onLater} />
       </View>
     </OnboardingStep>
   );
