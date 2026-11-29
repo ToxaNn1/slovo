@@ -11,6 +11,7 @@ import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
 import { dueQuiz, fontScaleCap, space, typeStyle } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /**
  * The Due Quiz card «Перевір себе» over the «Вчу» list (board 09, screen
@@ -42,10 +43,20 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
         accessibilityLabel={fill(texts.cardLabel, { count: line })}
         style={styles.text}
       >
-        <Text {...voice} style={[typeStyle('dueQuizTitle', tokens), { color: keyColors.ink }]}>
-          {texts.title}
-        </Text>
-        <Text {...voice} style={[typeStyle('dueQuizLine', tokens), { color: keyColors.ink }]}>
+        {/* Beside the count and the button the column is narrow at the largest text size: the title
+            shrinks to fit its widest word rather than break inside it (#2257). */}
+        <WholeWordsText
+          {...voice}
+          text={texts.title}
+          typeRole="dueQuizTitle"
+          maxFontSizeMultiplier={fontScaleCap.text}
+          style={[typeStyle('dueQuizTitle', tokens), { color: keyColors.ink }]}
+        />
+        <Text
+          {...voice}
+          maxFontSizeMultiplier={fontScaleCap.text}
+          style={[typeStyle('dueQuizLine', tokens), { color: keyColors.ink }]}
+        >
           {line}
         </Text>
       </View>
