@@ -383,6 +383,10 @@ describe('the Statistics consent', () => {
   it('turns the statistics on when the reader allows, and goes on', async () => {
     await onPhoneOf('DE');
     await press('onboarding-start');
+    // #2215: both choices sit in the pinned footer, as every step's buttons do.
+    const footer = within(screen.getByTestId('onboarding-footer'));
+    expect(footer.getByTestId('onboarding-statistics-allow')).toBeTruthy();
+    expect(footer.getByTestId('onboarding-statistics-deny')).toBeTruthy();
 
     await press('onboarding-statistics-allow');
 
