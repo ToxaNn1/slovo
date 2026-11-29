@@ -295,6 +295,13 @@
       "when": 1795971381830,
       "tag": "0044_studio_freestyle",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795976833050,
+      "tag": "0045_studio_render_revision",
+      "breakpoints": true
     }
   ]
 }

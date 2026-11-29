@@ -304,6 +304,36 @@ describe('a free-style Render', () => {
     expect(listed.items[0]?.renders.map((entry) => entry.id)).toEqual([render.id]);
   });
 
+  it('renders a rewritten module anew, not the video of its last version', async () => {
+    const { backend, cookie, writer, renderer, call, item, create } = await studio();
+    writer.answer(reply(moduleOf('Перший')));
+    const made = await item(await create());
+    const first = FreestyleRenderSchema.parse(
+      await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' })).json(),
+    );
+    const uploaded = await backend.send(
+      new Request(`${STUDIO}/api/freestyle/renders/${first.id}/video`, {
+        method: 'PUT',
+        headers: { 'content-type': 'video/mp4', [STUDIO_WRITE_HEADER]: '1', cookie },
+        body: new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]),
+      }),
+    );
+    expect(uploaded.status).toBe(200);
+    writer.answer(reply(moduleOf('Другий')));
+    expect((await call(`/freestyle/${made.freestyle.id}/rewrite`, { note: 'інакше' })).status).toBe(
+      200,
+    );
+
+    const response = await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' });
+
+    expect(response.status).toBe(201);
+    expect(FreestyleRenderSchema.parse(await response.json()).id).not.toBe(first.id);
+    const job = renderer.jobs.at(-1);
+    expect(job !== undefined && 'freestyle' in job ? job.freestyle.module : undefined).toBe(
+      moduleOf('Другий'),
+    );
+  });
+
   it('is a Render of exactly one subject: a free-style video never also names a Scenario', async () => {
     const { db, writer, create, item } = await studio();
     writer.answer(reply(moduleOf('Один')));

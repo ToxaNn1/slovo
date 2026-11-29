@@ -1,0 +1,1 @@
+ALTER TABLE "studio_renders" ADD COLUMN "revision" text;

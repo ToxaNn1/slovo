@@ -8,6 +8,7 @@ import {
 } from '@slovo/contracts/studio';
 import { systemClock } from '@slovo/server-core';
 import { Hono } from 'hono';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { createDatabase } from '../../database/database';
@@ -258,6 +259,28 @@ describe('asking for a Render', () => {
     expect(again.status).toBe(200);
     expect(again.render.id).toBe(first.render.id);
     expect(s.fakes.renderer.jobs).toHaveLength(1);
+  });
+
+  it('renders a Scenario anew once the owner changed it, not the video of the old one', async () => {
+    const s = studio();
+    const generationId = await s.generation();
+    const first = await s.ask(generationId, { scenario: 0, size: '9:16' });
+    await s.done(first.render.id);
+    const edited = scenario('Сценарій 0, змінений');
+    await s.database.db
+      .update(studioGenerations)
+      .set({ scenarios: [edited, scenario('Сценарій 1'), scenario('Сценарій 2')] })
+      .where(eq(studioGenerations.id, generationId));
+
+    const again = await s.ask(generationId, { scenario: 0, size: '9:16' });
+
+    expect(again.status).toBe(201);
+    expect(again.render.id).not.toBe(first.render.id);
+    expect(s.fakes.renderer.jobs.at(-1)).toMatchObject({ scenario: edited });
+    // The same Scenario again is the new Render.
+    expect((await s.ask(generationId, { scenario: 0, size: '9:16' })).render.id).toBe(
+      again.render.id,
+    );
   });
 
   it('refuses a Generation that is not there or not ready, and a Scenario it does not have', async () => {

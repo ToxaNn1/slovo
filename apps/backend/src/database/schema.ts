@@ -992,6 +992,12 @@ export const studioRenders = pgTable(
       onDelete: 'cascade',
     }),
     size: text('size').notNull(),
+    /**
+     * What it renders as it was asked for: a hash of the Scenario, or the
+     * free-style module's version. A Render is asked for again only while
+     * it matches; null on Renders made before it was kept, and on overlays.
+     */
+    revision: text('revision'),
     createdAt: time('created_at'),
     /** `queued`, `rendering`, `done` or `failed`. */
     status: text('status').notNull(),
