@@ -41,6 +41,8 @@ const ANSWERED_COLUMNS = new Set([
   'adds',
   // A Collection Link's Entries, as shared, naming no reader.
   'entryIds',
+  // A state word, naming no reader: a Render's in the studio (studio_renders), a request's in the API.
+  'status',
 ]);
 
 /**
