@@ -105,8 +105,8 @@ export async function guardSpend(
   if (inserted.length > 0) {
     const text =
       refused === 'MONTHLY_BUDGET'
-        ? `Студія: бюджет місяця вичерпано — $${spend.monthUsd.toFixed(2)} з $${spend.monthCapUsd}. Нові генерації стануть доступні наступного місяця або коли ти піднімеш ліміт в адмінці.`
-        : `Студія: ліміт дня вичерпано — ${spend.generationsToday} з ${spend.dailyCap} генерацій. Завтра лічильник почнеться знову.`;
+        ? `Студія: бюджет місяця вичерпано — $${spend.monthUsd.toFixed(2)} з $${String(spend.monthCapUsd)}. Нові генерації стануть доступні наступного місяця або коли ти піднімеш ліміт в адмінці.`
+        : `Студія: ліміт дня вичерпано — ${String(spend.generationsToday)} з ${String(spend.dailyCap)} генерацій. Завтра лічильник почнеться знову.`;
     // A message that fails to go is not the studio's error: the refusal stands either way.
     await messenger.tellOwner(text).catch(() => false);
   }
