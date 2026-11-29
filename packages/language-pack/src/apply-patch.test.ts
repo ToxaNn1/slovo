@@ -159,28 +159,20 @@ describe('applying a Patch', () => {
     await applyPatch(pack.writer, patchOf(rated), '"next"');
     expect((await pack.getEntries(ids)).map((entry) => entry.rarity)).toEqual([1, 2, 4, 5]);
 
-    const { rarity: _c, ...untaggedCorrection } = rated.corrections[0];
-    const { rarity: _i, ...untaggedIdiom } = rated.idioms[0];
-    const { rarity: _r, ...untaggedRow } = rated.synonymRows[0];
-    const { rarity: _t, ...untaggedTip } = rated.tips[0];
+    // The snapshot's records carry no rarity: patching them back takes it away.
     await applyPatch(
       pack.writer,
       patchOf({
         since: snapshot.contentVersion + 1,
         contentVersion: snapshot.contentVersion + 2,
-        corrections: [untaggedCorrection],
-        idioms: [untaggedIdiom],
-        synonymRows: [untaggedRow],
-        tips: [untaggedTip],
+        corrections: [correction],
+        idioms: [idiom],
+        synonymRows: [synonymRow],
+        tips: [tip],
       }),
       '"later"',
     );
-    expect(await pack.getEntries(ids)).toEqual([
-      untaggedCorrection,
-      untaggedIdiom,
-      untaggedRow,
-      untaggedTip,
-    ]);
+    expect(await pack.getEntries(ids)).toEqual([correction, idiom, synonymRow, tip]);
   });
 
   it('brings a Word its Short Definition and takes it away again', async () => {
