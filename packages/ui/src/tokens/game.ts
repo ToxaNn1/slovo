@@ -205,6 +205,8 @@ export const crossingCrosswordLayout = {
   slotGap: 8,
   slot: 48,
   wheel: 260,
+  /** The least the Letter Wheel shrinks to on a short screen, as a share of `wheel`. */
+  wheelMinScale: 0.7,
   discEdge: 6,
   tile: 62,
   tileRadius: 18,
