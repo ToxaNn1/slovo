@@ -83,7 +83,10 @@ export type ModuleCheck =
   | { readonly ok: true }
   | { readonly ok: false; readonly kind: 'compile' | 'forbidden'; readonly error: string };
 
-type Node = { readonly type: string; readonly [key: string]: unknown };
+interface Node {
+  readonly type: string;
+  readonly [key: string]: unknown;
+}
 
 const isNode = (value: unknown): value is Node =>
   typeof value === 'object' &&
