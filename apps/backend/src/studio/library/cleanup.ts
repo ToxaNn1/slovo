@@ -21,7 +21,8 @@ export async function cleanUpStudioVideos({
   clock,
 }: {
   database: Database;
-  files: StudioFiles;
+  /** Only deletes: the Cron service gives it the bucket's delete alone. */
+  files: Pick<StudioFiles, 'delete'>;
   clock: Clock;
 }): Promise<{ deleted: number }> {
   const before = new Date(clock.now().getTime() - BAD_VIDEO_DAYS * DAY_MS);

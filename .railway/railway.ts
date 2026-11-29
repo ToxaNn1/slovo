@@ -94,6 +94,9 @@ export default defineRailway((ctx) => {
       CLOUDFLARE_API_TOKEN: backend.env.CLOUDFLARE_API_TOKEN,
       R2_ACCOUNT_ID: backend.env.R2_ACCOUNT_ID,
       R2_BUCKET: backend.env.R2_BUCKET,
+      // The studio's cleanup deletes its невдалі videos after 30 days.
+      R2_ACCESS_KEY_ID: backend.env.R2_ACCESS_KEY_ID,
+      R2_SECRET_ACCESS_KEY: backend.env.R2_SECRET_ACCESS_KEY,
     },
   });
 
