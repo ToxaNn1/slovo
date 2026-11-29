@@ -16,7 +16,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { goalReachedCard as card, motion, tightLineDrop, typeStyle } from '../tokens';
+import { flameIcon, goalReachedCard as card, motion, tightLineDrop, typeStyle } from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { REDUCED_FADE, bezierFn } from '../primitives/timing';
 import { useIsInPager, useIsPageOnScreen, useTurnToNextPage } from '../primitives/VerticalPager';
@@ -316,13 +316,10 @@ export function GoalReachedCard({
                       <Svg
                         width={card.flame.width}
                         height={card.flame.height}
-                        viewBox="0 0 20 26"
+                        viewBox={`0 0 ${String(flameIcon.width)} ${String(flameIcon.height)}`}
                         accessible={false}
                       >
-                        <Path
-                          d="M10 0c1 5 7 8 7 15a7 7 0 0 1-14 0c0-4 2-6 4-8 0 3 1 4 3 5-1-4 0-8 0-12z"
-                          fill={cream}
-                        />
+                        <Path d={flameIcon.path} fill={cream} />
                       </Svg>
                       <Text style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}>
                         {streak}

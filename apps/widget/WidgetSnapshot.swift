@@ -23,10 +23,11 @@ struct WidgetSnapshot: Decodable {
   /// those as the widget's; the Edition's example has none.
   let linkKey: String?
   /// The local date, as `yyyy-MM-dd`, on which the Word of the Day was last
-  /// Seen; none before the first or when the Edition has no Word of the Day.
+  /// Seen, for the medium widget's sleeping Mascot; none before the first or
+  /// when the Edition has no Word of the Day.
   let wordOfTheDaySeenOn: String?
-  /// Today's Daily Goal progress and the Streak, which the medium and lock-screen widgets draw.
-  let goalRing: GoalRing?
+  /// The Streak, which every widget draws as the flame and its number.
+  let streak: WidgetStreak?
   /// Present while the lock-screen widget is on.
   let lockScreenWidget: Bool?
 
@@ -54,29 +55,16 @@ struct WidgetEntry: Decodable, Hashable {
   let voiceOver: String
 }
 
-/// A Collection as its Widget Mode shows it.
-/// The goal ring as the Core wrote it on its local date `on`.
-struct GoalRing: Decodable, Hashable {
+/// The Streak as the Core derived it on its local date `on`.
+struct WidgetStreak: Decodable, Hashable {
   let on: String
-  let xp: Int
-  let goal: Int
-  let met: Bool
-  let streak: Int?
-  /// What the widget draws on the next local day, which the Core decides;
-  /// none in a snapshot written before it.
-  let after: After?
-
-  /// The ring on the day after `on`: empty, with the Streak that day keeps.
-  struct After: Decodable, Hashable {
-    let xp: Int
-    let met: Bool
-    let streak: Int?
-  }
-
-  /// The share of the goal to draw, 1 once the day met it.
-  var progress: Double { met ? 1 : min(1, Double(xp) / Double(max(goal, 1))) }
+  /// The Streak's days on `on`.
+  let days: Int
+  /// The Streak the next local day keeps, which the Core decides (ADR 0066).
+  let tomorrow: Int
 }
 
+/// A Collection as its Widget Mode shows it.
 struct WidgetCollection: Decodable {
   let id: String
   /// The name the reader gave it.

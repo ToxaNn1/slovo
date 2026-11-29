@@ -1242,6 +1242,17 @@ const goalReachedEnter = {
 } as const;
 
 /**
+ * The app's flame, the Streak's icon: its outline as an SVG path in a box of
+ * `width` by `height`. The Goal Reached card draws it, and the widget's
+ * Streak takes it as an image at prebuild.
+ */
+export const flameIcon = {
+  width: 20,
+  height: 26,
+  path: 'M10 0c1 5 7 8 7 15a7 7 0 0 1-14 0c0-4 2-6 4-8 0 3 1 4 3 5-1-4 0-8 0-12z',
+} as const;
+
+/**
  * The goal-reached card, from the design: the width of the board's card,
  * which the card lays its content out at and scales to its page, so its
  * words break and its parts sit as the board draws them; its corner radius

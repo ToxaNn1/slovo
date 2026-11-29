@@ -6,7 +6,7 @@ import plist from '@expo/plist';
 import { WidgetSnapshotSchema } from '@slovo/contracts';
 import { loadDecor } from '@slovo/core';
 import { FONTS_DIR } from '@slovo/language-pack/edition';
-import { coreTokens, designTokens } from '@slovo/ui/tokens';
+import { coreTokens, designTokens, flameIcon } from '@slovo/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
 import { strings, ukrainianFolder } from '../src/test-support';
@@ -184,6 +184,20 @@ describe("the widget extension's Edition files", () => {
     expect(has(mascot.rays)).toBe(false);
   });
 
+  it("renders the app's flame for the Streak as a vector template image", () => {
+    expect(json(files, 'Generated/Assets.xcassets/flame.imageset/Contents.json')).toEqual({
+      images: [{ idiom: 'universal', filename: 'flame.svg' }],
+      info: { author: 'xcode', version: 1 },
+      properties: {
+        'preserves-vector-representation': true,
+        'template-rendering-intent': 'template',
+      },
+    });
+    const svg = text(files, 'Generated/Assets.xcassets/flame.imageset/flame.svg');
+    expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="20" height="26"/);
+    expect(svg).toContain(`d="${flameIcon.path}"`);
+  });
+
   it('writes no Mascot for an Edition without one', () => {
     const plain = widgetExtensionFiles({ ...ukrainian, mascot: undefined });
 
@@ -207,7 +221,7 @@ describe("the widget extension's Edition files", () => {
         '"emptyCollection" = "Додай слова в колекцію";\n' +
         '"deletedCollection" = "Колекцію видалено — обери інший режим";\n' +
         '"noCollection" = "Обери колекцію для віджета";\n' +
-        '"wordOfTheDaySeen" = "Слово дня переглянуто";\n' +
+        '"streak" = "Серія днів поспіль: {count}";\n' +
         '"backgroundTitle" = "Тло";\n' +
         '"backgroundAuto" = "Авто";\n' +
         '"backgroundLight" = "Світлий";\n' +

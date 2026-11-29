@@ -10,11 +10,11 @@ struct EntryMoment: TimelineEntry {
   let emptyState: String?
   /// The snapshot's key, which the link to the Entry carries.
   let linkKey: String?
-  /// Whether the Word of the Day was Seen on this moment's local date: the ✓.
+  /// Whether the Word of the Day was Seen on this moment's local date: the Mascot sleeps.
   let wordOfTheDaySeen: Bool
-  /// The goal ring of the moment's day: on the next day the Core's empty one with the
-  /// Streak it keeps, and an empty one without the Streak after that.
-  let goalRing: GoalRing?
+  /// The Streak of the moment's day, which the flame shows: on the next day the
+  /// one the Core says it keeps, and none after that.
+  let streak: Int?
   let lockScreenWidget: Bool
   /// The widget's «Тло».
   let background: BackgroundChoice
@@ -36,8 +36,8 @@ struct EntryTimeline: AppIntentTimelineProvider {
 
   /// The mode's Entries from `start`, one every five minutes up to the next
   /// local midnight and one at it, in a shuffle taken in turn, so none comes
-  /// back before every one has shown. The timeline ends at midnight, so the ✓
-  /// goes with the day it speaks of. The widget shuffles with the
+  /// back before every one has shown. The timeline ends at midnight, so the
+  /// Streak and the sleeping Mascot go with the day they speak of. The widget shuffles with the
   /// system random source.
   static func moments<R: RandomNumberGenerator>(
     of content: ModeContent, on background: BackgroundChoice, from start: Date,
@@ -61,8 +61,14 @@ struct EntryTimeline: AppIntentTimelineProvider {
   /// mode in the Edition's example.
   static func preview(_ configuration: ChooseMode) -> EntryMoment {
     let content = ModeContent(of: SnapshotStore.example(), configuration)
-    return moment(
+    let base = moment(
       of: content, on: configuration.background, at: Date(), showing: content.entries.first)
+    // The example's Streak, whatever its date, so the gallery shows the flame.
+    return EntryMoment(
+      date: base.date, overline: base.overline, entry: base.entry,
+      emptyState: base.emptyState, linkKey: base.linkKey,
+      wordOfTheDaySeen: base.wordOfTheDaySeen, streak: content.streak?.days,
+      lockScreenWidget: base.lockScreenWidget, background: base.background)
   }
 
   private static func moment(
@@ -72,15 +78,11 @@ struct EntryTimeline: AppIntentTimelineProvider {
     EntryMoment(
       date: date, overline: content.overline, entry: entry, emptyState: content.emptyState,
       linkKey: content.linkKey, wordOfTheDaySeen: content.wordOfTheDaySeenOn == localDate(date),
-      goalRing: content.goalRing.map { ring in
-        if ring.on == localDate(date) { return ring }
-        // The Core's ring for the next day, with the Streak it keeps (ADR 0066);
-        // later, or from an older snapshot, an empty ring without the Streak.
+      streak: content.streak.flatMap { (streak: WidgetStreak) -> Int? in
+        if streak.on == localDate(date) { return streak.days }
+        // The next day keeps the Streak the Core says (ADR 0066); later, none.
         let dayBefore = calendar.date(byAdding: .day, value: -1, to: date) ?? date
-        let after = ring.on == localDate(dayBefore) ? ring.after : nil
-        return GoalRing(
-          on: localDate(date), xp: after?.xp ?? 0, goal: ring.goal, met: after?.met ?? false,
-          streak: after?.streak, after: nil)
+        return streak.on == localDate(dayBefore) ? streak.tomorrow : nil
       },
       lockScreenWidget: content.lockScreenWidget, background: background)
   }
@@ -110,8 +112,8 @@ struct EntryTimeline: AppIntentTimelineProvider {
     let content = ModeContent(of: SnapshotStore.latest(), configuration)
     let moments = Self.moments(
       of: content, on: configuration.background, from: Date(), using: &random)
-    // An empty or broken state waits, after its midnight moment drops the ✓,
-    // for the app's reload after its next write.
+    // An empty or broken state waits, after its midnight moment, for the
+    // app's reload after its next write.
     return Timeline(entries: moments, policy: content.entries.isEmpty ? .never : .atEnd)
   }
 }

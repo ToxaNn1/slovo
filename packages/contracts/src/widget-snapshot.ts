@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { CorrectionIdSchema } from './correction';
-import { DailyGoalSchema } from './edition';
 import { IdiomIdSchema } from './idiom';
 import { hasNoRepeats, TextSchema } from './shared';
 import { SynonymRowIdSchema } from './synonym-row';
@@ -89,37 +88,25 @@ export const WidgetSnapshotSchema = z
     linkKey: z.string().min(1).optional(),
     /**
      * The local date, in ISO 8601, on which the reader last Saw a Word of
-     * the Day, so the widget marks it ✓ while that date is today; none
-     * before the first, and none while the Edition has no Word of the Day.
-     * Optional, so a snapshot without it keeps the format.
+     * the Day, so the medium widget's Mascot sleeps while that date is today;
+     * none before the first, and none while the Edition has no Word of the
+     * Day. Optional, so a snapshot without it keeps the format.
      */
     wordOfTheDaySeenOn: z.iso.date().optional(),
     /**
-     * The goal ring: the local date it was written on, the XP earned that day,
-     * its Daily Goal and whether the day met it, and the Streak while it is
-     * shown. The widget draws it while `on` is today, and `after` on the next
-     * local day: the empty ring with the Streak that day keeps, since a missed
-     * day breaks it only once that day ends (ADR 0066). A snapshot without
-     * `after` keeps the format; the widget then draws an empty ring without
-     * the Streak. None while the widget goal ring, the XP log or the Daily
-     * Goal is off or not set, or «Без лічильників» hides the counters.
-     * Optional, so the format stays. `xp` keeps its name for the format and
-     * carries the Words Seen toward the Daily Goal.
+     * The Streak the widget draws as the flame and its number: the local date
+     * it was derived on, its days then, and `tomorrow`, the Streak the next
+     * local day keeps, since a missed day breaks it only once that day ends
+     * (ADR 0066). The widget draws `days` while `on` is today, `tomorrow` on
+     * the next local day, and no flame after that. None while the widget's
+     * Streak or statistics are off, or «Без лічильників» hides the counters.
+     * Optional, so the format stays.
      */
-    goalRing: z
+    streak: z
       .strictObject({
         on: z.iso.date(),
-        xp: z.int().nonnegative(),
-        goal: DailyGoalSchema,
-        met: z.boolean(),
-        streak: z.int().nonnegative().optional(),
-        after: z
-          .strictObject({
-            xp: z.int().nonnegative(),
-            met: z.boolean(),
-            streak: z.int().nonnegative().optional(),
-          })
-          .optional(),
+        days: z.int().nonnegative(),
+        tomorrow: z.int().nonnegative(),
       })
       .optional(),
     /** Present while the lock-screen widget is on; without it the lock-screen widget invites the reader to open the app. */

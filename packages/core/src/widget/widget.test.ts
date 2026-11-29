@@ -619,8 +619,8 @@ describe("The Widget Snapshot's day the Word of the Day was Seen", () => {
   });
 });
 
-// Spec #1358, ticket #1385: the goal ring and the lock-screen widget.
-describe('the goal ring and the lock-screen widget in the Widget Snapshot', () => {
+// Spec #1358, ticket #1385, #2208: the Streak's flame and the lock-screen widget.
+describe("the widget's Streak and the lock-screen widget in the Widget Snapshot", () => {
   const ring: readonly FeatureSwitch[] = ['widgetGoalRing', 'xpLog', 'dailyGoal', 'statistics'];
 
   /**
@@ -664,108 +664,79 @@ describe('the goal ring and the lock-screen widget in the Widget Snapshot', () =
     return records;
   }
 
-  it("carries today's Words Seen, its Daily Goal and the Streak, dated today", async () => {
+  it('carries the Streak, dated today, with the Streak tomorrow keeps', async () => {
     const snapshot = await snapshotOf(await run({ records: earned(), on: ring }));
 
-    expect(snapshot.goalRing).toEqual({
-      on: '2026-10-16',
-      xp: 3,
-      goal: 20,
-      met: false,
-      streak: 2,
-      after: { xp: 0, met: false, streak: 0 },
-    });
+    expect(snapshot.streak).toEqual({ on: '2026-10-16', days: 2, tomorrow: 0 });
+    expect(snapshot).not.toHaveProperty('goalRing');
     expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
   });
 
-  it('dates the ring by the day its Words were counted for, till the day change reaches it', async () => {
-    const { clock, advance } = fakeClock(start);
-    const app = await run({ records: earned(), clock, on: ring });
-
-    // 09:00 to 00:30 of the next day in Kyiv, with no day change yet.
-    advance(15.5 * 60 * MINUTE);
-
-    expect((await snapshotOf(app)).goalRing).toMatchObject({ on: '2026-10-16', xp: 3, goal: 20 });
-  });
-
-  /** The goal ring of a run over `records` at the instant `at`. */
-  async function ringAt(
+  /** The widget's Streak of a run over `records` at the instant `at`. */
+  async function streakAt(
     records: Map<string, string>,
     at: string,
     on: readonly FeatureSwitch[] = ring,
-  ): Promise<WidgetSnapshot['goalRing']> {
-    return (await snapshotOf(await run({ records, clock: fakeClock(at).clock, on }))).goalRing;
+  ): Promise<WidgetSnapshot['streak']> {
+    return (await snapshotOf(await run({ records, clock: fakeClock(at).clock, on }))).streak;
   }
 
   // Spec #1358 stories 82-83, ADR 0066: a missed day breaks the Streak only once it ends.
-  it('keeps the Streak in the ring after midnight, as the Core counts it the next day', async () => {
+  it('keeps the Streak after midnight, as the Core counts it the next day', async () => {
     const records = earned({ met: true });
-    const today = await ringAt(records, start);
-    const tomorrow = await ringAt(records, '2026-10-17T09:00:00+03:00');
 
-    expect(today?.after).toEqual({ xp: 0, met: false, streak: 3 });
-    expect(tomorrow).toMatchObject({ on: '2026-10-17', xp: 0, met: false, streak: 3 });
+    expect(await streakAt(records, start)).toEqual({ on: '2026-10-16', days: 3, tomorrow: 3 });
+    expect(await streakAt(records, '2026-10-17T09:00:00+03:00')).toMatchObject({
+      on: '2026-10-17',
+      days: 3,
+    });
   });
 
   it('keeps the Streak after a day not yet Active, and breaks it after midnight with no freeze', async () => {
     const records = earned({ today: false });
-    const today = await ringAt(records, start);
-    const tomorrow = await ringAt(records, '2026-10-17T09:00:00+03:00');
 
-    expect(today).toMatchObject({ streak: 2, after: { xp: 0, met: false, streak: 0 } });
-    expect(tomorrow?.streak).toBe(0);
+    expect(await streakAt(records, start)).toMatchObject({ days: 2, tomorrow: 0 });
+    expect((await streakAt(records, '2026-10-17T09:00:00+03:00'))?.days).toBe(0);
   });
 
   it('keeps the Streak after midnight when a held freeze covers the day not yet Active', async () => {
     const records = earned({ today: false });
     const on = [...ring, 'streakFreezes'] as const;
-    const today = await ringAt(records, start, on);
-    const tomorrow = await ringAt(records, '2026-10-17T09:00:00+03:00', on);
 
-    expect(today).toMatchObject({ streak: 2, after: { xp: 0, met: false, streak: 2 } });
-    expect(tomorrow?.streak).toBe(2);
+    expect(await streakAt(records, start, on)).toMatchObject({ days: 2, tomorrow: 2 });
+    expect((await streakAt(records, '2026-10-17T09:00:00+03:00', on))?.days).toBe(2);
   });
 
-  it('parses a snapshot written before the ring after midnight', async () => {
-    const snapshot = await snapshotOf(await run({ records: earned(), on: ring }));
-    const { goalRing } = snapshot;
-    if (goalRing === undefined) throw new Error('No goal ring');
-    const { after: _after, ...older } = goalRing;
-
-    expect(WidgetSnapshotSchema.parse({ ...snapshot, goalRing: older }).goalRing).toEqual(older);
-  });
-
-  it('carries none while the goal ring, the XP log or the Daily Goal is off', async () => {
-    for (const off of ring.filter((feature) => feature !== 'statistics')) {
-      const app = await run({ records: earned(), on: ring.filter((feature) => feature !== off) });
-      expect((await snapshotOf(app)).goalRing).toBeUndefined();
-    }
-  });
-
-  it('carries none while the reader has set no Daily Goal', async () => {
+  it('carries the Streak whether or not the reader has set a Daily Goal', async () => {
     const records = earned();
     records.delete('xp.word-goal');
 
-    expect(await snapshotOf(await run({ records, on: ring }))).not.toHaveProperty('goalRing');
+    expect((await snapshotOf(await run({ records, on: ring }))).streak).toMatchObject({ days: 2 });
   });
 
-  it('leaves the Streak out while statistics are off', async () => {
-    const app = await run({ records: earned(), on: ring.filter((f) => f !== 'statistics') });
-
-    expect((await snapshotOf(app)).goalRing).toEqual({
-      on: '2026-10-16',
-      xp: 3,
-      goal: 20,
-      met: false,
-      after: { xp: 0, met: false },
-    });
+  it("carries none while the widget's Streak or statistics are off", async () => {
+    for (const off of ['widgetGoalRing', 'statistics']) {
+      const app = await run({ records: earned(), on: ring.filter((feature) => feature !== off) });
+      expect(await snapshotOf(app)).not.toHaveProperty('streak');
+    }
   });
 
-  it('hides the whole ring with «Без лічильників»', async () => {
+  it('hides the Streak with «Без лічильників»', async () => {
     const records = earned();
     records.set('settings.hideStreak', 'true');
 
-    expect((await snapshotOf(await run({ records, on: ring }))).goalRing).toBeUndefined();
+    expect((await snapshotOf(await run({ records, on: ring }))).streak).toBeUndefined();
+  });
+
+  it('refuses a snapshot with the goal ring of an older build', async () => {
+    const snapshot = await snapshotOf(await run({ records: earned(), on: ring }));
+
+    expect(() =>
+      WidgetSnapshotSchema.parse({
+        ...snapshot,
+        goalRing: { on: '2026-10-16', xp: 3, goal: 20, met: false },
+      }),
+    ).toThrow();
   });
 
   it('says the lock-screen widget is on only while its Feature Switch is', async () => {

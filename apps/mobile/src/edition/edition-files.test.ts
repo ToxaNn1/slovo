@@ -508,7 +508,7 @@ describe('the 0.8.15 strings', () => {
 
   it('the UA Edition carries the agreed widget texts verbatim', () => {
     expect(parsed.widget).toMatchObject({
-      wordOfTheDaySeen: 'Слово дня переглянуто',
+      streak: 'Серія днів поспіль: {count}',
       backgroundTitle: 'Тло',
       backgroundAuto: 'Авто',
       backgroundLight: 'Світлий',
@@ -574,7 +574,7 @@ describe('the 0.8.15 strings', () => {
   });
 
   it.each([
-    ['widget', 'wordOfTheDaySeen'],
+    ['widget', 'streak'],
     ['widget', 'backgroundTitle'],
     ['widget', 'backgroundAuto'],
     ['widget', 'backgroundLight'],
