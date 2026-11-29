@@ -312,58 +312,66 @@ describe('the grids of «Пари»', () => {
     }
   });
 
-  it('puts the Words the reader marked «Не знаю» in grids drawn anew for each Game, not always the first', async () => {
-    const weak = ['w_n03', 'w_n07', 'w_n09'];
-    const places: number[] = [];
-    const leftOut: string[] = [];
-    // The Words as the fixture lists them, and by id, as a Language Pack reads them.
-    const byId = createMemoryContentPort({
-      categories: [test, crafts],
-      words: words.toSorted((one, other) => (one.id < other.id ? -1 : 1)),
-    });
-    // Past 60, the seeds whose last grid starts with «n02», the synonym of a weak Word due in it.
-    const seeds = [...Array.from({ length: 60 }, (_, index) => index + 1), 134, 144, 151, 166];
-    for (const [order, pack] of [content, byId].entries()) {
-      for (const seed of seeds) {
-        const app = await run({ seed, pack });
-        for (const id of weak) await app.knowledge.tap(id, 'unknown');
+  it(
+    'puts the Words the reader marked «Не знаю» in grids drawn anew for each Game, not always the first',
+    async () => {
+      const weak = ['w_n03', 'w_n07', 'w_n09'];
+      const places: number[] = [];
+      const leftOut: string[] = [];
+      // The Words as the fixture lists them, and by id, as a Language Pack reads them.
+      const byId = createMemoryContentPort({
+        categories: [test, crafts],
+        words: words.toSorted((one, other) => (one.id < other.id ? -1 : 1)),
+      });
+      // Past 60, the seeds whose last grid starts with «n02», the synonym of a weak Word due in it.
+      const seeds = [...Array.from({ length: 60 }, (_, index) => index + 1), 134, 144, 151, 166];
+      for (const [order, pack] of [content, byId].entries()) {
+        for (const seed of seeds) {
+          const app = await run({ seed, pack });
+          for (const id of weak) await app.knowledge.tap(id, 'unknown');
 
-        const shown = (await playGame(app)).map((grid) =>
-          grid.words.map(({ shown: { text } }) => text),
-        );
+          const shown = (await playGame(app)).map((grid) =>
+            grid.words.map(({ shown: { text } }) => text),
+          );
 
-        for (const id of weak) {
-          const place = shown.findIndex((texts) => texts.includes(id.slice(2)));
-          if (place < 0) leftOut.push(`order ${String(order)}, seed ${String(seed)}: ${id}`);
-          places.push(place);
+          for (const id of weak) {
+            const place = shown.findIndex((texts) => texts.includes(id.slice(2)));
+            if (place < 0) leftOut.push(`order ${String(order)}, seed ${String(seed)}: ${id}`);
+            places.push(place);
+          }
         }
       }
-    }
 
-    expect(leftOut).toEqual([]);
-    expect(places.some((place) => place >= 4)).toBe(true);
-  }, SEED_SWEEP_TIMEOUT);
+      expect(leftOut).toEqual([]);
+      expect(places.some((place) => place >= 4)).toBe(true);
+    },
+    SEED_SWEEP_TIMEOUT,
+  );
 
-  it('keeps in a Game both of two «Не знаю» Words that may not share a grid: synonyms, or homonyms', async () => {
-    const weak = ['w_n02', 'w_n03', 'w_коса1', 'w_коса2'];
-    const leftOut: string[] = [];
-    for (let seed = 1; seed <= 150; seed += 1) {
-      const app = await run({ seed });
-      for (const id of weak) await app.knowledge.tap(id, 'unknown');
+  it(
+    'keeps in a Game both of two «Не знаю» Words that may not share a grid: synonyms, or homonyms',
+    async () => {
+      const weak = ['w_n02', 'w_n03', 'w_коса1', 'w_коса2'];
+      const leftOut: string[] = [];
+      for (let seed = 1; seed <= 150; seed += 1) {
+        const app = await run({ seed });
+        for (const id of weak) await app.knowledge.tap(id, 'unknown');
 
-      const grids = gridsOf(await playGame(app));
-      const asked = new Set(current(app).played.map(({ entry }) => entry.id));
+        const grids = gridsOf(await playGame(app));
+        const asked = new Set(current(app).played.map(({ entry }) => entry.id));
 
-      for (const id of weak) if (!asked.has(id)) leftOut.push(`seed ${String(seed)}: ${id}`);
-      for (const grid of grids) {
-        const texts = grid.words.map(({ shown: { text } }) => text);
-        expect(['n02', 'n03'].filter((lemma) => texts.includes(lemma)).length).toBeLessThan(2);
-        expect(texts.filter((text) => text === 'коса').length).toBeLessThan(2);
+        for (const id of weak) if (!asked.has(id)) leftOut.push(`seed ${String(seed)}: ${id}`);
+        for (const grid of grids) {
+          const texts = grid.words.map(({ shown: { text } }) => text);
+          expect(['n02', 'n03'].filter((lemma) => texts.includes(lemma)).length).toBeLessThan(2);
+          expect(texts.filter((text) => text === 'коса').length).toBeLessThan(2);
+        }
       }
-    }
 
-    expect(leftOut).toEqual([]);
-  }, SEED_SWEEP_TIMEOUT);
+      expect(leftOut).toEqual([]);
+    },
+    SEED_SWEEP_TIMEOUT,
+  );
 
   it('gives the place of a «Не знаю» Word that may not sit in the grid to the next one, which leaves it a later grid', () => {
     const [n01, n02, n03, , , n06, n07, n08] = words;
