@@ -81,6 +81,9 @@ import { createFakePostHog } from './analytics/fake-posthog';
 import { createFakeNbu } from './services/fake-nbu';
 import type { ErrorReport } from './error-reporter';
 import { createVault } from './services/vault';
+import { DEFAULT_STUDIO_HOST } from './config';
+import { createFakeStudioPorts } from './studio/studio-fakes';
+import { hashStudioPassword } from './studio/studio-password';
 
 /** The Postgres of the repo's `compose.yaml`, which the tests use unless `DATABASE_URL` names another. */
 const LOCAL_DATABASE_URL = 'postgres://slovo:slovo@localhost:55432/slovo';
@@ -724,6 +727,8 @@ interface TestAppOptions {
   readonly onAnswer?: (request: Request, response: Response) => Promise<void>;
   /** The Vault of the Service entries; on under a fake key made for the test unless given. */
   readonly vault?: ServiceVault;
+  /** Студія Рупора on its host with fake ports, as when its variables are set; off unless given. */
+  readonly studio?: { readonly dist?: string; readonly passwordHash?: string };
 }
 
 /**
@@ -752,7 +757,9 @@ export function testApp({
   usage = {},
   onAnswer,
   vault = createVault(randomBytes(32)),
+  studio: studioOption,
 }: TestAppOptions = {}) {
+  const studioPorts = createFakeStudioPorts();
   const database = given ?? createDatabase(testDatabaseUrl(), silentLogger);
   const mediaStore = memoryMediaStore();
   const mailer = createFakeMailer();
@@ -794,6 +801,12 @@ export function testApp({
     mediaBase: TEST_MEDIA_BASE,
     mediaStore,
     vault,
+    studio: studioOption && {
+      host: DEFAULT_STUDIO_HOST,
+      dist: studioOption.dist,
+      passwordHash: studioOption.passwordHash ?? TEST_STUDIO_PASSWORD_HASH,
+      ports: studioPorts,
+    },
   });
   const ip = newIp();
   // The one way a request reaches the app.
@@ -863,9 +876,13 @@ export function testApp({
     /** What the database keeps of the Sign-in code waiting for the email (see the Authenticator). */
     keptSignInCode: (email: string) => keptSignInCode(database, email),
     rowsOf,
+    /** The studio's fake model, Telegram, R2 and studio-render. */
+    studioPorts,
     /** Sends a request of the test's own, to read what the client doesn't, such as headers. */
     request: (path: string, init?: RequestInit, from?: string) =>
       send(new Request(new URL(path, 'http://backend.test'), init), from),
+    /** Sends a whole request of the test's own, to another host too, such as the studio's. */
+    send,
     client: clientWith({}),
     /** The client of a request with the headers, such as the admin's cookie and write header. */
     clientWith,
@@ -912,6 +929,10 @@ export function testApp({
     close,
   };
 }
+
+/** The studio's shared password in tests, and its hash, made once per test file. */
+export const TEST_STUDIO_PASSWORD = 'a test studio password';
+export const TEST_STUDIO_PASSWORD_HASH = hashStudioPassword(TEST_STUDIO_PASSWORD);
 
 /** The token CI pushes its history with, in tests. */
 /** The Media Store's URL root the test backend names. */

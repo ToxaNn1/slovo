@@ -1,0 +1,47 @@
+{
+  "name": "@slovo/studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Студія Рупора: the owner's private web app for the Rupor's videos, served built by the backend on its own host and talking to it over HTTP through the contracts' studio API (ADR 0219).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --configLoader runner",
+    "build": "vite build --configLoader runner",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/golos-text": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/unbounded": "5.3.0",
+    "@remotion/player": "4.0.547",
+    "@slovo/contracts": "workspace:*",
+    "@slovo/studio-scenes": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-router": "^1.170.46",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwind-merge": "^3.7.1"
+  },
+  "devDependencies": {
+    "@slovo/config": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^22.20.6",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "8.3.8",
+    "vitest": "^5.1.1"
+  }
+}

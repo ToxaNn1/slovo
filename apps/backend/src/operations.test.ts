@@ -11,7 +11,13 @@ import { ServerConfigSchema } from './config';
 import { createDatabase } from './database/database';
 import { createLogger } from './logger';
 import { startServer } from './server';
-import { createTestDatabase, silentLogger, testApp, testDatabaseUrl } from './test-support';
+import {
+  createTestDatabase,
+  silentLogger,
+  TEST_STUDIO_PASSWORD_HASH,
+  testApp,
+  testDatabaseUrl,
+} from './test-support';
 
 /** A database URL on which nothing listens, as when Postgres is down. */
 const DOWN_DATABASE_URL = 'postgres://slovo:slovo@127.0.0.1:1/slovo';
@@ -661,5 +667,59 @@ describe('the variables documents', () => {
 describe('the test harness', () => {
   it('asks to start Docker when Postgres is not reachable', async () => {
     await expect(createTestDatabase(DOWN_DATABASE_URL)).rejects.toThrow(/Start Docker Desktop/);
+  });
+});
+
+describe('the studio variables', () => {
+  const studio = {
+    STUDIO_PASSWORD_HASH: TEST_STUDIO_PASSWORD_HASH,
+    STUDIO_ANTHROPIC_API_KEY: 'a-studio-key',
+  };
+  const issues = (env: Record<string, string>) =>
+    ServerConfigSchema.safeParse({ ...VALID_ENV, ...env }).error?.issues.map(({ path }) =>
+      path.join('.'),
+    );
+
+  it('leave the studio off while every one is unset or empty', () => {
+    expect(ServerConfigSchema.parse(VALID_ENV).studio).toBeUndefined();
+    expect(
+      ServerConfigSchema.parse({ ...VALID_ENV, STUDIO_PASSWORD_HASH: '', STUDIO_HOST: '' }).studio,
+    ).toBeUndefined();
+  });
+
+  it('turn it on with the hash and the key, on studio.slovoapp.org, rendering in the browser', () => {
+    expect(ServerConfigSchema.parse({ ...VALID_ENV, ...studio }).studio).toEqual({
+      host: 'studio.slovoapp.org',
+      passwordHash: TEST_STUDIO_PASSWORD_HASH,
+      anthropicKey: 'a-studio-key',
+      telegramGroupId: undefined,
+      render: undefined,
+    });
+  });
+
+  it('take the render service with its secret', () => {
+    const render = {
+      STUDIO_RENDER_URL: 'https://render.test',
+      STUDIO_RENDER_SECRET: 'x'.repeat(32),
+    };
+    expect(ServerConfigSchema.parse({ ...VALID_ENV, ...studio, ...render }).studio?.render).toEqual(
+      {
+        url: 'https://render.test',
+        secret: 'x'.repeat(32),
+      },
+    );
+  });
+
+  it('refuse a half-set studio', () => {
+    expect(issues({ STUDIO_ANTHROPIC_API_KEY: 'k' })).toEqual(['STUDIO_PASSWORD_HASH']);
+    expect(issues({ STUDIO_PASSWORD_HASH: TEST_STUDIO_PASSWORD_HASH })).toEqual([
+      'STUDIO_ANTHROPIC_API_KEY',
+    ]);
+    expect(issues({ ...studio, STUDIO_RENDER_URL: 'https://render.test' })).toEqual([
+      'STUDIO_RENDER_SECRET',
+    ]);
+    expect(issues({ ...studio, STUDIO_PASSWORD_HASH: 'plain password' })).toEqual([
+      'STUDIO_PASSWORD_HASH',
+    ]);
   });
 });
