@@ -462,8 +462,14 @@ export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
 
 // ─── «Наш логотип на відео» (#2255) ─────────────────────────────────────────
 
-/** The largest video a source may be. */
-export const SOURCE_BYTES = 200 * 1024 * 1024;
+/**
+ * The largest request body the studio's host takes: it is reached through
+ * Cloudflare, whose plan refuses a body past 100 MB before the backend sees it.
+ */
+export const STUDIO_UPLOAD_BYTES = 95 * 1024 * 1024;
+
+/** The largest video a source may be: what one upload carries. */
+export const SOURCE_BYTES = STUDIO_UPLOAD_BYTES;
 /** MP4 and MOV, as phones and the web give them. */
 export const SOURCE_MIMES = ['video/mp4', 'video/quicktime'] as const;
 export type SourceMime = (typeof SOURCE_MIMES)[number];

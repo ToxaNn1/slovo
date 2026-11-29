@@ -34,7 +34,7 @@ const recorder = (calls: unknown[] = []): OverlayRecorder => ({
   },
 });
 
-test('a video goes up only when it is an mp4 or a mov up to 200 MB and 3 minutes', async () => {
+test('a video goes up only when it is an mp4 or a mov up to 95 MB and 3 minutes', async () => {
   const user = userEvent.setup({ applyAccept: false });
   const api = fakeOverlayApi();
   let seconds = 200;
@@ -50,7 +50,7 @@ test('a video goes up only when it is an mp4 or a mov up to 200 MB and 3 minutes
     'Такий файл не підходить: mp4 або mov.',
   );
   await user.upload(input, file('big.mp4', 'video/mp4', 200 * 1024 * 1024 + 1));
-  expect((await screen.findByRole('alert')).textContent).toBe('Файл завеликий: до 200 МБ.');
+  expect((await screen.findByRole('alert')).textContent).toBe('Файл завеликий: до 95 МБ.');
   await user.upload(input, file('long.mov', '', 1000));
   expect((await screen.findByRole('alert')).textContent).toBe('Відео задовге: до 3 хв.');
   expect(api.sources).toEqual([]);
