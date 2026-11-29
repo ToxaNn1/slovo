@@ -12,8 +12,12 @@ import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { freestyleRoutes } from './freestyle/freestyle-routes';
 import { generationRoutes } from './generation/generation-routes';
+import { studioLibraryApi } from './library/library-api';
+import { overlayRoutes } from './overlay/overlay-routes';
 import { createRenderQueue } from './render/render-queue';
+import { renderCallbackRoute, renderRoutes } from './render/render-routes';
 import type { StudioPorts } from './studio-ports';
+import { createStudioOwnerAlerts } from './telegram/owner-alerts';
 
 /** What the studio is built of; given only while its variables are set. */
 export interface StudioDependencies {
@@ -23,8 +27,16 @@ export interface StudioDependencies {
   readonly dist: string | undefined;
   /** The shared password's hash from `STUDIO_PASSWORD_HASH`, until the owner changes it in the admin. */
   readonly passwordHash: string;
+  /**
+   * `STUDIO_RENDER_SECRET`, set with `ports.renderer`: `studio-render` sends
+   * it with every report. Without it no report is taken.
+   */
+  readonly renderSecret: string | undefined;
   readonly ports: StudioPorts;
 }
+
+/** Where `studio-render` reports to, under the studio's `/api`. */
+export const RENDER_CALLBACK_PATH = '/api/render-callback';
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
@@ -56,17 +68,19 @@ const pageHeaders = secureHeaders({
  * Студія Рупора (spec #2242, ADR 0219) on its own host: the built apps/studio
  * at every path, its API under `/api`, and a `robots.txt` that keeps every
  * crawler out. Every answer says `noindex`. The API's door comes first:
- * every route added after it needs a session (Generations: ticket #2245).
+ * every route added after it needs a session. Only `studio-render`'s reports
+ * come in before it, behind the shared secret instead.
  */
 export function studioApp({
   host,
   dist,
+  renderSecret,
   ports,
   database,
   auth,
   rateLimits,
   clock,
-}: Pick<StudioDependencies, 'host' | 'dist' | 'ports'> & {
+}: Pick<StudioDependencies, 'host' | 'dist' | 'renderSecret' | 'ports'> & {
   readonly database: Database;
   readonly auth: StudioAuth;
   readonly rateLimits: RateLimits;
@@ -81,17 +95,26 @@ export function studioApp({
     database,
     clock,
     ports,
-    callbackUrl: `https://${host}/api/render-callback`,
+    alerts: createStudioOwnerAlerts({
+      database,
+      messenger: ports.messenger,
+      now: () => clock.now(),
+    }),
+    callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
   });
 
+  const api = new Hono<StudioEnv>().use('/*', async (c, next) => {
+    await next();
+    c.header('cache-control', 'no-store');
+  });
+  if (renderSecret !== undefined) api.route('/', renderCallbackRoute(queue, renderSecret));
   // Every route after the door needs a signed-in device.
-  const api = new Hono<StudioEnv>()
-    .use('/*', async (c, next) => {
-      await next();
-      c.header('cache-control', 'no-store');
-    })
+  api
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
     .route('/', generationRoutes({ database, clock, ports }))
+    .route('/', studioLibraryApi({ database, clock, files: ports.files }))
+    .route('/', renderRoutes(queue))
+    .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))
     .route('/', freestyleRoutes({ database, clock, ports, queue }));
 
   const app = new Hono<StudioEnv>()

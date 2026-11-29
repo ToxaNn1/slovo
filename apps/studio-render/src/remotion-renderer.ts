@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { bundle } from '@remotion/bundler';
 import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer';
+import { overlaySeconds } from '@slovo/contracts/studio';
 import { durationInFrames, FPS } from '@slovo/studio-scenes';
 
 import type { Renderer } from './render-app';
-import { COMPOSITION_ID } from './remotion/composition-id';
+import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './remotion/composition-id';
 
 const ENTRY = fileURLToPath(new URL('./remotion/root.tsx', import.meta.url));
 
@@ -27,16 +28,28 @@ export interface RemotionOptions {
 export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): Renderer {
   let bundled: Promise<string> | undefined;
   return {
-    async render({ scenario, size }, onProgress, signal) {
+    async render(piece, onProgress, signal) {
       bundled ??= bundle({ entryPoint: ENTRY });
       const serveUrl = await bundled.catch((cause: unknown) => {
         bundled = undefined;
         throw cause;
       });
-      const inputProps = { scenario, size };
+      const overlay = 'overlay' in piece;
+      const inputProps = overlay
+        ? {
+            sourceUrl: piece.source.url,
+            source: piece.source,
+            overlay: piece.overlay,
+            size: piece.size,
+          }
+        : { scenario: piece.scenario, size: piece.size };
+      const seconds =
+        'overlay' in piece
+          ? overlaySeconds(piece.source, piece.overlay)
+          : durationInFrames(piece.scenario) / FPS;
       const composition = await selectComposition({
         serveUrl,
-        id: COMPOSITION_ID,
+        id: overlay ? OVERLAY_COMPOSITION_ID : COMPOSITION_ID,
         inputProps,
         browserExecutable: browserExecutable ?? null,
       });
@@ -59,7 +72,7 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
           },
         });
         const bytes = new Uint8Array(await readFile(outputLocation));
-        return { bytes, seconds: durationInFrames(scenario) / FPS };
+        return { bytes, seconds };
       } finally {
         signal.removeEventListener('abort', cancel);
         await rm(dir, { recursive: true, force: true });

@@ -1,7 +1,7 @@
 // `pnpm cron`: one run of the Cron service, hourly at :00 on Railway
 // (.railway/railway.ts): the alert checks (the Services' limits included), the
 // daily digest after 09:00 Kyiv, then the messages to the owner's Telegram
-// chat. A run then exits.
+// chat; then the studio's cleanup of its невдалі videos in R2. A run then exits.
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -19,9 +19,11 @@ import { createContentQueue } from '../content/content-queue';
 import { createDatabase } from '../database/database';
 import { readEditions } from '../edition/edition-folders';
 import { createLogger } from '../logger';
+import { r2MediaStore } from '../media/media-store';
 import { createCiRunStore } from '../quality/ci-run-store';
 import { sentryOf } from '../quality/sentry-api';
 import { usagePortsOf } from '../services/usage-ports';
+import { cleanUpStudioVideos } from '../studio/library/cleanup';
 import { createAlertStore, createAlertThresholdStore } from './alert-store';
 import { ownerChatOf } from './owner-chat';
 
@@ -84,6 +86,14 @@ async function main(): Promise<number> {
         logger.error({ err: error }, message);
       },
     }).run();
+    if (config.r2 !== undefined) {
+      const { deleted } = await cleanUpStudioVideos({
+        database,
+        files: r2MediaStore(config.r2, { clock }),
+        clock,
+      });
+      logger.info({ deleted }, 'studio videos cleaned up');
+    }
     logger.info('cron run done');
     return 0;
   } catch (error) {

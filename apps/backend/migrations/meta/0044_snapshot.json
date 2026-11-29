@@ -1,6 +1,6 @@
 {
-  "id": "c34942ee-2033-43ae-9794-782d8cd8afd4",
-  "prevId": "6207f102-c93a-43ed-8729-d2db62a93a09",
+  "id": "c963050a-45b4-4a5f-8b2b-da778f180c7d",
+  "prevId": "d5999d6b-d07f-4aa1-a1f4-5b40b5ab24eb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3682,7 +3682,19 @@
           "name": "scenario",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overlay": {
+          "name": "overlay",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "freestyle_id": {
           "name": "freestyle_id",
@@ -3787,6 +3799,21 @@
           "method": "btree",
           "with": {}
         },
+        "studio_renders_source_id_idx": {
+          "name": "studio_renders_source_id_idx",
+          "columns": [
+            {
+              "expression": "source_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "studio_renders_freestyle_id_idx": {
           "name": "studio_renders_freestyle_id_idx",
           "columns": [
@@ -3838,6 +3865,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "studio_renders_source_id_studio_sources_id_fk": {
+          "name": "studio_renders_source_id_studio_sources_id_fk",
+          "tableFrom": "studio_renders",
+          "tableTo": "studio_sources",
+          "columnsFrom": [
+            "source_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "studio_renders_freestyle_id_studio_freestyles_id_fk": {
           "name": "studio_renders_freestyle_id_studio_freestyles_id_fk",
           "tableFrom": "studio_renders",
@@ -3856,9 +3896,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "studio_renders_subject": {
-          "name": "studio_renders_subject",
-          "value": "(\"studio_renders\".\"generation_id\" is null) <> (\"studio_renders\".\"freestyle_id\" is null)"
+        "studio_renders_kind": {
+          "name": "studio_renders_kind",
+          "value": "(\"studio_renders\".\"generation_id\" is not null and \"studio_renders\".\"scenario\" is not null and \"studio_renders\".\"source_id\" is null and \"studio_renders\".\"overlay\" is null and \"studio_renders\".\"freestyle_id\" is null) or (\"studio_renders\".\"generation_id\" is null and \"studio_renders\".\"scenario\" is null and \"studio_renders\".\"source_id\" is not null and \"studio_renders\".\"overlay\" is not null and \"studio_renders\".\"freestyle_id\" is null) or (\"studio_renders\".\"generation_id\" is null and \"studio_renders\".\"scenario\" is null and \"studio_renders\".\"source_id\" is null and \"studio_renders\".\"overlay\" is null and \"studio_renders\".\"freestyle_id\" is not null)"
         },
         "studio_renders_size": {
           "name": "studio_renders_size",
@@ -4048,6 +4088,79 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.studio_sources": {
+      "name": "studio_sources",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mime": {
+          "name": "mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seconds": {
+          "name": "seconds",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "studio_sources_mime": {
+          "name": "studio_sources_mime",
+          "value": "\"studio_sources\".\"mime\" in ('video/mp4', 'video/quicktime')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.switch_rules": {

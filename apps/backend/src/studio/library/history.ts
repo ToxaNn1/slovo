@@ -111,11 +111,16 @@ export async function historyPage(
       },
       renders: renders.flatMap((render, index): Render[] => {
         const state = states[index];
-        if (render.generationId !== generation.id || state === undefined) return [];
+        if (
+          render.generationId !== generation.id ||
+          render.scenario === null ||
+          state === undefined
+        )
+          return [];
         return [
           {
             id: render.id,
-            generationId: render.generationId,
+            generationId: generation.id,
             scenario: render.scenario,
             size: sizeOf(render.size),
             createdAt: render.createdAt.toISOString(),

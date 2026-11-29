@@ -460,6 +460,105 @@ export type FreestyleItem = z.infer<typeof FreestyleItemSchema>;
 export const RENDER_MAX_SECONDS = 10 * 60;
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
 
+// ─── «Наш логотип на відео» (#2255) ─────────────────────────────────────────
+
+/** The largest video a source may be. */
+export const SOURCE_BYTES = 200 * 1024 * 1024;
+/** MP4 and MOV, as phones and the web give them. */
+export const SOURCE_MIMES = ['video/mp4', 'video/quicktime'] as const;
+export type SourceMime = (typeof SOURCE_MIMES)[number];
+/** The longest source: a short for the feeds, inside the server render's 10 minutes. */
+export const SOURCE_MAX_SECONDS = 180;
+
+/** An uploaded video our logo goes over; its length and frame are read in the browser. */
+export const SourceSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().min(1).max(200),
+  mime: z.enum(SOURCE_MIMES),
+  bytes: z.int().min(1).max(SOURCE_BYTES),
+  seconds: z.number().positive().max(SOURCE_MAX_SECONDS),
+  width: z.int().min(16).max(8192),
+  height: z.int().min(16).max(8192),
+  createdAt: z.iso.datetime(),
+});
+export type Source = z.infer<typeof SourceSchema>;
+
+/** What the browser tells of the file it uploads, as the query of the upload. */
+export const SourceFactsSchema = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  seconds: z.coerce.number().positive().max(SOURCE_MAX_SECONDS),
+  width: z.coerce.number().int().min(16).max(8192),
+  height: z.coerce.number().int().min(16).max(8192),
+});
+export type SourceFacts = z.infer<typeof SourceFactsSchema>;
+
+export const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+export type Corner = (typeof CORNERS)[number];
+
+/** A corner of the safe area, or a free point: the centre as shares of the frame. */
+export const PlacementSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('corner'), corner: z.enum(CORNERS) }),
+  z.strictObject({
+    kind: z.literal('free'),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+  }),
+]);
+export type Placement = z.infer<typeof PlacementSchema>;
+
+/** `crop` fills the frame and cuts the edges; `fit` shows the whole video on a blurred copy of itself. */
+export const FITS = ['crop', 'fit'] as const;
+
+export const OverlaySchema = z.strictObject({
+  fit: z.enum(FITS),
+  logo: z.strictObject({
+    place: PlacementSchema,
+    /** The logo's width as a share of the frame's shorter side. */
+    size: z.number().min(0.08).max(0.4),
+    opacity: z.number().min(0.2).max(1),
+  }),
+  sticker: z.strictObject({ mood: z.enum(MASCOT_MOODS), place: PlacementSchema }).nullable(),
+  text: z
+    .strictObject({ text: z.string().trim().min(1).max(120), at: z.enum(['top', 'bottom']) })
+    .nullable(),
+  /** The card after the video with the app's link. */
+  endCard: z
+    .strictObject({ seconds: z.number().min(1.5).max(5), link: z.string().trim().min(1).max(80) })
+    .nullable(),
+});
+export type Overlay = z.infer<typeof OverlaySchema>;
+
+/** The overlay a new source starts with: the logo in the top right corner. */
+export const DEFAULT_OVERLAY: Overlay = {
+  fit: 'crop',
+  logo: { place: { kind: 'corner', corner: 'top-right' }, size: 0.18, opacity: 0.9 },
+  sticker: null,
+  text: null,
+  endCard: null,
+};
+
+/** The length of the video an overlay makes: the source, then the end card. */
+export const overlaySeconds = (source: Pick<Source, 'seconds'>, overlay: Overlay) =>
+  source.seconds + (overlay.endCard?.seconds ?? 0);
+
+export const OverlayRenderRequestSchema = z.strictObject({
+  sourceId: z.uuid(),
+  overlay: OverlaySchema,
+  size: z.enum(SIZES).default('9:16'),
+});
+export type OverlayRenderRequest = z.infer<typeof OverlayRenderRequestSchema>;
+
+/** A Render of an uploaded video with our overlay; it rides the same queue as a Scenario's. */
+export const OverlayRenderSchema = z.strictObject({
+  id: z.uuid(),
+  source: SourceSchema,
+  overlay: OverlaySchema,
+  size: z.enum(SIZES),
+  createdAt: z.iso.datetime(),
+  state: RenderStateSchema,
+});
+export type OverlayRender = z.infer<typeof OverlayRenderSchema>;
+
 // ─── Rating, music, history, spend ──────────────────────────────────────────
 
 export const RatingSchema = z.strictObject({
@@ -535,8 +634,8 @@ export type AdminStudioLimit = z.infer<typeof AdminStudioLimitSchema>;
 /** The header with the shared secret on every call between the backend and `studio-render`. */
 export const STUDIO_RENDER_SECRET_HEADER = 'x-studio-render-secret';
 
-/** What the backend asks `studio-render` to render; the service keeps nothing. */
-export const ScenarioRenderJobSchema = z.strictObject({
+/** A job of a Scenario: what the backend asks `studio-render` to render; the service keeps nothing. */
+export const ScenarioJobSchema = z.strictObject({
   renderId: z.uuid(),
   scenario: ScenarioSchema,
   size: z.enum(SIZES),
@@ -554,18 +653,36 @@ export const ScenarioRenderJobSchema = z.strictObject({
   /** Where the service reports progress and the outcome. */
   callbackUrl: z.url(),
 });
-export type ScenarioRenderJob = z.infer<typeof ScenarioRenderJobSchema>;
+export type ScenarioJob = z.infer<typeof ScenarioJobSchema>;
+
+/** A job of an uploaded video with our overlay (#2255). */
+export const OverlayJobSchema = z.strictObject({
+  renderId: z.uuid(),
+  overlay: OverlaySchema,
+  /** The uploaded video, with a URL the service may read it from. */
+  source: z.strictObject({
+    url: z.url(),
+    seconds: z.number().positive().max(SOURCE_MAX_SECONDS),
+    width: z.int().min(16).max(8192),
+    height: z.int().min(16).max(8192),
+  }),
+  size: z.enum(SIZES),
+  uploadUrl: z.url(),
+  callbackUrl: z.url(),
+});
+export type OverlayJob = z.infer<typeof OverlayJobSchema>;
 
 /** A free-style video's job (#2256): its module runs in the service's render browser only. */
-export const FreestyleRenderJobSchema = z.strictObject({
+export const FreestyleJobSchema = z.strictObject({
   renderId: z.uuid(),
   freestyle: FreestyleVideoSchema,
   uploadUrl: z.url(),
   callbackUrl: z.url(),
 });
-export type FreestyleRenderJob = z.infer<typeof FreestyleRenderJobSchema>;
+export type FreestyleJob = z.infer<typeof FreestyleJobSchema>;
 
-export const RenderJobSchema = z.union([ScenarioRenderJobSchema, FreestyleRenderJobSchema]);
+/** Every job `studio-render` takes; the strict shapes tell them apart (`'overlay' in job`, `'freestyle' in job`). */
+export const RenderJobSchema = z.union([ScenarioJobSchema, OverlayJobSchema, FreestyleJobSchema]);
 export type RenderJob = z.infer<typeof RenderJobSchema>;
 
 export const RenderCallbackSchema = z.strictObject({
