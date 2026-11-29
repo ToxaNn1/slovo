@@ -29,6 +29,7 @@ function servicesOf(definition: Definition) {
 }
 
 interface ServiceShape {
+  readonly build?: unknown;
   readonly deploy?: {
     cronSchedule?: string;
     sleepApplication?: boolean;
@@ -62,12 +63,67 @@ describe('the Railway project file', () => {
     expect(Object.keys(variables).filter((name) => name.startsWith('R2_'))).toEqual([]);
   });
 
-  it('keeps the Deployment as it was: the backend awake and its three Cron services', async () => {
+  it('keeps the Deployment: the backend awake, its three Cron services and studio-render', async () => {
     const services = servicesOf(await projectIn('production'));
 
-    expect([...services.keys()]).toEqual(['backend', 'alerts', 'quote-check', 'recordings']);
+    expect([...services.keys()]).toEqual([
+      'backend',
+      'alerts',
+      'quote-check',
+      'recordings',
+      'studio-render',
+    ]);
     expect(services.get('backend')?.deploy?.sleepApplication).toBeUndefined();
     expect(services.get('backend')?.variables?.['DEPLOYMENT']).toBeUndefined();
+  });
+
+  it('runs studio-render asleep when idle, from its own image, healthy on /health at 8790', async () => {
+    const render = servicesOf(await projectIn('production')).get('studio-render');
+
+    expect(render?.deploy?.sleepApplication).toBe(true);
+    expect(render?.deploy?.cronSchedule).toBeUndefined();
+    expect(render?.deploy?.healthcheckPath).toBe('/health');
+    expect(JSON.stringify(render?.build)).toContain('studio-render.Dockerfile');
+    expect(render?.variables?.['PORT']).toEqual({ type: 'literal', value: '8790' });
+    expect(Object.keys(render?.variables ?? {}).toSorted()).toEqual([
+      'PORT',
+      'STUDIO_RENDER_SECRET',
+    ]);
+  });
+
+  it("gives studio-render the backend's STUDIO_RENDER_SECRET, not a value of its own", async () => {
+    const render = servicesOf(await projectIn('production')).get('studio-render');
+
+    expect(render?.variables?.['STUDIO_RENDER_SECRET']).toEqual({
+      type: 'reference',
+      resource: 'service.backend',
+      output: 'STUDIO_RENDER_SECRET',
+    });
+  });
+
+  it('keeps every studio variable the backend reads, with no value in the repository', async () => {
+    const variables = servicesOf(await projectIn('production')).get('backend')?.variables ?? {};
+    const studio = Object.fromEntries(
+      Object.entries(variables).filter(([name]) => name.startsWith('STUDIO_')),
+    );
+
+    expect(Object.keys(studio).toSorted()).toEqual([
+      'STUDIO_ANTHROPIC_API_KEY',
+      'STUDIO_HOST',
+      'STUDIO_PASSWORD_HASH',
+      'STUDIO_RENDER_SECRET',
+      'STUDIO_RENDER_URL',
+      'STUDIO_TELEGRAM_GROUP_ID',
+    ]);
+    for (const value of Object.values(studio)) expect(value).toEqual({ type: 'preserve' });
+  });
+
+  it('keeps the studio out of the Staging Deployment', async () => {
+    const services = servicesOf(await projectIn('staging'));
+    const variables = services.get('backend')?.variables ?? {};
+
+    expect(services.has('studio-render')).toBe(false);
+    expect(Object.keys(variables).filter((name) => name.startsWith('STUDIO_'))).toEqual([]);
   });
 
   it('runs the Recordings service on 2 vCPU and 5 GB, the size its generator needs', async () => {
