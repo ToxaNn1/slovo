@@ -96,6 +96,12 @@ export function sourceOf(row: SourceRow): Source {
     createdAt: row.createdAt.toISOString(),
   };
 }
+/** What a report changed: the owner's problems, and whether the Render just finished. */
+interface Reported {
+  readonly problems: StudioProblem[];
+  readonly finished: boolean;
+}
+
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
 /** The longest idea a group post names as its word. */
@@ -668,10 +674,9 @@ export function createRenderQueue({
      * report on a Render that ended (late, or made in the browser) is dropped.
      */
     async report({ renderId, outcome }: RenderCallback): Promise<void> {
-      let finished = false;
-      const problems = await locked(async (tx): Promise<StudioProblem[]> => {
+      const { problems, finished } = await locked(async (tx): Promise<Reported> => {
         const [row] = await tx.select().from(studioRenders).where(eq(studioRenders.id, renderId));
-        if (row?.status !== 'rendering') return [];
+        if (row?.status !== 'rendering') return { problems: [], finished: false };
         const now = clock.now();
         switch (outcome.status) {
           case 'progress':
@@ -679,9 +684,9 @@ export function createRenderQueue({
               .update(studioRenders)
               .set({ progress: outcome.progress })
               .where(eq(studioRenders.id, renderId));
-            return [];
+            return { problems: [], finished: false };
           case 'failed':
-            return failAttempt(tx, row, outcome.error, now);
+            return { problems: await failAttempt(tx, row, outcome.error, now), finished: false };
           case 'done': {
             const before = await monthMs(tx, now);
             await tx
@@ -702,18 +707,19 @@ export function createRenderQueue({
               .update(studioSettings)
               .set({ renderFailuresInRow: 0 })
               .where(eq(studioSettings.id, 1));
-            finished = true;
             const cap = MONTHLY_SERVER_MINUTES * 60_000;
             const after = before + spent(row, now) - (row.durationMs ?? 0);
-            return before < cap && after >= cap
-              ? [
-                  {
-                    kind: 'server-minutes-cap',
-                    minutes: Math.round(after / 60_000),
-                    capMinutes: MONTHLY_SERVER_MINUTES,
-                  },
-                ]
-              : [];
+            const problems: StudioProblem[] =
+              before < cap && after >= cap
+                ? [
+                    {
+                      kind: 'server-minutes-cap',
+                      minutes: Math.round(after / 60_000),
+                      capMinutes: MONTHLY_SERVER_MINUTES,
+                    },
+                  ]
+                : [];
+            return { problems, finished: true };
           }
         }
       });
