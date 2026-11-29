@@ -57,13 +57,15 @@ export function EntryDetails({
   const { colors } = useTokens();
   const { sourceTab } = useCardFeatures();
   const swipe = slots?.swipe;
-  // The tab bar stands at the screen's foot (owner 08.11): under it only the room
-  // the swipe's stamp keeps, which takes in the home indicator.
-  const stampRoom = swipe ? swipeStampLayout.room : 0;
-  const foot = Math.max(0, bottomInset - stampRoom);
+  // The tab bar stands at the screen's foot (owner 08.11), over the home indicator's room.
+  const foot = bottomInset;
   // The frame runs a little past the screen's foot, into the room under the bar, so
   // the bar stands lower (owner 14.11).
-  const drop = Math.min(entryPanel.tabBarDrop, Math.max(bottomInset, stampRoom));
+  const drop = Math.min(entryPanel.tabBarDrop, bottomInset);
+  // The swipe keeps room under a card that fills its page for its stamp, but the stamp
+  // of a tabbed card stands raised over the bar: that room runs past the screen's foot,
+  // so the bar stands where it does with no swipe, as from Saved (#2257).
+  const stampRoom = swipe ? swipeStampLayout.room : 0;
   const body = (
     <Swiped swipe={swipe} correction={card.kind === 'correction'} fill>
       <AccentGround
@@ -129,7 +131,11 @@ export function EntryDetails({
       scrolls, only an opened tab inside it. */}
         <View
           testID="entry-frame"
-          style={[styles.scroll, { paddingBottom: foot }, drop > 0 && { marginBottom: -drop }]}
+          style={[
+            styles.scroll,
+            { paddingBottom: foot },
+            drop + stampRoom > 0 && { marginBottom: -(drop + stampRoom) },
+          ]}
         >
           {body}
         </View>
