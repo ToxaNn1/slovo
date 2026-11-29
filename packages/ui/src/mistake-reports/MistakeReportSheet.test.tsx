@@ -121,6 +121,8 @@ describe('MistakeReportSheet', () => {
     // capped at 1.5 times, 12 pt of padding above and below, and a 1 pt border
     // each side: the letters grow up to 1.5 times, and the cap with them.
     expect(field).toHaveStyle({ maxHeight: 4 * typeRoles.fieldText.lineHeight * 1.5 + 2 * 12 + 2 });
+    // At a large text size it takes its four lines from the first layout, so the sheet grows once.
+    expect(field).toHaveStyle({ height: 4 * typeRoles.fieldText.lineHeight * 1.5 + 2 * 12 + 2 });
     expect(field).toHaveProp('maxFontSizeMultiplier', 1.5);
     expect(field).toHaveProp('scrollEnabled', true);
   });
