@@ -21,7 +21,8 @@ import type { OverlayCompositionProps } from '@slovo/studio-scenes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ChangeEvent, type ComponentType, type ReactNode, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import { BigButton, bigButtonClass, Icon, Screen, SoftButton } from '../../components/kit';
+import { cn } from '../../lib/utils';
 import { fieldClass } from '../generation/new-generation';
 import { NoRecorderError } from '../render/browser-render';
 import { MOOD_NAMES } from '../scenarios/scenarios-page';
@@ -86,6 +87,10 @@ function checkFile(file: File): Check {
 
 class Refusal extends Error {}
 
+const FILE_ID = 'overlay-file';
+
+const SOURCE_MB = Math.floor(SOURCE_BYTES / (1024 * 1024));
+
 const renderKey = (renderId: string) => ['studio', 'overlay-render', renderId] as const;
 
 const eta = (seconds: number) =>
@@ -104,7 +109,7 @@ const CORNER_NAMES: Record<Corner, string> = {
 const MOODS = MASCOT_MOODS.filter((mood): mood is Exclude<MascotMood, ''> => mood !== '');
 
 const choice =
-  'flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-sunk px-2 text-center text-sm has-checked:bg-primary has-checked:text-primary-foreground';
+  'flex min-h-11 cursor-pointer items-center justify-center rounded-[14px] bg-surface px-2 text-center text-[15px] font-medium has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring';
 
 export function Choices<T extends string>({
   legend,
@@ -119,13 +124,13 @@ export function Choices<T extends string>({
   name: string;
   options: readonly T[];
   value: T;
-  label: (option: T) => string;
+  label: (option: T) => ReactNode;
   onChange: (option: T) => void;
   columns: string;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm text-muted-foreground">{legend}</legend>
+    <fieldset>
+      <legend className="mb-2.5 text-sm font-semibold text-muted-foreground">{legend}</legend>
       <div className={`grid gap-2 ${columns}`}>
         {options.map((option) => (
           <label key={option} className={choice}>
@@ -147,6 +152,22 @@ export function Choices<T extends string>({
   );
 }
 
+/** A video size as the boards draw it: a small frame of its shape over its name. */
+export function SizeName({ size }: { size: Size }) {
+  const [w, h] = size.split(':').map(Number);
+  const long = 26;
+  const width = (w ?? 1) >= (h ?? 1) ? long : Math.round((long * (w ?? 1)) / (h ?? 1));
+  const height = (h ?? 1) >= (w ?? 1) ? long : Math.round((long * (h ?? 1)) / (w ?? 1));
+  return (
+    <span className="flex flex-col items-center gap-2 py-3">
+      <span className="flex items-center justify-center" style={{ height: long }} aria-hidden>
+        <span className="rounded-[4px] border-2 border-current" style={{ width, height }} />
+      </span>
+      <span className="font-mono text-[13px] font-semibold">{size}</span>
+    </span>
+  );
+}
+
 export function Slider({
   label,
   value,
@@ -165,9 +186,9 @@ export function Slider({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-      <span className="flex justify-between">
-        {label} <span className="text-foreground">{shown}</span>
+    <label className="flex flex-col gap-2">
+      <span className="flex items-baseline justify-between text-sm font-semibold text-muted-foreground">
+        {label} <span className="font-mono text-xs font-normal text-subtle">{shown}</span>
       </span>
       <input
         type="range"
@@ -179,12 +200,13 @@ export function Slider({
         onChange={(event) => {
           onChange(Number(event.target.value));
         }}
-        className="accent-primary"
+        className="h-11 accent-primary"
       />
     </label>
   );
 }
 
+/** A row with a switch, as on the boards; what it switches on opens under it. */
 export function Toggle({
   label,
   on,
@@ -197,20 +219,42 @@ export function Toggle({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-[10px] border border-border p-3">
-      <label className="flex items-center gap-3 text-base">
+    <div className="flex flex-col gap-3 border-b border-border pb-3 last:border-b-0">
+      <label className="flex min-h-14 cursor-pointer items-center gap-3 text-base">
+        <span className="flex-1">{label}</span>
         <input
           type="checkbox"
           checked={on}
           onChange={(event) => {
             onChange(event.target.checked);
           }}
-          className="size-5 accent-primary"
+          className="peer sr-only"
         />
-        {label}
+        <span
+          aria-hidden
+          className="relative h-8 w-[52px] flex-none rounded-full bg-border-strong transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring after:absolute after:top-[3px] after:left-[3px] after:size-[26px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgb(0_0_0/.3)] after:transition-[left] peer-checked:after:left-[23px]"
+        />
       </label>
       {on && children}
-    </fieldset>
+    </div>
+  );
+}
+
+/** A thin progress line, as the boards draw it. */
+export function Progress({ value }: { value: number }) {
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      className="h-1.5 w-full overflow-hidden rounded-full bg-sunk"
+    >
+      <div
+        className="h-full bg-info transition-[width]"
+        style={{ width: `${String(value * 100)}%` }}
+      />
+    </div>
   );
 }
 
@@ -476,32 +520,32 @@ function BrowserFallback({
   });
   if (record.isPending) {
     return (
-      <div className="flex flex-col gap-2">
-        <p>Записуємо в браузері: {Math.round(progress * 100)} %</p>
-        <progress value={progress} max={1} className="w-full" />
+      <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
+        <p className="font-semibold">Записуємо в браузері: {Math.round(progress * 100)} %</p>
+        <Progress value={progress} />
         <p className="text-sm text-muted-foreground">Не закривайте сторінку, поки йде запис.</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <p>{reason}</p>
+    <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4">
+      <p className="text-[15px]">{reason}</p>
       {record.error !== null && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {record.error instanceof NoRecorderError
             ? 'Цей браузер не вміє записувати відео. Відкрийте студію в Safari або Chrome.'
             : `Не вдалося зробити відео в браузері: ${record.error.message}`}
         </p>
       )}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
+      <SoftButton
+        type="button"
+        className="h-12 w-full"
         onClick={() => {
           record.mutate();
         }}
       >
         Зробити в браузері
-      </Button>
+      </SoftButton>
     </div>
   );
 }
@@ -528,18 +572,20 @@ function RenderStatus({
     case 'rendering':
       return (
         <div className="flex flex-col gap-3">
-          {state.status === 'queued' ? (
-            <p>
-              У черзі: місце {state.position} · {eta(state.etaSeconds)}
-            </p>
-          ) : (
-            <>
-              <p>
-                Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
+          <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
+            {state.status === 'queued' ? (
+              <p className="font-semibold">
+                У черзі: місце {state.position} · {eta(state.etaSeconds)}
               </p>
-              <progress value={state.progress} max={1} className="w-full" />
-            </>
-          )}
+            ) : (
+              <>
+                <p className="font-semibold">
+                  Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
+                </p>
+                <Progress value={state.progress} />
+              </>
+            )}
+          </div>
           {late && fallback('Сервер затримується понад 5 хв. Можна зробити відео в браузері.')}
         </div>
       );
@@ -553,17 +599,17 @@ function RenderStatus({
             src={state.url}
             controls
             playsInline
-            className="max-h-[60vh] w-full rounded-[10px] bg-sunk"
+            className="max-h-[60vh] w-full rounded-[20px] bg-sunk"
           />
           {state.by === 'browser' && (
-            <p className="self-start rounded-md bg-warn-soft px-2 py-1 text-sm text-warn">
+            <p className="self-start rounded-full bg-warn-soft px-3 py-1 text-sm text-warn">
               Зроблено в браузері
             </p>
           )}
           <a
             href={state.url}
             download
-            className="inline-flex h-12 items-center justify-center rounded-[10px] bg-sunk text-base"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-sunk text-[15px] font-semibold"
           >
             Завантажити
           </a>
@@ -590,7 +636,9 @@ export function OverlayPage({
   recorder,
   now = () => Date.now(),
   pollMs = 2000,
+  modes,
 }: {
+  modes?: ReactNode;
   api: OverlayApi;
   openVideo?: VideoOpener;
   preview: OverlayPreview;
@@ -679,70 +727,132 @@ export function OverlayPage({
         ? null
         : 'Не вдалося завантажити відео. Спробуйте ще раз.';
 
+  const fileInput = (
+    <input
+      id={FILE_ID}
+      type="file"
+      accept="video/mp4,video/quicktime,.mp4,.mov"
+      aria-label="Завантажити відео"
+      disabled={upload.isPending}
+      onChange={onFile}
+      className="sr-only"
+    />
+  );
+  const pickLabel = problem === null ? 'Обрати відео' : 'Обрати інше відео';
+
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Наш логотип на відео</h2>
-      <label className="flex h-12 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-border bg-surface text-base">
-        {upload.isPending
-          ? 'Завантажуємо…'
-          : picked === null
-            ? 'Вибрати відео (mp4, mov)'
-            : `${picked.source.name} · змінити`}
-        <input
-          type="file"
-          accept="video/mp4,video/quicktime,.mp4,.mov"
-          aria-label="Завантажити відео"
-          disabled={upload.isPending}
-          onChange={onFile}
-          className="sr-only"
-        />
-      </label>
-      {problem !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      {picked !== null && input !== null && (
-        <>
-          <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[10px] bg-sunk">
-            <Preview {...input} />
-          </div>
-          <Choices
-            legend="Розмір"
-            name="overlay-size"
-            options={SIZES}
-            value={size}
-            label={(option) => option}
-            onChange={setSize}
-            columns="grid-cols-4"
-          />
-          <OverlayControls overlay={overlay} onChange={setOverlay} />
-          {render !== undefined && (
-            <RenderStatus
-              key={render.id}
-              api={api}
-              render={render}
-              late={late}
-              input={input}
-              recorder={recorder}
-            />
-          )}
-          {request.isError && (
-            <p role="alert" className="text-destructive">
-              Не вдалося поставити відео в чергу. Спробуйте ще раз.
-            </p>
-          )}
-          <Button
-            className="h-12 w-full text-base"
+    <Screen
+      title="Створити"
+      tools={modes}
+      bar={
+        picked === null ? (
+          <label
+            htmlFor={FILE_ID}
+            aria-disabled={upload.isPending}
+            className={cn(
+              bigButtonClass,
+              'flex cursor-pointer items-center justify-center aria-disabled:pointer-events-none aria-disabled:bg-border-strong aria-disabled:text-muted-foreground',
+            )}
+          >
+            {upload.isPending ? 'Завантажуємо…' : pickLabel}
+          </label>
+        ) : (
+          <BigButton
+            type="button"
             disabled={busy || !valid}
             onClick={() => {
               request.mutate(picked.source.id);
             }}
           >
             Зробити відео
-          </Button>
-        </>
-      )}
-    </section>
+          </BigButton>
+        )
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {picked === null || input === null ? (
+          <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[20px] bg-surface p-5 text-center">
+            {fileInput}
+            {upload.isPending ? (
+              <>
+                <span className="font-semibold">Завантажуємо відео…</span>
+                <span className="h-1.5 w-4/5 overflow-hidden rounded-full bg-sunk">
+                  <span className="block h-full w-1/3 animate-pulse rounded-full bg-info" />
+                </span>
+              </>
+            ) : problem !== null ? (
+              <>
+                <span className="grid size-12 place-items-center rounded-full bg-[color-mix(in_oklch,var(--destructive)_18%,transparent)] text-[22px] font-bold text-destructive">
+                  !
+                </span>
+                <span className="font-semibold">Це відео не підійшло</span>
+                <span role="alert" className="max-w-[280px] text-sm text-muted-foreground">
+                  {problem}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="grid size-14 place-items-center rounded-full bg-[color-mix(in_oklch,var(--primary)_18%,transparent)] text-primary">
+                  <Icon name="upload" />
+                </span>
+                <span className="font-display text-lg font-semibold">Наш логотип на відео</span>
+                <span className="max-w-[280px] text-[15px] text-pretty text-muted-foreground">
+                  Завантаж будь-яке відео — додамо логотип SLOVO, Рупора, текст і фінальну картку.
+                </span>
+                <span className="font-mono text-xs text-subtle">
+                  mp4 або mov · до {SOURCE_MB} МБ · до 3 хв
+                </span>
+              </>
+            )}
+          </label>
+        ) : (
+          <>
+            <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-[20px] bg-sunk">
+              <Preview {...input} />
+            </div>
+            <div className="flex items-center gap-3 rounded-[14px] bg-surface py-1 pr-1 pl-4">
+              <span className="min-w-0 flex-1 truncate text-[15px]">{picked.source.name}</span>
+              <label
+                htmlFor={FILE_ID}
+                className="flex min-h-11 cursor-pointer items-center px-3 text-[15px] font-semibold text-primary"
+              >
+                {upload.isPending ? 'Завантажуємо…' : 'Змінити'}
+              </label>
+              {fileInput}
+            </div>
+            {problem !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                {problem}
+              </p>
+            )}
+            <Choices
+              legend="Розмір"
+              name="overlay-size"
+              options={SIZES}
+              value={size}
+              label={(option) => <SizeName size={option} />}
+              onChange={setSize}
+              columns="grid-cols-4"
+            />
+            <OverlayControls overlay={overlay} onChange={setOverlay} />
+            {render !== undefined && (
+              <RenderStatus
+                key={render.id}
+                api={api}
+                render={render}
+                late={late}
+                input={input}
+                recorder={recorder}
+              />
+            )}
+            {request.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                Не вдалося поставити відео в чергу. Спробуйте ще раз.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </Screen>
   );
 }

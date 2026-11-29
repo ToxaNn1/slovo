@@ -2,7 +2,8 @@ import type { MusicChoice, MusicTrack } from '@slovo/contracts/studio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ChangeEvent, useId, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import { inputClass, Screen, SectionLabel, SoftButton } from '../../components/kit';
+import { cn } from '../../lib/utils';
 import { checkMusicFile, type MusicApi } from './music-api';
 
 const TRACKS_KEY = ['studio', 'music'] as const;
@@ -74,52 +75,65 @@ export function MusicLibrary({
     if (file !== undefined) upload.mutate(file);
   };
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Музика</h2>
-      {tracks.data !== undefined &&
-        (tracks.data.length === 0 ? (
-          <p className="text-muted-foreground">Тут ще немає музики.</p>
-        ) : (
-          <ul
-            aria-label="Бібліотека музики"
-            className="flex flex-col divide-y rounded-[10px] bg-surface"
-          >
-            {tracks.data.map((track) => (
-              <li key={track.id} className="flex flex-col gap-1 px-4 py-3">
-                <span className="break-words">{track.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {minutes(track.seconds)} · {megabytes(track.bytes)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ))}
-      {tracks.isError && (
-        <p role="alert" className="text-destructive">
-          Не вдалося відкрити бібліотеку. Оновіть сторінку.
-        </p>
-      )}
-      {problem !== null && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
-      <label className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[10px] bg-primary text-base text-primary-foreground has-disabled:opacity-50">
-        {upload.isPending ? 'Завантажуємо…' : 'Завантажити музику'}
-        <input
-          type="file"
-          aria-label="Завантажити музику"
-          accept=".mp3,.m4a,.wav,.mp4,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,video/mp4"
-          disabled={upload.isPending}
-          onChange={onFile}
-          className="sr-only"
-        />
-      </label>
-    </section>
+    <Screen
+      title="Музика"
+      bar={
+        <label className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-primary text-[17px] font-semibold text-primary-foreground has-disabled:bg-border-strong has-disabled:text-muted-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring">
+          {upload.isPending ? 'Завантажуємо…' : 'Завантажити трек'}
+          <input
+            type="file"
+            aria-label="Завантажити трек"
+            accept=".mp3,.m4a,.wav,.mp4,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,video/mp4"
+            disabled={upload.isPending}
+            onChange={onFile}
+            className="sr-only"
+          />
+        </label>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {problem !== null && (
+          <p role="alert" className="rounded-2xl bg-surface p-3.5 text-[15px] text-destructive">
+            {problem}
+          </p>
+        )}
+        {tracks.isError && (
+          <p role="alert" className="rounded-2xl bg-surface p-3.5 text-[15px] text-destructive">
+            Не вдалося відкрити бібліотеку. Оновіть сторінку.
+          </p>
+        )}
+        {tracks.data !== undefined &&
+          (tracks.data.length === 0 ? (
+            <div className="flex flex-col items-center gap-2.5 px-4 py-12 text-center">
+              <h2 className="font-display text-lg font-semibold">Бібліотека порожня</h2>
+              <p className="text-[15px] text-muted-foreground">
+                Завантаж перший трек — він буде доступний у кожному відео.
+              </p>
+            </div>
+          ) : (
+            <ul
+              aria-label="Бібліотека музики"
+              className="flex flex-col rounded-[20px] bg-surface px-3 py-1"
+            >
+              {tracks.data.map((track) => (
+                <li
+                  key={track.id}
+                  className="flex min-h-16 flex-col justify-center gap-1 border-b border-border py-2 last:border-b-0"
+                >
+                  <span className="font-semibold break-words">{track.name}</span>
+                  <span className="font-mono text-xs text-subtle">
+                    {minutes(track.seconds)} · {megabytes(track.bytes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+      </div>
+    </Screen>
   );
 }
 
-const field = 'h-12 rounded-[10px] border bg-surface px-3 text-base';
+const field = cn(inputClass, 'h-12');
 
 /** The music under one Scenario: a track of the library, trimmed from–to, with its volume. */
 export function MusicPicker({
@@ -164,8 +178,8 @@ export function MusicPicker({
     );
   };
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">Музика у відео</h3>
+    <section aria-label="Музика у відео" className="flex flex-col gap-3">
+      <SectionLabel>Музика у відео</SectionLabel>
       <label htmlFor={`${id}-track`} className="text-sm text-muted-foreground">
         Трек
       </label>
@@ -245,14 +259,9 @@ export function MusicPicker({
           Не вдалося зберегти музику. Спробуйте ще раз.
         </p>
       )}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
-        disabled={problem !== null || save.isPending}
-        onClick={onSave}
-      >
+      <SoftButton className="w-full" disabled={problem !== null || save.isPending} onClick={onSave}>
         Зберегти музику
-      </Button>
+      </SoftButton>
     </section>
   );
 }

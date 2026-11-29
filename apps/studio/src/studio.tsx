@@ -1,4 +1,4 @@
-import type { Generation } from '@slovo/contracts/studio';
+import { type Generation, STUDIO_SESSION_DAYS } from '@slovo/contracts/studio';
 import {
   QueryClient,
   QueryClientProvider,
@@ -15,12 +15,23 @@ import {
   Outlet,
   type RouterHistory,
   RouterProvider,
+  useLocation,
   useNavigate,
 } from '@tanstack/react-router';
 import { createContext, type SubmitEvent, useContext, useState } from 'react';
 
 import type { StudioApi } from './api';
-import { Button } from './components/ui/button';
+import {
+  BigButton,
+  Icon,
+  Screen,
+  RuporBadge,
+  Segments,
+  segmentClass,
+  useWide,
+} from './components/kit';
+import { SpendCard, useSpend } from './features/spend/spend-line';
+import { cn } from './lib/utils';
 import { NewGeneration } from './features/generation/new-generation';
 import { subjectText } from './features/generation/sample-scenario';
 import { canvasFrameCutter, type FrameCutter } from './features/generation/video-frames';
@@ -40,7 +51,6 @@ import { PlayerOverlayPreview } from './features/overlay/overlay-preview';
 import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
 import { type BrowserRenderer, canvasRecorder } from './features/render/browser-render';
 import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
-import { SpendLine } from './features/spend/spend-line';
 
 /** What the studio's screens are given: the API and the browser parts tests replace. */
 interface StudioDeps {
@@ -70,6 +80,8 @@ function SignInForm() {
   const { api } = useDeps();
   const queryClient = useQueryClient();
   const [password, setPassword] = useState('');
+  const [shown, setShown] = useState(false);
+  const [empty, setEmpty] = useState(false);
   const signIn = useMutation({
     mutationFn: () => api.signIn({ password }),
     onSuccess: (result) => {
@@ -78,90 +90,198 @@ function SignInForm() {
   });
   const onSubmit = (event: SubmitEvent) => {
     event.preventDefault();
-    signIn.mutate();
+    setEmpty(password === '');
+    if (password !== '') signIn.mutate();
   };
+  const wrong = signIn.data?.kind === 'wrong-password' || empty;
   return (
-    <form onSubmit={onSubmit} className="flex flex-1 flex-col justify-end gap-4 pb-6">
-      <p className="text-sm text-muted-foreground">
-        Студія тільки для власника. Пристрій пам’ятає вхід 90 днів.
-      </p>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Пароль
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-          }}
-          className="rounded-[10px] border border-border bg-surface px-3 py-2.5 text-base text-foreground"
-        />
-      </label>
-      {signIn.data?.kind === 'wrong-password' && (
-        <p role="alert" className="text-sm text-destructive">
-          Неправильний пароль.
+    <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center gap-[18px] overflow-y-auto px-6 pt-[calc(env(safe-area-inset-top)+40px)] pb-3 text-center">
+        <RuporBadge mood="waits" size={156} />
+        <div>
+          <h1 className="font-display text-[28px] leading-[1.15] font-semibold tracking-[-0.02em]">
+            Студія Рупора
+          </h1>
+          <p className="mt-1.5 text-[15px] text-muted-foreground">SLOVO · приватний доступ</p>
+        </div>
+        <div className="mt-3 w-full text-left">
+          <label
+            htmlFor="studio-password"
+            className="mb-2 ml-0.5 block text-sm font-semibold text-muted-foreground"
+          >
+            Пароль
+          </label>
+          <div className="relative">
+            <input
+              id="studio-password"
+              type={shown ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+              }}
+              className={cn(
+                'h-14 w-full rounded-2xl border bg-sunk pr-28 pl-4 text-[17px] outline-none placeholder:text-subtle',
+                wrong ? 'border-destructive' : 'border-transparent focus:border-primary',
+              )}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setShown(!shown);
+              }}
+              className="absolute top-1.5 right-1 h-11 px-3 text-sm font-semibold text-primary"
+            >
+              {shown ? 'Сховати' : 'Показати'}
+            </button>
+          </div>
+          {wrong && (
+            <p role="alert" className="mx-0.5 mt-2 text-sm text-destructive">
+              {empty ? 'Введи пароль' : 'Неправильний пароль. Спробуй ще раз.'}
+            </p>
+          )}
+          {signIn.isError && (
+            <p role="alert" className="mx-0.5 mt-2 text-sm text-destructive">
+              Забагато спроб або сервер не відповів. Спробуй пізніше.
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-none flex-col gap-2 px-4 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+        <BigButton type="submit" disabled={signIn.isPending}>
+          {signIn.isPending ? 'Входимо…' : 'Увійти'}
+        </BigButton>
+        <p className="text-center text-[13px] text-subtle">
+          Пристрій залишиться в системі {STUDIO_SESSION_DAYS} днів
         </p>
-      )}
-      {signIn.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          Забагато спроб або сервер не відповів. Спробуй пізніше.
-        </p>
-      )}
-      <Button
-        type="submit"
-        className="h-12 text-base"
-        disabled={password === '' || signIn.isPending}
-      >
-        Увійти
-      </Button>
+      </div>
     </form>
   );
 }
 
 const TABS = [
-  { to: '/', label: 'Нова' },
-  { to: '/history', label: 'Історія' },
-  { to: '/freestyle', label: 'Довільне' },
-  { to: '/overlay', label: 'Логотип' },
-  { to: '/music', label: 'Музика' },
+  { to: '/', label: 'Створити', icon: 'plus', also: ['/overlay', '/freestyle'] },
+  { to: '/history', label: 'Історія', icon: 'grid', also: [] },
+  { to: '/music', label: 'Музика', icon: 'note', also: [] },
 ] as const;
 
-function TabBar() {
+/** The screens with the tab bar: the three create modes, history and music. */
+const TAB_PATHS: readonly string[] = TABS.flatMap((tab) => [tab.to, ...tab.also]);
+
+function TabBar({ path }: { path: string }) {
   return (
     <nav
       aria-label="Розділи"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="grid flex-none grid-cols-3 bg-surface px-2 pt-0.5 pb-[calc(env(safe-area-inset-bottom)+4px)]"
     >
-      <ul className="mx-auto grid max-w-[480px] grid-cols-5">
-        {TABS.map((tab) => (
-          <li key={tab.to}>
+      {TABS.map((tab) => {
+        const here = tab.to === path || tab.also.some((also) => also === path);
+        return (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            aria-current={here ? 'page' : undefined}
+            className="flex h-[54px] flex-col items-center justify-center gap-[3px] text-xs font-semibold text-subtle aria-[current=page]:text-primary"
+          >
+            <Icon name={tab.icon} />
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The desktop's tab bar: the sections down the left, the month's spend at the foot. */
+function SideBar({ path }: { path: string }) {
+  const { api } = useDeps();
+  const spend = useSpend(api);
+  return (
+    <aside className="flex w-60 flex-none flex-col gap-1 border-r border-border bg-surface px-3.5 py-5.5">
+      <div className="flex items-center gap-2.5 px-2.5 pb-5">
+        <RuporBadge mood="happy" size={38} />
+        <span className="font-display text-[17px] leading-tight font-semibold">Студія Рупора</span>
+      </div>
+      <nav aria-label="Розділи" className="flex flex-col gap-1">
+        {TABS.map((tab) => {
+          const here = tab.to === path || tab.also.some((also) => also === path);
+          return (
             <Link
+              key={tab.to}
               to={tab.to}
-              activeOptions={{ exact: true }}
-              className="flex h-14 items-center justify-center text-sm text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-primary"
+              aria-current={here ? 'page' : undefined}
+              className="flex h-11 items-center gap-3 rounded-xl px-3 font-semibold text-muted-foreground hover:bg-side-hover aria-[current=page]:bg-side-active aria-[current=page]:text-primary"
             >
+              <Icon name={tab.icon} />
               {tab.label}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+          );
+        })}
+      </nav>
+      <div className="mt-auto">
+        <SpendCard spend={spend} />
+      </div>
+    </aside>
+  );
+}
+
+/** Рупор, Логотип, AI-відео: the three ways to make a video, on top of «Створити». */
+export function CreateModes() {
+  const path = useLocation({ select: (location) => location.pathname });
+  const modes = [
+    { to: '/', label: 'Рупор' },
+    { to: '/overlay', label: 'Логотип' },
+    { to: '/freestyle', label: 'AI-відео' },
+  ] as const;
+  return (
+    <Segments label="Що створити">
+      {modes.map((mode) => (
+        <Link
+          key={mode.to}
+          to={mode.to}
+          aria-current={mode.to === path ? 'page' : undefined}
+          className={segmentClass}
+        >
+          {mode.label}
+        </Link>
+      ))}
+    </Segments>
   );
 }
 
 function Shell() {
   const { api } = useDeps();
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: () => api.session() });
+  const path = useLocation({ select: (location) => location.pathname });
+  const wide = useWide();
+  if (wide && session.data) {
+    return (
+      <div className="flex h-dvh w-full overflow-hidden [--bar-bottom:22px]">
+        <SideBar path={path} />
+        <main className="flex min-w-0 flex-1 flex-col">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-        <header className="flex flex-col gap-1">
-          <h1 className="font-[Unbounded_Variable] text-2xl font-semibold">Студія Рупора</h1>
-          {session.data && <SpendLine api={api} />}
-        </header>
-        {session.isPending ? null : session.data ? <Outlet /> : <SignInForm />}
-      </main>
-      {session.data && <TabBar />}
+    <div
+      className={cn(
+        'mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden',
+        TAB_PATHS.includes(path)
+          ? '[--bar-bottom:10px]'
+          : '[--bar-bottom:calc(env(safe-area-inset-bottom)+12px)]',
+      )}
+    >
+      {session.isPending ? null : session.data ? (
+        <>
+          <Outlet />
+          {TAB_PATHS.includes(path) && <TabBar path={path} />}
+        </>
+      ) : (
+        <SignInForm />
+      )}
     </div>
   );
 }
@@ -188,7 +308,9 @@ function NewGenerationScreen() {
     queryClient.setQueryData(generationKey(generation.id), generation);
     void navigate({ to: '/generations/$id', params: { id: generation.id } });
   };
-  return <NewGeneration api={api} cutFrames={cutFrames} onReady={onReady} />;
+  return (
+    <NewGeneration api={api} cutFrames={cutFrames} onReady={onReady} modes={<CreateModes />} />
+  );
 }
 
 /** The route's `$id`; the router types it loosely, so it is read here once. */
@@ -202,13 +324,19 @@ function GenerationScreen() {
   const params: unknown = generationRoute.useParams();
   const id = idOf(params);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const generation = queryClient.getQueryData<Generation>(generationKey(id));
   const [current, setCurrent] = useState(generation);
+  const back = () => {
+    void navigate({ to: '/' });
+  };
   if (current === undefined) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Цієї генерації вже немає на екрані. Знайди її в <Link to="/history">історії</Link>.
-      </p>
+      <Screen title="Сценарії" onBack={back}>
+        <p className="text-[15px] text-muted-foreground">
+          Цієї генерації вже немає на екрані. Знайди її в <Link to="/history">історії</Link>.
+        </p>
+      </Screen>
     );
   }
   const onGeneration = (next: Generation) => {
@@ -216,16 +344,15 @@ function GenerationScreen() {
     setCurrent(next);
   };
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Про що: {subjectText(current.request)}</p>
-      <ScenariosPage
-        api={api}
-        generation={current}
-        onGeneration={onGeneration}
-        preview={preview}
-        browserRenderer={browserRenderer}
-      />
-    </div>
+    <ScenariosPage
+      api={api}
+      generation={current}
+      sub={subjectText(current.request)}
+      onBack={back}
+      onGeneration={onGeneration}
+      preview={preview}
+      browserRenderer={browserRenderer}
+    />
   );
 }
 
@@ -233,7 +360,16 @@ generationRoute.update({ component: GenerationScreen });
 
 function HistoryScreen() {
   const { api, browserRenderer } = useDeps();
-  return <HistoryPage api={api} browserRenderer={browserRenderer} />;
+  const navigate = useNavigate();
+  return (
+    <HistoryPage
+      api={api}
+      browserRenderer={browserRenderer}
+      onCreate={() => {
+        void navigate({ to: '/' });
+      }}
+    />
+  );
 }
 
 function OverlayScreen() {
@@ -244,13 +380,21 @@ function OverlayScreen() {
       openVideo={openVideo}
       preview={overlayPreview}
       recorder={overlayRecorder}
+      modes={<CreateModes />}
     />
   );
 }
 
 function FreestyleScreen() {
   const { api, freestylePreview, freestyleRecorder } = useDeps();
-  return <FreestylePage api={api} preview={freestylePreview} recorder={freestyleRecorder} />;
+  return (
+    <FreestylePage
+      api={api}
+      preview={freestylePreview}
+      recorder={freestyleRecorder}
+      modes={<CreateModes />}
+    />
+  );
 }
 
 function MusicScreen() {

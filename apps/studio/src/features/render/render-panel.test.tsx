@@ -56,19 +56,20 @@ test('a server Render in 4:5 goes from the queue to a video to download and send
   await user.click(screen.getByRole('radio', { name: '4:5' }));
   await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
 
-  expect(await screen.findByText('У черзі: місце 2 · ще ≈ 3 хв')).toBeTruthy();
+  expect(await screen.findByText('№2')).toBeTruthy();
+  expect(screen.getByText('≈ 3 хв · перед тобою 1 відео')).toBeTruthy();
   api.advance();
-  expect(await screen.findByText('Рендеримо: 40 % · ще < 1 хв')).toBeTruthy();
+  expect(await screen.findByText('залишилось < 1 хв')).toBeTruthy();
   api.advance();
-  const download = await screen.findByRole('link', { name: 'Завантажити' });
+  const download = await screen.findByRole('link', { name: 'Скачати' });
   expect(download.getAttribute('href')).toBe('https://r2.test/kulbaba.mp4');
   expect(api.requests).toEqual([
     { generationId: GENERATION, request: { scenario: 1, size: '4:5' } },
   ]);
-  expect(screen.queryByText('Зроблено в браузері')).toBeNull();
+  expect(screen.queryByText('Зроблено в браузері, простіша якість.')).toBeNull();
 
-  await user.click(screen.getByRole('button', { name: 'Надіслати в групу' }));
-  expect(await screen.findByText('Надіслано в групу.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Надіслати в Telegram-групу' }));
+  expect(await screen.findByText('Надіслано в Telegram-групу')).toBeTruthy();
   expect(api.sentToGroup).toHaveLength(1);
 });
 
@@ -97,14 +98,14 @@ test('a failed server Render switches to the browser, uploads its video and can 
   expect(await screen.findByText('Сервер не впорався. Зробимо це відео в браузері.')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Зробити в браузері' }));
 
-  expect(await screen.findByText('Зроблено в браузері')).toBeTruthy();
+  expect(await screen.findByText('Зроблено в браузері, простіша якість.')).toBeTruthy();
   expect(browser.calls).toEqual(['9:16']);
   expect(api.uploads.map(({ video }) => video.seconds)).toEqual([6]);
-  expect(screen.getByRole('link', { name: 'Завантажити' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Скачати' }).getAttribute('href')).toBe(
     'https://r2.test/browser.mp4',
   );
 
-  await user.click(screen.getByRole('button', { name: 'Перезробити на сервері' }));
+  await user.click(screen.getByRole('button', { name: 'Перерендерити на сервері' }));
   expect(api.requests.map(({ request }) => request)).toEqual([
     { scenario: 0, size: '9:16' },
     { scenario: 0, size: '9:16' },
@@ -133,7 +134,7 @@ test('a server Render still waiting after 5 minutes offers the browser', async (
   );
 
   await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
-  expect(await screen.findByText('У черзі: місце 1 · ще < 1 хв')).toBeTruthy();
+  expect(await screen.findByText('№1')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Зробити в браузері' })).toBeNull();
 
   now = NOW + 5 * 60 * 1000 + 1000;

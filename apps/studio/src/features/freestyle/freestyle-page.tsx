@@ -12,12 +12,12 @@ import {
   SIZES,
 } from '@slovo/contracts/studio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import { BigButton, Icon, Screen, SectionLabel, SoftButton } from '../../components/kit';
 import type { GenerationApi } from '../generation/generation-api';
 import { fieldClass, Writing } from '../generation/new-generation';
-import { Choices, Slider, Toggle } from '../overlay/overlay-page';
+import { Choices, Progress, SizeName, Slider, Toggle } from '../overlay/overlay-page';
 import { NoRecorderError } from '../render/browser-render';
 import { SPEND_KEY } from '../spend/spend-line';
 import type { FreestyleApi, FreestyleResult } from './freestyle-api';
@@ -41,7 +41,10 @@ const renderKey = (renderId: string) => ['studio', 'freestyle-render', renderId]
 const inProgress = (render: FreestyleRender | undefined) =>
   render?.state.status === 'queued' || render?.state.status === 'rendering';
 
-const alertClass = 'rounded-[10px] bg-destructive-soft p-3 text-sm text-destructive';
+const alertClass =
+  'rounded-[18px] bg-[color-mix(in_oklch,var(--destructive)_14%,var(--surface))] px-3.5 py-3 text-sm text-destructive';
+
+const NEW_FORM_ID = 'freestyle-new';
 
 /** A screenshot uploaded for the module to place. */
 interface Shot {
@@ -79,27 +82,29 @@ function Screenshots({
   };
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm text-muted-foreground">
-        Скриншоти нашого застосунку ({shots.length} з {FREESTYLE_SCREENSHOTS})
+      <legend className="mb-2.5 flex w-full items-baseline justify-between text-sm font-semibold text-muted-foreground">
+        Скриншоти нашого застосунку
+        <span className="font-mono text-xs font-normal text-subtle">
+          {shots.length}/{FREESTYLE_SCREENSHOTS}
+        </span>
       </legend>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2">
         {shots.map((shot) => (
           <li
             key={shot.id}
-            className="flex items-center justify-between gap-2 rounded-[10px] bg-sunk px-3 py-1"
+            className="flex items-center justify-between gap-2 rounded-[14px] bg-surface py-1 pr-1 pl-4"
           >
-            <span className="min-w-0 truncate text-sm">{shot.name}</span>
-            <Button
-              variant="ghost"
+            <span className="min-w-0 truncate text-[15px]">{shot.name}</span>
+            <button
               type="button"
-              className="h-11 shrink-0"
+              className="grid size-11 shrink-0 place-items-center text-xl text-muted-foreground"
               aria-label={`Прибрати ${shot.name}`}
               onClick={() => {
                 onChange(shots.filter(({ id }) => id !== shot.id));
               }}
             >
-              ✕
-            </Button>
+              ×
+            </button>
           </li>
         ))}
       </ul>
@@ -107,8 +112,9 @@ function Screenshots({
         <>
           <label
             htmlFor={fileId}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-border-strong text-sm text-foreground hover:bg-sunk"
+            className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-surface text-[15px] font-medium text-primary"
           >
+            <Icon name="upload" />
             {upload.isPending ? 'Завантажуємо…' : 'Додати скриншот'}
           </label>
           <input
@@ -123,7 +129,7 @@ function Screenshots({
               event.target.value = '';
             }}
           />
-          <p className="text-xs text-subtle">
+          <p className="text-[13px] text-subtle">
             Claude вставить їх у кадр, наприклад на екран телефону.
           </p>
         </>
@@ -143,11 +149,14 @@ const PRICE_NOTE =
 function NewFreestyle({
   api,
   onItem,
+  modes,
 }: {
   api: FreestylePageApi;
   onItem: (item: FreestyleItem) => void;
+  modes: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const promptId = useId();
   const [prompt, setPrompt] = useState('');
   const [seconds, setSeconds] = useState(10);
   const [size, setSize] = useState<Size>('9:16');
@@ -170,72 +179,90 @@ function NewFreestyle({
   const problem =
     create.data !== undefined && create.data.kind !== 'ready' ? create.data.message : null;
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        create.mutate();
-      }}
-    >
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Що на відео
-        <textarea
-          className={fieldClass}
-          rows={4}
-          maxLength={2000}
-          placeholder="Людина йде вулицею, дістає телефон, на екрані SLOVO"
-          value={prompt}
-          onChange={(event) => {
-            setPrompt(event.target.value);
-          }}
-        />
-      </label>
-      <Slider
-        label="Довжина"
-        value={seconds}
-        min={FREESTYLE_MIN_SECONDS}
-        max={FREESTYLE_MAX_SECONDS}
-        step={1}
-        shown={`${String(seconds)} с`}
-        onChange={setSeconds}
-      />
-      <Choices
-        legend="Розмір"
-        name="freestyle-size"
-        options={SIZES}
-        value={size}
-        label={(option) => option}
-        onChange={setSize}
-        columns="grid-cols-4"
-      />
-      <Screenshots api={api} shots={shots} onChange={setShots} />
-      <Toggle label="Логотип SLOVO в кінці" on={endCard} onChange={setEndCard}>
-        <p className="text-sm text-muted-foreground">
-          Останні {FREESTYLE_END_CARD_SECONDS} с відео — наша картка з логотипом.
-        </p>
-      </Toggle>
-      <p className="text-sm text-muted-foreground">{PRICE_NOTE}</p>
-      {create.isPending && <Writing text="Claude малює відео… це до 2 хвилин." />}
-      {problem !== null && (
-        <p role="alert" className={alertClass}>
-          {problem}
-        </p>
-      )}
-      {create.isError && (
-        <p role="alert" className={alertClass}>
-          Сервер не відповів. Спробуй ще раз.
-        </p>
-      )}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 bg-background/90 px-4 py-3 backdrop-blur">
-        <Button
+    <Screen
+      title="Створити"
+      tools={modes}
+      bar={
+        <BigButton
           type="submit"
-          className="h-12 w-full text-base"
+          form={NEW_FORM_ID}
           disabled={prompt.trim() === '' || create.isPending}
         >
           Намалювати відео
-        </Button>
-      </div>
-    </form>
+        </BigButton>
+      }
+    >
+      <form
+        id={NEW_FORM_ID}
+        className="flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          create.mutate();
+        }}
+      >
+        <div>
+          <SectionLabel note={`${String(prompt.length)}/2000`}>
+            <label htmlFor={promptId}>Що на відео</label>
+          </SectionLabel>
+          <textarea
+            id={promptId}
+            className={`${fieldClass} leading-[1.45]`}
+            rows={5}
+            maxLength={2000}
+            placeholder="Людина йде вулицею, дістає телефон, на екрані SLOVO"
+            value={prompt}
+            onChange={(event) => {
+              setPrompt(event.target.value);
+            }}
+          />
+          <p className="mt-1.5 text-[13px] text-subtle">
+            Claude намалює 2D-анімацію кодом, у стилі SLOVO.
+          </p>
+        </div>
+        <Slider
+          label="Довжина"
+          value={seconds}
+          min={FREESTYLE_MIN_SECONDS}
+          max={FREESTYLE_MAX_SECONDS}
+          step={1}
+          shown={`${String(seconds)} с`}
+          onChange={setSeconds}
+        />
+        <Choices
+          legend="Розмір"
+          name="freestyle-size"
+          options={SIZES}
+          value={size}
+          label={(option) => <SizeName size={option} />}
+          onChange={setSize}
+          columns="grid-cols-4"
+        />
+        <Screenshots api={api} shots={shots} onChange={setShots} />
+        <div>
+          <SectionLabel>Поверх відео</SectionLabel>
+          <Toggle label="Логотип SLOVO в кінці" on={endCard} onChange={setEndCard}>
+            <p className="text-sm text-muted-foreground">
+              Останні {FREESTYLE_END_CARD_SECONDS} с відео — наша картка з логотипом.
+            </p>
+          </Toggle>
+        </div>
+        <div className="flex flex-col gap-1 rounded-[18px] bg-surface px-4 py-3.5">
+          <p className="text-sm text-muted-foreground">Орієнтовна ціна</p>
+          <p className="text-[13px] text-pretty text-subtle">{PRICE_NOTE}</p>
+        </div>
+        {create.isPending && <Writing text="Claude малює відео… це до 2 хвилин." />}
+        {problem !== null && (
+          <p role="alert" className={alertClass}>
+            {problem}
+          </p>
+        )}
+        {create.isError && (
+          <p role="alert" className={alertClass}>
+            Сервер не відповів. Спробуй ще раз.
+          </p>
+        )}
+      </form>
+    </Screen>
   );
 }
 
@@ -263,32 +290,32 @@ function BrowserFallback({
   });
   if (record.isPending) {
     return (
-      <div className="flex flex-col gap-2">
-        <p>Записуємо в браузері: {Math.round(progress * 100)} %</p>
-        <progress value={progress} max={1} className="w-full" />
+      <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
+        <p className="font-semibold">Записуємо в браузері: {Math.round(progress * 100)} %</p>
+        <Progress value={progress} />
         <p className="text-sm text-muted-foreground">Не закривай сторінку, поки йде запис.</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <p>{reason}</p>
+    <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4">
+      <p className="text-[15px]">{reason}</p>
       {record.error !== null && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {record.error instanceof NoRecorderError
             ? 'Цей браузер не вміє записувати відео. Відкрий студію в Safari або Chrome.'
             : `Не вдалося зробити відео в браузері: ${record.error.message}`}
         </p>
       )}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
+      <SoftButton
+        type="button"
+        className="h-12 w-full"
         onClick={() => {
           record.mutate();
         }}
       >
         Зробити в браузері
-      </Button>
+      </SoftButton>
     </div>
   );
 }
@@ -315,18 +342,20 @@ function RenderStatus({
     case 'rendering':
       return (
         <div className="flex flex-col gap-3">
-          {state.status === 'queued' ? (
-            <p>
-              У черзі: місце {state.position} · {eta(state.etaSeconds)}
-            </p>
-          ) : (
-            <>
-              <p>
-                Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
+          <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
+            {state.status === 'queued' ? (
+              <p className="font-semibold">
+                У черзі: місце {state.position} · {eta(state.etaSeconds)}
               </p>
-              <progress value={state.progress} max={1} className="w-full" />
-            </>
-          )}
+            ) : (
+              <>
+                <p className="font-semibold">
+                  Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
+                </p>
+                <Progress value={state.progress} />
+              </>
+            )}
+          </div>
           {late && fallback('Сервер затримується понад 5 хв. Можна зробити відео в браузері.')}
         </div>
       );
@@ -340,17 +369,17 @@ function RenderStatus({
             src={state.url}
             controls
             playsInline
-            className="max-h-[60vh] w-full rounded-[10px] bg-sunk"
+            className="max-h-[60vh] w-full rounded-[20px] bg-sunk"
           />
           {state.by === 'browser' && (
-            <p className="self-start rounded-md bg-warn-soft px-2 py-1 text-sm text-warn">
+            <p className="self-start rounded-full bg-warn-soft px-3 py-1 text-sm text-warn">
               Зроблено в браузері
             </p>
           )}
           <a
             href={state.url}
             download
-            className="inline-flex h-12 items-center justify-center rounded-[10px] bg-sunk text-base"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-sunk text-[15px] font-semibold"
           >
             Завантажити
           </a>
@@ -381,7 +410,7 @@ function Rating({
   const { rating } = item.freestyle;
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm text-muted-foreground">Оцінка</legend>
+      <legend className="mb-2.5 text-sm font-semibold text-muted-foreground">Оцінка</legend>
       <input
         aria-label="Чому"
         placeholder="Чому (необов’язково)"
@@ -393,26 +422,28 @@ function Rating({
         }}
       />
       <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant={rating?.verdict === 'good' ? 'default' : 'secondary'}
-          className="h-12 text-base"
+        <SoftButton
+          type="button"
+          aria-pressed={rating?.verdict === 'good'}
+          className="h-12 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           disabled={rate.isPending}
           onClick={() => {
             rate.mutate('good');
           }}
         >
           Вдале
-        </Button>
-        <Button
-          variant={rating?.verdict === 'bad' ? 'default' : 'secondary'}
-          className="h-12 text-base"
+        </SoftButton>
+        <SoftButton
+          type="button"
+          aria-pressed={rating?.verdict === 'bad'}
+          className="h-12 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           disabled={rate.isPending}
           onClick={() => {
             rate.mutate('bad');
           }}
         >
           Невдале
-        </Button>
+        </SoftButton>
       </div>
       {rating !== null && (
         <p className="text-sm text-muted-foreground">
@@ -438,7 +469,9 @@ function FreestyleEditor({
   recorder,
   now,
   pollMs,
+  onNew,
 }: {
+  onNew: () => void;
   api: FreestyleApi;
   item: FreestyleItem;
   onItem: (item: FreestyleItem) => void;
@@ -453,6 +486,7 @@ function FreestyleEditor({
   const [repairedNow, setRepairedNow] = useState(false);
   const [renderId, setRenderId] = useState<string | null>(null);
   const reported = useRef(new Set<number>());
+  const noteId = useId();
   const { freestyle } = item;
 
   const afterClaude = (result: FreestyleResult) => {
@@ -509,21 +543,39 @@ function FreestyleEditor({
     query.dataUpdatedAt > 0 &&
     (now() - Date.parse(render.createdAt)) / 1000 > BROWSER_FALLBACK_AFTER_SECONDS;
 
+  const screen = (bar: ReactNode, children: ReactNode) => (
+    <Screen title="AI-відео" sub={freestyle.request.prompt} onBack={onNew} bar={bar}>
+      <div className="flex flex-col gap-5">{children}</div>
+    </Screen>
+  );
   if (item.video === null) {
-    return (
+    return screen(
+      <SoftButton type="button" className="h-[52px] w-full" onClick={onNew}>
+        Нове відео
+      </SoftButton>,
       <p role="alert" className={alertClass}>
         {freestyle.error ?? 'Claude не написав відео. Спробуй ще раз або зміни запит.'}
-      </p>
+      </p>,
     );
   }
   const video: FreestyleVideo = { ...item.video, size };
   const problem = problemOf(rewrite.data) ?? problemOf(repair.data);
   const busy = rewrite.isPending || repair.isPending;
 
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Про що: {freestyle.request.prompt}</p>
-      <Preview video={video} onError={onModuleError} />
+  return screen(
+    <BigButton
+      type="button"
+      disabled={busy || request.isPending || inProgress(render)}
+      onClick={() => {
+        request.mutate();
+      }}
+    >
+      Зробити відео
+    </BigButton>,
+    <>
+      <div className="overflow-hidden rounded-[20px] bg-sunk">
+        <Preview video={video} onError={onModuleError} />
+      </div>
       {repair.isPending && <Writing text="Відео не відтворилось — Claude виправляє код…" />}
       {repairedNow && !busy && (
         <p className="text-sm text-muted-foreground">Claude виправив відео автоматично.</p>
@@ -538,12 +590,15 @@ function FreestyleEditor({
           Сервер не відповів. Спробуй ще раз.
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="font-mono text-xs text-subtle">
         Це відео коштувало {usd(freestyle.costUsd)} · версія {freestyle.version}
       </p>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Що змінити
+      <div className="flex flex-col gap-2">
+        <SectionLabel>
+          <label htmlFor={noteId}>Що змінити</label>
+        </SectionLabel>
         <textarea
+          id={noteId}
           className={fieldClass}
           rows={2}
           maxLength={1000}
@@ -553,25 +608,25 @@ function FreestyleEditor({
             setNote(event.target.value);
           }}
         />
-      </label>
-      {rewrite.isPending && <Writing text="Claude переписує відео… це до 2 хвилин." />}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
-        disabled={note.trim() === '' || busy}
-        onClick={() => {
-          rewrite.mutate();
-        }}
-      >
-        Попросити Claude
-      </Button>
+        {rewrite.isPending && <Writing text="Claude переписує відео… це до 2 хвилин." />}
+        <SoftButton
+          type="button"
+          className="h-12 w-full font-semibold"
+          disabled={note.trim() === '' || busy}
+          onClick={() => {
+            rewrite.mutate();
+          }}
+        >
+          Попросити Claude
+        </SoftButton>
+      </div>
       <Rating api={api} item={item} onItem={onItem} />
       <Choices
         legend="Розмір відео"
         name="freestyle-render-size"
         options={SIZES}
         value={size}
-        label={(option) => option}
+        label={(option) => <SizeName size={option} />}
         onChange={setSize}
         columns="grid-cols-4"
       />
@@ -586,20 +641,11 @@ function FreestyleEditor({
         />
       )}
       {request.isError && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           Не вдалося поставити відео в чергу. Спробуй ще раз.
         </p>
       )}
-      <Button
-        className="h-12 w-full text-base"
-        disabled={busy || request.isPending || inProgress(render)}
-        onClick={() => {
-          request.mutate();
-        }}
-      >
-        Зробити відео
-      </Button>
-    </div>
+    </>,
   );
 }
 
@@ -615,7 +661,9 @@ export function FreestylePage({
   recorder,
   now = () => Date.now(),
   pollMs = 2000,
+  modes,
 }: {
+  modes?: ReactNode;
   api: FreestylePageApi;
   preview: FreestylePreview;
   recorder: FreestyleRecorder;
@@ -623,36 +671,21 @@ export function FreestylePage({
   pollMs?: number;
 }) {
   const [item, setItem] = useState<FreestyleItem | null>(null);
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Відео в довільному стилі</h2>
-        {item !== null && (
-          <Button
-            variant="ghost"
-            className="h-11"
-            onClick={() => {
-              setItem(null);
-            }}
-          >
-            Нове відео
-          </Button>
-        )}
-      </div>
-      {item === null ? (
-        <NewFreestyle api={api} onItem={setItem} />
-      ) : (
-        <FreestyleEditor
-          key={item.freestyle.id}
-          api={api}
-          item={item}
-          onItem={setItem}
-          preview={preview}
-          recorder={recorder}
-          now={now}
-          pollMs={pollMs}
-        />
-      )}
-    </section>
+  return item === null ? (
+    <NewFreestyle api={api} onItem={setItem} modes={modes} />
+  ) : (
+    <FreestyleEditor
+      key={item.freestyle.id}
+      api={api}
+      item={item}
+      onItem={setItem}
+      onNew={() => {
+        setItem(null);
+      }}
+      preview={preview}
+      recorder={recorder}
+      now={now}
+      pollMs={pollMs}
+    />
   );
 }
