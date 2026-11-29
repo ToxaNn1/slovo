@@ -27,7 +27,7 @@ function ThemeRow({ onSelect }: { onSelect: (theme: Theme) => void }) {
   const [theme, setTheme] = useState<Theme>('light');
   return (
     <ChoiceRow<Theme>
-      icon="hex"
+      icon="theme"
       label="Theme"
       subtitle="Light and dark are equal"
       segments={[
@@ -48,7 +48,7 @@ describe('Settings rows', () => {
     await render(
       <Providers>
         <SettingsGroup title="Look">
-          <NavigationRow icon="triangle" label="About" onPress={jest.fn()} />
+          <NavigationRow icon="about" label="About" onPress={jest.fn()} />
         </SettingsGroup>
       </Providers>,
     );
@@ -61,7 +61,7 @@ describe('Settings rows', () => {
     await render(
       <Providers>
         <SettingsGroup>
-          <NavigationRow icon="triangle" label="Notifications" value="09:00" onPress={onPress} />
+          <NavigationRow icon="about" label="Notifications" value="09:00" onPress={onPress} />
         </SettingsGroup>
       </Providers>,
     );
@@ -75,7 +75,7 @@ describe('Settings rows', () => {
     const onChange = jest.fn();
     await render(
       <Providers>
-        <SwitchRow icon="wedge" label="Decor" value={false} onChange={onChange} />
+        <SwitchRow icon="reduceMotion" label="Decor" value={false} onChange={onChange} />
       </Providers>,
     );
 
@@ -113,7 +113,7 @@ describe('Settings row', () => {
       <Providers>
         <SettingsRow
           testID="row"
-          icon="diamond"
+          icon="privacy"
           label="Notifications"
           subtitle="Word of the day reminder"
           end={{ kind: 'chevron', value: '09:00', onPress }}
@@ -136,7 +136,7 @@ describe('Settings row', () => {
     await render(
       <Providers>
         <SettingsRow
-          icon="hex"
+          icon="theme"
           label="Account and sync"
           subtitle="Signed in"
           end={{ kind: 'chevron', value: email, onPress: jest.fn() }}
@@ -158,7 +158,7 @@ describe('Settings row', () => {
     await render(
       <Providers>
         <SettingsRow
-          icon="triangle"
+          icon="about"
           label="Sounds"
           subtitle="A shout on the reveal"
           end={{ kind: 'switch', value: false, onChange }}
@@ -179,7 +179,7 @@ describe('Settings row', () => {
       <Providers>
         <SettingsRow
           testID="row"
-          icon="bar"
+          icon="noCounters"
           label="Retake the test"
           subtitle="Ten words"
           end={{ kind: 'action', onPress }}

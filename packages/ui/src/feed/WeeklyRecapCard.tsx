@@ -1,8 +1,8 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import type { Plural } from '@slovo/contracts';
-import { sentences, type LocalDate, type WeeklyRecapModel } from '@slovo/core';
+import { dateParts, type DatesStrings, type Plural } from '@slovo/contracts';
+import { sentences, type WeeklyRecapModel } from '@slovo/core';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -78,7 +78,7 @@ export function WeeklyRecapCard({
     delay: enter.delay,
   });
   const folding = useFold(onDone);
-  const dates = recap === undefined ? undefined : datesOf(words.dates, recap);
+  const dates = recap === undefined ? undefined : datesOf(words.dates, strings.dates, recap);
   const numbers =
     recap === undefined
       ? []
@@ -213,14 +213,19 @@ export function UnderWeeklyRecap({ folded, children }: { folded: boolean; childr
   return <Animated.View style={[styles.under, lifted]}>{children}</Animated.View>;
 }
 
-/** The week's dates, «26.10–1.11»: each day and its month as numbers, the month in two digits. */
-function datesOf(template: string, { firstDay, lastDay }: WeeklyRecapModel): string {
-  const month = ({ month: number }: LocalDate) => String(number).padStart(2, '0');
+/** The week's dates, «26.10–01.11»: tight dates, in digits, as the card has little room. */
+function datesOf(
+  template: string,
+  dates: Pick<DatesStrings, 'months'>,
+  { firstDay, lastDay }: WeeklyRecapModel,
+): string {
+  const from = dateParts(dates, firstDay, 'tight');
+  const to = dateParts(dates, lastDay, 'tight');
   return fill(template, {
-    fromDay: String(firstDay.day),
-    fromMonth: month(firstDay),
-    toDay: String(lastDay.day),
-    toMonth: month(lastDay),
+    fromDay: from.day,
+    fromMonth: from.month,
+    toDay: to.day,
+    toMonth: to.month,
   });
 }
 

@@ -39,8 +39,6 @@ export const DashboardStringsSchema = z.strictObject({
   previousWords: z.strictObject({
     /** The block's title, «Минулі Слова дня». */
     title: TextSchema,
-    /** Each month as a row's date column says it under the day, from January, «жов». */
-    months: z.array(TextSchema).length(12),
   }),
   /** The Correction Types rail and each type's screen. */
   correctionTypes: z.strictObject({

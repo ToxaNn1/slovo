@@ -1,4 +1,4 @@
-import { fill, pluralCount, type EditionStrings } from '@slovo/contracts';
+import { dateParts, fill, pluralCount, type EditionStrings } from '@slovo/contracts';
 
 import type { AnyEntryCard } from '../feed/entry-feed-card';
 import { isTodaysWordOfTheDay } from '../feed/feed';
@@ -286,7 +286,7 @@ function weeklyRecapContent(
   const { spoken } = labels;
   const countOf = pluralCount(locale);
   const { firstDay, lastDay, seen, saved, known, streak, xp, goalDays } = recap;
-  const monthOf = ({ month }: LocalDate) => strings.dates.months[month - 1] ?? '';
+  const monthOf = (day: LocalDate) => dateParts(strings.dates, day, 'full').month;
   const week =
     firstDay.month === lastDay.month
       ? fill(texts.week, {
@@ -328,11 +328,7 @@ function weeklyRecapContent(
 
 /** A local date, `YYYY-MM-DD`, as a progress Share Card's overline, e.g. «1 листопада». */
 function dayText(date: string, strings: ShareCardStrings): string {
-  const { day, month } = parseLocalDate(date);
-  return fill(strings.share.day, {
-    day: String(day),
-    month: strings.dates.months[month - 1] ?? '',
-  });
+  return fill(strings.share.day, dateParts(strings.dates, parseLocalDate(date), 'full'));
 }
 
 /** The Share Card of a Level reached, a Badge earned or a Streak milestone, on its day. */

@@ -28,7 +28,7 @@ export function AccountRow({ opening }: { opening: Opening<Account> }) {
   return (
     <SettingsRow
       testID="settings-row-account"
-      icon="hex"
+      icon="account"
       label={editionStrings.settings.rows.account}
       subtitle={subtitle}
       end={{

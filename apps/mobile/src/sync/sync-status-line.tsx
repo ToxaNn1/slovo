@@ -44,7 +44,7 @@ function Line({ sync }: { sync: Sync }) {
   const line = syncStatusLine({
     state,
     strings: editionStrings.account.sync,
-    months: editionStrings.dates.shortMonths,
+    dates: editionStrings.dates,
     clock: deviceClock,
   });
   if (line === undefined) return null;

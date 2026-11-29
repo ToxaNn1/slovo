@@ -799,7 +799,7 @@ describe('the 0.8 Sync strings', () => {
     expect(issuesOf(changed)).toEqual([`account.sync.${key}`]);
   });
 
-  it.each(['months', 'shortMonths'])('needs the twelve names of dates.%s', (key) => {
+  it.each(['months'])('needs the twelve names of dates.%s', (key) => {
     const dates = strings['dates'] as Record<string, string[]>;
     const changed = { ...strings, dates: { ...dates, [key]: dates[key]?.slice(0, 11) } };
 

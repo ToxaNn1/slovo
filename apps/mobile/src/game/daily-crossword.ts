@@ -1,4 +1,4 @@
-import { fill, pluralCount, type EditionStrings } from '@slovo/contracts';
+import { dateParts, fill, pluralCount, type EditionStrings } from '@slovo/contracts';
 import type {
   Composition,
   CrossingCrosswordOpening,
@@ -26,14 +26,14 @@ export interface DailyCrosswordCardContent {
 }
 
 type Strings = EditionStrings['game']['dailyCrossword'];
-type Months = EditionStrings['dates']['months'];
+type Dates = EditionStrings['dates'];
 
 /** The day and month of a date, such as «26 жовтня». */
-function dayOf(date: string, strings: Strings, months: Months): string {
+function dayOf(date: string, strings: Strings, dates: Dates): string {
   const [, month = 0, day = 0] = date.split('-').map(Number);
-  const monthName = months[month - 1];
-  if (monthName === undefined) throw new Error(`The Daily Crossword's date «${date}» has no month`);
-  return fill(strings.dated, { day: String(day), month: monthName });
+  if (dates.months[month - 1] === undefined)
+    throw new Error(`The Daily Crossword's date «${date}» has no month`);
+  return fill(strings.dated, dateParts(dates, { day, month }, 'full'));
 }
 
 /** The solved card's time line: «за {time} · без підказок», «за {time}» after a hint, none for a record with no time. */
@@ -47,9 +47,9 @@ function resultOf(solve: CrosswordSolve, strings: Strings): string | undefined {
 function crossingCard(
   { puzzle, state, solve, progress }: CrossingCardState,
   strings: Strings,
-  months: Months,
+  dates: Dates,
 ): DailyCrosswordCardContent {
-  const title = `${strings.title} · ${dayOf(puzzle.date, strings, months)}`;
+  const title = `${strings.title} · ${dayOf(puzzle.date, strings, dates)}`;
   if (solve !== undefined)
     return {
       title,
@@ -152,6 +152,5 @@ export function useDailyCrosswordCard(): DailyCrosswordCardContent | undefined {
   const state = read?.in === composition && read.on === today ? read.state : undefined;
   if (state === undefined) return undefined;
   const { dailyCrossword: strings } = editionStrings.game;
-  const { months } = editionStrings.dates;
-  return crossingCard(state, strings, months);
+  return crossingCard(state, strings, editionStrings.dates);
 }

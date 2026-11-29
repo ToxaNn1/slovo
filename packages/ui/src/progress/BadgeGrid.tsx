@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeGrid, badgeNewTag, typeStyle } from '../tokens';
+import { badgeGrid, badgeNewTag, roleSize, typeStyle } from '../tokens';
 import { BadgeMark, type BadgeMarkState } from './BadgeMark';
 
 /** What the grid shows of one Badge: earned and maybe new, or not yet, with its progress. */
@@ -157,6 +157,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 {screen && (
                   <Text
                     testID={`badge-${badge.id}-name`}
+                    numberOfLines={badgeGrid.card.lines.name}
                     {...voice}
                     style={[
                       typeStyle('badgeCardName', tokens),
@@ -170,6 +171,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 {screen && conditionOf !== undefined && (
                   <Text
                     testID={`badge-${badge.id}-condition`}
+                    numberOfLines={badgeGrid.card.lines.condition}
                     {...voice}
                     style={[
                       typeStyle('badgeCardCondition', tokens),
@@ -183,6 +185,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 {screen && statusOf !== undefined && (
                   <Text
                     testID={`badge-${badge.id}-status`}
+                    numberOfLines={badgeGrid.card.lines.status}
                     {...voice}
                     style={[
                       typeStyle('badgeCardStatus', tokens),
@@ -201,6 +204,20 @@ export function BadgeGrid<B extends BadgeGridItem>({
     </View>
   );
 }
+
+/**
+ * One height for every Badge card on the Badges screen (owner, 29.11): the
+ * padding, the mark and each text at its most lines, with the gaps between.
+ */
+const cardHeight =
+  badgeGrid.card.paddingTop +
+  badgeGrid.card.mark +
+  badgeGrid.card.lines.name * roleSize('badgeCardName').lineHeight +
+  badgeGrid.card.lines.condition * roleSize('badgeCardCondition').lineHeight +
+  badgeGrid.card.lines.status * roleSize('badgeCardStatus').lineHeight +
+  3 * badgeGrid.card.gap +
+  badgeGrid.card.paddingBottom +
+  2 * badgeGrid.card.border;
 
 const styles = StyleSheet.create({
   grid: { gap: badgeGrid.familyGap },
@@ -221,6 +238,7 @@ const styles = StyleSheet.create({
     flexBasis: badgeGrid.card.basis,
     flexGrow: 1,
     maxWidth: badgeGrid.card.width,
+    height: cardHeight,
     alignItems: 'center',
     gap: badgeGrid.card.gap,
     paddingTop: badgeGrid.card.paddingTop,
