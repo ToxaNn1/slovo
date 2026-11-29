@@ -15,6 +15,7 @@ import {
 } from '@slovo/studio-scenes';
 import { Composition, registerRoot } from 'remotion';
 
+import { FreestyleRootComposition } from '../freestyle/freestyle-root';
 import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './composition-id';
 
 /** The compositions' props as plain records, the shape Remotion takes. */
@@ -40,7 +41,7 @@ const overlayProps: OverlayProps = {
   size: '9:16',
 };
 
-/** The Remotion root the service bundles: a Scenario, and an uploaded video with our overlay. */
+/** The Remotion root the service bundles: a Scenario, an uploaded video with our overlay, a free-style video. */
 function Root() {
   return (
     <>
@@ -68,6 +69,7 @@ function Root() {
           ...FRAME_SIZES[props.size],
         })}
       />
+      <FreestyleRootComposition />
     </>
   );
 }
