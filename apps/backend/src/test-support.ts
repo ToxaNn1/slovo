@@ -805,6 +805,7 @@ export function testApp({
       host: DEFAULT_STUDIO_HOST,
       dist: studioOption.dist,
       passwordHash: studioOption.passwordHash ?? TEST_STUDIO_PASSWORD_HASH,
+      renderSecret: TEST_STUDIO_RENDER_SECRET,
       ports: studioPorts,
     },
   });
@@ -929,6 +930,9 @@ export function testApp({
     close,
   };
 }
+
+/** The secret `studio-render` reports with in tests. */
+export const TEST_STUDIO_RENDER_SECRET = 'a test studio-render secret of 32+ characters';
 
 /** The studio's shared password in tests, and its hash, made once per test file. */
 export const TEST_STUDIO_PASSWORD = 'a test studio password';

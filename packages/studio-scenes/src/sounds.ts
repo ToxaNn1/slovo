@@ -1,3 +1,4 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- carries the asset module types to the packages that import the composition
 /// <reference path="./assets.d.ts" />
 import type { SoundId } from './timeline';
 

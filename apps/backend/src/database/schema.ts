@@ -19,7 +19,7 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
-import type { FreestyleRequest, GenerationRequest, Scenario } from '@slovo/contracts/studio';
+import type { FreestyleRequest, GenerationRequest, Overlay, Scenario } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -948,17 +948,41 @@ export const studioFreestyles = pgTable(
   ],
 );
 
-/** One Render of a Scenario, or of a free-style video, in one size: the queue, the guards' log and the video. */
+/** An uploaded video our logo goes over («Наш логотип на відео», #2255), kept in R2 `studio/sources/`. */
+export const studioSources = pgTable(
+  'studio_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    /** `video/mp4` or `video/quicktime`. */
+    mime: text('mime').notNull(),
+    bytes: integer('bytes').notNull(),
+    /** The length and frame the browser read from the file. */
+    seconds: doublePrecision('seconds').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    key: text('key').notNull(),
+    createdAt: time('created_at'),
+  },
+  (table) => [check('studio_sources_mime', sql`${table.mime} in ('video/mp4', 'video/quicktime')`)],
+);
+
+/**
+ * A Render: of a Scenario of a Generation (`generation_id` and `scenario`),
+ * of an uploaded video with our overlay (`source_id` and `overlay`, #2255),
+ * or of a free-style video (`freestyle_id`, #2256): exactly one subject.
+ */
 export const studioRenders = pgTable(
   'studio_renders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** The Generation whose Scenario it renders; null for a free-style video. */
     generationId: uuid('generation_id').references(() => studioGenerations.id, {
       onDelete: 'cascade',
     }),
-    scenario: integer('scenario').notNull(),
-    /** The free-style video it renders (#2256); null for a Scenario. */
+    scenario: integer('scenario'),
+    sourceId: uuid('source_id').references(() => studioSources.id, { onDelete: 'cascade' }),
+    overlay: jsonb('overlay').$type<Overlay>(),
+    /** The free-style video it renders (#2256). */
     freestyleId: uuid('freestyle_id').references(() => studioFreestyles.id, {
       onDelete: 'cascade',
     }),
@@ -981,10 +1005,11 @@ export const studioRenders = pgTable(
   },
   (table) => [
     index('studio_renders_generation_id_idx').on(table.generationId),
+    index('studio_renders_source_id_idx').on(table.sourceId),
     index('studio_renders_freestyle_id_idx').on(table.freestyleId),
     check(
-      'studio_renders_subject',
-      sql`(${table.generationId} is null) <> (${table.freestyleId} is null)`,
+      'studio_renders_kind',
+      sql`(${table.generationId} is not null and ${table.scenario} is not null and ${table.sourceId} is null and ${table.overlay} is null and ${table.freestyleId} is null) or (${table.generationId} is null and ${table.scenario} is null and ${table.sourceId} is not null and ${table.overlay} is not null and ${table.freestyleId} is null) or (${table.generationId} is null and ${table.scenario} is null and ${table.sourceId} is null and ${table.overlay} is null and ${table.freestyleId} is not null)`,
     ),
     index('studio_renders_status_created_at_idx').on(table.status, table.createdAt),
     check('studio_renders_size', sql`${table.size} in ('9:16', '4:5', '1:1', '16:9')`),

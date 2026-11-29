@@ -2,8 +2,10 @@ import {
   normScenario,
   RenderCallbackSchema,
   STUDIO_RENDER_SECRET_HEADER,
+  DEFAULT_OVERLAY,
+  type OverlayJob,
   type RenderCallback,
-  type RenderJob,
+  type ScenarioJob,
 } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +14,7 @@ import { createRenderApp, HEALTH_PATH, JOBS_PATH, type Renderer } from './render
 const SECRET = 'a-test-studio-render-secret';
 const VIDEO = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 
-const job = (renderId = '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'): RenderJob => ({
+const job = (renderId = '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'): ScenarioJob => ({
   renderId,
   scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
   size: '1:1',
@@ -87,6 +89,33 @@ describe('studio-render over HTTP', () => {
     const response = await service.app.request('/nothing');
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ code: 'NOT_FOUND' });
+  });
+
+  it('renders an uploaded video with our overlay (#2255) and uploads it the same way', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const world = fakeWorld();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const renderId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const overlayJob: OverlayJob = {
+      renderId,
+      overlay: DEFAULT_OVERLAY,
+      source: {
+        url: 'https://r2.studio.test/get/studio/sources/a.mp4',
+        seconds: 8,
+        width: 720,
+        height: 1280,
+      },
+      size: '9:16',
+      uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
+      callbackUrl: 'https://studio.slovo.test/api/render-callback',
+    };
+
+    expect((await post(service, overlayJob)).status).toBe(202);
+    await service.idle();
+
+    expect(asked).toEqual([{ overlay: DEFAULT_OVERLAY, source: overlayJob.source, size: '9:16' }]);
+    expect(world.uploads.map((upload) => upload.url)).toEqual([overlayJob.uploadUrl]);
+    expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
   });
 
   it('renders a job, uploads the MP4 and reports the progress and the outcome', async () => {

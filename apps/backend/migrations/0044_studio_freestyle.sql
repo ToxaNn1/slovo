@@ -16,7 +16,7 @@ CREATE TABLE "studio_freestyles" (
 );
 --> statement-breakpoint
 ALTER TABLE "studio_model_calls" DROP CONSTRAINT "studio_model_calls_kind";--> statement-breakpoint
-ALTER TABLE "studio_renders" ALTER COLUMN "generation_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "studio_renders" DROP CONSTRAINT "studio_renders_kind";--> statement-breakpoint
 ALTER TABLE "studio_model_calls" ADD COLUMN "freestyle_id" uuid;--> statement-breakpoint
 ALTER TABLE "studio_renders" ADD COLUMN "freestyle_id" uuid;--> statement-breakpoint
 CREATE INDEX "studio_freestyles_created_at_idx" ON "studio_freestyles" USING btree ("created_at");--> statement-breakpoint
@@ -25,4 +25,4 @@ ALTER TABLE "studio_model_calls" ADD CONSTRAINT "studio_model_calls_freestyle_id
 ALTER TABLE "studio_renders" ADD CONSTRAINT "studio_renders_freestyle_id_studio_freestyles_id_fk" FOREIGN KEY ("freestyle_id") REFERENCES "public"."studio_freestyles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "studio_renders_freestyle_id_idx" ON "studio_renders" USING btree ("freestyle_id");--> statement-breakpoint
 ALTER TABLE "studio_model_calls" ADD CONSTRAINT "studio_model_calls_kind" CHECK ("studio_model_calls"."kind" in ('generation', 'rewrite', 'freestyle'));--> statement-breakpoint
-ALTER TABLE "studio_renders" ADD CONSTRAINT "studio_renders_subject" CHECK (("studio_renders"."generation_id" is null) <> ("studio_renders"."freestyle_id" is null));
+ALTER TABLE "studio_renders" ADD CONSTRAINT "studio_renders_kind" CHECK (("studio_renders"."generation_id" is not null and "studio_renders"."scenario" is not null and "studio_renders"."source_id" is null and "studio_renders"."overlay" is null and "studio_renders"."freestyle_id" is null) or ("studio_renders"."generation_id" is null and "studio_renders"."scenario" is null and "studio_renders"."source_id" is not null and "studio_renders"."overlay" is not null and "studio_renders"."freestyle_id" is null) or ("studio_renders"."generation_id" is null and "studio_renders"."scenario" is null and "studio_renders"."source_id" is null and "studio_renders"."overlay" is null and "studio_renders"."freestyle_id" is not null));
