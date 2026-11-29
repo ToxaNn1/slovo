@@ -47,7 +47,11 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
     database,
     clock: systemClock,
     ports,
-    alerts: createStudioOwnerAlerts({ database, messenger: ports.messenger, now: systemClock.now }),
+    alerts: createStudioOwnerAlerts({
+      database,
+      messenger: ports.messenger,
+      now: () => systemClock.now(),
+    }),
     callbackUrl: CALLBACK_URL,
   });
   const api = new Hono()

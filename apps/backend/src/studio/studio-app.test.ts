@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { STUDIO_RENDER_SECRET_HEADER } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
-import { testApp } from '../test-support';
+import { TEST_STUDIO_RENDER_SECRET, testApp } from '../test-support';
 import { studio } from './auth/studio-test-support';
 
 /** A built apps/studio of the test's own: an index page and one asset. */
@@ -69,5 +70,45 @@ describe('the studio on its own host', () => {
     const response = await onStudio(backend, '/');
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ code: 'NOT_FOUND' });
+  });
+});
+
+describe("the studio's API behind its door", () => {
+  it('serves the library, the Generations and the Renders to a signed-in device only', async () => {
+    const s = studio();
+    const cookie = await s.device();
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    const answers: [string, number][] = [
+      ['/api/words?q=сло', 200],
+      ['/api/history', 200],
+      ['/api/music', 200],
+      ['/api/spend', 200],
+      [`/api/renders/${unknown}`, 404],
+    ];
+    for (const [path, status] of answers) {
+      expect((await s.call(path)).status, path).toBe(401);
+      expect((await s.call(path, { cookie })).status, path).toBe(status);
+    }
+  });
+
+  it("takes studio-render's report with the shared secret, without a session", async () => {
+    const s = studio();
+    const report = (secret?: string) =>
+      s.backend.send(
+        new Request(`https://${STUDIO_HOST}/api/render-callback`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            ...(secret === undefined ? {} : { [STUDIO_RENDER_SECRET_HEADER]: secret }),
+          },
+          body: JSON.stringify({
+            renderId: '00000000-0000-4000-8000-000000000000',
+            outcome: { status: 'progress', progress: 0.5 },
+          }),
+        }),
+      );
+    expect((await report(TEST_STUDIO_RENDER_SECRET)).status).toBe(204);
+    expect((await report('a wrong secret of the same kind')).status).toBe(401);
+    expect((await report()).status).toBe(401);
   });
 });

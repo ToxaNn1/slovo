@@ -10,6 +10,7 @@ import { createAppleVerifier } from './account/apple-verifier';
 import { createGoogleVerifier } from './account/google-verifier';
 import { createMailer } from './account/mailer';
 import { ownerAlertsOf } from './alerts/owner-chat';
+import { createTelegramBot } from './alerts/telegram-bot';
 import { createWebAnalyticsClient } from './analytics/web-analytics';
 import { createApp } from './app';
 import { readConfig, ServerConfigSchema } from './config';
@@ -27,7 +28,9 @@ import { startServer } from './server';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
 import { createModelWriter } from './studio/generation/model-writer';
-import { unwiredStudioPorts } from './studio/studio-ports';
+import { httpRenderService } from './studio/render/http-render-service';
+import { unwiredStudioPorts, type StudioMessenger } from './studio/studio-ports';
+import { createStudioMessenger } from './studio/telegram/telegram-messenger';
 
 const config = readConfig(ServerConfigSchema, process.env);
 const logger = createLogger();
@@ -40,6 +43,20 @@ const mailer = createMailer(config.mail);
 const adminDist = join(REPO_DIR, 'apps/admin/dist');
 // The studio's page as `pnpm --filter @slovo/studio build` leaves it.
 const studioDist = join(REPO_DIR, 'apps/studio/dist');
+
+/** The studio's bot is the environment's: without TELEGRAM_BOT_TOKEN nothing is sent. */
+function studioMessengerOf(groupId: string | undefined): StudioMessenger {
+  const token = config.TELEGRAM_BOT_TOKEN;
+  if (token === undefined) {
+    return { postToGroup: () => Promise.resolve(false), tellOwner: () => Promise.resolve(false) };
+  }
+  const chatId = config.TELEGRAM_CHAT_ID;
+  return createStudioMessenger({
+    token,
+    groupId,
+    owner: chatId === undefined ? undefined : { bot: createTelegramBot({ token, chatId }), chatId },
+  });
+}
 // Without the Sign in with Apple key a deleted Account stays authorised at Apple.
 if (config.appleKey === undefined) {
   logger.warn(
@@ -81,7 +98,15 @@ const app = createApp({
     host: config.studio.host,
     dist: existsSync(join(studioDist, 'index.html')) ? studioDist : undefined,
     passwordHash: config.studio.passwordHash,
-    ports: { ...unwiredStudioPorts(), writer: createModelWriter(config.studio.anthropicKey) },
+    renderSecret: config.studio.render?.secret,
+    ports: {
+      ...unwiredStudioPorts(),
+      writer: createModelWriter(config.studio.anthropicKey),
+      messenger: studioMessengerOf(config.studio.telegramGroupId),
+      renderer:
+        config.studio.render &&
+        httpRenderService(config.studio.render.url, config.studio.render.secret),
+    },
   },
   sentry: sentryOf(config, systemClock),
   // «Сервіси» reads usage with the keys Якість and the Аналітика already hold.
