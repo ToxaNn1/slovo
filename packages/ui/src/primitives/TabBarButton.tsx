@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useTapped } from '../providers/TapsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
 import { fontScaleCap, motion, tabBar, typeStyle } from '../tokens';
@@ -56,6 +57,7 @@ export function TabBarButton({
   const tokens = useTokens();
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
+  const tap = useTapped(testID, onPress);
   const shown = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export function TabBarButton({
   const color = selected ? tokens.colors.ink : tokens.colors.muted;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={tap}
       onLongPress={onLongPress}
       role="tab"
       aria-selected={selected}

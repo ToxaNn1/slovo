@@ -1,4 +1,4 @@
-import { ALL_EDITIONS, type GameModeCounts } from '@slovo/contracts/admin-api';
+import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 
@@ -37,9 +37,14 @@ function gameLine(game: GameModeCounts): string {
   const parts = [`завершено ${String(game.finished)}`, `не завершено ${String(game.unfinished)}`];
   if (game.wonPercent !== null) parts.push(`виграно ${String(game.wonPercent)} %`);
   if (game.medianSeconds !== null) parts.push(`медіана ${duration(game.medianSeconds)}`);
-  if (game.finished > 0) parts.push(`разом ${duration(game.totalSeconds)}`);
+  if (game.totalSeconds > 0) parts.push(`разом ${duration(game.totalSeconds)}`);
+  if (game.abandonedSeconds > 0) parts.push(`у покинутих ${duration(game.abandonedSeconds)}`);
   return parts.join(' · ');
 }
+
+/** A screen's most tapped controls, by their ids, with how many taps each. */
+const tapLine = (taps: ScreenTaps) =>
+  taps.controls.map(({ key, count }) => `${key} ${String(count)}`).join(' · ');
 
 /** The ids of the Editions read: the one chosen, or every Edition. */
 async function editionIdsOf(edition: string | undefined): Promise<string[]> {
@@ -63,8 +68,9 @@ async function variantFeatures(edition: string | undefined): Promise<string[]> {
 /**
  * Аналітика: the reader counts, the Edition's aggregates from PostHog over
  * the period (time in the app, Games of each Game Mode, the most viewed screens and
- * features among them), the Community Counters, and the result of each A/B Feature Switch.
- * Countries stay «Немає даних»: the app sends no location; taps are not recorded (ADR 0068).
+ * features among them, the most tapped named controls of each screen), the Community
+ * Counters, and the result of each A/B Feature Switch. Countries stay «Немає даних»: the
+ * app sends no location; a tap names its screen and control only (ADR 0068).
  */
 function Analytics() {
   const search = useSearch({ from: '__root__' });
@@ -97,6 +103,7 @@ function Analytics() {
     (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
   );
   const games = new Map((data?.games ?? []).map((game) => [game.mode, game]));
+  const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
   return (
     <section aria-label="Аналітика" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -142,12 +149,21 @@ function Analytics() {
             }}
             note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
           />
-          <BarList
-            label="Екрани"
-            rows={data.screens}
-            note="Дотики не записуються: лише перегляди екранів і функцій"
-          />
+          <BarList label="Екрани" rows={data.screens} />
           <BarList label="Функції" rows={data.features} />
+          <BarList
+            label="Дотики"
+            rows={data.taps.map(({ screen, count }) => ({ key: screen, count }))}
+            detail={(screen) => {
+              const tapped = taps.get(screen);
+              return tapped === undefined ? undefined : tapLine(tapped);
+            }}
+            note={
+              data.taps.length > 0
+                ? 'Число в рядку: дотики на екрані; під ним кнопки, які натискають найчастіше'
+                : undefined
+            }
+          />
         </div>
       )}
       {counters.data !== undefined && (

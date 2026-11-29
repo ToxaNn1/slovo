@@ -13,6 +13,7 @@ import {
 import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 
+import { ScreenTaps } from './analytics/screen-taps';
 import { edition, editionStrings, editionTokens } from './edition/edition';
 import { LemmaPronunciation } from './entries/pronunciation-button';
 import { hapticEngine } from './game/haptics';
@@ -118,8 +119,8 @@ function ThemedProviders({ children }: { children: ReactNode }) {
 
 /**
  * What every screen draws under inside `AppProviders`: the open Language Pack
- * and composition, the text size, Reduce Motion, the route on screen and the
- * offline plate. The screen tests draw under the same gates (`shell/test-app.tsx`).
+ * and composition, the text size, Reduce Motion, the route on screen, the
+ * taps of named controls and the offline plate. The screen tests draw under the same gates (`shell/test-app.tsx`).
  */
 export function ScreenProviders({ children }: { children: ReactNode }) {
   const { languagePack, composition } = useShell();
@@ -132,10 +133,12 @@ export function ScreenProviders({ children }: { children: ReactNode }) {
           <ReduceMotionInEffect>
             <EditionInEffect>
               <RouteInEffect>
-                {/* «Немає з’єднання» over every screen, under the status bar. */}
-                <OfflinePlateProvider message={editionStrings.offlinePlate}>
-                  {children}
-                </OfflinePlateProvider>
+                <ScreenTaps>
+                  {/* «Немає з’єднання» over every screen, under the status bar. */}
+                  <OfflinePlateProvider message={editionStrings.offlinePlate}>
+                    {children}
+                  </OfflinePlateProvider>
+                </ScreenTaps>
               </RouteInEffect>
             </EditionInEffect>
           </ReduceMotionInEffect>

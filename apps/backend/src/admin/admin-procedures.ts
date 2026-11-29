@@ -518,6 +518,11 @@ export function adminProcedures({
         games: [...overview.games],
         screens: [...overview.screens],
         features: [...overview.features],
+        taps: overview.taps.map(({ screen, count, controls }) => ({
+          screen,
+          count,
+          controls: [...controls],
+        })),
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

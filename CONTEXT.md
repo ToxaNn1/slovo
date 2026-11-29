@@ -466,7 +466,7 @@ Anonymous counts of how many readers know an Entry, don't know it and saved it, 
 _Avoid_: Stats, statistics (the reader's own numbers), ratings
 
 **Analytics**:
-Reader-consented product events (onboarding steps, Games, Review, goals, Streak events, settings, screens) sent with the Install id as the distinct id through one port of the Core, to measure retention and goal completion. No advertising id, no location, no contacts, no session recording and no tracking prompt. One Settings switch, «Ділитися анонімною статистикою», turns off both Analytics and Community Counters. Distinct from Community Counters, which count Entries and never events.
+Reader-consented product events (onboarding steps, Games started, finished and abandoned, Review, goals, Streak events, settings, screens, taps of named controls by screen and control id only) sent with the Install id as the distinct id through one port of the Core, to measure retention and goal completion. No advertising id, no location, no contacts, no session recording and no tracking prompt. One Settings switch, «Ділитися анонімною статистикою», turns off both Analytics and Community Counters. Distinct from Community Counters, which count Entries and never events.
 _Avoid_: Tracking, telemetry, stats (the reader's own numbers)
 
 **Statistics consent**:

@@ -48,6 +48,7 @@ export {
   type AnalyticsCount,
   type AnalyticsOverview,
   type GameModeCounts,
+  type ScreenTaps,
   type CountersSummary,
   type ReaderCounts,
   type VariantResults,

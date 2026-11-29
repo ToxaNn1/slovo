@@ -372,6 +372,43 @@ describe('the Game and Analytics', () => {
     ]);
   });
 
+  it('sends a Game left in play as abandoned, with its mode, duration and Rounds answered', async () => {
+    const { port, events } = fakePort();
+    const time = fakeClock('2026-10-11T09:00:00+03:00');
+    const app = await run({
+      on: ['rarityCeiling', 'knowledge', 'analytics', 'analyticsGames'],
+      analytics: port,
+      time: time.clock,
+    });
+
+    await app.game.start('guess-word');
+    await play(app, true);
+    await play(app, true);
+    time.advance(27_400);
+    app.game.leave();
+    await settle();
+
+    expect(events).toEqual([
+      ['gameStarted', { mode: 'guess-word' }],
+      ['gameAbandoned', { mode: 'guess-word', durationSeconds: 27, played: 2 }],
+    ]);
+  });
+
+  it('sends no Game abandoned for leaving a Game already over, or the mode screen', async () => {
+    const { port, events } = fakePort();
+    const app = await run({
+      on: ['rarityCeiling', 'knowledge', 'analytics', 'analyticsGames'],
+      analytics: port,
+    });
+
+    app.game.leave();
+    await playGame(app, [1, 2, 3]);
+    app.game.leave();
+    await settle();
+
+    expect(events.map(([event]) => event)).toEqual(['gameStarted', 'gameFinished']);
+  });
+
   it('sends no Game started for a mode that cannot start', async () => {
     const { port, events } = fakePort();
     const app = await run({

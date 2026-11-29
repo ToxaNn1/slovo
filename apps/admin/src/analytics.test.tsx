@@ -174,7 +174,7 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
   );
 });
 
-test('Аналітика shows the time in the app, the Games of each mode by the Edition names, the screens and the features', async () => {
+test('Аналітика shows the time in the app, the Games of each mode by the Edition names, the screens, the features and the taps', async () => {
   const { section } = await openAnalytics();
 
   const time = within(section.getByRole('figure', { name: 'Час у застосунку' }));
@@ -184,21 +184,28 @@ test('Аналітика shows the time in the app, the Games of each mode by th
 
   const games = within(section.getByRole('figure', { name: 'Ігри' }));
   expect(games.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-    'Пари40завершено 32 · не завершено 8 · виграно 75 % · медіана 1 хв 36 с · разом 52 хв 10 с',
-    'Наголос12завершено 0 · не завершено 12',
+    'Пари40завершено 32 · не завершено 8 · виграно 75 % · медіана 1 хв 36 с · разом 56 хв 20 с · у покинутих 4 хв 10 с',
+    'Наголос12завершено 0 · не завершено 12 · разом 6 хв 50 с · у покинутих 6 хв 50 с',
   ]);
 
   const screens = within(section.getByRole('figure', { name: 'Екрани' }));
   expect(screens.getByText('/feed')).toBeDefined();
-  expect(
-    screens.getByText('Дотики не записуються: лише перегляди екранів і функцій'),
-  ).toBeDefined();
+  expect(screens.queryByText(/Дотики не записуються/)).toBeNull();
   expect(
     within(section.getByRole('figure', { name: 'Функції' })).getByText('dailyGoal'),
   ).toBeDefined();
+
+  const taps = within(section.getByRole('figure', { name: 'Дотики' }));
+  expect(taps.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    '/(tabs)/feed120feed-search 70 · tab-games 50',
+    '/(tabs)/games30game-mode-pairs 30',
+  ]);
+  expect(
+    taps.getByText('Число в рядку: дотики на екрані; під ним кнопки, які натискають найчастіше'),
+  ).toBeDefined();
 });
 
-test('Аналітика says «Немає даних» for the time, the Games, the screens and the features when none came', async () => {
+test('Аналітика says «Немає даних» for the time, the Games, the screens, the features and the taps when none came', async () => {
   server.use(
     override('analytics', () => ({
       activeByDay: [],
@@ -211,12 +218,13 @@ test('Аналітика says «Немає даних» for the time, the Games,
       games: [],
       screens: [],
       features: [],
+      taps: [],
       fetchedAt: '2026-11-07T11:58:00.000Z',
     })),
   );
   const { section } = await openAnalytics();
 
-  for (const name of ['Час у застосунку', 'Ігри', 'Екрани', 'Функції']) {
+  for (const name of ['Час у застосунку', 'Ігри', 'Екрани', 'Функції', 'Дотики']) {
     expect(within(section.getByRole('figure', { name })).getByText('Немає даних')).toBeDefined();
   }
   expect(section.queryByText(/У середньому/)).toBeNull();

@@ -341,6 +341,9 @@ export async function openGame({
   /** When the Game in play started, by the clock. */
   let startedAt = clock.now();
 
+  /** The whole seconds the clock has run since `from`. */
+  const secondsSince = (from: Date) => Math.round((clock.now().getTime() - from.getTime()) / 1000);
+
   function change(next: GameState): void {
     state = next;
     subscribers.tell();
@@ -567,7 +570,7 @@ export async function openGame({
     void analytics
       ?.track('gameFinished', {
         mode: over.modeId,
-        durationSeconds: Math.round((clock.now().getTime() - startedAt.getTime()) / 1000),
+        durationSeconds: secondsSince(startedAt),
         right,
         played: over.played.length,
         // Analytics keeps its two results: a Game whose time is up counts as won.
@@ -657,6 +660,17 @@ export async function openGame({
       moveOn.waitFor(done);
     },
     leave() {
+      const game = state.current;
+      // A Game an answer or the time up is ending sends its finish instead.
+      if (game !== undefined && inPlay(game) && !ending.has(game)) {
+        void analytics
+          ?.track('gameAbandoned', {
+            mode: game.modeId,
+            durationSeconds: secondsSince(startedAt),
+            played: game.played.length,
+          })
+          .catch(() => undefined);
+      }
       played = undefined;
       time.stop();
       moveOn.stop();

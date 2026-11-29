@@ -38,6 +38,16 @@ export interface AnalyticsOverview {
   readonly screens: readonly AnalyticsRow[];
   /** The most used Feature Switch screens, the most first, at most {@link TOP_SCREENS}. */
   readonly features: readonly AnalyticsRow[];
+  /** The screens with the most taps of named controls, each with its most tapped controls. */
+  readonly taps: readonly ScreenTaps[];
+}
+
+/** The taps of one screen: all of them, and its most tapped controls, the most first. */
+export interface ScreenTaps {
+  readonly screen: string;
+  readonly count: number;
+  /** At most {@link TOP_CONTROLS}, keyed by the control's id. */
+  readonly controls: readonly AnalyticsRow[];
 }
 
 /** The Games of one Game Mode over a period. */
@@ -51,11 +61,21 @@ export interface GameModeCounts {
   readonly wonPercent: number | null;
   /** The median length of a finished Game, in whole seconds; none when none finished. */
   readonly medianSeconds: number | null;
+  /** The seconds of the finished and the abandoned Games together. */
   readonly totalSeconds: number;
+  /** The seconds of the Games left before their end. */
+  readonly abandonedSeconds: number;
 }
 
 /** How many screens and features the Аналітика names. */
 export const TOP_SCREENS = 15;
+
+/** How many screens the taps name, and how many controls of each. */
+export const TOP_TAPPED_SCREENS = 10;
+export const TOP_CONTROLS = 5;
+
+/** How many screen and control pairs the taps read from PostHog. */
+const TAP_ROWS = 500;
 
 /** A read from PostHog, with when its oldest part was read, or that PostHog can't answer. */
 export type PostHogRead<T> =
@@ -175,8 +195,10 @@ export function createAdminAnalytics({
           won,
           medians,
           totals,
+          abandoned,
           screens,
           features,
+          taps,
         ] = await Promise.all([
           rows({ kind: 'activeByDay', ...over }),
           rows({ kind: 'visitsByDay', ...over }),
@@ -189,8 +211,10 @@ export function createAdminAnalytics({
           rows({ kind: 'gamesWon', ...over }),
           rows({ kind: 'gameMedianSeconds', ...over }),
           rows({ kind: 'gameTotalSeconds', ...over }),
+          rows({ kind: 'gameAbandonedSeconds', ...over }),
           rows({ kind: 'screens', ...over, limit: TOP_SCREENS }),
           rows({ kind: 'features', ...over, limit: TOP_SCREENS }),
+          rows({ kind: 'taps', ...over, limit: TAP_ROWS }),
         ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
@@ -204,9 +228,10 @@ export function createAdminAnalytics({
             count: Math.round(count / 60),
           })),
           minutesPerReader: minutesPerReader(secondsByDay, activeByDay),
-          games: gamesOf({ started, finished, won, medians, totals }),
+          games: gamesOf({ started, finished, won, medians, totals, abandoned }),
           screens: mostFirst(screens),
           features: mostFirst(features),
+          taps: tapsOf(taps),
         };
       }),
 
@@ -264,6 +289,7 @@ function gamesOf(reads: {
   won: readonly AnalyticsRow[];
   medians: readonly AnalyticsRow[];
   totals: readonly AnalyticsRow[];
+  abandoned: readonly AnalyticsRow[];
 }): GameModeCounts[] {
   const of = (rows: readonly AnalyticsRow[]) => new Map(rows.map(({ key, count }) => [key, count]));
   const started = of(reads.started);
@@ -271,12 +297,15 @@ function gamesOf(reads: {
   const won = of(reads.won);
   const medians = of(reads.medians);
   const totals = of(reads.totals);
-  const modes = new Set([...started.keys(), ...finished.keys()]);
+  const abandoned = of(reads.abandoned);
+  const modes = new Set([...started.keys(), ...finished.keys(), ...abandoned.keys()]);
   return [...modes]
     .map((mode) => {
       const begun = started.get(mode) ?? 0;
       const ended = finished.get(mode) ?? 0;
       const median = medians.get(mode);
+      const finishedSeconds = Math.round(totals.get(mode) ?? 0);
+      const abandonedSeconds = Math.round(abandoned.get(mode) ?? 0);
       return {
         mode,
         started: begun,
@@ -284,7 +313,8 @@ function gamesOf(reads: {
         unfinished: Math.max(0, begun - ended),
         wonPercent: ended === 0 ? null : Math.round(((won.get(mode) ?? 0) / ended) * 100),
         medianSeconds: ended === 0 || median === undefined ? null : Math.round(median),
-        totalSeconds: Math.round(totals.get(mode) ?? 0),
+        totalSeconds: finishedSeconds + abandonedSeconds,
+        abandonedSeconds,
       };
     })
     .sort((a, b) => b.started - a.started || a.mode.localeCompare(b.mode));
@@ -293,3 +323,30 @@ function gamesOf(reads: {
 /** The rows the most first, at most {@link TOP_SCREENS}. */
 const mostFirst = (rows: readonly AnalyticsRow[]) =>
   [...rows].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)).slice(0, TOP_SCREENS);
+
+/**
+ * The taps of each screen from the rows of screen and control pairs: the
+ * screens with the most taps first, each with its most tapped controls. A row
+ * whose key holds no control is no tap and is dropped.
+ */
+function tapsOf(rows: readonly AnalyticsRow[]): ScreenTaps[] {
+  const screens = new Map<string, AnalyticsRow[]>();
+  for (const { key, count } of rows) {
+    const space = key.indexOf(' ');
+    if (space <= 0 || space === key.length - 1) continue;
+    const screen = key.slice(0, space);
+    const controls = screens.get(screen) ?? [];
+    controls.push({ key: key.slice(space + 1), count });
+    screens.set(screen, controls);
+  }
+  return [...screens]
+    .map(([screen, controls]) => ({
+      screen,
+      count: sumOf(controls),
+      controls: [...controls]
+        .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key))
+        .slice(0, TOP_CONTROLS),
+    }))
+    .sort((a, b) => b.count - a.count || a.screen.localeCompare(b.screen))
+    .slice(0, TOP_TAPPED_SCREENS);
+}

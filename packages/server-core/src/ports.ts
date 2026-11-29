@@ -284,10 +284,16 @@ export type AnalyticsQuery =
   | {
       /**
        * The Games of each Game Mode (key: the mode): started, finished, won,
-       * the median and the total seconds of the finished ones.
+       * the median and the total seconds of the finished ones, and the total
+       * seconds of the abandoned ones.
        */
       readonly kind:
-        'gamesStarted' | 'gamesFinished' | 'gamesWon' | 'gameMedianSeconds' | 'gameTotalSeconds';
+        | 'gamesStarted'
+        | 'gamesFinished'
+        | 'gamesWon'
+        | 'gameMedianSeconds'
+        | 'gameTotalSeconds'
+        | 'gameAbandonedSeconds';
       readonly editionIds: readonly string[];
       readonly period: AnalyticsPeriod;
     }
@@ -301,6 +307,17 @@ export type AnalyticsQuery =
   | {
       /** The most used Feature Switch screens (key: the feature), the most first, at most `limit`. */
       readonly kind: 'features';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+      readonly limit: number;
+    }
+  | {
+      /**
+       * The taps of each named control on each screen, the most first, at most
+       * `limit` (key: the screen's route and the control's id, one space between:
+       * neither holds a space).
+       */
+      readonly kind: 'taps';
       readonly editionIds: readonly string[];
       readonly period: AnalyticsPeriod;
       readonly limit: number;

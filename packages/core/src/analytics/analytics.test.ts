@@ -327,6 +327,7 @@ describe('Analytics for the admin', () => {
     'analyticsNotificationPermission',
     'analyticsNps',
     'analyticsGames',
+    'analyticsTaps',
   ] as const satisfies readonly FeatureSwitch[];
 
   async function runWith(on: readonly FeatureSwitch[]) {
@@ -376,6 +377,7 @@ describe('Analytics for the admin', () => {
     await app.notifications.askPermission();
     await analytics.track('npsAnswered', { score: 9 });
     await analytics.track('gameStarted', { mode: 'guessWord' });
+    await app.analytics.controlTapped('/games', 'game-mode-guessWord');
     await settle();
   }
 
@@ -392,6 +394,7 @@ describe('Analytics for the admin', () => {
       ['notificationPermissionAnswered', { granted: false }],
       ['npsAnswered', { score: 9 }],
       ['gameStarted', { mode: 'guessWord' }],
+      ['controlTapped', { screen: '/games', control: 'game-mode-guessWord' }],
     ]);
     for (const reader of running.readers) expect(reader.edition).toBe('test');
   });
@@ -409,6 +412,25 @@ describe('Analytics for the admin', () => {
     await settle();
 
     expect(running.events).toEqual([['screenViewed', { screen: '/entry/[entryId]' }]]);
+  });
+
+  it('sends no tap of a control whose id is not a plain name: no digits, ids, text or spaces', async () => {
+    const running = await runWith(['analytics', ...eventSwitches]);
+    for (const control of [
+      'open-w_zhaha',
+      'words-of-the-day-row-2026-11-28',
+      'Зберегти слово',
+      'save word',
+      '',
+      `a${'-b'.repeat(30)}`,
+    ])
+      await running.app.analytics.controlTapped('/feed', control);
+    await running.app.analytics.controlTapped('/feed', 'feed-search');
+    await settle();
+
+    expect(running.events).toEqual([
+      ['controlTapped', { screen: '/feed', control: 'feed-search' }],
+    ]);
   });
 
   it('ends a Visit begun before the composition reopened', async () => {
