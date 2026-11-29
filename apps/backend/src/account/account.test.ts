@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { fill } from '@slovo/contracts';
 import type { ApiClient } from '@slovo/contracts/api';
 import { EDITIONS_DIR, openEditionWithoutRecords } from '@slovo/language-pack/edition';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { accounts, sessions, signInMethods } from '../database/schema';
+import { accounts, sessions, signInCodeEditions, signInMethods } from '../database/schema';
 import { passTime, testApp, testEditions } from '../test-support';
 
 const MINUTE = 60 * 1000;
@@ -330,24 +330,46 @@ describe('an Edition', () => {
     ).resolves.toMatchObject({ email });
   });
 
-  // Ticket #2223 (audit 3.L6): the code is the Edition's that asked for it.
-  it('takes the code only in the Edition that asked for it, and a try elsewhere spends none', async () => {
-    const { client, mailer, database } = testApp({ editions: testEditions(['uk', 'de']).read() });
+  // Ticket #2223 (audit 3.L6): the code is the Edition's that asked for it,
+  // kept with the code on the backend; the check reads it from there.
+  it('takes the code only while the Edition that asked for it serves, whatever other Edition does', async () => {
+    const { client, mailer, kill, clearRules, database } = testApp({
+      editions: testEditions(['uk', 'de']).read(),
+    });
     const email = newEmail();
     await client.account.requestCode({ email, editionId: 'uk' });
-    const code = mailer.codeSentTo(email);
-
-    for (let tried = 0; tried < 6; tried++) {
-      await expect(
-        client.account.verifyCode({ email, code, editionId: 'de' }),
-      ).rejects.toMatchObject({ code: 'CODE_EXPIRED', status: 400 });
-    }
-    const created = await database.db.select().from(accounts).where(eq(accounts.email, email));
-    expect(created).toEqual([]);
+    const kept = await database.db
+      .select({ editionId: signInCodeEditions.editionId })
+      .from(signInCodeEditions)
+      .where(like(signInCodeEditions.identifier, `%${email}`));
+    expect(kept).toEqual([{ editionId: 'uk' }]);
+    // better-auth writes the code's row anew on a wrong try; the Edition stays.
+    await expect(
+      client.account.verifyCode({ email, code: otherThan(mailer.codeSentTo(email)) }),
+    ).rejects.toMatchObject({ code: 'WRONG_CODE' });
+    await kill('uk', 'account');
 
     await expect(
-      client.account.verifyCode({ email, code, editionId: 'uk' }),
-    ).resolves.toMatchObject({ email });
+      client.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).rejects.toMatchObject({ code: 'CODE_EXPIRED', status: 400 });
+    const created = await database.db.select().from(accounts).where(eq(accounts.email, email));
+    expect(created).toEqual([]);
+    await clearRules('uk', 'account');
+  });
+
+  it('takes no code with no Edition kept for it', async () => {
+    const { client, mailer, database } = testApp();
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    await database.db
+      .delete(signInCodeEditions)
+      .where(like(signInCodeEditions.identifier, `%${email}`));
+
+    await expect(
+      client.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).rejects.toMatchObject({ code: 'CODE_EXPIRED', status: 400 });
+    const created = await database.db.select().from(accounts).where(eq(accounts.email, email));
+    expect(created).toEqual([]);
   });
 });
 

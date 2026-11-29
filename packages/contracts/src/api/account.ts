@@ -33,10 +33,9 @@ const NoInputSchema = z.strictObject({}).optional();
 
 /**
  * The Account procedures. They carry no Edition: one Account works in every
- * Edition (spec #333). Only those of a sign-in name one: the
- * Sign-in code request, so the email is in that Edition's language, its
- * check, which takes the code only in that Edition, and the Google and the
- * Apple sign-ins, for the Edition's `googleSignIn` and
+ * Edition (spec #333). Only the two that start a sign-in name one: the
+ * Sign-in code request, so the email is in that Edition's language, and the
+ * Google and the Apple sign-ins, for the Edition's `googleSignIn` and
  * `signInWithApple` Feature Switches and, for Apple, its bundle id.
  */
 export const accountContract = {
@@ -84,18 +83,7 @@ export const accountContract = {
       /** Over the limit of checks per IP, with `Retry-After` in seconds. */
       TOO_MANY_REQUESTS: { message: 'Too many requests' },
     })
-    .input(
-      z.strictObject({
-        email: TypedEmailSchema,
-        code: SignInCodeSchema,
-        /**
-         * The Edition that checks the code: a code asked in another is none
-         * waiting here (ticket #2223). Left out, as by a build from before
-         * it, the code counts in the Edition that asked for it.
-         */
-        editionId: EditionIdSchema.optional(),
-      }),
-    )
+    .input(z.strictObject({ email: TypedEmailSchema, code: SignInCodeSchema }))
     .output(SessionSchema),
 
   signInWithGoogle: procedure

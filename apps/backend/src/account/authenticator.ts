@@ -15,7 +15,14 @@ import { count, desc, eq, inArray, like, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import type { Database } from '../database/database';
-import { accounts, actionLog, sessions, signInCodes, signInMethods } from '../database/schema';
+import {
+  accounts,
+  actionLog,
+  sessions,
+  signInCodeEditions,
+  signInCodes,
+  signInMethods,
+} from '../database/schema';
 
 /**
  * The rules of a Sign-in code (spec #333). better-auth enforces them, so they
@@ -247,21 +254,20 @@ export function createAuthenticator(
       const { internalAdapter } = await auth.$context;
       await internalAdapter.deleteVerificationByIdentifier(codeIdentifier(email));
       const code = await auth.api.createVerificationOTP({ body: { email, type: SIGN_IN } });
+      const identifier = codeIdentifier(email);
       await database.db
-        .update(signInCodes)
-        .set({ editionId })
-        .where(eq(signInCodes.identifier, codeIdentifier(email)));
+        .insert(signInCodeEditions)
+        .values({ identifier, editionId })
+        .onConflictDoUpdate({ target: signInCodeEditions.identifier, set: { editionId } });
       return code;
     },
 
     async codeEdition(email) {
       const [row] = await database.db
-        .select({ editionId: signInCodes.editionId })
-        .from(signInCodes)
-        .where(eq(signInCodes.identifier, codeIdentifier(email)))
-        .orderBy(desc(signInCodes.createdAt))
-        .limit(1);
-      return row?.editionId ?? undefined;
+        .select({ editionId: signInCodeEditions.editionId })
+        .from(signInCodeEditions)
+        .where(eq(signInCodeEditions.identifier, codeIdentifier(email)));
+      return row?.editionId;
     },
 
     async checkCode(email, code) {
@@ -330,6 +336,9 @@ export function createAuthenticator(
     async delete({ id, email }, logged) {
       await database.db.transaction(async (tx) => {
         await tx.delete(signInCodes).where(eq(signInCodes.identifier, codeIdentifier(email)));
+        await tx
+          .delete(signInCodeEditions)
+          .where(eq(signInCodeEditions.identifier, codeIdentifier(email)));
         await tx.delete(accounts).where(eq(accounts.id, id));
         if (logged !== undefined) await tx.insert(actionLog).values(logged);
       });

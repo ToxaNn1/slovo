@@ -121,19 +121,13 @@ export interface AppDependencies {
    */
   readonly trustedProxyHops: number;
   /**
-   * The value of the `X-Slovo-Edge-Secret` header the app's own Cloudflare
-   * zone sets on every request; with two hops and this set, only a request
-   * that carries it has its client trusted. Unset trusts any Cloudflare hop.
+   * The value of the `X-Slovo-Edge-Secret` header a Transform Rule of the
+   * app's own Cloudflare zone sets on every request it forwards. Set, the
+   * backend refuses with 403 every request without it but the health check,
+   * and takes the client from `CF-Connecting-IP` (ticket #2223). Unset, it
+   * answers every request and takes the client by `trustedProxyHops`.
    */
   readonly edgeSecret: string | undefined;
-  /**
-   * The value of the `X-Slovo-Origin` header a Transform Rule of the app's
-   * Cloudflare zone sets on every request it forwards (ticket #2223). Set,
-   * the backend refuses with 403 every request without it but the health
-   * check, and takes the client from `CF-Connecting-IP`. Unset, it answers
-   * every request and takes the client by `trustedProxyHops`.
-   */
-  readonly originSecret: string | undefined;
   /** Where Якість reads Sentry's numbers. */
   readonly sentry: SentryReader;
   /** Where «Сервіси» reads each Service's usage, by the Service's name. */
@@ -221,14 +215,6 @@ function isSecret(given: string | undefined, secret: string): boolean {
   return given !== undefined && timingSafeEqual(digest(given), digest(secret));
 }
 
-/** Whether the request carries the zone's secret; with none set, any does. */
-function fromOwnZone(given: string | undefined, edgeSecret: string | undefined): boolean {
-  return edgeSecret === undefined || isSecret(given, edgeSecret);
-}
-
-/** The header the app's Cloudflare zone sets, with `originSecret` as its value. */
-const ORIGIN_SECRET_HEADER = 'x-slovo-origin';
-
 /** The path of the health check, which Railway asks straight, past Cloudflare. */
 const HEALTH_PATH = '/health';
 
@@ -239,10 +225,7 @@ const HEALTH_PATH = '/health';
  * before it, the client wrote itself. With two hops, Cloudflare in front,
  * the address before the last counts only when the last is Cloudflare's:
  * a request sent straight to Railway's domain has its caller last, and the
- * forged address before it is ignored. Any Cloudflare zone or Worker can send
- * from Cloudflare's addresses, so with `edgeSecret` set the address before
- * the last counts only when the request also carries the header the app's
- * own zone sets; else Cloudflare's hop counts. A header with no address did
+ * forged address before it is ignored. A header with no address did
  * not come through the proxy, so its connection counts. Node gives every
  * request its connection; a request made in process without one has none.
  */
@@ -250,7 +233,6 @@ function clientIp(
   bindings: Partial<HttpBindings> | undefined,
   forwardedFor: string | undefined,
   trustedProxyHops: number,
-  edge: { readonly given: string | undefined; readonly secret: string | undefined },
 ): string | undefined {
   const connection = bindings?.incoming?.socket.remoteAddress;
   if (trustedProxyHops === 0 || forwardedFor === undefined) return connection;
@@ -261,7 +243,6 @@ function clientIp(
   const last = forwarded.at(-1);
   if (last === undefined) return connection;
   if (trustedProxyHops === 1 || !isCloudflare(last)) return last;
-  if (!fromOwnZone(edge.given, edge.secret)) return last;
   return forwarded.at(-2) ?? last;
 }
 
@@ -289,7 +270,6 @@ export function createApp({
   reporter,
   trustedProxyHops,
   edgeSecret,
-  originSecret,
   adminDist,
   sentry,
   usage,
@@ -440,25 +420,24 @@ export function createApp({
   });
 
   // Every request has the IP address of its client, which the limits per IP
-  // count (ADR 0030); one without is a broken invariant. With the origin
-  // secret set, only the app's Cloudflare zone reaches the backend, and its
-  // client is the one Cloudflare names: a request sent straight to Railway is
-  // refused, so it cannot name a client of its choosing (ticket #2223).
-  // Railway's health check, which comes straight, is not.
+  // count (ADR 0030); one without is a broken invariant. With the edge secret
+  // set, only the app's Cloudflare zone reaches the backend, and its client is
+  // the one Cloudflare names: a request sent straight to Railway, or through
+  // another zone or a Worker, is refused, so it cannot name a client of its
+  // choosing (ticket #2223). Railway's health check, which comes straight, is not.
   app.use(async (c, next) => {
-    const throughZone =
-      originSecret !== undefined && isSecret(c.req.header(ORIGIN_SECRET_HEADER), originSecret);
-    if (originSecret !== undefined && !throughZone && c.req.path !== HEALTH_PATH) {
-      return c.json({ code: 'FORBIDDEN' }, 403);
+    let named: string | undefined;
+    if (edgeSecret !== undefined) {
+      if (!isSecret(c.req.header(EDGE_SECRET_HEADER), edgeSecret)) {
+        if (c.req.path !== HEALTH_PATH) return c.json({ code: 'FORBIDDEN' }, 403);
+      } else {
+        named = c.req.header('cf-connecting-ip')?.trim();
+      }
     }
-    const named = throughZone ? c.req.header('cf-connecting-ip')?.trim() : undefined;
     const ip =
       named !== undefined && named !== ''
         ? named
-        : clientIp(c.env, c.req.header('x-forwarded-for'), trustedProxyHops, {
-            given: c.req.header(EDGE_SECRET_HEADER),
-            secret: edgeSecret,
-          });
+        : clientIp(c.env, c.req.header('x-forwarded-for'), trustedProxyHops);
     if (ip === undefined) throw new Error('the request came on no connection');
     c.set('ip', ip);
     return next();

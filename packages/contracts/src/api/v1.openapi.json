@@ -254,10 +254,6 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[0-9]{6}$"
-                  },
-                  "editionId": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]*$"
                   }
                 },
                 "required": [

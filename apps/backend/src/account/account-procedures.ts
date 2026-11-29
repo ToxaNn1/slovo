@@ -58,7 +58,7 @@ export function accountProcedures(accounts: Accounts) {
     }),
 
     verifyCode: account.verifyCode.handler(async ({ input, context, errors }) => {
-      const check = await accounts.verifyCode(input.email, input.code, context.ip, input.editionId);
+      const check = await accounts.verifyCode(input.email, input.code, context.ip);
       if (check.ok) return { token: check.token, email: check.account.email };
       switch (check.reason) {
         case 'invalid-email':

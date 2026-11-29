@@ -207,16 +207,6 @@ describe('the Account', () => {
     expect(account.state).toMatchObject({ status: 'signed-in' });
   });
 
-  // Ticket #2223: the backend takes a code only in the Edition that asked for it.
-  it('checks the code in its own Edition, so a code asked in another signs no one in', async () => {
-    const { account, api } = await setup();
-    await account.requestCode('anna@mail.com');
-    await api.backend.account.requestCode({ email: 'anna@mail.com', editionId: 'de' });
-
-    await account.verifyCode('100002');
-    expect(account.state).toMatchObject({ status: 'code-sent', problem: 'code-expired' });
-  });
-
   it('says when the code has expired, and a new code signs in', async () => {
     const { account, api, time } = await setup();
     await account.requestCode('anna@mail.com');

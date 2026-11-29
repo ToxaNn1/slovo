@@ -134,18 +134,24 @@ export const signInCodes = pgTable(
     identifier: text('identifier').notNull(),
     /** The code's SHA-256 and the tries spent, in better-auth's form. */
     value: text('value').notNull(),
-    /**
-     * The Edition the code was requested in, so a Kill of its Account stops
-     * the code too. better-auth writes the row without it and the
-     * Authenticator adds it at once; a code sent before it was kept has none.
-     */
-    editionId: text('edition_id'),
     expiresAt: time('expires_at'),
     createdAt: time('created_at'),
     updatedAt: time('updated_at'),
   },
   (table) => [index().on(table.identifier)],
 );
+
+/**
+ * The Edition each email's last Sign-in code was requested in, so the code
+ * counts only there and a Kill of its Account stops the code too (ticket
+ * #2223). Apart from `sign_in_codes`, which better-auth deletes and writes
+ * again on every try; only the Authenticator writes it.
+ */
+export const signInCodeEditions = pgTable('sign_in_code_editions', {
+  /** The email the code was sent to, as `sign_in_codes.identifier` names it. */
+  identifier: text('identifier').primaryKey(),
+  editionId: text('edition_id').notNull(),
+});
 
 /**
  * The windows the sign-in limits and Sync's limit of requests count requests

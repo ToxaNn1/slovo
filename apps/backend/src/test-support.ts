@@ -709,8 +709,6 @@ interface TestAppOptions {
   readonly trustedProxyHops?: number;
   /** The secret header value the app's Cloudflare zone sets; none unless given. */
   readonly edgeSecret?: string | undefined;
-  /** The secret the app's Cloudflare zone sends every request with; none unless given. */
-  readonly originSecret?: string | undefined;
   /** The built owner admin app's folder; none unless given. */
   readonly adminDist?: string;
   /** GitHub, for Розробка; a fake GitHub unless given. */
@@ -744,7 +742,6 @@ export function testApp({
   random = systemRandom,
   trustedProxyHops = 0,
   edgeSecret,
-  originSecret,
   adminDist,
   github = createFakeGitHub(),
   eas = createFakeEas(),
@@ -782,7 +779,6 @@ export function testApp({
     reporter: { report: (report) => reports.push(report) },
     trustedProxyHops,
     edgeSecret,
-    originSecret,
     adminDist,
     github,
     eas,
