@@ -477,7 +477,7 @@ export function adminProcedures({
       return { studio: await studio.state() };
     }),
 
-        latestAlerts: os.latestAlerts.handler(async () => {
+    latestAlerts: os.latestAlerts.handler(async () => {
       const kept = await alertStore.latest(LATEST_ALERTS);
       return {
         alerts: kept.map(({ id, at, alert, sentAt }) => ({
