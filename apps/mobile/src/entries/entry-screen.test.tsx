@@ -370,12 +370,11 @@ describe('the tabs of an Entry card on the Entry screen', () => {
   it('stands the tab bar at the foot of the screen (owner 08.11)', async () => {
     await renderEntry('w_sumyrnyi');
 
-    // Under the tab bar: the room for the swipe's stamp, which takes in the home
-    // indicator; the frame adds nothing of its own.
+    // Under the tab bar only the home indicator's room, none here; the swipe's 40-point
+    // stamp room runs past the screen's foot, so the bar stands as with no swipe (#2257).
     expect(screen.getByTestId('word-card')).toHaveStyle({ paddingBottom: 0 });
     expect(screen.getByTestId('entry-frame')).toHaveStyle({ flex: 1, paddingBottom: 0 });
-    // The bar stands 12 points lower, into the stamp's room (owner 14.11).
-    expect(screen.getByTestId('entry-frame')).toHaveStyle({ marginBottom: -12 });
+    expect(screen.getByTestId('entry-frame')).toHaveStyle({ marginBottom: -40 });
   });
 });
 
