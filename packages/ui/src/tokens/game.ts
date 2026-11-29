@@ -205,6 +205,9 @@ export const crossingCrosswordLayout = {
   slotGap: 8,
   slot: 48,
   wheel: 260,
+  /** A window shorter than this (SE's 667 pt) draws the Letter Wheel at `shortWheel` of its side. */
+  shortScreen: 700,
+  shortWheel: 0.85,
   discEdge: 6,
   tile: 62,
   tileRadius: 18,

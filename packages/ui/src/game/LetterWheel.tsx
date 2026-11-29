@@ -153,7 +153,12 @@ export function LetterWheel({
 
   // The slot keeps the room of its tallest state, a missed trace's chips over the help, so
   // what is over the wheel keeps its size as the reader traces and misses.
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height } = useWindowDimensions();
+  // On a short screen (SE) the wheel draws smaller so it stays whole under the grid at its
+  // least; the drag keeps the wheel's own points, as touches land in its untransformed frame.
+  const scale =
+    height < crossingCrosswordLayout.shortScreen ? crossingCrosswordLayout.shortWheel : 1;
+  const side = wheel * scale;
   const helpLine = roleSize('hint').lineHeight * Math.min(fontScale, fontScaleCap.text);
   const slot = Math.max(
     crossingCrosswordLayout.slot,
@@ -196,75 +201,83 @@ export function LetterWheel({
         </Animated.View>
         {trace.length === 0 && help}
       </View>
-      <GestureDetector gesture={drag}>
-        <View testID={testID} style={styles.wheel}>
+      <View style={{ width: side, height: side }}>
+        <GestureDetector gesture={drag}>
           <View
+            testID={testID}
             style={[
-              styles.disc,
-              {
-                backgroundColor: colors.surfaceSunken,
-                boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
-              },
+              styles.wheel,
+              scale < 1 && { margin: (side - wheel) / 2, transform: [{ scale }] },
             ]}
-          />
-          {trace.length > 1 && (
-            <Svg
-              pointerEvents="none"
-              style={StyleSheet.absoluteFill}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Polyline
-                points={points}
-                fill="none"
-                stroke={colors.accent}
-                strokeWidth={crossingCrosswordLayout.trace}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          )}
-          {letters.map((letter, index) => {
-            const centre = centres[index];
-            if (centre === undefined) return null;
-            const traced = trace.includes(index);
-            return (
-              <View
-                key={index}
-                style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
+          >
+            <View
+              style={[
+                styles.disc,
+                {
+                  backgroundColor: colors.surfaceSunken,
+                  boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
+                },
+              ]}
+            />
+            {trace.length > 1 && (
+              <Svg
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
               >
-                <PressedTile
-                  testID={`${testID}-tile-${String(index)}`}
-                  tone={traced ? 'accent' : 'tile'}
-                  accessibilityLabel={texts.tileLabel(letter)}
-                  accessibilityState={{ selected: traced }}
-                  inert={!accessibleMode}
-                  radius={crossingCrosswordLayout.tileRadius}
-                  onPress={() => {
-                    if (trace[trace.length - 1] === index) onStepBack();
-                    else onExtend(index);
-                  }}
-                  faceStyle={styles.tileFace}
+                <Polyline
+                  points={points}
+                  fill="none"
+                  stroke={colors.accent}
+                  strokeWidth={crossingCrosswordLayout.trace}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            )}
+            {letters.map((letter, index) => {
+              const centre = centres[index];
+              if (centre === undefined) return null;
+              const traced = trace.includes(index);
+              return (
+                <View
+                  key={index}
+                  style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
                 >
-                  <Text
-                    {...voice}
-                    maxFontSizeMultiplier={fontScaleCap.number}
-                    style={[
-                      typeStyle('crosswordLetter', tokens),
-                      { color: traced ? colors.onAccent : colors.ink },
-                    ]}
+                  <PressedTile
+                    testID={`${testID}-tile-${String(index)}`}
+                    tone={traced ? 'accent' : 'tile'}
+                    accessibilityLabel={texts.tileLabel(letter)}
+                    accessibilityState={{ selected: traced }}
+                    inert={!accessibleMode}
+                    radius={crossingCrosswordLayout.tileRadius}
+                    onPress={() => {
+                      if (trace[trace.length - 1] === index) onStepBack();
+                      else onExtend(index);
+                    }}
+                    faceStyle={styles.tileFace}
                   >
-                    {letter}
-                  </Text>
-                </PressedTile>
-              </View>
-            );
-          })}
-          {coach && !accessibleMode && centres.length > 1 && (
-            <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
-          )}
-        </View>
-      </GestureDetector>
+                    <Text
+                      {...voice}
+                      maxFontSizeMultiplier={fontScaleCap.number}
+                      style={[
+                        typeStyle('crosswordLetter', tokens),
+                        { color: traced ? colors.onAccent : colors.ink },
+                      ]}
+                    >
+                      {letter}
+                    </Text>
+                  </PressedTile>
+                </View>
+              );
+            })}
+            {coach && !accessibleMode && centres.length > 1 && (
+              <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
+            )}
+          </View>
+        </GestureDetector>
+      </View>
       {accessibleMode && (
         <Button
           variant="neutral"
