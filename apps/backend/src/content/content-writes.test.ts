@@ -99,6 +99,33 @@ describe('the content write API', () => {
     );
   });
 
+  it('publishes the rarity of an Idiom, a Correction, a Synonym Row and a Tip, and refuses one that is not 1 to 5 (ADR 0216)', async () => {
+    const { client, agent, batchId } = await contentBackend();
+    const before = await snapshotOf(client);
+    const records = [
+      { kind: 'idiom', record: before.idioms[0], read: 'idioms' },
+      { kind: 'correction', record: before.corrections[0], read: 'corrections' },
+      { kind: 'synonymRow', record: before.synonymRows[0], read: 'synonymRows' },
+      { kind: 'tip', record: before.tips[0], read: 'tips' },
+    ] as const;
+
+    for (const [index, { kind, record }] of records.entries()) {
+      if (record === undefined) throw new Error(`no ${kind} in the snapshot`);
+      expect(record.rarity).toBeUndefined();
+      const rarity = (index + 2) as 2 | 3 | 4 | 5;
+      const edit = { editionId: 'uk', kind, id: record.id, batchId, recordVersion: 1 };
+      await agent.admin.content.edit({ ...edit, fields: { ...record, rarity } });
+      await expect(
+        agent.admin.content.edit({ ...edit, recordVersion: 2, fields: { ...record, rarity: 6 } }),
+      ).rejects.toThrow();
+    }
+
+    const after = await snapshotOf(client);
+    expect(
+      records.map(({ read, record }) => after[read].find(({ id }) => id === record?.id)?.rarity),
+    ).toEqual([2, 3, 4, 5]);
+  });
+
   it("reads the Edition's content once, not on every write and report: a write reads its own record", async () => {
     const { client, agent, batchId, database, read } = await contentBackend();
     const words = (await snapshotOf(client)).words.filter((word) => !word.retired);

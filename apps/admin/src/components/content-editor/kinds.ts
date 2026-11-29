@@ -41,7 +41,8 @@ export type FieldControl =
   | { readonly type: 'pictogram' }
   | { readonly type: 'chips'; readonly options: readonly Option[] }
   | { readonly type: 'stress'; readonly of: string }
-  | { readonly type: 'rarity' }
+  /** A rarity from 1 to 5, each button with what it means for the kind (ADR 0216). */
+  | { readonly type: 'rarity'; readonly lines: Readonly<Record<Rarity, string>> }
   | { readonly type: 'list'; readonly item: FieldControl }
   /** A Curated Collection's Entries, picked from the records of the five kinds, in their order. */
   | { readonly type: 'entries' }
@@ -140,7 +141,7 @@ const CORRECTION_TYPE: Readonly<Record<CorrectionType, string>> = {
   anglicism: 'англіцизм',
 };
 
-/** What each rarity means to a reader, from 1 to 5. */
+/** What each rarity of a Word means to a reader, from 1 to 5. */
 export const RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'чув, але не вживаю',
   2: 'знаю, але чую рідко',
@@ -148,6 +149,46 @@ export const RARITY_LINES: Readonly<Record<Rarity, string>> = {
   4: 'знають одиниці',
   5: 'майже ніхто не знає',
 };
+
+/** The rarity of a Correction: how sneaky the mistake is (ADR 0216). */
+const CORRECTION_RARITY_LINES: Readonly<Record<Rarity, string>> = {
+  1: 'усі знають, що це помилка',
+  2: 'помилку чути часто',
+  3: 'помиляється не кожен',
+  4: 'помиляються й освічені',
+  5: 'освічені помиляються, не підозрюючи',
+};
+
+/** The rarity of an Idiom: how well known the expression is (ADR 0216). */
+const IDIOM_RARITY_LINES: Readonly<Record<Rarity, string>> = {
+  1: 'усі знають',
+  2: 'знаю, але чую рідко',
+  3: 'знає не кожен',
+  4: 'знають одиниці',
+  5: 'майже ніхто не знає',
+};
+
+/** The rarity of a Synonym Row: how rare its members are (ADR 0216). */
+const SYNONYM_ROW_RARITY_LINES: Readonly<Record<Rarity, string>> = {
+  1: 'усі члени звичні',
+  2: 'кілька рідших',
+  3: 'половина рідкісні',
+  4: 'більшість рідкісні',
+  5: 'майже всі рідкісні',
+};
+
+/** The rarity of a Tip: how hard the rule is (ADR 0216). */
+const TIP_RARITY_LINES: Readonly<Record<Rarity, string>> = {
+  1: 'просте, усі знають',
+  2: 'відоме правило',
+  3: 'треба пам’ятати',
+  4: 'складне правило',
+  5: 'тонкість для знавців',
+};
+
+/** The rarity field of a kind, with what each rarity means for it. */
+const rarityField = (lines: Readonly<Record<Rarity, string>>) =>
+  field('rarity', 'Рідкісність', { type: 'rarity', lines });
 
 const TEXT_AND_AUTHOR = [field('text', 'Текст', LONG_TEXT), field('author', 'Автор', TEXT)];
 const SOURCE = rows(
@@ -203,7 +244,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       field('origin', 'Походження', TEXT),
       field('illustration', 'Ілюстрація', TEXT),
       field('categoryId', 'Категорія', { type: 'category', of: 'categories' }),
-      field('rarity', 'Рідкісність', { type: 'rarity' }),
+      rarityField(RARITY_LINES),
       SOURCES,
       field('correctionIds', 'Виправлення', TEXTS),
     ],
@@ -218,6 +259,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       EXTRA_DEFINITIONS,
       EXAMPLES,
       ETYMOLOGY,
+      rarityField(IDIOM_RARITY_LINES),
       SOURCES,
     ],
   },
@@ -238,6 +280,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
         ),
       ),
       field('categoryId', 'Категорія', { type: 'category', of: 'correctionCategories' }),
+      rarityField(CORRECTION_RARITY_LINES),
       SOURCES,
       field(
         'literaryUses',
@@ -262,6 +305,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       field('standardForm', 'Нормативна форма', TEXT),
       EXPLANATION,
       EXAMPLE,
+      rarityField(TIP_RARITY_LINES),
       SOURCES,
       field(
         'gameQuestion',
@@ -286,6 +330,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
         rows(...ROW_WORD, field('shadeNote', 'Відтінок значення', TEXT)),
       ),
       EXAMPLE,
+      rarityField(SYNONYM_ROW_RARITY_LINES),
       SOURCES,
     ],
   },
