@@ -9,11 +9,23 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: .nvmrc
-        cache: pnpm
+    # The pnpm of packageManager in package.json, through the corepack that
+    # comes with Node: quicker than pnpm/action-setup's self-installer.
+    - id: pnpm
+      shell: bash
+      env:
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+      run: |
+        corepack enable pnpm
+        echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
     - run: pnpm install --frozen-lockfile
       shell: bash
     # Turborepo's local cache: a run restores the newest one of its branch, or
