@@ -2,7 +2,7 @@
 import { sitePath } from '../site-path';
 ---
 
-<footer class="overflow-hidden bg-coal text-cream">
+<footer data-footer class="overflow-hidden bg-coal text-cream">
   <div class="mx-auto flex max-w-[1312px] flex-wrap gap-x-8 gap-y-3 px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,64px)] text-[15px] font-semibold">
     <a href={sitePath('#faq')} class="text-cream">
       Підтримка
@@ -22,3 +22,21 @@ import { sitePath } from '../site-path';
     SLOVO
   </div>
 </footer>
+
+<script>
+  // Below the footer, Safari on iPhone shows the page's own ground: under its
+  // bottom toolbar and in the bottom overscroll. While the footer is on screen
+  // that ground turns coal (global.css), so no cream strip shows under it; at
+  // the top of the page it stays the Theme's ground behind the header.
+  const footer = document.querySelector('[data-footer]');
+  const root = document.documentElement;
+  if (footer) {
+    const update = () => {
+      const atFoot = window.scrollY > 0 && footer.getBoundingClientRect().top < window.innerHeight;
+      root.toggleAttribute('data-foot', atFoot);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+  }
+</script>

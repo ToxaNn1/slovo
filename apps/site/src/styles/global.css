@@ -79,6 +79,10 @@
     border-radius: 999px;
     background: var(--red);
   }
+  /* Footer.astro sets data-foot while the footer is on screen: the ground Safari shows below the page is the footer's coal. */
+  html[data-foot] {
+    background: var(--coal);
+  }
   @media (width >= 720px) {
     html {
       scroll-padding-top: 66px;
