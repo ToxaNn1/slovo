@@ -6,13 +6,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { rowActionProps, type RowAction } from '../primitives/SwipeableRow';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import {
-  collectionCard,
-  collectionMarks,
-  entryRow,
-  fontScaleCap,
-  typeStyle,
-} from '../tokens';
+import { collectionCard, collectionMarks, entryRow, fontScaleCap, typeStyle } from '../tokens';
 
 /** The fills of the cards in turn: red, ink, sunken. */
 const FILLS = ['accent', 'ink', 'sunken'] as const;
