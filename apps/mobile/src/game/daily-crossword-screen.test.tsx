@@ -446,7 +446,7 @@ describe('the crossing Daily Crossword', () => {
     const sizes = () => ({
       cell: size(cell, 'width'),
       clues: kept(),
-      slot: size('crossing-crossword-wheel-slot', 'minHeight'),
+      slot: size('crossing-crossword-wheel-slot', 'height'),
     });
     const before = sizes();
     expect(before).toEqual({
