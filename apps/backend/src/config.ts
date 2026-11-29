@@ -2,12 +2,16 @@ import { EDITIONS_DIR } from '@slovo/language-pack/edition';
 import { z } from 'zod';
 
 import type { MailTransport } from './account/mailer';
+import { STUDIO_HASH_PATTERN } from './studio/studio-password';
 
 /**
  * The `AUTH_SECRET` of `.env.example`, which anyone can read: a backend that
  * signed its Sessions with it would sign them with no secret (ADR 0030).
  */
 const EXAMPLE_AUTH_SECRET = 'replace-with-at-least-32-random-characters';
+
+/** The studio's host when `STUDIO_HOST` does not name another. */
+export const DEFAULT_STUDIO_HOST = 'studio.slovoapp.org';
 
 /** An empty variable, as a host's form may leave it, counts as unset. */
 function emptyAsUnset<Schema extends z.ZodType>(schema: Schema) {
@@ -209,7 +213,84 @@ const ServerVariablesSchema = z.object({
   // The deployment Railway runs; a new one lets a stopped Recordings job try
   // again. Unset outside Railway.
   RAILWAY_DEPLOYMENT_ID: emptyAsUnset(z.string().min(1).default('local')),
+  // Студія Рупора (ADR 0219), off while STUDIO_PASSWORD_HASH is unset. The
+  // shared password's scrypt hash (`pnpm --filter backend studio:hash`); the
+  // «Студія» Anthropic API key; the shared Telegram group the bot posts to
+  // (TELEGRAM_BOT_TOKEN's bot); the `studio-render` service and its shared
+  // secret, both or neither (neither: every Render is made in the browser);
+  // and the studio's host, studio.slovoapp.org unless set.
+  STUDIO_PASSWORD_HASH: unsetWhenEmpty(
+    z.string().regex(STUDIO_HASH_PATTERN, 'must be a hash of pnpm --filter backend studio:hash'),
+  ),
+  STUDIO_ANTHROPIC_API_KEY: unsetWhenEmpty(z.string().min(1)),
+  STUDIO_TELEGRAM_GROUP_ID: unsetWhenEmpty(
+    z.string().regex(/^-?\d+$/, 'must be a numeric chat id'),
+  ),
+  STUDIO_RENDER_URL: unsetWhenEmpty(z.url({ protocol: /^https?$/ })),
+  STUDIO_RENDER_SECRET: unsetWhenEmpty(z.string().min(32, 'must be at least 32 characters')),
+  STUDIO_HOST: emptyAsUnset(
+    z
+      .string()
+      .regex(/^[a-z0-9.-]+$/, 'must be a lower-case host name')
+      .default(DEFAULT_STUDIO_HOST),
+  ),
 });
+
+/** The studio's variables but its host; any of them set without the password's hash is a mistake. */
+const STUDIO_VARIABLES = [
+  'STUDIO_PASSWORD_HASH',
+  'STUDIO_ANTHROPIC_API_KEY',
+  'STUDIO_TELEGRAM_GROUP_ID',
+  'STUDIO_RENDER_URL',
+  'STUDIO_RENDER_SECRET',
+] as const;
+type StudioVariables = Partial<Record<(typeof STUDIO_VARIABLES)[number], string | undefined>>;
+
+/** Off with none of the studio's variables; on, it needs its key, and the render service both or neither. */
+function refineStudio(variables: StudioVariables, context: z.RefinementCtx): void {
+  const set = STUDIO_VARIABLES.filter((name) => variables[name] !== undefined);
+  if (set.length === 0) return;
+  const issue = (name: (typeof STUDIO_VARIABLES)[number], message: string) => {
+    context.addIssue({ code: 'custom', path: [name], message });
+  };
+  if (variables.STUDIO_PASSWORD_HASH === undefined) {
+    issue('STUDIO_PASSWORD_HASH', `must be set with ${set.join(', ')}`);
+  }
+  if (variables.STUDIO_ANTHROPIC_API_KEY === undefined) {
+    issue('STUDIO_ANTHROPIC_API_KEY', 'must be set with STUDIO_PASSWORD_HASH');
+  }
+  if (
+    (variables.STUDIO_RENDER_URL === undefined) !==
+    (variables.STUDIO_RENDER_SECRET === undefined)
+  ) {
+    const unset =
+      variables.STUDIO_RENDER_URL === undefined ? 'STUDIO_RENDER_URL' : 'STUDIO_RENDER_SECRET';
+    issue(unset, 'STUDIO_RENDER_URL and STUDIO_RENDER_SECRET are set both or neither');
+  }
+}
+
+/** The studio's settings, or none while it is off. */
+function studioOf({
+  STUDIO_PASSWORD_HASH,
+  STUDIO_ANTHROPIC_API_KEY,
+  STUDIO_TELEGRAM_GROUP_ID,
+  STUDIO_RENDER_URL,
+  STUDIO_RENDER_SECRET,
+  STUDIO_HOST,
+}: StudioVariables & { STUDIO_HOST: string }) {
+  if (STUDIO_PASSWORD_HASH === undefined || STUDIO_ANTHROPIC_API_KEY === undefined)
+    return undefined;
+  return {
+    host: STUDIO_HOST,
+    passwordHash: STUDIO_PASSWORD_HASH,
+    anthropicKey: STUDIO_ANTHROPIC_API_KEY,
+    telegramGroupId: STUDIO_TELEGRAM_GROUP_ID,
+    render:
+      STUDIO_RENDER_URL === undefined || STUDIO_RENDER_SECRET === undefined
+        ? undefined
+        : { url: STUDIO_RENDER_URL, secret: STUDIO_RENDER_SECRET },
+  };
+}
 
 const R2_VARIABLES = [
   'R2_ACCOUNT_ID',
@@ -395,6 +476,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
   }
   refineVaultKey(variables, context);
   refineAppleKey(variables, context);
+  refineStudio(variables, context);
   if (variables.DEPLOYMENT === 'staging') {
     // It reads the Media Store's public URLs only, so it needs no R2 keys.
     for (const name of STAGING_REFUSED_VARIABLES) {
@@ -432,9 +514,23 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     APPLE_TEAM_ID,
     APPLE_KEY_ID,
     APPLE_PRIVATE_KEY,
+    STUDIO_PASSWORD_HASH,
+    STUDIO_ANTHROPIC_API_KEY,
+    STUDIO_TELEGRAM_GROUP_ID,
+    STUDIO_RENDER_URL,
+    STUDIO_RENDER_SECRET,
+    STUDIO_HOST,
     ...rest
   }) => ({
     ...rest,
+    studio: studioOf({
+      STUDIO_PASSWORD_HASH,
+      STUDIO_ANTHROPIC_API_KEY,
+      STUDIO_TELEGRAM_GROUP_ID,
+      STUDIO_RENDER_URL,
+      STUDIO_RENDER_SECRET,
+      STUDIO_HOST,
+    }),
     appleKey: appleKeyOf({ APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY }),
     railway: railwayOf({ RAILWAY_READ_TOKEN, RAILWAY_PROJECT_ID, RAILWAY_ENVIRONMENT_ID }),
     webAnalytics: webAnalyticsOf({ CLOUDFLARE_ANALYTICS_TOKEN, CLOUDFLARE_ACCOUNT_ID }),
