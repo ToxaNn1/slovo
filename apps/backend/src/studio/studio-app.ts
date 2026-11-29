@@ -12,6 +12,7 @@ import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { generationRoutes } from './generation/generation-routes';
 import { studioLibraryApi } from './library/library-api';
+import { overlayRoutes } from './overlay/overlay-routes';
 import { createRenderQueue } from './render/render-queue';
 import { renderCallbackRoute, renderRoutes } from './render/render-routes';
 import type { StudioPorts } from './studio-ports';
@@ -111,7 +112,8 @@ export function studioApp({
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
     .route('/', generationRoutes({ database, clock, ports }))
     .route('/', studioLibraryApi({ database, clock, files: ports.files }))
-    .route('/', renderRoutes(queue));
+    .route('/', renderRoutes(queue))
+    .route('/', overlayRoutes({ database, clock, files: ports.files, queue }));
 
   const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
