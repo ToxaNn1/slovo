@@ -98,7 +98,7 @@ export const weeklyRecapPage = {
 } as const;
 
 /**
- * Yesterday's quiz «Пам’ятаєш учорашнє слово?» (board f5): the gap between
+ * Yesterday's quiz «Памʼятаєш учорашнє слово?» (board f5): the gap between
  * its parts and between its options (each a `quizOption`), the room the
  * verdict under them keeps, how long after a wrong pick the right one
  * lights, and its entrance as the board's `slCasc`, `enter`.

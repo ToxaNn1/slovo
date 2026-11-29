@@ -24,7 +24,7 @@ import { wordTabsOf, type WordTab } from './word-tabs';
 
 /**
  * The Word card's tabs under its Lemma: «Суть», «Приклад»,
- * «Зв’язки» and «Історія», without the empty ones, «Суть» selected first, in
+ * «Звʼязки» and «Історія», without the empty ones, «Суть» selected first, in
  * the Entry card's tabs (`CardTabs`), and while `sourceTab` is on «Джерело»
  * last.
  */

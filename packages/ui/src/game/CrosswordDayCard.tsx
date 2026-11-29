@@ -36,7 +36,7 @@ export type CrosswordDayCardState =
  * The crossing Daily Crossword's card on the hub, board 08's three states:
  * a card with the name and day, then the size line and a red
  * «Почати», or a slanted bar of the Words solved and an ink «Продовжити»;
- * once solved, an ink card with its grid of red cells, «✓ Розв’язано» and the
+ * once solved, an ink card with its grid of red cells, «✓ Розвʼязано» and the
  * time line. A tap anywhere on it opens the crossword's screen, and VoiceOver
  * reads it as one button. The solved grid's cells carry the test ID
  * `${testID}-cell-${row}-${column}`, or `-block-` where no Word reads through.

@@ -863,7 +863,7 @@ describe("the Profile's header", () => {
     });
   }
 
-  /** Opens the name sheet from the «Ім’я» row. */
+  /** Opens the name sheet from the «Імʼя» row. */
   async function openNameSheet() {
     await act(async () => {
       await fireEvent.press(screen.getByTestId('profile-reader-name'));
@@ -946,7 +946,7 @@ describe("the Profile's header", () => {
       expect(screen.queryByText(row)).toBeNull();
   });
 
-  it('with the reader name switched off, shows no header and no «Ім’я» row, the Level card still there', async () => {
+  it('with the reader name switched off, shows no header and no «Імʼя» row, the Level card still there', async () => {
     await renderScreen({ name: 'Олена', switchedOff: 'readerName' });
 
     expect(screen.queryByTestId('profile-header')).toBeNull();

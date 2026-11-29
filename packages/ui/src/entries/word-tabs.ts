@@ -9,7 +9,7 @@ import type {
 /**
  * One tab of a Word's Entry card, with what it shows:
  * «Суть» every Definition, the primary one first and the other ones under
- * it, and the Word History, «Приклад» the Examples, «Зв’язки» the Synonyms
+ * it, and the Word History, «Приклад» the Examples, «Звʼязки» the Synonyms
  * and antonyms, «Історія» the etymology alone.
  */
 export type WordTab =

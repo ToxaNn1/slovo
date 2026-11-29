@@ -288,7 +288,7 @@ export interface WizardIo {
  * no one, with no secret in its output; neither mode calls an API.
  */
 export async function runWizard(preserved: string[], dryRun: boolean, io: WizardIo): Promise<void> {
-  const secret = dryRun ? '<новий секрет, з’явиться в справжньому запуску>' : io.newSecret();
+  const secret = dryRun ? '<новий секрет, зʼявиться в справжньому запуску>' : io.newSecret();
   const steps = wizardSteps(preserved, secret);
   io.write(
     dryRun

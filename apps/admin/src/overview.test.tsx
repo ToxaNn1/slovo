@@ -184,7 +184,7 @@ test('at a phone width bottom tabs open Огляд, the kill switch and Ще ins
   await user.click(dialog.getByRole('button', { name: 'Скасувати' }));
 
   await user.click(tabs.getByRole('button', { name: 'Ще' }));
-  expect(screen.getByText('Відкрийте на комп’ютері')).toBeDefined();
+  expect(screen.getByText('Відкрийте на компʼютері')).toBeDefined();
   // Only Ще is drawn as the open tab, though the route is still Огляд's.
   expect(tabs.getByRole('button', { name: 'Ще' }).dataset['current']).toBe('');
   expect(tabs.getByRole('link', { name: 'Огляд' }).dataset['current']).toBeUndefined();
@@ -217,7 +217,7 @@ test('at a phone width a section of the big screen says to open a computer', asy
   window.history.replaceState(null, '', '/admin/analytics');
   render(<Admin />);
 
-  expect(await screen.findByText('Відкрийте на комп’ютері')).toBeDefined();
+  expect(await screen.findByText('Відкрийте на компʼютері')).toBeDefined();
   expect(screen.queryByRole('region', { name: 'Аналітика' })).toBeNull();
 });
 

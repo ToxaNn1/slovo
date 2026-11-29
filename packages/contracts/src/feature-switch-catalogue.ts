@@ -47,7 +47,7 @@ function catalogue<
 export const FEATURE_SWITCHES = catalogue({
   game: {
     name: 'Ігри',
-    line: 'Вкладка з іграми на запам’ятовування слів.',
+    line: 'Вкладка з іграми на запамʼятовування слів.',
     group: 'games',
   },
   corrections: {
@@ -314,13 +314,13 @@ export const FEATURE_SWITCHES = catalogue({
   /** The Weekly Recap «Твій тиждень»: the Monday Feed Notice about the week before. */
   weeklyRecap: {
     name: 'Підсумок тижня',
-    line: 'У понеділок у стрічці з’являється підсумок «Твій тиждень».',
+    line: 'У понеділок у стрічці зʼявляється підсумок «Твій тиждень».',
     group: 'progress',
   },
-  /** Yesterday: the Feed Notice «Пам’ятаєш учорашнє слово?». */
+  /** Yesterday: the Feed Notice «Памʼятаєш учорашнє слово?». */
   yesterday: {
     name: 'Учорашнє слово',
-    line: 'У стрічці питання «Пам’ятаєш учорашнє слово?».',
+    line: 'У стрічці питання «Памʼятаєш учорашнє слово?».',
     group: 'feed',
   },
   /** The Word of the Day archive «Слова дня» in Saved. */
@@ -380,7 +380,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The Community Word «Слово тижня спільноти»: its Monday Feed Notice. */
   communityWord: {
     name: 'Слово тижня спільноти',
-    line: 'У понеділок у стрічці з’являється слово тижня від спільноти.',
+    line: 'У понеділок у стрічці зʼявляється слово тижня від спільноти.',
     group: 'progress',
     dependsOn: ['communityCounters'],
   },
@@ -472,7 +472,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The Mix kind weights: «Менше», «Звичайно» or «Більше» for each kind beside Words, which space its Feed turns; off, every kind keeps its turn of 0.9. */
   mixKindWeights: {
     name: 'Частота видів записів',
-    line: 'Читач сам обирає, як часто в стрічці з’являються фрази, поради й інше.',
+    line: 'Читач сам обирає, як часто в стрічці зʼявляються фрази, поради й інше.',
     group: 'feed',
   },
   /** The tab «Теми» in the centre of the tab bar, which opens «Мої Теми»; off gives the four tabs of before (ADR 0201). */
@@ -504,7 +504,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The Quick Question: every Nth Feed card asks one Round from an enabled Game Mode over an Eligible Entry; off, the Feed of 0.9. */
   quickQuestion: {
     name: 'Швидке запитання',
-    line: 'Іноді просто в стрічці з’являється запитання з гри.',
+    line: 'Іноді просто в стрічці зʼявляється запитання з гри.',
     group: 'feed',
     dependsOn: ['game'],
   },
@@ -559,7 +559,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The Feed Notice «Ціль дня виконано!» once the reader meets the day's Daily Goal. */
   goalReachedCard: {
     name: 'Картка «Ціль дня виконано»',
-    line: 'Коли ціль дня виконано, у стрічці з’являється вітальна картка.',
+    line: 'Коли ціль дня виконано, у стрічці зʼявляється вітальна картка.',
     group: 'progress',
     dependsOn: ['xpLog', 'dailyGoal'],
   },
@@ -642,7 +642,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The solved screen of the Daily Crossword, «Розгадано!» with its share buttons; off while `dailyCrossword` is. */
   crosswordSolvedScreen: {
     name: 'Екран «Розгадано!»',
-    line: 'Після розгаданого кросворда з’являється екран із кнопками поширення.',
+    line: 'Після розгаданого кросворда зʼявляється екран із кнопками поширення.',
     group: 'crossword',
     dependsOn: ['dailyCrossword'],
   },
@@ -735,7 +735,7 @@ export const FEATURE_SWITCHES = catalogue({
   /** The fast reveal: in one visit to the Feed the first Entry card plays the full reveal and every next card a fast one; off, every card plays the full reveal. */
   fastReveal: {
     name: 'Швидка поява карток',
-    line: 'Перша картка з’являється з повною анімацією, наступні швидше.',
+    line: 'Перша картка зʼявляється з повною анімацією, наступні швидше.',
     group: 'feed',
   },
   /** The Mood check-in: the Dashboard block that asks «Як настрій?» once a day. */
@@ -915,10 +915,10 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Рядок «Експортувати мої дані» дає файл із даними читача.',
     group: 'account',
   },
-  /** The reader's name on the Profile: its header and its «Ім’я» row; off, the header shows the Level alone. Off while `profile` is. */
+  /** The reader's name on the Profile: its header and its «Імʼя» row; off, the header shows the Level alone. Off while `profile` is. */
   readerName: {
-    name: 'Ім’я читача',
-    line: 'У профілі є ім’я читача в шапці та рядок «Ім’я».',
+    name: 'Імʼя читача',
+    line: 'У профілі є імʼя читача в шапці та рядок «Імʼя».',
     group: 'account',
     dependsOn: ['profile'],
   },

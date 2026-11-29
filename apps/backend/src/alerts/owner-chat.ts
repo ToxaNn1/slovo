@@ -41,7 +41,7 @@ export function alertText(alert: Alert): string {
     case 'activity-drop':
       return `📉 Активність упала: ${alert.day} активних ${n(alert.active)}, у середньому за 7 днів ${n(alert.average)} (поріг падіння ${n(alert.threshold)} %).`;
     case 'backend-down':
-      return '🚨 Бекенд не відповідає на перевірку здоров’я.';
+      return '🚨 Бекенд не відповідає на перевірку здоровʼя.';
     case 'batch-size':
       return `📦 Велика пачка у черзі ${alert.editionId}: ${n(alert.records)} записів (поріг ${n(alert.threshold)}).`;
     case 'service-limit':

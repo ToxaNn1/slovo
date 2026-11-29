@@ -64,7 +64,7 @@ describe('the Telegram bot', () => {
     expect(requests).toEqual([
       {
         url: 'https://api.telegram.org/bottest-token/sendMessage',
-        body: { chat_id: OWNER, text: '🚨 Бекенд не відповідає на перевірку здоров’я.' },
+        body: { chat_id: OWNER, text: '🚨 Бекенд не відповідає на перевірку здоровʼя.' },
       },
     ]);
     const astray = createOwnerChat({ telegram, chatId: '654321' }, silentLogger);

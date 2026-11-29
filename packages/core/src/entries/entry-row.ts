@@ -33,7 +33,7 @@ interface EntryRowText {
   readonly secondLine: string;
   /**
    * The key of the row's label in the Edition's words («слово»,
-   * «виправлення», «фразеологізм», «топонім», «прислів’я», «синоніми»,
+   * «виправлення», «фразеологізм», «топонім», «прислівʼя», «синоніми»,
    * «порада»).
    */
   readonly labelKey: EntryLabelKey;

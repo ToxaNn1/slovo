@@ -97,7 +97,7 @@ function CrosswordFrame({
  * The crossing Daily Crossword, as board 08 orders it: the grid,
  * the current Word's clue bar with «next» under it, the line on how to trace,
  * long until a Word is solved, and the Letter Wheel at the foot; a trace that spells no Word shakes in ink under
- * «Десь закралася помилка. Шукай уважніше!»; «Розв’язано!» once every Word is solved.
+ * «Десь закралася помилка. Шукай уважніше!»; «Розвʼязано!» once every Word is solved.
  */
 function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
   const crossword = useCrossingCrossword(opened);

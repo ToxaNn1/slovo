@@ -198,7 +198,7 @@ export function ServicesCanvas({
         >
           <svg
             role="img"
-            aria-label="Зв’язки між Сервісами"
+            aria-label="Звʼязки між Сервісами"
             className="absolute inset-0 text-black/40 dark:text-white/45"
             width={width}
             height={height}

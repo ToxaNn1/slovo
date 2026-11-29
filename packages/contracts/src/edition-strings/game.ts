@@ -92,9 +92,9 @@ export const GameStringsSchema = z.strictObject({
     start: TextSchema,
     /** The card's button once some letters are in, e.g. «Продовжити». */
     resume: TextSchema,
-    /** The card's mark once today's is solved, e.g. «✓ Розв’язано». */
+    /** The card's mark once today's is solved, e.g. «✓ Розвʼязано». */
     solvedMark: TextSchema,
-    /** The screen's line once it is solved, e.g. «Розв’язано!». */
+    /** The screen's line once it is solved, e.g. «Розвʼязано!». */
     solved: TextSchema,
     /** The Letter Wheel's button that checks the tiles tapped with VoiceOver on, e.g. «Перевірити». */
     check: TextSchema,
@@ -190,7 +190,7 @@ export const GameStringsSchema = z.strictObject({
     }),
     /** The line of a «Наголос» Round, e.g. «Торкнись голосної, на яку падає наголос». */
     stressHint: TextSchema,
-    /** The line of a «Пари» Round, e.g. «З’єднай слово і значення». */
+    /** The line of a «Пари» Round, e.g. «Зʼєднай слово і значення». */
     pairsHint: TextSchema,
     /** The key that takes back the last letter tile, e.g. «← Стерти літеру». */
     eraseLetter: TextSchema,

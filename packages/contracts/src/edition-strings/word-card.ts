@@ -57,7 +57,7 @@ export const WordCardStringsSchema = z.strictObject({
     links: TextSchema,
     history: TextSchema,
   }),
-  /** The labels over the Synonyms and antonyms in «Зв’язки», for one and for several, e.g. "Синонім" / "Синоніми" (board p1). */
+  /** The labels over the Synonyms and antonyms in «Звʼязки», for one and for several, e.g. "Синонім" / "Синоніми" (board p1). */
   linkLabels: z.strictObject({
     synonyms: z.strictObject({ one: TextSchema, many: TextSchema }),
     antonyms: z.strictObject({ one: TextSchema, many: TextSchema }),

@@ -405,7 +405,7 @@ describe('Settings › «Ціль дня»', () => {
     await fireEvent.press(screen.getByTestId('daily-goal-25'));
     expect(screen.getByTestId('daily-goal-25')).toBeSelected();
     expect(screen.getByTestId('daily-goal-sample')).toHaveTextContent(
-      '25Двадцять п’ять слів — золота середина.',
+      '25Двадцять пʼять слів — золота середина.',
     );
     expect(composition.xpLog.state.dailyGoal?.goal).toBe(25);
     await fireEvent.press(screen.getByTestId('daily-goal-back'));

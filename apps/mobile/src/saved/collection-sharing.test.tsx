@@ -181,7 +181,7 @@ describe('«Поділитися посиланням» in the menu a long press
     expect(share).not.toHaveBeenCalled();
   });
 
-  it('says «Немає з’єднання. Спробуй пізніше.» on the offline plate offline and shares nothing', async () => {
+  it('says «Немає зʼєднання. Спробуй пізніше.» on the offline plate offline and shares nothing', async () => {
     const autumn = await collection('Осінь', ['w_kvasha']);
     api.online = false;
     await openMenuOf(autumn);
@@ -189,7 +189,7 @@ describe('«Поділитися посиланням» in the menu a long press
     await fireEvent.press(screen.getByTestId('collections-menu-share'));
     const plate = await screen.findByTestId('offline-plate', {}, { timeout: 10_000 });
 
-    expect(plate).toHaveTextContent('Немає з’єднання. Спробуй пізніше.');
+    expect(plate).toHaveTextContent('Немає зʼєднання. Спробуй пізніше.');
     expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
     expect(api.collectionLinks.made).toEqual([]);
     expect(share).not.toHaveBeenCalled();

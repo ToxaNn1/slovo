@@ -8,7 +8,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { linkChip, space, typeStyle } from '../tokens';
 
 /**
- * Words in raised chips that wrap to the next line (boards p1 «Зв’язки»,
+ * Words in raised chips that wrap to the next line (boards p1 «Звʼязки»,
  * XEntry2 e9 «Правило»): each a tile outlined in the line colour, its edge
  * `linkChip.depth` below it. VoiceOver reads each word without its Stress
  * mark. Each chip is `<testID>-<word>`, or `<testID>-<index>` with `byIndex`.

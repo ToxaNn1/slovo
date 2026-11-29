@@ -43,7 +43,7 @@ describe('the Idioms of the UA Edition', () => {
     expect(ukrainianFolder.read('strings').idiomCard.idiomTypes).toEqual({
       idiom: 'фразеологізм',
       placeName: 'топонім',
-      proverb: 'прислів’я',
+      proverb: 'прислівʼя',
     });
   });
 
@@ -92,7 +92,7 @@ describe('the Idioms of the UA Edition', () => {
       kind: 'idiom',
       expression: 'Бердичів',
       idiomType: 'placeName',
-      primaryDefinition: "Місто на Житомирщині, на річці Гнилоп'ять.",
+      primaryDefinition: "Місто на Житомирщині, на річці Гнилопʼять.",
       etymology: expect.stringContaining('Бердич') as string,
     });
   });

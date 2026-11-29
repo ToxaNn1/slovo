@@ -345,7 +345,7 @@ export function MinimumsEditor({
         Примусове оновлення
       </h2>
       <p className="text-sm text-muted-foreground">
-        Нижче м’якої версії застосунок просить оновитися, нижче жорсткої — чекає на оновлення.
+        Нижче мʼякої версії застосунок просить оновитися, нижче жорсткої — чекає на оновлення.
       </p>
       {PLATFORMS.map((platform) => (
         <form
@@ -363,7 +363,7 @@ export function MinimumsEditor({
           }}
         >
           <span className="w-20 font-medium">{platform}</span>
-          <Field label="М’яка">
+          <Field label="Мʼяка">
             <input
               name="soft"
               className={inputClass}
