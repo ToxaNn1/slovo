@@ -506,13 +506,18 @@ export function adminProcedures({
         to: input.to,
       });
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { activeByDay, visitsByDay, medianVisitSeconds, devices, appVersions } = read.value;
+      const overview = read.value;
       return {
-        activeByDay: [...activeByDay],
-        visitsByDay: [...visitsByDay],
-        medianVisitSeconds,
-        devices: [...devices],
-        appVersions: [...appVersions],
+        activeByDay: [...overview.activeByDay],
+        visitsByDay: [...overview.visitsByDay],
+        medianVisitSeconds: overview.medianVisitSeconds,
+        devices: [...overview.devices],
+        appVersions: [...overview.appVersions],
+        minutesByDay: [...overview.minutesByDay],
+        minutesPerReader: overview.minutesPerReader,
+        games: [...overview.games],
+        screens: [...overview.screens],
+        features: [...overview.features],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),
@@ -576,6 +581,10 @@ export function adminProcedures({
           name,
         })),
         stressVowels: stress.marked ? [...stress.vowels] : [],
+        gameModes: Object.entries(edition.strings.game.modes).map(([modeId, { title }]) => ({
+          id: modeId,
+          name: title,
+        })),
       };
     }),
 

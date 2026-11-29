@@ -56,6 +56,11 @@ describe('the Аналітика reads', () => {
         { key: 'android', count: 4 },
       ],
       appVersions: [{ key: '1.4.0', count: 12 }],
+      minutesByDay: [],
+      minutesPerReader: null,
+      games: [],
+      screens: [],
+      features: [],
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toContainEqual({
@@ -63,6 +68,103 @@ describe('the Аналітика reads', () => {
       editionIds: [ids[0]],
       period: PERIOD,
     });
+  });
+
+  it('answer the time in the app by day and per active reader, from the seconds of the ended Відвідини', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('activeByDay', [
+      { key: '2026-11-01', count: 3 },
+      { key: '2026-11-02', count: 1 },
+    ]);
+    app.posthog.answer('secondsByDay', [
+      { key: '2026-11-01', count: 750 },
+      { key: '2026-11-02', count: 290 },
+    ]);
+
+    const { minutesByDay, minutesPerReader } = await client.admin.analytics({
+      editionId: ids[0],
+      ...PERIOD,
+    });
+
+    expect(minutesByDay).toEqual([
+      { key: '2026-11-01', count: 13 },
+      { key: '2026-11-02', count: 5 },
+    ]);
+    // 1040 seconds over 4 reader-days: 4.33 minutes.
+    expect(minutesPerReader).toBe(4.3);
+  });
+
+  it('answer the Games of each mode, the most started first, and no share or median for a mode none finished', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('gamesStarted', [
+      { key: 'stress', count: 4 },
+      { key: 'pairs', count: 10 },
+      { key: 'timed', count: 2 },
+    ]);
+    app.posthog.answer('gamesFinished', [
+      { key: 'pairs', count: 8 },
+      { key: 'stress', count: 3 },
+    ]);
+    app.posthog.answer('gamesWon', [{ key: 'pairs', count: 6 }]);
+    app.posthog.answer('gameMedianSeconds', [
+      { key: 'pairs', count: 95.6 },
+      { key: 'stress', count: 40 },
+    ]);
+    app.posthog.answer('gameTotalSeconds', [
+      { key: 'pairs', count: 812 },
+      { key: 'stress', count: 130 },
+    ]);
+
+    const { games } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+
+    expect(games).toEqual([
+      {
+        mode: 'pairs',
+        started: 10,
+        finished: 8,
+        unfinished: 2,
+        wonPercent: 75,
+        medianSeconds: 96,
+        totalSeconds: 812,
+      },
+      {
+        mode: 'stress',
+        started: 4,
+        finished: 3,
+        unfinished: 1,
+        wonPercent: 0,
+        medianSeconds: 40,
+        totalSeconds: 130,
+      },
+      {
+        mode: 'timed',
+        started: 2,
+        finished: 0,
+        unfinished: 2,
+        wonPercent: null,
+        medianSeconds: null,
+        totalSeconds: 0,
+      },
+    ]);
+  });
+
+  it('answer the 15 most viewed screens and the 15 most used features, the most first', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const many = (prefix: string) =>
+      Array.from({ length: 20 }, (_, index) => ({
+        key: `${prefix}${String(index)}`,
+        count: index,
+      }));
+    app.posthog.answer('screens', many('/screen-'));
+    app.posthog.answer('features', many('feature'));
+
+    const { screens, features } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+
+    expect(screens).toHaveLength(15);
+    expect(screens[0]).toEqual({ key: '/screen-19', count: 19 });
+    expect(screens.at(-1)).toEqual({ key: '/screen-5', count: 5 });
+    expect(features).toHaveLength(15);
+    expect(features[0]).toEqual({ key: 'feature19', count: 19 });
   });
 
   it('read every Edition served for `all`', async () => {
@@ -92,7 +194,7 @@ describe('the Аналітика reads', () => {
 
     app.posthog.releaseAll();
     await read;
-    expect(app.posthog.asked).toHaveLength(5);
+    expect(app.posthog.asked).toHaveLength(13);
   });
 
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
@@ -186,6 +288,14 @@ describe('no Аналітика read', () => {
       'devices',
       'appVersions',
       'variants',
+      'secondsByDay',
+      'gamesStarted',
+      'gamesFinished',
+      'gamesWon',
+      'gameMedianSeconds',
+      'gameTotalSeconds',
+      'screens',
+      'features',
     ] as const) {
       app.posthog.answer(kind, [{ key: 'k', count: 1 }]);
     }
@@ -206,6 +316,18 @@ describe('no Аналітика read', () => {
       'medianVisitSeconds',
       'devices',
       'appVersions',
+      'minutesByDay',
+      'minutesPerReader',
+      'games',
+      'mode',
+      'started',
+      'finished',
+      'unfinished',
+      'wonPercent',
+      'medianSeconds',
+      'totalSeconds',
+      'screens',
+      'features',
       'fetchedAt',
       'variants',
       'key',

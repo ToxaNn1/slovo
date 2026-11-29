@@ -30,6 +30,7 @@ export {
   POSTHOG_FRESH_FOR_MS,
   type AdminAnalytics,
   type AnalyticsOverview,
+  type GameModeCounts,
   type CountersSummary,
   type PostHogRead,
   type ReaderCounts,

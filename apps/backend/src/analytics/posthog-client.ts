@@ -34,6 +34,16 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT toString(${key}) AS key, count(DISTINCT distinct_id) FROM events WHERE ${IN_PERIOD} AND ${where} GROUP BY key ORDER BY key`,
     values,
   });
+  /** An aggregate of the events of one name per Game Mode. */
+  const byMode = (event: string, aggregate: string, where = 'true') => ({
+    sql: `SELECT toString(properties.mode) AS key, ${aggregate} FROM events WHERE event = '${event}' AND ${IN_PERIOD} AND ${where} GROUP BY key ORDER BY key`,
+    values,
+  });
+  /** The most frequent values of a property of one event, the most first. */
+  const mostOf = (event: string, property: string, limit: number) => ({
+    sql: `SELECT toString(${property}) AS key, count() AS times FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
+    values: { ...values, limit },
+  });
   switch (query.kind) {
     case 'activeByDay':
       return byPeople(DAY);
@@ -51,6 +61,25 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
         sql: `SELECT 'median' AS key, coalesce(median(toFloat(properties.durationSeconds)), 0) FROM events WHERE event = 'sessionEnded' AND ${IN_PERIOD}`,
         values,
       };
+    case 'secondsByDay':
+      return {
+        sql: `SELECT ${DAY} AS key, sum(toFloat(properties.durationSeconds)) FROM events WHERE event = 'sessionEnded' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'gamesStarted':
+      return byMode('gameStarted', 'count()');
+    case 'gamesFinished':
+      return byMode('gameFinished', 'count()');
+    case 'gamesWon':
+      return byMode('gameFinished', 'count()', "properties.status = 'won'");
+    case 'gameMedianSeconds':
+      return byMode('gameFinished', 'median(toFloat(properties.durationSeconds))');
+    case 'gameTotalSeconds':
+      return byMode('gameFinished', 'sum(toFloat(properties.durationSeconds))');
+    case 'screens':
+      return mostOf('screenViewed', 'properties.screen', query.limit);
+    case 'features':
+      return mostOf('featureUsed', 'properties.feature', query.limit);
   }
 }
 

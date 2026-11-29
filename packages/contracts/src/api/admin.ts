@@ -130,6 +130,23 @@ export type AnalyticsCount = z.infer<typeof AnalyticsCountSchema>;
 /** When the oldest part of a PostHog read was read, as an ISO time. */
 const FetchedAtSchema = z.iso.datetime();
 
+const CountSchema = z.number().int().min(0);
+
+/** The Games of one Game Mode over a period: counts and seconds, never a person. */
+const GameModeCountsSchema = z.object({
+  mode: z.string(),
+  started: CountSchema,
+  finished: CountSchema,
+  /** Started and not finished. */
+  unfinished: CountSchema,
+  /** The share of the finished Games won, in whole percent; null when none finished. */
+  wonPercent: z.number().int().min(0).max(100).nullable(),
+  /** The median length of a finished Game in seconds; null when none finished. */
+  medianSeconds: CountSchema.nullable(),
+  totalSeconds: CountSchema,
+});
+export type GameModeCounts = z.infer<typeof GameModeCountsSchema>;
+
 /** The Аналітика of an Edition over a period, from PostHog: aggregates only. */
 const AnalyticsOverviewSchema = z.object({
   activeByDay: z.array(AnalyticsCountSchema),
@@ -137,6 +154,16 @@ const AnalyticsOverviewSchema = z.object({
   medianVisitSeconds: z.number().int().min(0),
   devices: z.array(AnalyticsCountSchema),
   appVersions: z.array(AnalyticsCountSchema),
+  /** The whole minutes in the app on each day, from the ended Відвідини. */
+  minutesByDay: z.array(AnalyticsCountSchema),
+  /** The minutes in the app per active reader per day, to a tenth; null without time or readers. */
+  minutesPerReader: z.number().min(0).nullable(),
+  /** The Games of each Game Mode, the most started first. */
+  games: z.array(GameModeCountsSchema),
+  /** The most viewed screens, the most first, at most 15. */
+  screens: z.array(AnalyticsCountSchema),
+  /** The most used Feature Switch screens, the most first, at most 15. */
+  features: z.array(AnalyticsCountSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
@@ -426,6 +453,8 @@ const EditionCardSchema = z.object({
   narratorVoices: z.array(z.object({ id: z.string(), name: z.string() })),
   /** The lowercase vowels a Stress may fall on; none for a language that marks no Stress. */
   stressVowels: z.array(z.string()),
+  /** The Game Modes' titles in the Edition's strings, which name the Games in Аналітика. */
+  gameModes: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 
 /** What a write answers: the record's new version and the Edition's content version it published. */

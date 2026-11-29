@@ -121,6 +121,8 @@ describe('the content editor through an admin session', () => {
     expect(card.onboardingNotificationTimes.morning).toBe('09:00');
     // The Stress control offers the Edition's vowels, not a list of its own.
     expect(card.stressVowels).toEqual(['а', 'е', 'є', 'и', 'і', 'ї', 'о', 'у', 'ю', 'я']);
+    // Аналітика names the Games of each mode by the Edition's own titles.
+    expect(card.gameModes).toContainEqual({ id: 'pairs', name: 'Пари' });
   });
 
   it('lists the Words and Corrections of one Category, and no other kind under a Category', async () => {

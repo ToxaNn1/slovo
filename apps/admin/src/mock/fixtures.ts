@@ -331,6 +331,40 @@ export const FIXTURES: AdminApiOutputs = {
       { key: 'iPhone 13', count: 55 },
     ],
     appVersions: [{ key: '1.0.0', count: 135 }],
+    minutesByDay: [
+      { key: '2026-11-06', count: 540 },
+      { key: '2026-11-07', count: 610 },
+    ],
+    minutesPerReader: 4.3,
+    games: [
+      {
+        mode: 'pairs',
+        started: 40,
+        finished: 32,
+        unfinished: 8,
+        wonPercent: 75,
+        medianSeconds: 96,
+        totalSeconds: 3130,
+      },
+      {
+        mode: 'stress',
+        started: 12,
+        finished: 0,
+        unfinished: 12,
+        wonPercent: null,
+        medianSeconds: null,
+        totalSeconds: 0,
+      },
+    ],
+    screens: [
+      { key: '/feed', count: 820 },
+      { key: '/games', count: 260 },
+      { key: '/progress', count: 140 },
+    ],
+    features: [
+      { key: 'dailyGoal', count: 90 },
+      { key: 'badges', count: 45 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   variantResults: {
@@ -389,6 +423,10 @@ export const FIXTURES: AdminApiOutputs = {
     onboardingNotificationTimes: { morning: '09:00', midday: '13:00', evening: '20:30' },
     badges: [{ id: 'streak-7', name: 'Тиждень поспіль' }],
     stressVowels: ['а', 'е', 'є', 'и', 'і', 'ї', 'о', 'у', 'ю', 'я'],
+    gameModes: [
+      { id: 'pairs', name: 'Пари' },
+      { id: 'stress', name: 'Наголос' },
+    ],
     narratorVoices: [
       { id: 'oksana', name: 'Оксана' },
       { id: 'taras', name: 'Тарас' },

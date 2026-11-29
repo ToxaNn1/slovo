@@ -47,6 +47,7 @@ export {
   DevelopmentSchema,
   type AnalyticsCount,
   type AnalyticsOverview,
+  type GameModeCounts,
   type CountersSummary,
   type ReaderCounts,
   type VariantResults,

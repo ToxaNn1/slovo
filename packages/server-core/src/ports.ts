@@ -276,6 +276,36 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /** The seconds of the Відвідини that ended on each day (key: the day). */
+      readonly kind: 'secondsByDay';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Games of each Game Mode (key: the mode): started, finished, won,
+       * the median and the total seconds of the finished ones.
+       */
+      readonly kind:
+        'gamesStarted' | 'gamesFinished' | 'gamesWon' | 'gameMedianSeconds' | 'gameTotalSeconds';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The most viewed screens (key: the screen), the most first, at most `limit`. */
+      readonly kind: 'screens';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+      readonly limit: number;
+    }
+  | {
+      /** The most used Feature Switch screens (key: the feature), the most first, at most `limit`. */
+      readonly kind: 'features';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+      readonly limit: number;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];

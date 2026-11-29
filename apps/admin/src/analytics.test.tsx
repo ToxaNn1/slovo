@@ -173,3 +173,51 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
     'Ще ніхто не додав',
   );
 });
+
+test('Аналітика shows the time in the app, the Games of each mode by the Edition names, the screens and the features', async () => {
+  const { section } = await openAnalytics();
+
+  const time = within(section.getByRole('figure', { name: 'Час у застосунку' }));
+  expect(time.getByText('07.11')).toBeDefined();
+  expect(time.getByText('610')).toBeDefined();
+  expect(time.getByText('У середньому 4,3 хв на активного читача за день')).toBeDefined();
+
+  const games = within(section.getByRole('figure', { name: 'Ігри' }));
+  expect(games.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Пари40завершено 32 · не завершено 8 · виграно 75 % · медіана 1 хв 36 с · разом 52 хв 10 с',
+    'Наголос12завершено 0 · не завершено 12',
+  ]);
+
+  const screens = within(section.getByRole('figure', { name: 'Екрани' }));
+  expect(screens.getByText('/feed')).toBeDefined();
+  expect(
+    screens.getByText('Дотики не записуються: лише перегляди екранів і функцій'),
+  ).toBeDefined();
+  expect(
+    within(section.getByRole('figure', { name: 'Функції' })).getByText('dailyGoal'),
+  ).toBeDefined();
+});
+
+test('Аналітика says «Немає даних» for the time, the Games, the screens and the features when none came', async () => {
+  server.use(
+    override('analytics', () => ({
+      activeByDay: [],
+      visitsByDay: [],
+      medianVisitSeconds: 0,
+      devices: [],
+      appVersions: [],
+      minutesByDay: [],
+      minutesPerReader: null,
+      games: [],
+      screens: [],
+      features: [],
+      fetchedAt: '2026-11-07T11:58:00.000Z',
+    })),
+  );
+  const { section } = await openAnalytics();
+
+  for (const name of ['Час у застосунку', 'Ігри', 'Екрани', 'Функції']) {
+    expect(within(section.getByRole('figure', { name })).getByText('Немає даних')).toBeDefined();
+  }
+  expect(section.queryByText(/У середньому/)).toBeNull();
+});
