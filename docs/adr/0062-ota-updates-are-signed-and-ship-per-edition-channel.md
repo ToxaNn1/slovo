@@ -1,10 +1,12 @@
 ---
-summary: OTA updates are signed, bound to the native fingerprint, on the Update channel its store build profile names (`beta` or `production`, amended by 0167), published by hand.
+summary: OTA updates are signed (superseded by 0216: they ship unsigned), bound to the native fingerprint, on the Update channel its store build profile names (`beta` or `production`, amended by 0167), published by hand.
 ---
 
 # OTA updates are signed and ship on the build's Update channel
 
 Until 0.9 every change to the app, JavaScript included, reached a reader only through a new native build (ADR 0004). ADR 0007 promised each Edition its own OTA update channel with staged rollout and left the how open. Spec #1293 wires `expo-updates` into the app: the app checks for an update at launch and runs the newest one it accepts. What the app accepts, which build an update may reach, how an update is published and who may publish one are decided here, since an update is code that runs on every reader's phone (security baseline of #1).
+
+_Superseded by ADR 0216 (2026-11-29): updates ship unsigned; the certificate, the key and the release check on it are gone. The rest of this ADR holds._
 
 **Every update is signed with SLOVO's code-signing key, and the app accepts only an update signed with it.** The public certificate lives in the repository, and the app config names it as the updates' code-signing certificate, so every build embeds it; the private key lives in the GitHub environment `production` as the secret `UPDATES_PRIVATE_KEY` (EAS never hands a sensitive variable out to a runner) and never in the repository (it is public, and gitleaks runs in CI). An unsigned update, one signed with another key or one whose signature doesn't check is refused and the app keeps running the code it has. Nobody who cannot sign can push code to readers, whatever they can push to EAS.
 

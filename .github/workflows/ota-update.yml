@@ -1,8 +1,8 @@
 name: OTA update
 
-# Publishes a signed OTA update of the one app, every Edition inside it, to
+# Publishes an unsigned OTA update of the one app, every Edition inside it, to
 # one of its two Update channels, `beta` or `production`, for a Rollout share
-# of its readers (ADR 0062, 0167). Started by hand only: Actions → OTA update
+# of its readers (ADR 0062, 0167, 0216). Started by hand only: Actions → OTA update
 # → Run workflow. Publishing is never a side effect of merging, so there is no
 # push trigger and no schedule. Three actions:
 #
@@ -21,12 +21,8 @@ name: OTA update
 # The secret EXPO_TOKEN of the GitHub environment `production` signs in to
 # EAS; only the steps that call EAS see it, and only a run from main goes on.
 # The EAS environment "production" holds the bundle's EXPO_PUBLIC_* variables, the production
-# Deployment's address among them (EXPO_PUBLIC_SLOVO_API_URL). The
-# code-signing private key is the secret UPDATES_PRIVATE_KEY of the GitHub
-# environment `production` (the PEM text): EAS never hands a sensitive
-# variable out to a runner, so the key cannot come from there. Only the step
-# that writes it to a temporary file sees it, and it is never in the
-# repository. The public certificate is apps/mobile/certs/certificate.pem.
+# Deployment's address among them (EXPO_PUBLIC_SLOVO_API_URL). Updates are
+# not code-signed (ADR 0216): whoever holds EXPO_TOKEN can publish.
 on:
   workflow_dispatch:
     inputs:
@@ -156,32 +152,11 @@ jobs:
             'env -u EXPO_TOKEN EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" pnpm --dir ../.. build:pack' \
             --non-interactive
 
-      # The app accepts only an update signed with the key of this certificate;
-      # a promotion signs the republished update again.
-      - name: Write the code-signing key
-        if: ${{ inputs.action != 'widen' }}
-        working-directory: apps/mobile
-        shell: bash
-        env:
-          UPDATES_PRIVATE_KEY: ${{ secrets.UPDATES_PRIVATE_KEY }}
-        run: |
-          if [[ ! -f certs/certificate.pem ]]; then
-            echo "::error::apps/mobile/certs/certificate.pem is missing, so the app would refuse a signed update"
-            exit 1
-          fi
-          key="$RUNNER_TEMP/updates-private-key.pem"
-          (umask 077 && printf '%s\n' "$UPDATES_PRIVATE_KEY" > "$key")
-          chmod 600 "$key"
-          if [[ -z "$UPDATES_PRIVATE_KEY" || ! -s "$key" ]]; then
-            echo "::error::The secret UPDATES_PRIVATE_KEY of the GitHub environment production is not set"
-            exit 1
-          fi
-
       # Against the production Deployment the bundle takes the EAS
       # environment as it is. Against any other address it takes that address
       # and no PostHog key, so the app sends no Analytics from staging (ADR
       # 0168), and its message carries the mark a promotion refuses.
-      - name: Publish the signed update
+      - name: Publish the update
         if: ${{ inputs.action == 'publish' }}
         working-directory: apps/mobile
         shell: bash
@@ -197,7 +172,6 @@ jobs:
               --message "$MESSAGE" \
               --rollout-percentage "$ROLLOUT" \
               --environment "$EAS_ENVIRONMENT" \
-              --private-key-path "$RUNNER_TEMP/updates-private-key.pem" \
               --non-interactive \
               --json > "$RUNNER_TEMP/update.json"
           else
@@ -209,7 +183,6 @@ jobs:
                   --platform ios \
                   --message "$MESSAGE" \
                   --rollout-percentage "$ROLLOUT" \
-                  --private-key-path "$RUNNER_TEMP/updates-private-key.pem" \
                   --non-interactive \
                   --json > "$RUNNER_TEMP/update.json"' \
               --non-interactive
@@ -248,7 +221,7 @@ jobs:
           pnpm exec sentry-expo-upload-sourcemaps dist
           echo "- Sentry source maps: uploaded" >> "$GITHUB_STEP_SUMMARY"
 
-      # The same bundle, signed again, reaches production at the Rollout
+      # The same bundle reaches production at the Rollout
       # share; a group that is not on beta, one built against any address but
       # the production Deployment's, or one whose message cannot be read, is
       # refused.
@@ -278,7 +251,6 @@ jobs:
             --platform ios \
             --message "$source_message" \
             --rollout-percentage "$ROLLOUT" \
-            --private-key-path "$RUNNER_TEMP/updates-private-key.pem" \
             --non-interactive \
             --json > "$RUNNER_TEMP/update.json"
           group=$(jq -r '.[0].group' "$RUNNER_TEMP/update.json")
@@ -288,7 +260,3 @@ jobs:
             echo
             echo "- Update group on production: \`$group\` (widen it with this id)"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Remove the code-signing key
-        if: ${{ always() }}
-        run: rm -f "$RUNNER_TEMP/updates-private-key.pem"

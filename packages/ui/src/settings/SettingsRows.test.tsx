@@ -7,9 +7,10 @@ import {
   SettingsRow,
   SwitchRow,
 } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
+import { Dimensions } from 'react-native';
 import { testStrings } from '../test-strings';
 
 type Theme = 'light' | 'dark';
@@ -99,7 +100,13 @@ describe('Settings rows', () => {
   });
 });
 
+const window = Dimensions.get('window');
+
 describe('Settings row', () => {
+  afterEach(() => {
+    Dimensions.set({ window });
+  });
+
   it('opens a screen from its chevron end, read with its value and its subtitle as the hint', async () => {
     const onPress = jest.fn();
     await render(
@@ -121,6 +128,29 @@ describe('Settings row', () => {
     await fireEvent.press(row);
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a long value to one line, cut in the middle, within half the row, so the label and subtitle keep their width', async () => {
+    const email = 'aleksandra.wisniewska-kowalczyk@northwind-industries.example';
+    Dimensions.set({ window: { ...window, fontScale: 1 } });
+    await render(
+      <Providers>
+        <SettingsRow
+          icon="hex"
+          label="Account and sync"
+          subtitle="Signed in"
+          end={{ kind: 'chevron', value: email, onPress: jest.fn() }}
+        />
+      </Providers>,
+    );
+
+    const value = screen.getByText(email);
+    expect(value).toHaveProp('numberOfLines', 1);
+    expect(value).toHaveProp('ellipsizeMode', 'middle');
+    expect(value).toHaveStyle({ maxWidth: '50%' });
+    for (const text of ['Account and sync', 'Signed in']) {
+      expect(screen.getByText(text)).not.toHaveProp('numberOfLines');
+    }
   });
 
   it('turns its switch end on, read once at the switch with its subtitle as the hint', async () => {
