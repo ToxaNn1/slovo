@@ -272,7 +272,8 @@ export function Studio({
     createRouter({ routeTree, history: history ?? createMemoryHistory() }),
   );
   return (
-    <DepsContext.Provider value={{
+    <DepsContext.Provider
+      value={{
         api,
         cutFrames,
         preview,
@@ -280,7 +281,8 @@ export function Studio({
         openVideo,
         overlayPreview,
         overlayRecorder,
-      }}>
+      }}
+    >
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
