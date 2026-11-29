@@ -1,5 +1,7 @@
 import { withoutStress, type CollectionEntry } from '@slovo/core';
+import { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { EntryRow } from '../entries/EntryRow';
 import { Button } from '../primitives/Button';
@@ -123,8 +125,20 @@ export function CollectionShareButton({
   testID?: string;
 }) {
   const { colors } = useTokens();
+  const gradient = useId();
   return (
-    <View style={styles.footer}>
+    <View style={[styles.footer, { backgroundColor: colors.background }]}>
+      {/* The list above fades into the button's ground, so a row cut at its edge reads
+      as going on, not as hidden under it (app pass 29.11). */}
+      <Svg pointerEvents="none" width="100%" height={collectionScreen.fade} style={styles.fade}>
+        <Defs>
+          <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+            <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
+      </Svg>
       <Button
         testID={testID}
         variant="inverse"
@@ -150,4 +164,5 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', justifyContent: 'space-between' },
   title: { marginTop: collectionScreen.titleTop, marginBottom: collectionScreen.countGap },
   footer: { paddingHorizontal: space[5], paddingVertical: collectionScreen.footerPadding },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: '100%' },
 });

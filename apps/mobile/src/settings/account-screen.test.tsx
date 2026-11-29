@@ -446,6 +446,19 @@ describe('the email problem on the Account screen', () => {
     await send();
     expect(screen.getByText(problems['invalid-email'])).toBeOnTheScreen();
   });
+
+  it('takes no press on «НАДІСЛАТИ КОД» until an address is typed', async () => {
+    await renderScreen();
+    const sendCode = () => screen.getByRole('button', { name: strings.sendCode });
+
+    expect(sendCode()).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByTestId('account-email'), '   ');
+    expect(sendCode()).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    expect(sendCode()).toBeEnabled();
+  });
 });
 
 describe('the Account screen › its header', () => {

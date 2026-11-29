@@ -29,9 +29,6 @@ const strings = editionStrings.settings.badges;
  * (`useBadgeOpening`).
  */
 function Badges() {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice } = useEdition();
   const badges = useSubscribed(useComposition().badges, ({ state }) => state);
   const { statusOf } = useBadgeStatus();
   const { onPress, opening } = useBadgeOpening();
@@ -42,20 +39,8 @@ function Badges() {
     <>
       {familiesShown && (
         <View style={styles.families}>
-          <BadgeFamilies families={edition.badgeFamilies} badges={badges} />
+          <BadgeFamilies families={edition.badgeFamilies} badges={badges} inset={space[4]} />
         </View>
-      )}
-      {shown.badgeCounts && (
-        <Text
-          {...voice}
-          testID="badges-count"
-          style={[typeStyle('progressCount', tokens), styles.count, { color: colors.muted }]}
-        >
-          {fill(strings.earnedOf, {
-            earned: String(badges.filter(({ earned }) => earned).length),
-            total: String(badges.length),
-          })}
-        </Text>
       )}
       <BadgeGrid
         families={edition.badgeFamilies}
@@ -71,6 +56,31 @@ function Badges() {
   );
 }
 
+/**
+ * How many Badges are earned, «3 з 21», beside the screen's title as the Mix
+ * keeps its count, not alone over the cards (app pass 29.11); none under «Без лічильників».
+ */
+function BadgesCount() {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  const badges = useSubscribed(useComposition().badges, ({ state }) => state);
+  const shown = useShown();
+  if (!shown.badgeCounts) return null;
+  return (
+    <Text
+      {...voice}
+      testID="badges-count"
+      numberOfLines={1}
+      style={[typeStyle('progressCount', tokens), styles.count, { color: tokens.colors.muted }]}
+    >
+      {fill(strings.earnedOf, {
+        earned: String(badges.filter(({ earned }) => earned).length),
+        total: String(badges.length),
+      })}
+    </Text>
+  );
+}
+
 /** Settings › Відзнаки (ADR 0066), as `XBadges`: the Badge families, then the Badges' cards by family. */
 export function BadgesScreen() {
   const { colors } = useTokens();
@@ -83,17 +93,20 @@ export function BadgesScreen() {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.bar}>
-        <BackHeader
-          titleRole="settingsSubTitle"
-          title={strings.title}
-          back={{
-            label: editionStrings.settings.title,
-            testID: 'badges-back',
-            onPress: () => {
-              router.back();
-            },
-          }}
-        />
+        <View style={styles.title}>
+          <BackHeader
+            titleRole="settingsSubTitle"
+            title={strings.title}
+            back={{
+              label: editionStrings.settings.title,
+              testID: 'badges-back',
+              onPress: () => {
+                router.back();
+              },
+            }}
+          />
+        </View>
+        <BadgesCount />
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -110,9 +123,18 @@ export function BadgesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
-  bar: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[2] },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingTop: space[2],
+    paddingBottom: space[2],
+  },
+  title: { flex: 1, minWidth: 0 },
   content: { paddingHorizontal: space[4], paddingBottom: space[8] },
   section: { gap: space[3], paddingTop: space[2], paddingBottom: space[2] },
   families: { paddingBottom: space[6] },
-  count: { paddingBottom: space[4] },
+  // On the title's line, as the Mix's count sits (my-mix-screen).
+  count: { flexShrink: 0, paddingBottom: space[1] },
 });

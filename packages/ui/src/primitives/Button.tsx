@@ -36,7 +36,7 @@ export function ButtonsInSheet({ children }: { children: ReactNode }) {
  * `buttonLabel` type role on a pressed tile of `radius.button`. A mark, such
  * as SLOVO ID's, goes before the label, and VoiceOver skips it. While its
  * request is on the way it shows a spinner beside the label and takes no
- * press; disabled, it is dimmed and takes none either. Its height is the
+ * press; disabled, it is dimmed, a primary one on the neutral tile, and takes none either. Its height is the
  * boards' on every screen, a little lower inside a sheet.
  */
 export function Button({
@@ -79,16 +79,19 @@ export function Button({
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
+  // A disabled primary button takes the neutral tile: dimmed, the red one left its
+  // label too faint on the cream (app pass 29.11).
+  const look = disabled && variant === 'primary' ? 'neutral' : variant;
   const labelColor = {
     primary: keyColors.ink,
     neutral: tokens.colors.ink,
     onAccent: keyColors.background,
     inverse: tokens.colors.background,
     ghost: tokens.colors.ink,
-  }[variant];
+  }[look];
   return (
     <PressedTile
-      tone={tones[variant]}
+      tone={tones[look]}
       radius={tokens.radii.button}
       onPress={() => {
         sounds.play('tap');
@@ -101,7 +104,7 @@ export function Button({
       faceStyle={[
         styles.face,
         { minHeight: height },
-        variant === 'neutral' && {
+        look === 'neutral' && {
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: tokens.colors.line,
         },

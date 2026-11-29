@@ -392,7 +392,9 @@ function StruckForm({
           </>
         )}
       </WholeLinesText>
-      <View style={styles.struck}>
+      {/* The whole width, not shrunk to the form: the form measures the room it is given,
+      and a box shrunk to it left it no more than its own width, so it clipped (app pass 29.11). */}
+      <View>
         <WholeWordsText
           text={capitalised(form, voice.accessibilityLanguage)}
           typeRole="correctionStruck"
@@ -512,7 +514,6 @@ const styles = StyleSheet.create({
   form: { gap: space[2] },
   nonStandardForm: { textDecorationLine: 'line-through' },
   struckForm: { gap: space[2] },
-  struck: { alignSelf: 'flex-start' },
   strike: {
     position: 'absolute',
     height: correctionStrike.thickness,

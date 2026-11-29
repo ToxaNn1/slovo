@@ -277,6 +277,12 @@ export const badgeNewTag = {
   reach: 60,
   paddingHorizontal: 9,
   paddingVertical: 6,
+  /**
+   * How far the tilted tag stands above its mark's top: its own `top` and the
+   * rise of its right end at `turn`, about 4 points; a row of marks keeps this
+   * room above it, so the tag covers no heading over the row (app pass 29.11).
+   */
+  rise: 10,
 } as const;
 
 /** Spacing the design draws between the steps of the 4-pt grid on the field that names a Collection. */
@@ -327,6 +333,8 @@ export const collectionScreen = {
   titleTop: 18,
   countGap: 6,
   footerPadding: 20,
+  /** How far the list fades into the ground above «Поділитися», so its last row reads as going on. */
+  fade: 24,
   /** The red wedge before the button's label. */
   mark: { width: 12, height: 14 },
 } as const;

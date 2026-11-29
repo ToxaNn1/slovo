@@ -193,6 +193,9 @@ export const swipeEdgeLayout = {
  * stays within the card's bottom padding and covers no text; its padding and
  * its border.
  */
+/** The room under a card that fills its page for its stamp; see `swipeStampLayout.room`. */
+const swipeStampRoom = 40;
+
 export const swipeStampLayout = {
   right: 16,
   bottom: -20,
@@ -204,12 +207,16 @@ export const swipeStampLayout = {
    * stamp: its 20-point hang below the card and the drop of the far end of
    * the longest stamp, «✓ КАЖУ ПРАВИЛЬНО», tilted 6°, about 18 points.
    */
-  room: 40,
+  room: swipeStampRoom,
   /**
    * How high the stamp of a tabbed card that fills its page stands over the
-   * card's foot: clear of its tab bar, so it covers no tab name (owner 15.11).
+   * frame's foot: clear of the card's tab bar, so it covers no tab name
+   * (owner 15.11). The bar's top stands the room under the card, the card's
+   * bottom padding and the bar's height above that foot, and the far end of
+   * the longest stamp, tilted, drops about 10 points below its box; 86 left
+   * it on the tab names (app pass 29.11).
    */
-  raised: 86,
+  raised: swipeStampRoom + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + 10,
 } as const;
 
 /** The side of each button of the action row under the Entry card, from the design. */

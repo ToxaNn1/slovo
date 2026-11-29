@@ -216,11 +216,12 @@ function SheetContent({
 }
 
 const styles = StyleSheet.create({
+  // One line, the Entry's title shrinking beside the band to its foot: a wrapping
+  // row aligned on baselines left a tall empty band under the turned title (app pass 29.11).
   header: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
     columnGap: space[3],
     paddingBottom: space[3],
   },
