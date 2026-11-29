@@ -331,3 +331,34 @@ describe('a free-style Render', () => {
     expect((await item(rated)).freestyle.rating).toEqual({ verdict: 'bad', reason: 'різко' });
   });
 });
+
+describe('the group post of a free-style Render', () => {
+  it('posts the finished video once, with the prompt, the size and the history link', async () => {
+    const { backend, cookie, writer, call, item, create } = await studio();
+    writer.answer(reply(moduleOf('Група')));
+    const made = await item(await create('кіт читає словник під лампою'));
+    const render = FreestyleRenderSchema.parse(
+      await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '4:5' })).json(),
+    );
+    const video = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+    const upload = () =>
+      backend.send(
+        new Request(`${STUDIO}/api/freestyle/renders/${render.id}/video`, {
+          method: 'PUT',
+          headers: { 'content-type': 'video/mp4', [STUDIO_WRITE_HEADER]: '1', cookie },
+          body: video,
+        }),
+      );
+
+    expect((await upload()).status).toBe(200);
+    expect((await upload()).status).toBe(200);
+
+    const { posts } = backend.studioPorts.messenger;
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.video.bytes).toEqual(video);
+    expect(posts[0]?.fileName).toBe('кіт-читає-словник-під-лампою-4x5.mp4');
+    expect(posts[0]?.text).toBe(
+      ['🎬 кіт читає словник під лампою', 'Формат: 4:5', `Історія: ${STUDIO}/history`].join('\n\n'),
+    );
+  });
+});

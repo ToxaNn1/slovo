@@ -104,7 +104,7 @@ export function studioApp({
       now: () => clock.now(),
     }),
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
-    historyUrl: (generationId) => `https://${host}/generations/${encodeURIComponent(generationId)}`,
+    studioUrl: (path) => `https://${host}${path}`,
   });
 
   const api = new Hono<StudioEnv>().use('/*', async (c, next) => {

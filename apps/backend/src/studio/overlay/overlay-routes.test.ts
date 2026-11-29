@@ -258,3 +258,49 @@ describe('an overlay Render', () => {
     expect(webm.status).toBe(415);
   });
 });
+
+describe('the group post of an overlay Render', () => {
+  it('posts the finished video once, with the source’s name, its text, the size and the overlay page', async () => {
+    const { backend, json, send, source } = await studio();
+    await backend.database.db.insert(studioSettings).values({ id: 1, serverRender: false });
+    const { id } = await source();
+    const asked = (await (
+      await json('POST', '/overlays/renders', { sourceId: id, overlay: OVERLAY, size: '16:9' })
+    ).json()) as OverlayRender;
+    const upload = () =>
+      send(`/overlays/renders/${asked.id}/video`, {
+        method: 'PUT',
+        headers: { 'content-type': 'video/mp4' },
+        body: VIDEO,
+      });
+
+    expect((await upload()).status).toBe(200);
+    expect((await upload()).status).toBe(200);
+
+    const { posts } = backend.studioPorts.messenger;
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.video.bytes).toEqual(VIDEO);
+    expect(posts[0]?.fileName).toBe('вірусне-16x9.mp4');
+    expect(posts[0]?.text).toBe(
+      ['🎬 вірусне', 'Знаєш це слово?', 'Формат: 16:9', `Історія: ${STUDIO}/overlay`].join('\n\n'),
+    );
+  });
+
+  it('posts an overlay with no text as the name, the size and the link alone', async () => {
+    const { backend, json, send, source } = await studio();
+    await backend.database.db.insert(studioSettings).values({ id: 1, serverRender: false });
+    const { id } = await source();
+    const asked = (await (
+      await json('POST', '/overlays/renders', { sourceId: id, overlay: DEFAULT_OVERLAY })
+    ).json()) as OverlayRender;
+    await send(`/overlays/renders/${asked.id}/video`, {
+      method: 'PUT',
+      headers: { 'content-type': 'video/mp4' },
+      body: VIDEO,
+    });
+
+    expect(backend.studioPorts.messenger.posts.map((post) => post.text)).toEqual([
+      ['🎬 вірусне', 'Формат: 9:16', `Історія: ${STUDIO}/overlay`].join('\n\n'),
+    ]);
+  });
+});
