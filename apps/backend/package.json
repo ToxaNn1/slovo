@@ -33,6 +33,7 @@
     "@slovo/contracts": "workspace:*",
     "@slovo/language-pack": "workspace:*",
     "@slovo/server-core": "workspace:*",
+    "acorn": "8.19.0",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.22",

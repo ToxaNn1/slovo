@@ -342,6 +342,9 @@ importers:
       '@slovo/server-core':
         specifier: workspace:*
         version: link:../../packages/server-core
+      acorn:
+        specifier: 8.19.0
+        version: 8.19.0
       better-auth:
         specifier: ^1.7.28
         version: 1.7.28(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.1)

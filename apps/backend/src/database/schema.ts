@@ -19,7 +19,7 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
-import type { GenerationRequest, Scenario } from '@slovo/contracts/studio';
+import type { FreestyleRequest, GenerationRequest, Scenario } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -913,15 +913,55 @@ export const studioGenerations = pgTable(
   ],
 );
 
-/** One Render of a Scenario in one size: the queue, the guards' log and the video. */
+/**
+ * A free-style video (#2256): the prompt, the module the model wrote for it
+ * (rewritten in place), the one repair of each version and the rating.
+ */
+export const studioFreestyles = pgTable(
+  'studio_freestyles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdAt: time('created_at'),
+    request: jsonb('request').$type<FreestyleRequest>().notNull(),
+    /** `generating`, `ready` or `failed`. */
+    status: text('status').notNull(),
+    error: text('error'),
+    /** The module that passed the check; "" until one did. */
+    module: text('module').notNull().default(''),
+    version: integer('version').notNull().default(0),
+    /** Whether the one automatic repair of this version was spent. */
+    repaired: boolean('repaired').notNull().default(false),
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+    /** `good` or `bad`; null until rated. */
+    verdict: text('verdict'),
+    reason: text('reason').notNull().default(''),
+    ratedAt: timestamp('rated_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('studio_freestyles_created_at_idx').on(table.createdAt),
+    index('studio_freestyles_rated_at_idx').on(table.ratedAt),
+    check('studio_freestyles_status', sql`${table.status} in ('generating', 'ready', 'failed')`),
+    check(
+      'studio_freestyles_verdict',
+      sql`${table.verdict} is null or ${table.verdict} in ('good', 'bad')`,
+    ),
+  ],
+);
+
+/** One Render of a Scenario, or of a free-style video, in one size: the queue, the guards' log and the video. */
 export const studioRenders = pgTable(
   'studio_renders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    generationId: uuid('generation_id')
-      .notNull()
-      .references(() => studioGenerations.id, { onDelete: 'cascade' }),
+    /** The Generation whose Scenario it renders; null for a free-style video. */
+    generationId: uuid('generation_id').references(() => studioGenerations.id, {
+      onDelete: 'cascade',
+    }),
     scenario: integer('scenario').notNull(),
+    /** The free-style video it renders (#2256); null for a Scenario. */
+    freestyleId: uuid('freestyle_id').references(() => studioFreestyles.id, {
+      onDelete: 'cascade',
+    }),
     size: text('size').notNull(),
     createdAt: time('created_at'),
     /** `queued`, `rendering`, `done` or `failed`. */
@@ -941,6 +981,11 @@ export const studioRenders = pgTable(
   },
   (table) => [
     index('studio_renders_generation_id_idx').on(table.generationId),
+    index('studio_renders_freestyle_id_idx').on(table.freestyleId),
+    check(
+      'studio_renders_subject',
+      sql`(${table.generationId} is null) <> (${table.freestyleId} is null)`,
+    ),
     index('studio_renders_status_created_at_idx').on(table.status, table.createdAt),
     check('studio_renders_size', sql`${table.size} in ('9:16', '4:5', '1:1', '16:9')`),
     check(
@@ -1018,7 +1063,11 @@ export const studioModelCalls = pgTable(
     generationId: uuid('generation_id').references(() => studioGenerations.id, {
       onDelete: 'set null',
     }),
-    /** `generation` or `rewrite`. */
+    /** The free-style video of a `freestyle` call (#2256). */
+    freestyleId: uuid('freestyle_id').references(() => studioFreestyles.id, {
+      onDelete: 'set null',
+    }),
+    /** `generation`, `rewrite` or `freestyle`. */
     kind: text('kind').notNull(),
     inputTokens: integer('input_tokens').notNull(),
     outputTokens: integer('output_tokens').notNull(),
@@ -1028,7 +1077,10 @@ export const studioModelCalls = pgTable(
   },
   (table) => [
     index('studio_model_calls_at_idx').on(table.at),
-    check('studio_model_calls_kind', sql`${table.kind} in ('generation', 'rewrite')`),
+    check(
+      'studio_model_calls_kind',
+      sql`${table.kind} in ('generation', 'rewrite', 'freestyle')`,
+    ),
   ],
 );
 
