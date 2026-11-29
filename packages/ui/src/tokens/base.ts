@@ -159,7 +159,7 @@ export const typeRoles = {
   /** A tab's label under its icon. */
   tabLabel: role('ui', '600', 12, 12),
   /** The rotated black title of a bottom sheet. */
-  sheetTitle: role('word', '900', 19, 19, 0.5, 'uppercase'),
+  sheetTitle: role('word', '900', 19, 23, 0.5, 'uppercase'),
   /** The title of a row of the gestures hint sheet, «Вправо — знаю». */
   hintRowTitle: role('word', '900', 15, 17),
   /** A toast's message. */
@@ -677,7 +677,7 @@ export const typeRoles = {
   /** The kicker over the Lemma of the Word of the Day on a red ground, such as «СЛОВО ДНЯ · 3 ЛИСТОПАДА». */
   heroKicker: role('word', '800', 12, 12, 2, 'uppercase'),
   /** The kicker of a tabbed Entry card, «СЛОВО ДНЯ · 7.11», «ВИПРАВЛЕННЯ» (boards p1, XEntry2). */
-  cardKicker: role('word', '800', 12, 12, 1.5, 'uppercase'),
+  cardKicker: role('word', '800', 12, 14.8, 1.5, 'uppercase'),
   /** The label over a form on a Correction card: «Так часто кажуть · калька», «Українською краще» (XEntry2 e6). */
   correctionFormLabel: role('ui', '700', 12, 12),
   /** A Correction's non-standard form on its card, under the red strike, from 26 on `titleScale` (XEntry2 e6). */
