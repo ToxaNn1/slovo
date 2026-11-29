@@ -32,7 +32,7 @@ import {
 /** What the Scenarios and their editor talk to. */
 export type ScenariosApi = GenerationApi & RenderApi & MusicApi;
 
-const MOOD_NAMES: Record<MascotMood, string> = {
+export const MOOD_NAMES: Record<MascotMood, string> = {
   '': 'Без Рупора',
   waits: 'Чекає',
   shouts: 'Кричить',

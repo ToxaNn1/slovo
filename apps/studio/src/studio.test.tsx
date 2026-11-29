@@ -211,6 +211,14 @@ test('the tab bar opens the history and the music library', async () => {
   expect(await screen.findByRole('heading', { name: 'Історія' })).toBeTruthy();
 });
 
+test('the tab bar opens «Наш логотип на відео»', async () => {
+  const { user } = studio();
+  const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
+  await user.click(within(tabs).getByRole('link', { name: 'Логотип' }));
+  expect(await screen.findByRole('heading', { name: 'Наш логотип на відео' })).toBeTruthy();
+  expect(screen.getByLabelText('Завантажити відео')).toBeTruthy();
+});
+
 test('the sample Scenario keeps to the contract', () => {
   const scenario: Scenario = sampleScenario(
     {
