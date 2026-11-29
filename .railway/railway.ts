@@ -140,6 +140,7 @@ export default defineRailway((ctx) => {
 
   // The studio's stateless render service (ADR 0219): asleep while no Render
   // runs, woken by the backend over the private network, no public domain.
+  // The deploy job in ci.yml uploads it with the other services.
   const studioRender = service('studio-render', {
     build: dockerfile('studio-render.Dockerfile'),
     healthcheck: '/health',
