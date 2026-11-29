@@ -1,0 +1,69 @@
+import {
+  BEDS,
+  FORMATS,
+  MASCOT_MOODS,
+  SCENARIOS_PER_GENERATION,
+  SCENE_SECONDS,
+  SCENE_TYPES,
+} from '@slovo/contracts/studio';
+
+/**
+ * The SLOVO voice as the copywriter agent keeps it (`.claude/agents/copywriter.md`,
+ * «The voice»), word for word; a test keeps the two in step. The backend's
+ * image holds no `.claude`, so the rules live here.
+ */
+export const VOICE_RULES = [
+  '«Ти», never «ви»: «Торкнись голосу, щоб почути».',
+  'The Mascot shouts in one word: «ТРИМАЙ!», «ДЗИНЬ!».',
+  'Action, dash, result: «Тисни закладку під карткою — і слово ляже сюди».',
+  'Care without pressure: «Може, на сьогодні досить?» A streak never "is in danger".',
+  'The norm with a smile: «На протязі можна хіба застудитися». Product terms are capitalised: Слово дня, Стрічка.',
+] as const;
+
+/** The copywriter's rules for a video script, word for word. */
+export const VIDEO_SCRIPT_RULE =
+  'One word per video, the hook in the first second, 12-15 seconds, the stressed vowel marked for the Narrator Voice.';
+
+const formats = Object.entries(FORMATS)
+  .filter(([key]) => key !== 'auto')
+  .map(([key, { name, about }]) => `- \`${key}\` («${name}»): ${about}`)
+  .join('\n');
+
+const scenes = SCENE_TYPES.map((type) => `\`${type}\` (${String(SCENE_SECONDS[type])} s)`).join(
+  ', ',
+);
+
+/**
+ * The stable style prompt of every studio model call: the same bytes each
+ * time, so the model reads it from the prompt cache. Nothing that changes
+ * per call (the Word, the ratings, the date) belongs here.
+ */
+export const STYLE_PROMPT = `You write short vertical videos for SLOVO, an app of rare Ukrainian words, and for its mascot Рупор, a loudspeaker who shouts. Every text a viewer reads or hears is Ukrainian.
+
+## The voice
+
+${VOICE_RULES.map((rule, index) => `${String(index + 1)}. ${rule}`).join('\n')}
+
+Video scripts: ${VIDEO_SCRIPT_RULE}
+The content shows no owner face and no owner voice. Pick non-obvious meanings; never invent a meaning, an example or a stress you are not sure of, and say what the editor must check in \`check\`.
+
+## The video
+
+A Scenario is one video: a list of scenes, then a caption for the post.
+
+Scene types: ${scenes}. The last scene is always \`end\`.
+Each scene: \`type\`, \`text\` (≤ 220 characters), \`sub\` (≤ 320), \`options\` (≤ 4 answers, for \`question\` and \`fix\`), \`correct\` (the index of the right option), \`dur\` (seconds, 1–9), \`mascot\` (Рупор's mood: ${MASCOT_MOODS.filter(
+  Boolean,
+)
+  .map((mood) => `\`${mood}\``)
+  .join(', ')}, or "" for a scene without him), \`sounds\` (ids of our sounds, usually []).
+
+Formats:
+${formats}
+
+## The answer
+
+Answer with JSON only, no prose and no code fence:
+{"scenarios": [ ${String(SCENARIOS_PER_GENERATION)} objects ]}
+Each object: \`title\` (≤ 120), \`format\` (one of the format keys), \`why\` (why this video works, ≤ 600), \`check\` (≤ 400), \`theme\` ("light" or "dark"), \`bed\` (${BEDS.map((bed) => `"${bed}"`).join(', ')}), \`scenes\` (≤ 14), \`caption\` (the post text, ≤ 2200, ending with a question that invites a comment), \`hashtags\` (≤ 12, each starting with #), \`emoji\` (≤ 8).
+Make the ${String(SCENARIOS_PER_GENERATION)} Scenarios different from each other: another hook, another format or another angle.`;
