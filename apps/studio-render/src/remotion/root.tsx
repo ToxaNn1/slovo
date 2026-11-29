@@ -1,35 +1,74 @@
-import { normScenario } from '@slovo/contracts/studio';
+import {
+  DEFAULT_OVERLAY,
+  normScenario,
+  type Overlay,
+  type Size,
+  type Source,
+} from '@slovo/contracts/studio';
 import {
   durationInFrames,
   FPS,
   FRAME_SIZES,
+  OverlayComposition,
+  overlayDurationInFrames,
   ScenarioComposition,
-  type ScenarioCompositionProps,
 } from '@slovo/studio-scenes';
 import { Composition, registerRoot } from 'remotion';
 
-import { COMPOSITION_ID } from './composition-id';
+import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './composition-id';
 
-const defaultProps: ScenarioCompositionProps = {
+/** The compositions' props as plain records, the shape Remotion takes. */
+type ScenarioProps = Record<string, unknown> & {
+  scenario: ReturnType<typeof normScenario>;
+  size: Size;
+};
+type OverlayProps = Record<string, unknown> & {
+  sourceUrl: string;
+  source: Pick<Source, 'seconds' | 'width' | 'height'>;
+  overlay: Overlay;
+  size: Size;
+};
+
+const scenarioProps: ScenarioProps = {
   scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
   size: '9:16',
 };
+const overlayProps: OverlayProps = {
+  sourceUrl: '',
+  source: { seconds: 3, width: 1080, height: 1920 },
+  overlay: DEFAULT_OVERLAY,
+  size: '9:16',
+};
 
-/** The Remotion root the service bundles: the Scenario composition, sized and timed by its props. */
+/** The Remotion root the service bundles: a Scenario, and an uploaded video with our overlay. */
 function Root() {
   return (
-    <Composition
-      id={COMPOSITION_ID}
-      component={ScenarioComposition}
-      fps={FPS}
-      durationInFrames={durationInFrames(defaultProps.scenario)}
-      {...FRAME_SIZES[defaultProps.size]}
-      defaultProps={defaultProps}
-      calculateMetadata={({ props }) => ({
-        durationInFrames: durationInFrames(props.scenario),
-        ...FRAME_SIZES[props.size],
-      })}
-    />
+    <>
+      <Composition
+        id={COMPOSITION_ID}
+        component={(props: ScenarioProps) => <ScenarioComposition {...props} />}
+        fps={FPS}
+        durationInFrames={durationInFrames(scenarioProps.scenario)}
+        {...FRAME_SIZES[scenarioProps.size]}
+        defaultProps={scenarioProps}
+        calculateMetadata={({ props }: { props: ScenarioProps }) => ({
+          durationInFrames: durationInFrames(props.scenario),
+          ...FRAME_SIZES[props.size],
+        })}
+      />
+      <Composition
+        id={OVERLAY_COMPOSITION_ID}
+        component={(props: OverlayProps) => <OverlayComposition {...props} />}
+        fps={FPS}
+        durationInFrames={overlayDurationInFrames(overlayProps.source, overlayProps.overlay)}
+        {...FRAME_SIZES[overlayProps.size]}
+        defaultProps={overlayProps}
+        calculateMetadata={({ props }: { props: OverlayProps }) => ({
+          durationInFrames: overlayDurationInFrames(props.source, props.overlay),
+          ...FRAME_SIZES[props.size],
+        })}
+      />
+    </>
   );
 }
 
