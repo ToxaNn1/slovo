@@ -119,4 +119,14 @@ describe('the Break screen › its header', () => {
       within(screen.getByTestId('streak-break-scroll')).queryByTestId('streak-break-back'),
     ).toBeNull();
   });
+
+  // #2215: the button sits pinned under the list, at the bottom edge, not at the end of the list.
+  it('pins the start button under the list', async () => {
+    await renderScreen();
+
+    expect(screen.getByTestId('streak-break-start')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('streak-break-scroll')).queryByTestId('streak-break-start'),
+    ).toBeNull();
+  });
 });

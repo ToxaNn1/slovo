@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, space, typeStyle } from '../tokens';
+import { fontScaleCap, typeStyle } from '../tokens';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { SheetTitle } from './SheetParts';
@@ -52,14 +52,8 @@ export function ConfirmationDialog({
           {message}
         </Text>
       )}
-      <View style={styles.actions}>
-        <Button label={destructiveLabel} onPress={onDestructive} testID={id('destructive')} />
-        <Button variant="neutral" label={cancelLabel} onPress={onCancel} testID={id('cancel')} />
-      </View>
+      <Button label={destructiveLabel} onPress={onDestructive} testID={id('destructive')} />
+      <Button variant="neutral" label={cancelLabel} onPress={onCancel} testID={id('cancel')} />
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: { gap: space[3] },
-});

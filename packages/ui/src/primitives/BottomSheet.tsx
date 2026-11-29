@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     // A little air between the slanted top and the title (owner 16.11).
     paddingTop: sheetLayout.slant + space[2],
     paddingHorizontal: space[5],
-    gap: space[4],
+    gap: sheetLayout.gap,
   },
   // Edge to edge: an absolute child's percentage width counts without the sheet's side padding.
   slant: { position: 'absolute', top: 0, left: 0, right: 0, height: sheetLayout.slant },

@@ -1,8 +1,9 @@
 import { EditionProvider, TitledSheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { sheetLayout } from '../tokens';
 import { testStrings } from '../test-strings';
 
 const metrics = {
@@ -31,6 +32,15 @@ async function renderSheet(visible = true) {
 }
 
 describe('TitledSheet', () => {
+  // #2215: one gap between the content's parts and the buttons, with no margin stacked on it.
+  it("spaces its content by the sheet's one gap", async () => {
+    await renderSheet();
+
+    const content = screen.getByTestId('sheet-content');
+    expect(content).toHaveStyle({ gap: sheetLayout.gap });
+    expect(StyleSheet.flatten(content.props['style'])).not.toHaveProperty('marginTop');
+  });
+
   it('reads its title as a header that wraps, over its content', async () => {
     await renderSheet();
 

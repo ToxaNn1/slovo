@@ -247,9 +247,11 @@ export const mistakeReportField = {
 
 /**
  * A bottom sheet: how far down its top edge slants, from the right edge to the
- * left, and the height of its rows and of its «Готово» button, from the design.
+ * left, the height of its rows and of its «Готово» button, from the design, and
+ * the one gap of every sheet and dialog: between the title, the content, and
+ * each button, which sit pinned to the bottom edge (owner, 29.11).
  */
-export const sheetLayout = { slant: 30, rowHeight: 56 } as const;
+export const sheetLayout = { slant: 30, rowHeight: 56, gap: space[4] } as const;
 
 /**
  * The undo toast: where it starts, in widths of the window, and how far it

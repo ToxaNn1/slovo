@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { space } from '../tokens';
+import { sheetLayout } from '../tokens';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { SheetTitle } from './SheetParts';
@@ -37,7 +37,9 @@ export function TitledSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
       <SheetTitle>{title}</SheetTitle>
-      <View style={styles.content}>{children}</View>
+      <View style={styles.content} testID={testID === undefined ? undefined : `${testID}-content`}>
+        {children}
+      </View>
       <Button
         variant="ghost"
         label={cancelLabel}
@@ -49,6 +51,6 @@ export function TitledSheet({
 }
 
 const styles = StyleSheet.create({
-  // The board's gap between the plate and what follows, and between the content's parts.
-  content: { gap: space[3], marginTop: space[2] },
+  // The sheet's one gap, between the content's parts too, so every button sits the same gap apart.
+  content: { gap: sheetLayout.gap },
 });
