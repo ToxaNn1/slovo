@@ -10,7 +10,7 @@ function statusOf(state: Partial<SyncState>, clock = fakeClock('2026-10-18T12:00
   return syncStatusLine({
     state: { ...idle, ...state },
     strings: strings.account.sync,
-    months: strings.dates.shortMonths,
+    dates: strings.dates,
     clock,
   });
 }
@@ -41,12 +41,12 @@ describe('the status line of the SLOVO ID screen', () => {
   });
 
   it('gives the day and month of a sync made another day of this year', () => {
-    expect(lineOf({ syncedAt: new Date('2026-03-02T09:05:00Z') })).toBe('Синхронізовано 2 бер.');
+    expect(lineOf({ syncedAt: new Date('2026-03-02T09:05:00Z') })).toBe('Синхронізовано 2 березня');
   });
 
   it('gives the year of a sync made in another year', () => {
     expect(lineOf({ syncedAt: new Date('2025-12-31T09:05:00Z') })).toBe(
-      'Синхронізовано 31 груд. 2025',
+      'Синхронізовано 31 грудня 2025',
     );
   });
 

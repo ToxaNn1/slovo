@@ -94,6 +94,9 @@ export {
 } from './language-pack';
 export { NotificationSoundFileSchema, type NotificationSoundFormat } from './notification-sound';
 export {
+  dateParts,
+  type DateRoom,
+  type DatesStrings,
   EditionStringsSchema,
   fill,
   inMixPlace,

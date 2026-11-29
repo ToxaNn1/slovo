@@ -55,17 +55,119 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
   );
 }
 
-/** The slanted shapes a row's icon tile holds (design `SlovoApp`, `ICON`), on a 100 × 100 box. */
+/**
+ * The icon of each Settings row, one per row, drawn in the design's
+ * geometric, slanted style (design `SlovoApp`, `ICON`, and the tab icons of
+ * `Icon`): filled polygons on a 100 × 100 box.
+ */
 const rowIcons = {
-  hex: '25,0 75,0 100,50 75,100 25,100 0,50',
-  bar: '0,30 100,0 100,70 0,100',
-  wedge: '0,0 100,30 100,70 0,100',
-  triangle: '0,0 100,50 0,100',
-  square: '0,0 100,15 100,100 0,85',
-  diamond: '50,0 100,50 50,100 0,50',
-} as const;
+  /** SLOVO ID: a head over shoulders. */
+  account: ['30,0 70,0 74,40 50,48 26,40', '8,58 92,54 100,100 0,100'],
+  /** «Тема»: a hexagon, its left half filled, its right half drawn. */
+  theme: [
+    '25,0 50,0 50,100 25,100 0,50',
+    '50,0 75,0 100,50 75,100 50,100 50,86 67,86 85,50 67,14 50,14',
+  ],
+  /** «Менше руху»: a play shape stopped by a bar. */
+  reduceMotion: ['0,10 60,50 0,90', '74,8 96,4 96,96 74,92'],
+  /** «Розмір тексту»: a big letter and a small one. */
+  textSize: ['0,100 30,4 50,4 76,100 56,100 40,40 20,100', '70,100 82,56 92,56 100,100'],
+  /** «Звуки»: a speaker with two waves. */
+  sounds: [
+    '0,32 26,32 56,4 56,96 26,68 0,68',
+    '68,32 80,28 80,72 68,68',
+    '88,14 100,10 100,90 88,86',
+  ],
+  /** «Голос диктора»: a speech bubble. */
+  narratorVoice: ['0,6 100,0 100,70 46,74 18,100 22,76 0,78'],
+  /** «Вібрація»: a phone between two short bars. */
+  vibration: ['30,0 70,4 70,100 30,96', '6,26 18,22 18,78 6,74', '82,22 94,26 94,74 82,78'],
+  /** «Сповіщення»: a bell with its clapper. */
+  notifications: [
+    '40,0 60,0 62,10 80,22 84,68 100,82 0,82 16,68 20,22 38,10',
+    '38,88 62,88 56,100 44,100',
+  ],
+  /** «Віджети»: four tiles. */
+  widgets: [
+    '0,4 44,0 44,44 0,48',
+    '56,0 100,4 100,48 56,44',
+    '0,56 44,52 44,96 0,100',
+    '56,52 100,56 100,100 56,96',
+  ],
+  /** «Ціль дня»: a flag on its pole. */
+  dailyGoal: ['6,0 20,0 20,100 6,100', '20,4 100,14 78,34 100,56 20,50'],
+  /** «Мій мікс»: three slanted bars of different lengths, as the Mix tab draws them. */
+  myMix: ['0,8 100,0 100,24 0,32', '0,42 72,36 72,60 0,66', '0,76 100,68 100,92 0,100'],
+  /** «Пройти тест рідкісності»: three bars rising. */
+  rarityTest: [
+    '0,68 24,64 24,100 0,100',
+    '38,40 62,34 62,100 38,100',
+    '76,10 100,4 100,100 76,100',
+  ],
+  /** «Відзнаки»: a medal on two ribbons. */
+  badges: [
+    '22,0 42,0 56,34 36,38',
+    '58,0 78,0 64,38 44,34',
+    '34,42 66,42 84,60 84,82 66,100 34,100 16,82 16,60',
+  ],
+  /** The gestures hint: an arrow both ways, as a swipe goes. */
+  gesturesHint: ['0,50 30,18 30,38 70,38 70,18 100,50 70,82 70,62 30,62 30,82'],
+  /** The questionnaire: three lines of a list, each with its box. */
+  questionnaire: [
+    '0,6 18,4 18,22 0,24',
+    '28,4 100,0 100,16 28,20',
+    '0,42 18,40 18,58 0,60',
+    '28,40 100,36 100,52 28,56',
+    '0,78 18,76 18,94 0,96',
+    '28,76 100,72 100,88 28,92',
+  ],
+  /** The streak break: a bar broken in two. */
+  streakBreak: ['0,36 48,30 38,72 0,76', '60,28 100,24 100,64 50,70'],
+  /** «Без лічильників»: a bar struck through. */
+  noCounters: ['6,40 94,34 94,58 6,64', '70,0 88,0 30,100 12,100'],
+  /** The self-check: a tick. */
+  selfCheck: ['0,52 16,38 38,60 84,6 100,20 38,88'],
+  /** «Приховане»: a closed eye with its lashes. */
+  hidden: [
+    '0,36 50,60 100,36 100,52 50,78 0,52',
+    '18,62 30,66 22,90 10,86',
+    '44,76 56,76 56,100 44,100',
+    '70,66 82,62 90,86 78,90',
+  ],
+  /** «Приватність»: a shield. */
+  privacy: ['50,0 100,14 94,60 50,100 6,60 0,14'],
+  /** «Статистика»: a line that rises and falls. */
+  statistics: ['0,78 32,42 56,62 90,12 100,22 58,84 34,64 10,96'],
+  /** The data export: an arrow down into a tray. */
+  dataExport: [
+    '40,0 60,0 60,36 80,36 50,68 20,36 40,36',
+    '0,62 14,60 14,84 86,84 86,60 100,58 100,100 0,100',
+  ],
+  /** «Про застосунок»: the letter i. */
+  about: ['38,0 62,0 62,22 38,22', '38,34 62,30 62,100 38,100'],
+  /** The test profiles of a development build: a flask. */
+  testProfile: ['32,0 68,0 64,8 64,40 100,100 0,100 36,40 36,8'],
+  /** The clean test profile: an empty frame. */
+  testClean: ['0,4 100,0 100,100 0,96 0,82 86,86 86,14 14,16 14,82 0,82'],
+  /** A week of use: seven short bars. */
+  testWeek: [
+    '0,40 10,38 10,100 0,100',
+    '15,30 25,28 25,100 15,100',
+    '30,50 40,48 40,100 30,100',
+    '45,20 55,18 55,100 45,100',
+    '60,36 70,34 70,100 60,100',
+    '75,12 85,10 85,100 75,100',
+    '90,26 100,24 100,100 90,100',
+  ],
+  /** Half a year of use: a calendar page. */
+  testHalfYear: [
+    '0,14 100,8 100,100 0,100 0,40 86,36 86,86 14,86 14,40 0,40',
+    '20,0 34,0 34,22 20,22',
+    '66,0 80,0 80,20 66,20',
+  ],
+} as const satisfies Record<string, readonly string[]>;
 
-/** The shape in a row's icon tile. */
+/** The icon in a row's tile, named after its row. */
 export type RowIcon = keyof typeof rowIcons;
 
 /** The sunken tile at a row's start, with its shape in ink; VoiceOver skips it. */
@@ -78,7 +180,9 @@ function IconTile({ icon }: { icon: RowIcon }) {
       style={[styles.iconTile, { backgroundColor: colors.surfaceSunken }]}
     >
       <Svg width={settingsRowDrawing.icon} height={settingsRowDrawing.icon} viewBox="0 0 100 100">
-        <Polygon points={rowIcons[icon]} fill={colors.ink} />
+        {rowIcons[icon].map((points) => (
+          <Polygon key={points} points={points} fill={colors.ink} />
+        ))}
       </Svg>
     </View>
   );

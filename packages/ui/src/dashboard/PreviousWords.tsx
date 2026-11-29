@@ -1,6 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
+import { dateParts } from '@slovo/contracts';
 import {
   dateKeyOf,
   withoutStress,
@@ -12,7 +13,7 @@ import Animated from 'react-native-reanimated';
 
 import { useCascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
-import { useEdition } from '../providers/EditionProvider';
+import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { dashboard, pressedFade, previousWordRow, typeStyle } from '../tokens';
 import { BlockTitle } from './BlockTitle';
@@ -56,7 +57,6 @@ function PreviousWordRow({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
-  const { months } = strings.dashboard.previousWords;
   // The board starts each Lemma with a capital, in the Edition's language.
   const [first = '', ...rest] = Array.from(row.title);
   const lemma = first.toLocaleUpperCase(voice.accessibilityLanguage) + rest.join('');
@@ -81,7 +81,7 @@ function PreviousWordRow({
           {...voice}
           style={[styles.date, typeStyle('previousDate', tokens), { color: colors.muted }]}
         >
-          {`${String(date.day)}\n${months[date.month - 1] ?? ''}`}
+          {fill(strings.dates.tight, dateParts(strings.dates, date, 'tight'))}
         </Text>
         <View style={styles.text}>
           <Text

@@ -144,8 +144,8 @@ describe('the Weekly Recap card', () => {
   it("shows the week's dates beside its title, each day and month as numbers", async () => {
     await renderCard({ recap: { ...recap, lastDay: { year: 2026, month: 11, day: 1 } } });
 
-    expect(screen.getByText('19.10–1.11')).toBeTruthy();
-    expect(screen.getByLabelText('Your week. 19.10–1.11')).toBeTruthy();
+    expect(screen.getByText('19.10–01.11')).toBeTruthy();
+    expect(screen.getByLabelText('Your week. 19.10–01.11')).toBeTruthy();
   });
 
   it('«Done» plays the fold before it folds the card away', async () => {

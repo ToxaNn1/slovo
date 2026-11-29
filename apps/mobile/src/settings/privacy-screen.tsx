@@ -113,7 +113,7 @@ export function PrivacyScreen() {
             {shareCounters && (
               <SettingsRow
                 testID="privacy-share-counters"
-                icon="diamond"
+                icon="statistics"
                 label={privacy.statsTitle}
                 subtitle={strings.anonymousStats.explanation}
                 end={{
@@ -128,7 +128,7 @@ export function PrivacyScreen() {
             {dataExport !== undefined && (
               <SettingsRow
                 testID="privacy-data-export"
-                icon="bar"
+                icon="dataExport"
                 label={privacy.dataExport.title}
                 subtitle={privacy.dataExport.subtitle}
                 end={{

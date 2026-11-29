@@ -13,7 +13,11 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { deviceClock } from '../device/device-clock';
 import { editionStrings } from '../edition/edition';
-import { useNotificationsChanges, useNotificationsState } from './notifications';
+import {
+  useNotificationsChanges,
+  useNotificationsShownOn,
+  useNotificationsState,
+} from './notifications';
 import { dateOfTime, timeOfDay } from './notification-scheduler';
 import { TimePickerSheet, timePickerAvailable } from './time-picker';
 
@@ -21,7 +25,8 @@ const strings = editionStrings.notifications;
 
 /**
  * The Notification times of Settings › Сповіщення (ADR 0200): the switch
- * «Сповіщення» on top and, while it is on, the rows «Слово» and
+ * «Сповіщення» on top, on while the reader's choice is on and iOS allows
+ * notifications, and, while it is on, the rows «Слово» and
  * «Нагадування» with their times («Вимкнено» on the Reminder's with none).
  * A change applies at once. Tapping a row opens the system time picker, which
  * a dev client built before the native batch lacks: then the rows do nothing.
@@ -30,6 +35,7 @@ const strings = editionStrings.notifications;
  */
 export function NotificationTimes() {
   const { times } = useNotificationsState();
+  const shownOn = useNotificationsShownOn();
   const { keepTime, setOn } = useNotificationsChanges();
   const tokens = useTokens();
   const { voice } = useEdition();
@@ -62,11 +68,11 @@ export function NotificationTimes() {
         <SwitchRow
           testID="notifications-on"
           label={strings.title}
-          value={times.kind === 'on'}
+          value={shownOn}
           onChange={setOn}
         />
       </SettingsGroup>
-      {times.kind === 'on' && (
+      {shownOn && times.kind === 'on' && (
         <View style={styles.times}>
           <SettingsGroup>
             <NavigationRow

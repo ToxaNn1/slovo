@@ -192,6 +192,12 @@ export const badgeGrid = {
     gap: 12,
     border: 1,
     edge: 4,
+    /**
+     * The lines each text of a card takes at most. Every card is as tall as
+     * these lines need (owner, 29.11), so the cards line up across rows; a
+     * longer text ends in an ellipsis.
+     */
+    lines: { name: 2, condition: 3, status: 1 },
   },
   /** The Badges screen's spacing: between families, a family's head and its cards, the cards, and a family's name and count. */
   screen: { familyGap: 30, headGap: 14, cardGap: 14, headNameGap: 12 },

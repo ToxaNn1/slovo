@@ -1,4 +1,4 @@
-import { fill, type EditionStrings } from '@slovo/contracts';
+import { dateParts, fill, type EditionStrings } from '@slovo/contracts';
 import { localDayOf, localTimeOf, type Clock, type SyncState } from '@slovo/core';
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
@@ -22,13 +22,13 @@ export interface SyncStatus {
 export function syncStatusLine({
   state,
   strings,
-  months,
+  dates,
   clock,
 }: {
   state: SyncState;
   strings: EditionStrings['account']['sync'];
-  /** The short month names, as the line abbreviates them. */
-  months: EditionStrings['dates']['shortMonths'];
+  /** The month names the date takes. */
+  dates: EditionStrings['dates'];
   clock: Clock;
 }): SyncStatus | undefined {
   if (state.running) return { text: strings.syncing, synced: false };
@@ -37,7 +37,7 @@ export function syncStatusLine({
   }
   if (state.syncedAt === undefined) return undefined;
   return {
-    text: lastSync(state.syncedAt, strings, months, clock),
+    text: lastSync(state.syncedAt, strings, dates, clock),
     synced: !state.offline && state.refused === undefined,
   };
 }
@@ -45,7 +45,7 @@ export function syncStatusLine({
 function lastSync(
   syncedAt: Date,
   strings: EditionStrings['account']['sync'],
-  months: EditionStrings['dates']['shortMonths'],
+  dates: EditionStrings['dates'],
   clock: Clock,
 ): string {
   const { date, daysAgo } = localDayOf(syncedAt, clock);
@@ -53,10 +53,7 @@ function lastSync(
     const { hour, minute } = localTimeOf(syncedAt, clock);
     return fill(strings.syncedToday, { time: `${twoDigits(hour)}:${twoDigits(minute)}` });
   }
-  const day = String(date.day);
-  const month = months[date.month - 1] ?? '';
   const thisYear = localDayOf(clock.now(), clock).date.year;
-  return date.year === thisYear
-    ? fill(strings.syncedOn, { day, month })
-    : fill(strings.syncedOnInYear, { day, month, year: String(date.year) });
+  const parts = dateParts(dates, date, 'full');
+  return fill(date.year === thisYear ? strings.syncedOn : strings.syncedOnInYear, parts);
 }

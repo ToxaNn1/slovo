@@ -10,6 +10,7 @@ import {
   useEdition,
   useTokens,
 } from '@slovo/ui';
+import { dateParts } from '@slovo/contracts';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -73,10 +74,10 @@ export function AboutScreen() {
             </Text>
             {build.updatedOn !== undefined && (
               <Text testID="about-update" {...voice} style={sub}>
-                {fill(strings.about.updateLine, {
-                  day: String(build.updatedOn.day),
-                  month: editionStrings.dates.months[build.updatedOn.month - 1] ?? '',
-                })}
+                {fill(
+                  strings.about.updateLine,
+                  dateParts(editionStrings.dates, build.updatedOn, 'full'),
+                )}
               </Text>
             )}
             {deviceFacts.updateChannel !== undefined && (

@@ -114,7 +114,7 @@ describe('DashboardHero', () => {
     const { onReveal, onToCard } = await renderHero(unrevealed);
 
     expect(screen.getByText('Word of the day · №312')).toBeTruthy();
-    expect(screen.queryByText('Word of the day · 2.11')).toBeNull();
+    expect(screen.queryByText('Word of the day · 02.11')).toBeNull();
     expect(screen.getByText('Catch the word!')).toBeTruthy();
     expect(screen.getByText('Rare. Fresh. Yours for a day.')).toBeTruthy();
     expect(screen.queryByText('To the card →')).toBeNull();
@@ -129,7 +129,7 @@ describe('DashboardHero', () => {
   it('revealed, shows the Lemma, its Stress and part of speech, its rarity and Definition', async () => {
     const { onToCard } = await renderHero(revealed);
 
-    expect(screen.getByText('Word of the day · 2.11')).toBeTruthy();
+    expect(screen.getByText('Word of the day · 02.11')).toBeTruthy();
     expect(screen.queryByText('Word of the day · №312')).toBeNull();
     expect(screen.getByTestId('dashboard-hero-lemma')).toHaveTextContent('harbour');
     expect(screen.getByText('ha\u0301rbour · n., f.')).toBeTruthy();

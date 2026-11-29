@@ -4,8 +4,10 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
 
-const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const strings = testStrings({ dashboard: { previousWords: { title: 'Previous', months } } });
+const strings = testStrings({
+  dashboard: { previousWords: { title: 'Previous' } },
+  dates: { tight: '{day}.{month}' },
+});
 
 async function show(title: string) {
   const block: PreviousWordsBlock = {
