@@ -479,28 +479,26 @@ function StatisticsConsentStep({
       shout={texts.shout}
       mascot={mascot}
       onSkip={onSkip}
-      footer={null}
+      // Pinned to the bottom edge, where every other step keeps its buttons.
+      footer={[
+        { share: true, label: texts.allow, testID: 'onboarding-statistics-allow' },
+        { share: false, label: texts.deny, testID: 'onboarding-statistics-deny' },
+      ].map(({ share, label, testID }) => (
+        <Button
+          size="small"
+          variant="neutral"
+          key={testID}
+          testID={testID}
+          label={label}
+          onPress={() => {
+            onChoose(share);
+          }}
+        />
+      ))}
     >
       <View style={stepStyles.heading}>
         <Title>{texts.title}</Title>
         <Subtitle>{texts.subtitle}</Subtitle>
-      </View>
-      <View style={styles.options}>
-        {[
-          { share: true, label: texts.allow, testID: 'onboarding-statistics-allow' },
-          { share: false, label: texts.deny, testID: 'onboarding-statistics-deny' },
-        ].map(({ share, label, testID }) => (
-          <Button
-            size="small"
-            variant="neutral"
-            key={testID}
-            testID={testID}
-            label={label}
-            onPress={() => {
-              onChoose(share);
-            }}
-          />
-        ))}
       </View>
     </OnboardingStep>
   );
