@@ -100,6 +100,9 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
     alertThresholds: handlerOf('alertThresholds', fixtures.alertThresholds),
     setAlertThreshold: handlerOf('setAlertThreshold', fixtures.setAlertThreshold),
     latestAlerts: handlerOf('latestAlerts', fixtures.latestAlerts),
+    studio: handlerOf('studio', fixtures.studio),
+    studioAction: handlerOf('studioAction', fixtures.studioAction),
+    setStudioMonthlyLimit: handlerOf('setStudioMonthlyLimit', fixtures.setStudioMonthlyLimit),
   };
   const content = fixtures.content;
   const contentHandlers: Record<ContentName, HttpHandler> = {

@@ -51,4 +51,3 @@ export function cookieOf(response: Response): string {
   expect(set).not.toBeNull();
   return (set ?? '').split(';')[0] ?? '';
 }
-

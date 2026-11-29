@@ -706,6 +706,16 @@ export const FIXTURES: AdminApiOutputs = {
     ],
   },
   setAlertThreshold: { threshold: { key: 'crashFree', value: 99.5, default: 99.5 } },
+  // Студія Рупора: the server render off after 3 failures in a row, two devices signed in.
+  studio: {
+    studio: { serverRender: false, failuresInRow: 3, signedInDevices: 2, monthlyUsd: 30 },
+  },
+  studioAction: {
+    studio: { serverRender: true, failuresInRow: 0, signedInDevices: 2, monthlyUsd: 30 },
+  },
+  setStudioMonthlyLimit: {
+    studio: { serverRender: false, failuresInRow: 3, signedInDevices: 2, monthlyUsd: 40 },
+  },
   latestAlerts: {
     alerts: [
       {
