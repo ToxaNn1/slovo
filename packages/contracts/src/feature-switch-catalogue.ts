@@ -116,10 +116,14 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Віджет на головному екрані телефона.',
     group: 'widgets',
   },
-  /** The widget goal ring: today's Daily Goal progress and the Streak on the medium widget, in the Widget Snapshot. */
+  /**
+   * The widget's Streak: the flame and its number on the small, medium and
+   * round lock-screen widgets, in the Widget Snapshot. The key keeps its old
+   * name, from when it drew the Daily Goal ring, as stored switches use it.
+   */
   widgetGoalRing: {
-    name: 'Кільце цілі у віджеті',
-    line: 'Середній віджет показує прогрес денної цілі та серію.',
+    name: 'Серія у віджеті',
+    line: 'Віджети показують серію вогником із числом.',
     group: 'widgets',
   },
   /** The lock-screen widget: its families in the widget extension and its content in the Widget Snapshot. */

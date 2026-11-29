@@ -17,10 +17,9 @@ import type { Edition } from '../edition/edition';
 import type { Onboarding } from '../onboarding/onboarding';
 import { notificationText } from '../notifications/notification-text';
 import type { History } from '../saved/history';
-import { dateKeyOf, localDayOf } from '../local-date';
+import { dateKeyOf, localDayOf, todayDate } from '../local-date';
 import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
-import type { XpLog } from '../progress/xp-log';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { Clock } from '../ports';
@@ -42,12 +41,9 @@ export interface Widget {
    * updating, with no placeholder. It carries the local date of
    * the newest Entry History keeps as Seen as the Word of the Day, in the
    * clock's time zone, while the Edition has the Word of the Day. It carries
-   * the goal ring while the widget goal ring, the XP log and the Daily Goal
-   * are on: today's XP, its Daily Goal and the Streak, by the rules of the
-   * XP bar: «Без лічильників» hides the whole ring, and while its switch is
-   * off the setting is «Приховати Серію» and hides only the Streak, as the
-   * Streak is hidden while statistics are off. It says whether the
-   * lock-screen widget is on.
+   * the Streak, which the widget draws as its flame, while the widget's
+   * Streak and statistics are on, with the Streak tomorrow keeps; «Без
+   * лічильників» hides it. It says whether the lock-screen widget is on.
    */
   snapshot(strings: EditionStrings['notificationBody']): Promise<WidgetSnapshot | undefined>;
   /**
@@ -111,43 +107,32 @@ function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined 
   return seen === undefined ? undefined : dateKeyOf(localDayOf(seen.seenAt, clock).date);
 }
 
-type GoalRing = NonNullable<WidgetSnapshot['goalRing']>;
+type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;
 
-/** The goal ring the widget shows now, or none while it is off or hidden. */
-async function goalRingOf({
+/** The Streak the widget shows as its flame, or none while it is off or hidden. */
+async function streakOf({
   edition,
-  xpLog,
   progress,
   activeDays,
   userState,
+  clock,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
-  xpLog: Pick<XpLog, 'state' | 'days'>;
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
   userState: Pick<UserState, 'read'>;
-}): Promise<GoalRing | undefined> {
-  const on = edition.isFeatureEnabled.bind(edition);
-  const { dailyGoal } = xpLog.state;
-  if (!on('widgetGoalRing') || !on('xpLog') || dailyGoal === null) return undefined;
+  clock: Clock;
+}): Promise<WidgetStreak | undefined> {
+  if (!edition.isFeatureEnabled('widgetGoalRing')) return undefined;
+  // The Streak is hidden while statistics are off.
+  if (!edition.isFeatureEnabled('statistics')) return undefined;
   if ((await userState.read(userStateRecords.noCounters)) === true) return undefined;
-  // `xp` carries the Words Seen toward the Daily Goal.
-  const ring = {
-    // The date `dailyGoal` was derived for, which lags today till the day change reaches the log.
-    on: xpLog.days.date,
-    xp: dailyGoal.seen,
-    goal: dailyGoal.goal,
-    met: dailyGoal.met,
+  return {
+    on: dateKeyOf(todayDate(clock)),
+    days: progress.state.streak,
+    // A missed day breaks the Streak only once it ends (ADR 0066).
+    tomorrow: activeDays.streakTomorrow,
   };
-  // The next day starts empty, and a missed day breaks the Streak only once it ends (ADR 0066).
-  const after = { xp: 0, met: false };
-  return on('statistics')
-    ? {
-        ...ring,
-        streak: progress.state.streak,
-        after: { ...after, streak: activeDays.streakTomorrow },
-      }
-    : { ...ring, after };
 }
 
 /**
@@ -162,7 +147,6 @@ export function createWidget({
   collections,
   history,
   onboarding,
-  xpLog,
   progress,
   activeDays,
   userState,
@@ -175,7 +159,6 @@ export function createWidget({
   collections: Collections;
   history: History;
   onboarding: Onboarding;
-  xpLog: Pick<XpLog, 'state' | 'days'>;
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
   userState: Pick<UserState, 'read'>;
@@ -192,13 +175,7 @@ export function createWidget({
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
-      const goalRing = await goalRingOf({
-        edition,
-        xpLog,
-        progress,
-        activeDays,
-        userState,
-      });
+      const streak = await streakOf({ edition, progress, activeDays, userState, clock });
       return {
         format: WIDGET_SNAPSHOT_FORMAT,
         editionId: edition.id,
@@ -213,7 +190,7 @@ export function createWidget({
           entryIds: onlyEligible(collections.entries(id)),
         })),
         ...(seenOn === undefined ? {} : { wordOfTheDaySeenOn: seenOn }),
-        ...(goalRing === undefined ? {} : { goalRing }),
+        ...(streak === undefined ? {} : { streak }),
         ...(edition.isFeatureEnabled('lockScreenWidget') ? { lockScreenWidget: true } : {}),
       };
     },

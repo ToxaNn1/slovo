@@ -871,7 +871,6 @@ export async function openComposition({
       collections,
       history,
       onboarding,
-      xpLog,
       progress,
       activeDays,
       userState,

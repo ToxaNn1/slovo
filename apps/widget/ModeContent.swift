@@ -11,9 +11,9 @@ struct ModeContent {
   let emptyState: String?
   /// The snapshot's key for the widget's links to an Entry.
   let linkKey: String?
-  /// The local date on which the Word of the Day was last Seen, for the ✓.
+  /// The local date on which the Word of the Day was last Seen, for the sleeping Mascot.
   let wordOfTheDaySeenOn: String?
-  let goalRing: GoalRing?
+  let streak: WidgetStreak?
   let lockScreenWidget: Bool
 
   init(of snapshot: WidgetSnapshot?, _ configuration: ChooseMode) {
@@ -25,7 +25,7 @@ struct ModeContent {
     let empty: String
     linkKey = snapshot?.linkKey
     wordOfTheDaySeenOn = snapshot?.wordOfTheDaySeenOn
-    goalRing = snapshot?.goalRing
+    streak = snapshot?.streak
     lockScreenWidget = snapshot?.lockScreenWidget ?? false
     switch mode {
     case .allEntries:

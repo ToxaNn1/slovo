@@ -63,14 +63,8 @@ struct EntryView: View {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         overline
         Spacer(minLength: 0)
-        if family == .systemMedium, let ring = moment.goalRing {
-          GoalRingView(ring: ring, tint: color("accent"))
-        }
-        if moment.wordOfTheDaySeen {
-          // A quiet ✓ in the corner once today's Word of the Day is Seen.
-          Image(systemName: "checkmark")
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(color("inkSecondary"))
+        if let streak = moment.streak {
+          StreakView(streak: streak, tint: color("accent"))
         }
       }
       Spacer(minLength: 8)
@@ -103,7 +97,7 @@ struct EntryView: View {
     }
     // One element for VoiceOver: the Widget Mode's name, then the Entry's
     // VoiceOver text, which has no Stress mark, or the mode's state, then the
-    // ✓'s label.
+    // Streak.
     .accessibilityElement(children: .combine)
     .accessibilityLabel(accessibilityText)
   }
@@ -111,7 +105,7 @@ struct EntryView: View {
   private var accessibilityText: String {
     [
       moment.overline, moment.entry?.voiceOver ?? moment.emptyState,
-      moment.wordOfTheDaySeen ? NSLocalizedString("wordOfTheDaySeen", comment: "") : nil,
+      moment.streak.map(StreakView.label),
     ]
     .compactMap { $0 }
     .joined(separator: ". ")
@@ -192,29 +186,32 @@ struct Wedge: Shape {
   }
 }
 
-/// The Daily Goal ring, with the Streak beside it while the snapshot carries it. Functional only: the look waits for the design.
-struct GoalRingView: View {
-  let ring: GoalRing
+/// The Streak as the app's flame and its number, in the widget's accent.
+struct StreakView: View {
+  let streak: Int
   let tint: Color
 
+  /// What VoiceOver reads for the Streak.
+  static func label(_ streak: Int) -> String {
+    NSLocalizedString("streak", comment: "").replacingOccurrences(of: "{count}", with: "\(streak)")
+  }
+
   var body: some View {
-    HStack(spacing: 4) {
-      Gauge(value: ring.progress) { EmptyView() }
-        .gaugeStyle(.accessoryCircularCapacity)
-        .tint(tint)
-        .scaleEffect(0.4)
-        .frame(width: 22, height: 22)
-      if let streak = ring.streak {
-        Text("\(streak)")
-          .font(EditionInfo.uiFont(size: 11, weight: .bold))
-          .foregroundStyle(tint)
-      }
+    HStack(alignment: .center, spacing: 3) {
+      Image("flame")
+        .renderingMode(.template)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 9, height: 12)
+      Text("\(streak)")
+        .font(EditionInfo.uiFont(size: 11, weight: .bold))
     }
-    .accessibilityLabel("\(ring.xp) / \(ring.goal)" + (ring.streak.map { ", \($0)" } ?? ""))
+    .foregroundStyle(tint)
+    .accessibilityLabel(Self.label(streak))
   }
 }
 
-/// The lock-screen widget: the Daily Goal ring, or an Entry of the chosen Widget Mode.
+/// The lock-screen widget: the round one shows the Streak, the other an Entry of the chosen Widget Mode.
 struct SlovoLockScreenWidget: Widget {
   let kind = "SlovoLockScreenWidget"
 
@@ -241,13 +238,23 @@ struct LockScreenView: View {
         // Switched off remotely: the app is where to look.
         Text("openApp").font(EditionInfo.uiFont(size: 12, weight: .semibold))
       } else if family == .accessoryCircular {
-        if let ring = moment.goalRing {
-          Gauge(value: ring.progress) {
-            EmptyView()
-          } currentValueLabel: {
-            Text(ring.streak.map { "\($0)" } ?? "\(ring.xp)")
+        if let streak = moment.streak {
+          // The flame over the Streak's number, with no ring.
+          ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 1) {
+              Image("flame")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 14, height: 18)
+              Text("\(streak)")
+                .font(EditionInfo.uiFont(size: 15, weight: .bold))
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            }
           }
-          .gaugeStyle(.accessoryCircularCapacity)
+          .accessibilityLabel(StreakView.label(streak))
         } else {
           Text(moment.entry.map { String($0.headline.prefix(1)) } ?? "")
         }

@@ -9,7 +9,7 @@ import {
   type MascotFigure,
   type MascotShape,
 } from '@slovo/contracts';
-import type { DesignTokens } from '@slovo/ui/tokens';
+import { flameIcon, type DesignTokens } from '@slovo/ui/tokens';
 
 /**
  * What the home-screen widget takes from the Edition at build time, so its
@@ -216,6 +216,23 @@ export function widgetExtensionFiles(edition: WidgetEdition): Map<string, string
       );
     }
   }
+
+  // The app's flame, which the widget's Streak draws in its own colour, as a template image.
+  files.set(
+    `${assets}/flame.imageset/Contents.json`,
+    asJson({
+      images: [{ idiom: 'universal', filename: 'flame.svg' }],
+      info: ASSET_INFO,
+      properties: {
+        'preserves-vector-representation': true,
+        'template-rendering-intent': 'template',
+      },
+    }),
+  );
+  files.set(
+    `${assets}/flame.imageset/flame.svg`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(flameIcon.width)}" height="${String(flameIcon.height)}" viewBox="0 0 ${String(flameIcon.width)} ${String(flameIcon.height)}"><path d="${flameIcon.path}" fill="#000"/></svg>\n`,
+  );
 
   if (mascot !== undefined) {
     const { light } = tokens.colors;

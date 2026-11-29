@@ -56,12 +56,10 @@
       "entryIds": ["c_gxgxon", "w_0pdu2p"]
     }
   ],
-  "goalRing": {
+  "streak": {
     "on": "2026-10-16",
-    "xp": 12,
-    "goal": 20,
-    "met": false,
-    "streak": 5
+    "days": 5,
+    "tomorrow": 5
   },
   "lockScreenWidget": true
 }

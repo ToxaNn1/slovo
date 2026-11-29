@@ -2039,7 +2039,7 @@
     "emptyCollection": "Додай слова в колекцію",
     "deletedCollection": "Колекцію видалено — обери інший режим",
     "noCollection": "Обери колекцію для віджета",
-    "wordOfTheDaySeen": "Слово дня переглянуто",
+    "streak": "Серія днів поспіль: {count}",
     "backgroundTitle": "Тло",
     "backgroundAuto": "Авто",
     "backgroundLight": "Світлий",

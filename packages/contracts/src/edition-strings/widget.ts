@@ -47,8 +47,8 @@ export const WidgetStringsSchema = z.strictObject({
   deletedCollection: TextSchema,
   /** What the Collection's Widget Mode says before a Collection is chosen. */
   noCollection: TextSchema,
-  /** What VoiceOver reads for the ✓ once today's Word of the Day is Seen. */
-  wordOfTheDaySeen: TextSchema,
+  /** What VoiceOver reads for the widget's flame: the Streak as `{count}`, in one form for every number. */
+  streak: TextSchema,
   /** The widget's setting «Тло», beside its Widget Mode, that chooses its background. */
   backgroundTitle: TextSchema,
   /** The background that follows the phone's light or dark appearance, the default. */
