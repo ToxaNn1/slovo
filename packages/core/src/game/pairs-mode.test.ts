@@ -137,6 +137,13 @@ async function playGame(app: Composition): Promise<Grid[]> {
 const gridsOf = (shown: readonly Grid[]) =>
   shown.filter((grid) => grid.words.every(({ state }) => state === 'open'));
 
+/**
+ * The time of a test that plays a Game for each of many seeds: some 1.5 s
+ * alone, past the default 5 s on a loaded machine. Each seed is fixed, so the
+ * Games are the same in every run; only the clock differs.
+ */
+const SEED_SWEEP_TIMEOUT = 60_000;
+
 describe('«Пари» on offer', () => {
   it('is offered with its Feature Switch on', async () => {
     const app = await run();
@@ -335,7 +342,7 @@ describe('the grids of «Пари»', () => {
 
     expect(leftOut).toEqual([]);
     expect(places.some((place) => place >= 4)).toBe(true);
-  });
+  }, SEED_SWEEP_TIMEOUT);
 
   it('keeps in a Game both of two «Не знаю» Words that may not share a grid: synonyms, or homonyms', async () => {
     const weak = ['w_n02', 'w_n03', 'w_коса1', 'w_коса2'];
@@ -356,7 +363,7 @@ describe('the grids of «Пари»', () => {
     }
 
     expect(leftOut).toEqual([]);
-  });
+  }, SEED_SWEEP_TIMEOUT);
 
   it('gives the place of a «Не знаю» Word that may not sit in the grid to the next one, which leaves it a later grid', () => {
     const [n01, n02, n03, , , n06, n07, n08] = words;
