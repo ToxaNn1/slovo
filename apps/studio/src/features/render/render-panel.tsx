@@ -214,10 +214,7 @@ export function RenderPanel({
 }) {
   const queryClient = useQueryClient();
   const [size, setSize] = useState<Size>(initial?.size ?? '9:16');
-  const [renderId, setRenderId] = useState(() => {
-    if (initial !== undefined) queryClient.setQueryData(renderKey(initial.id), initial);
-    return initial?.id ?? null;
-  });
+  const [renderId, setRenderId] = useState(initial?.id ?? null);
   const request = useMutation({
     mutationFn: (inSize: Size) =>
       api.requestRender(generationId, { scenario: scenarioIndex, size: inSize }),
@@ -226,12 +223,14 @@ export function RenderPanel({
       setRenderId(render.id);
     },
   });
+  const initialData = initial?.id === renderId ? initial : undefined;
   const query = useQuery({
     queryKey: renderKey(renderId ?? ''),
     queryFn: () =>
       renderId === null ? Promise.reject(new Error('no render yet')) : api.render(renderId),
     enabled: renderId !== null,
     staleTime: pollMs,
+    ...(initialData === undefined ? {} : { initialData }),
     refetchInterval: (q) => (inProgress(q.state.data) ? pollMs : false),
   });
   const render = query.data;
