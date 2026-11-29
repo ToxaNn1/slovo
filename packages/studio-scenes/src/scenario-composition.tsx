@@ -19,6 +19,7 @@ import {
 } from './timeline';
 
 /** What the composition of a Scenario is rendered with, on the player and on the server alike. A type, not an interface: Remotion takes props as a `Record<string, unknown>`. */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Remotion takes props as a Record
 export type ScenarioCompositionProps = {
   readonly scenario: Scenario;
   readonly size: Size;

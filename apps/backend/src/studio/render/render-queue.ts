@@ -155,6 +155,8 @@ export function createRenderQueue({
 
   /** What the Render's Generation is about, as the owner reads it. */
   async function wordOf(tx: Tx, row: Row): Promise<string> {
+    // An overlay's Render has no Generation: the owner reads «Наш логотип на відео» there.
+    if (row.generationId === null) return '';
     const [generation] = await tx
       .select({ request: studioGenerations.request })
       .from(studioGenerations)
