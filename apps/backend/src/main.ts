@@ -26,6 +26,7 @@ import { createNbuClient } from './services/nbu-client';
 import { startServer } from './server';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
+import { createModelWriter } from './studio/generation/model-writer';
 import { unwiredStudioPorts } from './studio/studio-ports';
 
 const config = readConfig(ServerConfigSchema, process.env);
@@ -80,7 +81,7 @@ const app = createApp({
     host: config.studio.host,
     dist: existsSync(join(studioDist, 'index.html')) ? studioDist : undefined,
     passwordHash: config.studio.passwordHash,
-    ports: unwiredStudioPorts(),
+    ports: { ...unwiredStudioPorts(), writer: createModelWriter(config.studio.anthropicKey) },
   },
   sentry: sentryOf(config, systemClock),
   // «Сервіси» reads usage with the keys Якість and the Аналітика already hold.
