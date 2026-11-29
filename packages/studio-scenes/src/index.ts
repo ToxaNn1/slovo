@@ -38,3 +38,4 @@ export {
   type PageMessage,
   readFrameMessage,
 } from './freestyle/frame-protocol';
+export { SAMPLE_FREESTYLE_MODULE } from './freestyle/sample-module';
