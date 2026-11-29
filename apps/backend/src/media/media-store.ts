@@ -218,3 +218,60 @@ export function signS3Request({
     authorization: `AWS4-HMAC-SHA256 Credential=${credentials.accessKeyId}/${scope},SignedHeaders=${signedHeaders},Signature=${signature}`,
   };
 }
+
+/**
+ * A presigned S3 URL (AWS Signature Version 4, query parameters): anyone
+ * holding it may send `method` to the URL until it expires, with no other
+ * header signed than host and an unsigned body.
+ */
+export function presignS3Url({
+  method,
+  url,
+  region,
+  credentials,
+  now,
+  expiresSeconds,
+}: {
+  method: string;
+  url: URL;
+  region: string;
+  credentials: { accessKeyId: string; secretAccessKey: string };
+  now: Date;
+  expiresSeconds: number;
+}): URL {
+  const amzDate = now
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
+  const day = amzDate.slice(0, 8);
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const signed = new URL(url);
+  signed.search = '';
+  const query = new URLSearchParams([
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', `${credentials.accessKeyId}/${scope}`],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(expiresSeconds)],
+    ['X-Amz-SignedHeaders', 'host'],
+  ]);
+  const path = url.pathname
+    .split('/')
+    .map((segment) => encodeURIComponent(decodeURIComponent(segment)))
+    .join('/');
+  const canonical = [
+    method,
+    path,
+    query.toString(),
+    `host:${url.host}\n`,
+    'host',
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+  const toSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonical)].join('\n');
+  const key = hmac(
+    hmac(hmac(hmac(`AWS4${credentials.secretAccessKey}`, day), region), 's3'),
+    'aws4_request',
+  );
+  query.set('X-Amz-Signature', createHmac('sha256', key).update(toSign).digest('hex'));
+  signed.search = query.toString();
+  return signed;
+}

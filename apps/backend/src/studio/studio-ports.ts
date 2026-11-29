@@ -80,24 +80,3 @@ export interface StudioPorts {
   /** None while `STUDIO_RENDER_URL` is unset: every Render is then made in the browser. */
   readonly renderer: RenderService | undefined;
 }
-
-/**
- * The ports before their tickets of spec #2242 wire the real model, bot, R2
- * folder and render service: every call rejects, so nothing is half done.
- */
-export function unwiredStudioPorts(): StudioPorts {
-  const unwired = (port: string) => () =>
-    Promise.reject(new Error(`the studio's ${port} is not wired yet (spec #2242)`));
-  return {
-    writer: { write: unwired('model') },
-    messenger: { postToGroup: unwired('Telegram bot'), tellOwner: unwired('Telegram bot') },
-    files: {
-      put: unwired('R2 folder'),
-      get: unwired('R2 folder'),
-      delete: unwired('R2 folder'),
-      uploadUrl: unwired('R2 folder'),
-      readUrl: unwired('R2 folder'),
-    },
-    renderer: undefined,
-  };
-}
