@@ -1,11 +1,10 @@
 import type { MascotMoment, MascotState } from '@slovo/contracts';
 import type { BadgeState } from '@slovo/core';
 import { BadgeStamp, BadgeToast, fill, Mascot, NewLevelScreen, useRouteOnScreen } from '@slovo/ui';
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition } from '../composition';
-import { readerPlace } from '../feed/reader-place';
 import { editionStrings, edition as shippedEdition } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useGameState } from '../game/game';
@@ -19,7 +18,7 @@ const stampStrings = editionStrings.settings.profile.badgeStamp;
  * stamped elsewhere, and stamped bare on the Daily Crossword with the
  * `crosswordBadgeStamp` switch on (board 08.2).
  */
-/** A Daily Goal or Streak milestone told, `told` telling one apart from the one before. */
+/** A Daily Goal met told, `told` telling one apart from the one before. */
 interface Moment {
   readonly state: MascotMoment;
   readonly told: number;
@@ -39,20 +38,9 @@ const CROSSWORD_ROUTE = '/game/crossword';
 
 /**
  * The route of Settings › Перерва, where the Mascot never shows (owner check
- * 23.11): a Streak milestone or Daily Goal celebration waits until it closes.
+ * 23.11): a Daily Goal celebration waits until it closes.
  */
 const STREAK_BREAK_ROUTE = '/settings/streak-break';
-
-/**
- * Whether the card in front of the reader is the Feed's goal-reached card,
- * which celebrates the Daily Goal and the Streak with its own Mascot: a Daily
- * Goal or Streak milestone celebration is dropped while it shows, so no second
- * Mascot covers the card (owner bug 23.11).
- */
-const goalCardInFront = () => {
-  const card = readerPlace.cardInFront();
-  return card?.kind === 'notice' && card.notice === 'goalReached';
-};
 
 /** How long a celebration keeps the Mascot on screen. */
 export const CELEBRATION_MS = 4000;
@@ -62,7 +50,6 @@ const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
   onboarding: 'shouts',
   newLevel: 'celebrates',
   dailyGoal: 'celebrates',
-  streakMilestone: 'celebrates',
   gameRight: 'happy',
   gameWrong: 'cringes',
   empty: 'sleeps',
@@ -122,22 +109,20 @@ export function MascotAs({
 }
 
 /**
- * The Mascot's celebrations: a Streak milestone shows it for a while over the
- * bottom of the screen. The Daily Goal met shows it so only while the Feed's
- * goal-reached card is off in effect: the card holds the Mascot otherwise. It
- * takes no touch and
- * VoiceOver skips it, so it never interrupts the Feed. A new Level shows the
- * new Level screen, until the reader closes it. Nothing while the reader hides
- * the counters («Без лічильників», ADR 0066), nor later for what was met then.
- * A Badge earned shows its ink toast during a Game and its stamp anywhere else
+ * The Mascot's celebrations: the Daily Goal met shows it for a while over the
+ * bottom of the screen, only while the Feed's goal-reached card is off in
+ * effect: the card holds the Mascot otherwise. It takes no touch and VoiceOver
+ * skips it, so it never interrupts the Feed. A new Level shows the new Level
+ * screen, until the reader closes it. Nothing while the reader hides the
+ * counters («Без лічильників», ADR 0066), nor later for what was met then. A
+ * Badge earned shows its ink toast during a Game and its stamp anywhere else
  * (board 10.7); the stamp's «ГОТОВО» opens the Badge, which ends its «НОВА»
  * mark. Badges earned at once show in turn; a celebration met under a screen,
  * a stamp or a toast, or while Settings › Перерва is on screen, waits for it
- * to close and then has its while. One met or on screen while the Feed shows
- * its goal-reached card is dropped: the card celebrates it already.
+ * to close and then has its while.
  */
 export function MascotCelebrations() {
-  const { xpLog, badges, progress } = useComposition();
+  const { xpLog, badges } = useComposition();
   const { celebrations } = useShown();
   const edition = useEditionInEffect();
   const [shown, setShown] = useState<Moment | undefined>(undefined);
@@ -145,9 +130,6 @@ export function MascotCelebrations() {
   // One action can earn several Badges at once: each shows in turn.
   const [earned, setEarned] = useState<readonly Earned[]>([]);
   const route = useRouteOnScreen();
-  const goalCardShown = useSyncExternalStore(readerPlace.subscribe, goalCardInFront);
-  // Dropped, not deferred: the card celebrates it already.
-  if (goalCardShown && shown !== undefined) setShown(undefined);
   // What is met while the counters are hidden is never shown later (ADR 0066).
   const celebrates = useEffectEvent(() => celebrations);
   const goalCardOn = useEffectEvent(() => edition.isFeatureEnabled('goalReachedCard'));
@@ -177,9 +159,6 @@ export function MascotCelebrations() {
       xpLog.subscribeGoalMet(() => {
         if (!goalCardOn()) celebrate('dailyGoal');
       }),
-      progress.onStreakMilestone(() => {
-        celebrate('streakMilestone');
-      }),
       badges.onEarned((badge) => {
         if (!celebrates()) return;
         const shownAs: Earned = { kind: badgeShownAs(badge), badge };
@@ -189,7 +168,7 @@ export function MascotCelebrations() {
     return () => {
       for (const stop of stops) stop();
     };
-  }, [xpLog, badges, progress]);
+  }, [xpLog, badges]);
   const earnedBadge = earned[0];
   const next = () => {
     setEarned((queue) => queue.slice(1));
@@ -249,7 +228,7 @@ export function MascotCelebrations() {
   }
   if (earnedBadge?.kind === 'toast')
     return <GameBadgeToast key={earnedBadge.badge.id} badge={earnedBadge.badge} onGone={next} />;
-  if (shown === undefined || route === STREAK_BREAK_ROUTE || goalCardShown) return null;
+  if (shown === undefined || route === STREAK_BREAK_ROUTE) return null;
   return (
     <CelebrationMoment
       key={shown.told}
@@ -262,7 +241,7 @@ export function MascotCelebrations() {
 }
 
 /**
- * A Daily Goal or Streak milestone celebration: it shows for a while from
+ * A Daily Goal celebration: it shows for a while from
  * when it comes on screen, after the screen or stamp that covered it closes,
  * then calls `onGone`.
  */

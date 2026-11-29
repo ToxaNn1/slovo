@@ -145,7 +145,6 @@ const testEditionConfig = {
     onboarding: 'Hello',
     newLevel: 'New Level',
     dailyGoal: 'Goal met',
-    streakMilestone: 'Streak grows',
     gameRight: 'Right',
     gameWrong: 'Almost',
     empty: 'Nothing yet',

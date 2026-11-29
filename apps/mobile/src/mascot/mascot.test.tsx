@@ -11,7 +11,6 @@ import { fill } from '@slovo/contracts';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 import { useSettings } from '../settings/settings';
-import { readerPlace, type PlacedFeed } from '../feed/reader-place';
 import { CELEBRATION_MS, MascotCelebrations } from './mascot';
 
 /** The UA Edition as it ships, with the Daily Crossword on, so its Badges show. */
@@ -204,54 +203,19 @@ beforeEach(() => {
   jest.useFakeTimers({ advanceTimers: true });
 });
 
-/** A Feed on its goal-reached card, «Ціль дня виконано!». */
-const onGoalCard: PlacedFeed = {
-  cards: [
-    {
-      kind: 'notice',
-      notice: 'goalReached',
-      goal: 3,
-      words: [],
-      day: { year: 2026, month: 10, day: 26 },
-    },
-  ],
-  position: 0,
-  show: () => Promise.resolve(),
-};
-
-/** Tells the reader's place the Feed on its goal-reached card is in sight, or out of it. */
-async function goalCardInSight(inSight: boolean) {
-  await act(async () => {
-    readerPlace.see(onGoalCard, inSight);
-    await jest.advanceTimersByTimeAsync(0);
-  });
-}
-
 afterEach(() => {
-  readerPlace.see(onGoalCard, false);
   jest.useRealTimers();
 });
 
 // Ticket #1386: the Mascot's celebrations, which never interrupt the Feed.
 describe('the Mascot’s celebrations', () => {
-  it('celebrates the first Streak day for a while, leaves the Daily Goal met to the Feed’s card, and screens a new Level', async () => {
+  it('shows no Mascot on a Streak milestone, leaves the Daily Goal met to the Feed’s card, and screens a new Level', async () => {
     const composition = await renderCelebrations();
     expect(shownMascot()).toBeNull();
 
-    // The 5th XP makes today an Active Day, the first day of the Streak.
+    // The 5th XP makes today an Active Day, the first day of the Streak: no
+    // Mascot celebrates it (owner check 29.11).
     await playRounds(composition, 5);
-    expect(celebration('streakMilestone')).toHaveTextContent(mascot.streakMilestone);
-    // Over any screen, the line stands on a plate of its own (owner bug 07.11).
-    const plate = screen.getByTestId('mascot-streakMilestone-line', {
-      includeHiddenElements: true,
-    });
-    expect(StyleSheet.flatten(plate.props['style'])).toHaveProperty('backgroundColor');
-    // VoiceOver skips the line, which takes no touch either.
-    expect(screen.queryByText(mascot.streakMilestone)).toBeNull();
-
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
     expect(shownMascot()).toBeNull();
 
     // The first Word Seen meets a Daily Goal of 1 Word; the Feed's card holds
@@ -284,6 +248,11 @@ describe('the Mascot’s celebrations', () => {
 
     expect(composition.xpLog.state.dailyGoal?.met).toBe(true);
     expect(celebration('dailyGoal')).toHaveTextContent(mascot.dailyGoal);
+    // Over any screen, the line stands on a plate of its own (owner bug 07.11).
+    const plate = screen.getByTestId('mascot-dailyGoal-line', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(plate.props['style'])).toHaveProperty('backgroundColor');
+    // VoiceOver skips the line, which takes no touch either.
+    expect(screen.queryByText(mascot.dailyGoal)).toBeNull();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
     });
@@ -293,75 +262,18 @@ describe('the Mascot’s celebrations', () => {
   it('celebrates nothing while the reader hides the counters («Без лічильників», ADR 0066)', async () => {
     const composition = await renderCelebrations({ noCounters: true });
 
-    // The 50th XP reaches Level 1, past the first Streak day and the Daily Goal.
+    // The 50th XP reaches Level 1.
     await playRounds(composition, 50);
 
     expect(shownMascot()).toBeNull();
   });
 
-  it('celebrates a Streak milestone met under the new Level screen once the screen closes, for a while', async () => {
-    const composition = await renderCelebrations();
-
-    // The 5th XP makes the first Streak day, the 50th reaches Level 1, in one go.
-    await playRounds(composition, 50);
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
-    await fireEvent.press(
-      screen.getByRole('button', { name: editionStrings.settings.profile.newLevel.done }),
-    );
-
-    expect(celebration('streakMilestone')).toHaveTextContent(mascot.streakMilestone);
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
-    expect(shownMascot()).toBeNull();
-  });
-
-  it('drops a Streak milestone met while the Feed’s goal-reached card is on screen, which celebrates it itself', async () => {
-    const composition = await renderCelebrations();
-    await goalCardInSight(true);
-
-    // The 5th XP makes the first Streak day (owner bug 23.11).
-    await playRounds(composition, 5);
-    expect(shownMascot()).toBeNull();
-
-    // Dropped, not deferred: it shows neither once the card leaves.
-    await goalCardInSight(false);
-    expect(shownMascot()).toBeNull();
-  });
-
-  it('drops a Streak milestone on screen once the Feed turns to its goal-reached card', async () => {
-    const composition = await renderCelebrations();
-    await playRounds(composition, 5);
-    expect(celebration('streakMilestone')).toHaveTextContent(mascot.streakMilestone);
-
-    await goalCardInSight(true);
-    expect(shownMascot()).toBeNull();
-    await goalCardInSight(false);
-    expect(shownMascot()).toBeNull();
-  });
-
-  it('still celebrates a Streak milestone met in a Game while the Feed was left on its goal-reached card', async () => {
-    const composition = await renderCelebrations({ route: '/game/guess-word' });
-    // The reader left the Feed on its goal-reached card for a Game: the Feed is out of sight.
-    await goalCardInSight(true);
-    await goalCardInSight(false);
-
-    await playRounds(composition, 5);
-
-    expect(celebration('streakMilestone')).toHaveTextContent(mascot.streakMilestone);
-  });
-
-  it('shows no Mascot on Settings › Перерва, for a Streak milestone or the Daily Goal met', async () => {
+  it('shows no Mascot on Settings › Перерва for the Daily Goal met', async () => {
     const composition = await renderCelebrations({
       route: '/settings/streak-break',
       goalCard: false,
     });
 
-    // The 5th XP makes the first Streak day.
-    await playRounds(composition, 5);
-    expect(shownMascot()).toBeNull();
     await act(async () => {
       await composition.xpLog.setDailyGoal(1);
       await composition.feed.show(0);
@@ -546,10 +458,6 @@ describe('the new Level screen', () => {
   it('shows at a new Level with its number and name and the Mascot, and «ГОТОВО» closes it', async () => {
     const composition = await renderCelebrations();
     await playRounds(composition, 49);
-    // The first Streak day, met at the 5th XP, has its while first.
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
     expect(screen.queryByText(title)).toBeNull();
 
     // The 50th XP reaches Level 1.

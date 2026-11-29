@@ -9,8 +9,6 @@ import type { Clock } from '../ports';
 import type { Edition } from '../edition/edition';
 import type { ActiveDays } from './active-days';
 import { calendarWeeks, lastWeek, type CalendarDay, type CalendarWeek } from './calendar';
-import { STREAK_MILESTONES } from './streak';
-import type { XpLogChange } from './xp-log';
 
 /**
  * The reader's progress as it stands, as the stats sheet shows it: the Streak
@@ -75,12 +73,6 @@ export interface Progress {
   lastWeek(): readonly CalendarDay[];
   /** Calls `listener` after each change of the state. Returns the call that stops it. */
   subscribe(listener: () => void): () => void;
-  /**
-   * Calls `listener` with the Streak each time today's Active Day makes it a
-   * Streak day that is celebrated: 1 to 7, then 14, 30, 50, 100, 200 and 365.
-   * Returns the call that stops it.
-   */
-  onStreakMilestone(listener: (streak: number) => void): () => void;
 }
 
 const sameState = (one: ProgressState, other: ProgressState) => {
@@ -113,7 +105,6 @@ export function openProgress({
   knowledge: Pick<Knowledge, 'state' | 'subscribe'>;
 }): Progress {
   const subscribers = createSubscribers();
-  const milestones = new Set<(streak: number) => void>();
 
   /**
    * The Entries Seen on today's local date: those in History and those a
@@ -159,22 +150,12 @@ export function openProgress({
     today: todayKey(clock),
   });
 
-  /**
-   * Makes the state again on today's local date, and tells the subscribers
-   * when a number changed. A Streak grown by setting the Daily Goal, «Без
-   * цілі» included, is no milestone: only a learning action celebrates.
-   */
-  function follow(change: XpLogChange = 'other'): void {
+  /** Makes the state again on today's local date, and tells the subscribers when a number changed. */
+  function follow(): void {
     const next = stateOf();
     if (sameState(next, state)) return;
-    const celebrated =
-      change !== 'daily-goal-set' &&
-      next.streak > state.streak &&
-      activeDays.days.has(todayKey(clock)) &&
-      STREAK_MILESTONES.has(next.streak);
     state = next;
     subscribers.tell();
-    if (celebrated) for (const listener of milestones) listener(next.streak);
   }
 
   // The XP log follows every change of History with one of its own, which the
@@ -194,11 +175,5 @@ export function openProgress({
       edition.isFeatureEnabled('activeDaysCalendar') ? calendarWeeks(records()) : [],
     lastWeek: () => lastWeek(records()),
     subscribe: subscribers.subscribe,
-    onStreakMilestone(listener) {
-      milestones.add(listener);
-      return () => {
-        milestones.delete(listener);
-      };
-    },
   };
 }

@@ -245,8 +245,16 @@ function Chip() {
   return <View testID="chip" ref={ref} onLayout={onLayout} />;
 }
 
-/** A clamped tab of ten lines of 28 drawn 12 in and 4 down, the sixth `last` wide, a chip after the fourth with `withChip`. */
-async function renderClamped({ last, withChip = false }: { last: number; withChip?: boolean }) {
+/** A clamped tab of `count` lines (ten, or four with `withChip`) of 28 drawn 12 in and 4 down, the sixth `last` wide, a chip after the fourth with `withChip`. */
+async function renderClamped({
+  last,
+  withChip = false,
+  count = withChip ? 4 : 10,
+}: {
+  last: number;
+  withChip?: boolean;
+  count?: number;
+}) {
   // Jest measures no view, and its views share one measureLayout: each text sits 12 in and 4 down
   // in the content, the chip 120 down.
   jest
@@ -283,15 +291,18 @@ async function renderClamped({ last, withChip = false }: { last: number; withChi
   for (let size = 0; size < 4 && screen.queryByTestId('word-tab-more') === null; size++)
     await layout('word-tab-content', 2000);
   await layout('word-tab-more', 16);
-  const count = withChip ? 4 : 10;
   await fireEvent(screen.getByTestId('lines'), 'textLayout', {
     nativeEvent: {
-      lines: Array.from({ length: count }, (_, index) => ({
-        x: 0,
-        y: index * 28,
-        width: index === 5 ? last : 300,
-        height: 28,
-      })),
+      lines: [
+        ...Array.from({ length: count }, (_, index) => ({
+          x: 0,
+          y: index * 28,
+          width: index === 5 ? last : 300,
+          height: 28,
+        })),
+        // With the chip, a line under it, 200–228, that the clip hides.
+        ...(withChip ? [{ x: 0, y: 196, width: 300, height: 28 }] : []),
+      ],
     },
   });
   if (withChip) await layout('chip', 50);
@@ -334,11 +345,33 @@ describe("an Entry card's clamped tab fade (review 1128)", () => {
   });
 
   it('fades nothing when the clip ends under a block, such as a row of chips', async () => {
-    // Four lines, 4–116, then the chip 120–170, the last whole row above 176.
+    // Four lines, 4–116, then the chip 120–170, the last whole row above 176, a line hidden under it.
     await renderClamped({ last: 300, withChip: true });
 
     expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 170 });
     expect(screen.queryByTestId('word-tab-fade', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+// Ticket #2207: «Детальніше» shows only when the clip really hides something.
+describe("an Entry card's clamped tab that hides nothing", () => {
+  it('shows every line whole with no More link and no fade', async () => {
+    // Five lines, 4–144, all above the 176 the link and its air leave.
+    await renderClamped({ last: 300, count: 5 });
+
+    expect(screen.queryByTestId('word-tab-more')).toBeNull();
+    // The clip takes the whole room, as nothing needs the link's line.
+    expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 200 });
+    expect(screen.queryByTestId('word-tab-fade', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('lines')).toBeOnTheScreen();
+  });
+
+  it('offers the More link once a line runs under the cut', async () => {
+    // Seven lines, the seventh 172–200 under the 176 left.
+    await renderClamped({ last: 300, count: 7 });
+
+    expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
+    expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 172 });
   });
 });
 

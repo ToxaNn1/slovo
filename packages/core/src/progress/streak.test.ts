@@ -147,49 +147,6 @@ describe('the Active Day', () => {
     await earnRounds(app, 5, records);
     expect(app.progress.state).toMatchObject({ streak: 3, bestStreak: 3 });
   });
-
-  /** The celebrations fired by the XP that makes today the Streak's day of that number. */
-  async function celebratedOn(streakDay: number) {
-    const today = Date.parse('2026-10-14T00:00:00.000Z');
-    const before = Array.from({ length: streakDay - 1 }, (_, index) =>
-      new Date(today - (index + 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    );
-    const records = earned(new Map<string, string>(), 5, ...before);
-    const { app } = await run({ records });
-    const celebrated: number[] = [];
-    app.progress.onStreakMilestone((streak) => celebrated.push(streak));
-    await earnRounds(app, 5, records);
-    return celebrated;
-  }
-
-  it.each([1, 2, 3, 4, 5, 6, 7, 14, 30, 50, 100, 200, 365])(
-    'fires a celebration on Streak day %i',
-    async (streakDay) => {
-      expect(await celebratedOn(streakDay)).toEqual([streakDay]);
-    },
-  );
-
-  it.each([8, 13, 15, 31, 99, 364, 366])(
-    'fires no celebration on Streak day %i',
-    async (streakDay) => {
-      expect(await celebratedOn(streakDay)).toEqual([]);
-    },
-  );
-
-  it('fires no celebration when setting the Daily Goal, «Без цілі» included, keeps today', async () => {
-    const records = earned(new Map<string, string>(), 5, ...october(11, 13));
-    const { app } = await run({ records, on: [...ALL_ON, 'dailyGoal'] });
-    await app.xpLog.setDailyGoal(10);
-    await earnRounds(app, 5, records);
-    expect(app.progress.state.streak).toBe(3);
-    const celebrated: number[] = [];
-    app.progress.onStreakMilestone((streak) => celebrated.push(streak));
-
-    // With no goal, today's 5 XP keep today: the Streak grows, quietly.
-    await app.xpLog.setDailyGoal(null);
-    expect(app.progress.state.streak).toBe(4);
-    expect(celebrated).toEqual([]);
-  });
 });
 
 describe('the Streak and its freezes', () => {
@@ -355,20 +312,16 @@ describe('the Break', () => {
     expect(after.app.progress.state).toMatchObject({ streak: 5, bestStreak: 5 });
   });
 
-  it('adds no Active Day inside it, with no celebration, and counts on after it', async () => {
+  it('adds no Active Day inside it and counts on after it', async () => {
     const records = earned(new Map<string, string>(), 5, ...october(10, 13));
     const first = await openOn(records, '2026-10-14', BREAK_ON);
     await first.app.streakBreak.start(7);
-    const celebrated: number[] = [];
-    first.app.progress.onStreakMilestone((streak) => celebrated.push(streak));
     await earnRounds(first.app, 5, records);
     expect(first.app.progress.state).toMatchObject({ streak: 4, bestStreak: 4, freezesHeld: 2 });
 
     const inside = await openOn(records, '2026-10-16', BREAK_ON);
-    inside.app.progress.onStreakMilestone((streak) => celebrated.push(streak));
     await earnRounds(inside.app, 5, records);
     expect(inside.app.progress.state).toMatchObject({ streak: 4, bestStreak: 4, freezesHeld: 2 });
-    expect(celebrated).toEqual([]);
 
     const after = await openOn(records, '2026-10-21', BREAK_ON);
     await earnRounds(after.app, 5, records);
