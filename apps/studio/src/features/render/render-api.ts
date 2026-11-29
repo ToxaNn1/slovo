@@ -49,11 +49,15 @@ export function httpRenderApi(fetcher: typeof fetch = fetch): RenderApi {
       return readRender(await fetcher(path, { credentials: 'same-origin' }), `GET ${path}`);
     },
     async uploadBrowserVideo(renderId, video) {
-      const path = `/api/renders/${encodeURIComponent(renderId)}/browser`;
-      const body = new FormData();
-      body.set('video', video.blob, 'render.mp4');
-      body.set('seconds', String(video.seconds));
-      return readRender(await fetcher(path, { ...write, method: 'POST', body }), `POST ${path}`);
+      // The backend keeps the raw MP4 and reads its length from the Scenario.
+      const path = `/api/renders/${encodeURIComponent(renderId)}/video`;
+      const response = await fetcher(path, {
+        ...write,
+        method: 'PUT',
+        headers: { ...write.headers, 'content-type': 'video/mp4' },
+        body: video.blob,
+      });
+      return readRender(response, `PUT ${path}`);
     },
     async sendToGroup(renderId) {
       const path = `/api/renders/${encodeURIComponent(renderId)}/group`;

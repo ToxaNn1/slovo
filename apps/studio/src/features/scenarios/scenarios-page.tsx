@@ -7,7 +7,13 @@ import {
   type Size,
 } from '@slovo/contracts/studio';
 import { Player } from '@remotion/player';
-import { durationInFrames, FPS, FRAME_SIZES, ScenarioComposition } from '@slovo/studio-scenes';
+import {
+  durationInFrames,
+  FPS,
+  FRAME_SIZES,
+  ScenarioComposition,
+  soundCues,
+} from '@slovo/studio-scenes';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, useState } from 'react';
 
@@ -64,8 +70,13 @@ function PreviewComposition(props: PreviewProps) {
 export const PlayerPreview: Preview = ({ scenario }) => {
   const size = FRAME_SIZES['9:16'];
   const inputProps: PreviewProps = { scenario, size: '9:16' };
+  // Every sound cue stays mounted, plus the bed and the music: past the
+  // Player's shared audio tags it throws and shows nothing. The count is
+  // fixed once the Player mounts, so a new count mounts a new Player.
+  const audioTags = soundCues(scenario).length + 2;
   return (
     <Player
+      key={audioTags}
       component={PreviewComposition}
       inputProps={inputProps}
       durationInFrames={durationInFrames(scenario)}
@@ -73,6 +84,7 @@ export const PlayerPreview: Preview = ({ scenario }) => {
       compositionWidth={size.width}
       compositionHeight={size.height}
       style={{ width: '100%', aspectRatio: '9 / 16' }}
+      numberOfSharedAudioTags={audioTags}
       controls
       loop
     />
