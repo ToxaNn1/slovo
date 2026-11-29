@@ -46,7 +46,13 @@ export function MixSettingTile({
       accessibilityLabel={accessibilityLabel}
       faceStyle={styles.face}
     >
-      <Text {...voice} style={[typeStyle('mixSettingLabel', tokens), { color: colors.ink }]}>
+      <Text
+        {...voice}
+        // A name is one word, «ПИТАННЯ»: on a 375 pt tile it shrinks rather than break inside (#2257).
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[typeStyle('mixSettingLabel', tokens), { color: colors.ink }]}
+      >
         {label}
       </Text>
       <View style={styles.bars}>

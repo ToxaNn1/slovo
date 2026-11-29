@@ -36,8 +36,8 @@ export interface ProgressState {
   /** The Entries in Collections, each counted once however many Collections it is in. */
   readonly inCollections: number;
   /**
-   * The Best result of «Вгадай слово», which the statistics screen keeps;
-   * none before its first finished Game, or with the Game off.
+   * The Best result over every Game mode, which the statistics screen keeps;
+   * none before the first finished Game, or with the Game off.
    */
   readonly bestResult: number | undefined;
   /** The Entries marked Known, by kind, as the Knowledge Marks give them. */
@@ -79,6 +79,12 @@ const sameState = (one: ProgressState, other: ProgressState) => {
   const others: Readonly<Record<string, unknown>> = { ...other };
   return Object.entries({ ...one }).every(([key, value]) => others[key] === value);
 };
+
+/** The highest Best result over the modes that have one; none when no mode has one. */
+function bestOf(bestResults: Readonly<Partial<Record<string, number>>>): number | undefined {
+  const results = Object.values(bestResults).filter((best) => best !== undefined);
+  return results.length === 0 ? undefined : Math.max(...results);
+}
 
 /**
  * Opens Progress over the Active Days, which the day change records, for the Core composition. It follows them, History, Favorites,
@@ -134,7 +140,7 @@ export function openProgress({
           collections.entries(collection.id).map((entry) => entry.entryId),
         ),
       ).size,
-      bestResult: game.state.bestResults['guess-word'],
+      bestResult: bestOf(game.state.bestResults),
       known: knowledge.state.known,
       dueToday: knowledge.state.due.length,
     };

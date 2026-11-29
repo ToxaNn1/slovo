@@ -1987,7 +1987,8 @@ describe('the Best result per mode', () => {
 
     expect(app.game.state.bestResults).toEqual({ 'guess-word': 7, 'test-lemma': 15 });
     expect(writes).toEqual([gameBest.record('test-lemma').change(15)]);
-    expect(app.progress.state.bestResult).toBe(7);
+    // The stats sheet shows the best over every mode (#2257).
+    expect(app.progress.state.bestResult).toBe(15);
 
     // A shorter Game of «Вгадай слово» leaves the other mode's Best result as it is.
     await playGame(app, [3, 4, 5]);

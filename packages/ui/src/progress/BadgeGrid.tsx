@@ -233,7 +233,13 @@ const styles = StyleSheet.create({
   },
   screenGrid: { gap: badgeGrid.screen.familyGap },
   screenFamily: { gap: badgeGrid.screen.headGap },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: badgeGrid.screen.cardGap },
+  // Cards stop at their width on a wide screen (414+ pt): the rows stand centred, not pinned left (#2257).
+  cards: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: badgeGrid.screen.cardGap,
+  },
   card: {
     flexBasis: badgeGrid.card.basis,
     flexGrow: 1,

@@ -7,6 +7,7 @@ import { ChoiceMark } from '../primitives/ChoiceMark';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { minTouchTarget, sheetLayout, space, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useNameSubmit } from '../primitives/useNameSubmit';
@@ -88,13 +89,20 @@ function SheetContent({
     <>
       <View style={styles.header}>
         <SheetTitle>{sheet.title}</SheetTitle>
-        <Text
-          {...voice}
-          style={[typeStyle('sheetLemma', tokens), styles.entry, { color: colors.accentText }]}
-          numberOfLines={2}
-        >
-          {entryTitle}
-        </Text>
+        {/* Shrinks to fit at 375 pt rather than break a long Lemma inside a word (#2257). */}
+        <View style={styles.entry}>
+          <WholeWordsText
+            {...voice}
+            text={entryTitle}
+            typeRole="sheetLemma"
+            lines={2}
+            style={[
+              typeStyle('sheetLemma', tokens),
+              styles.entryText,
+              { color: colors.accentText },
+            ]}
+          />
+        </View>
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -222,7 +230,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: space[3],
   },
-  entry: { flexShrink: 1, textAlign: 'right' },
+  entry: { flexShrink: 1 },
+  entryText: { textAlign: 'right' },
   list: { flexGrow: 0, flexShrink: 1 },
   row: {
     minHeight: sheetLayout.rowHeight,

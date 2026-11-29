@@ -217,6 +217,12 @@ export const swipeStampLayout = {
    * it on the tab names (app pass 29.11).
    */
   raised: swipeStampRoom + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + 10,
+  /**
+   * How far over its box a raised stamp reaches down to the tab bar and up with
+   * its tilt: the 10 points between it and the bar and the near end's rise at
+   * 6°, about 10 more. A tabbed card keeps its box and this much empty over the bar.
+   */
+  coverReach: 20,
 } as const;
 
 /** The side of each button of the action row under the Entry card, from the design. */

@@ -371,8 +371,9 @@ function SheetPanel({
       }}
       style={[
         styles.sheet,
-        // The last control's own padding already keeps it off the edge (owner 16.11).
-        { paddingBottom: Math.max(insets.bottom - space[4], space[4]) },
+        // The last control stays inside the safe area, clear of the home indicator: the inset
+        // less its padding left a pinned button touching the edge (#2257).
+        { paddingBottom: Math.max(insets.bottom, space[4]) },
         sheetStyle,
       ]}
     >

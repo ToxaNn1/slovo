@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { entryCardFrame, tightLineDrop, typeStyle, wedges } from '../tokens';
+import { entryCardFrame, fontScaleCap, tightLineDrop, typeStyle, wedges } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /**
@@ -51,6 +51,8 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
   return (
     <DigitText
       testID={testID}
+      // At the largest text size a narrow column broke its words and filled the screen (#2257).
+      maxFontSizeMultiplier={fontScaleCap.number}
       style={[
         typeStyle('cardKicker', tokens),
         styles.text,
