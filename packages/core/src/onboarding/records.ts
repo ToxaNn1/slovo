@@ -12,12 +12,6 @@ export const onboardingRecords = {
    */
   onboardingFinished: declareRecord('onboarding.finished', InstantSchema, { sync: 'device-only' }),
   /**
-   * The local date `YYYY-MM-DD` a reader finished or skipped the onboarding
-   * with 0.8.13 or later, from which their first week counts its Active Days;
-   * without the record, as for a reader who finished it before, there is no
-   * first week. It stays on the device, like the onboarding finished.
-   */
-  /**
    * The kind of the step last viewed while the onboarding is open, so a
    * reopen of the composition on that same step does not count it again
    * (ticket #2213); finishing removes it. It stays on the device.
@@ -27,6 +21,12 @@ export const onboardingRecords = {
     z.enum([...ONBOARDING_STEPS, 'rarityTest']),
     { sync: 'device-only' },
   ),
+  /**
+   * The local date `YYYY-MM-DD` a reader finished or skipped the onboarding
+   * with 0.8.13 or later, from which their first week counts its Active Days;
+   * without the record, as for a reader who finished it before, there is no
+   * first week. It stays on the device, like the onboarding finished.
+   */
   firstWeekFrom: declareRecord('firstWeek.from', LocalDateKeySchema, { sync: 'device-only' }),
   /**
    * That a reader finished the onboarding before ADR 0210 with no choice of
