@@ -3,6 +3,7 @@ import { GAME_ROUNDS, type ProgressState } from '@slovo/core';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BottomSheet } from '../primitives/BottomSheet';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { knownLine } from './known-line';
 import { moodLine, type MoodDays } from './mood-line';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -122,10 +123,15 @@ export function StatsSheet({
               {stats.streak}
             </Text>
             <View style={stacked ? styles.streakWordsStacked : styles.streakWords}>
-              <Text style={[typeStyle('statsStreakLabel', tokens), { color: colors.background }]}>
-                {streak}
-              </Text>
+              {/* «днів поспіль» keeps whole words: capped, and shrunk to its widest word. */}
+              <WholeWordsText
+                maxFontSizeMultiplier={fontScaleCap.number}
+                text={streak}
+                typeRole="statsStreakLabel"
+                style={[typeStyle('statsStreakLabel', tokens), { color: colors.background }]}
+              />
               <Text
+                maxFontSizeMultiplier={fontScaleCap.text}
                 style={[
                   typeStyle('statsNote', tokens),
                   styles.bestStreak,
@@ -247,7 +253,8 @@ const styles = StyleSheet.create({
   },
   streakStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space[2] },
   streakWords: { flex: 1, gap: space[1] },
-  streakWordsStacked: { gap: space[1] },
+  // Stretched, so the label's line is the card's width.
+  streakWordsStacked: { alignSelf: 'stretch', gap: space[1] },
   bestStreak: { opacity: 0.8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: card.gap },
   // Two cards a row; a card left alone on its row takes the whole row.

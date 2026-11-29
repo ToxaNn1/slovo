@@ -140,6 +140,8 @@ export function CardTabs<Tab extends { readonly key: string }>({
                 )}
                 {/* A long name shrinks to keep to one line in its column, never breaking mid-word (owner 15.11). */}
                 <Text
+                  // The tab bar keeps the card's room for its definition at the largest text sizes.
+                  maxFontSizeMultiplier={fontScaleCap.number}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}

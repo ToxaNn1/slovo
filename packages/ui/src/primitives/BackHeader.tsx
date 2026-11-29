@@ -6,6 +6,7 @@ import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
 import { backHeader, fontScaleCap, pressedFade, type TypeRole, typeStyle } from '../tokens';
 import { IconButton } from './IconButton';
+import { WholeWordsText } from './WholeWordsText';
 
 /**
  * A screen's header as the boards draw it (design `SlovoApp`: Settings, the
@@ -14,7 +15,8 @@ import { IconButton } from './IconButton';
  * there is somewhere to go back to, and VoiceOver reads it by `back.label`,
  * the name of the screen it returns to. A screen's own `action`, such as the
  * Daily Crossword's «Підказка», sits at the far end as an ink plate (board 08),
- * and the title keeps to one line beside it.
+ * and the title keeps to one line beside it. The title never breaks inside a
+ * word: at the largest text sizes it shrinks to its widest word.
  */
 export function BackHeader({
   title,
@@ -39,16 +41,18 @@ export function BackHeader({
           onPress={back.onPress}
         />
       )}
-      <Text
-        accessibilityRole="header"
-        {...voice}
-        numberOfLines={action === undefined ? undefined : 1}
-        adjustsFontSizeToFit={action !== undefined}
-        maxFontSizeMultiplier={fontScaleCap.number}
-        style={[styles.title, typeStyle(titleRole, tokens), { color: tokens.colors.ink }]}
-      >
-        {title}
-      </Text>
+      {/* The title grows to the room beside the tile and keeps whole words, shrinking to its widest one. */}
+      <View style={styles.title}>
+        <WholeWordsText
+          accessibilityRole="header"
+          {...voice}
+          lines={action === undefined ? undefined : 1}
+          maxFontSizeMultiplier={fontScaleCap.number}
+          text={title}
+          typeRole={titleRole}
+          style={[typeStyle(titleRole, tokens), { color: tokens.colors.ink }]}
+        />
+      </View>
       {action !== undefined && <HeaderAction {...action} />}
     </View>
   );
@@ -105,7 +109,7 @@ const styles = StyleSheet.create({
     gap: backHeader.gap,
     paddingBottom: backHeader.paddingBottom,
   },
-  title: { flexShrink: 1 },
+  title: { flex: 1 },
   action: {
     marginLeft: 'auto',
     minHeight: backHeader.action.height,

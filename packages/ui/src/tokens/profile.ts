@@ -222,6 +222,8 @@ export const badgeFamilies = {
   rule: 1,
   edge: 5,
   cardGap: 14,
+  /** The lines a family's name may take, such as «Перші перемоги» at a large text size. */
+  nameLines: 2,
 } as const;
 
 /**

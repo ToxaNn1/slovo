@@ -1,5 +1,5 @@
 'use no memo';
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -37,8 +37,17 @@ const centresOf = (count: number) =>
     return { x: wheel / 2 + orbit * Math.cos(angle), y: wheel / 2 + orbit * Math.sin(angle) };
   });
 
-/** The lines of help the slot keeps room for. */
-const HELP_LINES = 2;
+/**
+ * The lines of help the slot keeps room for: one, as the help shrinks to its line, so on a
+ * short screen at a large text size the help never takes the room of the wheel.
+ */
+const HELP_LINES = 1;
+
+/**
+ * How readily the wheel's column gives up height beside the grid's, which yields at 1: so
+ * little that the grid shrinks to its least first, and the wheel takes what is left over.
+ */
+const WHEEL_YIELD = 0.001;
 
 const STEP = { easing: ease, reduceMotion: ReduceMotion.Never } as const;
 
@@ -149,17 +158,33 @@ export function LetterWheel({
     .join(' ');
 
   // The slot keeps the room of its tallest state, a missed trace's chips over the help, so
-  // what is over the wheel keeps its size as the reader traces and misses.
+  // what is over the wheel keeps its size as the reader traces and misses. The help keeps one
+  // capped line: a text that shrinks to fit still measures at its unshrunk height.
   const { fontScale } = useWindowDimensions();
   const helpLine = roleSize('hint').lineHeight * Math.min(fontScale, fontScaleCap.text);
   const slot = Math.max(
     crossingCrosswordLayout.slot,
     chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,
   );
+  // The wheel draws at the room the grid and the clue bar leave it, never above its own side.
+  // The room's size comes from the column, never from the wheel, so the scale loops back to
+  // nothing; the drag keeps the wheel's own points, as touches land in its untransformed frame.
+  const [room, setRoom] = useState<{ width: number; height: number } | undefined>(undefined);
+  const [check, setCheck] = useState(0);
+  const scale =
+    room === undefined ? 1 : Math.max(0, Math.min(1, room.width / wheel, room.height / wheel));
+  const side = wheel * scale;
 
   return (
-    <View style={styles.wheelArea}>
-      <View testID={`${testID}-slot`} style={[styles.slot, { minHeight: slot }]}>
+    <View
+      style={[
+        styles.wheelArea,
+        {
+          flexBasis: crossingCrosswordLayout.slotGap + slot + wheel + (accessibleMode ? check : 0),
+        },
+      ]}
+    >
+      <View testID={`${testID}-slot`} style={[styles.slot, { height: slot }]}>
         <Animated.View
           testID={`${testID}-path`}
           accessible={chips.length > 0}
@@ -191,85 +216,110 @@ export function LetterWheel({
             </View>
           ))}
         </Animated.View>
-        {trace.length === 0 && help}
+        {trace.length === 0 && help !== undefined && (
+          <View style={[styles.help, { height: helpLine }]}>{help}</View>
+        )}
       </View>
-      <GestureDetector gesture={drag}>
-        <View testID={testID} style={styles.wheel}>
-          <View
-            style={[
-              styles.disc,
-              {
-                backgroundColor: colors.surfaceSunken,
-                boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
-              },
-            ]}
-          />
-          {trace.length > 1 && (
-            <Svg
-              pointerEvents="none"
-              style={StyleSheet.absoluteFill}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
+      <View
+        testID={`${testID}-room`}
+        style={styles.room}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setRoom({ width: layout.width, height: layout.height });
+        }}
+      >
+        <View style={{ width: side, height: side }}>
+          <GestureDetector gesture={drag}>
+            <View
+              testID={testID}
+              style={[
+                styles.wheel,
+                scale < 1 && { margin: (side - wheel) / 2, transform: [{ scale }] },
+              ]}
             >
-              <Polyline
-                points={points}
-                fill="none"
-                stroke={colors.accent}
-                strokeWidth={crossingCrosswordLayout.trace}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          )}
-          {letters.map((letter, index) => {
-            const centre = centres[index];
-            if (centre === undefined) return null;
-            const traced = trace.includes(index);
-            return (
               <View
-                key={index}
-                style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
-              >
-                <PressedTile
-                  testID={`${testID}-tile-${String(index)}`}
-                  tone={traced ? 'accent' : 'tile'}
-                  accessibilityLabel={texts.tileLabel(letter)}
-                  accessibilityState={{ selected: traced }}
-                  inert={!accessibleMode}
-                  radius={crossingCrosswordLayout.tileRadius}
-                  onPress={() => {
-                    if (trace[trace.length - 1] === index) onStepBack();
-                    else onExtend(index);
-                  }}
-                  faceStyle={styles.tileFace}
+                style={[
+                  styles.disc,
+                  {
+                    backgroundColor: colors.surfaceSunken,
+                    boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
+                  },
+                ]}
+              />
+              {trace.length > 1 && (
+                <Svg
+                  pointerEvents="none"
+                  style={StyleSheet.absoluteFill}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
                 >
-                  <Text
-                    {...voice}
-                    maxFontSizeMultiplier={fontScaleCap.number}
-                    style={[
-                      typeStyle('crosswordLetter', tokens),
-                      { color: traced ? colors.onAccent : colors.ink },
-                    ]}
+                  <Polyline
+                    points={points}
+                    fill="none"
+                    stroke={colors.accent}
+                    strokeWidth={crossingCrosswordLayout.trace}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              )}
+              {letters.map((letter, index) => {
+                const centre = centres[index];
+                if (centre === undefined) return null;
+                const traced = trace.includes(index);
+                return (
+                  <View
+                    key={index}
+                    style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
                   >
-                    {letter}
-                  </Text>
-                </PressedTile>
-              </View>
-            );
-          })}
-          {coach && !accessibleMode && centres.length > 1 && (
-            <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
-          )}
+                    <PressedTile
+                      testID={`${testID}-tile-${String(index)}`}
+                      tone={traced ? 'accent' : 'tile'}
+                      accessibilityLabel={texts.tileLabel(letter)}
+                      accessibilityState={{ selected: traced }}
+                      inert={!accessibleMode}
+                      radius={crossingCrosswordLayout.tileRadius}
+                      onPress={() => {
+                        if (trace[trace.length - 1] === index) onStepBack();
+                        else onExtend(index);
+                      }}
+                      faceStyle={styles.tileFace}
+                    >
+                      <Text
+                        {...voice}
+                        maxFontSizeMultiplier={fontScaleCap.number}
+                        style={[
+                          typeStyle('crosswordLetter', tokens),
+                          { color: traced ? colors.onAccent : colors.ink },
+                        ]}
+                      >
+                        {letter}
+                      </Text>
+                    </PressedTile>
+                  </View>
+                );
+              })}
+              {coach && !accessibleMode && centres.length > 1 && (
+                <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
+              )}
+            </View>
+          </GestureDetector>
         </View>
-      </GestureDetector>
+      </View>
       {accessibleMode && (
-        <Button
-          variant="neutral"
-          label={texts.check}
-          disabled={trace.length === 0}
-          onPress={onRelease}
-          testID={`${testID}-check`}
-        />
+        <View
+          style={styles.check}
+          onLayout={({ nativeEvent: { layout } }) => {
+            setCheck(layout.height);
+          }}
+        >
+          <Button
+            variant="neutral"
+            label={texts.check}
+            disabled={trace.length === 0}
+            onPress={onRelease}
+            testID={`${testID}-check`}
+          />
+        </View>
       )}
     </View>
   );
@@ -323,7 +373,17 @@ function Coach({
 }
 
 const styles = StyleSheet.create({
-  wheelArea: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between' },
+  // Grows into spare room; gives up room only once the grid has shrunk to its least.
+  wheelArea: { flexGrow: 1, flexShrink: WHEEL_YIELD, alignSelf: 'stretch', alignItems: 'center' },
+  help: { alignSelf: 'stretch', justifyContent: 'center', overflow: 'hidden' },
+  room: {
+    flex: 1,
+    minHeight: 0,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  check: { alignSelf: 'stretch', alignItems: 'center' },
   slot: {
     alignSelf: 'stretch',
     marginTop: crossingCrosswordLayout.slotGap,

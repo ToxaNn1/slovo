@@ -7,7 +7,7 @@ import { useUndoToast } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { dashboard, moodTile, typeStyle } from '../tokens';
+import { dashboard, fontScaleCap, moodTile, typeStyle } from '../tokens';
 import { BlockTitle } from './BlockTitle';
 
 /**
@@ -122,7 +122,14 @@ function MoodTile({
           width={moodTile.mark.width}
           height={moodTile.mark.height}
         />
-        <Text {...voice} style={[typeStyle('moodName', tokens), styles.name, { color: ink }]}>
+        {/* The tile keeps its height: the name is capped and shrinks to its line (#2257). */}
+        <Text
+          {...voice}
+          maxFontSizeMultiplier={fontScaleCap.number}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[typeStyle('moodName', tokens), styles.name, { color: ink }]}
+        >
           {mood.name}
         </Text>
       </PressedTile>
@@ -153,7 +160,7 @@ const styles = StyleSheet.create({
   // The board's `line-height: 1` centres the glyphs on the line in a browser; on iOS a
   // line height under the font's own drops them below the mark. The font's own line
   // height lets the row centre the glyphs on the mark, as the board does.
-  name: { lineHeight: undefined },
+  name: { lineHeight: undefined, flexShrink: 1 },
   // A long line wraps, so it takes the font's own line height too.
   effect: { lineHeight: undefined },
 });

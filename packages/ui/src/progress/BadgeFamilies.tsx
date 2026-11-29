@@ -1,9 +1,10 @@
 import type { BadgeFamily } from '@slovo/contracts';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeFamilies, typeStyle } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
+import { badgeFamilies, fontScaleCap, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
 import type { BadgeGridItem } from './BadgeGrid';
 import { BadgeMark } from './BadgeMark';
 
@@ -32,6 +33,10 @@ export function BadgeFamilies({
   const { colors } = tokens;
   const { strings, voice, count } = useEdition();
   const words = strings.settings.badges.families;
+  // At a large text size the name stands under the mark, on the card's whole width, and the
+  // texts stop growing, so no word of a card breaks (#2257).
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale >= STACK_AT_FONT_SCALE;
   const cards = families.flatMap((family) => {
     const members = badges.filter((badge) => badge.family === family.id);
     const first = members[0];
@@ -61,7 +66,7 @@ export function BadgeFamilies({
               },
             ]}
           >
-            <View style={styles.head}>
+            <View style={stacked ? styles.stackedHead : styles.head}>
               <BadgeMark
                 testID={`${id}-mark`}
                 shape={family.shape}
@@ -70,17 +75,22 @@ export function BadgeFamilies({
                 state={{ kind: 'earned', isNew: false }}
                 size={badgeFamilies.mark}
               />
-              <View style={styles.name}>
-                <Text
+              <View style={stacked ? styles.stackedName : styles.name}>
+                <WholeWordsText
                   accessibilityRole="header"
                   {...voice}
+                  lines={badgeFamilies.nameLines}
+                  maxFontSizeMultiplier={fontScaleCap.number}
+                  text={family.name}
+                  typeRole="badgeFamilyName"
                   style={[typeStyle('badgeFamilyName', tokens), { color: colors.ink }]}
-                >
-                  {family.name}
-                </Text>
+                />
                 <Text
                   testID={`${id}-count`}
                   {...voice}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  maxFontSizeMultiplier={fontScaleCap.number}
                   style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
                 >
                   {count(words.count, size)}
@@ -90,6 +100,7 @@ export function BadgeFamilies({
             <Text
               testID={`${id}-description`}
               {...voice}
+              maxFontSizeMultiplier={fontScaleCap.text}
               style={[typeStyle('badgeFamilyText', tokens), { color: colors.ink }]}
             >
               {family.description}
@@ -97,11 +108,16 @@ export function BadgeFamilies({
             <View testID={`${id}-shape`} style={[styles.shape, { borderTopColor: colors.line }]}>
               <Text
                 {...voice}
+                maxFontSizeMultiplier={fontScaleCap.number}
                 style={[typeStyle('badgeFamilyLabel', tokens), { color: colors.muted }]}
               >
                 {words.shape}
               </Text>
-              <Text {...voice} style={[typeStyle('progressCount', tokens), { color: colors.ink }]}>
+              <Text
+                {...voice}
+                maxFontSizeMultiplier={fontScaleCap.number}
+                style={[typeStyle('progressCount', tokens), { color: colors.ink }]}
+              >
                 {words.shapes[family.shape]}
               </Text>
             </View>
@@ -123,8 +139,11 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: badgeFamilies.headGap },
   name: { flex: 1, gap: badgeFamilies.nameGap },
+  stackedHead: { gap: badgeFamilies.headGap },
+  stackedName: { alignSelf: 'stretch', gap: badgeFamilies.nameGap },
   shape: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: badgeFamilies.shapeGap,
     paddingTop: badgeFamilies.shapeTop,

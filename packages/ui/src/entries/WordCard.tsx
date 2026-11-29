@@ -19,6 +19,7 @@ import { LabelChip } from '../primitives/LabelChip';
 import { Wedge } from '../primitives/Wedge';
 import {
   entryCardFrame,
+  fontScaleCap,
   illustrationHeight,
   space,
   typeStyle,
@@ -90,6 +91,8 @@ export function WordHeadline({
         testID="word-part-of-speech"
         accessibilityLabel={grammar('full')}
         {...voice}
+        // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
+        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('partOfSpeech', tokens), { color: colors.muted }]}
       >
         {capitalised(grammar('short'), voice.accessibilityLanguage)}

@@ -11,6 +11,7 @@ import {
   Button,
   Chip,
   coverToneAt,
+  fontScaleCap,
   MixCategoryCover,
   minTouchTarget,
   MixSettingTile,
@@ -21,6 +22,7 @@ import {
   SettingsRow,
   SheetTitle,
   space,
+  STACK_AT_FONT_SCALE,
   typeStyle,
   useEdition,
   useTokens,
@@ -29,7 +31,7 @@ import {
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
 import { memo, useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -607,6 +609,9 @@ function CategoryGroups({ model }: { model: MixScreenModel }) {
     members: [...places.values()].filter(({ chip }) => !grouped.has(chip.id)),
   };
   const groups = [...named, rest].filter(({ members }) => members.length > 0);
+  // At a large text size a group's toggle stands under its name, and both stop growing at
+  // 1.3×: on one 343 pt line «2 з 2 · зняти» at 3.1× took the whole width (#2257).
+  const stacked = useWindowDimensions().fontScale >= STACK_AT_FONT_SCALE;
   return (
     <View style={styles.groups}>
       {groups.map(({ name, members }, group) => {
@@ -617,11 +622,16 @@ function CategoryGroups({ model }: { model: MixScreenModel }) {
         return (
           <View key={name ?? group} style={styles.group}>
             {name !== undefined && (
-              <View style={styles.between}>
+              <View style={stacked ? styles.stackedHead : styles.between}>
                 <Text
                   {...voice}
                   accessibilityRole="header"
-                  style={[typeStyle('mixGroupName', tokens), styles.grow, { color: colors.ink }]}
+                  maxFontSizeMultiplier={fontScaleCap.number}
+                  style={[
+                    typeStyle('mixGroupName', tokens),
+                    !stacked && styles.grow,
+                    { color: colors.ink },
+                  ]}
                 >
                   {name}
                 </Text>
@@ -641,6 +651,8 @@ function CategoryGroups({ model }: { model: MixScreenModel }) {
                 >
                   <Text
                     {...voice}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={fontScaleCap.number}
                     style={[typeStyle('headerAction', tokens), { color: colors.muted }]}
                   >
                     {fill(strings.group.toggle, {
@@ -763,6 +775,7 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   grow: { flex: 1 },
+  stackedHead: { alignItems: 'flex-start' },
   covers: {},
   coverRow: { flexDirection: 'row' },
   // A ScrollView grows by default; the sheet takes the content's height, up to the screen's.

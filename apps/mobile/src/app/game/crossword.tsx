@@ -195,9 +195,13 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
             help={
               // The miss line takes the place of the line on how to trace, so the slot
               // over the wheel holds one line of help at a time and keeps its size.
+              // Each shrinks to that one line rather than push the wheel off the screen.
               miss === undefined ? (
                 <Text
                   {...voice}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={HELP_SHRINK}
                   maxFontSizeMultiplier={fontScaleCap.text}
                   style={[typeStyle('hint', tokens), styles.solved, { color: colors.muted }]}
                 >
@@ -207,6 +211,9 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
                 <Text
                   testID="crossing-crossword-miss"
                   {...voice}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={HELP_SHRINK}
                   maxFontSizeMultiplier={fontScaleCap.text}
                   style={[typeStyle('hint', tokens), styles.solved, { color: colors.ink }]}
                 >
@@ -271,6 +278,9 @@ function CrossingCrosswordSolved({
     </View>
   );
 }
+
+/** How far the help over the Letter Wheel may shrink to keep to its one line. */
+const HELP_SHRINK = 0.6;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

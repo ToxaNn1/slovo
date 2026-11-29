@@ -11,7 +11,7 @@ import {
 } from '../primitives/TileShape';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { categoryTile, typeStyle, withAlpha, type TypeRole } from '../tokens';
+import { categoryTile, fontScaleCap, typeStyle, withAlpha, type TypeRole } from '../tokens';
 
 /** One shape of a Category tile's pictogram. */
 export type CategoryShape = TileShapeKind;
@@ -131,6 +131,7 @@ export function CategoryTile({
           <Text
             {...voice}
             testID={`${testID}-mark`}
+            maxFontSizeMultiplier={fontScaleCap.number}
             style={[
               styles.mark,
               { left: box.padding, top: box.padding },
@@ -146,12 +147,19 @@ export function CategoryTile({
           testID={`${testID}-name`}
           text={name}
           typeRole={box.name}
+          // The tile keeps its height: at the largest text size its texts are capped, and the name
+          // shrinks to three lines of whole words, so none of them runs into another (#2257).
+          maxFontSizeMultiplier={fontScaleCap.number}
+          lines={3}
           style={[typeStyle(box.name, tokens), { color: look.text }]}
         />
         {count !== undefined && (
           <Text
             {...voice}
             testID={`${testID}-count`}
+            maxFontSizeMultiplier={fontScaleCap.number}
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={[styles.count, typeStyle('categoryCount', tokens), { color: look.text }]}
           >
             {count}

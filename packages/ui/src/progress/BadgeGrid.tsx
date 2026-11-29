@@ -1,10 +1,11 @@
 import type { BadgeFamily } from '@slovo/contracts';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeGrid, badgeNewTag, roleSize, typeStyle } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
+import { badgeGrid, badgeNewTag, fontScaleCap, roleSize, typeStyle } from '../tokens';
 import { BadgeMark, type BadgeMarkState } from './BadgeMark';
 
 /** What the grid shows of one Badge: earned and maybe new, or not yet, with its progress. */
@@ -67,6 +68,9 @@ export function BadgeGrid<B extends BadgeGridItem>({
   counts?: boolean;
 }) {
   const screen = size === 'screen';
+  // The cards' texts stop growing at 1.3×, and every card is as tall as its texts at that size.
+  const { fontScale } = useWindowDimensions();
+  const cardStyle = { height: cardHeight(Math.min(fontScale, fontScaleCap.number)) };
   // The Profile's marks fill five columns of the grid's width, as the board's
   // `repeat(5, 1fr)`; until the grid is measured they take the plain side.
   const [width, setWidth] = useState(0);
@@ -99,6 +103,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
             <Text
               accessibilityRole="header"
               {...voice}
+              maxFontSizeMultiplier={fontScaleCap.number}
               style={[
                 typeStyle(screen ? 'badgeScreenFamily' : 'badgeFamily', tokens),
                 { color: screen ? colors.ink : colors.muted },
@@ -110,6 +115,8 @@ export function BadgeGrid<B extends BadgeGridItem>({
               <Text
                 testID={`badge-family-${family.id}-count`}
                 {...voice}
+                numberOfLines={1}
+                maxFontSizeMultiplier={fontScaleCap.number}
                 style={[
                   typeStyle(screen ? 'progressCount' : 'badgeFamily', tokens),
                   { color: colors.muted },
@@ -137,6 +144,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 style={({ pressed }) => [
                   screen && [
                     styles.card,
+                    cardStyle,
                     {
                       backgroundColor: colors.tile,
                       borderColor: colors.line,
@@ -155,22 +163,27 @@ export function BadgeGrid<B extends BadgeGridItem>({
                   size={screen ? badgeGrid.card.mark : side}
                 />
                 {screen && (
-                  <Text
-                    testID={`badge-${badge.id}-name`}
-                    numberOfLines={badgeGrid.card.lines.name}
-                    {...voice}
-                    style={[
-                      typeStyle('badgeCardName', tokens),
-                      styles.caption,
-                      { color: colors.ink },
-                    ]}
-                  >
-                    {badge.name}
-                  </Text>
+                  // The name keeps whole words: «Серія» shrinks to its line rather than break.
+                  <View style={styles.name}>
+                    <WholeWordsText
+                      testID={`badge-${badge.id}-name`}
+                      lines={badgeGrid.card.lines.name}
+                      maxFontSizeMultiplier={fontScaleCap.number}
+                      {...voice}
+                      text={badge.name}
+                      typeRole="badgeCardName"
+                      style={[
+                        typeStyle('badgeCardName', tokens),
+                        styles.caption,
+                        { color: colors.ink },
+                      ]}
+                    />
+                  </View>
                 )}
                 {screen && conditionOf !== undefined && (
                   <Text
                     testID={`badge-${badge.id}-condition`}
+                    maxFontSizeMultiplier={fontScaleCap.number}
                     numberOfLines={badgeGrid.card.lines.condition}
                     {...voice}
                     style={[
@@ -185,6 +198,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 {screen && statusOf !== undefined && (
                   <Text
                     testID={`badge-${badge.id}-status`}
+                    maxFontSizeMultiplier={fontScaleCap.number}
                     numberOfLines={badgeGrid.card.lines.status}
                     {...voice}
                     style={[
@@ -207,14 +221,16 @@ export function BadgeGrid<B extends BadgeGridItem>({
 
 /**
  * One height for every Badge card on the Badges screen (owner, 29.11): the
- * padding, the mark and each text at its most lines, with the gaps between.
+ * padding, the mark and each text at its most lines at the `scale` the texts
+ * are drawn at, with the gaps between.
  */
-const cardHeight =
+const cardHeight = (scale: number) =>
   badgeGrid.card.paddingTop +
   badgeGrid.card.mark +
-  badgeGrid.card.lines.name * roleSize('badgeCardName').lineHeight +
-  badgeGrid.card.lines.condition * roleSize('badgeCardCondition').lineHeight +
-  badgeGrid.card.lines.status * roleSize('badgeCardStatus').lineHeight +
+  scale *
+    (badgeGrid.card.lines.name * roleSize('badgeCardName').lineHeight +
+      badgeGrid.card.lines.condition * roleSize('badgeCardCondition').lineHeight +
+      badgeGrid.card.lines.status * roleSize('badgeCardStatus').lineHeight) +
   3 * badgeGrid.card.gap +
   badgeGrid.card.paddingBottom +
   2 * badgeGrid.card.border;
@@ -244,7 +260,6 @@ const styles = StyleSheet.create({
     flexBasis: badgeGrid.card.basis,
     flexGrow: 1,
     maxWidth: badgeGrid.card.width,
-    height: cardHeight,
     alignItems: 'center',
     gap: badgeGrid.card.gap,
     paddingTop: badgeGrid.card.paddingTop,
@@ -254,5 +269,7 @@ const styles = StyleSheet.create({
     borderWidth: badgeGrid.card.border,
   },
   caption: { textAlign: 'center' },
+  // Stretched, so the name's line is the card's width.
+  name: { alignSelf: 'stretch' },
   pressed: { transform: [{ scale: badgeGrid.pressedScale }] },
 });

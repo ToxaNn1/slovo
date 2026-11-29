@@ -5,7 +5,8 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { rowActionProps, type RowAction } from '../primitives/SwipeableRow';
 import { Wedge } from '../primitives/Wedge';
-import { collectionCard, collectionMarks, entryRow, typeStyle } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
+import { collectionCard, collectionMarks, entryRow, fontScaleCap, typeStyle } from '../tokens';
 
 /** The fills of the cards in turn: red, ink, sunken. */
 const FILLS = ['accent', 'ink', 'sunken'] as const;
@@ -91,14 +92,17 @@ export function CollectionCard({
         height={collectionCard.mark}
       />
       <View style={styles.text}>
-        <Text
-          numberOfLines={2}
+        {/* The name shrinks to two lines of whole words; the card grows with a larger text (#2257). */}
+        <WholeWordsText
+          text={name}
+          typeRole="collectionCardName"
+          lines={2}
+          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('collectionCardName', tokens), { color: paint.ink }]}
-        >
-          {name}
-        </Text>
+        />
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('collectionCardCount', tokens), styles.count, { color: paint.ink }]}
         >
           {count}
@@ -151,12 +155,13 @@ export function NewCollectionCard({
           </Svg>
         </View>
       </View>
-      <Text
-        numberOfLines={2}
+      <WholeWordsText
+        text={label}
+        typeRole="collectionCardName"
+        lines={2}
+        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('collectionCardName', tokens), { color: colors.ink }]}
-      >
-        {label}
-      </Text>
+      />
     </Pressable>
   );
 }
@@ -166,7 +171,7 @@ const styles = StyleSheet.create({
     borderRadius: collectionCard.radius,
     flex: 1,
     minWidth: 0,
-    height: collectionCard.height,
+    minHeight: collectionCard.height,
     padding: collectionCard.padding,
     justifyContent: 'space-between',
     overflow: 'hidden',

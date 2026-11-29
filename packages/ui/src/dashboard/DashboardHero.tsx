@@ -117,7 +117,12 @@ function HeroOfTheDay({
         <RevealedWord hero={hero} plays={plays} />
       ) : (
         <>
-          <HeroText role="dashboardShout" style={styles.shout}>
+          {/* The shout is a headline drawn on the hero's fixed board: it keeps its size (#2257). */}
+          <HeroText
+            role="dashboardShout"
+            style={styles.shout}
+            maxFontSizeMultiplier={fontScaleCap.fixed}
+          >
             {strings.wordOfTheDay.shout}
           </HeroText>
           <HeroText role="dashboardSubtitle" style={styles.subtitle}>
@@ -263,6 +268,9 @@ function RevealedWord({
             text={lemma}
             typeRole="dashboardLemma"
             numberOfLines={1}
+            // The Lemma sits on the hero's fixed board over the card: at 3.1× its 50 pt took 155 pt
+            // and clipped («Лам…»), so it keeps the board's size and shrinks a long Lemma (#2257).
+            maxFontSizeMultiplier={fontScaleCap.fixed}
             accessibilityLabel={stressLabel(
               strings.wordCard,
               hero.lemmaWithStress,
@@ -337,7 +345,8 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
   const { strings } = useEdition();
   const { day, month }: LocalDate = hero.date;
   return (
-    <HeroText role="dashboardKicker" style={styles.kicker}>
+    // Bound on both sides and kept to one line, so the date never drops under «Слово дня».
+    <HeroText role="dashboardKicker" style={styles.kicker} numberOfLines={1} adjustsFontSizeToFit>
       {hero.state === 'revealed'
         ? fill(strings.dashboard.kicker, dateParts(strings.dates, { day, month }, 'tight'))
         : fill(strings.dashboard.kickerNumber, { number: String(hero.number) })}
@@ -345,11 +354,16 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
   );
 }
 
-/** A text of the hero in the key ink, at its place on the red ground. */
+/**
+ * A text of the hero in the key ink, at its place on the red ground. The hero
+ * keeps its height, so its text grows with the OS text size only up to
+ * `fontScaleCap.number` unless `maxFontSizeMultiplier` says otherwise.
+ */
 function HeroText({
   role,
   style,
   children,
+  maxFontSizeMultiplier = fontScaleCap.number,
   ...fit
 }: {
   role: TypeRole;
@@ -363,7 +377,12 @@ function HeroText({
   const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   return (
-    <Text {...voice} {...fit} style={[typeStyle(role, tokens), style, { color: keyInk }]}>
+    <Text
+      {...voice}
+      {...fit}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      style={[typeStyle(role, tokens), style, { color: keyInk }]}
+    >
       {children}
     </Text>
   );
@@ -401,7 +420,13 @@ function HeroButton({
       faceStyle={[styles.buttonFace, { paddingHorizontal }]}
       testID={testID}
     >
-      <Text {...voice} style={[typeStyle(role, tokens), { color: cream }]}>
+      <Text
+        {...voice}
+        maxFontSizeMultiplier={fontScaleCap.number}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[typeStyle(role, tokens), { color: cream }]}
+      >
         {label}
       </Text>
     </PressedTile>
@@ -414,7 +439,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: place.radius,
     borderTopRightRadius: place.radius,
   },
-  kicker: { position: 'absolute', ...place.kicker },
+  kicker: { position: 'absolute', ...place.kicker, right: place.kicker.left },
   shout: { position: 'absolute', ...place.shout },
   subtitle: { position: 'absolute', ...place.subtitle },
   lemma: { position: 'absolute', ...place.lemma },

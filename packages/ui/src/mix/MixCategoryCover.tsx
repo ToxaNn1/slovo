@@ -1,15 +1,25 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, Pattern, Circle, Polygon } from 'react-native-svg';
 
 import { PressedTile } from '../primitives/PressedTile';
 import { TileShape } from '../primitives/TileShape';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { mixCoverPictograms, mixScreenDrawing, typeStyle, withAlpha } from '../tokens';
+import {
+  fontScaleCap,
+  mixCoverPictograms,
+  mixScreenDrawing,
+  typeStyle,
+  withAlpha,
+} from '../tokens';
 
 const { cover } = mixScreenDrawing;
+
+/** The lines a cover's name takes, the room every cover of a group keeps. */
+const NAME_LINES = 2;
 const diamond = [
   [0.5, 0],
   [1, 0.5],
@@ -107,7 +117,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   const pictogram = mixCoverPictograms[place % mixCoverPictograms.length];
   const accent = pictogram?.accent;
   const accentSide = accent?.big === true ? box.bigSmall : box.small;
-  const nameType = typeStyle(size === 'two' ? 'mixCoverName' : 'mixCoverNameSmall', tokens);
+  const nameRole = size === 'two' ? 'mixCoverName' : 'mixCoverNameSmall';
+  const nameType = typeStyle(nameRole, tokens);
   return (
     <PressedTile
       testID={testID}
@@ -211,23 +222,29 @@ export const MixCategoryCover = memo(function MixCategoryCover({
           )}
         </View>
       </View>
-      <Text
-        {...voice}
+      <View
         style={[
-          nameType,
+          styles.name,
           {
-            color: colors.ink,
             borderTopColor: colors.ink,
             paddingHorizontal: box.name.x,
             paddingTop: box.name.top,
             paddingBottom: box.name.bottom,
             minHeight: cover.nameRule + box.name.top + 2 * nameType.lineHeight + box.name.bottom,
           },
-          styles.name,
         ]}
       >
-        {name}
-      </Text>
+        {/* The covers of a group keep one height, so the name stops growing at 1.3×; a word
+            wider than a narrow cover («Розстріляна» in three columns) shrinks, never breaks. */}
+        <WholeWordsText
+          {...voice}
+          lines={NAME_LINES}
+          maxFontSizeMultiplier={fontScaleCap.number}
+          text={name}
+          typeRole={nameRole}
+          style={[nameType, { color: colors.ink }]}
+        />
+      </View>
     </PressedTile>
   );
 });

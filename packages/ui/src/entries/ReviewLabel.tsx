@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { badgePadding, typeStyle } from '../tokens';
+import { badgePadding, fontScaleCap, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -22,7 +22,12 @@ export function ReviewLabel() {
       {...voice}
       style={[styles.label, { borderColor: colors.accent, borderRadius: radii.chip }]}
     >
-      <Text style={[typeStyle('reviewTag', tokens), { color: colors.accentText }]}>{label}</Text>
+      <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
+        style={[typeStyle('reviewTag', tokens), { color: colors.accentText }]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

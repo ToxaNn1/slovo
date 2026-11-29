@@ -422,7 +422,7 @@ describe('the crossing Daily Crossword', () => {
     const { row, column } = first.start;
     const cell = `crossing-crossword-grid-${String(row)}-${String(column)}-face`;
     /** A size this view's style sets, such as `width`. */
-    const size = (testID: string, key: 'width' | 'minHeight') => {
+    const size = (testID: string, key: 'width' | 'minHeight' | 'height') => {
       const style: unknown = StyleSheet.flatten(screen.getByTestId(testID).props['style']);
       const value: unknown =
         typeof style === 'object' && style !== null ? Reflect.get(style, key) : undefined;
@@ -446,7 +446,7 @@ describe('the crossing Daily Crossword', () => {
     const sizes = () => ({
       cell: size(cell, 'width'),
       clues: kept(),
-      slot: size('crossing-crossword-wheel-slot', 'minHeight'),
+      slot: size('crossing-crossword-wheel-slot', 'height'),
     });
     const before = sizes();
     expect(before).toEqual({

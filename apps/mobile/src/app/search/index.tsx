@@ -7,6 +7,7 @@ import {
   SearchField,
   SearchLabel,
   SearchSuggestions,
+  fontScaleCap,
   minTouchTarget,
   space,
   typeStyle,
@@ -172,7 +173,12 @@ function SearchHeader({
         onPress={onCancel}
         style={styles.cancel}
       >
-        <Text style={[typeStyle('searchCancel', tokens), { color: tokens.colors.ink }]}>
+        {/* Capped as the field is, so at the largest text size the field keeps its row (#2257). */}
+        <Text
+          maxFontSizeMultiplier={fontScaleCap.text}
+          numberOfLines={1}
+          style={[typeStyle('searchCancel', tokens), { color: tokens.colors.ink }]}
+        >
           {strings.cancel}
         </Text>
       </Pressable>
@@ -244,7 +250,7 @@ const styles = StyleSheet.create({
     paddingTop: space[1],
   },
   field: { flex: 1, minWidth: 0 },
-  cancel: { minHeight: minTouchTarget, justifyContent: 'center' },
+  cancel: { minHeight: minTouchTarget, justifyContent: 'center', flexShrink: 0 },
   label: { marginHorizontal: space[5], marginTop: space[3] },
   group: { flexDirection: 'row', marginHorizontal: space[6], marginTop: space[4] },
 });

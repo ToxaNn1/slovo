@@ -20,6 +20,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
+  STACK_AT_FONT_SCALE,
   minTouchTarget,
   mistakeReportField,
   sheetLayout,
@@ -181,7 +182,11 @@ export function MistakeReportSheet({
             selectionColor={colors.accent}
             maxFontSizeMultiplier={mistakeReportField.maxFontScale}
             style={[
+              // At a large text size the field takes its four lines at once: a multiline field
+              // that grew to its text after the sheet's first layout grew the sheet a second
+              // time, seconds after it opened (#2257).
               { maxHeight: fieldMaxHeight(fontScale) },
+              fontScale > STACK_AT_FONT_SCALE && { height: fieldMaxHeight(fontScale) },
               typeStyle('fieldText', tokens),
               styles.field,
               {
