@@ -130,8 +130,11 @@ export function useOpenSearchResult(query: string): (entryId: string) => void {
 
 /** The recent queries the Search screen offers while its field is empty, and «Очистити». */
 export interface RecentQueriesModel {
-  /** The last 10 queries a result was opened from, newest first. */
-  readonly queries: readonly string[];
+  /**
+   * The last 10 queries a result was opened from, newest first; `undefined`
+   * until the first read comes, so the empty state does not flash over them.
+   */
+  readonly queries: readonly string[] | undefined;
   /** Empties them («Очистити»). */
   readonly clear: () => void;
 }
@@ -142,7 +145,7 @@ export interface RecentQueriesModel {
  */
 export function useRecentQueries(fieldEmpty: boolean): RecentQueriesModel {
   const composition = useComposition();
-  const [queries, setQueries] = useState<readonly string[]>([]);
+  const [queries, setQueries] = useState<readonly string[] | undefined>(undefined);
   useEffect(() => {
     if (!fieldEmpty) return;
     let active = true;

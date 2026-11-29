@@ -315,4 +315,34 @@ describe('the Search screen', () => {
 
     expect(await composition.recentQueries.list()).toEqual([]);
   });
+
+  it('greets an empty field with no kept query: the Mascot, «Що шукаємо?» and suggested searches', async () => {
+    await renderSearch();
+
+    expect(screen.getByTestId('search-welcome')).toHaveTextContent(
+      `${strings.emptyTitle}${strings.emptyMessage}${strings.suggestions.join('')}`,
+      { exact: false },
+    );
+    expect(screen.getByTestId('mascot-shouts')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: strings.recent })).not.toBeOnTheScreen();
+  });
+
+  it('runs a suggested search on a tap', async () => {
+    await renderSearch();
+    const [suggestion = ''] = strings.suggestions;
+
+    await fireEvent.press(screen.getByRole('button', { name: suggestion }));
+    await settle();
+
+    expect(screen.getByTestId('search-field')).toHaveDisplayValue(suggestion);
+    expect(screen.queryByTestId('search-welcome')).not.toBeOnTheScreen();
+  });
+
+  it('shows the recent queries instead of the suggestions once one is kept', async () => {
+    await composition.recentQueries.resultOpened('сум');
+    await renderSearch();
+
+    expect(screen.getByTestId('search-recent-0')).toHaveAccessibleName('сум');
+    expect(screen.queryByTestId('search-welcome')).not.toBeOnTheScreen();
+  });
 });

@@ -877,6 +877,33 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
   };
 }
 
+/**
+ * How much larger the UI family's digits are drawn than the text around them
+ * in the word family: Unbounded's capitals stand 786 units tall and Onest's
+ * figures 724, so a digit drawn in Onest at 1.085 times the size stands as
+ * tall as the capitals beside it.
+ */
+export const digitFaceScale = 786 / 724;
+
+/**
+ * The face of the digits inside text set in the word family: the UI family,
+ * whose «0» is a narrow oval, where the word family's «0» reads as the letter
+ * «О» (owner's answer of 29.11). At `fontSize` it is drawn
+ * `digitFaceScale` times larger. Empty when both slots name one family, or
+ * the text is not in the word family.
+ */
+export function digitFace(
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  around: { readonly fontFamily?: string | undefined; readonly fontSize?: number | undefined },
+) {
+  const { word, ui } = tokens.fontFamilies;
+  if (ui === undefined || word === ui || around.fontFamily !== word) return undefined;
+  return {
+    fontFamily: ui,
+    ...(around.fontSize === undefined ? {} : { fontSize: around.fontSize * digitFaceScale }),
+  };
+}
+
 /** A type role's size and line height alone, for text that scales them itself. */
 export function roleSize(name: TypeRole): DrawnSize {
   const { size, lineHeight } = typeRoles[name];

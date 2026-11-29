@@ -19,6 +19,7 @@ import {
   useTokens,
   type RarityTestQuestion,
   fontScaleCap,
+  DigitText,
 } from '@slovo/ui';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -644,12 +645,12 @@ function DailyGoalStep({
                   setPicked(goal);
                 }}
               >
-                <Text
+                <DigitText
                   maxFontSizeMultiplier={fontScaleCap.number}
                   style={[typeStyle('goalNumber', tokens), { color: ink }]}
                 >
                   {String(goal)}
-                </Text>
+                </DigitText>
                 <Text
                   maxFontSizeMultiplier={fontScaleCap.text}
                   style={[typeStyle('goalUnit', tokens), { color: ink }]}

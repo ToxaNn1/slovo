@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { fontScaleCap, space, streakPill, typeStyle } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The XP earned in all on an ink pill beside the Games screen's title, from
@@ -21,12 +22,12 @@ export function XpPill({ text, label, testID }: { text: string; label: string; t
       {...voice}
       style={[styles.pill, { backgroundColor: colors.ink }]}
     >
-      <Text
+      <DigitText
         maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('xpPill', tokens), { color: colors.background }]}
       >
         {text}
-      </Text>
+      </DigitText>
     </View>
   );
 }

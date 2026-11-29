@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { codeCellDrawing, fontScaleCap, space, typeStyle } from '../tokens';
+import { DigitText } from './DigitText';
 
 /**
  * A code of a few digits in as many cells, drawn over one hidden field that
@@ -61,13 +62,13 @@ export function CodeCells({
               },
             ]}
           >
-            <Text
+            <DigitText
               testID={`${testID}-cell-${String(index)}`}
               maxFontSizeMultiplier={fontScaleCap.number}
               style={[typeStyle('goalNumber', tokens), { color: colors.ink }]}
             >
               {value[index] ?? ''}
-            </Text>
+            </DigitText>
           </View>
         ))}
       </View>

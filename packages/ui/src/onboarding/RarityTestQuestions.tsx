@@ -9,6 +9,7 @@ import { rarityRangeLabel } from '../settings/rarity-range-label';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fontScaleCap, minTouchTarget, rarityTestLayout, space, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
+import { DigitText } from '../primitives/DigitText';
 
 /** A Word the Rarity Test asks about. */
 export interface RarityTestQuestion {
@@ -268,14 +269,14 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
         { backgroundColor: colors.surfaceSunken, borderRadius: rarityTestLayout.resultCard.radius },
       ]}
     >
-      <Text
+      <DigitText
         accessibilityElementsHidden
         importantForAccessibility="no"
         maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('rarityTestNumber', tokens), styles.number, { color: colors.accent }]}
       >
         {String(result.top)}
-      </Text>
+      </DigitText>
       <View style={styles.outcomeLine}>
         <WholeWordsText
           text={fill(

@@ -7,6 +7,7 @@ import {
   typeStyle,
   useEdition,
   useTokens,
+  DigitText,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import type { ReactElement } from 'react';
@@ -98,14 +99,14 @@ function TitleRow({
           ]}
         >
           <ScreenTitle>{title}</ScreenTitle>
-          <Text
+          <DigitText
             testID={`${name}-count`}
             accessibilityLabel={count(aside.forms, aside.value)}
             {...voice}
             style={[typeStyle('collectionCount', tokens), { color: colors.accentText }]}
           >
             {String(aside.value)}
-          </Text>
+          </DigitText>
         </View>
       );
     case 'note':

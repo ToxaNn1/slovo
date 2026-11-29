@@ -19,6 +19,7 @@ import {
   typeStyle,
   wedges,
 } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /** How the rows of board 06 «Хаб ігор» rise in, one after another. */
 const HUB_CASCADE: Cascade = { variant: 'rise', duration: 300, stagger: 50 };
@@ -101,14 +102,14 @@ export function GameModeCard({
         ]}
       >
         {/* One line inside the tile: a wide glyph such as «60 с» shrinks to it (app pass 29.11). */}
-        <Text
+        <DigitText
           maxFontSizeMultiplier={fontScaleCap.text}
           numberOfLines={1}
           adjustsFontSizeToFit
           style={[typeStyle('modeGlyph', tokens), { color: canStart ? keyInk : colors.ink }]}
         >
           {glyph}
-        </Text>
+        </DigitText>
       </View>
       <View testID={testID === undefined ? undefined : `${testID}-texts`} style={styles.texts}>
         <Text
@@ -126,12 +127,12 @@ export function GameModeCard({
         >
           {refusal ?? line}
         </Text>
-        <Text
+        <DigitText
           maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('modeBest', tokens), { color: colors.muted }]}
         >
           {best}
-        </Text>
+        </DigitText>
       </View>
     </Pressable>
   );

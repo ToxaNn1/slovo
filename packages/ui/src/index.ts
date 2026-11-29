@@ -41,6 +41,7 @@ export { EntryKicker } from './entries/EntryKicker';
 export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
+export { DigitText, digitRuns, type TextRun } from './primitives/DigitText';
 export { EntryRow, type EntryRowAction } from './entries/EntryRow';
 export { FavoriteButton } from './saved/FavoriteButton';
 export { ClearHistoryButton } from './saved/ClearHistoryButton';
@@ -141,6 +142,7 @@ export { SplashOverlay } from './onboarding/SplashOverlay';
 export { SearchButton } from './search/SearchButton';
 export { RecentQueries } from './search/RecentQueries';
 export { SearchLabel } from './search/SearchLabel';
+export { SearchSuggestions } from './search/SearchSuggestions';
 export { StatsPill } from './progress/StatsPill';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
@@ -209,6 +211,7 @@ export {
   signInButtonHeight,
   space,
   fontScaleCap,
+  digitFaceScale,
   STACK_AT_FONT_SCALE,
   typeStyle,
   type ColorScheme,

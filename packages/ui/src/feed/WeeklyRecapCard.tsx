@@ -33,6 +33,7 @@ import {
   weeklyRecapPage,
 } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
+import { DigitText } from '../primitives/DigitText';
 
 const { enter, pop, fold, below } = weeklyRecapPage;
 const popEasing = bezier(motion.pop.easing);
@@ -337,12 +338,12 @@ function RecapNumber({
         popped,
       ]}
     >
-      <Text
+      <DigitText
         maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('recapNumber', tokens), { color: ink }]}
       >
         {shows}
-      </Text>
+      </DigitText>
       <Text
         style={[
           typeStyle(marked ? 'recapLabelMarked' : 'recapLabel', tokens),
