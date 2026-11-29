@@ -50,6 +50,22 @@ _Avoid_: Staging server, test environment, dev
 The Vite app `apps/admin`, served built by the backend at `/admin` on the Deployment, where the owner and admins run SLOVO (ADR 0088): eight sections, Огляд, Контент, Свічі, Аналітика, Якість, Розробка, Безпека and Сервіси, behind a global Edition and period filter. It imports only the contracts and talks to the backend over HTTP alone.
 _Avoid_: Dashboard, back office, admin panel
 
+**Studio**:
+Студія Рупора: the owner's private web app `apps/studio`, served built by the backend on its own host behind the owner's password, where the owner makes the short videos for the social networks (ADR 0219). It imports only the contracts and the shared studio-scenes composition and talks to the backend over HTTP alone; the stateless studio-render service renders for it.
+_Avoid_: Video editor, studio admin
+
+**Generation**:
+One request of the owner in the Studio, a Word with its format, tone, length, size and References, and the Scenarios the model wrote for it (three at a time); kept in the Studio's history with its spend (ADR 0219).
+_Avoid_: Prompt, job
+
+**Scenario**:
+One video the model proposes in a Generation: its title, theme, scenes, caption, hashtags, emoji and music. The owner rewrites, rates and Renders it (ADR 0219).
+_Avoid_: Variant (the Feature Switch term), script, draft
+
+**Render**:
+One video file made from a Scenario at one size, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219).
+_Avoid_: Export, build
+
 **Admin user**:
 A person or token that signs in to the Owner admin: a row of its own table with an email, a role, TOTP and sessions of its own, never an Account (ADR 0088).
 _Avoid_: Account, user (a reader)
