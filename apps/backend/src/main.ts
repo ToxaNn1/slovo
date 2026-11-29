@@ -29,7 +29,9 @@ import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
 import { createModelWriter } from './studio/generation/model-writer';
 import { httpRenderService } from './studio/render/http-render-service';
-import { unwiredStudioPorts, type StudioMessenger } from './studio/studio-ports';
+import { r2StudioFiles } from './studio/r2-studio-files';
+import { memoryStudioFiles } from './studio/studio-fakes';
+import type { StudioMessenger } from './studio/studio-ports';
 import { createStudioMessenger } from './studio/telegram/telegram-messenger';
 
 const config = readConfig(ServerConfigSchema, process.env);
@@ -100,9 +102,13 @@ const app = createApp({
     passwordHash: config.studio.passwordHash,
     renderSecret: config.studio.render?.secret,
     ports: {
-      ...unwiredStudioPorts(),
       writer: createModelWriter(config.studio.anthropicKey),
       messenger: studioMessengerOf(config.studio.telegramGroupId),
+      // The R2 folder `studio/` of the Media Store's bucket; in memory in development without R2.
+      files:
+        config.r2 === undefined
+          ? memoryStudioFiles()
+          : r2StudioFiles(config.r2, { clock: systemClock }),
       renderer:
         config.studio.render &&
         httpRenderService(config.studio.render.url, config.studio.render.secret),
