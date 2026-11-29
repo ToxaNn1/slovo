@@ -29,30 +29,26 @@ jobs:
   # slowest one. Each job checks out and sets up on its own
   # (.github/actions/setup); the job "Lint, typecheck, test and Language Pack",
   # the check the ruleset requires, reports whether all of them passed.
-  lint:
-    name: Lint
+  # One job, so the packages' typechecks that lint depends on run once: the
+  # lint's turbo run finds them in the local cache. Each step runs even when
+  # an earlier one failed, so every kind of error reports.
+  static:
+    name: Lint, typecheck and package boundaries
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
+      - id: setup
+        uses: ./.github/actions/setup
         with:
-          turbo-cache: lint
-      - run: pnpm lint
-
-  typecheck:
-    name: Typecheck and package boundaries
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-        with:
-          turbo-cache: typecheck
+          turbo-cache: static
       - run: pnpm typecheck
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint
       # The package boundaries the ADRs set, import cycles, orphan modules and
       # unused exports of the Core's main entry.
-      - run: pnpm deps
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm deps
 
   # Which test parts a pull request can affect, and the matrix of their jobs
   # (scripts/ci-affected-parts.mjs): the parts of the packages Turborepo
@@ -248,7 +244,7 @@ jobs:
     # The check ruleset 26239313 requires: keep this name.
     name: Lint, typecheck, test and Language Pack
     if: ${{ always() }}
-    needs: [lint, typecheck, changes, test, backend, pack, image]
+    needs: [static, changes, test, backend, pack, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
