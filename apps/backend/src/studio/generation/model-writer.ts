@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { ScenarioWriter } from '../studio-ports';
+import { type ScenarioWriter, StoppedAnswer, type TokenUsage } from '../studio-ports';
 import { STUDIO_MODEL } from './pricing';
 
 /** Room for three Scenarios with their reasoning; streamed, so no HTTP timeout. */
@@ -14,7 +14,7 @@ const isImageType = (mime: string): mime is ImageType => IMAGE_TYPES.some((type)
  * The studio's model on the «Студія» key (`STUDIO_ANTHROPIC_API_KEY`): one
  * streamed call per ask, the style prompt marked for the prompt cache, the
  * references as image blocks before the task. A refused or cut-off answer
- * rejects, as a failed call does.
+ * rejects with its paid tokens (`StoppedAnswer`).
  */
 export function createModelWriter(apiKey: string): ScenarioWriter {
   const client = new Anthropic({ apiKey });
@@ -50,22 +50,20 @@ export function createModelWriter(apiKey: string): ScenarioWriter {
           ],
         })
         .finalMessage();
+      const { usage: given } = message;
+      const usage: TokenUsage = {
+        input: given.input_tokens,
+        output: given.output_tokens,
+        cacheRead: given.cache_read_input_tokens ?? 0,
+        cacheWrite: given.cache_creation_input_tokens ?? 0,
+      };
       if (message.stop_reason === 'refusal' || message.stop_reason === 'max_tokens') {
-        throw new Error(`the model stopped with ${message.stop_reason}`);
+        throw new StoppedAnswer(message.stop_reason, usage);
       }
       const text = message.content
         .flatMap((block) => (block.type === 'text' ? [block.text] : []))
         .join('');
-      const { usage } = message;
-      return {
-        text,
-        usage: {
-          input: usage.input_tokens,
-          output: usage.output_tokens,
-          cacheRead: usage.cache_read_input_tokens ?? 0,
-          cacheWrite: usage.cache_creation_input_tokens ?? 0,
-        },
-      };
+      return { text, usage };
     },
   };
 }
