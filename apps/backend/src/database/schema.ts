@@ -19,7 +19,12 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
-import type { FreestyleRequest, GenerationRequest, Overlay, Scenario } from '@slovo/contracts/studio';
+import type {
+  FreestyleRequest,
+  GenerationRequest,
+  Overlay,
+  Scenario,
+} from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -1102,10 +1107,7 @@ export const studioModelCalls = pgTable(
   },
   (table) => [
     index('studio_model_calls_at_idx').on(table.at),
-    check(
-      'studio_model_calls_kind',
-      sql`${table.kind} in ('generation', 'rewrite', 'freestyle')`,
-    ),
+    check('studio_model_calls_kind', sql`${table.kind} in ('generation', 'rewrite', 'freestyle')`),
   ],
 );
 
