@@ -91,7 +91,10 @@ describe('the sounds of a Scenario', () => {
       frames: 120,
     });
     expect(bedCue(scenario({ bed: 'none', scenes }))).toBeNull();
-    const withMusic = scenario({ bed: 'beat', scenes }, { trackId: track, from: 10, to: 20, volume: 0.7 });
+    const withMusic = scenario(
+      { bed: 'beat', scenes },
+      { trackId: track, from: 10, to: 20, volume: 0.7 },
+    );
     expect(bedCue(withMusic)).toBeNull();
   });
 
