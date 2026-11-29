@@ -92,7 +92,7 @@ describe('the Idioms of the UA Edition', () => {
       kind: 'idiom',
       expression: 'Бердичів',
       idiomType: 'placeName',
-      primaryDefinition: "Місто на Житомирщині, на річці Гнилопʼять.",
+      primaryDefinition: 'Місто на Житомирщині, на річці Гнилопʼять.',
       etymology: expect.stringContaining('Бердич') as string,
     });
   });
