@@ -96,7 +96,11 @@ function SheetContent({
             text={entryTitle}
             typeRole="sheetLemma"
             lines={2}
-            style={[typeStyle('sheetLemma', tokens), styles.entryText, { color: colors.accentText }]}
+            style={[
+              typeStyle('sheetLemma', tokens),
+              styles.entryText,
+              { color: colors.accentText },
+            ]}
           />
         </View>
       </View>

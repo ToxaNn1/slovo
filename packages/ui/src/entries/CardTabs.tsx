@@ -14,7 +14,14 @@ import { PagerScrollView } from '../primitives/VerticalPager';
 import { Wedge } from '../primitives/Wedge';
 import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/WholeLines';
 import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
-import { blockGap, entryCardFrame, minTouchTarget, typeStyle, wedges } from '../tokens';
+import {
+  blockGap,
+  entryCardFrame,
+  fontScaleCap,
+  minTouchTarget,
+  typeStyle,
+  wedges,
+} from '../tokens';
 import { capitalised } from './capitalised';
 import { SeenDepthContext } from './seen-depth';
 import { useStampCover } from './stamp-cover';
@@ -293,7 +300,11 @@ function FitPanel({
       onPress={onPress}
       style={styles.link}
     >
-      <Text style={[typeStyle('textLink', tokens), { color: tokens.colors.accentText }]}>
+      <Text
+        // Its line is kept in the fixed room: at the largest text size it was cut through (#2257).
+        maxFontSizeMultiplier={fontScaleCap.text}
+        style={[typeStyle('textLink', tokens), { color: tokens.colors.accentText }]}
+      >
         {expanded ? strings.wordCard.tabLess : strings.wordCard.tabMore}
       </Text>
     </Pressable>
