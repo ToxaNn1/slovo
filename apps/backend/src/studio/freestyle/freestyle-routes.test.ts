@@ -304,6 +304,19 @@ describe('a free-style Render', () => {
     expect(listed.items[0]?.renders.map((entry) => entry.id)).toEqual([render.id]);
   });
 
+  it('is a Render of exactly one subject: a free-style video never also names a Scenario', async () => {
+    const { db, writer, create, item } = await studio();
+    writer.answer(reply(moduleOf('Один')));
+    const made = await item(await create());
+    const row = { size: '1:1', createdAt: NOON, status: 'queued' } as const;
+
+    await expect(
+      db.insert(studioRenders).values({ ...row, freestyleId: made.freestyle.id, scenario: 0 }),
+    ).rejects.toThrow();
+    await expect(db.insert(studioRenders).values(row)).rejects.toThrow();
+    await db.insert(studioRenders).values({ ...row, freestyleId: made.freestyle.id });
+  });
+
   it('stores the rating', async () => {
     const { writer, call, item, create } = await studio();
     writer.answer(reply(moduleOf('Оцінка')));
