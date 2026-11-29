@@ -8,8 +8,35 @@ import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/rend
 import { overlaySeconds } from '@slovo/contracts/studio';
 import { durationInFrames, FPS } from '@slovo/studio-scenes';
 
-import type { Renderer } from './render-app';
+import { freestyleInput } from './freestyle/freestyle-piece';
+import type { RenderPiece, Renderer } from './render-app';
 import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './remotion/composition-id';
+
+/** The composition, its props and the video's seconds of a piece. */
+function inputOf(piece: RenderPiece): {
+  readonly id: string;
+  readonly inputProps: Record<string, unknown>;
+  readonly seconds: number;
+} {
+  if ('freestyle' in piece) return freestyleInput(piece.freestyle);
+  if ('overlay' in piece) {
+    return {
+      id: OVERLAY_COMPOSITION_ID,
+      inputProps: {
+        sourceUrl: piece.source.url,
+        source: piece.source,
+        overlay: piece.overlay,
+        size: piece.size,
+      },
+      seconds: overlaySeconds(piece.source, piece.overlay),
+    };
+  }
+  return {
+    id: COMPOSITION_ID,
+    inputProps: { scenario: piece.scenario, size: piece.size },
+    seconds: durationInFrames(piece.scenario) / FPS,
+  };
+}
 
 const ENTRY = fileURLToPath(new URL('./remotion/root.tsx', import.meta.url));
 
@@ -22,7 +49,7 @@ export interface RemotionOptions {
 }
 
 /**
- * Renders a Scenario with Remotion and its own ffmpeg into an H.264 MP4.
+ * Renders a Scenario, an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4.
  * The composition is bundled once, on the first job, and kept.
  */
 export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): Renderer {
@@ -34,22 +61,10 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
         bundled = undefined;
         throw cause;
       });
-      const overlay = 'overlay' in piece;
-      const inputProps = overlay
-        ? {
-            sourceUrl: piece.source.url,
-            source: piece.source,
-            overlay: piece.overlay,
-            size: piece.size,
-          }
-        : { scenario: piece.scenario, size: piece.size };
-      const seconds =
-        'overlay' in piece
-          ? overlaySeconds(piece.source, piece.overlay)
-          : durationInFrames(piece.scenario) / FPS;
+      const { id, inputProps, seconds } = inputOf(piece);
       const composition = await selectComposition({
         serveUrl,
-        id: overlay ? OVERLAY_COMPOSITION_ID : COMPOSITION_ID,
+        id,
         inputProps,
         browserExecutable: browserExecutable ?? null,
       });
