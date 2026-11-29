@@ -17,6 +17,8 @@ export default {
   ],
   resolver: '@slovo/jest-resolver',
   setupFiles: ['./jest.setup.js'],
+  // Where CI keeps the transforms from run to run, one cache per shard (.github/workflows/ci.yml).
+  cacheDirectory: '<rootDir>/node_modules/.cache/jest',
   // Half the cores, beside Vitest and the other packages turbo runs at once, and a worker
   // past 1 GB is restarted between files, so a run on a loaded machine does not time out.
   maxWorkers: '50%',
