@@ -306,11 +306,9 @@ export function RenderPanel({
               key={option}
               className="flex h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] bg-surface text-muted-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
             >
-              <span
-                aria-hidden
-                className="rounded border-2 border-current"
-                style={SIZE_ICON[option]}
-              />
+              <span aria-hidden className="flex h-6 items-center justify-center">
+                <span className="rounded border-2 border-current" style={SIZE_ICON[option]} />
+              </span>
               <input
                 type="radio"
                 name={`size-${generationId}-${String(scenarioIndex)}`}
