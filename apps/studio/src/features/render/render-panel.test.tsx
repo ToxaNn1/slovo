@@ -57,7 +57,9 @@ test('a server Render in 4:5 goes from the queue to a video to download and send
   await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
 
   expect(await screen.findByText('У черзі: місце 2 · ще ≈ 3 хв')).toBeTruthy();
+  api.advance();
   expect(await screen.findByText('Рендеримо: 40 % · ще < 1 хв')).toBeTruthy();
+  api.advance();
   const download = await screen.findByRole('link', { name: 'Завантажити' });
   expect(download.getAttribute('href')).toBe('https://r2.test/kulbaba.mp4');
   expect(api.requests).toEqual([

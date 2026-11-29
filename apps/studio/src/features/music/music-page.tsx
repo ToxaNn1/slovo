@@ -227,7 +227,7 @@ export function MusicPicker({
                   setVolume(Number(event.target.value));
                   save.reset();
                 }}
-                className="h-12 flex-1"
+                className="h-12 flex-1 accent-primary"
               />
               <span className="w-12 text-right text-base text-foreground">{volume} %</span>
             </span>

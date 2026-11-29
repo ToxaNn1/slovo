@@ -72,7 +72,7 @@ export interface FakeRenderLog {
 
 /**
  * An in-memory render API. Every server Render walks through `states`, one
- * step per read, and stays on the last; a browser upload makes it done.
+ * step per `advance()`, and stays on the last; a browser upload makes it done.
  */
 export function fakeRenderApi({
   states = [{ status: 'done', by: 'server', url: 'https://r2.test/server.mp4', seconds: 20 }],
@@ -82,7 +82,7 @@ export function fakeRenderApi({
   states?: RenderState[];
   now?: () => number;
   renders?: Render[];
-} = {}): RenderApi & FakeRenderLog {
+} = {}): RenderApi & FakeRenderLog & { advance(): void } {
   const stored = new Map<string, { render: Render; step: number }>(
     renders.map((render) => [render.id, { render, step: states.length }]),
   );
@@ -96,6 +96,9 @@ export function fakeRenderApi({
   if (first === undefined) throw new Error('fakeRenderApi needs at least one state');
   return {
     ...log,
+    advance() {
+      for (const entry of stored.values()) entry.step += 1;
+    },
     requestRender(generationId, request) {
       log.requests.push({ generationId, request });
       const render: Render = {
@@ -106,7 +109,7 @@ export function fakeRenderApi({
         createdAt: new Date(now()).toISOString(),
         state: first,
       };
-      stored.set(render.id, { render, step: 1 });
+      stored.set(render.id, { render, step: 0 });
       return Promise.resolve(render);
     },
     render(renderId) {
@@ -115,7 +118,6 @@ export function fakeRenderApi({
       if (state !== undefined && entry.render.state.status !== 'done') {
         entry.render = { ...entry.render, state };
       }
-      entry.step += 1;
       return Promise.resolve(entry.render);
     },
     uploadBrowserVideo(renderId, video) {
