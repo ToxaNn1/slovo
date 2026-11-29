@@ -24,6 +24,9 @@ import { Button } from './components/ui/button';
 import { NewGeneration } from './features/generation/new-generation';
 import { subjectText } from './features/generation/sample-scenario';
 import { canvasFrameCutter, type FrameCutter } from './features/generation/video-frames';
+import { FreestylePage, type FreestyleRecorder } from './features/freestyle/freestyle-page';
+import { FramePreview, type FreestylePreview } from './features/freestyle/freestyle-preview';
+import { frameRecorder } from './features/freestyle/freestyle-recorder';
 import { HistoryPage } from './features/history/history-page';
 import { MusicLibrary } from './features/music/music-page';
 import {
@@ -48,6 +51,8 @@ interface StudioDeps {
   openVideo: VideoOpener;
   overlayPreview: OverlayPreview;
   overlayRecorder: OverlayRecorder;
+  freestylePreview: FreestylePreview;
+  freestyleRecorder: FreestyleRecorder;
 }
 
 const DepsContext = createContext<StudioDeps | null>(null);
@@ -116,6 +121,7 @@ function SignInForm() {
 const TABS = [
   { to: '/', label: 'Нова' },
   { to: '/history', label: 'Історія' },
+  { to: '/freestyle', label: 'Довільне' },
   { to: '/overlay', label: 'Логотип' },
   { to: '/music', label: 'Музика' },
 ] as const;
@@ -126,7 +132,7 @@ function TabBar() {
       aria-label="Розділи"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <ul className="mx-auto grid max-w-[480px] grid-cols-4">
+      <ul className="mx-auto grid max-w-[480px] grid-cols-5">
         {TABS.map((tab) => (
           <li key={tab.to}>
             <Link
@@ -169,6 +175,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewGenerationScreen }),
   generationRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/history', component: HistoryScreen }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/freestyle', component: FreestyleScreen }),
   createRoute({ getParentRoute: () => rootRoute, path: '/overlay', component: OverlayScreen }),
   createRoute({ getParentRoute: () => rootRoute, path: '/music', component: MusicScreen }),
 ]);
@@ -241,12 +248,17 @@ function OverlayScreen() {
   );
 }
 
+function FreestyleScreen() {
+  const { api, freestylePreview, freestyleRecorder } = useDeps();
+  return <FreestylePage api={api} preview={freestylePreview} recorder={freestyleRecorder} />;
+}
+
 function MusicScreen() {
   const { api } = useDeps();
   return <MusicLibrary api={api} />;
 }
 
-/** The studio's page: sign-in, a new Generation, its Scenarios, history, our logo on a video and music. */
+/** The studio's page: sign-in, a new Generation, its Scenarios, history, a free-style video, our logo on a video and music. */
 export function Studio({
   api,
   history,
@@ -257,6 +269,8 @@ export function Studio({
   openVideo = browserVideo,
   overlayPreview = PlayerOverlayPreview,
   overlayRecorder = canvasOverlayRecorder,
+  freestylePreview = FramePreview,
+  freestyleRecorder = frameRecorder,
 }: {
   api: StudioApi;
   history?: RouterHistory;
@@ -267,6 +281,8 @@ export function Studio({
   openVideo?: VideoOpener;
   overlayPreview?: OverlayPreview;
   overlayRecorder?: OverlayRecorder;
+  freestylePreview?: FreestylePreview;
+  freestyleRecorder?: FreestyleRecorder;
 }) {
   const [router] = useState(() =>
     createRouter({ routeTree, history: history ?? createMemoryHistory() }),
@@ -281,6 +297,8 @@ export function Studio({
         openVideo,
         overlayPreview,
         overlayRecorder,
+        freestylePreview,
+        freestyleRecorder,
       }}
     >
       <QueryClientProvider client={queryClient}>

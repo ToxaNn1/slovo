@@ -117,6 +117,10 @@ export function httpFreestyleApi(fetcher: typeof fetch = fetch): FreestyleApi {
   };
 }
 
+/** What the fake's Claude does on a call. */
+type FakeAnswer =
+  { kind: 'module' } | { kind: 'refused'; message: string } | { kind: 'failed'; message: string };
+
 /** What the fake did, for tests to read. */
 export interface FakeFreestyleLog {
   requests: FreestyleRequest[];
@@ -136,9 +140,7 @@ export function fakeFreestyleApi({
   screenshotUrl = (id) => `https://r2.test/shots/${id}.png`,
   now = () => Date.now(),
 }: {
-  answer?: (
-    call: 'create' | 'rewrite' | 'repair',
-  ) => { kind: 'module' } | { kind: 'refused' | 'failed'; message: string };
+  answer?: (call: 'create' | 'rewrite' | 'repair') => FakeAnswer;
   states?: RenderState[];
   screenshotUrl?: (id: string) => string;
   now?: () => number;

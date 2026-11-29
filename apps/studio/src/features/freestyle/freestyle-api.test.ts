@@ -48,6 +48,9 @@ function recorder(reply: unknown, status = 200) {
   return { calls, fetcher };
 }
 
+/** The JSON body a call sent. */
+const sent = (body: unknown): unknown => JSON.parse(typeof body === 'string' ? body : 'null');
+
 const header = (init: RequestInit | undefined, name: string) =>
   new Headers(init?.headers).get(name);
 
@@ -59,7 +62,7 @@ test('a new video posts its request as a write and reads the item back', async (
   expect(call?.url).toBe('/api/freestyle');
   expect(call?.init?.method).toBe('POST');
   expect(header(call?.init, STUDIO_WRITE_HEADER)).toBe('1');
-  expect(JSON.parse(String(call?.init?.body))).toEqual(item.freestyle.request);
+  expect(sent(call?.init?.body)).toEqual(item.freestyle.request);
 });
 
 test('a cap refuses with its words, and a refused module fails with the item kept', async () => {
@@ -76,7 +79,7 @@ test('a cap refuses with its words, and a refused module fails with the item kep
     item: failed,
   });
   expect(bad.calls[0]?.url).toBe(`/api/freestyle/${ID}/rewrite`);
-  expect(JSON.parse(String(bad.calls[0]?.init?.body))).toEqual({ note: 'швидше' });
+  expect(sent(bad.calls[0]?.init?.body)).toEqual({ note: 'швидше' });
 });
 
 test('a repair sends the version and the error; a spent repair says so', async () => {
@@ -87,7 +90,7 @@ test('a repair sends the version and the error; a spent repair says so', async (
   });
   expect(result).toEqual({ kind: 'refused', message: 'Опиши, що змінити.' });
   expect(spent.calls[0]?.url).toBe(`/api/freestyle/${ID}/repair`);
-  expect(JSON.parse(String(spent.calls[0]?.init?.body))).toEqual({
+  expect(sent(spent.calls[0]?.init?.body)).toEqual({
     version: 1,
     error: 'x is not defined',
   });
@@ -104,7 +107,7 @@ test('a rating, a render, its state and the browser video go to their own paths'
   const queued = recorder(render, 201);
   expect(await httpFreestyleApi(queued.fetcher).requestFreestyleRender(ID, '1:1')).toEqual(render);
   expect(queued.calls[0]?.url).toBe(`/api/freestyle/${ID}/renders`);
-  expect(JSON.parse(String(queued.calls[0]?.init?.body))).toEqual({ size: '1:1' });
+  expect(sent(queued.calls[0]?.init?.body)).toEqual({ size: '1:1' });
 
   const polled = recorder(render);
   await httpFreestyleApi(polled.fetcher).freestyleRender(render.id);
