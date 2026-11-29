@@ -1,8 +1,9 @@
 /**
- * Студія Рупора (ticket #2238): the private video studio's wire types, shared
- * by the backend's `/studio` API and apps/studio. A Variant is one video
- * scenario as the studio renders it; `normVariant` reads what Claude wrote,
- * leniently, into one.
+ * Студія Рупора (spec #2242): the private video studio's wire types and Zod
+ * readers, shared by the backend's studio API, apps/studio and
+ * apps/studio-render. A Generation is three Scenarios; a Scenario is one video
+ * the studio renders, in any of four sizes, as a Render. `readScenarios` reads
+ * the model's raw reply, leniently, into Scenarios.
  */
 import { z } from 'zod';
 
@@ -33,8 +34,9 @@ export const MASCOT_MOODS = [
 ] as const;
 export type MascotMood = (typeof MASCOT_MOODS)[number];
 
-export const ASPECTS = ['9:16', '4:5', '16:9'] as const;
-export type Aspect = (typeof ASPECTS)[number];
+/** The sizes a Scenario renders in; 9:16 is the default. */
+export const SIZES = ['9:16', '4:5', '1:1', '16:9'] as const;
+export type Size = (typeof SIZES)[number];
 
 /** The sound bed under a video. */
 export const BEDS = ['pad', 'beat', 'none'] as const;
@@ -98,45 +100,75 @@ export const SCENE_SECONDS: Readonly<Record<SceneType, number>> = {
   end: 3.2,
 };
 
+/** Where a sound effect is named: one of our sounds, by its id. */
+const SoundIdSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
+
 export const SceneSchema = z.strictObject({
   type: z.enum(SCENE_TYPES),
   text: z.string().max(220),
   sub: z.string().max(320),
   options: z.array(z.string().min(1).max(120)).max(4),
   correct: z.int().min(0).max(3),
+  /** Seconds. */
   dur: z.number().min(1).max(9),
+  /** Рупор's emotion in this scene. */
   mascot: z.enum(MASCOT_MOODS),
+  /** Our sounds played as effects at the scene's start. */
+  sounds: z.array(SoundIdSchema).max(4),
 });
 export type Scene = z.infer<typeof SceneSchema>;
 
-export const SpecSchema = z.strictObject({
-  aspect: z.enum(ASPECTS),
-  theme: z.enum(['light', 'dark']),
-  bed: z.enum(BEDS),
-  scenes: z.array(SceneSchema).min(1).max(14),
-});
-export type Spec = z.infer<typeof SpecSchema>;
+/** The longest piece of uploaded music and the largest upload. */
+export const MUSIC_BYTES = 20 * 1024 * 1024;
+export const MUSIC_MIMES = [
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/wav',
+  'video/mp4',
+] as const;
 
-export const VariantSchema = z.strictObject({
+/** A track of the music library under a Scenario: trimmed from–to (seconds), with its own volume. */
+export const MusicChoiceSchema = z
+  .strictObject({
+    trackId: z.uuid(),
+    from: z.number().min(0),
+    to: z.number().min(0),
+    volume: z.number().min(0).max(1),
+  })
+  .refine(({ from, to }) => to > from, { error: 'to must come after from', path: ['to'] });
+export type MusicChoice = z.infer<typeof MusicChoiceSchema>;
+
+/** One video the studio can render: scenes, caption, hashtags and emoji. */
+export const ScenarioSchema = z.strictObject({
   title: z.string().min(1).max(120),
   format: z.enum(FORMAT_KEYS),
   why: z.string().max(600),
+  /** What the editor should check: meaning, stress, example. */
+  check: z.string().max(400),
+  theme: z.enum(['light', 'dark']),
+  bed: z.enum(BEDS),
+  scenes: z.array(SceneSchema).min(1).max(14),
   caption: z.string().max(2200),
   hashtags: z.array(z.string().min(2).max(41)).max(12),
-  references: z.array(z.string().min(1).max(300)).max(6),
-  check: z.string().max(400),
-  spec: SpecSchema,
+  emoji: z.array(z.string().min(1).max(16)).max(8),
+  music: MusicChoiceSchema.nullable(),
 });
-export type Variant = z.infer<typeof VariantSchema>;
+export type Scenario = z.infer<typeof ScenarioSchema>;
+
+/** One Generation is three Scenarios. */
+export const SCENARIOS_PER_GENERATION = 3;
 
 const text = (value: unknown, max: number) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 const clamp = (value: unknown, min: number, max: number, fallback: number) => {
-  const number = Number(value);
+  const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 };
 const record = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null ? Object.fromEntries(Object.entries(value)) : {};
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
 const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T =>
   list.find((item) => item === value) ?? fallback;
 const texts = (value: unknown, max: number, count: number) =>
@@ -159,6 +191,7 @@ export function normScene(value: unknown): Scene {
     correct: Math.round(clamp(input['correct'], 0, 3, 0)),
     dur: Math.round(clamp(input['dur'], 1, 9, SCENE_SECONDS[type]) * 10) / 10,
     mascot: oneOf(MASCOT_MOODS, input['mascot'], ''),
+    sounds: texts(input['sounds'], 40, 4).filter((id) => SoundIdSchema.safeParse(id).success),
   };
   if (type === 'end') {
     if (scene.text === '') scene.text = 'Тримай слово.';
@@ -168,139 +201,342 @@ export function normScene(value: unknown): Scene {
   return scene;
 }
 
-/** Any value as a Spec of 1 to 14 scenes. */
-export function normSpec(value: unknown): Spec {
+/** Any value as a Scenario; what the model wrote goes through here. It always ends with an end scene. */
+export function normScenario(value: unknown): Scenario {
   const input = record(value);
-  const given = Array.isArray(input['scenes']) ? input['scenes'].slice(0, 14).map(normScene) : [];
+  // The model of #2238 nested the scenes in a `spec`; it may still.
+  const spec = record(input['spec']);
+  const given = input['scenes'] ?? spec['scenes'];
+  const scenes = (Array.isArray(given) ? given : []).map(normScene).slice(0, 14);
+  if (scenes.at(-1)?.type !== 'end') {
+    if (scenes.length === 14) scenes.pop();
+    if (scenes.length === 0) scenes.push(normScene({ type: 'text', text: 'Слово' }));
+    scenes.push(normScene({ type: 'end' }));
+  }
   return {
-    aspect: oneOf(ASPECTS, input['aspect'], '9:16'),
-    theme: input['theme'] === 'dark' ? 'dark' : 'light',
-    bed: oneOf(BEDS, input['bed'], 'pad'),
-    scenes:
-      given.length > 0
-        ? given
-        : [normScene({ type: 'text', text: 'Слово' }), normScene({ type: 'end' })],
-  };
-}
-
-/** Any value as a Variant; what Claude wrote goes through here. */
-export function normVariant(value: unknown): Variant {
-  const input = record(value);
-  return {
-    title: text(input['title'], 120) || 'Варіант',
+    title: text(input['title'], 120) || 'Сценарій',
     format: oneOf(FORMAT_KEYS, input['format'], 'auto'),
     why: text(input['why'], 600),
+    check: text(input['check'], 400),
+    theme: (input['theme'] ?? spec['theme']) === 'dark' ? 'dark' : 'light',
+    bed: oneOf(BEDS, input['bed'] ?? spec['bed'], 'pad'),
+    scenes,
     caption: text(input['caption'], 2200),
     hashtags: texts(input['hashtags'], 40, 12)
-      .map((tag) => tag.replace(/^#?/, '#'))
+      .map((tag) => `#${tag.replace(/^#+/, '').replace(/\s+/g, '')}`)
       .filter((tag) => tag.length > 1),
-    references: texts(input['references'], 300, 6),
-    check: text(input['check'], 400),
-    spec: normSpec(input['spec']),
+    emoji: texts(input['emoji'], 16, 8),
+    music: null,
   };
 }
 
-/** How long the video of a Spec runs, in seconds. */
-export const specSeconds = (spec: Spec) => spec.scenes.reduce((sum, scene) => sum + scene.dur, 0);
+/** The first JSON value in a text: an object or array between prose, code fences included. */
+function firstJson(raw: string): unknown {
+  for (let start = raw.search(/[[{]/); start !== -1;) {
+    const end = matchingEnd(raw, start);
+    if (end === -1) return undefined;
+    const candidate = raw.slice(start, end + 1).replace(/,(\s*[}\]])/g, '$1');
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      const next = raw.slice(start + 1).search(/[[{]/);
+      start = next === -1 ? -1 : start + 1 + next;
+    }
+  }
+  return undefined;
+}
+
+/** Where the bracket at `start` closes, strings skipped; -1 when it never does. */
+function matchingEnd(raw: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let index = start; index < raw.length; index++) {
+    const char = raw[index];
+    if (inString) {
+      if (char === '\\') index++;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === '{' || char === '[') depth++;
+    else if (char === '}' || char === ']') {
+      depth--;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+/**
+ * The model's raw reply as at most three Scenarios: `{"scenarios": [...]}`,
+ * a bare array, or the #2238 `{"variants": [...]}`, inside prose or a code
+ * fence, with trailing commas. None when the reply holds no JSON.
+ */
+export function readScenarios(raw: string): Scenario[] {
+  const value = firstJson(raw);
+  const input = record(value);
+  const list = Array.isArray(value) ? value : (input['scenarios'] ?? input['variants']);
+  return Array.isArray(list) ? list.slice(0, SCENARIOS_PER_GENERATION).map(normScenario) : [];
+}
+
+/** How long the video of a Scenario runs, in seconds. */
+export const scenarioSeconds = (scenario: Scenario) =>
+  Math.round(scenario.scenes.reduce((sum, scene) => sum + scene.dur, 0) * 10) / 10;
+
+// ─── Session ────────────────────────────────────────────────────────────────
+
+/** A device stays signed in this long. */
+export const STUDIO_SESSION_DAYS = 90;
+/** The cookie that carries a studio session. */
+export const STUDIO_SESSION_COOKIE = 'studio_session';
+/** The header every studio write carries; a page of another site cannot send it. */
+export const STUDIO_WRITE_HEADER = 'x-studio';
+
+export const SignInSchema = z.strictObject({ password: z.string().min(1).max(200) });
+export type SignIn = z.infer<typeof SignInSchema>;
+
+export const StudioSessionSchema = z.strictObject({ expiresAt: z.iso.datetime() });
+export type StudioSession = z.infer<typeof StudioSessionSchema>;
+
+// ─── Words ──────────────────────────────────────────────────────────────────
+
+export const WordSearchSchema = z.strictObject({ q: z.string().trim().min(1).max(60) });
+
+/** A Word of our database (read-only), and whether it already had a video. */
+export const WordHitSchema = z.strictObject({
+  wordId: z.string().min(1).max(100),
+  lemma: z.string().min(1).max(60),
+  definition: z.string().max(600),
+  /** When the last Render of a Generation of this Word was made; null when none. */
+  lastVideoAt: z.iso.datetime().nullable(),
+});
+export type WordHit = z.infer<typeof WordHitSchema>;
+
+// ─── Generation ─────────────────────────────────────────────────────────────
 
 export const TONES = ['auto', 'funny', 'warm', 'ironic', 'serious'] as const;
 export const LENGTHS = ['short', 'medium', 'long'] as const;
 /** How much Рупор is in the video. */
 export const MASCOT_PLANS = ['auto', 'lots', 'little', 'none'] as const;
 
-/** A reference file the assistant attached: kept by the backend under its id. */
-export const RefSchema = z.strictObject({
-  id: z.uuid(),
-  name: z.string().max(200),
-  mime: z.string().max(100),
-  size: z.int().min(0),
-});
-export type Ref = z.infer<typeof RefSchema>;
+/** The largest reference image and the frames a reference video becomes (1 per second). */
+export const REFERENCE_BYTES = 20 * 1024 * 1024;
+export const MAX_VIDEO_FRAMES = 60;
+export const MAX_REFERENCES = 6;
 
-/** The largest reference file, and the largest video. */
-export const REF_BYTES = 20 * 1024 * 1024;
-export const VIDEO_BYTES = 60 * 1024 * 1024;
+/** A reference: an image or a video's frames go to the model; a link is a note. */
+export const ReferenceSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('image'),
+    id: z.uuid(),
+    name: z.string().max(200),
+  }),
+  z.strictObject({
+    kind: z.literal('video'),
+    id: z.uuid(),
+    name: z.string().max(200),
+    /** The frames the browser cut, one per second. */
+    frames: z.int().min(1).max(MAX_VIDEO_FRAMES),
+  }),
+  z.strictObject({
+    kind: z.literal('link'),
+    url: z.url({ protocol: /^https?$/ }).max(500),
+    note: z.string().trim().max(300),
+  }),
+]);
+export type Reference = z.infer<typeof ReferenceSchema>;
 
-/** «Нова заявка»: what the assistant asks for. */
-export const BriefSchema = z.strictObject({
-  idea: z.string().trim().min(1).max(2000),
-  word: z.string().trim().max(60).default(''),
+/** What a Generation is about: a Word of our database, or any free word or idea. */
+export const SubjectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('word'),
+    wordId: z.string().min(1).max(100),
+    lemma: z.string().min(1).max(60),
+  }),
+  z.strictObject({ kind: z.literal('idea'), text: z.string().trim().min(1).max(2000) }),
+]);
+export type Subject = z.infer<typeof SubjectSchema>;
+
+export const GenerationRequestSchema = z.strictObject({
+  subject: SubjectSchema,
   tone: z.enum(TONES).default('auto'),
   length: z.enum(LENGTHS).default('medium'),
   format: z.enum(FORMAT_KEYS).default('auto'),
-  aspect: z.enum(ASPECTS).default('9:16'),
-  theme: z.enum(['auto', 'light', 'dark']).default('auto'),
-  bed: z.enum(['auto', ...BEDS]).default('auto'),
   mascot: z.enum(MASCOT_PLANS).default('auto'),
-  links: z
-    .array(z.url({ protocol: /^https?$/ }).max(500))
-    .max(6)
-    .default([]),
-  refs: z.array(RefSchema).max(6).default([]),
+  notes: z.string().trim().max(2000).default(''),
+  references: z.array(ReferenceSchema).max(MAX_REFERENCES).default([]),
 });
-export type Brief = z.infer<typeof BriefSchema>;
+export type GenerationRequest = z.infer<typeof GenerationRequestSchema>;
 
-export const STUDIO_ROLES = ['owner', 'assistant'] as const;
-export type StudioRole = (typeof STUDIO_ROLES)[number];
+export const GENERATION_STATUSES = ['generating', 'ready', 'failed'] as const;
 
-/** The header every studio write carries; a page of another site cannot send it. */
-export const STUDIO_WRITE_HEADER = 'x-studio';
-
-/** Where a Request is: filed, being written by Claude, with scenarios, or failed. */
-export const REQUEST_STATUSES = ['submitted', 'generating', 'ready', 'failed'] as const;
-
-export type Verdict = 'good' | 'bad';
-
-/** A Request as the studio shows it. */
-export interface StudioRequest {
-  readonly id: string;
-  readonly createdAt: string;
-  readonly createdBy: StudioRole;
-  readonly brief: Brief;
-  readonly status: (typeof REQUEST_STATUSES)[number];
-  /** Why the last Claude call failed, while it is the newest news. */
-  readonly error: string | null;
-  readonly variants: readonly Variant[];
-  readonly choice: number | null;
-  /** An edit by words the owner has yet to approve. */
-  readonly pendingEdit: { readonly index: number; readonly note: string } | null;
-  readonly video: { readonly mime: string; readonly size: number; readonly at: string } | null;
-  readonly verdict: Verdict | null;
-  readonly reason: string;
-  readonly sharedAt: string | null;
-  /** What Claude cost for this Request, in dollars: the owner's view only. */
-  readonly costUsd: number | null;
-}
-
-export interface StudioSettings {
-  /** «Генерує лише Антон». */
-  readonly ownerOnly: boolean;
-  /** «Правки без підтвердження». */
-  readonly editsWithoutApproval: boolean;
-  readonly dailyCap: number;
-}
-
-export const SettingsSchema = z.strictObject({
-  ownerOnly: z.boolean(),
-  editsWithoutApproval: z.boolean(),
-  dailyCap: z.int().min(0).max(200),
+export const GenerationSchema = z.strictObject({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
+  request: GenerationRequestSchema,
+  status: z.enum(GENERATION_STATUSES),
+  /** Why the model call failed; null unless failed. */
+  error: z.string().max(600).nullable(),
+  scenarios: z.array(ScenarioSchema).max(SCENARIOS_PER_GENERATION),
+  costUsd: z.number().min(0),
 });
+export type Generation = z.infer<typeof GenerationSchema>;
 
-export interface StudioMe {
-  readonly role: StudioRole;
-  readonly settings: StudioSettings;
-  /** Generations since the start of today, Kyiv time. */
-  readonly usedToday: number;
-  /** Dollars spent today: the owner's view only. */
-  readonly spentTodayUsd: number | null;
-}
+/** «Попросити Claude»: a free-text rewrite of one Scenario. */
+export const RewriteSchema = z.strictObject({ instruction: z.string().trim().min(1).max(1000) });
+export type Rewrite = z.infer<typeof RewriteSchema>;
 
-export const VerdictSchema = z.strictObject({
+// ─── Render ─────────────────────────────────────────────────────────────────
+
+/** Where a Render was made: on the `studio-render` service, or in the browser as the fallback. */
+export const RENDERERS = ['server', 'browser'] as const;
+
+export const RenderStateSchema = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('queued'),
+    /** 1 is next. */
+    position: z.int().min(1),
+    etaSeconds: z.int().min(0),
+  }),
+  z.strictObject({
+    status: z.literal('rendering'),
+    progress: z.number().min(0).max(1),
+    etaSeconds: z.int().min(0),
+  }),
+  z.strictObject({
+    status: z.literal('done'),
+    by: z.enum(RENDERERS),
+    url: z.url(),
+    seconds: z.number().min(0),
+  }),
+  z.strictObject({ status: z.literal('failed'), error: z.string().max(600) }),
+]);
+export type RenderState = z.infer<typeof RenderStateSchema>;
+
+export const RenderRequestSchema = z.strictObject({
+  scenario: z
+    .int()
+    .min(0)
+    .max(SCENARIOS_PER_GENERATION - 1),
+  size: z.enum(SIZES).default('9:16'),
+});
+export type RenderRequest = z.infer<typeof RenderRequestSchema>;
+
+export const RenderSchema = z.strictObject({
+  id: z.uuid(),
+  generationId: z.uuid(),
+  scenario: z
+    .int()
+    .min(0)
+    .max(SCENARIOS_PER_GENERATION - 1),
+  size: z.enum(SIZES),
+  createdAt: z.iso.datetime(),
+  state: RenderStateSchema,
+});
+export type Render = z.infer<typeof RenderSchema>;
+
+/** A render takes at most this long on the server; past this the browser renders. */
+export const RENDER_MAX_SECONDS = 10 * 60;
+export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
+
+// ─── Rating, music, history, spend ──────────────────────────────────────────
+
+export const RatingSchema = z.strictObject({
   verdict: z.enum(['good', 'bad']),
   reason: z.string().trim().max(600).default(''),
 });
+export type Rating = z.infer<typeof RatingSchema>;
 
-export const EditSchema = z.strictObject({
-  index: z.int().min(0).max(11),
-  note: z.string().trim().min(1).max(600),
+export const MusicTrackSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().min(1).max(200),
+  mime: z.enum(MUSIC_MIMES),
+  bytes: z.int().min(1).max(MUSIC_BYTES),
+  seconds: z.number().min(0),
 });
+export type MusicTrack = z.infer<typeof MusicTrackSchema>;
+
+export const HistoryItemSchema = z.strictObject({
+  generation: GenerationSchema,
+  renders: z.array(RenderSchema),
+  /** The rating of each Scenario by its index; null where none. */
+  ratings: z.array(RatingSchema.nullable()).max(SCENARIOS_PER_GENERATION),
+});
+export type HistoryItem = z.infer<typeof HistoryItemSchema>;
+
+export const HistoryPageSchema = z.strictObject({
+  items: z.array(HistoryItemSchema),
+  /** The cursor of the next, older page; null on the last. */
+  next: z.string().nullable(),
+});
+export type HistoryPage = z.infer<typeof HistoryPageSchema>;
+
+export const DAILY_GENERATIONS = 30;
+export const MONTHLY_USD = 30;
+export const MONTHLY_SERVER_MINUTES = 300;
+
+/** «Витрачено цього місяця: $X з $30». */
+export const SpendSchema = z.strictObject({
+  monthUsd: z.number().min(0),
+  monthCapUsd: z.number().min(0),
+  generationsToday: z.int().min(0),
+  dailyCap: z.int().min(0),
+  serverMinutesMonth: z.number().min(0),
+  serverMinutesCap: z.number().min(0),
+});
+export type Spend = z.infer<typeof SpendSchema>;
+
+// ─── Admin «Студія» ─────────────────────────────────────────────────────────
+
+/** The admin's «Студія» block: exactly three actions. */
+export const AdminStudioActionSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('sign-out-everywhere') }),
+  z.strictObject({ action: z.literal('change-password'), password: z.string().min(12).max(200) }),
+  z.strictObject({ action: z.literal('enable-server-render') }),
+]);
+export type AdminStudioAction = z.infer<typeof AdminStudioActionSchema>;
+
+export const AdminStudioStateSchema = z.strictObject({
+  serverRender: z.boolean(),
+  failuresInRow: z.int().min(0),
+  signedInDevices: z.int().min(0),
+});
+export type AdminStudioState = z.infer<typeof AdminStudioStateSchema>;
+
+// ─── studio-render service ──────────────────────────────────────────────────
+
+/** The header with the shared secret on every call between the backend and `studio-render`. */
+export const STUDIO_RENDER_SECRET_HEADER = 'x-studio-render-secret';
+
+/** What the backend asks `studio-render` to render; the service keeps nothing. */
+export const RenderJobSchema = z.strictObject({
+  renderId: z.uuid(),
+  scenario: ScenarioSchema,
+  size: z.enum(SIZES),
+  /** The trimmed music under the video, with a URL the service may read it from. */
+  music: z
+    .strictObject({
+      url: z.url(),
+      from: z.number().min(0),
+      to: z.number().min(0),
+      volume: z.number().min(0).max(1),
+    })
+    .nullable(),
+  /** Where the service PUTs the finished MP4. */
+  uploadUrl: z.url(),
+  /** Where the service reports progress and the outcome. */
+  callbackUrl: z.url(),
+});
+export type RenderJob = z.infer<typeof RenderJobSchema>;
+
+export const RenderCallbackSchema = z.strictObject({
+  renderId: z.uuid(),
+  outcome: z.discriminatedUnion('status', [
+    z.strictObject({ status: z.literal('progress'), progress: z.number().min(0).max(1) }),
+    z.strictObject({
+      status: z.literal('done'),
+      seconds: z.number().min(0),
+      bytes: z.int().min(1),
+    }),
+    z.strictObject({ status: z.literal('failed'), error: z.string().max(600) }),
+  ]),
+});
+export type RenderCallback = z.infer<typeof RenderCallbackSchema>;
