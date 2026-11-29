@@ -613,3 +613,62 @@ describe('the standard form a Round of «Обери правильне» offers'
     ]);
   });
 });
+
+const ownDistractors: Correction['distractors'] = [
+  'взяти … до відома',
+  'узяти … на увагу',
+  'прийняти … до відома',
+];
+
+const markedTakeIntoAccount: Correction = {
+  ...takeIntoAccount,
+  examplePair: {
+    nonStandard: 'Просимо **прийняти** наші рекомендації **до уваги**.',
+    standard: takeIntoAccount.examplePair.standard,
+  },
+  distractors: ownDistractors,
+};
+
+describe("a Round of «Обери правильне» with the Correction's own Distractors", () => {
+  it('offers its own three Distractors and the marked standard form in sentence form', () => {
+    const round = roundOf(markedTakeIntoAccount);
+
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual(
+      ['взяти … до уваги', ...ownDistractors].sort(),
+    );
+    expect(rightTextOf(round)).toBe('взяти … до уваги');
+    expect(round).toMatchObject({ sheet: { answer: { text: 'взяти … до уваги' } } });
+  });
+
+  it('builds the Round with no other Correction to take Distractors from', () => {
+    expect(rightTextOf(roundOf(markedTakeIntoAccount, []))).toBe('взяти … до уваги');
+  });
+
+  it('keeps a form of one part as the standard sentence marks it', () => {
+    const round = roundOf({ ...followers, distractors: ['читачів', 'передплатників', 'глядачів'] });
+
+    expect(rightTextOf(round)).toBe('підписників');
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual(
+      ['глядачів', 'передплатників', 'підписників', 'читачів'].sort(),
+    );
+  });
+});
+
+describe('the non-standard form a Round of «Обери правильне» highlights', () => {
+  it('shows the sentence without its marks and highlights the form its marks hold', () => {
+    const round = roundOf({
+      ...followers,
+      examplePair: { ...followers.examplePair, nonStandard: 'У каналі тисяча **підписчиків**.' },
+    });
+
+    expect(round?.prompt).toBe('У каналі тисяча підписчиків.');
+    expect(round?.highlight).toEqual({ start: 16, end: 27 });
+  });
+
+  it('highlights a form marked in parts from its first part to its last', () => {
+    const round = roundOf(markedTakeIntoAccount);
+
+    expect(round?.prompt).toBe('Просимо прийняти наші рекомендації до уваги.');
+    expect(round?.highlight).toEqual({ start: 8, end: 43 });
+  });
+});

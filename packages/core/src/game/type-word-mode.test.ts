@@ -391,3 +391,21 @@ describe('the standard form a Round of «Впиши слово» takes', () => {
     expect(round).toMatchObject({ expected: 'брати участь', alsoRight: ['взяти участь'] });
   });
 });
+
+describe('the non-standard form a Round of «Впиши слово» highlights', () => {
+  it('shows the sentence without its marks and highlights the form its marks hold, in parts', () => {
+    const round = typedRoundOf({
+      ...correction('c_account'),
+      nonStandardForm: 'прийняти до уваги',
+      standardEquivalents: ['взяти до уваги'],
+      examplePair: {
+        nonStandard: '**Прийміть** наші рекомендації **до уваги**.',
+        standard: '**Візьміть** наші рекомендації **до уваги**.',
+      },
+    });
+
+    expect(round?.prompt).toBe('Прийміть наші рекомендації до уваги.');
+    expect(round?.highlight).toEqual({ start: 0, end: 35 });
+    expect(round).toMatchObject({ expected: 'візьміть до уваги' });
+  });
+});

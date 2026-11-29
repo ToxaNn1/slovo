@@ -1,4 +1,5 @@
 import {
+  parseNonStandardExample,
   parseStandardExample,
   type Correction,
   type CorrectionType,
@@ -52,6 +53,7 @@ export interface CorrectionCardModel {
  * its standard form apart for the card to draw bold.
  */
 export interface CorrectionCardExamplePair {
+  /** The non-standard sentence without the marks around its non-standard form. */
   readonly nonStandard: string;
   /** The standard sentence without the marks around its standard form. */
   readonly standard: string;
@@ -60,16 +62,20 @@ export interface CorrectionCardExamplePair {
 }
 
 /**
- * Reads the marked standard form out of the example pair. The content's
- * schema refused broken marks where the Correction entered; a sentence with
- * none still shows, all plain.
+ * Reads the marked forms out of the example pair. The content's schema
+ * refused broken marks where the Correction entered; a sentence with none
+ * still shows, all plain.
  */
 function cardExamplePair({ nonStandard, standard }: ExamplePair): CorrectionCardExamplePair {
   const parsed = parseStandardExample(standard);
   const standardSegments: readonly ExampleSegment[] =
     parsed.kind === 'marked' ? parsed.segments : [{ kind: 'text', text: standard }];
+  const parsedNonStandard = parseNonStandardExample(nonStandard);
   return {
-    nonStandard,
+    nonStandard:
+      parsedNonStandard.kind === 'marked'
+        ? parsedNonStandard.segments.map(({ text }) => text).join('')
+        : nonStandard,
     standard: standardSegments.map(({ text }) => text).join(''),
     standardSegments,
   };

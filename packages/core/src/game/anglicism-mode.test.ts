@@ -391,3 +391,56 @@ describe('the standard form a Round of «Англіцизми» puts in its sent
     expect(round).toMatchObject({ sheet: { answer: { text: 'підписники' } } });
   });
 });
+
+describe("a Round of «Англіцизми» with the Correction's own Distractors", () => {
+  const sentencesOf = (round: ReturnType<typeof anglicismRoundOf>) =>
+    round?.form === 'pick' ? round.options.map(({ text }) => text).sort() : [];
+
+  it('puts each of its own Distractors in the place its sentence marks', () => {
+    const round = anglicismRoundOf({
+      ...inflected('c_followers', 'У неї тисяча **фоловерів**.', 'У неї тисяча **підписників**.'),
+      distractors: ['читачів', 'прихильників', 'глядачів'],
+    });
+
+    expect(sentencesOf(round)).toEqual(
+      [
+        'У неї тисяча глядачів.',
+        'У неї тисяча підписників.',
+        'У неї тисяча прихильників.',
+        'У неї тисяча читачів.',
+      ].sort(),
+    );
+    expect(round?.form === 'pick' && round.options[round.correct]).toEqual({
+      text: 'У неї тисяча підписників.',
+      stressedVowels: [],
+      highlight: { start: 13, end: 24 },
+    });
+  });
+
+  it('puts each part of a split form in the place of a marked part, opening with a capital where the anglicism did', () => {
+    const round = anglicismRoundOf({
+      ...correction('c_check', 'anglicism'),
+      nonStandardForm: 'чекнути',
+      standardEquivalents: ['перевірити'],
+      examplePair: {
+        nonStandard: '**Чекнути** це **швидко**.',
+        standard: '**Перевірити** це **хутко**.',
+      },
+      distractors: ['глянути … мигцем', 'оглянути … поволі', 'знайти … хутко'],
+    });
+
+    expect(sentencesOf(round)).toEqual(
+      [
+        'Глянути це мигцем.',
+        'Знайти це хутко.',
+        'Оглянути це поволі.',
+        'Перевірити це хутко.',
+      ].sort(),
+    );
+    expect(round?.form === 'pick' && round.options[round.correct]).toEqual({
+      text: 'Перевірити це хутко.',
+      stressedVowels: [],
+      highlight: { start: 0, end: 19 },
+    });
+  });
+});

@@ -113,6 +113,19 @@ describe('the Correction card', () => {
     });
   });
 
+  it('gives the non-standard example sentence without the marks around its non-standard form', async () => {
+    const card = await build(
+      correction({
+        examplePair: {
+          nonStandard: 'Ремонт тривав **на протязі** року.',
+          standard: 'Ремонт тривав **протягом** року.',
+        },
+      }),
+    );
+
+    expect(card.examplePair.nonStandard).toBe('Ремонт тривав на протязі року.');
+  });
+
   it('gives a standard example sentence with no marks as plain text, all of it', async () => {
     const card = await build(
       correction({ examplePair: { nonStandard: 'Так кажуть.', standard: 'Так кажуть краще.' } }),
