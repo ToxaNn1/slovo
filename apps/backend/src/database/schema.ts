@@ -19,7 +19,7 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
-import type { Brief, Variant } from '@slovo/contracts/studio';
+import type { GenerationRequest, Scenario } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -843,76 +843,39 @@ export const serviceEntries = pgTable(
 );
 
 /*
- * Студія Рупора (ticket #2238): the private video studio's Requests, the
- * Claude calls they cost, the owner's switches and the failed sign-ins.
+ * Студія Рупора (spec #2242): the private video studio's tables. The Word
+ * database is read, never written; the files sit in R2 under `studio/`.
  */
 
-/** A video request of the studio: the brief, Claude's scenarios, the chosen one's video and its verdict. */
-export const studioRequests = pgTable(
-  'studio_requests',
+/** The studio's switches: one row, id 1, made on first use. */
+export const studioSettings = pgTable('studio_settings', {
+  id: integer('id').primaryKey(),
+  /** The shared password once the owner changed it in the admin; null keeps `STUDIO_PASSWORD_HASH`. */
+  passwordHash: text('password_hash'),
+  /** Off after 3 failed server renders in a row, until the owner turns it on in the admin. */
+  serverRender: boolean('server_render').notNull().default(true),
+  renderFailuresInRow: integer('render_failures_in_row').notNull().default(0),
+  dailyGenerations: integer('daily_generations').notNull().default(30),
+  /** The in-app monthly cap, in dollars; only the owner changes it. */
+  monthlyUsd: doublePrecision('monthly_usd').notNull().default(30),
+});
+
+/** A signed-in device: the hash of its cookie's token, kept 90 days. */
+export const studioSessions = pgTable(
+  'studio_sessions',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    tokenHash: text('token_hash').notNull(),
     createdAt: time('created_at'),
-    /** `owner` or `assistant`. */
-    createdBy: text('created_by').notNull(),
-    brief: jsonb('brief').$type<Brief>().notNull(),
-    /** `submitted`, `generating`, `ready` or `failed`. */
-    status: text('status').notNull(),
-    /** When the running Claude call started; a call older than 10 minutes failed. */
-    generatingSince: timestamp('generating_since', { withTimezone: true }),
-    error: text('error'),
-    variants: jsonb('variants').$type<Variant[]>().notNull().default([]),
-    choice: integer('choice'),
-    pendingEdit: jsonb('pending_edit').$type<{ index: number; note: string }>(),
-    video: jsonb('video').$type<{ key: string; mime: string; size: number; at: string }>(),
-    /** `good` or `bad`. */
-    verdict: text('verdict'),
-    reason: text('reason').notNull().default(''),
-    verdictAt: timestamp('verdict_at', { withTimezone: true }),
-    sharedAt: timestamp('shared_at', { withTimezone: true }),
+    expiresAt: time('expires_at'),
   },
   (table) => [
-    index('studio_requests_created_at_idx').on(table.createdAt),
-    check(
-      'studio_requests_status',
-      sql`${table.status} in ('submitted', 'generating', 'ready', 'failed')`,
-    ),
-    check(
-      'studio_requests_verdict',
-      sql`${table.verdict} is null or ${table.verdict} in ('good', 'bad')`,
-    ),
+    uniqueIndex('studio_sessions_token_hash_idx').on(table.tokenHash),
+    index('studio_sessions_expires_at_idx').on(table.expiresAt),
   ],
 );
 
-/** One Claude call of the studio: its tokens and what it cost. */
-export const studioGenerations = pgTable(
-  'studio_generations',
-  {
-    id: bigserial('id', { mode: 'number' }).primaryKey(),
-    requestId: uuid('request_id')
-      .notNull()
-      .references(() => studioRequests.id, { onDelete: 'cascade' }),
-    at: time('at'),
-    inputTokens: integer('input_tokens').notNull().default(0),
-    outputTokens: integer('output_tokens').notNull().default(0),
-    cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
-    cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
-    costUsd: doublePrecision('cost_usd').notNull().default(0),
-    ok: boolean('ok').notNull(),
-    error: text('error'),
-  },
-  (table) => [index('studio_generations_at_idx').on(table.at)],
-);
-
-/** The owner's switches of the studio: one row, id 1. */
-export const studioSettings = pgTable('studio_settings', {
-  id: integer('id').primaryKey(),
-  ownerOnly: boolean('owner_only').notNull().default(true),
-  editsWithoutApproval: boolean('edits_without_approval').notNull().default(false),
-  dailyCap: integer('daily_cap').notNull().default(30),
-});
-
-/** A wrong studio password from an IP address; five in an hour lock it out. */
+/** A wrong studio password from an IP address: the studio's own sign-in limit. */
 export const studioSignInFailures = pgTable(
   'studio_sign_in_failures',
   {
@@ -921,4 +884,123 @@ export const studioSignInFailures = pgTable(
     at: time('at'),
   },
   (table) => [index('studio_sign_in_failures_ip_at_idx').on(table.ip, table.at)],
+);
+
+/** One Generation: the request, its three Scenarios (edited in place) and what the model cost. */
+export const studioGenerations = pgTable(
+  'studio_generations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdAt: time('created_at'),
+    request: jsonb('request').$type<GenerationRequest>().notNull(),
+    /** The Word of our database it is about; null for a free word or idea. */
+    wordId: text('word_id'),
+    /** `generating`, `ready` or `failed`. */
+    status: text('status').notNull(),
+    error: text('error'),
+    scenarios: jsonb('scenarios').$type<Scenario[]>().notNull().default([]),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+    cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+    /** Every model call of the Generation, rewrites included, in dollars. */
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+  },
+  (table) => [
+    index('studio_generations_created_at_idx').on(table.createdAt),
+    index('studio_generations_word_id_idx').on(table.wordId),
+    check('studio_generations_status', sql`${table.status} in ('generating', 'ready', 'failed')`),
+  ],
+);
+
+/** One Render of a Scenario in one size: the queue, the guards' log and the video. */
+export const studioRenders = pgTable(
+  'studio_renders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    generationId: uuid('generation_id')
+      .notNull()
+      .references(() => studioGenerations.id, { onDelete: 'cascade' }),
+    scenario: integer('scenario').notNull(),
+    size: text('size').notNull(),
+    createdAt: time('created_at'),
+    /** `queued`, `rendering`, `done` or `failed`. */
+    status: text('status').notNull(),
+    /** `server` or `browser`; null until done. */
+    renderer: text('renderer'),
+    progress: doublePrecision('progress').notNull().default(0),
+    attempts: integer('attempts').notNull().default(0),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /** The server time the render took, for the monthly cap. */
+    durationMs: integer('duration_ms'),
+    videoKey: text('video_key'),
+    videoBytes: integer('video_bytes'),
+    videoSeconds: doublePrecision('video_seconds'),
+    error: text('error'),
+  },
+  (table) => [
+    index('studio_renders_generation_id_idx').on(table.generationId),
+    index('studio_renders_status_created_at_idx').on(table.status, table.createdAt),
+    check('studio_renders_size', sql`${table.size} in ('9:16', '4:5', '1:1', '16:9')`),
+    check(
+      'studio_renders_status',
+      sql`${table.status} in ('queued', 'rendering', 'done', 'failed')`,
+    ),
+    check(
+      'studio_renders_renderer',
+      sql`${table.renderer} is null or ${table.renderer} in ('server', 'browser')`,
+    ),
+  ],
+);
+
+/** The rating of one Scenario: вдале or невдале, with a reason. */
+export const studioRatings = pgTable(
+  'studio_ratings',
+  {
+    generationId: uuid('generation_id')
+      .notNull()
+      .references(() => studioGenerations.id, { onDelete: 'cascade' }),
+    scenario: integer('scenario').notNull(),
+    /** `good` or `bad`. */
+    verdict: text('verdict').notNull(),
+    reason: text('reason').notNull().default(''),
+    ratedAt: time('rated_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.generationId, table.scenario] }),
+    index('studio_ratings_rated_at_idx').on(table.ratedAt),
+    check('studio_ratings_verdict', sql`${table.verdict} in ('good', 'bad')`),
+  ],
+);
+
+/** A track of the shared music library. */
+export const studioMusic = pgTable('studio_music', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  mime: text('mime').notNull(),
+  bytes: integer('bytes').notNull(),
+  seconds: doublePrecision('seconds').notNull(),
+  key: text('key').notNull(),
+  createdAt: time('created_at'),
+});
+
+/** An uploaded reference: an image, or a video's frames under one key prefix. */
+export const studioReferences = pgTable(
+  'studio_references',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** `image` or `video`. */
+    kind: text('kind').notNull(),
+    name: text('name').notNull(),
+    bytes: integer('bytes').notNull(),
+    /** The frames of a video, one per second; 1 for an image. */
+    frames: integer('frames').notNull().default(1),
+    key: text('key').notNull(),
+    createdAt: time('created_at'),
+  },
+  (table) => [
+    index('studio_references_created_at_idx').on(table.createdAt),
+    check('studio_references_kind', sql`${table.kind} in ('image', 'video')`),
+  ],
 );
