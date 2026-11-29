@@ -57,13 +57,21 @@ export const hasNoRepeats = (items: readonly unknown[]) => new Set(items).size =
 /** The rarities of Words, the commonest first: 1 ("heard it, never use it") to 5 ("almost nobody knows it"). */
 export const RARITIES = [1, 2, 3, 4, 5] as const;
 
-/** A rarity of Words, from 1 ("heard it, never use it") to 5 ("almost nobody knows it"). */
+/** A rarity of an Entry, from 1 ("heard it, never use it") to 5 ("almost nobody knows it"). */
 export const RaritySchema = z.literal(RARITIES, { error: 'Expected a whole number from 1 to 5' });
 
 export type Rarity = z.infer<typeof RaritySchema>;
 
 /**
- * The Rarity Range (ADR 0156): the rarities of Words a reader sees, «від
+ * The rarity of a Correction, an Idiom, a Synonym Row or a Tip (ADR 0216): how
+ * sneaky the mistake, how well known the expression, how rare the members,
+ * how hard the rule, 1 to 5 by the editor's judgement. Left out until the
+ * editor writes it; an Entry without one stays in every Rarity Range.
+ */
+export const OptionalEntryRaritySchema = RaritySchema.optional();
+
+/**
+ * The Rarity Range (ADR 0156, 0216): the rarities of Entries a reader sees, «від
  * `from` до `to`», both ends in; `from` equal to `to` is a single rarity,
  * «лише 3».
  */

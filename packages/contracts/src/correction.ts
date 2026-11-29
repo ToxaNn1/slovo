@@ -5,6 +5,7 @@ import {
   SourceOutputSchema,
   SourceSchema,
   EntryTextSchema,
+  OptionalEntryRaritySchema,
   WebAddressSchema,
   recordIdSchema,
 } from './shared';
@@ -140,13 +141,15 @@ const correctionShape = (
   sources: z.array(source).min(1),
   /** Real uses of the standard form in literature, in the order the card shows them. */
   literaryUses: z.array(literaryUse).max(3).default([]),
+  rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });
 
 /**
  * A Correction as authored in an Edition's content and as returned by the
  * Core: a non-standard form people commonly use, paired with its standard
- * equivalents (the main one first) and a short neutral explanation.
+ * equivalents (the main one first) and a short neutral explanation. Its
+ * optional rarity says how sneaky the mistake is (ADR 0216).
  *
  * `kind` tells Entries apart. Authored files may leave it out, because the
  * folder already says what they hold. `retired` defaults to false; a Retired

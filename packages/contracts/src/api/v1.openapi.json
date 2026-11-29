@@ -36375,6 +36375,15 @@
                                       ]
                                     }
                                   },
+                                  "rarity": {
+                                    "enum": [
+                                      1,
+                                      2,
+                                      3,
+                                      4,
+                                      5
+                                    ]
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -36527,6 +36536,15 @@
                                     },
                                     "default": []
                                   },
+                                  "rarity": {
+                                    "enum": [
+                                      1,
+                                      2,
+                                      3,
+                                      4,
+                                      5
+                                    ]
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -36676,6 +36694,15 @@
                                       "wrongAnswers"
                                     ]
                                   },
+                                  "rarity": {
+                                    "enum": [
+                                      1,
+                                      2,
+                                      3,
+                                      4,
+                                      5
+                                    ]
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -36813,6 +36840,15 @@
                                         "title"
                                       ]
                                     }
+                                  },
+                                  "rarity": {
+                                    "enum": [
+                                      1,
+                                      2,
+                                      3,
+                                      4,
+                                      5
+                                    ]
                                   },
                                   "retired": {
                                     "type": "boolean",
@@ -37571,6 +37607,15 @@
                               ]
                             }
                           },
+                          "rarity": {
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5
+                            ]
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -37723,6 +37768,15 @@
                             },
                             "default": []
                           },
+                          "rarity": {
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5
+                            ]
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -37872,6 +37926,15 @@
                               "wrongAnswers"
                             ]
                           },
+                          "rarity": {
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5
+                            ]
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -38009,6 +38072,15 @@
                                 "title"
                               ]
                             }
+                          },
+                          "rarity": {
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5
+                            ]
                           },
                           "retired": {
                             "type": "boolean",

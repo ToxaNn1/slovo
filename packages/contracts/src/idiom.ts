@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { SourceOutputSchema, SourceSchema, EntryTextSchema, recordIdSchema } from './shared';
+import {
+  SourceOutputSchema,
+  SourceSchema,
+  EntryTextSchema,
+  OptionalEntryRaritySchema,
+  recordIdSchema,
+} from './shared';
 import { ExampleOutputSchema, ExampleSchema } from './word';
 
 /**
@@ -35,6 +41,7 @@ const idiomShape = (
   examples: z.array(example).default([]),
   etymology: EntryTextSchema.optional(),
   sources: z.array(source).min(1),
+  rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });
 
@@ -55,7 +62,8 @@ const idiomRules = (
  * An Idiom as authored in an Edition's content and as returned by the Core:
  * a fixed expression whose meaning is not the sum of its words, with its
  * Definitions, Examples and, where known, its origin. It has no Lemma,
- * Stress, part of speech, Category, rarity or Pronunciation.
+ * Stress, part of speech, Category or Pronunciation; its optional rarity says
+ * how well known the expression is (ADR 0216).
  *
  * The expression is in Unicode NFC; which letters it may hold depends on the
  * Edition, so the Language Pack build checks them. A place name requires its
