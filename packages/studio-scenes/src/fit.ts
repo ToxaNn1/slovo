@@ -133,7 +133,7 @@ function tokens(text: string): Token[] {
   const out: Token[] = [];
   let open = false;
   for (const raw of text.split(/\s+/).filter(Boolean)) {
-    const highlight = open || raw.includes('[');
+    const highlight: boolean = open || raw.includes("[");
     const bare = raw.replace(/[[\]]/g, '');
     const blank = /^([^_]*)_{2,}(.*)$/.exec(bare);
     out.push(
