@@ -1,5 +1,5 @@
 ---
-summary: Our own TypeScript backend on Postgres, not a BaaS: one backend deployment for every Edition: a server Core plus an HTTP edge, data partitioned by Edition, Sessions, limits and the client address. Amended by 0088, 0089.
+summary: Our own TypeScript backend on Postgres, not a BaaS: one backend deployment for every Edition: a server Core plus an HTTP edge, data partitioned by Edition, Sessions, limits and the client address. Amended by 0088, 0089 and ticket #2223.
 ---
 
 # The backend is a factory too
@@ -7,6 +7,8 @@ summary: Our own TypeScript backend on Postgres, not a BaaS: one backend deploym
 All Editions share one backend deployment and one Postgres database, with data partitioned by Edition. That is what lets one Account (SLOVO ID) work across Editions with a single deployment, migration and bill, and because every deployment runs the same code, an Edition that ever needs isolation can get its own copy of the server without a rewrite. Inside, the backend is built like the app: a second Edition must get sign-in in its own language and its own content updates from the same deployment without a line of server code changing. The backend is our own TypeScript service with its own Postgres, auth and sync endpoints, run on Railway (ADR 0063) and locally in Docker, not a hosted BaaS (merged from ADR 0003).
 
 **Amended by ADR 0088 and 0089.** The Owner admin's users are kept apart from Accounts, with roles and sessions of their own (ADR 0088). A remote Feature Switch is a Rule that turns a feature on or off, no longer an off switch (ADR 0089). The domain folders have grown past the first four.
+
+**Amended by ticket #2223 (audit 4.M2(b)).** With `CLOUDFLARE_ORIGIN_SECRET` set, the backend refuses `403 { code: "FORBIDDEN" }` every request but `/health` that lacks the header `X-Slovo-Origin` with that secret (compared in constant time), which only a Transform Rule of the app's Cloudflare zone sets, and the client's IP address is `CF-Connecting-IP`, not `X-Forwarded-For`. Unset, the rule on the proxy hops below stands.
 
 The backend has two parts, like the app's Core and mobile shell (ADR 0006):
 

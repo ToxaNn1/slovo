@@ -163,6 +163,11 @@ const ServerVariablesSchema = z.object({
   // that carries it, so another zone or a Worker cannot name a client of its
   // choosing. Needs TRUSTED_PROXY_HOPS=2.
   EDGE_SECRET: unsetWhenEmpty(z.string().min(32, 'must be 32 characters or more')),
+  // The value of the `X-Slovo-Origin` header that a Transform Rule of the
+  // app's own Cloudflare zone sets on every request (docs/deploy.md). Set,
+  // every request without it but the health check is refused with 403, and
+  // the client is `CF-Connecting-IP`. Unset, the backend answers every request.
+  CLOUDFLARE_ORIGIN_SECRET: unsetWhenEmpty(z.string().min(32, 'must be 32 characters or more')),
   // 0 takes any free port.
   PORT: z.coerce.number().int().min(0).max(65535).default(8787),
   // The folder that holds one folder per Edition.

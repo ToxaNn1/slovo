@@ -64,6 +64,7 @@ export default defineRailway((ctx) => {
       MEDIA_BASE: preserve(),
       TRUSTED_PROXY_HOPS: preserve(),
       EDGE_SECRET: preserve(),
+      CLOUDFLARE_ORIGIN_SECRET: preserve(),
       RAILWAY_READ_TOKEN: preserve(),
       NEON_API_KEY: preserve(),
       NEON_PROJECT_ID: preserve(),
@@ -156,6 +157,7 @@ function stagingProject() {
       MEDIA_BASE: preserve(),
       TRUSTED_PROXY_HOPS: preserve(),
       EDGE_SECRET: preserve(),
+      CLOUDFLARE_ORIGIN_SECRET: preserve(),
     },
   });
 

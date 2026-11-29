@@ -139,3 +139,80 @@ describe('with no trusted proxy hop', () => {
     expect((await requestCode(newIp())).status).toBe(429);
   });
 });
+
+// Ticket #2223 (audit 4.M2(b)): with the Cloudflare origin secret set, the
+// backend answers only requests the app's Cloudflare zone forwarded.
+describe('with the Cloudflare origin secret', () => {
+  const secret = `origin-${randomUUID()}`;
+  const ours = { 'x-slovo-origin': secret };
+
+  /** A backend behind Cloudflare and Railway's proxy, every request on a connection from the proxy. */
+  function behindCloudflare(trustedProxyHops = 2) {
+    const backend = testApp({ trustedProxyHops, originSecret: secret });
+    const proxy = newIp();
+    const requestCode = (headers: Record<string, string>) =>
+      backend.request(
+        '/v1/account/sign-in-codes',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ email: newEmail(), editionId: 'uk' }),
+        },
+        proxy,
+      );
+    return { backend, proxy, requestCode };
+  }
+
+  it('refuses with 403 a request without the header or with a wrong one, and sends no code', async () => {
+    const { backend, requestCode } = behindCloudflare();
+
+    const without = await requestCode({ 'cf-connecting-ip': newIp() });
+    expect(without.status).toBe(403);
+    expect(await without.json()).toEqual({ code: 'FORBIDDEN' });
+    expect((await requestCode({ 'x-slovo-origin': `${secret}x` })).status).toBe(403);
+    expect((await requestCode({ 'x-slovo-origin': '' })).status).toBe(403);
+    expect(backend.mailer.sent).toEqual([]);
+  });
+
+  it('answers the health check Railway asks without the header', async () => {
+    const { backend, proxy } = behindCloudflare();
+
+    const health = await backend.request('/health', {}, proxy);
+    expect(health.status).not.toBe(403);
+    expect(await health.json()).toMatchObject({ status: 'ok' });
+  });
+
+  it('counts the client by CF-Connecting-IP, whatever X-Forwarded-For says', async () => {
+    const { requestCode } = behindCloudflare();
+    const client = newIp();
+    for (let sent = 0; sent < CODE_REQUESTS; sent++) {
+      // A forged X-Forwarded-For, each time another, changes nothing.
+      const forwarded = `${newIp()}, ${newIp()}, 172.64.1.10`;
+      const answer = await requestCode({
+        ...ours,
+        'cf-connecting-ip': client,
+        'x-forwarded-for': forwarded,
+      });
+      expect(answer.status).toBe(200);
+    }
+
+    expect(
+      (await requestCode({ ...ours, 'cf-connecting-ip': client, 'x-forwarded-for': newIp() }))
+        .status,
+    ).toBe(429);
+    expect((await requestCode({ ...ours, 'cf-connecting-ip': newIp() })).status).toBe(200);
+  });
+});
+
+describe('without the Cloudflare origin secret', () => {
+  it('ignores CF-Connecting-IP and the origin header, as before', async () => {
+    const { requestCode, useUpTheLimit } = behindProxy(1);
+    const client = newIp();
+    await useUpTheLimit(
+      () => client,
+      () => ({ 'cf-connecting-ip': newIp() }),
+    );
+
+    expect((await requestCode(client, { 'cf-connecting-ip': newIp() })).status).toBe(429);
+  });
+});

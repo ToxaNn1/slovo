@@ -196,6 +196,8 @@ const VARIABLE_HINTS: Record<string, string> = {
   TRUSTED_PROXY_HOPS: 'те саме, що в production (Cloudflare перед Railway)',
   EDGE_SECRET:
     'НОВЕ значення (openssl rand -hex 32), те саме, що ставить Transform Rule зони Cloudflare для staging; порожнє вимикає перевірку',
+  CLOUDFLARE_ORIGIN_SECRET:
+    'НОВЕ значення (openssl rand -hex 32), те саме, що ставить у заголовок X-Slovo-Origin Transform Rule зони Cloudflare для staging; порожнє пускає запити повз Cloudflare',
 };
 
 /**

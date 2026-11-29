@@ -71,7 +71,7 @@ export function accountRequests(backend: Pick<Backend, 'account'>, editionId: st
       | { readonly ok: false; readonly reason: 'code-expired' | 'code-spent' }
       | AccountApiFailure
     > {
-      const answer = await answerOf(account.verifyCode({ email, code }), (error) => {
+      const answer = await answerOf(account.verifyCode({ email, code, editionId }), (error) => {
         if (error.code === 'WRONG_CODE') {
           return { ok: false, reason: 'wrong-code', triesLeft: error.data.triesLeft } as const;
         }

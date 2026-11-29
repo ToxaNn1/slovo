@@ -244,7 +244,7 @@ export function createFakeBackend({
   /** The email of each Session, by token. */
   const sessions = new Map<string, string>();
   /** The live code of each email, with its tries left. */
-  const codes = new Map<string, { code: string; triesLeft: number }>();
+  const codes = new Map<string, { code: string; editionId: string; triesLeft: number }>();
   let sessionCount = 0;
   // Sync.
   /** The records of each Account, by its email, then by key. */
@@ -372,7 +372,7 @@ export function createFakeBackend({
         await arrive('account.requestCode', context);
         const email = emailOf(input.email, context);
         const code = String(100_001 + sentCodes.length);
-        codes.set(email, { code, triesLeft: CODE_TRIES });
+        codes.set(email, { code, editionId: input.editionId, triesLeft: CODE_TRIES });
         sentCodes.push({ email, code });
         return {};
       },
@@ -381,6 +381,10 @@ export function createFakeBackend({
         const email = emailOf(input.email, context);
         const live = codes.get(email);
         if (live === undefined) throw errors.CODE_EXPIRED();
+        // A code asked in another Edition is none waiting in this one.
+        if (input.editionId !== undefined && input.editionId !== live.editionId) {
+          throw errors.CODE_EXPIRED();
+        }
         // A spent code stays spent, even for the right code, until a new one is sent;
         // it passes with no time, so the answer has no Retry-After.
         if (live.triesLeft === 0) throw errors.CODE_SPENT();

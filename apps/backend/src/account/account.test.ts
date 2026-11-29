@@ -329,6 +329,26 @@ describe('an Edition', () => {
       client.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
     ).resolves.toMatchObject({ email });
   });
+
+  // Ticket #2223 (audit 3.L6): the code is the Edition's that asked for it.
+  it('takes the code only in the Edition that asked for it, and a try elsewhere spends none', async () => {
+    const { client, mailer, database } = testApp({ editions: testEditions(['uk', 'de']).read() });
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    const code = mailer.codeSentTo(email);
+
+    for (let tried = 0; tried < 6; tried++) {
+      await expect(
+        client.account.verifyCode({ email, code, editionId: 'de' }),
+      ).rejects.toMatchObject({ code: 'CODE_EXPIRED', status: 400 });
+    }
+    const created = await database.db.select().from(accounts).where(eq(accounts.email, email));
+    expect(created).toEqual([]);
+
+    await expect(
+      client.account.verifyCode({ email, code, editionId: 'uk' }),
+    ).resolves.toMatchObject({ email });
+  });
 });
 
 /** The backend, and a way to sign readers in on it, a new device each time. */
