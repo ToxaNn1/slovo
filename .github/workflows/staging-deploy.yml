@@ -41,8 +41,11 @@ jobs:
     environment: staging
     steps:
       # The checks come from this workflow's own commit, whatever the ref holds.
+      # It gets its own path: a sparse checkout at the workspace root would keep
+      # the ref's checkout below sparse too.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: trusted
           persist-credentials: false
           sparse-checkout: |
             scripts/staging.ts
@@ -51,8 +54,10 @@ jobs:
       # Node of .nvmrc runs scripts/staging.ts as it is, types stripped.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: trusted/.nvmrc
+      # The copy outlives the ref's checkout, which clears the workspace.
       - name: Check the ref
+        working-directory: trusted
         run: |
           node scripts/staging.ts check-ref "$REF"
           cp scripts/staging.ts "$RUNNER_TEMP/staging.mts"
