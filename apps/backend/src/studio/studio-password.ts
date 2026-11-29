@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
 /** scrypt's cost: 2^15 rounds, 32 MB of memory, a tenth of a second. */
 const N = 32768;
@@ -21,16 +21,30 @@ export function hashStudioPassword(password: string, salt = randomBytes(16)): st
 /** Whether a well-formed hash has the right shape: config refuses any other at start. */
 export const STUDIO_HASH_PATTERN = /^scrypt\$\d+\$\d+\$\d+\$[\w-]{16,}\$[\w-]{40,}$/;
 
+/** scrypt off the event loop, in libuv's pool: a sign-in from anyone runs it. */
+const scryptAsync = (password: string, salt: Buffer, length: number, options: ScryptOptions) =>
+  new Promise<Buffer>((resolve, reject) => {
+    scrypt(password, salt, length, options, (error, key) => {
+      if (error === null) resolve(key);
+      else reject(error);
+    });
+  });
+
 /** Whether the password is the one of the hash, in time that does not tell how close it was. */
-export function isStudioPassword(password: string, hash: string): boolean {
+export async function isStudioPassword(password: string, hash: string): Promise<boolean> {
   const [kind, n, r, p, salt, expected] = hash.split('$');
   if (kind !== 'scrypt' || salt === undefined || expected === undefined) return false;
   const want = Buffer.from(expected, 'base64url');
-  const got = scryptSync(password.normalize('NFC'), Buffer.from(salt, 'base64url'), want.length, {
-    N: Number(n),
-    r: Number(r),
-    p: Number(p),
-    maxmem: MAX_MEMORY,
-  });
+  const got = await scryptAsync(
+    password.normalize('NFC'),
+    Buffer.from(salt, 'base64url'),
+    want.length,
+    {
+      N: Number(n),
+      r: Number(r),
+      p: Number(p),
+      maxmem: MAX_MEMORY,
+    },
+  );
   return timingSafeEqual(got, want);
 }
