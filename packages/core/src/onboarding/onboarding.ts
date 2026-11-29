@@ -115,7 +115,9 @@ export type OnboardingState =
  * the welcome, and never again after, so a reader who finished the old
  * onboarding sees none. The step on screen is not kept: closing the app
  * halfway starts over at the welcome. Read from the user state once, when it
- * opens, so open one per app session (the Core composition does).
+ * opens, so open one per app session (the Core composition does). Each step
+ * is counted in Analytics once per time it comes on screen: a reopen of the
+ * composition on the step last viewed counts nothing.
  *
  * One tap ends a step: from the moment a call starts to end the step until
  * the next step is on screen, every other call does nothing, so a second tap
@@ -177,7 +179,13 @@ export interface Onboarding {
   subscribe(listener: () => void): () => void;
 }
 
-const { onboardingFinished, firstWeekFrom, shareCounters, statisticsConsentDue } = userStateRecords;
+const {
+  onboardingFinished,
+  onboardingStepViewed,
+  firstWeekFrom,
+  shareCounters,
+  statisticsConsentDue,
+} = userStateRecords;
 
 /**
  * Settles once the Statistics consent of a reader who finished the onboarding
@@ -303,10 +311,14 @@ export async function openOnboarding({
     return undefined;
   }
 
-  /** Emits an event; a failure is lost, never thrown. */
-  const viewed = (step: OnboardingStep): void => {
+  /**
+   * Counts `step` as viewed, once per time it comes on screen: a reopen of the
+   * composition on the step last viewed sends nothing. A failure is lost, never thrown.
+   */
+  async function viewed(step: OnboardingStep): Promise<void> {
     analytics.track('onboardingStepViewed', { step: step.kind }).catch(() => undefined);
-  };
+    await userState.write(onboardingStepViewed.change(step.kind)).catch(() => undefined);
+  }
 
   // The welcome is always the first step: no switch leaves it out.
   let state: OnboardingState =
@@ -316,7 +328,8 @@ export async function openOnboarding({
           step: { kind: 'welcome', number: 1, total: steps.length, statisticsLine },
         }
       : { status: 'finished', finishedAt: new Date(finished) };
-  if (state.status === 'open') viewed(state.step);
+  if (state.status === 'open' && (await userState.read(onboardingStepViewed)) !== state.step.kind)
+    await viewed(state.step);
 
   function change(changed: OnboardingState): void {
     state = changed;
@@ -343,6 +356,7 @@ export async function openOnboarding({
       new Map([
         ...onboardingFinished.change(finishedAt.toISOString()),
         ...firstWeekFrom.change(todayKey(clock)),
+        ...onboardingStepViewed.change(undefined),
         // A reader asked the Daily Goal here gets no later Feed Notice for it.
         ...(steps.includes('dailyGoal') ? await dailyGoalAsked(userState) : []),
         ...(await keptOff()),
@@ -363,9 +377,9 @@ export async function openOnboarding({
       : new Map();
   }
 
-  function show(step: OnboardingStep): void {
+  async function show(step: OnboardingStep): Promise<void> {
     change({ status: 'open', step });
-    viewed(step);
+    await viewed(step);
   }
 
   /** Goes on from the step of `kind` to the next one, or finishes past the last; the Rarity Test goes on as «Рівень». */
@@ -375,7 +389,7 @@ export async function openOnboarding({
       await keepFinished(false);
       return;
     }
-    show(step);
+    await show(step);
   }
 
   /** Whether `answerId` is the «Рівень» option that opens the Rarity Test, while the test is on. */
@@ -418,7 +432,7 @@ export async function openOnboarding({
         analytics
           .track('questionnaireAnswered', { question: kind, answer: answerId })
           .catch(() => undefined);
-        if (rarityTest) show({ kind: 'rarityTest', number, total });
+        if (rarityTest) await show({ kind: 'rarityTest', number, total });
         else await goOn(kind);
       }),
     chooseDailyGoal: (goal) =>

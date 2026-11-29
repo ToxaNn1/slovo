@@ -151,6 +151,7 @@ describe('the 0.8 sync marks', () => {
       'notifications.sound',
       'notifications.plan.2026-10-18T09:00',
       'onboarding.finished',
+      'onboarding.stepViewed',
       'firstWeek.from',
       'statisticsConsent.due',
       'contentUpdate.checkedAt',
@@ -347,6 +348,7 @@ const storedIn1_0: readonly (readonly [
   ],
   ['notificationAsk', undefined, 'notifications.ask', '{"step":"reask","date":"2026-10-29"}'],
   ['onboardingFinished', undefined, 'onboarding.finished', '"2026-10-30T08:15:00.000Z"'],
+  ['onboardingStepViewed', undefined, 'onboarding.stepViewed', '"welcome"'],
   [
     'laterQuestions',
     undefined,

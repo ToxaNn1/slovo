@@ -1,3 +1,4 @@
+import { ONBOARDING_STEPS } from '@slovo/contracts';
 import { z } from 'zod';
 
 import { declareRecord, InstantSchema, LocalDateKeySchema } from '../user-state/user-state-record';
@@ -16,6 +17,16 @@ export const onboardingRecords = {
    * without the record, as for a reader who finished it before, there is no
    * first week. It stays on the device, like the onboarding finished.
    */
+  /**
+   * The kind of the step last viewed while the onboarding is open, so a
+   * reopen of the composition on that same step does not count it again
+   * (ticket #2213); finishing removes it. It stays on the device.
+   */
+  onboardingStepViewed: declareRecord(
+    'onboarding.stepViewed',
+    z.enum([...ONBOARDING_STEPS, 'rarityTest']),
+    { sync: 'device-only' },
+  ),
   firstWeekFrom: declareRecord('firstWeek.from', LocalDateKeySchema, { sync: 'device-only' }),
   /**
    * That a reader finished the onboarding before ADR 0210 with no choice of
