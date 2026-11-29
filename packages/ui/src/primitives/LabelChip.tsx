@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { labelChipPadding, typeStyle } from '../tokens';
+import { fontScaleCap, labelChipPadding, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -39,7 +39,12 @@ export function LabelChip({
         { backgroundColor: colors.surfaceSunken, borderRadius: radii.chip },
       ]}
     >
-      <Text style={[typeStyle('labelChip', tokens), { color: colors.ink }]}>{text}</Text>
+      <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
+        style={[typeStyle('labelChip', tokens), { color: colors.ink }]}
+      >
+        {text}
+      </Text>
     </View>
   );
 }

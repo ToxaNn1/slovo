@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fill as fillIn, useEdition } from '../providers/EditionProvider';
 import { useWholeBlock } from '../primitives/WholeLines';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { space, typeStyle, withAlpha, wordCardControls, wordHero } from '../tokens';
+import { fontScaleCap, space, typeStyle, withAlpha, wordCardControls, wordHero } from '../tokens';
 import { capitalised } from './capitalised';
 import { useOnAccent } from './on-accent';
 
@@ -30,7 +30,13 @@ export function CategoryChip({ testID, name }: { testID: string; name: string })
       {...voice}
       style={[styles.chip, { backgroundColor: fill, borderRadius: radii.chip }]}
     >
-      <Text style={[typeStyle('categoryChip', tokens), { color: onAccent ? key.ink : colors.ink }]}>
+      <Text
+        // Capped with the card's head; a long name shrinks to the line rather than run past it.
+        maxFontSizeMultiplier={fontScaleCap.number}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[typeStyle('categoryChip', tokens), { color: onAccent ? key.ink : colors.ink }]}
+      >
         {capitalised(name, voice.accessibilityLanguage)}
       </Text>
     </View>
@@ -40,7 +46,7 @@ export function CategoryChip({ testID, name }: { testID: string; name: string })
 const styles = StyleSheet.create({
   chip: {
     alignSelf: 'flex-start',
-    flexShrink: 0,
+    flexShrink: 1,
     paddingHorizontal: space[3],
     paddingVertical: wordCardControls.chipPaddingVertical,
   },

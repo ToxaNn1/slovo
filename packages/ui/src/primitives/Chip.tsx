@@ -11,7 +11,14 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { chipDrawing, disabledOpacity, minTouchTarget, motion, typeStyle } from '../tokens';
+import {
+  chipDrawing,
+  disabledOpacity,
+  fontScaleCap,
+  minTouchTarget,
+  motion,
+  typeStyle,
+} from '../tokens';
 
 /** The slack around the chip up to the smallest tap area. */
 const HIT_SLOP = (minTouchTarget - chipDrawing.height) / 2;
@@ -92,9 +99,21 @@ export function Chip({
           pressed,
         ]}
       >
-        <Text style={[typeStyle('chipLabel', tokens), text]}>{label}</Text>
+        {/* The chip keeps its height, so its text is capped at the largest text sizes (#2257). */}
+        <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
+          numberOfLines={1}
+          style={[typeStyle('chipLabel', tokens), text]}
+        >
+          {label}
+        </Text>
         {count === undefined ? null : (
-          <Text style={[typeStyle('chipCount', tokens), styles.count, text]}>{count}</Text>
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
+            style={[typeStyle('chipCount', tokens), styles.count, text]}
+          >
+            {count}
+          </Text>
         )}
       </Animated.View>
     </Pressable>

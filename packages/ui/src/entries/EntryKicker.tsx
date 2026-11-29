@@ -26,6 +26,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
         height={wedge.height}
       />
       <DigitText
+        maxFontSizeMultiplier={fontScaleCap.number}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
