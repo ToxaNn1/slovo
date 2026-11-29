@@ -37,8 +37,11 @@ const centresOf = (count: number) =>
     return { x: wheel / 2 + orbit * Math.cos(angle), y: wheel / 2 + orbit * Math.sin(angle) };
   });
 
-/** The lines of help the slot keeps room for. */
-const HELP_LINES = 2;
+/**
+ * The lines of help the slot keeps room for: one, as the help shrinks to its line, so on a
+ * short screen at a large text size the help never takes the room of the wheel.
+ */
+const HELP_LINES = 1;
 
 const STEP = { easing: ease, reduceMotion: ReduceMotion.Never } as const;
 
