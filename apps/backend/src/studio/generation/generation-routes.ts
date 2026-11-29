@@ -1,6 +1,7 @@
 import {
   GenerationRequestSchema,
   RewriteSchema,
+  ScenarioSchema,
   SCENARIOS_PER_GENERATION,
   readScenarios,
   type Generation,
@@ -29,6 +30,7 @@ import {
   type RatingLesson,
   type ReferenceImage,
 } from './ask';
+import { referenceFrameKey } from './references';
 import { NO_USAGE, addUsage, costUsd } from './pricing';
 import { guardSpend, readSpend, type SpendRefusal } from './spend';
 
@@ -43,8 +45,7 @@ const EDITION_ID = 'uk';
 /** The longest Entry data put in a prompt. */
 const ENTRY_CHARACTERS = 6000;
 
-/** The key of a reference video's frame `index` (from 0): its frames sit under its own key. */
-export const referenceFrameKey = (key: string, index: number) => `${key}/${String(index)}`;
+export { referenceFrameKey } from './references';
 
 const REFUSALS: Record<SpendRefusal, string> = {
   DAILY_LIMIT:
@@ -186,6 +187,13 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
     };
   }
 
+  /** The stored Generation of an id, or undefined for none or a malformed id. */
+  async function stored(id: string): Promise<Row | undefined> {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
+    const [row] = await db.select().from(studioGenerations).where(eq(studioGenerations.id, id));
+    return row;
+  }
+
   const refuse = (refused: SpendRefusal) => ({ code: refused, message: REFUSALS[refused] });
 
   async function body<T extends z.ZodType>(request: Request, schema: T) {
@@ -193,104 +201,130 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
     return schema.safeParse(json);
   }
 
-  return new Hono()
-    .get('/spend', async (c) => c.json(await readSpend(database, clock.now())))
+  return (
+    new Hono()
+      .get('/spend', async (c) => c.json(await readSpend(database, clock.now())))
 
-    .post('/generations', async (c) => {
-      const parsed = await body(c.req.raw, GenerationRequestSchema);
-      if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-      const request = parsed.data;
-      const now = clock.now();
-      const { refused } = await guardSpend(database, ports.messenger, now);
-      if (refused !== undefined) return c.json(refuse(refused), 429);
+      .post('/generations', async (c) => {
+        const parsed = await body(c.req.raw, GenerationRequestSchema);
+        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
+        const request = parsed.data;
+        const now = clock.now();
+        const { refused } = await guardSpend(database, ports.messenger, now);
+        if (refused !== undefined) return c.json(refuse(refused), 429);
 
-      const [created] = await db
-        .insert(studioGenerations)
-        .values({
-          createdAt: now,
-          request,
-          wordId: request.subject.kind === 'word' ? request.subject.wordId : null,
-          status: 'generating',
-        })
-        .returning({ id: studioGenerations.id });
-      if (created === undefined) throw new Error('the Generation was not stored');
+        const [created] = await db
+          .insert(studioGenerations)
+          .values({
+            createdAt: now,
+            request,
+            wordId: request.subject.kind === 'word' ? request.subject.wordId : null,
+            status: 'generating',
+          })
+          .returning({ id: studioGenerations.id });
+        if (created === undefined) throw new Error('the Generation was not stored');
 
-      const [entry, ratings, references] = await Promise.all([
-        entryOf(request),
-        lessons(),
-        images(request),
-      ]);
-      const ask = generationAsk({ request, entry, ratings, images: references });
-      const result = await writeScenarios(ports, ask, SCENARIOS_PER_GENERATION);
-      const totals = await logCall(created.id, 'generation', result.usage, now);
-      const [row] = await db
-        .update(studioGenerations)
-        .set(
-          result.kind === 'written'
-            ? { ...totals, status: 'ready', scenarios: result.scenarios }
-            : {
-                ...totals,
-                status: 'failed',
-                error: result.kind === 'malformed' ? MALFORMED : MODEL_FAILED,
-              },
-        )
-        .where(eq(studioGenerations.id, created.id))
-        .returning();
-      if (row === undefined) throw new Error('the Generation went missing');
-      const generation = generationOf(row);
-      if (result.kind === 'written') return c.json(generation, 201);
-      return c.json(
-        {
-          code: result.kind === 'malformed' ? 'MODEL_MALFORMED' : 'MODEL_FAILED',
-          message: generation.error,
-          generation,
-        },
-        502,
-      );
-    })
+        const [entry, ratings, references] = await Promise.all([
+          entryOf(request),
+          lessons(),
+          images(request),
+        ]);
+        const ask = generationAsk({ request, entry, ratings, images: references });
+        const result = await writeScenarios(ports, ask, SCENARIOS_PER_GENERATION);
+        const totals = await logCall(created.id, 'generation', result.usage, now);
+        const [row] = await db
+          .update(studioGenerations)
+          .set(
+            result.kind === 'written'
+              ? { ...totals, status: 'ready', scenarios: result.scenarios }
+              : {
+                  ...totals,
+                  status: 'failed',
+                  error: result.kind === 'malformed' ? MALFORMED : MODEL_FAILED,
+                },
+          )
+          .where(eq(studioGenerations.id, created.id))
+          .returning();
+        if (row === undefined) throw new Error('the Generation went missing');
+        const generation = generationOf(row);
+        if (result.kind === 'written') return c.json(generation, 201);
+        return c.json(
+          {
+            code: result.kind === 'malformed' ? 'MODEL_MALFORMED' : 'MODEL_FAILED',
+            message: generation.error,
+            generation,
+          },
+          502,
+        );
+      })
 
-    .post('/generations/:id/scenarios/:index/rewrite', async (c) => {
-      const index = Number(c.req.param('index'));
-      const id = c.req.param('id');
-      const parsed = await body(c.req.raw, RewriteSchema);
-      if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-      const [found] = /^[0-9a-f-]{36}$/i.test(id)
-        ? await db.select().from(studioGenerations).where(eq(studioGenerations.id, id))
-        : [];
-      const scenario = Number.isInteger(index) ? found?.scenarios[index] : undefined;
-      if (found === undefined || scenario === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
+      .get('/generations/:id', async (c) => {
+        const found = await stored(c.req.param('id'));
+        return found === undefined
+          ? c.json({ code: 'NOT_FOUND' }, 404)
+          : c.json(generationOf(found));
+      })
 
-      const now = clock.now();
-      const { refused } = await guardSpend(database, ports.messenger, now);
-      if (refused !== undefined) return c.json(refuse(refused), 429);
+      // The owner's own edit of one Scenario: stored as it is, no model called.
+      .put('/generations/:id/scenarios/:index', async (c) => {
+        const index = Number(c.req.param('index'));
+        const parsed = await body(c.req.raw, ScenarioSchema);
+        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
+        const found = await stored(c.req.param('id'));
+        const kept = Number.isInteger(index) ? found?.scenarios[index] : undefined;
+        if (found === undefined || kept === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
+        const scenarios = found.scenarios.map((old, at) => (at === index ? parsed.data : old));
+        const [row] = await db
+          .update(studioGenerations)
+          .set({ scenarios })
+          .where(eq(studioGenerations.id, found.id))
+          .returning();
+        if (row === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
+        return c.json(generationOf(row));
+      })
 
-      const [entry, ratings] = await Promise.all([entryOf(found.request), lessons()]);
-      const ask = rewriteAsk({
-        request: found.request,
-        entry,
-        ratings,
-        scenario,
-        instruction: parsed.data.instruction,
-      });
-      const result = await writeScenarios(ports, ask, 1);
-      const totals = await logCall(found.id, 'rewrite', result.usage, now);
-      const [rewritten] = result.kind === 'written' ? result.scenarios : [];
-      const scenarios =
-        rewritten === undefined
-          ? found.scenarios
-          : found.scenarios.map((kept, at) => (at === index ? rewritten : kept));
-      const [row] = await db
-        .update(studioGenerations)
-        .set({ ...totals, scenarios })
-        .where(eq(studioGenerations.id, found.id))
-        .returning();
-      if (row === undefined) throw new Error('the Generation went missing');
-      const generation = generationOf(row);
-      if (result.kind === 'written') return c.json(generation);
-      const code = result.kind === 'malformed' ? 'MODEL_MALFORMED' : 'MODEL_FAILED';
-      return c.json(
-        { code, message: code === 'MODEL_MALFORMED' ? MALFORMED : MODEL_FAILED, generation },
-        502,
-      );
-    });
+      .post('/generations/:id/scenarios/:index/rewrite', async (c) => {
+        const index = Number(c.req.param('index'));
+        const id = c.req.param('id');
+        const parsed = await body(c.req.raw, RewriteSchema);
+        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
+        const found = await stored(id);
+        const scenario = Number.isInteger(index) ? found?.scenarios[index] : undefined;
+        if (found === undefined || scenario === undefined)
+          return c.json({ code: 'NOT_FOUND' }, 404);
+
+        const now = clock.now();
+        const { refused } = await guardSpend(database, ports.messenger, now);
+        if (refused !== undefined) return c.json(refuse(refused), 429);
+
+        const [entry, ratings] = await Promise.all([entryOf(found.request), lessons()]);
+        const ask = rewriteAsk({
+          request: found.request,
+          entry,
+          ratings,
+          scenario,
+          instruction: parsed.data.instruction,
+        });
+        const result = await writeScenarios(ports, ask, 1);
+        const totals = await logCall(found.id, 'rewrite', result.usage, now);
+        const [rewritten] = result.kind === 'written' ? result.scenarios : [];
+        const scenarios =
+          rewritten === undefined
+            ? found.scenarios
+            : found.scenarios.map((kept, at) => (at === index ? rewritten : kept));
+        const [row] = await db
+          .update(studioGenerations)
+          .set({ ...totals, scenarios })
+          .where(eq(studioGenerations.id, found.id))
+          .returning();
+        if (row === undefined) throw new Error('the Generation went missing');
+        const generation = generationOf(row);
+        if (result.kind === 'written') return c.json(generation);
+        const code = result.kind === 'malformed' ? 'MODEL_MALFORMED' : 'MODEL_FAILED';
+        return c.json(
+          { code, message: code === 'MODEL_MALFORMED' ? MALFORMED : MODEL_FAILED, generation },
+          502,
+        );
+      })
+  );
 }

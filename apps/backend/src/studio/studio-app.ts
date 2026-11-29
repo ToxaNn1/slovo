@@ -14,6 +14,7 @@ import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { freestyleRoutes } from './freestyle/freestyle-routes';
 import { generationRoutes } from './generation/generation-routes';
+import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
 import { createRenderQueue } from './render/render-queue';
@@ -103,6 +104,7 @@ export function studioApp({
       now: () => clock.now(),
     }),
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
+    historyUrl: (generationId) => `https://${host}/generations/${encodeURIComponent(generationId)}`,
   });
 
   const api = new Hono<StudioEnv>().use('/*', async (c, next) => {
@@ -114,6 +116,7 @@ export function studioApp({
   api
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
     .route('/', generationRoutes({ database, clock, ports }))
+    .route('/', referenceRoutes({ database, clock, files: ports.files }))
     .route('/', studioLibraryApi({ database, clock, files: ports.files }))
     .route('/', renderRoutes(queue))
     .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))

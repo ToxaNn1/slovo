@@ -26,6 +26,7 @@ import { renderCallbackRoute, renderRoutes } from './render-routes';
 
 const SECRET = 'a-test-studio-render-secret';
 const CALLBACK_URL = 'https://studio.slovo.test/api/render-callback';
+const HISTORY = 'https://studio.slovo.test/generations/';
 const MINUTE = 60_000;
 
 const scenario = (title: string) =>
@@ -53,6 +54,7 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
       now: () => systemClock.now(),
     }),
     callbackUrl: CALLBACK_URL,
+    historyUrl: (generationId) => `${HISTORY}${generationId}`,
   });
   const api = new Hono()
     .route('/', renderRoutes(queue))
@@ -486,5 +488,60 @@ describe('the browser fallback', () => {
       body: mp4,
     });
     expect(none.status).toBe(404);
+  });
+});
+
+describe('the group post of a finished Render', () => {
+  const mp4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+
+  it('posts the video studio-render made to the group once, with the word, size and history link', async () => {
+    const s = studio();
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId, { scenario: 1, size: '1:1' });
+    // studio-render uploads the MP4 to its URL before it reports done.
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
+
+    expect((await s.done(render.id)).status).toBe(204);
+    expect((await s.done(render.id)).status).toBe(204);
+
+    expect(s.fakes.messenger.posts).toHaveLength(1);
+    const [post] = s.fakes.messenger.posts;
+    expect(post?.video).toEqual({ bytes: mp4, mime: 'video/mp4' });
+    expect(post?.fileName).toBe('лабардан-1x1.mp4');
+    expect(post?.text).toContain('🎬 лабардан');
+    expect(post?.text).toContain('Формат: 1:1');
+    expect(post?.text).toContain(`Історія: ${HISTORY}${generationId}`);
+  });
+
+  it('posts the MP4 the browser made too, and never a failed Render', async () => {
+    const s = studio(() => ({ renderer: undefined }));
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId);
+    await s.api.request(`/renders/${render.id}/video`, {
+      method: 'PUT',
+      headers: { 'content-type': 'video/mp4' },
+      body: mp4,
+    });
+    expect(s.fakes.messenger.posts.map((post) => post.video.bytes)).toEqual([mp4]);
+
+    const failing = studio();
+    const other = await failing.generation();
+    const { render: broken } = await failing.ask(other);
+    await failing.failed(broken.id);
+    expect(failing.fakes.messenger.posts).toEqual([]);
+  });
+
+  it('keeps the Render done when the post fails', async () => {
+    const s = studio((fakes) => ({
+      messenger: {
+        ...fakes.messenger,
+        postToGroup: () => Promise.reject(new Error('Telegram is down')),
+      },
+    }));
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId);
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
+    expect((await s.done(render.id)).status).toBe(204);
+    expect((await s.render(render.id)).state).toMatchObject({ status: 'done', by: 'server' });
   });
 });

@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { Generation, Spend } from '@slovo/contracts/studio';
+import {
+  GenerationSchema,
+  MAX_VIDEO_FRAMES,
+  REFERENCE_BYTES,
+  ReferenceSchema,
+  type Generation,
+  type Spend,
+} from '@slovo/contracts/studio';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -88,7 +95,17 @@ async function studio() {
   const spend = async () => (await (await call('/spend')).json()) as Spend;
   const caps = (values: { dailyGenerations?: number; monthlyUsd?: number }) =>
     backend.database.db.insert(studioSettings).values({ id: 1, ...values });
-  return { backend, writer, messenger, call, generate, spend, caps };
+  const put = (path: string, body: unknown) =>
+    door.call(`/api${path}`, { method: 'PUT', body, cookie });
+  const upload = (form: FormData) =>
+    backend.send(
+      new Request('https://studio.slovoapp.org/api/references', {
+        method: 'POST',
+        headers: { cookie, 'x-studio': '1' },
+        body: form,
+      }),
+    );
+  return { backend, writer, messenger, call, generate, spend, caps, put, upload };
 }
 
 describe('a Generation', () => {
@@ -248,6 +265,124 @@ describe('«Попросити Claude»', () => {
     const { id } = (await (await generate()).json()) as Generation;
     const response = await call(`/generations/${id}/scenarios/7/rewrite`, { instruction: 'Ще' });
     expect(response.status).toBe(404);
+  });
+});
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]);
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 3, 4]);
+
+function imageForm(file: File, name = file.name) {
+  const form = new FormData();
+  form.set('kind', 'image');
+  form.set('name', name);
+  form.set('file', file);
+  return form;
+}
+
+function videoForm(name: string, frames: number, bytes = JPEG) {
+  const form = new FormData();
+  form.set('kind', 'video');
+  form.set('name', name);
+  for (let at = 0; at < frames; at += 1) {
+    form.append('frame', new File([bytes], `${String(at)}.jpg`, { type: 'image/jpeg' }));
+  }
+  return form;
+}
+
+describe('a reference upload', () => {
+  it('keeps an image and a video’s frames in R2, and the next Generation sends them to the model', async () => {
+    const { backend, writer, upload, call } = await studio();
+    const image = await upload(imageForm(new File([PNG], 'кадр.png', { type: 'image/png' })));
+    expect(image.status).toBe(201);
+    const imageRef = ReferenceSchema.parse(await image.json());
+    expect(imageRef).toMatchObject({ kind: 'image', name: 'кадр.png' });
+
+    const video = await upload(videoForm('ролик.mp4', 3));
+    expect(video.status).toBe(201);
+    const videoRef = ReferenceSchema.parse(await video.json());
+    expect(videoRef).toMatchObject({ kind: 'video', name: 'ролик.mp4', frames: 3 });
+
+    const keys = backend.studioPorts.files.keys();
+    expect(keys).toHaveLength(4);
+    expect(keys.every((key) => key.startsWith('studio/references/'))).toBe(true);
+
+    writer.answer(three());
+    const response = await call('/generations', {
+      subject: { kind: 'idea', text: 'осінь' },
+      references: [imageRef, videoRef],
+    });
+    expect(response.status).toBe(201);
+    expect(writer.asks[0]?.images.map((i) => i.mime)).toEqual([
+      'image/png',
+      'image/jpeg',
+      'image/jpeg',
+      'image/jpeg',
+    ]);
+    expect([...(writer.asks[0]?.images[0]?.data ?? [])]).toEqual([...PNG]);
+  });
+
+  it('refuses a file that is not an image, too many frames, and a missing file', async () => {
+    const { backend, upload } = await studio();
+    const text = new File([new TextEncoder().encode('hello')], 'a.png', { type: 'image/png' });
+    expect((await upload(imageForm(text))).status).toBe(415);
+    expect((await upload(videoForm('довгий.mp4', MAX_VIDEO_FRAMES + 1))).status).toBe(400);
+    expect((await upload(videoForm('нуль.mp4', 0))).status).toBe(400);
+    const noFile = new FormData();
+    noFile.set('kind', 'image');
+    noFile.set('name', 'x.png');
+    expect((await upload(noFile)).status).toBe(400);
+    expect(backend.studioPorts.files.keys()).toEqual([]);
+  });
+
+  it('refuses an image over the size limit', async () => {
+    const { upload } = await studio();
+    const big = new Uint8Array(REFERENCE_BYTES + 1);
+    big.set(PNG);
+    const response = await upload(imageForm(new File([big], 'big.png', { type: 'image/png' })));
+    expect(response.status).toBe(413);
+  });
+});
+
+describe('reading and editing a Generation', () => {
+  it('reads a stored Generation by its id, and 404 for one there is not', async () => {
+    const { writer, generate, call } = await studio();
+    writer.answer(three());
+    const created = (await (await generate()).json()) as Generation;
+
+    const response = await call(`/generations/${created.id}`);
+    expect(response.status).toBe(200);
+    expect(GenerationSchema.parse(await response.json())).toEqual(created);
+
+    expect((await call(`/generations/${crypto.randomUUID()}`)).status).toBe(404);
+    expect((await call('/generations/not-an-id')).status).toBe(404);
+  });
+
+  it('stores the owner’s edit of one Scenario, calls no model and keeps the others', async () => {
+    const { writer, generate, call, put } = await studio();
+    writer.answer(three());
+    const created = (await (await generate()).json()) as Generation;
+    const edited = { ...created.scenarios[1], title: 'Мій варіант', caption: 'Свій підпис' };
+
+    const response = await put(`/generations/${created.id}/scenarios/1`, edited);
+
+    expect(response.status).toBe(200);
+    const saved = GenerationSchema.parse(await response.json());
+    expect(saved.scenarios.map((s) => s.title)).toEqual(['Варіант 1', 'Мій варіант', 'Варіант 3']);
+    expect(saved.scenarios[1]?.caption).toBe('Свій підпис');
+    expect(writer.asks).toHaveLength(1);
+    const read = GenerationSchema.parse(await (await call(`/generations/${created.id}`)).json());
+    expect(read).toEqual(saved);
+  });
+
+  it('refuses an edit that is not a Scenario, and 404 for a Scenario there is not', async () => {
+    const { writer, generate, put } = await studio();
+    writer.answer(three());
+    const { id, scenarios } = (await (await generate()).json()) as Generation;
+    const edit = scenarios[0];
+    expect((await put(`/generations/${id}/scenarios/0`, { ...edit, title: '' })).status).toBe(400);
+    expect((await put(`/generations/${id}/scenarios/3`, edit)).status).toBe(404);
+    const other = crypto.randomUUID();
+    expect((await put(`/generations/${other}/scenarios/0`, edit)).status).toBe(404);
   });
 });
 
