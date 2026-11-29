@@ -182,8 +182,8 @@ export const crosswordLayout = {
 
 /**
  * The crossing Daily Crossword (board 08): a grid cell's side, the
- * smallest side it shrinks to on a short screen, its letter still about a
- * path chip's, and the gap between cells; how far a solved cell pops; the room above the clue
+ * smallest side it shrinks to on a short screen (SE, 12 mini), small enough
+ * that the grid alone gives up the room the Letter Wheel needs whole, and the gap between cells; how far a solved cell pops; the room above the clue
  * bar and above the path slot, and the slot's height, where the path chips or
  * the line on how to trace show; the Letter Wheel's side, the depth of its
  * disc's inner top edge, its tiles' side and corner radius, how far their
@@ -194,7 +194,7 @@ export const crosswordLayout = {
  */
 export const crossingCrosswordLayout = {
   cell: 54,
-  minCell: 30,
+  minCell: 22,
   cellGap: 7,
   /** How much of a cell letter's size its capitals stand, a little over the word face's. */
   capHeight: 0.75,
