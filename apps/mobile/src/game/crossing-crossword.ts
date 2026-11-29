@@ -90,6 +90,8 @@ export interface CrossingCrosswordPlay {
   readonly cells: CrossingGridCell[][];
   /** The current Word's chip, e.g. «1→», its clue and what VoiceOver reads for the clue. */
   readonly clue: { readonly number: string; readonly text: string; readonly label: string };
+  /** Every Word's chip and clue, which the clue bar keeps the room of. */
+  readonly clues: readonly { readonly number: string; readonly clue: string }[];
   readonly wheel: readonly string[];
   readonly trace: readonly number[];
   /** The last trace that spelled no Word, which the wheel shows in ink and shakes. */
@@ -115,6 +117,10 @@ export interface CrossingCrosswordPlay {
 }
 
 const DIRECTION_MARK = { across: '→', down: '↓' } as const;
+
+/** A Word's chip on the clue bar, such as «1→». */
+const chipOf = ({ number, direction }: Pick<CrossingWord, 'number' | 'direction'>) =>
+  `${String(number)}${DIRECTION_MARK[direction]}`;
 
 const SUBJECT = 'the crossing Daily Crossword';
 
@@ -204,14 +210,16 @@ export function useCrossingCrossword(crossword: CrossingCrossword): CrossingCros
       ),
     [puzzle, currentWord, words, filled, strings, solve],
   );
+  const clues = useMemo(
+    () => puzzle.words.map((word) => ({ number: chipOf(word), clue: word.clue })),
+    [puzzle],
+  );
   return {
     puzzle,
     cells,
+    clues,
     clue: {
-      number:
-        current === undefined
-          ? ''
-          : `${String(current.number)}${DIRECTION_MARK[current.direction]}`,
+      number: current === undefined ? '' : chipOf(current),
       text: current?.clue ?? '',
       label:
         current === undefined

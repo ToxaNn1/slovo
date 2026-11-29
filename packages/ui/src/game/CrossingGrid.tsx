@@ -296,13 +296,14 @@ function sameCell(before: CellProps, after: CellProps) {
 /**
  * The ink clue bar over the crossing Daily Crossword's grid: the current
  * Word's number and direction on a red chip, its clue, read with both, and
- * «next», which moves to the next open Word. It keeps the room of a clue of
- * three lines whatever its clue, so the grid over it keeps its size as the
- * Words change.
+ * «next», which moves to the next open Word. Its room is as tall as the bar
+ * of the crossword's longest clue at its width, so the grid over it keeps one
+ * size for every Word; the ink plate itself hugs the current clue.
  */
 export function CrossingClueBar({
   number,
   clue,
+  clues,
   label,
   next,
   onNext,
@@ -311,6 +312,8 @@ export function CrossingClueBar({
   /** The chip, such as «1→». */
   number: string;
   clue: string;
+  /** Every Word's chip and clue in the crossword, whose tallest bar sets the room. */
+  clues: readonly { readonly number: string; readonly clue: string }[];
   /** What VoiceOver reads for the clue: its number, direction and clue. */
   label: string;
   /** What VoiceOver reads for «next», such as «Наступне слово». */
@@ -318,61 +321,106 @@ export function CrossingClueBar({
   onNext: () => void;
   testID: string;
 }) {
+  return (
+    // A row of bars as wide as the room each: the current one, then a hidden bar for every
+    // clue past the room's edge. The row is as tall as its tallest bar on any width and font size.
+    <View testID={`${testID}-room`} style={styles.clueRoom}>
+      <View style={styles.clueSlot}>
+        <ClueBarFace number={number} clue={clue} live={{ testID, label, next, onNext }} />
+      </View>
+      {clues.map((each, i) => (
+        <View
+          key={i}
+          testID={`${testID}-measure-${String(i)}`}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={[styles.clueSlot, styles.measure]}
+        >
+          <ClueBarFace number={each.number} clue={each.clue} live={undefined} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The ink plate of a clue bar: the chip, the clue and «next». The `live` one
+ * is read and pressed; one without it only keeps a clue's room, hidden.
+ */
+function ClueBarFace({
+  number,
+  clue,
+  live,
+}: {
+  number: string;
+  clue: string;
+  live: { testID: string; label: string; next: string; onNext: () => void } | undefined;
+}) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice } = useEdition();
   // The clue bar is the key ink plate in both Themes, as board 08 draws it.
   const plate = useSchemeColors('light');
-  const { fontScale } = useWindowDimensions();
-  const clueLine = roleSize('crosswordClue').lineHeight * Math.min(fontScale, fontScaleCap.text);
-  const room = CLUE_LINES * clueLine + 2 * crosswordLayout.cluePadding;
-  return (
-    <View testID={`${testID}-room`} style={[styles.clueRoom, { minHeight: room }]}>
-      <View
-        testID={testID}
-        style={[styles.clueBar, { backgroundColor: plate.ink, borderRadius: radii.tile }]}
+  const chip = (
+    <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
+      <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
+        style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
       >
-        <View
-          accessible
-          accessibilityLabel={label}
-          accessibilityLiveRegion="polite"
-          {...voice}
-          style={styles.clueText}
-        >
-          <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
-            <Text
-              maxFontSizeMultiplier={fontScaleCap.number}
-              style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
-            >
-              {number}
-            </Text>
-          </View>
-          <Text
-            testID={`${testID}-clue`}
-            maxFontSizeMultiplier={fontScaleCap.text}
-            style={[typeStyle('crosswordClue', tokens), styles.clue, { color: plate.background }]}
-          >
+        {number}
+      </Text>
+    </View>
+  );
+  const clueStyle = [typeStyle('crosswordClue', tokens), styles.clue, { color: plate.background }];
+  const arrow = (
+    <Text style={[typeStyle('crosswordClueNumber', tokens), { color: plate.background }]}>→</Text>
+  );
+  const bar = [styles.clueBar, { backgroundColor: plate.ink, borderRadius: radii.tile }];
+  if (live === undefined) {
+    return (
+      <View style={bar}>
+        <View style={styles.clueText}>
+          {chip}
+          <Text maxFontSizeMultiplier={fontScaleCap.text} style={clueStyle}>
             {clue}
           </Text>
         </View>
-        <PressedTile
-          testID={`${testID}-next`}
-          tone="none"
-          accessibilityLabel={next}
-          onPress={onNext}
-          faceStyle={styles.next}
-        >
-          <Text style={[typeStyle('crosswordClueNumber', tokens), { color: plate.background }]}>
-            →
-          </Text>
+        <PressedTile tone="none" inert onPress={noop} faceStyle={styles.next}>
+          {arrow}
         </PressedTile>
       </View>
+    );
+  }
+  const { testID, label, next, onNext } = live;
+  return (
+    <View testID={testID} style={bar}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        accessibilityLiveRegion="polite"
+        {...voice}
+        style={styles.clueText}
+      >
+        {chip}
+        <Text testID={`${testID}-clue`} maxFontSizeMultiplier={fontScaleCap.text} style={clueStyle}>
+          {clue}
+        </Text>
+      </View>
+      <PressedTile
+        testID={`${testID}-next`}
+        tone="none"
+        accessibilityLabel={next}
+        onPress={onNext}
+        faceStyle={styles.next}
+      >
+        {arrow}
+      </PressedTile>
     </View>
   );
 }
 
-/** The lines of clue the clue bar keeps room for: the longest clue's on a phone. */
-const CLUE_LINES = 3;
+const noop = () => undefined;
 
 const styles = StyleSheet.create({
   // The room the grid may take: its full size at most, shrinking when the screen is short.
@@ -384,7 +432,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cellNumber: { position: 'absolute' },
-  clueRoom: { alignSelf: 'stretch', marginTop: crossingCrosswordLayout.clueGap },
+  clueRoom: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    overflow: 'hidden',
+    marginTop: crossingCrosswordLayout.clueGap,
+  },
+  clueSlot: { width: '100%', flexShrink: 0 },
+  measure: { opacity: 0 },
   clueBar: {
     flexDirection: 'row',
     alignItems: 'center',

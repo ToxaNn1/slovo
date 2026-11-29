@@ -161,6 +161,7 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
             testID="crossing-crossword-clue"
             number={crossword.clue.number}
             clue={crossword.clue.text}
+            clues={crossword.clues}
             label={crossword.clue.label}
             next={texts.nextWord}
             onNext={crossword.next}

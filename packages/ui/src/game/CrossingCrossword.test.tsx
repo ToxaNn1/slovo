@@ -204,6 +204,7 @@ describe('CrossingGrid and CrossingClueBar', () => {
         <CrossingClueBar
           number="1"
           clue="A pet that purrs"
+          clues={[{ number: '1', clue: 'A pet that purrs' }]}
           label="1 across. A pet that purrs"
           next="Next word"
           onNext={onNext}
@@ -371,6 +372,34 @@ describe('CrossingGrid and CrossingClueBar', () => {
     expect(screen.getByTestId('grid-1-1-face')).toHaveStyle({ width: side, height: side });
   });
 
+  it('keeps the room of every clue’s bar, hidden beside the current one, as wide as the room', async () => {
+    const long = 'A long clue that wraps to four lines on a narrow phone, and keeps going on.';
+    await renderIn(
+      <CrossingClueBar
+        number="1→"
+        clue="A pet"
+        clues={[
+          { number: '1→', clue: 'A pet' },
+          { number: '2↓', clue: long },
+        ]}
+        label="1 across. A pet"
+        next="Next word"
+        onNext={jest.fn()}
+        testID="bar"
+      />,
+    );
+    // A row of slots as wide as the room is as tall as its tallest bar, the current one hugs its clue.
+    expect(screen.getByTestId('bar-room')).toHaveStyle({
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    });
+    const measure = screen.getByTestId('bar-measure-1', { includeHiddenElements: true });
+    expect(measure).toHaveStyle({ width: '100%', flexShrink: 0, opacity: 0 });
+    expect(within(measure).getByText(long, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(long)).toBeNull();
+    expect(screen.getByTestId('bar-clue')).toHaveTextContent('A pet');
+  });
+
   it('draws the clue bar as the dark plate in both Themes', async () => {
     const { light } = coreTokens.colors;
     for (const scheme of ['light', 'dark'] as const) {
@@ -378,6 +407,7 @@ describe('CrossingGrid and CrossingClueBar', () => {
         <CrossingClueBar
           number="1"
           clue="A pet that purrs"
+          clues={[{ number: '1', clue: 'A pet that purrs' }]}
           label="1 across. A pet that purrs"
           next="Next word"
           onNext={jest.fn()}
