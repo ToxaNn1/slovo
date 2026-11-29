@@ -41,7 +41,10 @@ async function studio() {
   };
   const upload = (
     body: BodyInit = VIDEO,
-    { mime = 'video/mp4', facts = FACTS } = {},
+    {
+      mime = 'video/mp4',
+      facts = FACTS,
+    }: { readonly mime?: string; readonly facts?: Readonly<Record<string, string>> } = {},
   ) =>
     send(`/overlays/sources?${new URLSearchParams(facts).toString()}`, {
       method: 'PUT',
