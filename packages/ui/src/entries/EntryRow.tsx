@@ -78,6 +78,7 @@ export function EntryRow({
   );
   const hasAccessory = accessory !== undefined;
   const stacked = hasAccessory && fontScale > STACK_AT_FONT_SCALE;
+  const dayBelow = fontScale > STACK_AT_FONT_SCALE;
 
   const lines = (
     <>
@@ -93,6 +94,7 @@ export function EntryRow({
         </View>
         {trailing !== undefined && (
           <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
             style={[typeStyle('rowTrailing', tokens), styles.trailing, { color: colors.muted }]}
           >
             {trailing}
@@ -100,6 +102,8 @@ export function EntryRow({
         )}
       </View>
       <Text
+        // At 3.1× the meaning took 46 pt letters and broke its words beside the day's chip (#2257).
+        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('rowSub', tokens), { color: colors.muted }]}
         numberOfLines={hasAccessory || day !== undefined ? undefined : 1}
       >
@@ -111,8 +115,8 @@ export function EntryRow({
     day === undefined ? (
       lines
     ) : (
-      <View style={styles.withDay}>
-        <View style={styles.lines}>{lines}</View>
+      <View style={dayBelow ? styles.dayBelow : styles.withDay}>
+        <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
         <View
           testID={`${testID}-day`}
           style={[
@@ -221,7 +225,10 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   // The day's chip keeps its width; the lines take the rest and wrap.
   withDay: { flexDirection: 'row', alignItems: 'center', gap: entryRow.dayGap },
+  // At a large text size the day's chip goes under the lines, which take the row's whole width.
+  dayBelow: { alignItems: 'flex-start', gap: entryRow.dayGap },
   lines: { flex: 1, gap: entryRow.lineGap },
+  linesAbove: { alignSelf: 'stretch', gap: entryRow.lineGap },
   day: {
     flexShrink: 0,
     minHeight: entryRow.day.height,
