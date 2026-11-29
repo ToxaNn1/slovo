@@ -34,8 +34,8 @@ export const CorrectionTypeSchema = z.enum([
 
 export type CorrectionType = z.infer<typeof CorrectionTypeSchema>;
 
-/** The mark around the standard form in a standard example sentence. */
-const STANDARD_FORM_MARK = '**';
+/** The mark around the marked form in an example sentence. */
+const FORM_MARK = '**';
 
 /**
  * A piece of a standard example sentence: plain text, or the standard form
@@ -45,42 +45,90 @@ export type ExampleSegment =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'standardForm'; readonly text: string };
 
+/** A piece of a non-standard example sentence: plain text, or the non-standard form, such as «приймаємо участь». */
+export type NonStandardExampleSegment =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'nonStandardForm'; readonly text: string };
+
 /** A standard example sentence read for its marked standard form: its pieces in order, or why the marks are broken. */
 export type ParsedStandardExample =
   | { readonly kind: 'marked'; readonly segments: readonly ExampleSegment[] }
   | { readonly kind: 'broken'; readonly problem: string };
 
 /**
- * Reads the standard form out of a standard example sentence, where the
- * Edition's content marks it `**like this**`. A standard form
- * split by other words is marked in parts: «**Взяти** це **до уваги**».
+ * A non-standard example sentence read for its marked non-standard form:
+ * its pieces in order, `unmarked` when it marks nothing, or why the marks are broken.
  */
-export function parseStandardExample(text: string): ParsedStandardExample {
-  const parts = text.split(STANDARD_FORM_MARK);
-  const broken = (problem: string): ParsedStandardExample => ({ kind: 'broken', problem });
-  if (parts.length === 1) return broken('Mark the standard form with ** on both sides');
-  if (parts.length % 2 === 0) return broken('Close every ** mark around the standard form');
+export type ParsedNonStandardExample =
+  | { readonly kind: 'marked'; readonly segments: readonly NonStandardExampleSegment[] }
+  | { readonly kind: 'unmarked' }
+  | { readonly kind: 'broken'; readonly problem: string };
+
+type Parsed<Kind extends string> =
+  | {
+      readonly kind: 'marked';
+      readonly segments: readonly { readonly kind: 'text' | Kind; readonly text: string }[];
+    }
+  | { readonly kind: 'broken'; readonly problem: string };
+
+/** Reads the form an example sentence marks `**like this**`, in parts when it is split, naming the form in its problems. */
+function parseMarked<Kind extends string>(text: string, form: Kind, name: string): Parsed<Kind> {
+  const parts = text.split(FORM_MARK);
+  const broken = (problem: string): Parsed<Kind> => ({ kind: 'broken', problem });
+  if (parts.length === 1) return broken(`Mark the ${name} with ** on both sides`);
+  if (parts.length % 2 === 0) return broken(`Close every ** mark around the ${name}`);
   if (parts.some((part) => part.includes('*'))) return broken('Write * only in ** marks');
-  const segments: ExampleSegment[] = [];
+  const segments: { readonly kind: 'text' | Kind; readonly text: string }[] = [];
   for (const [index, part] of parts.entries()) {
-    const standardForm = index % 2 === 1;
-    if (standardForm && part.trim() === '')
-      return broken('Put the standard form between the ** marks');
-    if (standardForm && part.trim() !== part) return broken('Put no space just inside a ** mark');
-    if (!standardForm && part === '' && index > 0 && index < parts.length - 1)
+    const marked = index % 2 === 1;
+    if (marked && part.trim() === '') return broken(`Put the ${name} between the ** marks`);
+    if (marked && part.trim() !== part) return broken('Put no space just inside a ** mark');
+    if (!marked && part === '' && index > 0 && index < parts.length - 1)
       return broken('Join two ** marks with nothing between them into one');
-    if (part !== '') segments.push({ kind: standardForm ? 'standardForm' : 'text', text: part });
+    if (part !== '') segments.push({ kind: marked ? form : 'text', text: part });
   }
   return { kind: 'marked', segments };
 }
 
 /**
+ * Reads the standard form out of a standard example sentence, where the
+ * Edition's content marks it `**like this**`. A standard form
+ * split by other words is marked in parts: «**Взяти** це **до уваги**».
+ */
+export const parseStandardExample = (text: string): ParsedStandardExample =>
+  parseMarked(text, 'standardForm', 'standard form');
+
+/**
+ * Reads the non-standard form out of a non-standard example sentence, which
+ * may mark it `**like this**` by the rules of a standard one, in parts when it
+ * is split: «Просимо **прийняти** це **до уваги**». A sentence that marks
+ * nothing is `unmarked`, and a Round searches it for the non-standard form.
+ */
+export function parseNonStandardExample(text: string): ParsedNonStandardExample {
+  if (!text.includes('*')) return { kind: 'unmarked' };
+  return parseMarked(text, 'nonStandardForm', 'non-standard form');
+}
+
+/** What stands between the parts of a split form in sentence form. */
+const FORM_PART_GAP = ' … ';
+
+/**
+ * A form in sentence form: the parts a sentence marks, joined with «…» when
+ * it splits the form («взяти … до уваги»), as a Correction's Distractors write theirs.
+ */
+export const formInSentence = (parts: readonly string[]): string => parts.join(FORM_PART_GAP);
+
+/**
  * The same sentence said the common, non-standard way and the standard way.
  * The standard sentence marks its standard form `**like this**`, the part the
- * card shows bold; the marks stay in the text wherever it is kept.
+ * card shows bold; the non-standard one may mark its non-standard form the
+ * same way, which a Round highlights. The marks stay in the text wherever it is kept.
  */
 const examplePairShape = {
-  nonStandard: EntryTextSchema,
+  nonStandard: EntryTextSchema.superRefine((text, context) => {
+    const parsed = parseNonStandardExample(text);
+    if (parsed.kind === 'broken') context.addIssue({ code: 'custom', message: parsed.problem });
+  }),
   standard: EntryTextSchema.superRefine((text, context) => {
     const parsed = parseStandardExample(text);
     if (parsed.kind === 'broken') context.addIssue({ code: 'custom', message: parsed.problem });
@@ -135,6 +183,17 @@ const correctionShape = (
     .refine(hasNoRepeats, 'Standard equivalents must not repeat'),
   explanation: EntryTextSchema,
   examplePair,
+  /**
+   * The Correction's own Distractors for «Обери правильне», three texts in
+   * sentence form: each what would stand in the place of the marked standard
+   * form of the standard sentence, its parts joined with «…» (`formInSentence`).
+   * The content rules keep them apart by Comparison Key from each other and
+   * from the Correction's forms. Optional until every Correction has them.
+   */
+  distractors: z
+    .tuple([EntryTextSchema, EntryTextSchema, EntryTextSchema])
+    .refine(hasNoRepeats, 'Distractors must not repeat')
+    .optional(),
   /** One of the Edition's Categories of Corrections, a list apart from the Words'. */
   categoryId: z.string().min(1),
   sources: z.array(source).min(1),

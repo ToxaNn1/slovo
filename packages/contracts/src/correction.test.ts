@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { ExamplePairSchema, parseStandardExample } from './correction';
+import {
+  CorrectionSchema,
+  ExamplePairSchema,
+  formInSentence,
+  parseNonStandardExample,
+  parseStandardExample,
+} from './correction';
 
 const pair = (standard: string) => ({ nonStandard: 'Ми приймаємо участь у конкурсі.', standard });
 
@@ -90,5 +96,113 @@ describe('parsing a standard example sentence', () => {
     expect(problemOf('Ми **беремо****участь**.')).toBe(
       'Join two ** marks with nothing between them into one',
     );
+  });
+});
+
+describe("a Correction's marked non-standard sentence", () => {
+  const withNonStandard = (nonStandard: string) => ({
+    nonStandard,
+    standard: 'Просимо **взяти** наші рекомендації **до уваги**.',
+  });
+
+  it('accepts a non-standard sentence with no marks, which the Round searches instead', () => {
+    expect(ExamplePairSchema.safeParse(withNonStandard('Просимо прийняти це.')).success).toBe(true);
+  });
+
+  it('accepts a non-standard sentence whose non-standard form is marked in parts', () => {
+    expect(
+      ExamplePairSchema.safeParse(
+        withNonStandard('Просимо **прийняти** наші рекомендації **до уваги**.'),
+      ).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ['an unclosed mark', 'Просимо **прийняти наші рекомендації.'],
+    ['an empty mark', 'Просимо **** прийняти.'],
+    ['a stray asterisk', 'Просимо **прийняти** це*.'],
+    ['a space inside a mark', 'Просимо ** прийняти** це.'],
+    ['two marks with nothing between', 'Просимо **прийняти****до уваги**.'],
+  ])('refuses a non-standard sentence with %s, naming the field', (_, nonStandard) => {
+    const result = ExamplePairSchema.safeParse(withNonStandard(nonStandard));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['nonStandard']);
+    expect(result.error?.issues[0]?.message).toMatch(/\*/);
+  });
+
+  it('reads the marked non-standard form in its parts, in order', () => {
+    expect(parseNonStandardExample('Просимо **прийняти** це **до уваги**.')).toEqual({
+      kind: 'marked',
+      segments: [
+        { kind: 'text', text: 'Просимо ' },
+        { kind: 'nonStandardForm', text: 'прийняти' },
+        { kind: 'text', text: ' це ' },
+        { kind: 'nonStandardForm', text: 'до уваги' },
+        { kind: 'text', text: '.' },
+      ],
+    });
+  });
+
+  it('calls a sentence with no marks unmarked rather than broken', () => {
+    expect(parseNonStandardExample('Просимо прийняти це.')).toEqual({ kind: 'unmarked' });
+  });
+});
+
+describe('a form in sentence form', () => {
+  it('joins the parts of a split form with an ellipsis', () => {
+    expect(formInSentence(['взяти', 'до уваги'])).toBe('взяти … до уваги');
+  });
+
+  it('keeps a form of one part as it is', () => {
+    expect(formInSentence(['взяти до уваги'])).toBe('взяти до уваги');
+  });
+});
+
+describe("a Correction's own Distractors", () => {
+  const correction = (overrides: Record<string, unknown>) => ({
+    id: 'c_takeintoaccount',
+    nonStandardForm: 'прийняти до уваги',
+    correctionType: 'calque',
+    standardEquivalents: ['взяти до уваги'],
+    explanation: 'Пояснення.',
+    examplePair: {
+      nonStandard: 'Просимо **прийняти** це **до уваги**.',
+      standard: 'Просимо **взяти** це **до уваги**.',
+    },
+    categoryId: 'work',
+    sources: [{ title: 'Власна лексикографічна редакція' }],
+    ...overrides,
+  });
+
+  it('leaves them out when a Correction has none', () => {
+    const parsed = CorrectionSchema.parse(correction({}));
+
+    expect(parsed.distractors).toBeUndefined();
+  });
+
+  it('keeps three Distractors in sentence form, in their order', () => {
+    const distractors = ['взяти … до відома', 'прийняти … до виконання', 'узяти … на увагу'];
+
+    expect(CorrectionSchema.parse(correction({ distractors })).distractors).toEqual(distractors);
+  });
+
+  it.each([
+    ['two', ['взяти … до відома', 'прийняти … до виконання']],
+    ['four', ['а', 'б', 'в', 'г']],
+  ])('refuses %s Distractors', (_, distractors) => {
+    const result = CorrectionSchema.safeParse(correction({ distractors }));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['distractors']);
+  });
+
+  it('refuses a Distractor written twice', () => {
+    const result = CorrectionSchema.safeParse(
+      correction({ distractors: ['взяти … до відома', 'взяти … до відома', 'узяти … на увагу'] }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['distractors']);
   });
 });

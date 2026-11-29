@@ -147,6 +147,8 @@ export {
   CorrectionSchema,
   CorrectionTypeSchema,
   ExamplePairSchema,
+  formInSentence,
+  parseNonStandardExample,
   parseStandardExample,
   type Correction,
   type CorrectionInput,
@@ -154,6 +156,8 @@ export {
   type ExamplePair,
   type ExampleSegment,
   type LiteraryUse,
+  type NonStandardExampleSegment,
+  type ParsedNonStandardExample,
   type ParsedStandardExample,
 } from './correction';
 export {

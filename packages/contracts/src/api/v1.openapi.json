@@ -36453,6 +36453,24 @@
                                       "standard"
                                     ]
                                   },
+                                  "distractors": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    ],
+                                    "minItems": 3
+                                  },
                                   "categoryId": {
                                     "type": "string",
                                     "minLength": 1
@@ -37648,6 +37666,24 @@
                               "nonStandard",
                               "standard"
                             ]
+                          },
+                          "distractors": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            ],
+                            "minItems": 3
                           },
                           "categoryId": {
                             "type": "string",
