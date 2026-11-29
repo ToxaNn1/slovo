@@ -1,71 +1,194 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  BriefSchema,
+  AdminStudioActionSchema,
+  GenerationRequestSchema,
+  MusicChoiceSchema,
+  normScenario,
   normScene,
-  normSpec,
-  normVariant,
-  SpecSchema,
-  specSeconds,
-  VariantSchema,
+  readScenarios,
+  RenderCallbackSchema,
+  RenderJobSchema,
+  RenderSchema,
+  ScenarioSchema,
+  scenarioSeconds,
+  SCENARIOS_PER_GENERATION,
+  SignInSchema,
+  SIZES,
 } from './studio';
 
-describe('normVariant: what Claude wrote, as a Variant the studio can render', () => {
-  it('keeps a well-formed variant as it is', () => {
-    const variant = normVariant({
-      title: 'Лабардан',
-      format: 'missing',
-      why: 'Смішна ситуація.',
-      caption: 'Тримай слово.',
-      hashtags: ['слово', '#мова'],
-      references: ['Швидкий монтаж'],
-      check: 'Наголос',
-      spec: {
-        aspect: '4:5',
-        theme: 'dark',
-        bed: 'beat',
-        scenes: [{ type: 'shout', text: 'ЛАБАРДАН', dur: 2.6 }, { type: 'end' }],
-      },
-    });
-    expect(VariantSchema.parse(variant)).toEqual(variant);
-    expect(variant.hashtags).toEqual(['#слово', '#мова']);
-    expect(variant.spec.aspect).toBe('4:5');
-    expect(variant.spec.scenes[1]).toMatchObject({
+const scenario = {
+  title: 'Лабардан',
+  format: 'missing',
+  why: 'Смішна ситуація.',
+  check: 'Наголос',
+  theme: 'dark',
+  bed: 'beat',
+  scenes: [
+    { type: 'shout', text: 'ЛАБАРДАН', sub: '', dur: 2.6, mascot: 'shouts', sounds: ['boom'] },
+    { type: 'end' },
+  ],
+  caption: 'Тримай слово.',
+  hashtags: ['слово', '#мова'],
+  emoji: ['📣'],
+  music: null,
+};
+
+describe('normScenario: what the model wrote, as a Scenario the studio can render', () => {
+  it('keeps a well-formed Scenario and fills the ending', () => {
+    const read = normScenario(scenario);
+    expect(ScenarioSchema.parse(read)).toEqual(read);
+    expect(read.hashtags).toEqual(['#слово', '#мова']);
+    expect(read.scenes[0]).toMatchObject({ mascot: 'shouts', sounds: ['boom'] });
+    expect(read.scenes[1]).toMatchObject({
       type: 'end',
       text: 'Тримай слово.',
       options: ['Скоро в App Store'],
     });
   });
 
-  it('turns anything into a valid variant with an ending', () => {
-    for (const input of [null, 'text', 42, { spec: { scenes: 'many' } }, { format: 'other' }]) {
-      const variant = normVariant(input);
-      expect(VariantSchema.safeParse(variant).success).toBe(true);
-      expect(variant.format).toBe('auto');
-      expect(variant.spec.scenes.length).toBeGreaterThan(0);
+  it('turns anything into a valid Scenario that ends with an end scene', () => {
+    for (const input of [null, 'text', 42, { scenes: 'many' }, { format: 'other' }]) {
+      const read = normScenario(input);
+      expect(ScenarioSchema.safeParse(read).success).toBe(true);
+      expect(read.format).toBe('auto');
+      expect(read.scenes.at(-1)?.type).toBe('end');
     }
   });
 
-  it('clamps the numbers and drops the unknown', () => {
+  it('clamps the numbers, drops the unknown and caps the scenes at 14', () => {
     const scene = normScene({ type: 'rocket', dur: 99, correct: 7, mascot: 'flies', options: [1] });
     expect(scene).toMatchObject({ type: 'text', dur: 9, correct: 3, mascot: '', options: [] });
-    const spec = normSpec({ scenes: Array.from({ length: 30 }, () => ({ type: 'text', dur: 1 })) });
-    expect(spec.scenes).toHaveLength(14);
-    expect(specSeconds(spec)).toBe(14);
-    expect(SpecSchema.safeParse(spec).success).toBe(true);
+    const many = normScenario({
+      scenes: Array.from({ length: 30 }, () => ({ type: 'text', text: 'x', dur: 1 })),
+    });
+    expect(many.scenes).toHaveLength(14);
+    expect(many.scenes.at(-1)?.type).toBe('end');
+    expect(scenarioSeconds(many)).toBe(13 + 3.2);
   });
 });
 
-describe('BriefSchema', () => {
-  it('takes a short brief with defaults', () => {
-    const brief = BriefSchema.parse({ idea: '  Слово «лабардан» ' });
-    expect(brief).toMatchObject({ idea: 'Слово «лабардан»', format: 'auto', links: [], refs: [] });
+describe('readScenarios: the model raw reply, however messy', () => {
+  const three = { scenarios: [scenario, { ...scenario, title: 'Два' }, { title: 'Три' }] };
+
+  it('reads clean JSON', () => {
+    const read = readScenarios(JSON.stringify(three));
+    expect(read.map(({ title }) => title)).toEqual(['Лабардан', 'Два', 'Три']);
   });
 
-  it('refuses an empty idea and a link that is not https', () => {
-    expect(BriefSchema.safeParse({ idea: ' ' }).success).toBe(false);
-    expect(BriefSchema.safeParse({ idea: 'x', links: ['javascript:alert(1)'] }).success).toBe(
-      false,
-    );
+  it('reads JSON inside prose and a code fence, with trailing commas and smart quotes around it', () => {
+    const body = JSON.stringify(three, null, 2).replace(/}\n {2}]/, '},\n  ]');
+    const raw = `Ось три сценарії «на вибір»:\n\`\`\`json\n${body}\n\`\`\`\nУспіхів!`;
+    expect(readScenarios(raw)).toHaveLength(3);
+  });
+
+  it('reads a bare array and the old "variants" key', () => {
+    expect(readScenarios(JSON.stringify([scenario]))).toHaveLength(1);
+    expect(readScenarios(JSON.stringify({ variants: [scenario, scenario] }))).toHaveLength(2);
+  });
+
+  it('keeps at most three and returns none from a reply with no JSON', () => {
+    const four = JSON.stringify({ scenarios: [scenario, scenario, scenario, scenario] });
+    expect(readScenarios(four)).toHaveLength(SCENARIOS_PER_GENERATION);
+    expect(readScenarios('Вибач, не можу.')).toEqual([]);
+    expect(readScenarios('{"scenarios": [ {"title": ')).toEqual([]);
+  });
+});
+
+describe('the studio readers at the edges', () => {
+  it('takes a Generation for a Word or a free idea, and refuses neither', () => {
+    const word = GenerationRequestSchema.parse({
+      subject: { kind: 'word', wordId: 'w-1', lemma: 'лабардан' },
+    });
+    expect(word).toMatchObject({ tone: 'auto', references: [] });
+    const idea = GenerationRequestSchema.parse({
+      subject: { kind: 'idea', text: '  слово про осінь ' },
+      references: [
+        { kind: 'link', url: 'https://example.com/a', note: 'ритм' },
+        { kind: 'video', id: '00000000-0000-4000-8000-000000000000', name: 'a.mp4', frames: 60 },
+      ],
+    });
+    expect(idea.subject).toEqual({ kind: 'idea', text: 'слово про осінь' });
+    expect(
+      GenerationRequestSchema.safeParse({ subject: { kind: 'idea', text: ' ' } }).success,
+    ).toBe(false);
+    expect(
+      GenerationRequestSchema.safeParse({
+        subject: { kind: 'idea', text: 'x' },
+        references: [{ kind: 'link', url: 'javascript:alert(1)', note: '' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      GenerationRequestSchema.safeParse({
+        subject: { kind: 'idea', text: 'x' },
+        references: [
+          { kind: 'video', id: '00000000-0000-4000-8000-000000000000', name: 'a', frames: 61 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('knows four sizes, 9:16 first', () => {
+    expect(SIZES).toEqual(['9:16', '4:5', '1:1', '16:9']);
+  });
+
+  it('reads a Render in each status', () => {
+    const base = {
+      id: '00000000-0000-4000-8000-000000000001',
+      generationId: '00000000-0000-4000-8000-000000000002',
+      scenario: 0,
+      size: '1:1',
+      createdAt: '2026-11-29T10:00:00.000Z',
+    };
+    expect(
+      RenderSchema.parse({ ...base, state: { status: 'queued', position: 2, etaSeconds: 180 } })
+        .state,
+    ).toEqual({ status: 'queued', position: 2, etaSeconds: 180 });
+    expect(
+      RenderSchema.safeParse({
+        ...base,
+        state: { status: 'done', by: 'browser', url: 'https://x/v.mp4', seconds: 12 },
+      }).success,
+    ).toBe(true);
+    expect(RenderSchema.safeParse({ ...base, state: { status: 'done' } }).success).toBe(false);
+  });
+
+  it('reads music trims only from before to', () => {
+    const track = '00000000-0000-4000-8000-000000000003';
+    expect(
+      MusicChoiceSchema.safeParse({ trackId: track, from: 2, to: 10, volume: 0.5 }).success,
+    ).toBe(true);
+    expect(
+      MusicChoiceSchema.safeParse({ trackId: track, from: 10, to: 2, volume: 0.5 }).success,
+    ).toBe(false);
+  });
+
+  it('reads the admin «Студія» actions and nothing else', () => {
+    expect(AdminStudioActionSchema.parse({ action: 'sign-out-everywhere' })).toEqual({
+      action: 'sign-out-everywhere',
+    });
+    expect(
+      AdminStudioActionSchema.safeParse({ action: 'change-password', password: 'short' }).success,
+    ).toBe(false);
+    expect(AdminStudioActionSchema.safeParse({ action: 'delete-everything' }).success).toBe(false);
+  });
+
+  it('reads the sign-in, the render job and its callback', () => {
+    expect(SignInSchema.safeParse({ password: '' }).success).toBe(false);
+    const job = RenderJobSchema.parse({
+      renderId: '00000000-0000-4000-8000-000000000001',
+      scenario: normScenario(scenario),
+      size: '16:9',
+      music: null,
+      uploadUrl: 'https://r2.example/put',
+      callbackUrl: 'https://api.slovoapp.org/studio/api/render-callback',
+    });
+    expect(job.size).toBe('16:9');
+    expect(
+      RenderCallbackSchema.parse({
+        renderId: job.renderId,
+        outcome: { status: 'failed', error: 'timeout' },
+      }).outcome,
+    ).toEqual({ status: 'failed', error: 'timeout' });
   });
 });
