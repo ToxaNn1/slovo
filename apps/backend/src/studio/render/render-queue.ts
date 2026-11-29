@@ -12,6 +12,7 @@ import {
   type RenderJob,
   type RenderRequest,
   type RenderState,
+  SIZES,
   type Size,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
@@ -26,6 +27,7 @@ import {
   studioSources,
 } from '../../database/schema';
 import type { StudioPorts } from '../studio-ports';
+import { groupPost } from '../telegram/group-post';
 import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 
 /** Where the finished videos sit in R2. */
@@ -52,11 +54,13 @@ export const RENDER_ERRORS = {
 export interface RenderQueueDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'files' | 'renderer'>;
+  readonly ports: Pick<StudioPorts, 'files' | 'renderer' | 'messenger'>;
   /** The owner hears of a failed render, the lock and the month's minutes, once a Kyiv day each. */
   readonly alerts: StudioOwnerAlerts;
   /** The URL `studio-render` reports progress and the outcome to. */
   readonly callbackUrl: string;
+  /** The Generation's page in the studio's history, for the group post. */
+  readonly historyUrl: (generationId: string) => string;
 }
 
 /** Why a Render could not be asked for. */
@@ -94,6 +98,9 @@ export function sourceOf(row: SourceRow): Source {
 }
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
+/** The longest idea a group post names as its word. */
+const WORD_CHARACTERS = 60;
+
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
 
 /** The first moment of the clock's month, in UTC. */
@@ -114,6 +121,7 @@ export function createRenderQueue({
   ports,
   alerts,
   callbackUrl,
+  historyUrl,
 }: RenderQueueDependencies) {
   const { db } = database;
 
@@ -459,13 +467,47 @@ export function createRenderQueue({
     return scenario === undefined ? 0 : scenarioSeconds(scenario);
   }
 
+  /**
+   * Posts a Scenario's Render that has just finished to the shared group
+   * (spec #2242, decision 7). A post that fails is dropped: the Render stays
+   * done and is downloaded from the studio.
+   */
+  async function postFinished(renderId: string): Promise<void> {
+    try {
+      const row = await rowOf(renderId);
+      if (row === undefined || row.videoKey === null) return;
+      const of = ofRow(row);
+      if (of.kind !== 'scenario') return;
+      const [generation] = await db
+        .select({ request: studioGenerations.request, scenarios: studioGenerations.scenarios })
+        .from(studioGenerations)
+        .where(eq(studioGenerations.id, of.generationId));
+      const scenario = generation?.scenarios[of.scenario];
+      if (generation === undefined || scenario === undefined) return;
+      const video = await ports.files.get(row.videoKey);
+      if (video === undefined) return;
+      const { subject } = generation.request;
+      await ports.messenger.postToGroup(
+        groupPost({
+          word: subject.kind === 'word' ? subject.lemma : subject.text.slice(0, WORD_CHARACTERS),
+          scenario,
+          size: SIZES.find((size) => size === row.size) ?? '9:16',
+          historyUrl: historyUrl(of.generationId),
+          video,
+        }),
+      );
+    } catch {
+      // The group post is a convenience: Telegram or R2 failing leaves the Render as it is.
+    }
+  }
+
   /** Keeps the browser's MP4 of a row that is not done, as made in the browser. */
   async function keepBrowserVideo(row: Row, bytes: Uint8Array): Promise<Row | undefined> {
     if (row.status === 'done') return row;
     const seconds = await secondsOf(row);
     await ports.files.put(videoKey(row.id), { bytes, mime: 'video/mp4' });
     const now = clock.now();
-    await locked((tx) =>
+    const finished = await locked((tx) =>
       tx
         .update(studioRenders)
         .set({
@@ -483,8 +525,10 @@ export function createRenderQueue({
             eq(studioRenders.id, row.id),
             inArray(studioRenders.status, ['queued', 'rendering', 'failed']),
           ),
-        ),
+        )
+        .returning({ id: studioRenders.id }),
     );
+    if (finished.length > 0) await postFinished(row.id);
     await advance();
     return rowOf(row.id);
   }
@@ -624,6 +668,7 @@ export function createRenderQueue({
      * report on a Render that ended (late, or made in the browser) is dropped.
      */
     async report({ renderId, outcome }: RenderCallback): Promise<void> {
+      let finished = false;
       const problems = await locked(async (tx): Promise<StudioProblem[]> => {
         const [row] = await tx.select().from(studioRenders).where(eq(studioRenders.id, renderId));
         if (row?.status !== 'rendering') return [];
@@ -657,6 +702,7 @@ export function createRenderQueue({
               .update(studioSettings)
               .set({ renderFailuresInRow: 0 })
               .where(eq(studioSettings.id, 1));
+            finished = true;
             const cap = MONTHLY_SERVER_MINUTES * 60_000;
             const after = before + spent(row, now) - (row.durationMs ?? 0);
             return before < cap && after >= cap
@@ -672,6 +718,7 @@ export function createRenderQueue({
         }
       });
       await tell(problems);
+      if (finished) await postFinished(renderId);
       await advance();
     },
 
