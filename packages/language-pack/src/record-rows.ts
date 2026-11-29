@@ -54,14 +54,14 @@ const SQL = {
   correction: `
     INSERT INTO corrections (
       id, non_standard_form, correction_type, explanation, example_non_standard, example_standard,
-      category_id, retired
+      category_id, retired, rarity
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
       non_standard_form = excluded.non_standard_form, correction_type = excluded.correction_type,
       explanation = excluded.explanation, example_non_standard = excluded.example_non_standard,
       example_standard = excluded.example_standard, category_id = excluded.category_id,
-      retired = excluded.retired
+      retired = excluded.retired, rarity = excluded.rarity
   `,
   equivalent: 'INSERT INTO correction_equivalents (correction_id, position, text) VALUES (?, ?, ?)',
   literaryUse: `
@@ -71,23 +71,24 @@ const SQL = {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `,
   idiom: `
-    INSERT INTO idioms (id, expression, idiom_type, etymology, retired)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO idioms (id, expression, idiom_type, etymology, retired, rarity)
+    VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
       expression = excluded.expression, idiom_type = excluded.idiom_type,
-      etymology = excluded.etymology, retired = excluded.retired
+      etymology = excluded.etymology, retired = excluded.retired, rarity = excluded.rarity
   `,
   idiomDefinition: 'INSERT INTO idiom_definitions (idiom_id, position, text) VALUES (?, ?, ?)',
   idiomExample: 'INSERT INTO idiom_examples (idiom_id, position, text, author) VALUES (?, ?, ?, ?)',
   row: `
     INSERT INTO synonym_rows (
-      id, dominant, dominant_word_id, meaning, example_text, example_author, retired
+      id, dominant, dominant_word_id, meaning, example_text, example_author, retired, rarity
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
       dominant = excluded.dominant, dominant_word_id = excluded.dominant_word_id,
       meaning = excluded.meaning, example_text = excluded.example_text,
-      example_author = excluded.example_author, retired = excluded.retired
+      example_author = excluded.example_author, retired = excluded.retired,
+      rarity = excluded.rarity
   `,
   rowMember: `
     INSERT INTO synonym_row_members (row_id, position, text, word_id, shade_note)
@@ -97,15 +98,16 @@ const SQL = {
   tip: `
     INSERT INTO tips (
       id, title, non_standard_form, standard_form, explanation, example_text, example_author,
-      question_prompt, right_answer, retired, exceptions_explanation
+      question_prompt, right_answer, retired, exceptions_explanation, rarity
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
       title = excluded.title, non_standard_form = excluded.non_standard_form,
       standard_form = excluded.standard_form, explanation = excluded.explanation,
       example_text = excluded.example_text, example_author = excluded.example_author,
       question_prompt = excluded.question_prompt, right_answer = excluded.right_answer,
-      retired = excluded.retired, exceptions_explanation = excluded.exceptions_explanation
+      retired = excluded.retired, exceptions_explanation = excluded.exceptions_explanation,
+      rarity = excluded.rarity
   `,
   wrongAnswer: 'INSERT INTO tip_wrong_answers (tip_id, position, text) VALUES (?, ?, ?)',
   exceptionWord: 'INSERT INTO tip_exception_words (tip_id, position, text) VALUES (?, ?, ?)',
@@ -193,6 +195,7 @@ export function correctionRows(correction: Correction): Statement[] {
       correction.examplePair.standard,
       correction.categoryId,
       correction.retired ? 1 : 0,
+      correction.rarity ?? null,
     ),
     ...correction.standardEquivalents.map((text, position) =>
       statement(SQL.equivalent, correction.id, position, text),
@@ -223,6 +226,7 @@ export function idiomRows(idiom: Idiom): Statement[] {
       idiom.idiomType,
       idiom.etymology ?? null,
       idiom.retired ? 1 : 0,
+      idiom.rarity ?? null,
     ),
     ...[idiom.primaryDefinition, ...idiom.extraDefinitions].map((text, position) =>
       statement(SQL.idiomDefinition, idiom.id, position, text),
@@ -289,6 +293,7 @@ export function synonymRowRows(row: SynonymRow): Statement[] {
       row.example?.text ?? null,
       row.example?.author ?? null,
       row.retired ? 1 : 0,
+      row.rarity ?? null,
     ),
     ...row.members.map((member, position) =>
       statement(
@@ -322,6 +327,7 @@ export function tipRows(tip: Tip): Statement[] {
       tip.gameQuestion.rightAnswer,
       tip.retired ? 1 : 0,
       tip.exceptions?.explanation ?? null,
+      tip.rarity ?? null,
     ),
     ...tip.gameQuestion.wrongAnswers.map((text, position) =>
       statement(SQL.wrongAnswer, tip.id, position, text),

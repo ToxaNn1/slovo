@@ -86,6 +86,7 @@
     {
       "kind": "correction",
       "id": "c_fx0001",
+      "rarity": 2,
       "nonStandardForm": "всігда",
       "correctionType": "surzhyk",
       "standardEquivalents": ["завжди"],

@@ -141,6 +141,48 @@ describe('applying a Patch', () => {
     expect(await pack.listReplacedWords()).toEqual([{ id: first.id, replacedBy: second.id }]);
   });
 
+  it('brings a Correction, an Idiom, a Synonym Row and a Tip its rarity and takes it away again (ADR 0216)', async () => {
+    const pack = writablePack();
+    const [correction] = snapshot.corrections;
+    const [idiom] = snapshot.idioms;
+    const [synonymRow] = snapshot.synonymRows;
+    const [tip] = snapshot.tips;
+    if (!correction || !idiom || !synonymRow || !tip) throw new Error('The UA snapshot has every kind');
+    const rated = {
+      corrections: [{ ...correction, rarity: 1 as const }],
+      idioms: [{ ...idiom, rarity: 2 as const }],
+      synonymRows: [{ ...synonymRow, rarity: 4 as const }],
+      tips: [{ ...tip, rarity: 5 as const }],
+    };
+    const ids = [correction.id, idiom.id, synonymRow.id, tip.id];
+
+    await applyPatch(pack.writer, patchOf(rated), '"next"');
+    expect((await pack.getEntries(ids)).map((entry) => entry.rarity)).toEqual([1, 2, 4, 5]);
+
+    const { rarity: _c, ...untaggedCorrection } = rated.corrections[0];
+    const { rarity: _i, ...untaggedIdiom } = rated.idioms[0];
+    const { rarity: _r, ...untaggedRow } = rated.synonymRows[0];
+    const { rarity: _t, ...untaggedTip } = rated.tips[0];
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        corrections: [untaggedCorrection],
+        idioms: [untaggedIdiom],
+        synonymRows: [untaggedRow],
+        tips: [untaggedTip],
+      }),
+      '"later"',
+    );
+    expect(await pack.getEntries(ids)).toEqual([
+      untaggedCorrection,
+      untaggedIdiom,
+      untaggedRow,
+      untaggedTip,
+    ]);
+  });
+
   it('brings a Word its Short Definition and takes it away again', async () => {
     const pack = writablePack();
     const short: Word = { ...first, shortDefinition: 'A short meaning.' };
