@@ -5,6 +5,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 
+import type { Clock } from '@slovo/server-core';
+
+import type { Database } from '../database/database';
+import { generationRoutes } from './generation/generation-routes';
 import type { StudioPorts } from './studio-ports';
 
 /** What the studio is built of; given only while its variables are set. */
@@ -47,19 +51,29 @@ const pageHeaders = secureHeaders({
 /**
  * Студія Рупора (spec #2242, ADR 0219) on its own host: the built apps/studio
  * at every path, its API under `/api`, and a `robots.txt` that keeps every
- * crawler out. Every answer says `noindex`. Later tickets add the API's
- * routes to `api`.
+ * crawler out. Every answer says `noindex`. The API holds the Generations
+ * (ticket #2245); later tickets add their routes to `api`.
  */
-export function studioApp({ dist }: Pick<StudioDependencies, 'dist'>) {
+export function studioApp({
+  dist,
+  ports,
+  database,
+  clock,
+}: Pick<StudioDependencies, 'dist' | 'ports'> & {
+  readonly database: Database;
+  readonly clock: Clock;
+}) {
   const index =
     dist !== undefined && existsSync(join(dist, 'index.html'))
       ? readFileSync(join(dist, 'index.html'), 'utf8')
       : undefined;
 
-  const api = new Hono().use('/*', async (c, next) => {
-    await next();
-    c.header('cache-control', 'no-store');
-  });
+  const api = new Hono()
+    .use('/*', async (c, next) => {
+      await next();
+      c.header('cache-control', 'no-store');
+    })
+    .route('/', generationRoutes({ database, clock, ports }));
 
   const app = new Hono()
     .use('/*', async (c, next) => {
