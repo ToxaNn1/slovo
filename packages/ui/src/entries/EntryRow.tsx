@@ -1,5 +1,6 @@
 import { withoutStress, type EntryRowModel } from '@slovo/core';
 import type { ReactNode } from 'react';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { lowercased } from './capitalised';
@@ -81,13 +82,15 @@ export function EntryRow({
   const lines = (
     <>
       <View style={styles.titleLine}>
-        <Text
-          // Beside a button the Lemma stops growing at 1.3×, so it never breaks a word.
-          maxFontSizeMultiplier={hasAccessory ? fontScaleCap.number : undefined}
-          style={[typeStyle('listWord', tokens), styles.title, { color: colors.ink }]}
-        >
-          {lowercased(row.title, voice.accessibilityLanguage)}
-        </Text>
+        {/* The Lemma stops growing at 1.3× and shrinks to its widest word, so it never breaks one. */}
+        <View style={styles.title}>
+          <WholeWordsText
+            maxFontSizeMultiplier={fontScaleCap.number}
+            text={lowercased(row.title, voice.accessibilityLanguage)}
+            typeRole="listWord"
+            style={[typeStyle('listWord', tokens), { color: colors.ink }]}
+          />
+        </View>
         {trailing !== undefined && (
           <Text
             style={[typeStyle('rowTrailing', tokens), styles.trailing, { color: colors.muted }]}
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: entryRow.titleGap,
   },
-  title: { flexShrink: 1 },
+  title: { flex: 1 },
   // The day's chip keeps its width; the lines take the rest and wrap.
   withDay: { flexDirection: 'row', alignItems: 'center', gap: entryRow.dayGap },
   lines: { flex: 1, gap: entryRow.lineGap },

@@ -83,8 +83,9 @@ describe('EntryRow', () => {
   it('puts the day on a chip on the right and reads it after the meaning', async () => {
     await renderRow({ day: { label: 'yesterday', today: false } });
 
+    // The title is drawn whole-word, beside its hidden measure, so the text ends with the meaning and the day.
     expect(screen.getByLabelText('lemma, what it means, yesterday')).toHaveTextContent(
-      'lemmawhat it meansyesterday',
+      /^lemma.*what it meansyesterday$/,
     );
   });
 
