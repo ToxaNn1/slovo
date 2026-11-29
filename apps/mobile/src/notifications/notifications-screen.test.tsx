@@ -75,6 +75,8 @@ async function render(permission: NotificationPermission): Promise<{
 }
 
 afterEach(() => {
+  // jest-expo's Linking is a mock already, so its calls outlive a restore.
+  jest.clearAllMocks();
   jest.restoreAllMocks();
 });
 
@@ -82,7 +84,6 @@ describe('Settings › Сповіщення while the permission is not asked ye
   it('offers «Увімкнути сповіщення», which asks once, and a grant takes the offer away', async () => {
     const { composition, asks } = await render('not-asked');
 
-    expect(screen.getByTestId('notifications-word')).toBeTruthy();
     expect(screen.queryByTestId('notifications-denied')).toBeNull();
     const enable = screen.getByRole('button', { name: strings.enable });
 
@@ -93,23 +94,71 @@ describe('Settings › Сповіщення while the permission is not asked ye
     expect(composition.notifications.state.permission).toBe('allowed');
     expect(screen.queryByTestId('notifications-enable')).toBeNull();
   });
+
+  it('shows the switch off with no times, though the choice is on, and switching it on asks', async () => {
+    const { composition, asks } = await render('not-asked');
+
+    expect(composition.notifications.state.times.kind).toBe('on');
+    const toggle = screen.getByRole('switch', { name: strings.title });
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByTestId('notifications-word')).toBeNull();
+
+    await fireEvent(toggle, 'valueChange', true);
+    await settle();
+
+    expect(asks).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: strings.title })).toBeChecked();
+    expect(screen.getByTestId('notifications-word')).toBeTruthy();
+  });
 });
 
 describe('Settings › Сповіщення while iOS denies notifications', () => {
-  it("says so above the times, with a row that opens the app's iOS settings, and offers no ask", async () => {
+  it("says so, with a row that opens the app's iOS settings, and offers no ask", async () => {
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     const { asks } = await render('denied');
 
     expect(screen.getByTestId('notifications-denied')).toBeTruthy();
     expect(screen.getByText(strings.denied.message)).toBeTruthy();
     expect(screen.queryByTestId('notifications-enable')).toBeNull();
-    expect(screen.getByTestId('notifications-word')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: strings.denied.openSettings }));
     await settle();
 
     expect(openSettings).toHaveBeenCalledTimes(1);
     expect(asks).not.toHaveBeenCalled();
+  });
+
+  it("shows the switch off with no times, and switching it on opens the app's iOS settings, as iOS asks no more", async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await render('denied');
+
+    const toggle = screen.getByRole('switch', { name: strings.title });
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByTestId('notifications-word')).toBeNull();
+
+    await fireEvent(toggle, 'valueChange', true);
+    await settle();
+
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: strings.title })).not.toBeChecked();
+  });
+});
+
+describe('Settings › Сповіщення while iOS allows notifications', () => {
+  it('shows the switch on with the times, and switching it off asks nothing', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    const { asks } = await render('allowed');
+
+    const toggle = screen.getByRole('switch', { name: strings.title });
+    expect(toggle).toBeChecked();
+    expect(screen.getByTestId('notifications-word')).toBeTruthy();
+
+    await fireEvent(toggle, 'valueChange', false);
+    await settle();
+
+    expect(screen.getByRole('switch', { name: strings.title })).not.toBeChecked();
+    expect(asks).not.toHaveBeenCalled();
+    expect(openSettings).not.toHaveBeenCalled();
   });
 });
 

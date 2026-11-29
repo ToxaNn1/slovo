@@ -23,6 +23,15 @@ const newEmail = () => `person-${randomUUID()}@example.com`;
 const newName = () => `agent-${randomUUID().slice(0, 8)}`;
 const bearer = (token: string) => ({ ...adminHeaders(), authorization: `Bearer ${token}` });
 
+/** The code that refused the one rejected call of a race where exactly one call wins. */
+function refusalOfLoser(results: readonly PromiseSettledResult<unknown>[]): unknown {
+  expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+  const [loser, ...others] = results.filter((result) => result.status === 'rejected');
+  expect(others).toHaveLength(0);
+  const reason: unknown = loser?.reason;
+  return typeof reason === 'object' && reason !== null && 'code' in reason ? reason.code : reason;
+}
+
 /** A backend whose admin is on, with a signed-in Власник. */
 async function ownerOn(...editionIds: string[]) {
   const folder = testEditions(editionIds);
@@ -163,10 +172,9 @@ describe('people and access', () => {
       second.client.admin.setRole({ email: first.email, role: 'admin', reason: 'x' }),
     ]);
 
-    expect(demotions.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
-    expect(demotions.find(({ status }) => status === 'rejected')).toMatchObject({
-      reason: { code: 'PRECONDITION_FAILED' },
-    });
+    // The loser is refused by the last-Власник guard, or, when the winner commits
+    // before its access check, as no longer a Власник.
+    expect(refusalOfLoser(demotions)).toMatch(/^(PRECONDITION_FAILED|FORBIDDEN)$/);
     expect(await activeOwners()).toHaveLength(1);
 
     // Two Власники again, each removing the other.
@@ -179,10 +187,8 @@ describe('people and access', () => {
       second.client.admin.removePerson({ email: first.email, reason: 'x' }),
     ]);
 
-    expect(removals.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
-    expect(removals.find(({ status }) => status === 'rejected')).toMatchObject({
-      reason: { code: 'PRECONDITION_FAILED' },
-    });
+    // A removal ends the removed person's sessions, so a late loser is signed out.
+    expect(refusalOfLoser(removals)).toMatch(/^(PRECONDITION_FAILED|UNAUTHORIZED)$/);
     expect(await activeOwners()).toHaveLength(1);
   });
 

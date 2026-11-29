@@ -99,3 +99,5 @@ export {
   type Plural,
   type PluralLabel,
 } from './shared';
+
+export { dateParts, type DateRoom, type DatesStrings } from './dates';

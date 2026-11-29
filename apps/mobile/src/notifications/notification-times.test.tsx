@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { openComposition, systemRandom, type Composition } from '@slovo/core';
-import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
+import {
+  createFakeNotificationScheduler,
+  createMemoryContentPort,
+  seedUserState,
+  loadEdition,
+} from '@slovo/core/testing';
 import { EditionProvider } from '@slovo/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderInGestureRoot } from '../shell/test-render';
@@ -66,6 +71,15 @@ beforeEach(async () => {
     userState: await seedUserState(),
     clock: { now: () => new Date('2026-10-27T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
     random: systemRandom,
+    // iOS allows notifications, so the switch shows the reader's choice.
+    scheduling: {
+      scheduler: createFakeNotificationScheduler({ permission: 'allowed' }),
+      ellipsis: '…',
+      titles: ['{word}'],
+      farewell: 'Farewell',
+      streakWarning: 'Streak warning',
+      goalNotMet: 'Goal not met',
+    },
   });
   await renderInGestureRoot(
     <SafeAreaProvider initialMetrics={metrics}>

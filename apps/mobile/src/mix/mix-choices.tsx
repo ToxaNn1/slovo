@@ -104,7 +104,7 @@ function HiddenRow() {
       <SettingsGroup>
         <SettingsRow
           testID="mix-hidden"
-          icon="square"
+          icon="hidden"
           label={strings.hidden}
           subtitle={undefined}
           end={{

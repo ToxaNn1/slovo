@@ -174,7 +174,7 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
   );
 });
 
-test('Аналітика shows the time in the app, the Games of each mode by the Edition names, the screens, the features and the taps', async () => {
+test('Аналітика shows the time in the app, the Games of each mode by the Edition names, and the screens, features and taps by their Ukrainian names, an unknown key muted', async () => {
   const { section } = await openAnalytics();
 
   const time = within(section.getByRole('figure', { name: 'Час у застосунку' }));
@@ -189,17 +189,30 @@ test('Аналітика shows the time in the app, the Games of each mode by th
   ]);
 
   const screens = within(section.getByRole('figure', { name: 'Екрани' }));
-  expect(screens.getByText('/feed')).toBeDefined();
+  expect(screens.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Стрічка820',
+    'Ігри260',
+    'Профіль140',
+    '/old-screen3',
+  ]);
+  expect(screens.getByText('/old-screen').className).toContain('text-muted-foreground');
+  expect(screens.getByText('Стрічка').className).not.toContain('text-muted-foreground');
   expect(screens.queryByText(/Дотики не записуються/)).toBeNull();
-  expect(
-    within(section.getByRole('figure', { name: 'Функції' })).getByText('dailyGoal'),
-  ).toBeDefined();
+
+  const features = within(section.getByRole('figure', { name: 'Функції' }));
+  expect(features.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Ціль дня90',
+    'Відзнаки45',
+    'oldFeature2',
+  ]);
+  expect(features.getByText('oldFeature').className).toContain('text-muted-foreground');
 
   const taps = within(section.getByRole('figure', { name: 'Дотики' }));
   expect(taps.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-    '/(tabs)/feed120feed-search 70 · tab-games 50',
-    '/(tabs)/games30game-mode-pairs 30',
+    'Головна120Категорія на головній 70 · Вкладка «Ігри» 50',
+    'Ігри30game-mode-pairs 30',
   ]);
+  expect(taps.getByText('game-mode-pairs').className).toContain('font-mono');
   expect(
     taps.getByText('Число в рядку: дотики на екрані; під ним кнопки, які натискають найчастіше'),
   ).toBeDefined();

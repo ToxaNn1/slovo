@@ -441,12 +441,11 @@ export const BadgeSchema = z.strictObject({
 export type Badge = z.infer<typeof BadgeSchema>;
 
 /**
- * The Mascot's short line for each moment it shows in: the onboarding, the
+ * The Mascot's short line for each moment it shows with one: the
  * celebrations of a new Level and the Daily Goal, a right and a wrong Game
  * answer, the Game's end, and an empty state.
  */
 export const MascotLinesSchema = z.strictObject({
-  onboarding: TextSchema,
   newLevel: TextSchema,
   dailyGoal: TextSchema,
   gameRight: TextSchema,

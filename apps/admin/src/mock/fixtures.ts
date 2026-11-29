@@ -360,23 +360,25 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     screens: [
       { key: '/feed', count: 820 },
-      { key: '/games', count: 260 },
-      { key: '/progress', count: 140 },
+      { key: '/game', count: 260 },
+      { key: '/settings/profile', count: 140 },
+      { key: '/old-screen', count: 3 },
     ],
     features: [
       { key: 'dailyGoal', count: 90 },
       { key: 'badges', count: 45 },
+      { key: 'oldFeature', count: 2 },
     ],
     taps: [
       {
-        screen: '/(tabs)/feed',
+        screen: '/',
         count: 120,
         controls: [
-          { key: 'feed-search', count: 70 },
-          { key: 'tab-games', count: 50 },
+          { key: 'dashboard-category-animals', count: 70 },
+          { key: 'tab-game', count: 50 },
         ],
       },
-      { screen: '/(tabs)/games', count: 30, controls: [{ key: 'game-mode-pairs', count: 30 }] },
+      { screen: '/game', count: 30, controls: [{ key: 'game-mode-pairs', count: 30 }] },
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },

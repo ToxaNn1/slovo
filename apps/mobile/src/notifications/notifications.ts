@@ -1,7 +1,9 @@
 import type { NotificationSlot, NotificationsState, NotificationTimeRefusal } from '@slovo/core';
 import { useMemo } from 'react';
+import { Linking } from 'react-native';
 
 import { useComposition } from '../composition';
+import { logError } from '../diagnostics/log';
 import { editionStrings } from '../edition/edition';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
@@ -10,6 +12,22 @@ import { notificationsSummary } from './notifications-summary';
 /** The Notification times and the sound as they stand, kept up to date. */
 export function useNotificationsState(): NotificationsState {
   return useSubscribed(useComposition().notifications, ({ state }) => state);
+}
+
+/**
+ * Whether the switch «Сповіщення» shows on: the reader's stored choice is on
+ * and iOS lets the app notify, as nothing comes otherwise.
+ */
+export function useNotificationsShownOn(): boolean {
+  const { times, permission } = useNotificationsState();
+  return times.kind === 'on' && permission === 'allowed';
+}
+
+/** Opens the app's page of the iOS settings, where the reader allows notifications iOS denies. */
+export function openNotificationSettings(): void {
+  Linking.openSettings().catch((error: unknown) => {
+    logError("Could not open the app's iOS settings", error);
+  });
 }
 
 /** The value of the «Сповіщення» row of Settings: the Word's and the Reminder's times, or «Вимкнено». */
@@ -32,6 +50,11 @@ export function useNotificationsChanges(): {
    * to why it was refused, or nothing when it is kept or could not be written.
    */
   keepTime: (slot: NotificationSlot, time: string) => Promise<NotificationTimeRefusal | undefined>;
+  /**
+   * Keeps the reader's choice. Switching on while iOS doesn't allow
+   * notifications also asks for permission, or, once iOS refuses to ask
+   * because the reader denied it before, opens the app's iOS settings.
+   */
   setOn: (on: boolean) => void;
   setSound: (on: boolean) => void;
   /** Asks the reader for permission to notify; a grant plans the notifications. */
@@ -42,7 +65,13 @@ export function useNotificationsChanges(): {
   return {
     keepTime: (slot, time) => keep(subject, notifications.keepTime(slot, time)),
     setOn: (on) => {
-      void keep(subject, notifications.setOn(on));
+      const before = notifications.state.permission;
+      void keep(subject, notifications.setOn(on)).then(async () => {
+        if (!on || before === 'allowed') return;
+        const permission = await keep(subject, notifications.askPermission());
+        // iOS asks only once: after a denial it answers without asking.
+        if (before === 'denied' && permission === 'denied') openNotificationSettings();
+      });
     },
     setSound: (on) => {
       void keep(subject, notifications.setSound(on));

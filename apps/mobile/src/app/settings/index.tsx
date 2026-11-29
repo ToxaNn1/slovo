@@ -124,7 +124,7 @@ function SettingsList() {
         <View testID="settings-group-look" style={styles.section}>
           <SettingsGroup title={strings.groups.look}>
             <ChoiceRow
-              icon="hex"
+              icon="theme"
               label={strings.theme}
               subtitle={subtitles.theme}
               segments={themeSegments}
@@ -136,7 +136,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('reduceMotion') && (
               <SettingsRow
                 testID="settings-reduce-motion"
-                icon="bar"
+                icon="reduceMotion"
                 label={strings.reduceMotion.title}
                 subtitle={strings.reduceMotion.explanation}
                 end={{
@@ -150,7 +150,7 @@ function SettingsList() {
             )}
             <SettingsRow
               testID="settings-row-text-size"
-              icon="square"
+              icon="textSize"
               label={strings.rows.textSize}
               subtitle={subtitles.textSize}
               end={{
@@ -168,7 +168,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('sounds') && (
               <SettingsRow
                 testID="settings-sounds"
-                icon="triangle"
+                icon="sounds"
                 label={strings.sounds.sounds}
                 subtitle={subtitles.sounds}
                 end={{
@@ -183,7 +183,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('narratorVoice') && (
               <SettingsRow
                 testID="settings-row-narrator-voice"
-                icon="triangle"
+                icon="narratorVoice"
                 label={strings.narratorVoice.row}
                 subtitle={strings.narratorVoice.rowSub}
                 end={{
@@ -197,7 +197,7 @@ function SettingsList() {
             )}
             <SettingsRow
               testID="settings-vibration"
-              icon="wedge"
+              icon="vibration"
               label={strings.sounds.vibration}
               subtitle={subtitles.vibration}
               end={{
@@ -210,7 +210,7 @@ function SettingsList() {
             />
             <SettingsRow
               testID="settings-row-notifications"
-              icon="diamond"
+              icon="notifications"
               label={strings.rows.notifications}
               subtitle={subtitles.notifications}
               end={{
@@ -223,7 +223,7 @@ function SettingsList() {
             />
             <SettingsRow
               testID="settings-row-widgets"
-              icon="square"
+              icon="widgets"
               label={strings.rows.widgets}
               subtitle={subtitles.widgets}
               end={{
@@ -240,7 +240,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('dailyGoal') && edition.isFeatureEnabled('xpLog') && (
               <SettingsRow
                 testID="settings-row-daily-goal"
-                icon="wedge"
+                icon="dailyGoal"
                 label={strings.dailyGoal.title}
                 subtitle={subtitles.dailyGoal}
                 end={{
@@ -268,7 +268,7 @@ function SettingsList() {
             {!mixTab && (
               <SettingsRow
                 testID="settings-row-my-mix"
-                icon="diamond"
+                icon="myMix"
                 label={strings.rows.myMix}
                 subtitle={subtitles.myMix}
                 end={{
@@ -283,7 +283,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('rarityTest') && (
               <SettingsRow
                 testID="settings-row-rarity-test"
-                icon="bar"
+                icon="rarityTest"
                 label={editionStrings.rarityTest.retake}
                 subtitle={editionStrings.rarityTest.subtitle}
                 end={{
@@ -297,7 +297,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('badges') && (
               <SettingsRow
                 testID="settings-row-badges"
-                icon="diamond"
+                icon="badges"
                 label={strings.rows.badges}
                 subtitle={subtitles.badges}
                 end={{
@@ -311,7 +311,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('gesturesHintAgain') && (
               <SettingsRow
                 testID="settings-row-gestures-hint"
-                icon="square"
+                icon="gesturesHint"
                 label={strings.rows.gesturesHint}
                 subtitle={subtitles.gesturesHint}
                 end={{
@@ -329,7 +329,7 @@ function SettingsList() {
             {shown.questionnaire !== undefined && (
               <SettingsRow
                 testID="settings-row-questionnaire"
-                icon="square"
+                icon="questionnaire"
                 label={strings.rows.questionnaire}
                 subtitle={subtitles.questionnaire}
                 end={{
@@ -343,7 +343,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('streakBreak') && (
               <SettingsRow
                 testID="settings-row-streak-break"
-                icon="bar"
+                icon="streakBreak"
                 label={strings.rows.streakBreak}
                 subtitle={
                   breakLastDay === undefined
@@ -360,7 +360,7 @@ function SettingsList() {
             )}
             <SettingsRow
               testID="settings-no-counters"
-              icon="bar"
+              icon="noCounters"
               label={strings.noCounters.title}
               subtitle={strings.noCounters.explanation}
               end={{
@@ -374,7 +374,7 @@ function SettingsList() {
             {edition.isFeatureEnabled('selfCheck') && (
               <SettingsRow
                 testID="settings-self-check"
-                icon="diamond"
+                icon="selfCheck"
                 label={strings.selfCheck}
                 subtitle={subtitles.selfCheck}
                 end={{
@@ -388,7 +388,7 @@ function SettingsList() {
             )}
             <SettingsRow
               testID="settings-row-hidden"
-              icon="square"
+              icon="hidden"
               label={strings.rows.hidden}
               subtitle={subtitles.hidden}
               end={{
@@ -408,7 +408,7 @@ function SettingsList() {
             {(privacyRows.shareCounters || privacyRows.dataExport !== undefined) && (
               <SettingsRow
                 testID="settings-row-privacy"
-                icon="diamond"
+                icon="privacy"
                 label={strings.rows.privacy}
                 subtitle={subtitles.privacy}
                 end={{
@@ -421,7 +421,7 @@ function SettingsList() {
             )}
             <SettingsRow
               testID="settings-row-about"
-              icon="triangle"
+              icon="about"
               label={strings.rows.about}
               // «Версія <version> (<build>)» (ADR 0044); «Версія <version>» without a build of the app's own.
               subtitle={
@@ -444,7 +444,7 @@ function SettingsList() {
             <SettingsGroup>
               <SettingsRow
                 testID="settings-row-test-profile"
-                icon="square"
+                icon="testProfile"
                 label="Тестовий профіль"
                 subtitle="Чистий · Тиждень · Пів року"
                 end={{

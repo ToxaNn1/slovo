@@ -101,6 +101,8 @@ describe('with two trusted proxy hops, Cloudflare in front of Railway', () => {
   });
 });
 
+// Ticket #2223 (audit 4.M2(b)): with EDGE_SECRET set, the backend answers
+// only the requests the app's Cloudflare zone forwarded.
 describe("with two trusted proxy hops and the secret header of the app's Cloudflare zone", () => {
   const cloudflare = '172.64.1.10';
   const secret = `edge-${randomUUID()}`;
@@ -118,16 +120,50 @@ describe("with two trusted proxy hops and the secret header of the app's Cloudfl
     expect((await requestCode(`${newIp()}, ${cloudflare}`, ours)).status).toBe(200);
   });
 
-  it("counts Cloudflare's hop, not the forged client, when another zone or a Worker sent it", async () => {
+  it('refuses with 403 a request without the header or with a wrong one, and sends no code', async () => {
+    const backend = testApp({ trustedProxyHops: 2, edgeSecret: secret });
+    const requestCode = (headers: Record<string, string>) =>
+      backend.request(
+        '/v1/account/sign-in-codes',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ email: newEmail(), editionId: 'uk' }),
+        },
+        newIp(),
+      );
+
+    // Straight to Railway, or through another zone or a Worker.
+    const without = await requestCode({ 'cf-connecting-ip': newIp() });
+    expect(without.status).toBe(403);
+    expect(await without.json()).toEqual({ code: 'FORBIDDEN' });
+    expect((await requestCode({ 'x-slovo-edge-secret': `${secret}x` })).status).toBe(403);
+    expect((await requestCode({ 'x-slovo-edge-secret': '' })).status).toBe(403);
+    expect(backend.mailer.sent).toEqual([]);
+  });
+
+  it('answers the health check Railway asks without the header', async () => {
+    const backend = testApp({ trustedProxyHops: 2, edgeSecret: secret });
+
+    const health = await backend.request('/health', {}, newIp());
+    expect(health.status).toBe(200);
+    expect(await health.json()).toMatchObject({ status: 'ok' });
+  });
+
+  it('counts the client by CF-Connecting-IP, whatever X-Forwarded-For says', async () => {
     const { requestCode, useUpTheLimit } = behindProxy(2, secret);
-    // Through Cloudflare, but not the app's zone: no header, or a wrong one.
-    let sent = 0;
+    const client = newIp();
+    // A forged X-Forwarded-For, each time another, changes nothing.
     await useUpTheLimit(
-      () => `${newIp()}, ${cloudflare}`,
-      () => (sent++ % 2 === 0 ? {} : { 'x-slovo-edge-secret': `${secret}x` }),
+      () => `${newIp()}, ${newIp()}, ${cloudflare}`,
+      () => ({ ...ours, 'cf-connecting-ip': client }),
     );
 
-    expect((await requestCode(`${newIp()}, ${cloudflare}`)).status).toBe(429);
+    expect((await requestCode(newIp(), { ...ours, 'cf-connecting-ip': client })).status).toBe(429);
+    expect(
+      (await requestCode(`${client}, ${cloudflare}`, { ...ours, 'cf-connecting-ip': newIp() }))
+        .status,
+    ).toBe(200);
   });
 });
 
@@ -137,5 +173,18 @@ describe('with no trusted proxy hop', () => {
     await useUpTheLimit(() => newIp());
 
     expect((await requestCode(newIp())).status).toBe(429);
+  });
+});
+
+describe('without EDGE_SECRET', () => {
+  it('answers a request without the header and ignores CF-Connecting-IP, as before', async () => {
+    const { requestCode, useUpTheLimit } = behindProxy(1);
+    const client = newIp();
+    await useUpTheLimit(
+      () => client,
+      () => ({ 'cf-connecting-ip': newIp() }),
+    );
+
+    expect((await requestCode(client, { 'cf-connecting-ip': newIp() })).status).toBe(429);
   });
 });

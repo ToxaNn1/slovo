@@ -110,11 +110,15 @@ describe('a Saved list screen', () => {
     );
   });
 
-  it('Words of the Day: the title alone', async () => {
+  it('Words of the Day: the title and how many days the archive holds, as the other lists show it', async () => {
     await renderScreen(WordOfTheDayArchiveScreen);
 
-    expect(screen.getByText(editionStrings.wordOfTheDayArchive.title)).toBeOnTheScreen();
-    expect(screen.queryByTestId('words-of-the-day-count')).not.toBeOnTheScreen();
+    const strings = editionStrings.wordOfTheDayArchive;
+    expect(screen.getByText(strings.title)).toBeOnTheScreen();
+    const days = composition.wordOfTheDayArchive.list.length;
+    const shown = screen.getByTestId('words-of-the-day-count');
+    expect(shown).toHaveTextContent(String(days));
+    expect(shown).toHaveProp('accessibilityLabel', count(strings.count, days));
   });
 
   it.each<[string, ComponentType]>([

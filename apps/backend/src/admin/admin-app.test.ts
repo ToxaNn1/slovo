@@ -42,6 +42,17 @@ describe('the owner admin app at /admin', () => {
     }
   });
 
+  it('answers its index page never kept unchecked, so a deploy reaches the browser', async () => {
+    const backend = await adminOn();
+    for (const path of ['/admin', '/admin/', '/admin/index.html', '/admin/analytics']) {
+      const response = await get(backend, path);
+      expect(response.headers.get('content-type'), path).toContain('text/html');
+      expect(response.headers.get('cache-control'), path).toBe('no-cache');
+    }
+    const asset = await get(backend, '/admin/assets/main.js');
+    expect(asset.headers.get('cache-control')).not.toBe('no-cache');
+  });
+
   it('serves its built assets', async () => {
     const response = await get(await adminOn(), '/admin/assets/main.js');
     expect(response.status).toBe(200);

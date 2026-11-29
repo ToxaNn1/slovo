@@ -1,3 +1,4 @@
+import { dateParts } from '@slovo/contracts';
 import {
   partOfSpeechText,
   stressLabel,
@@ -331,14 +332,14 @@ function WordLine({ text }: { text: string }) {
   );
 }
 
-/** At the hero's top left: «СЛОВО ДНЯ · №312» closed, «СЛОВО ДНЯ · 2.11» open. */
+/** At the hero's top left: «СЛОВО ДНЯ · №312» closed, «СЛОВО ДНЯ · 02.11» open. */
 function Kicker({ hero }: { hero: WordOfTheDayHero }) {
   const { strings } = useEdition();
   const { day, month }: LocalDate = hero.date;
   return (
     <HeroText role="dashboardKicker" style={styles.kicker}>
       {hero.state === 'revealed'
-        ? fill(strings.dashboard.kicker, { day: String(day), month: String(month) })
+        ? fill(strings.dashboard.kicker, dateParts(strings.dates, { day, month }, 'tight'))
         : fill(strings.dashboard.kickerNumber, { number: String(hero.number) })}
     </HeroText>
   );

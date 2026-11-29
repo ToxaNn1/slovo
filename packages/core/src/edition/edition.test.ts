@@ -140,7 +140,6 @@ const validConfig = {
     },
   ],
   mascot: {
-    onboarding: 'Hello',
     newLevel: 'New Level',
     dailyGoal: 'Goal met',
     gameRight: 'Right',

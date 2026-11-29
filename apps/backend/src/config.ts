@@ -166,9 +166,11 @@ const ServerVariablesSchema = z.object({
     .default(0),
   // The value of the `X-Slovo-Edge-Secret` header that a Transform Rule of
   // the app's own Cloudflare zone sets on every request (docs/deploy.md).
-  // Set, two hops trust the address Cloudflare forwarded only on a request
-  // that carries it, so another zone or a Worker cannot name a client of its
-  // choosing. Needs TRUSTED_PROXY_HOPS=2.
+  // Set, every request without it but the health check is refused with 403,
+  // and the client is `CF-Connecting-IP`, so a request sent straight to
+  // Railway, another zone or a Worker can neither reach the API nor name a
+  // client of its choosing (ticket #2223). Unset, the backend answers every
+  // request. Needs TRUSTED_PROXY_HOPS=2.
   EDGE_SECRET: unsetWhenEmpty(z.string().min(32, 'must be 32 characters or more')),
   // 0 takes any free port.
   PORT: z.coerce.number().int().min(0).max(65535).default(8787),

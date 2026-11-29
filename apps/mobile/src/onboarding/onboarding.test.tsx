@@ -207,7 +207,9 @@ describe('the onboarding', () => {
   it('poses the Mascot per step as the design does, with no line, and none with its Feature Switch off', async () => {
     const shipped = loadEdition(activeEditionFiles.config);
     await renderOnboarding();
-    expect(screen.getByTestId('mascot-shouts')).not.toHaveTextContent(shipped.mascot.onboarding);
+    for (const line of Object.values(shipped.mascot)) {
+      expect(screen.getByTestId('mascot-shouts')).not.toHaveTextContent(line);
+    }
     await press('onboarding-start');
     expect(screen.queryByTestId('mascot-shouts')).toBeNull();
     expect(screen.getByTestId('mascot-happy')).toBeTruthy();

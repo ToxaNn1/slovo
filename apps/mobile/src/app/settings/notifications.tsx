@@ -10,12 +10,15 @@ import {
   useTokens,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { logError } from '@/diagnostics/log';
-import { useNotificationsChanges, useNotificationsState } from '@/notifications/notifications';
+import {
+  openNotificationSettings,
+  useNotificationsChanges,
+  useNotificationsState,
+} from '@/notifications/notifications';
 import { NotificationTimes } from '@/notifications/notification-times';
 
 const strings = editionStrings.notifications;
@@ -26,8 +29,8 @@ const strings = editionStrings.notifications;
  * sound. A change applies at once. While the reader hasn't been asked for
  * permission, as after «Пізніше» in the onboarding, «Увімкнути сповіщення»
  * above the times asks, and a grant plans the notifications. While iOS denies
- * notifications, a line above the times says so, with a row that opens the
- * app's iOS settings; the times stay as they are.
+ * notifications, a line above the switch says so, with a row that opens the
+ * app's iOS settings. The switch shows on only while iOS allows notifications.
  */
 export default function NotificationsScreen() {
   const state = useNotificationsState();
@@ -76,11 +79,7 @@ export default function NotificationsScreen() {
               <NavigationRow
                 testID="notifications-open-settings"
                 label={strings.denied.openSettings}
-                onPress={() => {
-                  Linking.openSettings().catch((error: unknown) => {
-                    logError("Could not open the app's iOS settings", error);
-                  });
-                }}
+                onPress={openNotificationSettings}
               />
             </SettingsGroup>
           </View>

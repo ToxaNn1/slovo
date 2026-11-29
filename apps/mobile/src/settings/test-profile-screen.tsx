@@ -1,5 +1,13 @@
 import type { Account } from '@slovo/core';
-import { BackHeader, SettingsGroup, SettingsRow, space, typeStyle, useTokens } from '@slovo/ui';
+import {
+  BackHeader,
+  type RowIcon,
+  SettingsGroup,
+  SettingsRow,
+  space,
+  typeStyle,
+  useTokens,
+} from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +25,13 @@ import { testProfiles, type TestProfileName } from '../user-state/test-states';
 const TITLE = 'Тестовий профіль';
 const SIGNED_IN = 'Лише для гостя: спершу вийдіть з акаунта, щоб профіль нічого не синхронізував.';
 const LOADING = 'Завантажую профіль…';
+
+/** Each test profile's own icon. */
+const profileIcons: Record<TestProfileName, RowIcon> = {
+  clean: 'testClean',
+  week: 'testWeek',
+  'half-year': 'testHalfYear',
+};
 
 /**
  * The test profiles, one row each, for a guest alone: a profile replaces the
@@ -41,7 +56,7 @@ export function TestProfileList({ guest, load }: { readonly guest: boolean; read
           <SettingsRow
             key={name}
             testID={`test-profile-${name}`}
-            icon="square"
+            icon={profileIcons[name]}
             label={label}
             subtitle={about}
             end={{

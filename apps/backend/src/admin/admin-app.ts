@@ -28,6 +28,17 @@ const adminPageHeaders = secureHeaders({
 });
 
 /**
+ * The admin's HTML is checked with the backend on every load, so a browser
+ * never keeps an old build after a deploy; its hashed assets may stay kept.
+ */
+const adminPageFresh: MiddlewareHandler = async (c, next) => {
+  await next();
+  if (c.res.headers.get('content-type')?.startsWith('text/html') === true) {
+    c.header('cache-control', 'no-cache');
+  }
+};
+
+/**
  * The headers of an admin API or Sync answer: JSON that no page frames or
  * runs, and that no browser or CDN keeps, since it holds an Admin user's or
  * a reader's own data.
@@ -54,6 +65,7 @@ export function adminApp({ dist, isOn }: { dist: string; isOn: () => Promise<boo
 
   return new Hono()
     .use('/*', adminPageHeaders)
+    .use('/*', adminPageFresh)
     .use('/*', async (c, next) => {
       if (!(await isOn())) return c.notFound();
       return next();

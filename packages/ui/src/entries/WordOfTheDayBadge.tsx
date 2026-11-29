@@ -1,3 +1,4 @@
+import { dateParts } from '@slovo/contracts';
 import type { LocalDate } from '@slovo/core';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,10 +21,7 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
   const { strings, voice } = useEdition();
   const keyInk = useSchemeColors('light').ink;
   const onAccent = useOnAccent();
-  const label = fill(strings.wordOfTheDay.badge, {
-    day: String(day),
-    month: strings.dates.months[month - 1] ?? '',
-  });
+  const label = fill(strings.wordOfTheDay.badge, dateParts(strings.dates, { day, month }, 'full'));
   return (
     <View
       testID="word-of-the-day-badge"
@@ -50,12 +48,15 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
 }
 
 /**
- * The kicker that marks the Word of the Day on its tabbed card (board p1): a red wedge and «СЛОВО ДНЯ · 7.11» in red capitals, no fill.
+ * The kicker that marks the Word of the Day on its tabbed card (board p1): a red wedge and «СЛОВО ДНЯ · 07.11» in red capitals, no fill.
  * VoiceOver reads the label as written.
  */
 export function WordOfTheDayKicker({ day: { month, day } }: { day: LocalDate }) {
   const { strings } = useEdition();
-  const label = fill(strings.wordOfTheDay.kicker, { day: String(day), month: String(month) });
+  const label = fill(
+    strings.wordOfTheDay.kicker,
+    dateParts(strings.dates, { day, month }, 'tight'),
+  );
   return <EntryKicker testID="word-of-the-day-kicker" label={label} />;
 }
 
