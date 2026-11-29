@@ -384,7 +384,7 @@ export function createPackReader(db: PackDatabase): PackReader {
 
   type WithEntryId<T> = T & { entry_id: string };
 
-  /** The rarity field of an Entry other than a Word: none while the editor has not written one (ADR 0216). */
+  /** The rarity field of an Entry other than a Word: none while the editor has not written one (ADR 0217). */
   const rarityOf = ({ rarity }: { rarity: number | null }) => (rarity === null ? {} : { rarity });
 
   /** The Idioms of the ids, each with all its parts, four queries per `IDS_PER_READ`. */

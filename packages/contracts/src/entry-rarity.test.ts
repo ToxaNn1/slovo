@@ -63,7 +63,7 @@ const untagged = {
 } as const;
 
 describe.each(Object.entries(untagged))(
-  'the rarity of a %s (ADR 0216)',
+  'the rarity of a %s (ADR 0217)',
   (_, { schemas, entry }) => {
     it.each(schemas.map((schema) => [schema]))(
       'is optional: an untagged one has none',

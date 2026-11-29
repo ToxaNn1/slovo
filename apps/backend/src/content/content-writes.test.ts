@@ -99,7 +99,7 @@ describe('the content write API', () => {
     );
   });
 
-  it('publishes the rarity of an Idiom, a Correction, a Synonym Row and a Tip, and refuses one that is not 1 to 5 (ADR 0216)', async () => {
+  it('publishes the rarity of an Idiom, a Correction, a Synonym Row and a Tip, and refuses one that is not 1 to 5 (ADR 0217)', async () => {
     const { client, agent, batchId } = await contentBackend();
     const before = await snapshotOf(client);
     const records = [

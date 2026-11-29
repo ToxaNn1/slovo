@@ -141,13 +141,14 @@ describe('applying a Patch', () => {
     expect(await pack.listReplacedWords()).toEqual([{ id: first.id, replacedBy: second.id }]);
   });
 
-  it('brings a Correction, an Idiom, a Synonym Row and a Tip its rarity and takes it away again (ADR 0216)', async () => {
+  it('brings a Correction, an Idiom, a Synonym Row and a Tip its rarity and takes it away again (ADR 0217)', async () => {
     const pack = writablePack();
     const [correction] = snapshot.corrections;
     const [idiom] = snapshot.idioms;
     const [synonymRow] = snapshot.synonymRows;
     const [tip] = snapshot.tips;
-    if (!correction || !idiom || !synonymRow || !tip) throw new Error('The UA snapshot has every kind');
+    if (!correction || !idiom || !synonymRow || !tip)
+      throw new Error('The UA snapshot has every kind');
     const rated = {
       corrections: [{ ...correction, rarity: 1 as const }],
       idioms: [{ ...idiom, rarity: 2 as const }],

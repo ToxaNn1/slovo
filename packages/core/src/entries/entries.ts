@@ -68,7 +68,7 @@ export type EligibleOfKind<E extends AskableEntry = ShownEntry> =
  * (not Retired), of a kind the Edition turns on and no remote Feature Switch
  * turns off, in the user's Mix, within the Rarity Range (an Entry of any
  * kind whose rarity is in it, or one of a kind but Words whose rarity is not
- * written yet) and not Hidden (ADR 0156, 0216).
+ * written yet) and not Hidden (ADR 0156, 0217).
  */
 export interface Entries {
   /**
@@ -319,10 +319,13 @@ export function createEntries({
   /**
    * The live Entries of the kind among the ids within the Rarity Range: a
    * Word by its rarity, an Entry of another kind by its rarity, or always
-   * while its rarity is not written yet (ADR 0216); every one of them in a
+   * while its rarity is not written yet (ADR 0217); every one of them in a
    * range of every rarity, without reading the Entries.
    */
-  async function inRarityRange(kind: EntryKind, ids: readonly string[]): Promise<readonly string[]> {
+  async function inRarityRange(
+    kind: EntryKind,
+    ids: readonly string[],
+  ): Promise<readonly string[]> {
     const range = choices.rarityRange();
     if (holdsEveryRarity(range)) return ids;
     const entries = await live[kind]();

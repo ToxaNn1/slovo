@@ -41,7 +41,7 @@ export type FieldControl =
   | { readonly type: 'pictogram' }
   | { readonly type: 'chips'; readonly options: readonly Option[] }
   | { readonly type: 'stress'; readonly of: string }
-  /** A rarity from 1 to 5, each button with what it means for the kind (ADR 0216). */
+  /** A rarity from 1 to 5, each button with what it means for the kind (ADR 0217). */
   | { readonly type: 'rarity'; readonly lines: Readonly<Record<Rarity, string>> }
   | { readonly type: 'list'; readonly item: FieldControl }
   /** A Curated Collection's Entries, picked from the records of the five kinds, in their order. */
@@ -150,7 +150,7 @@ export const RARITY_LINES: Readonly<Record<Rarity, string>> = {
   5: 'майже ніхто не знає',
 };
 
-/** The rarity of a Correction: how sneaky the mistake is (ADR 0216). */
+/** The rarity of a Correction: how sneaky the mistake is (ADR 0217). */
 const CORRECTION_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'усі знають, що це помилка',
   2: 'помилку чути часто',
@@ -159,7 +159,7 @@ const CORRECTION_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   5: 'освічені помиляються, не підозрюючи',
 };
 
-/** The rarity of an Idiom: how well known the expression is (ADR 0216). */
+/** The rarity of an Idiom: how well known the expression is (ADR 0217). */
 const IDIOM_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'усі знають',
   2: 'знаю, але чую рідко',
@@ -168,7 +168,7 @@ const IDIOM_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   5: 'майже ніхто не знає',
 };
 
-/** The rarity of a Synonym Row: how rare its members are (ADR 0216). */
+/** The rarity of a Synonym Row: how rare its members are (ADR 0217). */
 const SYNONYM_ROW_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'усі члени звичні',
   2: 'кілька рідших',
@@ -177,7 +177,7 @@ const SYNONYM_ROW_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   5: 'майже всі рідкісні',
 };
 
-/** The rarity of a Tip: how hard the rule is (ADR 0216). */
+/** The rarity of a Tip: how hard the rule is (ADR 0217). */
 const TIP_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'просте, усі знають',
   2: 'відоме правило',

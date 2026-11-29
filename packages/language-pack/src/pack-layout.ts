@@ -116,7 +116,7 @@ CREATE TABLE corrections (
   example_standard TEXT NOT NULL,
   category_id TEXT NOT NULL REFERENCES correction_categories (id),
   retired INTEGER NOT NULL,
-  -- The editor's rarity (ADR 0216); none until it is written, and a build before it never reads the column.
+  -- The editor's rarity (ADR 0217); none until it is written, and a build before it never reads the column.
   rarity INTEGER
 ) WITHOUT ROWID;
 
@@ -157,7 +157,7 @@ CREATE TABLE idioms (
   idiom_type TEXT NOT NULL,
   etymology TEXT,
   retired INTEGER NOT NULL,
-  -- The editor's rarity (ADR 0216); none until it is written, and a build before it never reads the column.
+  -- The editor's rarity (ADR 0217); none until it is written, and a build before it never reads the column.
   rarity INTEGER
 ) WITHOUT ROWID;
 
@@ -185,7 +185,7 @@ CREATE TABLE synonym_rows (
   example_text TEXT,
   example_author TEXT,
   retired INTEGER NOT NULL,
-  -- The editor's rarity (ADR 0216); none until it is written, and a build before it never reads the column.
+  -- The editor's rarity (ADR 0217); none until it is written, and a build before it never reads the column.
   rarity INTEGER
 ) WITHOUT ROWID;
 
@@ -223,7 +223,7 @@ CREATE TABLE tips (
   right_answer TEXT NOT NULL,
   retired INTEGER NOT NULL,
   exceptions_explanation TEXT,
-  -- The editor's rarity (ADR 0216); none until it is written, and a build before it never reads the column.
+  -- The editor's rarity (ADR 0217); none until it is written, and a build before it never reads the column.
   rarity INTEGER
 ) WITHOUT ROWID;
 
@@ -347,7 +347,7 @@ CREATE TABLE media_illustrations (
  * the format stays; `openPack` refuses a pack of format 14 without the column
  * (ADR 0211); the Word's `replaced_by` column came the same way (ADR 0214),
  * and the `rarity` column of Corrections, Idioms, Synonym Rows and Tips
- * (ADR 0216).
+ * (ADR 0217).
  */
 export const PACK_FORMAT = 14;
 

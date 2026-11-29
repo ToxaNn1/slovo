@@ -1,5 +1,5 @@
 ---
-summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; the Rarity Test alone sets the top (and opens the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); superseded by 0216 where it filters Words only: the range filters every kind.
+summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; the Rarity Test alone sets the top (and opens the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); superseded by 0217 where it filters Words only: the range filters every kind.
 ---
 
 # One Rarity Range for every surface

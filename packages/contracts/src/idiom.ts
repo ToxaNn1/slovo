@@ -63,7 +63,7 @@ const idiomRules = (
  * a fixed expression whose meaning is not the sum of its words, with its
  * Definitions, Examples and, where known, its origin. It has no Lemma,
  * Stress, part of speech, Category or Pronunciation; its optional rarity says
- * how well known the expression is (ADR 0216).
+ * how well known the expression is (ADR 0217).
  *
  * The expression is in Unicode NFC; which letters it may hold depends on the
  * Edition, so the Language Pack build checks them. A place name requires its

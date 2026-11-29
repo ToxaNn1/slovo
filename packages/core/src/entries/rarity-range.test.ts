@@ -321,7 +321,7 @@ describe('the Rarity Range', () => {
     });
   });
 
-  describe('over every kind of Entry (ADR 0216)', () => {
+  describe('over every kind of Entry (ADR 0217)', () => {
     /** Of each kind but Words, one of rarity 1, one of rarity 5 and one not tagged yet, ids like `i_r5`, `t_none`. */
     const everyKind = () =>
       createMemoryContentPort({

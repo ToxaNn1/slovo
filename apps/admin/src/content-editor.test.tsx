@@ -129,9 +129,11 @@ test('a Tip, an Idiom, a Correction and a Synonym Row take a rarity with what it
     await user.click(screen.getByRole('tab', { name: kind }));
     await user.click(await screen.findByRole('button', { name: 'Додати' }));
     const rarity = within(await screen.findByRole('group', { name: 'Рідкісність' }));
-    expect(rarity.getAllByRole('button').some((button) => button.getAttribute('aria-pressed') === 'true')).toBe(
-      false,
-    );
+    expect(
+      rarity
+        .getAllByRole('button')
+        .some((button) => button.getAttribute('aria-pressed') === 'true'),
+    ).toBe(false);
     await user.click(rarity.getByRole('button', { name: line }));
     expect(rarity.getByRole('button', { name: line }).getAttribute('aria-pressed')).toBe('true');
   }

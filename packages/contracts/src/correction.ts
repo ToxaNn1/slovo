@@ -149,7 +149,7 @@ const correctionShape = (
  * A Correction as authored in an Edition's content and as returned by the
  * Core: a non-standard form people commonly use, paired with its standard
  * equivalents (the main one first) and a short neutral explanation. Its
- * optional rarity says how sneaky the mistake is (ADR 0216).
+ * optional rarity says how sneaky the mistake is (ADR 0217).
  *
  * `kind` tells Entries apart. Authored files may leave it out, because the
  * folder already says what they hold. `retired` defaults to false; a Retired

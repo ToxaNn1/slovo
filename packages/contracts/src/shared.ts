@@ -63,7 +63,7 @@ export const RaritySchema = z.literal(RARITIES, { error: 'Expected a whole numbe
 export type Rarity = z.infer<typeof RaritySchema>;
 
 /**
- * The rarity of a Correction, an Idiom, a Synonym Row or a Tip (ADR 0216): how
+ * The rarity of a Correction, an Idiom, a Synonym Row or a Tip (ADR 0217): how
  * sneaky the mistake, how well known the expression, how rare the members,
  * how hard the rule, 1 to 5 by the editor's judgement. Left out until the
  * editor writes it; an Entry without one stays in every Rarity Range.
@@ -71,7 +71,7 @@ export type Rarity = z.infer<typeof RaritySchema>;
 export const OptionalEntryRaritySchema = RaritySchema.optional();
 
 /**
- * The Rarity Range (ADR 0156, 0216): the rarities of Entries a reader sees, «від
+ * The Rarity Range (ADR 0156, 0217): the rarities of Entries a reader sees, «від
  * `from` до `to`», both ends in; `from` equal to `to` is a single rarity,
  * «лише 3».
  */
