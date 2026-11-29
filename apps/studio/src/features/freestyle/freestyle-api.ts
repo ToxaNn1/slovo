@@ -1,0 +1,303 @@
+import {
+  type Freestyle,
+  type FreestyleErrorReport,
+  type FreestyleItem,
+  FreestyleItemSchema,
+  type FreestyleRender,
+  FreestyleRenderSchema,
+  type FreestyleRequest,
+  type Rating,
+  type RenderState,
+  type Size,
+  STUDIO_WRITE_HEADER,
+} from '@slovo/contracts/studio';
+import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
+
+/**
+ * What a call to Claude gives back: the video, a cap's or a spent repair's
+ * refusal, or the model's failure with the video as it stands; the last two
+ * carry the server's words for the owner.
+ */
+export type FreestyleResult =
+  | { kind: 'ready'; item: FreestyleItem }
+  | { kind: 'refused'; message: string }
+  | { kind: 'failed'; message: string; item: FreestyleItem | null };
+
+/** The calls of «Нове відео в довільному стилі» (#2256): screens take it, tests pass the fake. */
+export interface FreestyleApi {
+  /** Asks Claude for the video's module. */
+  createFreestyle(request: FreestyleRequest): Promise<FreestyleResult>;
+  /** «Попросити Claude»: rewrites the module by the owner's note. */
+  rewriteFreestyle(id: string, note: string): Promise<FreestyleResult>;
+  /** The one automatic repair of a version the Player could not draw. */
+  repairFreestyle(id: string, report: FreestyleErrorReport): Promise<FreestyleResult>;
+  rateFreestyle(id: string, rating: Rating): Promise<FreestyleItem>;
+  /** Queues a server Render of the video in one size. */
+  requestFreestyleRender(id: string, size: Size): Promise<FreestyleRender>;
+  /** The Render as it stands now. */
+  freestyleRender(renderId: string): Promise<FreestyleRender>;
+  /** Uploads the browser's video of a Render; it is then done «by browser». */
+  uploadFreestyleVideo(renderId: string, video: Blob): Promise<FreestyleRender>;
+}
+
+const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
+const json = { ...write.headers, 'content-type': 'application/json' };
+
+function field(body: unknown, name: 'message' | 'item'): unknown {
+  if (typeof body !== 'object' || body === null) return undefined;
+  if (name === 'message') return 'message' in body ? body.message : undefined;
+  return 'item' in body ? body.item : undefined;
+}
+
+async function readResult(response: Response, what: string): Promise<FreestyleResult> {
+  if (response.ok) {
+    return { kind: 'ready', item: FreestyleItemSchema.parse(await response.json()) };
+  }
+  const body: unknown = await response.json().catch(() => undefined);
+  const said = field(body, 'message');
+  const message = typeof said === 'string' ? said : `${what}: ${String(response.status)}`;
+  if (response.status === 429 || response.status === 409) return { kind: 'refused', message };
+  if (response.status === 502) {
+    const item = FreestyleItemSchema.safeParse(field(body, 'item'));
+    return { kind: 'failed', message, item: item.success ? item.data : null };
+  }
+  throw new Error(`${what}: ${String(response.status)}`);
+}
+
+async function readJson<T>(
+  response: Response,
+  what: string,
+  schema: { parse(value: unknown): T },
+): Promise<T> {
+  if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
+  return schema.parse(await response.json());
+}
+
+/** The free-style calls over HTTP, under `/api` on the studio's own host. */
+export function httpFreestyleApi(fetcher: typeof fetch = fetch): FreestyleApi {
+  const post = (path: string, body: unknown) =>
+    fetcher(path, { ...write, method: 'POST', headers: json, body: JSON.stringify(body) });
+  const at = (id: string) => `/api/freestyle/${encodeURIComponent(id)}`;
+  const renderAt = (id: string) => `/api/freestyle/renders/${encodeURIComponent(id)}`;
+  return {
+    async createFreestyle(request) {
+      return readResult(await post('/api/freestyle', request), 'POST /api/freestyle');
+    },
+    async rewriteFreestyle(id, note) {
+      const path = `${at(id)}/rewrite`;
+      return readResult(await post(path, { note }), `POST ${path}`);
+    },
+    async repairFreestyle(id, report) {
+      const path = `${at(id)}/repair`;
+      return readResult(await post(path, report), `POST ${path}`);
+    },
+    async rateFreestyle(id, rating) {
+      const path = `${at(id)}/rating`;
+      return readJson(await post(path, rating), `POST ${path}`, FreestyleItemSchema);
+    },
+    async requestFreestyleRender(id, size) {
+      const path = `${at(id)}/renders`;
+      return readJson(await post(path, { size }), `POST ${path}`, FreestyleRenderSchema);
+    },
+    async freestyleRender(renderId) {
+      const path = renderAt(renderId);
+      const response = await fetcher(path, { credentials: 'same-origin' });
+      return readJson(response, `GET ${path}`, FreestyleRenderSchema);
+    },
+    async uploadFreestyleVideo(renderId, video) {
+      const path = `${renderAt(renderId)}/video`;
+      const response = await fetcher(path, {
+        ...write,
+        method: 'PUT',
+        headers: { ...write.headers, 'content-type': 'video/mp4' },
+        body: video,
+      });
+      return readJson(response, `PUT ${path}`, FreestyleRenderSchema);
+    },
+  };
+}
+
+/** What the fake did, for tests to read. */
+export interface FakeFreestyleLog {
+  requests: FreestyleRequest[];
+  notes: string[];
+  repairs: FreestyleErrorReport[];
+  uploads: { renderId: string; video: Blob }[];
+}
+
+/**
+ * An in-memory free-style API that writes the sample module. `answer`
+ * decides each call to Claude (default: a module); every server Render
+ * walks through `states`, one step per `advance()`, and stays on the last.
+ */
+export function fakeFreestyleApi({
+  answer = () => ({ kind: 'module' }),
+  states = [{ status: 'done', by: 'server', url: 'https://r2.test/freestyle.mp4', seconds: 10 }],
+  screenshotUrl = (id) => `https://r2.test/shots/${id}.png`,
+  now = () => Date.now(),
+}: {
+  answer?: (
+    call: 'create' | 'rewrite' | 'repair',
+  ) => { kind: 'module' } | { kind: 'refused' | 'failed'; message: string };
+  states?: RenderState[];
+  screenshotUrl?: (id: string) => string;
+  now?: () => number;
+} = {}): FreestyleApi & FakeFreestyleLog & { advance(): void } {
+  const first = states[0];
+  if (first === undefined) throw new Error('fakeFreestyleApi needs at least one state');
+  const log: FakeFreestyleLog = { requests: [], notes: [], repairs: [], uploads: [] };
+  const videos = new Map<string, Freestyle>();
+  const renders = new Map<string, { render: FreestyleRender; step: number }>();
+  const stamp = () => new Date(now()).toISOString();
+
+  const itemOf = (freestyle: Freestyle): FreestyleItem => ({
+    freestyle,
+    video:
+      freestyle.module === ''
+        ? null
+        : {
+            module: freestyle.module,
+            seconds: freestyle.request.seconds,
+            size: freestyle.request.size,
+            screenshots: freestyle.request.screenshots.map((id) => ({
+              id,
+              url: screenshotUrl(id),
+            })),
+            endCard: freestyle.request.endCard,
+          },
+    renders: [...renders.values()]
+      .map(({ render }) => render)
+      .filter((render) => render.freestyleId === freestyle.id)
+      .reverse(),
+  });
+  const find = (id: string) => {
+    const found = videos.get(id);
+    if (found === undefined) throw new Error(`no free-style video ${id}`);
+    return found;
+  };
+  const call = (
+    kind: 'create' | 'rewrite' | 'repair',
+    freestyle: Freestyle,
+    written: (spent: Freestyle) => Freestyle,
+  ): Promise<FreestyleResult> => {
+    const answered = answer(kind);
+    const spent = { ...freestyle, costUsd: Math.round((freestyle.costUsd + 0.2) * 100) / 100 };
+    if (answered.kind === 'refused') return Promise.resolve(answered);
+    const next = answered.kind === 'module' ? written(spent) : spent;
+    videos.set(next.id, next);
+    return Promise.resolve(
+      answered.kind === 'module'
+        ? { kind: 'ready', item: itemOf(next) }
+        : { kind: 'failed', message: answered.message, item: itemOf(next) },
+    );
+  };
+  const findRender = (renderId: string) => {
+    const entry = renders.get(renderId);
+    if (entry === undefined) throw new Error(`no free-style render ${renderId}`);
+    return entry;
+  };
+
+  return {
+    ...log,
+    advance() {
+      for (const entry of renders.values()) entry.step += 1;
+    },
+    createFreestyle(request) {
+      log.requests.push(request);
+      const fresh: Freestyle = {
+        id: crypto.randomUUID(),
+        createdAt: stamp(),
+        request,
+        status: 'generating',
+        error: null,
+        module: '',
+        version: 0,
+        repaired: false,
+        costUsd: 0,
+        rating: null,
+      };
+      const failed = answer('create');
+      if (failed.kind === 'failed') {
+        const kept = { ...fresh, status: 'failed' as const, error: failed.message, costUsd: 0.2 };
+        videos.set(kept.id, kept);
+        return Promise.resolve({ kind: 'failed', message: failed.message, item: itemOf(kept) });
+      }
+      if (failed.kind === 'refused') return Promise.resolve(failed);
+      const ready: Freestyle = {
+        ...fresh,
+        status: 'ready',
+        module: SAMPLE_FREESTYLE_MODULE,
+        version: 1,
+        costUsd: 0.2,
+      };
+      videos.set(ready.id, ready);
+      return Promise.resolve({ kind: 'ready', item: itemOf(ready) });
+    },
+    rewriteFreestyle(id, note) {
+      log.notes.push(note);
+      return call('rewrite', find(id), (spent) => ({
+        ...spent,
+        module: `${SAMPLE_FREESTYLE_MODULE}\n// ${note.replace(/\s+/g, ' ')}`,
+        version: spent.version + 1,
+        repaired: false,
+      }));
+    },
+    repairFreestyle(id, report) {
+      log.repairs.push(report);
+      const found = find(id);
+      if (found.repaired || found.version !== report.version) {
+        return Promise.resolve({
+          kind: 'refused',
+          message:
+            'Відео не відтворюється і після автоматичного виправлення. Опиши, що змінити, у «Попросити Claude».',
+        });
+      }
+      return call('repair', found, (spent) => ({
+        ...spent,
+        module: SAMPLE_FREESTYLE_MODULE,
+        version: spent.version + 1,
+        repaired: true,
+      }));
+    },
+    rateFreestyle(id, rating) {
+      const rated = { ...find(id), rating };
+      videos.set(id, rated);
+      return Promise.resolve(itemOf(rated));
+    },
+    requestFreestyleRender(id, size) {
+      find(id);
+      const render: FreestyleRender = {
+        id: crypto.randomUUID(),
+        freestyleId: id,
+        size,
+        createdAt: stamp(),
+        state: first,
+      };
+      renders.set(render.id, { render, step: 0 });
+      return Promise.resolve(render);
+    },
+    freestyleRender(renderId) {
+      const entry = findRender(renderId);
+      const state = states[Math.min(entry.step, states.length - 1)];
+      if (state !== undefined && entry.render.state.status !== 'done') {
+        entry.render = { ...entry.render, state };
+      }
+      return Promise.resolve(entry.render);
+    },
+    uploadFreestyleVideo(renderId, video) {
+      log.uploads.push({ renderId, video });
+      const entry = findRender(renderId);
+      const seconds = find(entry.render.freestyleId).request.seconds;
+      entry.render = {
+        ...entry.render,
+        state: {
+          status: 'done',
+          by: 'browser',
+          url: 'https://r2.test/freestyle-browser.mp4',
+          seconds,
+        },
+      };
+      return Promise.resolve(entry.render);
+    },
+  };
+}
