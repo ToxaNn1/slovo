@@ -1,7 +1,9 @@
 import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
+import { Fragment } from 'react';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 
+import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { analyticsQuery, readerCountsQuery } from '../queries';
 import { BarList } from '../components/bar-list';
@@ -42,9 +44,20 @@ function gameLine(game: GameModeCounts): string {
   return parts.join(' · ');
 }
 
-/** A screen's most tapped controls, by their ids, with how many taps each. */
+/**
+ * A screen's most tapped controls, each by its Ukrainian name or else its
+ * test ID in code type, with how many taps each.
+ */
 const tapLine = (taps: ScreenTaps) =>
-  taps.controls.map(({ key, count }) => `${key} ${String(count)}`).join(' · ');
+  taps.controls.map(({ key, count }, index) => {
+    const name = controlName(key);
+    return (
+      <Fragment key={key}>
+        {index > 0 && ' · '}
+        {name ?? <span className="font-mono">{key}</span>} {String(count)}
+      </Fragment>
+    );
+  });
 
 /** The ids of the Editions read: the one chosen, or every Edition. */
 async function editionIdsOf(edition: string | undefined): Promise<string[]> {
@@ -69,8 +82,10 @@ async function variantFeatures(edition: string | undefined): Promise<string[]> {
  * Аналітика: the reader counts, the Edition's aggregates from PostHog over
  * the period (time in the app, Games of each Game Mode, the most viewed screens and
  * features among them, the most tapped named controls of each screen), the Community
- * Counters, and the result of each A/B Feature Switch. Countries stay «Немає даних»: the
- * app sends no location; a tap names its screen and control only (ADR 0068).
+ * Counters, and the result of each A/B Feature Switch. A screen, Feature
+ * Switch or named control shows its Ukrainian name, an unknown one its key,
+ * muted. Countries stay «Немає даних»: the app sends no location; a tap names
+ * its screen and control only (ADR 0068).
  */
 function Analytics() {
   const search = useSearch({ from: '__root__' });
@@ -149,11 +164,12 @@ function Analytics() {
             }}
             note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
           />
-          <BarList label="Екрани" rows={data.screens} />
-          <BarList label="Функції" rows={data.features} />
+          <BarList label="Екрани" rows={data.screens} keyLabel={screenName} />
+          <BarList label="Функції" rows={data.features} keyLabel={featureName} />
           <BarList
             label="Дотики"
             rows={data.taps.map(({ screen, count }) => ({ key: screen, count }))}
+            keyLabel={screenName}
             detail={(screen) => {
               const tapped = taps.get(screen);
               return tapped === undefined ? undefined : tapLine(tapped);

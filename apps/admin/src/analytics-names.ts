@@ -1,0 +1,186 @@
+import { FEATURE_SWITCHES } from '@slovo/contracts';
+
+/**
+ * The Ukrainian names Аналітика gives the keys its Екрани, Функції and Дотики
+ * cards count: a screen by its route as the app names it (`ScreenViews`), a
+ * Feature Switch by its Свічі catalogue name, a named control by its test ID.
+ * A key none names has no name here: the card shows the key itself, muted.
+ */
+
+/** Every screen of the app by its route, with the app's own titles where it has them. */
+const SCREENS: Readonly<Record<string, string>> = {
+  '/': 'Головна',
+  '/feed': 'Стрічка',
+  '/categories': 'Категорії',
+  '/category/[categoryId]': 'Категорія',
+  '/category-feed/[categoryId]': 'Стрічка категорії',
+  '/correction-categories': 'Категорії виправлень',
+  '/correction-category/[categoryId]': 'Категорія виправлень',
+  '/correction-type/[type]': 'Тип виправлень',
+  '/curated-collections': 'Добірки редакції',
+  '/curated-collection/[collectionId]': 'Добірка редакції',
+  '/curated-collection-feed/[collectionId]': 'Стрічка добірки',
+  '/c/[linkId]': 'Посилання на добірку',
+  '/entry/[entryId]': 'Запис',
+  '/game': 'Ігри',
+  '/game/crossword': 'Щоденний кросворд',
+  '/mix': 'Теми',
+  '/search': 'Пошук',
+  '/search/[entryId]': 'Пошук › Запис',
+  '/saved': 'Збережене',
+  '/saved/favorites': 'Улюблене',
+  '/saved/favorites/[entryId]': 'Улюблене › Запис',
+  '/saved/history': 'Історія',
+  '/saved/history/[entryId]': 'Історія › Запис',
+  '/saved/learning': 'Вчу',
+  '/saved/learning/[entryId]': 'Вчу › Запис',
+  '/saved/collections': 'Колекції',
+  '/saved/collections/[collectionId]': 'Колекція',
+  '/saved/collections/[collectionId]/[entryId]': 'Колекція › Запис',
+  '/saved/words-of-the-day': 'Слова дня',
+  '/saved/words-of-the-day/[entryId]': 'Слова дня › Запис',
+  '/settings': 'Налаштування',
+  '/settings/about': 'Про SLOVO',
+  '/settings/account': 'Акаунт і синхронізація',
+  '/settings/badges': 'Відзнаки',
+  '/settings/daily-goal': 'Ціль дня',
+  '/settings/hidden': 'Приховані записи',
+  '/settings/mix': 'Мої Теми',
+  '/settings/narrator-voice': 'Голос диктора',
+  '/settings/notifications': 'Сповіщення',
+  '/settings/privacy': 'Конфіденційність',
+  '/settings/profile': 'Профіль',
+  '/settings/questionnaire': 'Анкета',
+  '/settings/rarity-test': 'Тест рідкісності',
+  '/settings/streak-break': 'Перерва',
+  '/settings/test-profile': 'Тестовий профіль',
+  '/settings/text-size': 'Шрифт і розмір',
+  '/settings/widgets': 'Віджети',
+};
+
+/** The tabs of the tab bar, by the id in their test ID `tab-<id>`. */
+const TABS: Readonly<Record<string, string>> = {
+  home: 'Стрічка',
+  game: 'Ігри',
+  mix: 'Теми',
+  saved: 'Збережене',
+  settings: 'Налаштування',
+};
+
+/** The Settings rows, by the id in their test ID `settings-row-<id>`. */
+const SETTINGS_ROWS: Readonly<Record<string, string>> = {
+  about: 'Про SLOVO',
+  account: 'Акаунт і синхронізація',
+  badges: 'Відзнаки',
+  'daily-goal': 'Ціль дня',
+  'gestures-hint': 'Показати підказку жестів',
+  hidden: 'Приховані записи',
+  'my-mix': 'Мої Теми',
+  'narrator-voice': 'Голос диктора',
+  notifications: 'Сповіщення',
+  privacy: 'Конфіденційність',
+  questionnaire: 'Анкета',
+  'rarity-test': 'Тест рідкісності',
+  'streak-break': 'Перерва',
+  'test-profile': 'Тестовий профіль',
+  'text-size': 'Шрифт і розмір',
+  widgets: 'Віджети',
+};
+
+/** The named controls with a test ID of their own. */
+const CONTROLS: Readonly<Record<string, string>> = {
+  'account-change-email': 'Змінити пошту',
+  'account-delete': 'Видалити акаунт',
+  'account-resend': 'Надіслати код ще раз',
+  'account-send-code': 'Надіслати код',
+  'account-sign-out': 'Вийти',
+  'account-sign-out-everywhere': 'Вийти на всіх пристроях',
+  'badge-sheet-done': 'Картка відзнаки: готово',
+  'category-mix': 'Категорія в Теми',
+  'chips-erase': 'Стерти',
+  'collection-done': 'Колекція: готово',
+  'collection-link-add': 'Додати добірку за посиланням',
+  'collection-link-retry': 'Посилання: ще раз',
+  'collection-menu-button': 'Меню колекції',
+  'collections-empty-create': 'Створити колекцію',
+  'curated-collection-add': 'Додати добірку',
+  'daily-goal-none': 'Без цілі',
+  'due-quiz-next': 'Перевір себе: далі',
+  'due-quiz-start': 'Перевір себе: почати',
+  'entry-screen-back': 'Назад',
+  'favorites-to-feed': 'До Стрічки',
+  'feed-notice-weeklyRecap-done': 'Підсумок тижня: готово',
+  'feed-notice-weeklyRecap-share': 'Підсумок тижня: поділитися',
+  'game-again': 'Грати ще',
+  'game-next': 'Далі',
+  'game-to-games': 'До ігор',
+  'later-question-wordGoalChoice-done': 'Запитання про ціль: готово',
+  'mix-hidden': 'Приховані записи',
+  'mix-rarity-test': 'Тест рідкісності',
+  'mix-sheet-done': 'Теми: готово',
+  'notifications-enable': 'Увімкнути сповіщення',
+  'onboarding-done': 'Знайомство: готово',
+  'onboarding-next': 'Знайомство: далі',
+  'onboarding-rarity': 'Знайомство: рідкість',
+  'onboarding-start': 'Знайомство: почати',
+  'onboarding-statistics-allow': 'Дозволити статистику',
+  'onboarding-statistics-deny': 'Не ділитися статистикою',
+  'privacy-data-export': 'Експортувати мої дані',
+  'privacy-share-counters': 'Ділитися анонімною статистикою',
+  'profile-level-left': 'Скільки до рівня',
+  'profile-level-progress': 'Поступ рівня',
+  'profile-save-progress-button': 'Зберегти прогрес',
+  'profile-settings': 'Налаштування',
+  'profile-share-level': 'Поділитися рівнем',
+  'questionnaire-done': 'Анкета: готово',
+  'settings-no-counters': 'Без лічильників',
+  'settings-rarity': 'Рідкість',
+  'settings-reduce-motion': 'Менше руху',
+  'settings-self-check': 'Перевір себе',
+  'settings-sounds': 'Звуки',
+  'settings-vibration': 'Вібрація',
+  'share-sheet-share': 'Поділитися',
+  'streak-break-end': 'Завершити перерву',
+  'streak-break-start': 'Почати перерву',
+  'time-picker-cancel': 'Час: скасувати',
+  'time-picker-done': 'Час: готово',
+  'word-reveal': 'Показати слово',
+};
+
+/** The named controls of one kind, by the start of their test ID, the longest first. */
+const CONTROL_KINDS: readonly (readonly [prefix: string, name: string])[] = [
+  ['dashboard-curated-collection-', 'Добірка на головній'],
+  ['dashboard-correction-type-', 'Тип виправлень на головній'],
+  ['dashboard-category-', 'Категорія на головній'],
+  ['dashboard-mood-', 'Настрій'],
+  ['onboarding-daily-goal-', 'Знайомство: ціль дня'],
+  ['onboarding-answer-', 'Знайомство: відповідь'],
+  ['mix-quick-question-', 'Швидке запитання'],
+  ['mix-chip-', 'Тема в Теми'],
+  ['mix-tile-', 'Плитка Тем'],
+  ['test-profile-', 'Тестовий профіль'],
+  ['correction-type-reveal-', 'Показати виправлення'],
+];
+
+/** The Ukrainian name of the screen at this route, if it is one of the app's. */
+export const screenName = (route: string): string | undefined => SCREENS[route];
+
+/** The Свічі catalogue name of this Feature Switch, if it is one. */
+export function featureName(feature: string): string | undefined {
+  return Object.entries(FEATURE_SWITCHES).find(([key]) => key === feature)?.[1].name;
+}
+
+/** The Ukrainian name of the named control with this test ID, if it has one. */
+export function controlName(control: string): string | undefined {
+  const own = CONTROLS[control];
+  if (own !== undefined) return own;
+  if (control.startsWith('tab-')) return quoted('Вкладка', TABS[control.slice('tab-'.length)]);
+  if (control.startsWith('settings-row-')) {
+    return quoted('Рядок', SETTINGS_ROWS[control.slice('settings-row-'.length)]);
+  }
+  if (control.endsWith('-back')) return 'Назад';
+  return CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix))?.[1];
+}
+
+const quoted = (kind: string, name: string | undefined) =>
+  name === undefined ? undefined : `${kind} «${name}»`;
