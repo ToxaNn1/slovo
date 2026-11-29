@@ -1,6 +1,6 @@
 'use no memo';
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -18,7 +18,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { crossingCrosswordLayout, fontScaleCap, typeStyle } from '../tokens';
+import { crossingCrosswordLayout, fontScaleCap, roleSize, typeStyle } from '../tokens';
 import { ease } from './round-motion';
 import { useTraceDrag, type TraceHit } from './useTraceDrag';
 
@@ -36,6 +36,9 @@ const centresOf = (count: number) =>
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(count, 1);
     return { x: wheel / 2 + orbit * Math.cos(angle), y: wheel / 2 + orbit * Math.sin(angle) };
   });
+
+/** The lines of help the slot keeps room for. */
+const HELP_LINES = 2;
 
 const STEP = { easing: ease, reduceMotion: ReduceMotion.Never } as const;
 
@@ -77,7 +80,10 @@ export function LetterWheel({
   onExtend: (tile: number) => void;
   onStepBack: () => void;
   onRelease: () => void;
-  /** What the path slot shows while there is no trace, such as the line on how to trace. */
+  /**
+   * What the path slot shows while there is no trace, such as the line on how to trace:
+   * at most `HELP_LINES` lines of the hint role, the room the slot keeps for it.
+   */
   help?: ReactNode;
   texts: {
     /** What VoiceOver reads for a tile. */
@@ -142,9 +148,18 @@ export function LetterWheel({
     .map(({ x, y }) => `${String(x)},${String(y)}`)
     .join(' ');
 
+  // The slot keeps the room of its tallest state, a missed trace's chips over the help, so
+  // what is over the wheel keeps its size as the reader traces and misses.
+  const { fontScale } = useWindowDimensions();
+  const helpLine = roleSize('hint').lineHeight * Math.min(fontScale, fontScaleCap.text);
+  const slot = Math.max(
+    crossingCrosswordLayout.slot,
+    chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,
+  );
+
   return (
     <View style={styles.wheelArea}>
-      <View style={styles.slot}>
+      <View testID={`${testID}-slot`} style={[styles.slot, { minHeight: slot }]}>
         <Animated.View
           testID={`${testID}-path`}
           accessible={chips.length > 0}
@@ -311,7 +326,6 @@ const styles = StyleSheet.create({
   wheelArea: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between' },
   slot: {
     alignSelf: 'stretch',
-    minHeight: crossingCrosswordLayout.slot,
     marginTop: crossingCrosswordLayout.slotGap,
     gap: crossingCrosswordLayout.pathGap,
     alignItems: 'center',

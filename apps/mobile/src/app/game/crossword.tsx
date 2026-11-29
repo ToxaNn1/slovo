@@ -161,6 +161,7 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
             testID="crossing-crossword-clue"
             number={crossword.clue.number}
             clue={crossword.clue.text}
+            clues={crossword.clues}
             label={crossword.clue.label}
             next={texts.nextWord}
             onNext={crossword.next}
@@ -192,23 +193,26 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
             onStepBack={crossword.stepBack}
             onRelease={crossword.release}
             help={
-              <>
+              // The miss line takes the place of the line on how to trace, so the slot
+              // over the wheel holds one line of help at a time and keeps its size.
+              miss === undefined ? (
                 <Text
                   {...voice}
+                  maxFontSizeMultiplier={fontScaleCap.text}
                   style={[typeStyle('hint', tokens), styles.solved, { color: colors.muted }]}
                 >
                   {crossword.entered ? texts.wheelHintShort : texts.wheelHint}
                 </Text>
-                {miss !== undefined && (
-                  <Text
-                    testID="crossing-crossword-miss"
-                    {...voice}
-                    style={[typeStyle('hint', tokens), styles.solved, { color: colors.ink }]}
-                  >
-                    {texts.miss}
-                  </Text>
-                )}
-              </>
+              ) : (
+                <Text
+                  testID="crossing-crossword-miss"
+                  {...voice}
+                  maxFontSizeMultiplier={fontScaleCap.text}
+                  style={[typeStyle('hint', tokens), styles.solved, { color: colors.ink }]}
+                >
+                  {texts.miss}
+                </Text>
+              )
             }
             texts={wheelTexts}
           />
@@ -271,7 +275,7 @@ function CrossingCrosswordSolved({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: space[4], paddingTop: space[2] },
-  // Board 08's spacing; the grid shrinks when the clue bar and the Letter Wheel need its room.
+  // Board 08's spacing; the grid takes the room the clue bar and the Letter Wheel leave it.
   crossing: { paddingHorizontal: space[4], paddingBottom: space[2] },
   crossingSolved: { marginTop: space[4] },
   solved: { textAlign: 'center' },
