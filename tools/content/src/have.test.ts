@@ -48,6 +48,18 @@ describe('have', () => {
     expect(printed).toEqual([`${live.id}\tcuratedCollection\t${live.name}`]);
   });
 
+  it('leaves a Retired Tip out', async () => {
+    const [live, gone] = seed.tips;
+    if (live === undefined || gone === undefined) throw new Error('The seed has too few Tips');
+    const withRetired = { ...seed, tips: [live, { ...gone, retired: true }] };
+    const { api } = backend({}, { content: { snapshot: () => withRetired } });
+    const { io, printed } = fakeIo();
+
+    expect(await have(api, { editionId: 'uk', kind: 'tip' }, io)).toBe(0);
+
+    expect(printed).toEqual([`${live.id}\ttip\t${live.title}`]);
+  });
+
   it('exits 1 with the API refusal when there is no snapshot', async () => {
     const { api } = backend(
       {},

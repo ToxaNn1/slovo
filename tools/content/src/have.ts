@@ -48,7 +48,7 @@ export async function have(
       text: dominant.text,
       retired: false,
     })),
-    tip: snapshot.tips.map(({ id, title }) => ({ id, text: title, retired: false })),
+    tip: snapshot.tips.map(({ id, title, retired }) => ({ id, text: title, retired })),
     curatedCollection: snapshot.curatedCollections.map(({ id, name, retired }) => ({
       id,
       text: name,
