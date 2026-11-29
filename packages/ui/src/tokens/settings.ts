@@ -16,6 +16,8 @@ export const settingsRowDrawing = {
   icon: 14,
   chevronWidth: 8,
   chevronHeight: 13,
+  /** The most of the row a trailing value takes, so a long email never squeezes the label. */
+  trailingMaxWidth: '50%',
 } as const;
 
 /**

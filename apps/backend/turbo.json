@@ -2,15 +2,33 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    // The tests import the Railway project file and the staging script, and
+    // operations.test.ts reads docs/deploy.md.
+    "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.oxlintrc.json",
+        "$TURBO_ROOT$/.railway/**",
+        "$TURBO_ROOT$/scripts/staging.ts"
+      ]
+    },
     "typecheck": {
-      "outputs": []
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.railway/**", "$TURBO_ROOT$/scripts/staging.ts"]
     },
     "test": {
       // The tests make their own database on the Postgres server this names
       // (src/test-support.ts); the server is not an input of the results.
       "passThroughEnv": ["DATABASE_URL"],
       // The test Editions are copies of the UA Edition (src/test-support.ts).
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/editions/**", "!$TURBO_ROOT$/editions/*/dist/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/editions/**",
+        "!$TURBO_ROOT$/editions/*/dist/**",
+        "$TURBO_ROOT$/.railway/**",
+        "$TURBO_ROOT$/scripts/staging.ts",
+        "$TURBO_ROOT$/docs/deploy.md"
+      ]
     }
   }
 }

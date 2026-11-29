@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // strip-pr-footer.test.js runs the repo's scripts/strip-pr-footer.mjs.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/strip-pr-footer.mjs"]
+    }
+  }
+}

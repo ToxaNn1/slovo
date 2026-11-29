@@ -105,21 +105,11 @@ function withReleaseApp(config: Record<string, unknown>): void {
   config['appleTeamId'] = 'A1B2C3D4E5';
 }
 
-/**
- * A throwaway repo layout with an Edition ready for a release and the public
- * code-signing certificate of OTA updates in `apps/mobile/certs` (ADR 0062),
- * as a release build needs.
- */
-function repoWithCertificate(
+/** A throwaway repo layout with an Edition ready for a release. */
+function releaseRepo(
   editEas: (profiles: EasBuildProfiles) => void = () => undefined,
 ): ConfigContext {
-  const repo = repoWithEdition(() => undefined, { editApp: withReleaseApp, editEas });
-  mkdirSync(join(repo.projectRoot, 'certs'));
-  writeFileSync(
-    join(repo.projectRoot, 'certs/certificate.pem'),
-    '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n',
-  );
-  return repo;
+  return repoWithEdition(() => undefined, { editApp: withReleaseApp, editEas });
 }
 
 /** A JSON file of the copied Edition, changed by `edit`. */
@@ -896,7 +886,7 @@ describe('app config', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', profile);
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
 
-      expect(appConfig(repoWithCertificate()).name).toBe(app.config.name);
+      expect(appConfig(releaseRepo()).name).toBe(app.config.name);
     },
   );
 
@@ -904,7 +894,7 @@ describe('app config', () => {
     it('refuses a release build whose profile names no Update channel', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'beta');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-      const repo = repoWithCertificate((profiles) => {
+      const repo = releaseRepo((profiles) => {
         delete profiles['beta']?.['channel'];
       });
 
@@ -914,7 +904,7 @@ describe('app config', () => {
     it('refuses a release build whose Update channel is neither beta nor production', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'production');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-      const repo = repoWithCertificate((profiles) => {
+      const repo = releaseRepo((profiles) => {
         profiles['production'] = { ...profiles['production'], channel: 'uk' };
       });
 
@@ -925,7 +915,7 @@ describe('app config', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'testflight');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
 
-      expect(() => appConfig(repoWithCertificate())).toThrow(
+      expect(() => appConfig(releaseRepo())).toThrow(
         /release build "testflight" names no Update channel/,
       );
     });
@@ -933,11 +923,11 @@ describe('app config', () => {
     it('takes the Update channel a release profile inherits through `extends`', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'beta');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-      const inherits = repoWithCertificate((profiles) => {
+      const inherits = releaseRepo((profiles) => {
         profiles['store'] = { ...profiles['beta'] };
         profiles['beta'] = { extends: 'store' };
       });
-      const inheritsNothing = repoWithCertificate((profiles) => {
+      const inheritsNothing = releaseRepo((profiles) => {
         profiles['store'] = { distribution: 'store' };
         profiles['beta'] = { extends: 'store' };
       });
@@ -952,7 +942,7 @@ describe('app config', () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'beta');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
 
-      expect(JSON.stringify(appConfig(repoWithCertificate()))).not.toMatch(/channel/i);
+      expect(JSON.stringify(appConfig(releaseRepo()))).not.toMatch(/channel/i);
     });
   });
 
@@ -1001,11 +991,11 @@ describe('app config', () => {
   });
 
   describe('OTA updates (ADR 0062)', () => {
-    it("checks the build's channel on launch for updates signed with SLOVO's certificate and made for its native code", () => {
+    it("checks the build's channel on launch for unsigned updates made for its native code (ADR 0216)", () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'production');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
 
-      const config = appConfig(repoWithCertificate());
+      const config = appConfig(releaseRepo());
 
       expect(config.runtimeVersion).toEqual({ policy: 'fingerprint' });
       expect(config.updates).toEqual({
@@ -1013,57 +1003,24 @@ describe('app config', () => {
         url: 'https://u.expo.dev/e2401ef2-2a47-407e-b0ff-03706421b71c',
         checkAutomatically: 'ON_LOAD',
         fallbackToCacheTimeout: 3000,
-        codeSigningCertificate: './certs/certificate.pem',
-        codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
       });
     });
 
-    it('gives every release profile the config the laptop gets, so the fingerprint matches on the laptop and on EAS', () => {
+    it('gives every build profile the config Metro gets, so the fingerprint matches on the laptop and on EAS', () => {
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-      const repo = repoWithCertificate();
+      const repo = releaseRepo();
       // The fingerprint hashes the config as JSON, so the mods' functions drop out.
       const fingerprinted = (profile: string | undefined) => {
         vi.stubEnv('EAS_BUILD_PROFILE', profile);
         return JSON.parse(JSON.stringify(appConfig(repo))) as unknown;
       };
 
-      const laptop = fingerprinted(undefined);
+      const metro = fingerprinted(undefined);
 
-      expect(laptop).toHaveProperty(
-        ['updates', 'codeSigningCertificate'],
-        './certs/certificate.pem',
-      );
-      expect(fingerprinted('beta')).toEqual(laptop);
-      expect(fingerprinted('production')).toEqual(laptop);
-    });
-
-    it('leaves code signing out of a development build and the development server, which no key signs for', () => {
-      vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-      const repo = repoWithCertificate();
-      const read = (profile: string | undefined) => {
-        vi.stubEnv('EAS_BUILD_PROFILE', profile);
-        return JSON.parse(JSON.stringify(appConfig(repo))) as Record<string, unknown>;
-      };
-      const laptop = read(undefined);
-      const { codeSigningCertificate, codeSigningMetadata, ...unsignedUpdates } = laptop[
-        'updates'
-      ] as Record<string, unknown>;
-      const unsigned = { ...laptop, updates: unsignedUpdates };
-
-      expect(codeSigningCertificate).toBe('./certs/certificate.pem');
-      expect(codeSigningMetadata).toEqual({ keyid: 'main', alg: 'rsa-v1_5-sha256' });
-      expect(read('development-simulator')).toEqual(unsigned);
-
-      const argv = process.argv;
-      try {
-        process.argv = [argv[0] ?? 'node', 'expo', 'start', '--dev-client'];
-        expect(read(undefined)).toEqual(unsigned);
-        // `expo config`, which the fingerprint reads, keeps the release's signing.
-        process.argv = [argv[0] ?? 'node', 'expo', 'config', '--json'];
-        expect(read(undefined)).toEqual(laptop);
-      } finally {
-        process.argv = argv;
-      }
+      expect(metro).toHaveProperty(['updates', 'enabled'], true);
+      expect(fingerprinted('development-simulator')).toEqual(metro);
+      expect(fingerprinted('beta')).toEqual(metro);
+      expect(fingerprinted('production')).toEqual(metro);
     });
 
     it('leaves the generated native folders out of the fingerprint', () => {
@@ -1072,15 +1029,6 @@ describe('app config', () => {
         .map((line) => line.trim());
 
       expect(ignored).toEqual(expect.arrayContaining(['ios/**/*', 'android/**/*']));
-    });
-
-    it('refuses a release build without the code-signing certificate', () => {
-      vi.stubEnv('EAS_BUILD_PROFILE', 'production');
-      vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
-
-      expect(() =>
-        appConfig(repoWithEdition(() => undefined, { editApp: withReleaseApp })),
-      ).toThrow(/code-signing certificate.*certs\/certificate\.pem/s);
     });
   });
 });

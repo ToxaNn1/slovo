@@ -1,7 +1,10 @@
-import { Composition } from 'remotion';
+import { Composition, Still } from 'remotion';
 
 import { Board, boardLength } from './board/Board';
+import { Card } from './card/Card';
+import { IntroSlide, IntroStory, introStoryLength } from './card/Intro';
 import { FindMistake, findMistakeLength } from './fix/FindMistake';
+import { GuessCompositions } from './guess/GuessRoot';
 import { HeroLoop, heroLoopLength } from './hero/HeroLoop';
 import './look';
 import { SayNicerCompositions } from './nicer/SayNicerRoot';
@@ -12,6 +15,7 @@ import { Bundiuchnyi } from './series/Bundiuchnyi';
 import { beats } from './series/Missing';
 import { StopFrameCompositions } from './stopframe/StopFrameRoot';
 import { Stress, stressLength } from './stress/Stress';
+import { StressSukhorebryi, stressSukhorebryiLength } from './stress/StressSukhorebryi';
 import { WeekCompositions } from './week/WeekRoot';
 
 export function Root() {
@@ -70,6 +74,15 @@ export function Root() {
         width={1080}
         height={1920}
       />
+      {/* Week 1, Wednesday: «Де наголос?» for сухоребрий. */}
+      <Composition
+        id="StressSukhorebryi"
+        component={StressSukhorebryi}
+        durationInFrames={stressSukhorebryiLength}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
       {/* «Слово дня»: the split-flap board, for 16:9 and 9:16. */}
       <Composition
         id="Board"
@@ -116,7 +129,32 @@ export function Root() {
         height={1920}
       />
       {/* «Одним словом», «Стоп-кадр», «Скажи гарніше», «7 днів — 7 слів»: 9:16 only. */}
+      {/* The 1080×1080 word card for Threads and Telegram: props come from --props. */}
+      <Still
+        id="WordCard"
+        component={Card}
+        defaultProps={{ kicker: 'Слово дня', foot: 'Тримай слово.' }}
+        width={1080}
+        height={1080}
+      />
+      {/* Day 0: the intro carousel (6 slides, 1080×1350) and the story. */}
+      <Still
+        id="IntroSlide"
+        component={IntroSlide}
+        defaultProps={{ slide: 1 }}
+        width={1080}
+        height={1350}
+      />
+      <Composition
+        id="IntroStory"
+        component={IntroStory}
+        durationInFrames={introStoryLength}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
       <OneWordCompositions />
+      <GuessCompositions />
       <StopFrameCompositions />
       <SayNicerCompositions />
       <WeekCompositions />

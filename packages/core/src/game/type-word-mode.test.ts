@@ -11,8 +11,9 @@ import {
   type Round,
 } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { seededRandom, testEdition } from '../test-support';
+import { seededRandom, testComparison, testEdition } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { typeWordMode } from './type-word-mode';
 
 function correction(
   id: string,
@@ -321,5 +322,72 @@ describe('a Round of «Впиши слово»', () => {
 
     expect(places.every((place) => place >= 0 && place < 15)).toBe(true);
     expect(places.some((place) => place >= weak.length)).toBe(true);
+  });
+});
+
+const typedRoundOf = (answer: Correction) =>
+  typeWordMode.buildRound({
+    answer,
+    eligible: [answer],
+    next: [],
+    weakNext: new Set(),
+    upTo: 1,
+    round: 1,
+    random: seededRandom(1),
+    edition: testEdition(),
+    comparison: testComparison,
+  });
+
+describe('the standard form a Round of «Впиши слово» takes', () => {
+  it('expects the standard form as its standard sentence marks it, and takes every standard equivalent too', () => {
+    const round = typedRoundOf({
+      ...correction('c_followers'),
+      nonStandardForm: 'підписчик',
+      standardEquivalents: ['підписник', 'читач'],
+      examplePair: {
+        nonStandard: 'У каналі тисяча підписчиків.',
+        standard: 'У каналі тисяча **підписників**.',
+      },
+    });
+
+    expect(round).toMatchObject({
+      form: 'typed',
+      expected: 'підписників',
+      alsoRight: ['підписник', 'читач'],
+      sheet: { answer: { text: 'підписників', stressedVowels: [] } },
+    });
+  });
+
+  it('expects a standard form marked in parts joined with a space, in lower case where it opens its sentence, and highlights nothing it cannot find', () => {
+    const round = typedRoundOf({
+      ...correction('c_account'),
+      nonStandardForm: 'прийняти до уваги',
+      standardEquivalents: ['взяти до уваги'],
+      examplePair: {
+        nonStandard: 'Прийміть наші рекомендації до уваги.',
+        standard: '**Візьміть** наші рекомендації **до уваги**.',
+      },
+    });
+
+    expect(round).toMatchObject({
+      expected: 'візьміть до уваги',
+      alsoRight: ['взяти до уваги'],
+      sheet: { answer: { text: 'візьміть до уваги' } },
+    });
+    expect(round?.highlight).toBeUndefined();
+  });
+
+  it('lists no standard equivalent alike the expected form among the other right ones', () => {
+    const round = typedRoundOf({
+      ...correction('c_part'),
+      nonStandardForm: 'приймати участь',
+      standardEquivalents: ['брати участь', 'взяти участь'],
+      examplePair: {
+        nonStandard: 'Треба приймати участь.',
+        standard: 'Треба **брати участь**.',
+      },
+    });
+
+    expect(round).toMatchObject({ expected: 'брати участь', alsoRight: ['взяти участь'] });
   });
 });

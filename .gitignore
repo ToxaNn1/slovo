@@ -32,7 +32,7 @@ apps/mobile/ios/
 # Agent worktrees of one machine, full checkouts that lint and Prettier must skip
 .claude/worktrees/
 
-# The private code-signing key of OTA updates lives in EAS only (ADR 0062).
+# The retired code-signing key of OTA updates (ADR 0216) never enters the public repo.
 private-key.pem
 
 # Local copy review by the marketer and copywriter agents (not shared, see copy-review/README.md)
