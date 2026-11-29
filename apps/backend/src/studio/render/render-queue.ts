@@ -13,9 +13,12 @@ import {
   type RenderJob,
   type RenderRequest,
   type RenderState,
+  type Scenario,
   SIZES,
   type Size,
 } from '@slovo/contracts/studio';
+import { createHash } from 'node:crypto';
+
 import type { Clock } from '@slovo/server-core';
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
 
@@ -113,6 +116,10 @@ type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 const WORD_CHARACTERS = 60;
 
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
+
+/** The revision of a Scenario a Render is asked for: the hash of it as stored. */
+const scenarioRevision = (scenario: Scenario) =>
+  `scenario ${createHash('sha256').update(JSON.stringify(scenario)).digest('base64url')}`;
 
 /** The first moment of the clock's month, in UTC. */
 function monthStart(now: Date): Date {
@@ -634,8 +641,10 @@ export function createRenderQueue({
           .from(studioGenerations)
           .where(eq(studioGenerations.id, generationId));
         if (generation === undefined) return { ok: false, refusal: 'no-generation' } as const;
-        if (generation.status !== 'ready' || generation.scenarios[scenario] === undefined)
+        const stored = generation.scenarios[scenario];
+        if (generation.status !== 'ready' || stored === undefined)
           return { ok: false, refusal: 'no-scenario' } as const;
+        const revision = scenarioRevision(stored);
         const [kept] = await tx
           .select({ id: studioRenders.id })
           .from(studioRenders)
@@ -644,6 +653,7 @@ export function createRenderQueue({
               eq(studioRenders.generationId, generationId),
               eq(studioRenders.scenario, scenario),
               eq(studioRenders.size, size),
+              eq(studioRenders.revision, revision),
               ne(studioRenders.status, 'failed'),
             ),
           )
@@ -651,7 +661,14 @@ export function createRenderQueue({
         if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
         const [row] = await tx
           .insert(studioRenders)
-          .values({ generationId, scenario, size, createdAt: clock.now(), status: 'queued' })
+          .values({
+            generationId,
+            scenario,
+            size,
+            revision,
+            createdAt: clock.now(),
+            status: 'queued',
+          })
           .returning({ id: studioRenders.id });
         if (row === undefined) throw new Error('the render was not made');
         return { ok: true, created: true, id: row.id } as const;
@@ -666,7 +683,8 @@ export function createRenderQueue({
 
     /**
      * Asks for a Render of a ready free-style video (#2256) in a size, as
-     * `request` does for a Scenario: the stored module, no model call.
+     * `request` does for a Scenario: the stored module, no model call. A
+     * rewritten or repaired module, a version of its own, renders anew.
      */
     async requestFreestyle(
       freestyleId: string,
@@ -677,10 +695,11 @@ export function createRenderQueue({
     > {
       const made = await locked(async (tx) => {
         const [freestyle] = await tx
-          .select({ status: studioFreestyles.status })
+          .select({ status: studioFreestyles.status, version: studioFreestyles.version })
           .from(studioFreestyles)
           .where(eq(studioFreestyles.id, freestyleId));
         if (freestyle?.status !== 'ready') return { ok: false, refusal: 'no-freestyle' } as const;
+        const revision = `version ${String(freestyle.version)}`;
         const [kept] = await tx
           .select({ id: studioRenders.id })
           .from(studioRenders)
@@ -688,6 +707,7 @@ export function createRenderQueue({
             and(
               eq(studioRenders.freestyleId, freestyleId),
               eq(studioRenders.size, size),
+              eq(studioRenders.revision, revision),
               ne(studioRenders.status, 'failed'),
             ),
           )
@@ -695,7 +715,7 @@ export function createRenderQueue({
         if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
         const [row] = await tx
           .insert(studioRenders)
-          .values({ freestyleId, size, createdAt: clock.now(), status: 'queued' })
+          .values({ freestyleId, size, revision, createdAt: clock.now(), status: 'queued' })
           .returning({ id: studioRenders.id });
         if (row === undefined) throw new Error('the render was not made');
         return { ok: true, created: true, id: row.id } as const;
