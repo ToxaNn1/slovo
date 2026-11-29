@@ -12,8 +12,7 @@ export type PlacedFeed = Pick<Feed, 'cards' | 'position' | 'show'>;
  * (`Feed.position`) and is told through `Feed.show`: the card on screen while
  * the Feed is in sight, and none while it is out of sight. A page the pager
  * turns to out of sight is told once the same Feed is back in sight; a Feed a
- * reopen gave opens on its own place. The pager, the media ahead and the
- * Mascot read it.
+ * reopen gave opens on its own place. The pager and the media ahead read it.
  */
 export interface ReaderPlace {
   /** The card in front of the reader: the Feed's card on screen while the Feed is in sight, else none. */

@@ -15,7 +15,7 @@ export { BREAK_DAYS_AT_MOST };
 /** The days from the start of one Break to the first day another can start. */
 export const BREAK_INTERVAL_DAYS = 30;
 
-/** The Streak days that fire a celebration: 1 to 7, then 14, 30, 50, 100, 200 and 365. */
+/** The Streak days that offer a progress share card: 1 to 7, then 14, 30, 50, 100, 200 and 365. */
 export const STREAK_MILESTONES: ReadonlySet<number> = new Set([
   1, 2, 3, 4, 5, 6, 7, 14, 30, 50, 100, 200, 365,
 ]);
