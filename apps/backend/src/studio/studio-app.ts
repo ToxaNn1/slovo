@@ -5,9 +5,11 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 
-import type { Clock } from '@slovo/server-core';
+import type { Clock, RateLimits } from '@slovo/server-core';
 
 import type { Database } from '../database/database';
+import type { StudioAuth } from './auth/studio-auth';
+import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { generationRoutes } from './generation/generation-routes';
 import type { StudioPorts } from './studio-ports';
 
@@ -51,16 +53,20 @@ const pageHeaders = secureHeaders({
 /**
  * Студія Рупора (spec #2242, ADR 0219) on its own host: the built apps/studio
  * at every path, its API under `/api`, and a `robots.txt` that keeps every
- * crawler out. Every answer says `noindex`. The API holds the Generations
- * (ticket #2245); later tickets add their routes to `api`.
+ * crawler out. Every answer says `noindex`. The API's door comes first:
+ * every route added after it needs a session (Generations: ticket #2245).
  */
 export function studioApp({
   dist,
   ports,
   database,
+  auth,
+  rateLimits,
   clock,
 }: Pick<StudioDependencies, 'dist' | 'ports'> & {
   readonly database: Database;
+  readonly auth: StudioAuth;
+  readonly rateLimits: RateLimits;
   readonly clock: Clock;
 }) {
   const index =
@@ -68,14 +74,16 @@ export function studioApp({
       ? readFileSync(join(dist, 'index.html'), 'utf8')
       : undefined;
 
-  const api = new Hono()
+  // Every route after the door needs a signed-in device.
+  const api = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
       await next();
       c.header('cache-control', 'no-store');
     })
+    .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
     .route('/', generationRoutes({ database, clock, ports }));
 
-  const app = new Hono()
+  const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
       await next();
       c.header('x-robots-tag', 'noindex, nofollow');

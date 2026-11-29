@@ -66,6 +66,9 @@ const ADMISSION = {
   deleteAccount: write(OWNER),
   alertThresholds: read(OWNER),
   setAlertThreshold: write(OWNER),
+  studio: read(OWNER),
+  studioAction: write(OWNER),
+  setStudioMonthlyLimit: write(OWNER),
   latestAlerts: read(OWNER),
 
   status: read(PEOPLE),
