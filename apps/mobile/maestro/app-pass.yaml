@@ -31,9 +31,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/feed'
       LINK_PATH: 'feed'
-      SCREEN: feed
+      SCREEN: feed|gestures-hint-dismiss
 # The Feed's first open on a device shows its gestures hint, «ГОРТАЙ ПАЛЬЦЕМ»,
-# a moment after the cards; «ЗРОЗУМІЛО» closes it.
+# a moment after the cards, and it hides the Feed from the check above, so
+# that check takes the hint too; «ЗРОЗУМІЛО» closes it, then the Feed must show.
 - extendedWaitUntil:
     visible:
       id: gestures-hint-dismiss
@@ -47,6 +48,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - tapOn:
           id: gestures-hint-dismiss
       - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: feed
+    timeout: 15000
 
 # The sheets the Feed opens by a tap, each closed again unused: a card's
 # «Більше дій» and its error report, «Додати до колекції», the stats sheet.
