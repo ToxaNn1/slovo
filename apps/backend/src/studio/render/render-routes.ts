@@ -4,6 +4,7 @@ import {
   RenderCallbackSchema,
   RenderRequestSchema,
   STUDIO_RENDER_SECRET_HEADER,
+  STUDIO_UPLOAD_BYTES,
 } from '@slovo/contracts/studio';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -11,8 +12,8 @@ import { z } from 'zod';
 
 import type { RenderQueue } from './render-queue';
 
-/** The largest MP4 the browser may upload. */
-export const BROWSER_VIDEO_BYTES = 300 * 1024 * 1024;
+/** The largest MP4 the browser may upload: what one upload through Cloudflare carries. */
+export const BROWSER_VIDEO_BYTES = STUDIO_UPLOAD_BYTES;
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const BAD_REQUEST = { code: 'BAD_REQUEST' } as const;

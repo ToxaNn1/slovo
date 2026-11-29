@@ -80,7 +80,7 @@ function checkFile(file: File): Check {
   const known = SOURCE_MIMES.find((mime) => mime === file.type);
   const mime = known ?? EXTENSIONS[file.name.split('.').at(-1)?.toLowerCase() ?? ''];
   if (mime === undefined) return { ok: false, problem: 'Такий файл не підходить: mp4 або mov.' };
-  if (file.size > SOURCE_BYTES) return { ok: false, problem: 'Файл завеликий: до 200 МБ.' };
+  if (file.size > SOURCE_BYTES) return { ok: false, problem: 'Файл завеликий: до 95 МБ.' };
   return { ok: true, mime };
 }
 

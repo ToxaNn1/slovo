@@ -91,7 +91,7 @@ describe('a source upload', () => {
     expect(backend.studioPorts.files.keys()).toContain(`${SOURCES_FOLDER}${source.id}.mov`);
   });
 
-  it('refuses a file over 200 MB and keeps nothing', async () => {
+  it('refuses a file over 95 MB and keeps nothing', async () => {
     const { backend, upload } = await studio();
     const response = await upload(new Uint8Array(SOURCE_BYTES + 1));
     expect(response.status).toBe(413);
