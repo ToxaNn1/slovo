@@ -195,7 +195,7 @@ _Avoid_: Topic, tag, theme
 The editorial standard for every Word: a normative dictionary word that an educated native speaker most likely doesn't know or hardly uses, but is worth knowing. It excludes obscene words, surzhyk and russianisms, narrow jargon and proper names; an old, witty dictionary insult marked «лайл.» or «зневажл.» (e.g. бевзь, телепень) is a Rare Word, an obscene word never is. A place name is not a Word: it is an Idiom of Idiom Type `placeName`. A dialect Word, with the dialectal register label («діал.») and its Region, is a Rare Word too when a normative dictionary (e.g. СУМ, Грінченко) or a dialect dictionary that names the Region lists it. Each Word carries a rarity from 1 ("heard it, never use it") to 5 ("almost nobody knows it").
 
 **Correction**:
-A non-standard form people commonly use (often a phrase) paired with one or more standard equivalents in the Edition's language, plus a short neutral explanation, e.g. «на протязі року» → «протягом року». A Core concept; each Edition supplies its own Corrections. A Word may point to the Corrections it is the standard form for (протягом → «на протязі»), so each is reachable from the other without duplicating data. A rule with no one form to swap is a Tip, not a Correction. The standard sentence of its example pair marks the standard form `**like this**`, in parts when it is split, and the Correction card shows that form bold.
+A non-standard form people commonly use (often a phrase) paired with one or more standard equivalents in the Edition's language, plus a short neutral explanation, e.g. «на протязі року» → «протягом року». A Core concept; each Edition supplies its own Corrections. A Word may point to the Corrections it is the standard form for (протягом → «на протязі»), so each is reachable from the other without duplicating data. A rule with no one form to swap is a Tip, not a Correction. Its optional rarity, 1 to 5, says how sneaky the mistake is: 1 everyone knows it, 5 even educated speakers make it unaware (ADR 0216). The standard sentence of its example pair marks the standard form `**like this**`, in parts when it is split, and the Correction card shows that form bold.
 _Avoid_: Mistake, error, surzhyk card
 
 **Literary Use**:
@@ -210,7 +210,7 @@ _Avoid_: Deleted correction
 Why the form is non-standard: russianism, calque, surzhyk, officialese (канцелярит), anglicism (англіцизм), an English borrowing where a dictionary word of the Edition's language serves, wrong stress (`wrongStress`, «наголос»: a stress trap, the right word said with the wrong Stress), or a paronym (`paronym`, «пароніми»: a word swapped for its look-alike of another meaning, e.g. «ефективна сукня» → «ефектна сукня»). The Dashboard shows a tile per Correction Type the Language Pack has Corrections for, with a screen listing its Corrections; a Correction is «розібрано» once Seen in any Cycle or revealed with «Як правильно?» on that screen.
 
 **Idiom**:
-A fixed expression whose meaning is not the sum of its words, with its Definitions, Examples and, where known, its origin, e.g. «бити байдики» → «ледарювати». The third kind of Entry; a Core concept, each Edition supplies its own. An Idiom has an expression instead of a Lemma, and no Stress, part of speech, Category, rarity or Pronunciation. Its Ukrainian name is «фразеологізм».
+A fixed expression whose meaning is not the sum of its words, with its Definitions, Examples and, where known, its origin, e.g. «бити байдики» → «ледарювати». The third kind of Entry; a Core concept, each Edition supplies its own. An Idiom has an expression instead of a Lemma, and no Stress, part of speech, Category or Pronunciation; its optional rarity, 1 to 5, says how well known the expression is (ADR 0216). Its Ukrainian name is «фразеологізм».
 _Avoid_: Phrase, expression (for the Entry; the expression is its text); saying or proverb for the Entry (a proverb is an Idiom of Idiom Type `proverb`)
 
 **Idiom Type**:
@@ -222,11 +222,11 @@ An Idiom marked Retired in the content database (never deleted). Like a Retired 
 _Avoid_: Deleted idiom
 
 **Synonym Row**:
-A dominant word with a short meaning line and a row of 5 to 12 of its synonyms, its members, each with its Stress and an optional note on its shade, e.g. «іти → простувати, чимчикувати, шкандибати». The fourth kind of Entry; a Core concept, each Edition supplies its own. A member or the dominant may link a Word of the Language Pack, and that Word's card links back to the row («У синонімічному ряду: іти»). A Synonym Row has no Category, rarity or Pronunciation; a Retired one behaves like a Retired Word. Its Ukrainian name is «синонімічний ряд». Its members are not the Synonyms a Word lists.
+A dominant word with a short meaning line and a row of 5 to 12 of its synonyms, its members, each with its Stress and an optional note on its shade, e.g. «іти → простувати, чимчикувати, шкандибати». The fourth kind of Entry; a Core concept, each Edition supplies its own. A member or the dominant may link a Word of the Language Pack, and that Word's card links back to the row («У синонімічному ряду: іти»). A Synonym Row has no Category or Pronunciation; its optional rarity, 1 to 5, says how rare its members are (ADR 0216); a Retired one behaves like a Retired Word. Its Ukrainian name is «синонімічний ряд». Its members are not the Synonyms a Word lists.
 _Avoid_: Synonym set, thesaurus
 
 **Tip**:
-A rule of good speech with its standard form, a short explanation and its own Game question, e.g. «Котра година?» instead of «Скільки час?». The fifth kind of Entry; a Core concept, each Edition supplies its own. It may show a non-standard form, but needs none (the vocative «пане Андрію» has no wrong form to show). The boundary with a Correction: one form swapped for one standard form is a Correction; a rule, a construction, etiquette or punctuation is a Tip. A Tip has no Category, rarity or Pronunciation; a Retired one behaves like a Retired Word. It may have exceptions: a short explanation and at least one word that breaks the rule (буряк, крякати for the apostrophe after «р»), shown in the tab «Винятки». Its Ukrainian name is «порада».
+A rule of good speech with its standard form, a short explanation and its own Game question, e.g. «Котра година?» instead of «Скільки час?». The fifth kind of Entry; a Core concept, each Edition supplies its own. It may show a non-standard form, but needs none (the vocative «пане Андрію» has no wrong form to show). The boundary with a Correction: one form swapped for one standard form is a Correction; a rule, a construction, etiquette or punctuation is a Tip. A Tip has no Category or Pronunciation; its optional rarity, 1 to 5, says how hard the rule is (ADR 0216); a Retired one behaves like a Retired Word. It may have exceptions: a short explanation and at least one word that breaks the rule (буряк, крякати for the apostrophe after «р»), shown in the tab «Винятки». Its Ukrainian name is «порада».
 _Avoid_: Hack, advice, lifehack
 
 **Entry card**:
@@ -410,7 +410,7 @@ The set of Categories of Words, plus Corrections as a whole with their own Categ
 _Avoid_: Filter, preferences
 
 **Rarity Range**:
-«Рідкість»: the rarities of Words the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Words within it appear anywhere new: the Feed, notifications, widgets, every Game Mode and the Daily Crossword. Entries of other kinds have no rarity and are not affected. A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off (ADR 0201), and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
+«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0216). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off (ADR 0201), and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
 _Avoid_: Rarity Ceiling, Rarity Floor, ceiling, floor, difficulty, level, maximum difficulty
 
 **Mix kind weight**:
@@ -438,7 +438,7 @@ A Category, of Words or of Corrections, the user took out of their Mix, whether 
 _Avoid_: Muted topic
 
 **Eligible Entry**:
-An Entry that may appear anywhere new (the Feed, notifications, widgets, the Game): not Retired, of a kind whose Feature Switch is in effect, in the user's Mix (a Word of a Category in the Mix within the Rarity Range; a Correction while Corrections and its Category are in; an Idiom while Idioms are in; a Synonym Row while Synonym Rows are in; a Tip while Tips are in) and not Hidden. An Entry that is not eligible stays visible wherever the user already keeps it.
+An Entry that may appear anywhere new (the Feed, notifications, widgets, the Game): not Retired, of a kind whose Feature Switch is in effect, in the user's Mix (a Word of a Category in the Mix; a Correction while Corrections and its Category are in; an Idiom while Idioms are in; a Synonym Row while Synonym Rows are in; a Tip while Tips are in; each within the Rarity Range, or with no rarity written yet) and not Hidden. An Entry that is not eligible stays visible wherever the user already keeps it.
 _Avoid_: Available, visible, active entry
 
 **Comparison Key**:
