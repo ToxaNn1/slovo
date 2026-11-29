@@ -71,7 +71,9 @@ export function Rupor({
     >
       <g transform={`rotate(${String((wobble * 180) / Math.PI)} ${String(px)} ${String(py)})`}>
         {loud && (
-          <g transform={`translate(${String(px)} ${String(py)}) scale(${String(pulse)}) translate(${String(-px)} ${String(-py)})`}>
+          <g
+            transform={`translate(${String(px)} ${String(py)}) scale(${String(pulse)}) translate(${String(-px)} ${String(-py)})`}
+          >
             {shapes(mascot.rays)}
           </g>
         )}
