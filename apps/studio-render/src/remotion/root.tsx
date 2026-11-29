@@ -25,7 +25,7 @@ function Root() {
       durationInFrames={durationInFrames(defaultProps.scenario)}
       {...FRAME_SIZES[defaultProps.size]}
       defaultProps={defaultProps}
-      calculateMetadata={({ props }: { props: ScenarioCompositionProps }) => ({
+      calculateMetadata={({ props }) => ({
         durationInFrames: durationInFrames(props.scenario),
         ...FRAME_SIZES[props.size],
       })}
