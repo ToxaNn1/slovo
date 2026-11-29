@@ -74,6 +74,8 @@ import { createEditions } from './edition/editions';
 import { createRateLimits } from './rate-limits';
 import { createMistakeReportStore } from './reports/mistake-report-store';
 import { createUserRecords } from './sync/user-records';
+import { createStudioAdmin } from './studio/admin/studio-admin';
+import { createStudioAuth } from './studio/auth/studio-auth';
 import { studioApp, type StudioDependencies } from './studio/studio-app';
 
 /**
@@ -288,6 +290,10 @@ export function createApp({
 }: AppDependencies) {
   const editionRegistry = createEditions({ database, clock, editions, alerts });
   const rateLimits = createRateLimits(database, { secret: authSecret });
+  const studioAuth =
+    studio === undefined
+      ? undefined
+      : createStudioAuth({ database, clock, passwordHash: studio.passwordHash });
   const userRecords = createUserRecords(database);
   const authenticator = createAuthenticator(database, { secret: authSecret, logger });
   const accounts = createAccounts({
@@ -404,6 +410,7 @@ export function createApp({
     }),
     serviceUsage: createServiceUsage({ ports: usage, clock }),
     usdRates: createUsdRates({ nbu, store: createUsdRateStore(database, clock), clock }),
+    studioAdmin: studioAuth && createStudioAdmin({ database, auth: studioAuth }),
     sync,
   });
 
@@ -453,11 +460,11 @@ export function createApp({
   });
 
   // Студія Рупора answers every request to its own host (ADR 0219).
-  if (studio !== undefined) {
-    const studioRoutes = studioApp({ ...studio, database, clock });
+  if (studio !== undefined && studioAuth !== undefined) {
+    const studioRoutes = studioApp({ ...studio, database, auth: studioAuth, rateLimits, clock });
     app.use(async (c, next) => {
       if (new URL(c.req.url).hostname !== studio.host) return next();
-      return studioRoutes.fetch(c.req.raw, c.env);
+      return studioRoutes.fetch(c.req.raw, { ...c.env, studioIp: c.var.ip });
     });
   }
 

@@ -44,6 +44,7 @@ import { alertText } from '../alerts/owner-chat';
 import type { ContentQueue } from '../content/content-queue';
 import type { ContentWrites, WriteRefusal } from '../content/content-writes';
 import { servicesProcedures } from '../services/services-procedures';
+import type { StudioAdmin } from '../studio/admin/studio-admin';
 import { adminInviteEmail } from './admin-mail';
 import { actorOf, admission, personOf, type Caller } from './admission';
 
@@ -106,6 +107,8 @@ export interface AdminDependencies {
   readonly serviceUsage: ServiceUsage;
   /** The NBU rate «Сервіси» counts the money in hryvnias at. */
   readonly usdRates: UsdRates;
+  /** The «Студія» block of Студія Рупора; none while the studio is off. */
+  readonly studio: StudioAdmin | undefined;
 }
 
 /**
@@ -133,6 +136,7 @@ export function adminProcedures({
   alertStore,
   services,
   serviceEntries,
+  studio,
   serviceMoney,
   serviceUsage,
   usdRates,
@@ -454,6 +458,23 @@ export function adminProcedures({
       const write = writeOf(context.caller, input.reason);
       await alertSettings.set(input.key, input.value, write);
       return { threshold: thresholdView(input.key, input.value) };
+    }),
+
+    studio: os.studio.handler(async ({ errors }) => {
+      if (studio === undefined) throw errors.NOT_FOUND();
+      return { studio: await studio.state() };
+    }),
+
+    studioAction: os.studioAction.handler(async ({ errors, input }) => {
+      if (studio === undefined) throw errors.NOT_FOUND();
+      await studio.act(input);
+      return { studio: await studio.state() };
+    }),
+
+    setStudioMonthlyLimit: os.setStudioMonthlyLimit.handler(async ({ errors, input }) => {
+      if (studio === undefined) throw errors.NOT_FOUND();
+      await studio.setMonthlyLimit(input.monthlyUsd);
+      return { studio: await studio.state() };
     }),
 
     latestAlerts: os.latestAlerts.handler(async () => {

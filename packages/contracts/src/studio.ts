@@ -498,8 +498,14 @@ export const AdminStudioStateSchema = z.strictObject({
   serverRender: z.boolean(),
   failuresInRow: z.int().min(0),
   signedInDevices: z.int().min(0),
+  /** The in-app monthly cap of the model's spend, in dollars; only the owner changes it. */
+  monthlyUsd: z.number().min(0),
 });
 export type AdminStudioState = z.infer<typeof AdminStudioStateSchema>;
+
+/** The owner's monthly cap of the model's spend, beside the three actions. */
+export const AdminStudioLimitSchema = z.strictObject({ monthlyUsd: z.number().min(1).max(1000) });
+export type AdminStudioLimit = z.infer<typeof AdminStudioLimitSchema>;
 
 // ─── studio-render service ──────────────────────────────────────────────────
 
