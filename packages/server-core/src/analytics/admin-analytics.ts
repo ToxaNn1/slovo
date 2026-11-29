@@ -28,7 +28,34 @@ export interface AnalyticsOverview {
   readonly medianVisitSeconds: number;
   readonly devices: readonly AnalyticsRow[];
   readonly appVersions: readonly AnalyticsRow[];
+  /** The whole minutes in the app on each day, from the ended Відвідини. */
+  readonly minutesByDay: readonly AnalyticsRow[];
+  /** The minutes in the app per active reader per day, to a tenth; none without time or readers. */
+  readonly minutesPerReader: number | null;
+  /** The Games of each Game Mode, the most started first. */
+  readonly games: readonly GameModeCounts[];
+  /** The most viewed screens, the most first, at most {@link TOP_SCREENS}. */
+  readonly screens: readonly AnalyticsRow[];
+  /** The most used Feature Switch screens, the most first, at most {@link TOP_SCREENS}. */
+  readonly features: readonly AnalyticsRow[];
 }
+
+/** The Games of one Game Mode over a period. */
+export interface GameModeCounts {
+  readonly mode: string;
+  readonly started: number;
+  readonly finished: number;
+  /** Started and not finished; never below 0. */
+  readonly unfinished: number;
+  /** The share of the finished Games won, in whole percent; none when none finished. */
+  readonly wonPercent: number | null;
+  /** The median length of a finished Game, in whole seconds; none when none finished. */
+  readonly medianSeconds: number | null;
+  readonly totalSeconds: number;
+}
+
+/** How many screens and features the Аналітика names. */
+export const TOP_SCREENS = 15;
 
 /** A read from PostHog, with when its oldest part was read, or that PostHog can't answer. */
 export type PostHogRead<T> =
@@ -135,12 +162,35 @@ export function createAdminAnalytics({
   return {
     overview: (editionIds, period) =>
       guarded(async (rows) => {
-        const [activeByDay, visitsByDay, visitSeconds, devices, appVersions] = await Promise.all([
-          rows({ kind: 'activeByDay', editionIds, period }),
-          rows({ kind: 'visitsByDay', editionIds, period }),
-          rows({ kind: 'visitSeconds', editionIds, period }),
-          rows({ kind: 'devices', editionIds, period }),
-          rows({ kind: 'appVersions', editionIds, period }),
+        const over = { editionIds, period };
+        const [
+          activeByDay,
+          visitsByDay,
+          visitSeconds,
+          devices,
+          appVersions,
+          secondsByDay,
+          started,
+          finished,
+          won,
+          medians,
+          totals,
+          screens,
+          features,
+        ] = await Promise.all([
+          rows({ kind: 'activeByDay', ...over }),
+          rows({ kind: 'visitsByDay', ...over }),
+          rows({ kind: 'visitSeconds', ...over }),
+          rows({ kind: 'devices', ...over }),
+          rows({ kind: 'appVersions', ...over }),
+          rows({ kind: 'secondsByDay', ...over }),
+          rows({ kind: 'gamesStarted', ...over }),
+          rows({ kind: 'gamesFinished', ...over }),
+          rows({ kind: 'gamesWon', ...over }),
+          rows({ kind: 'gameMedianSeconds', ...over }),
+          rows({ kind: 'gameTotalSeconds', ...over }),
+          rows({ kind: 'screens', ...over, limit: TOP_SCREENS }),
+          rows({ kind: 'features', ...over, limit: TOP_SCREENS }),
         ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
@@ -149,6 +199,14 @@ export function createAdminAnalytics({
           medianVisitSeconds: Math.round(median),
           devices,
           appVersions,
+          minutesByDay: secondsByDay.map(({ key, count }) => ({
+            key,
+            count: Math.round(count / 60),
+          })),
+          minutesPerReader: minutesPerReader(secondsByDay, activeByDay),
+          games: gamesOf({ started, finished, won, medians, totals }),
+          screens: mostFirst(screens),
+          features: mostFirst(features),
         };
       }),
 
@@ -185,3 +243,53 @@ export function createAdminAnalytics({
     },
   };
 }
+
+const sumOf = (rows: readonly AnalyticsRow[]) => rows.reduce((sum, { count }) => sum + count, 0);
+
+/** The minutes in the app over the reader-days of the period, to a tenth; none without either. */
+function minutesPerReader(
+  secondsByDay: readonly AnalyticsRow[],
+  activeByDay: readonly AnalyticsRow[],
+): number | null {
+  const seconds = sumOf(secondsByDay);
+  const readerDays = sumOf(activeByDay);
+  if (secondsByDay.length === 0 || readerDays === 0) return null;
+  return Math.round((seconds / 60 / readerDays) * 10) / 10;
+}
+
+/** The Games of each mode any of the reads names, the most started first. */
+function gamesOf(reads: {
+  started: readonly AnalyticsRow[];
+  finished: readonly AnalyticsRow[];
+  won: readonly AnalyticsRow[];
+  medians: readonly AnalyticsRow[];
+  totals: readonly AnalyticsRow[];
+}): GameModeCounts[] {
+  const of = (rows: readonly AnalyticsRow[]) => new Map(rows.map(({ key, count }) => [key, count]));
+  const started = of(reads.started);
+  const finished = of(reads.finished);
+  const won = of(reads.won);
+  const medians = of(reads.medians);
+  const totals = of(reads.totals);
+  const modes = new Set([...started.keys(), ...finished.keys()]);
+  return [...modes]
+    .map((mode) => {
+      const begun = started.get(mode) ?? 0;
+      const ended = finished.get(mode) ?? 0;
+      const median = medians.get(mode);
+      return {
+        mode,
+        started: begun,
+        finished: ended,
+        unfinished: Math.max(0, begun - ended),
+        wonPercent: ended === 0 ? null : Math.round(((won.get(mode) ?? 0) / ended) * 100),
+        medianSeconds: ended === 0 || median === undefined ? null : Math.round(median),
+        totalSeconds: Math.round(totals.get(mode) ?? 0),
+      };
+    })
+    .sort((a, b) => b.started - a.started || a.mode.localeCompare(b.mode));
+}
+
+/** The rows the most first, at most {@link TOP_SCREENS}. */
+const mostFirst = (rows: readonly AnalyticsRow[]) =>
+  [...rows].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)).slice(0, TOP_SCREENS);

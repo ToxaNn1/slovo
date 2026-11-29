@@ -10,11 +10,14 @@ export function BarList({
   label,
   rows,
   keyLabel = (key) => key,
+  detail,
   note,
 }: {
   readonly label: string;
   readonly rows: readonly AnalyticsCount[];
   readonly keyLabel?: (key: string) => string;
+  /** One muted line under a row's bar, e.g. the rest of a Game Mode's numbers. */
+  readonly detail?: (key: string) => string | undefined;
   readonly note?: ReactNode;
 }) {
   const largest = Math.max(1, ...rows.map(({ count }) => count));
@@ -28,20 +31,29 @@ export function BarList({
         <p className="text-sm text-muted-foreground">Немає даних</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
-          {rows.map(({ key, count }) => (
-            <li key={key} className="grid grid-cols-[6rem_1fr_3.5rem] items-center gap-3 text-sm">
-              <span className="truncate">{keyLabel(key)}</span>
-              <span className="h-2.5 rounded-full bg-sunk">
-                <span
-                  className="block h-2.5 rounded-full bg-primary"
-                  style={{ width: `${String((count / largest) * 100)}%` }}
-                />
-              </span>
-              <span className="text-right font-mono text-xs font-semibold tabular-nums">
-                {count}
-              </span>
-            </li>
-          ))}
+          {rows.map(({ key, count }) => {
+            const line = detail?.(key);
+            return (
+              <li
+                key={key}
+                className="grid grid-cols-[6rem_1fr_3.5rem] items-center gap-x-3 gap-y-1 text-sm"
+              >
+                <span className="truncate">{keyLabel(key)}</span>
+                <span className="h-2.5 rounded-full bg-sunk">
+                  <span
+                    className="block h-2.5 rounded-full bg-primary"
+                    style={{ width: `${String((count / largest) * 100)}%` }}
+                  />
+                </span>
+                <span className="text-right font-mono text-xs font-semibold tabular-nums">
+                  {count}
+                </span>
+                {line !== undefined && (
+                  <span className="col-span-3 text-xs text-muted-foreground">{line}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {note !== undefined && <p className="mt-auto text-sm text-muted-foreground">{note}</p>}

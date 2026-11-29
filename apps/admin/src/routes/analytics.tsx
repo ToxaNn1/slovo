@@ -1,4 +1,4 @@
-import { ALL_EDITIONS } from '@slovo/contracts/admin-api';
+import { ALL_EDITIONS, type GameModeCounts } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 
@@ -28,6 +28,19 @@ const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 const duration = (seconds: number) =>
   `${String(Math.floor(seconds / 60))} хв ${String(seconds % 60)} с`;
 
+/** Minutes to a tenth, the Ukrainian way: «4,3». */
+const minutes = (value: number) =>
+  new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(value);
+
+/** The rest of a Game Mode's numbers, past how many Games were started. */
+function gameLine(game: GameModeCounts): string {
+  const parts = [`завершено ${String(game.finished)}`, `не завершено ${String(game.unfinished)}`];
+  if (game.wonPercent !== null) parts.push(`виграно ${String(game.wonPercent)} %`);
+  if (game.medianSeconds !== null) parts.push(`медіана ${duration(game.medianSeconds)}`);
+  if (game.finished > 0) parts.push(`разом ${duration(game.totalSeconds)}`);
+  return parts.join(' · ');
+}
+
 /** The ids of the Editions read: the one chosen, or every Edition. */
 async function editionIdsOf(edition: string | undefined): Promise<string[]> {
   return edition === undefined
@@ -49,8 +62,9 @@ async function variantFeatures(edition: string | undefined): Promise<string[]> {
 
 /**
  * Аналітика: the reader counts, the Edition's aggregates from PostHog over
- * the period, the Community Counters, and the result of each A/B Feature Switch. Countries
- * stay «Немає даних»: the app sends no location (ADR 0068).
+ * the period (time in the app, Games of each Game Mode, the most viewed screens and
+ * features among them), the Community Counters, and the result of each A/B Feature Switch.
+ * Countries stay «Немає даних»: the app sends no location; taps are not recorded (ADR 0068).
  */
 function Analytics() {
   const search = useSearch({ from: '__root__' });
@@ -78,6 +92,11 @@ function Analytics() {
     retry: false,
   });
   const data = overview.data;
+  // The Editions' own titles name the Game Modes; a mode none names keeps its id.
+  const modeNames = new Map(
+    (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
+  );
+  const games = new Map((data?.games ?? []).map((game) => [game.mode, game]));
   return (
     <section aria-label="Аналітика" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -103,6 +122,32 @@ function Analytics() {
           <BarList label="Країни" rows={[]} />
           <BarList label="Пристрої" rows={data.devices} />
           <BarList label="Версії застосунку" rows={data.appVersions} />
+          <BarList
+            label="Час у застосунку"
+            rows={data.minutesByDay}
+            keyLabel={shortDay}
+            note={
+              data.minutesPerReader === null
+                ? undefined
+                : `У середньому ${minutes(data.minutesPerReader)} хв на активного читача за день`
+            }
+          />
+          <BarList
+            label="Ігри"
+            rows={data.games.map(({ mode, started }) => ({ key: mode, count: started }))}
+            keyLabel={(mode) => modeNames.get(mode) ?? mode}
+            detail={(mode) => {
+              const game = games.get(mode);
+              return game === undefined ? undefined : gameLine(game);
+            }}
+            note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
+          />
+          <BarList
+            label="Екрани"
+            rows={data.screens}
+            note="Дотики не записуються: лише перегляди екранів і функцій"
+          />
+          <BarList label="Функції" rows={data.features} />
         </div>
       )}
       {counters.data !== undefined && (
