@@ -1,0 +1,228 @@
+import {
+  normScenario,
+  RenderCallbackSchema,
+  STUDIO_RENDER_SECRET_HEADER,
+  DEFAULT_OVERLAY,
+  type FreestyleJob,
+  type OverlayJob,
+  type RenderCallback,
+  type ScenarioJob,
+} from '@slovo/contracts/studio';
+import { describe, expect, it } from 'vitest';
+
+import { createRenderApp, HEALTH_PATH, JOBS_PATH, type Renderer } from './render-app';
+
+const SECRET = 'a-test-studio-render-secret';
+const VIDEO = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+
+const job = (renderId = '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'): ScenarioJob => ({
+  renderId,
+  scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
+  size: '1:1',
+  music: null,
+  uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
+  callbackUrl: 'https://studio.slovo.test/api/render-callback',
+});
+
+/** A renderer that reports the progress it is given, then answers or rejects. */
+function fakeRenderer(
+  outcome: Error | 'video' | 'wait' = 'video',
+  steps: readonly number[] = [0.05, 0.3, 0.35, 0.8, 1],
+) {
+  const asked: Parameters<Renderer['render']>[0][] = [];
+  const renderer: Renderer = {
+    render(given, onProgress, signal) {
+      asked.push(given);
+      for (const step of steps) onProgress(step);
+      if (outcome instanceof Error) return Promise.reject(outcome);
+      if (outcome === 'wait')
+        return new Promise<never>((_, reject) => {
+          signal.addEventListener('abort', () => {
+            reject(new Error('cancelled'));
+          });
+        });
+      return Promise.resolve({ bytes: VIDEO, seconds: 3 });
+    },
+  };
+  return { renderer, asked };
+}
+
+/** The outside world of the service: the R2 upload URL and the backend's callback. */
+function fakeWorld(uploadStatus = 200) {
+  const uploads: { url: string; type: string | null; bytes: Uint8Array }[] = [];
+  const callbacks: { secret: string | null; body: RenderCallback }[] = [];
+  const fetcher: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    if (request.method === 'PUT') {
+      uploads.push({
+        url: request.url,
+        type: request.headers.get('content-type'),
+        bytes: new Uint8Array(await request.arrayBuffer()),
+      });
+      return new Response(null, { status: uploadStatus });
+    }
+    callbacks.push({
+      secret: request.headers.get(STUDIO_RENDER_SECRET_HEADER),
+      body: RenderCallbackSchema.parse(await request.json()),
+    });
+    return new Response(null, { status: 204 });
+  };
+  return { fetcher, uploads, callbacks };
+}
+
+const post = (service: ReturnType<typeof createRenderApp>, body: unknown, secret = SECRET) =>
+  service.app.request(JOBS_PATH, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
+    body: JSON.stringify(body),
+  });
+
+describe('studio-render over HTTP', () => {
+  it('answers its health check', async () => {
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer });
+    const response = await service.app.request(HEALTH_PATH);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'ok' });
+  });
+
+  it('answers an unknown path as JSON', async () => {
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer });
+    const response = await service.app.request('/nothing');
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ code: 'NOT_FOUND' });
+  });
+
+  it('renders an uploaded video with our overlay (#2255) and uploads it the same way', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const world = fakeWorld();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const renderId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const overlayJob: OverlayJob = {
+      renderId,
+      overlay: DEFAULT_OVERLAY,
+      source: {
+        url: 'https://r2.studio.test/get/studio/sources/a.mp4',
+        seconds: 8,
+        width: 720,
+        height: 1280,
+      },
+      size: '9:16',
+      uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
+      callbackUrl: 'https://studio.slovo.test/api/render-callback',
+    };
+
+    expect((await post(service, overlayJob)).status).toBe(202);
+    await service.idle();
+
+    expect(asked).toEqual([{ overlay: DEFAULT_OVERLAY, source: overlayJob.source, size: '9:16' }]);
+    expect(world.uploads.map((upload) => upload.url)).toEqual([overlayJob.uploadUrl]);
+    expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
+  });
+
+  it('renders a free-style video (#2256) from its module and uploads it the same way', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const world = fakeWorld();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const renderId = '8b1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const freestyle: FreestyleJob['freestyle'] = {
+      module: 'function Video({ h, width, height }) { return h("svg", { width, height }); }',
+      seconds: 6,
+      size: '4:5',
+      screenshots: [],
+      endCard: true,
+    };
+    const freestyleJob: FreestyleJob = {
+      renderId,
+      freestyle,
+      uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
+      callbackUrl: 'https://studio.slovo.test/api/render-callback',
+    };
+
+    expect((await post(service, freestyleJob)).status).toBe(202);
+    await service.idle();
+
+    expect(asked).toEqual([{ freestyle }]);
+    expect(world.uploads.map((upload) => upload.url)).toEqual([freestyleJob.uploadUrl]);
+    expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
+  });
+
+  it('renders a job, uploads the MP4 and reports the progress and the outcome', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const world = fakeWorld();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const response = await post(service, job());
+    expect(response.status).toBe(202);
+    await service.idle();
+
+    expect(asked).toEqual([{ scenario: job().scenario, size: '1:1', music: null }]);
+    expect(world.uploads).toEqual([{ url: job().uploadUrl, type: 'video/mp4', bytes: VIDEO }]);
+    expect(world.callbacks.map((callback) => callback.body.outcome)).toEqual([
+      { status: 'progress', progress: 0.3 },
+      { status: 'progress', progress: 0.8 },
+      { status: 'done', seconds: 3, bytes: VIDEO.byteLength },
+    ]);
+    expect(world.callbacks.every((callback) => callback.secret === SECRET)).toBe(true);
+    expect(world.callbacks.every((callback) => callback.body.renderId === job().renderId)).toBe(
+      true,
+    );
+  });
+
+  it('reports a failed render, and a failed upload', async () => {
+    const broken = fakeWorld();
+    const crashing = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer(new Error('chrome crashed'), []).renderer,
+      fetch: broken.fetcher,
+    });
+    await post(crashing, job());
+    await crashing.idle();
+    expect(broken.callbacks.map((callback) => callback.body.outcome)).toEqual([
+      { status: 'failed', error: 'chrome crashed' },
+    ]);
+
+    const refused = fakeWorld(403);
+    const uploading = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer('video', []).renderer,
+      fetch: refused.fetcher,
+    });
+    await post(uploading, job());
+    await uploading.idle();
+    expect(refused.callbacks.map((callback) => callback.body.outcome)).toEqual([
+      { status: 'failed', error: 'the upload answered 403' },
+    ]);
+  });
+
+  it('stops the job in hand when a new one comes, reporting only the new one', async () => {
+    const world = fakeWorld();
+    let calls = 0;
+    const waiting = fakeRenderer('wait', []).renderer;
+    const quick = fakeRenderer('video', []).renderer;
+    const renderer: Renderer = {
+      render: (...args) => (calls++ === 0 ? waiting : quick).render(...args),
+    };
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const first = job('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11');
+    const second = job('0b7d6c40-3f1e-4c8a-a2b9-6e5d4c3b2a10');
+    await post(service, first);
+    await post(service, second);
+    await service.idle();
+    expect(world.callbacks.map((callback) => callback.body)).toEqual([
+      {
+        renderId: second.renderId,
+        outcome: { status: 'done', seconds: 3, bytes: VIDEO.byteLength },
+      },
+    ]);
+  });
+
+  it('takes no job without the shared secret, nor a job it cannot read', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: fakeWorld().fetcher });
+    expect((await post(service, job(), 'a-wrong-secret-of-the-same-length')).status).toBe(401);
+    expect((await post(service, job(), 'short')).status).toBe(401);
+    expect((await post(service, { ...job(), size: '2:1' })).status).toBe(400);
+    const unset = createRenderApp({ secret: undefined, renderer });
+    expect((await post(unset, job())).status).toBe(503);
+    expect(asked).toEqual([]);
+  });
+});

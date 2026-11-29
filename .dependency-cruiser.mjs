@@ -137,6 +137,24 @@ export default {
       },
     },
     {
+      name: 'studio-imports-only-contracts-and-scenes',
+      comment:
+        'ADR 0219: Студія Рупора is a web app that talks to the backend over HTTP through ' +
+        "the contracts' studio API and plays a Scenario with the shared studio-scenes " +
+        'composition: no backend, server-core, Core, UI or mobile code.',
+      severity: 'error',
+      from: { path: '^apps/studio/' },
+      to: {
+        path: WORKSPACE_PART,
+        pathNot: [
+          '^apps/studio/',
+          '^packages/contracts/',
+          '^packages/studio-scenes/',
+          SHARED_CONFIG,
+        ],
+      },
+    },
+    {
       name: 'mobile-imports-no-server-code',
       comment:
         'ADR 0030: the app talks to the backend over HTTP only, through the contract in ' +
@@ -240,7 +258,9 @@ export default {
           '^packages/$2/',
           SHARED_CONFIG,
           '^packages/[^/]+/package\\.json$',
-          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|progress/derivations|pack-reader|edition-folder|api|admin-api|api-description|api/test-support)\\.ts$',
+          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|progress/derivations|pack-reader|edition-folder|api|admin-api|studio|api-description|api/test-support)\\.ts$',
+          // The studio's free-style frame entry: the sandboxed frame loads it alone, not the whole package.
+          '^packages/studio-scenes/src/freestyle/freestyle-frame\\.tsx$',
           // The UA Edition written from the seed snapshot, for the tests of other parts (ADR 0090).
           '^packages/language-pack/src/test-support\\.ts$',
         ],
@@ -273,7 +293,7 @@ export default {
       name: 'no-orphans',
       comment:
         'A module that imports nothing and is imported by nothing is dead. Tool ' +
-        "configuration files, Jest's setup, resolver and stand-in files, the Expo Router routes and " +
+        "configuration files, Jest's and Vitest's setup, resolver and stand-in files, the Expo Router routes and " +
         "the Maestro flows' scripts (found by their place, not by an import) are entry points, and so " +
         "are the site's React islands, imported from Astro components the cruiser doesn't read.",
       severity: 'error',
@@ -283,6 +303,7 @@ export default {
           '\\.d\\.c?ts$',
           '(^|/)[^/]+\\.config\\.(js|cjs|mjs|ts)$',
           '(^|/)jest\\.(setup|resolver|glass-effect|language-pack|fonts)\\.(js|cjs)$',
+          '(^|/)src/test-setup\\.ts$',
           '^tools/jest-resolver/index\\.cjs$',
           '^apps/mobile/src/app/',
           '^apps/mobile/maestro/',

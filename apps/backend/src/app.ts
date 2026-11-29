@@ -74,6 +74,9 @@ import { createEditions } from './edition/editions';
 import { createRateLimits } from './rate-limits';
 import { createMistakeReportStore } from './reports/mistake-report-store';
 import { createUserRecords } from './sync/user-records';
+import { createStudioAdmin } from './studio/admin/studio-admin';
+import { createStudioAuth } from './studio/auth/studio-auth';
+import { studioApp, type StudioDependencies } from './studio/studio-app';
 
 /**
  * The largest request body the API reads; it refuses a larger one before
@@ -145,6 +148,8 @@ export interface AppDependencies {
   readonly adminDist?: string | undefined;
   /** The Vault of the Service entries, under `VAULT_KEY`, or off without it. */
   readonly vault: ServiceVault;
+  /** Студія Рупора on its own host (ADR 0219); none while its variables are unset. */
+  readonly studio?: StudioDependencies | undefined;
 }
 
 type Variables = RequestIdVariables & {
@@ -281,9 +286,14 @@ export function createApp({
   mediaBase,
   mediaStore,
   vault,
+  studio,
 }: AppDependencies) {
   const editionRegistry = createEditions({ database, clock, editions, alerts });
   const rateLimits = createRateLimits(database, { secret: authSecret });
+  const studioAuth =
+    studio === undefined
+      ? undefined
+      : createStudioAuth({ database, clock, passwordHash: studio.passwordHash });
   const userRecords = createUserRecords(database);
   const authenticator = createAuthenticator(database, { secret: authSecret, logger });
   const accounts = createAccounts({
@@ -400,6 +410,7 @@ export function createApp({
     }),
     serviceUsage: createServiceUsage({ ports: usage, clock }),
     usdRates: createUsdRates({ nbu, store: createUsdRateStore(database, clock), clock }),
+    studioAdmin: studioAuth && createStudioAdmin({ database, auth: studioAuth }),
     sync,
   });
 
@@ -447,6 +458,15 @@ export function createApp({
     c.set('ip', ip);
     return next();
   });
+
+  // Студія Рупора answers every request to its own host (ADR 0219).
+  if (studio !== undefined && studioAuth !== undefined) {
+    const studioRoutes = studioApp({ ...studio, database, auth: studioAuth, rateLimits, clock });
+    app.use(async (c, next) => {
+      if (new URL(c.req.url).hostname !== studio.host) return next();
+      return studioRoutes.fetch(c.req.raw, { ...c.env, studioIp: c.var.ip });
+    });
+  }
 
   // For a host to tell a sick server: 503 while the database doesn't answer
   // or hasn't run every migration. It names the last migration run, nothing else.

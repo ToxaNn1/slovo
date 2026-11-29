@@ -267,6 +267,41 @@
       "when": 1795949354434,
       "tag": "0037_sign_in_code_edition_apart",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795961873509,
+      "tag": "0038_studio",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795963685635,
+      "tag": "0040_studio_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795969438994,
+      "tag": "0043_studio_overlay",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795971381830,
+      "tag": "0044_studio_freestyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795976833050,
+      "tag": "0045_studio_render_revision",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { createAppleVerifier } from './account/apple-verifier';
 import { createGoogleVerifier } from './account/google-verifier';
 import { createMailer } from './account/mailer';
 import { ownerAlertsOf } from './alerts/owner-chat';
+import { createTelegramBot } from './alerts/telegram-bot';
 import { createWebAnalyticsClient } from './analytics/web-analytics';
 import { createApp } from './app';
 import { readConfig, ServerConfigSchema } from './config';
@@ -26,6 +27,12 @@ import { createNbuClient } from './services/nbu-client';
 import { startServer } from './server';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
+import { createModelWriter } from './studio/generation/model-writer';
+import { httpRenderService } from './studio/render/http-render-service';
+import { r2StudioFiles } from './studio/r2-studio-files';
+import { memoryStudioFiles } from './studio/studio-fakes';
+import type { StudioMessenger } from './studio/studio-ports';
+import { createStudioMessenger } from './studio/telegram/telegram-messenger';
 
 const config = readConfig(ServerConfigSchema, process.env);
 const logger = createLogger();
@@ -36,6 +43,22 @@ const ports = deploymentPorts(config, { clock: systemClock });
 const mailer = createMailer(config.mail);
 // The owner admin app as `pnpm --filter @slovo/admin build` leaves it; `pnpm dev:admin` serves it in Vite.
 const adminDist = join(REPO_DIR, 'apps/admin/dist');
+// The studio's page as `pnpm --filter @slovo/studio build` leaves it.
+const studioDist = join(REPO_DIR, 'apps/studio/dist');
+
+/** The studio's bot is the environment's: without TELEGRAM_BOT_TOKEN nothing is sent. */
+function studioMessengerOf(groupId: string | undefined): StudioMessenger {
+  const token = config.TELEGRAM_BOT_TOKEN;
+  if (token === undefined) {
+    return { postToGroup: () => Promise.resolve(false), tellOwner: () => Promise.resolve(false) };
+  }
+  const chatId = config.TELEGRAM_CHAT_ID;
+  return createStudioMessenger({
+    token,
+    groupId,
+    owner: chatId === undefined ? undefined : { bot: createTelegramBot({ token, chatId }), chatId },
+  });
+}
 // Without the Sign in with Apple key a deleted Account stays authorised at Apple.
 if (config.appleKey === undefined) {
   logger.warn(
@@ -72,6 +95,25 @@ const app = createApp({
   trustedProxyHops: config.TRUSTED_PROXY_HOPS,
   edgeSecret: config.EDGE_SECRET,
   adminDist: existsSync(join(adminDist, 'index.html')) ? adminDist : undefined,
+  // Студія Рупора, off while its variables are unset (ADR 0219).
+  studio: config.studio && {
+    host: config.studio.host,
+    dist: existsSync(join(studioDist, 'index.html')) ? studioDist : undefined,
+    passwordHash: config.studio.passwordHash,
+    renderSecret: config.studio.render?.secret,
+    ports: {
+      writer: createModelWriter(config.studio.anthropicKey),
+      messenger: studioMessengerOf(config.studio.telegramGroupId),
+      // The R2 folder `studio/` of the Media Store's bucket; in memory in development without R2.
+      files:
+        config.r2 === undefined
+          ? memoryStudioFiles()
+          : r2StudioFiles(config.r2, { clock: systemClock }),
+      renderer:
+        config.studio.render &&
+        httpRenderService(config.studio.render.url, config.studio.render.secret),
+    },
+  },
   sentry: sentryOf(config, systemClock),
   // «Сервіси» reads usage with the keys Якість and the Аналітика already hold.
   usage: usagePortsOf(

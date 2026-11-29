@@ -16,6 +16,7 @@ import { adminApi } from '../api';
 import { useAdminWrite } from '../components/admin-write';
 import { ConfirmDialog, type PendingWrite } from '../components/confirm-dialog';
 import { Pager } from '../components/pager';
+import { StudioBlock } from '../components/studio-block';
 import { Button } from '../components/ui/button';
 import { codeOf, refusalData, useSignedInAdmin } from '../session';
 import { formatMoment } from '../format';
@@ -113,6 +114,7 @@ function OwnerSecurity({ email }: { email: string }) {
       <AgentTokens confirm={setPending} />
       <ReaderAccounts confirm={setPending} />
       <AlertThresholds confirm={setPending} />
+      <StudioBlock />
       <ActionLog />
       {pending === null ? null : (
         <ConfirmDialog

@@ -9,7 +9,8 @@
     "./admin-api": "./src/admin-api.ts",
     "./api": "./src/api.ts",
     "./api-description": "./src/api-description.ts",
-    "./api/test-support": "./src/api/test-support.ts"
+    "./api/test-support": "./src/api/test-support.ts",
+    "./studio": "./src/studio.ts"
   },
   "scripts": {
     "describe-api": "tsx src/api/describe-command.ts",

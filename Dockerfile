@@ -36,6 +36,12 @@ COPY . .
 RUN NODE_ENV=development pnpm install --frozen-lockfile --filter @slovo/admin... \
     && pnpm --filter @slovo/admin build
 
+# Студія Рупора (ADR 0219), built the same way; the backend serves its dist on the studio's host.
+FROM base AS studio
+COPY . .
+RUN NODE_ENV=development pnpm install --frozen-lockfile --filter @slovo/studio... \
+    && pnpm --filter @slovo/studio build
+
 # The image keeps the backend, the workspace packages it imports, the Editions
 # it serves, the built admin and their installs: no other app, no tools, no package store. The
 # release command runs through pnpm, which would otherwise try to reinstall
@@ -55,6 +61,7 @@ COPY --from=install /app/app app
 COPY --from=install /app/editions editions
 COPY --from=install /app/apps/backend apps/backend
 COPY --from=admin /app/apps/admin/dist apps/admin/dist
+COPY --from=studio /app/apps/studio/dist apps/studio/dist
 
 WORKDIR /app/apps/backend
 USER node

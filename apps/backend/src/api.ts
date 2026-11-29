@@ -34,6 +34,7 @@ import type { Logger } from 'pino';
 
 import { accountProcedures } from './account/account-procedures';
 import { adminProcedures } from './admin/admin-procedures';
+import type { StudioAdmin } from './studio/admin/studio-admin';
 import { collectionLinksProcedures } from './collection-links/collection-links-procedures';
 import { contentProcedures } from './content/content-procedures';
 import type { ContentStore } from './content/content-store';
@@ -109,6 +110,7 @@ export function createApiHandler({
   serviceMoney,
   serviceUsage,
   usdRates,
+  studioAdmin,
   sync,
 }: {
   accounts: Accounts;
@@ -151,6 +153,8 @@ export function createApiHandler({
   serviceUsage: ServiceUsage;
   /** The NBU rate «Сервіси» counts the money in hryvnias at. */
   usdRates: UsdRates;
+  /** The admin's «Студія» block; none while Студія Рупора is off. */
+  studioAdmin: StudioAdmin | undefined;
   sync: Sync;
 }) {
   const router = implement(apiContract)
@@ -177,6 +181,7 @@ export function createApiHandler({
         serviceMoney,
         serviceUsage,
         usdRates,
+        studio: studioAdmin,
       }),
       collectionLinks: collectionLinksProcedures(collectionLinks),
       content: contentProcedures(editions, contentStore, mediaBase),
