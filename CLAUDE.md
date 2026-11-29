@@ -70,7 +70,7 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 - Write Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `style:`). Keep commits small and logical.
 - A scope is a workspace folder name (`mobile`, `ui`, `site` …), `deps`, `deps-dev` or `test`: `commitlint.config.js`. `.claude/hooks/commit-messages.mjs` lints every commit and blocks a push CI's "Commit messages" check would fail; reword, never work around it.
 - Commits come from the owner's identity alone. Leave git config and hooks untouched and let hooks run. Commit messages, PR titles and PR descriptions carry no `Co-Authored-By` trailer and no AI attribution, whatever your tooling suggests.
-- The commit email is the noreply address in `.github/owner-email`, which is correct; never switch to or ask about the account's gmail. If a push is refused (GH007), run `git -c user.name=anton -c user.email="$(cat .github/owner-email)" commit --amend --no-edit --reset-author` (or a rebase with `--reset-author` for several commits) and push again yourself.
+- The commit email is the noreply address in `.github/owner-email`, which is correct; never switch to or ask about the account's gmail. If a push is refused (GH007), run `E=$(cat .github/owner-email); GIT_AUTHOR_NAME=anton GIT_COMMITTER_NAME=anton GIT_AUTHOR_EMAIL=$E GIT_COMMITTER_EMAIL=$E git commit --amend --no-edit --reset-author` (the environment variables win over git config; for several commits, the same variables before `git rebase -x 'git commit --amend --no-edit --reset-author' origin/main`) and push again yourself.
 
 ## Code
 
