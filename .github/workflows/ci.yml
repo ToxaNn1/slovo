@@ -63,9 +63,13 @@ jobs:
   # push to main run every part. Lint, typecheck, the package boundaries, the
   # Contract and the Language Pack always cover the whole workspace.
   changes:
-    name: Changed parts
+    name: Changed parts and secret scanning
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The gitleaks action lists the PR's commits to scan only those.
+      pull-requests: read
     outputs:
       core: ${{ steps.parts.outputs.core }}
       ui: ${{ steps.parts.outputs.ui }}
@@ -74,6 +78,7 @@ jobs:
       site: ${{ steps.parts.outputs.site }}
       admin: ${{ steps.parts.outputs.admin }}
       mobile: ${{ steps.parts.outputs.mobile }}
+      small: ${{ steps.parts.outputs.small }}
       backend: ${{ steps.parts.outputs.backend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +91,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/ci-affected-parts.mjs
+      # The commits of the pull request or the push; a leak fails this job and
+      # with it the required check. Free for repositories owned by a personal
+      # account; no licence key needed.
+      - if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
 
   test:
     name: Test ${{ matrix.part.name }}
@@ -125,9 +138,13 @@ jobs:
           # job "Backend" runs them. OTHER_FILTERS names the affected ones, or
           # leaves out the packages tested elsewhere when every part runs.
           - { name: other packages, for: other, turbo: other, run: 'pnpm test $OTHER_FILTERS' }
-          - { name: site, for: site, turbo: site, run: 'pnpm test --filter=@slovo/site' }
-          - { name: admin build, for: admin, run: 'pnpm --filter=@slovo/admin build' }
-          - { name: app Vitest, for: mobile, run: 'pnpm --filter=@slovo/mobile exec vitest run' }
+          # Three small parts in one job, each run when it is affected: the
+          # site's tests, the admin build and the app's Vitest tests.
+          - { name: 'site, admin build, app Vitest', for: small, turbo: small, run: 'status=0;
+                if [ "$SITE" = true ]; then pnpm test --filter=@slovo/site || status=1; fi;
+                if [ "$ADMIN" = true ]; then pnpm --filter=@slovo/admin build || status=1; fi;
+                if [ "$MOBILE" = true ]; then pnpm --filter=@slovo/mobile exec vitest run || status=1; fi;
+                exit $status' }
           # The app's Jest tests, the slowest part, cut in three.
           - {
               name: app 1/3,
@@ -155,6 +172,9 @@ jobs:
       # a skipped job would turn the required check red.
       RUN: ${{ needs.changes.outputs[matrix.part.for] == 'true' }}
       OTHER_FILTERS: ${{ needs.changes.outputs.other_filters }}
+      SITE: ${{ needs.changes.outputs.site }}
+      ADMIN: ${{ needs.changes.outputs.admin }}
+      MOBILE: ${{ needs.changes.outputs.mobile }}
     steps:
       - if: ${{ env.RUN != 'true' }}
         run: echo 'The pull request does not affect this part.'
@@ -539,21 +559,3 @@ jobs:
           done
           docker logs backend
           exit 1
-
-  secrets:
-    name: Secret scanning
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # The gitleaks action lists the PR's commits to scan only those.
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      # Free for repositories owned by a personal account; no licence key needed.
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: false

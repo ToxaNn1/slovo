@@ -96,6 +96,12 @@ function turboAffected(base) {
   return packages.items.map((item) => item.name);
 }
 
+/** The flags and the part "small", which runs when the site, the admin or the app does. */
+function withSmall(result) {
+  const { site, admin, mobile } = result.flags;
+  return { ...result, flags: { ...result.flags, small: site || admin || mobile } };
+}
+
 function detect() {
   const { EVENT_NAME: event, BASE_SHA: base } = process.env;
   if (event !== 'pull_request' || !base) return all(`event ${event ?? 'unknown'}`);
@@ -113,7 +119,7 @@ if (
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
-  const { reason, flags, otherFilters } = detect();
+  const { reason, flags, otherFilters } = withSmall(detect());
   const lines = [
     ...Object.entries(flags).map(([part, on]) => `${part}=${on}`),
     `other_filters=${otherFilters}`,
