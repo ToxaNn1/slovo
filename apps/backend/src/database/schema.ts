@@ -19,6 +19,7 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
+import type { Brief, Variant } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -839,4 +840,85 @@ export const serviceEntries = pgTable(
       sql`(${table.type} in ('login', 'link')) = (${table.openValue} is not null and ${table.sealedValue} is null) and (${table.openValue} is null) <> (${table.sealedValue} is null)`,
     ),
   ],
+);
+
+/*
+ * Студія Рупора (ticket #2238): the private video studio's Requests, the
+ * Claude calls they cost, the owner's switches and the failed sign-ins.
+ */
+
+/** A video request of the studio: the brief, Claude's scenarios, the chosen one's video and its verdict. */
+export const studioRequests = pgTable(
+  'studio_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdAt: time('created_at'),
+    /** `owner` or `assistant`. */
+    createdBy: text('created_by').notNull(),
+    brief: jsonb('brief').$type<Brief>().notNull(),
+    /** `submitted`, `generating`, `ready` or `failed`. */
+    status: text('status').notNull(),
+    /** When the running Claude call started; a call older than 10 minutes failed. */
+    generatingSince: timestamp('generating_since', { withTimezone: true }),
+    error: text('error'),
+    variants: jsonb('variants').$type<Variant[]>().notNull().default([]),
+    choice: integer('choice'),
+    pendingEdit: jsonb('pending_edit').$type<{ index: number; note: string }>(),
+    video: jsonb('video').$type<{ key: string; mime: string; size: number; at: string }>(),
+    /** `good` or `bad`. */
+    verdict: text('verdict'),
+    reason: text('reason').notNull().default(''),
+    verdictAt: timestamp('verdict_at', { withTimezone: true }),
+    sharedAt: timestamp('shared_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('studio_requests_created_at_idx').on(table.createdAt),
+    check(
+      'studio_requests_status',
+      sql`${table.status} in ('submitted', 'generating', 'ready', 'failed')`,
+    ),
+    check(
+      'studio_requests_verdict',
+      sql`${table.verdict} is null or ${table.verdict} in ('good', 'bad')`,
+    ),
+  ],
+);
+
+/** One Claude call of the studio: its tokens and what it cost. */
+export const studioGenerations = pgTable(
+  'studio_generations',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => studioRequests.id, { onDelete: 'cascade' }),
+    at: time('at'),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+    cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+    ok: boolean('ok').notNull(),
+    error: text('error'),
+  },
+  (table) => [index('studio_generations_at_idx').on(table.at)],
+);
+
+/** The owner's switches of the studio: one row, id 1. */
+export const studioSettings = pgTable('studio_settings', {
+  id: integer('id').primaryKey(),
+  ownerOnly: boolean('owner_only').notNull().default(true),
+  editsWithoutApproval: boolean('edits_without_approval').notNull().default(false),
+  dailyCap: integer('daily_cap').notNull().default(30),
+});
+
+/** A wrong studio password from an IP address; five in an hour lock it out. */
+export const studioSignInFailures = pgTable(
+  'studio_sign_in_failures',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    ip: text('ip').notNull(),
+    at: time('at'),
+  },
+  (table) => [index('studio_sign_in_failures_ip_at_idx').on(table.ip, table.at)],
 );
