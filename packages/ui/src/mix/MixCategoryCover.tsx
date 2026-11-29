@@ -7,7 +7,13 @@ import { TileShape } from '../primitives/TileShape';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, mixCoverPictograms, mixScreenDrawing, typeStyle, withAlpha } from '../tokens';
+import {
+  fontScaleCap,
+  mixCoverPictograms,
+  mixScreenDrawing,
+  typeStyle,
+  withAlpha,
+} from '../tokens';
 
 const { cover } = mixScreenDrawing;
 const diamond = [
