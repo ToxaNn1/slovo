@@ -43,6 +43,7 @@ export function MyMixScreen({
           testID="mix-selected"
           {...voice}
           accessibilityLabel={count.label}
+          numberOfLines={1}
           style={[typeStyle('progressCount', tokens), styles.count, { color: colors.muted }]}
         >
           {count.text}
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[3],
   },
   title: { flex: 1, minWidth: 0 },
-  count: { paddingBottom: space[1] },
+  // Whole beside the title: «16 з 16» wrapped when the title took its room (app pass 29.11).
+  count: { flexShrink: 0, paddingBottom: space[1] },
   content: { paddingHorizontal: space[4], paddingBottom: space[8] },
 });

@@ -223,6 +223,8 @@ function SignIn({
           testID="account-send-code"
           label={strings.sendCode}
           busy={state.inFlight === 'requestCode'}
+          // No address typed, nothing to send the code to (app pass 29.11).
+          disabled={email.trim() === ''}
           onPress={send}
         />
       </View>

@@ -171,7 +171,8 @@ function Option({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  bar: { paddingHorizontal: space[4], paddingBottom: space[4] },
+  // Where every other Settings screen puts its header (app pass 29.11).
+  bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[4] },
   content: { paddingHorizontal: space[4], paddingBottom: space[8], gap: space[4] },
   card: {
     flexDirection: 'row',

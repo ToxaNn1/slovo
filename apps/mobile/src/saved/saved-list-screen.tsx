@@ -142,7 +142,8 @@ const styles = StyleSheet.create({
   },
   countBack: { paddingHorizontal: space[3], paddingTop: space[2] },
   bareBack: { paddingLeft: space[3], paddingTop: space[2] },
-  title: { paddingHorizontal: space[6], paddingTop: space[2] },
+  // Air under the back link: at space[2] the title sat flush under it (app pass 29.11).
+  title: { paddingHorizontal: space[6], paddingTop: space[4] },
   countTitle: {
     flexDirection: 'row',
     alignItems: 'baseline',

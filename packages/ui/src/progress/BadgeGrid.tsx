@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeGrid, typeStyle } from '../tokens';
+import { badgeGrid, badgeNewTag, typeStyle } from '../tokens';
 import { BadgeMark, type BadgeMarkState } from './BadgeMark';
 
 /** What the grid shows of one Badge: earned and maybe new, or not yet, with its progress. */
@@ -211,6 +211,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: badgeGrid.gap,
+    // A new mark's «НОВА» rises over the mark; the family's name above stays clear of it.
+    paddingTop: badgeNewTag.rise,
   },
   screenGrid: { gap: badgeGrid.screen.familyGap },
   screenFamily: { gap: badgeGrid.screen.headGap },

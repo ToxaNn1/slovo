@@ -18,9 +18,15 @@ import { BadgeMark } from './BadgeMark';
 export function BadgeFamilies({
   families,
   badges,
+  inset = 0,
 }: {
   families: readonly BadgeFamily[];
   badges: readonly BadgeGridItem[];
+  /**
+   * The screen's side padding, which the row reaches past to the screen's edges
+   * and keeps inside its scroll, so a card is cut at the edge, not the padding.
+   */
+  inset?: number;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -37,7 +43,8 @@ export function BadgeFamilies({
       showsHorizontalScrollIndicator={false}
       testID="badge-families"
       horizontal
-      contentContainerStyle={styles.row}
+      style={{ marginHorizontal: -inset }}
+      contentContainerStyle={[styles.row, { paddingHorizontal: inset }]}
     >
       {cards.map(({ family, size, symbol }) => {
         const id = `badge-families-${family.id}`;

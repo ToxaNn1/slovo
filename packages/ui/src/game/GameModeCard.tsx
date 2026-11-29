@@ -100,8 +100,11 @@ export function GameModeCard({
           },
         ]}
       >
+        {/* One line inside the tile: a wide glyph such as «60 с» shrinks to it (app pass 29.11). */}
         <Text
           maxFontSizeMultiplier={fontScaleCap.text}
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={[typeStyle('modeGlyph', tokens), { color: canStart ? keyInk : colors.ink }]}
         >
           {glyph}
@@ -190,6 +193,7 @@ const styles = StyleSheet.create({
     height: modeRow.tile,
     borderRadius: modeRow.tileRadius,
     borderBottomWidth: modeRow.tileDepth,
+    paddingHorizontal: space[1],
     alignItems: 'center',
     justifyContent: 'center',
   },
