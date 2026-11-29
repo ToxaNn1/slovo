@@ -1,3 +1,4 @@
+/// <reference path="./assets.d.ts" />
 import type { SoundId } from './timeline';
 
 import beat from './assets/sounds/beat.wav';

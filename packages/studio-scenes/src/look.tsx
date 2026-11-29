@@ -1,3 +1,4 @@
+/// <reference path="./assets.d.ts" />
 import onestBold from './assets/fonts/Onest-Bold.ttf';
 import onestSemiBold from './assets/fonts/Onest-SemiBold.ttf';
 import unboundedBlack from './assets/fonts/Unbounded-Black.ttf';
