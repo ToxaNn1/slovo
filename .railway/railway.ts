@@ -1,6 +1,6 @@
 // The Deployment's Railway project as Infrastructure as Code (ADR 0103):
-// the backend and its three Cron services, all in EU West (Amsterdam), one
-// replica each. The `staging` environment is the Staging Deployment (ADR
+// the backend, its three Cron services and the studio's render service
+// (ADR 0219), all in EU West (Amsterdam), one replica each. The `staging` environment is the Staging Deployment (ADR
 // 0168): the backend alone, asleep when idle, with no Cron service. No service has a source: CI deploys with `railway up`. The
 // repository holds no secret, so every secret and every value that belongs to
 // SLOVO's accounts is `preserve()`: Railway keeps the value set there.
@@ -22,6 +22,9 @@ const STAGING_DOMAIN = 'staging.slovoapp.org';
 
 /** The port the Staging Deployment's backend listens on, behind its domain. */
 const STAGING_PORT = 8080;
+
+/** The port studio-render listens on, on the private network alone. */
+const STUDIO_RENDER_PORT = 8790;
 
 export default defineRailway((ctx) => {
   if (ctx.isEnvironment('staging')) return stagingProject();
@@ -68,6 +71,15 @@ export default defineRailway((ctx) => {
       NEON_API_KEY: preserve(),
       NEON_PROJECT_ID: preserve(),
       CLOUDFLARE_API_TOKEN: preserve(),
+      // Студія Рупора (ADR 0219), off while STUDIO_PASSWORD_HASH is unset.
+      // STUDIO_RENDER_URL is studio-render's private address:
+      // http://${{studio-render.RAILWAY_PRIVATE_DOMAIN}}:8790.
+      STUDIO_PASSWORD_HASH: preserve(),
+      STUDIO_ANTHROPIC_API_KEY: preserve(),
+      STUDIO_TELEGRAM_GROUP_ID: preserve(),
+      STUDIO_RENDER_URL: preserve(),
+      STUDIO_RENDER_SECRET: preserve(),
+      STUDIO_HOST: preserve(),
     },
   });
 
@@ -126,7 +138,23 @@ export default defineRailway((ctx) => {
     },
   });
 
-  return project('slovo', { resources: [backend, alerts, quoteCheck, recordings] });
+  // The studio's stateless render service (ADR 0219): asleep while no Render
+  // runs, woken by the backend over the private network, no public domain.
+  const studioRender = service('studio-render', {
+    build: dockerfile('studio-render.Dockerfile'),
+    healthcheck: '/health',
+    healthcheckTimeout: 120,
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 5, sleepApplication: true },
+    replicas: EU_WEST_AMSTERDAM,
+    env: {
+      PORT: String(STUDIO_RENDER_PORT),
+      STUDIO_RENDER_SECRET: backend.env.STUDIO_RENDER_SECRET,
+    },
+  });
+
+  return project('slovo', {
+    resources: [backend, alerts, quoteCheck, recordings, studioRender],
+  });
 });
 
 /**

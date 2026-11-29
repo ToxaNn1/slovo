@@ -54,7 +54,7 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
       now: () => systemClock.now(),
     }),
     callbackUrl: CALLBACK_URL,
-    historyUrl: (generationId) => `${HISTORY}${generationId}`,
+    studioUrl: (path) => `https://studio.slovo.test${path}`,
   });
   const api = new Hono()
     .route('/', renderRoutes(queue))

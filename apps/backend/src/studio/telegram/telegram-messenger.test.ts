@@ -63,7 +63,7 @@ const VIDEO = { bytes: new Uint8Array([1, 2, 3]), mime: 'video/mp4' };
 
 const post = (caption = 'Слово, що звучить як дзвін.') =>
   groupPost({
-    word: 'Гамування',
+    title: 'Гамування',
     scenario: { caption, hashtags: ['рідкісніслова', '#слово'], emoji: ['🔔', '✨'] },
     size: '9:16',
     historyUrl: 'https://studio.slovoapp.org/history/abc',

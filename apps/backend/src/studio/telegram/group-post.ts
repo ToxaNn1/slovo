@@ -4,11 +4,15 @@ import type { GroupPost, StudioFile } from '../studio-ports';
 
 /** What the group post of a finished Render is made of. */
 export interface FinishedRender {
-  /** The Word the video is about, as the studio shows it. */
-  readonly word: string;
+  /**
+   * What the video is about: a Scenario's Word, an overlay's source name or
+   * the start of a free-style prompt.
+   */
+  readonly title: string;
+  /** The block to copy whole; an overlay's or a free-style video's has no hashtags. */
   readonly scenario: Pick<Scenario, 'caption' | 'hashtags' | 'emoji'>;
   readonly size: Size;
-  /** The Generation's page in the studio's history. */
+  /** The studio page the Render is listed on: the Generation's, the overlay page or the history. */
   readonly historyUrl: string;
   readonly video: StudioFile;
 }
@@ -16,11 +20,11 @@ export interface FinishedRender {
 const hashtag = (tag: string) => (tag.startsWith('#') ? tag : `#${tag}`);
 
 /**
- * The post's text: the word, then the caption with its hashtags and emoji as
+ * The post's text: the title, then the caption with its hashtags and emoji as
  * one block to copy whole, then the size and the history link.
  */
 export function groupPostText({
-  word,
+  title,
   scenario,
   size,
   historyUrl,
@@ -30,14 +34,14 @@ export function groupPostText({
   const caption = [emoji === '' ? scenario.caption : `${scenario.caption} ${emoji}`, tags]
     .filter((part) => part.trim() !== '')
     .join('\n\n');
-  return [`🎬 ${word}`, caption, `Формат: ${size}`, `Історія: ${historyUrl}`]
+  return [`🎬 ${title}`, caption, `Формат: ${size}`, `Історія: ${historyUrl}`]
     .filter((part) => part.trim() !== '')
     .join('\n\n');
 }
 
-/** The file name of the video: the word and the size, safe for any chat client. */
-export function videoFileName(word: string, size: Size): string {
-  const name = word
+/** The file name of the video: the title and the size, safe for any chat client. */
+export function videoFileName(title: string, size: Size): string {
+  const name = title
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
@@ -48,7 +52,17 @@ export function videoFileName(word: string, size: Size): string {
 export function groupPost(render: FinishedRender): GroupPost {
   return {
     video: render.video,
-    fileName: videoFileName(render.word, render.size),
+    fileName: videoFileName(render.title, render.size),
     text: groupPostText(render),
   };
 }
+
+/** No hashtags or emoji: the block of an overlay's or a free-style video's post. */
+export const plainCaption = (caption: string): FinishedRender['scenario'] => ({
+  caption,
+  hashtags: [],
+  emoji: [],
+});
+
+/** An uploaded video's name without its extension: «вірусне.mp4» is «вірусне». */
+export const sourceTitle = (name: string) => name.replace(/\.[^.]+$/, '') || name;

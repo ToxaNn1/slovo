@@ -30,7 +30,7 @@ import {
 } from '../../database/schema';
 import { freestyleVideoOf } from '../freestyle/video';
 import type { StudioPorts } from '../studio-ports';
-import { groupPost } from '../telegram/group-post';
+import { type FinishedRender, groupPost, plainCaption, sourceTitle } from '../telegram/group-post';
 import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 
 /** Where the finished videos sit in R2. */
@@ -62,8 +62,8 @@ export interface RenderQueueDependencies {
   readonly alerts: StudioOwnerAlerts;
   /** The URL `studio-render` reports progress and the outcome to. */
   readonly callbackUrl: string;
-  /** The Generation's page in the studio's history, for the group post. */
-  readonly historyUrl: (generationId: string) => string;
+  /** A page of the studio by its path, `/generations/<id>` say, for the group post's link. */
+  readonly studioUrl: (path: string) => string;
 }
 
 /** Why a Render could not be asked for. */
@@ -132,7 +132,7 @@ export function createRenderQueue({
   ports,
   alerts,
   callbackUrl,
-  historyUrl,
+  studioUrl,
 }: RenderQueueDependencies) {
   const { db } = database;
 
@@ -515,34 +515,68 @@ export function createRenderQueue({
     return scenario === undefined ? 0 : scenarioSeconds(scenario);
   }
 
+  /** What the group post says of a row's subject; undefined once the subject is gone. */
+  async function postedAs(of: Of): Promise<Omit<FinishedRender, 'size' | 'video'> | undefined> {
+    switch (of.kind) {
+      case 'scenario': {
+        const [generation] = await db
+          .select({ request: studioGenerations.request, scenarios: studioGenerations.scenarios })
+          .from(studioGenerations)
+          .where(eq(studioGenerations.id, of.generationId));
+        const scenario = generation?.scenarios[of.scenario];
+        if (generation === undefined || scenario === undefined) return undefined;
+        const { subject } = generation.request;
+        return {
+          title: subject.kind === 'word' ? subject.lemma : subject.text.slice(0, WORD_CHARACTERS),
+          scenario,
+          historyUrl: studioUrl(`/generations/${encodeURIComponent(of.generationId)}`),
+        };
+      }
+      case 'overlay': {
+        const [source] = await db
+          .select({ name: studioSources.name })
+          .from(studioSources)
+          .where(eq(studioSources.id, of.sourceId));
+        if (source === undefined) return undefined;
+        return {
+          title: sourceTitle(source.name),
+          scenario: plainCaption(of.overlay.text?.text ?? ''),
+          historyUrl: studioUrl('/overlay'),
+        };
+      }
+      case 'freestyle': {
+        const [freestyle] = await db
+          .select({ request: studioFreestyles.request })
+          .from(studioFreestyles)
+          .where(eq(studioFreestyles.id, of.freestyleId));
+        if (freestyle === undefined) return undefined;
+        const { prompt } = freestyle.request;
+        const title = prompt.slice(0, WORD_CHARACTERS);
+        return {
+          title,
+          scenario: plainCaption(title === prompt ? '' : prompt),
+          historyUrl: studioUrl('/history'),
+        };
+      }
+    }
+  }
+
   /**
-   * Posts a Scenario's Render that has just finished to the shared group
-   * (spec #2242, decision 7). A post that fails is dropped: the Render stays
-   * done and is downloaded from the studio.
+   * Posts a Render that has just finished, a Scenario's, an overlay's or a
+   * free-style video's, to the shared group (spec #2242, decision 7). A post
+   * that fails is dropped: the Render stays done and is downloaded from the
+   * studio.
    */
   async function postFinished(renderId: string): Promise<void> {
     try {
       const row = await rowOf(renderId);
       if (row === undefined || row.videoKey === null) return;
-      const of = ofRow(row);
-      if (of.kind !== 'scenario') return;
-      const [generation] = await db
-        .select({ request: studioGenerations.request, scenarios: studioGenerations.scenarios })
-        .from(studioGenerations)
-        .where(eq(studioGenerations.id, of.generationId));
-      const scenario = generation?.scenarios[of.scenario];
-      if (generation === undefined || scenario === undefined) return;
+      const posted = await postedAs(ofRow(row));
+      if (posted === undefined) return;
       const video = await ports.files.get(row.videoKey);
       if (video === undefined) return;
-      const { subject } = generation.request;
       await ports.messenger.postToGroup(
-        groupPost({
-          word: subject.kind === 'word' ? subject.lemma : subject.text.slice(0, WORD_CHARACTERS),
-          scenario,
-          size: SIZES.find((size) => size === row.size) ?? '9:16',
-          historyUrl: historyUrl(of.generationId),
-          video,
-        }),
+        groupPost({ ...posted, size: SIZES.find((size) => size === row.size) ?? '9:16', video }),
       );
     } catch {
       // The group post is a convenience: Telegram or R2 failing leaves the Render as it is.
