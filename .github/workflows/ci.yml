@@ -376,6 +376,8 @@ jobs:
           # The recordings service builds recordings.Dockerfile, which comes
           # with the Media Store (ADR 0099).
           if [ -f recordings.Dockerfile ]; then services+=(recordings); fi
+          # The studio's render service (ADR 0219).
+          services+=(studio-render)
           # All at once, each line prefixed with its service; the step fails
           # when any of them does.
           pids=()
