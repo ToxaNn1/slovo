@@ -16,6 +16,7 @@ import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { ChoiceMark } from '../primitives/ChoiceMark';
 import { SheetTitle } from '../primitives/SheetParts';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
@@ -128,12 +129,16 @@ export function MistakeReportSheet({
                 ]}
               >
                 <ChoiceMark kind="radio" on={chosen} />
-                <Text
-                  {...voice}
-                  style={[typeStyle('rowLabel', tokens), styles.type, { color: colors.ink }]}
-                >
-                  {sheet.types[key]}
-                </Text>
+                {/* At the largest text size a long word, «Друкарська», shrinks to the row
+                    rather than break inside it (#2257). */}
+                <View style={styles.type}>
+                  <WholeWordsText
+                    {...voice}
+                    text={sheet.types[key]}
+                    typeRole="rowLabel"
+                    style={[typeStyle('rowLabel', tokens), { color: colors.ink }]}
+                  />
+                </View>
               </Pressable>
             );
           })}
