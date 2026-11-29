@@ -6,7 +6,8 @@ import {
 } from '@slovo/contracts/studio';
 import type { Clock, RateLimits } from '@slovo/server-core';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, setCookie } from 'hono/cookie';
+import { parse } from 'hono/utils/cookie';
 
 import type { StudioAuth } from './studio-auth';
 
@@ -21,7 +22,10 @@ export const STUDIO_SIGN_IN_LIMIT: RequestLimit = { requests: 10, windowSeconds:
 export interface StudioBindings {
   readonly studioIp: string;
 }
-export type StudioEnv = { Bindings: StudioBindings; Variables: { studioToken: string } };
+export interface StudioEnv {
+  Bindings: StudioBindings;
+  Variables: { studioToken: string };
+}
 
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -83,7 +87,9 @@ export function studioAuthRoutes({
       return c.json({ expiresAt: result.expiresAt.toISOString() } satisfies StudioSession);
     })
     .use('/*', async (c, next) => {
-      const token = getCookie(c, STUDIO_SESSION_COOKIE);
+      const token = parse(c.req.header('cookie') ?? '', STUDIO_SESSION_COOKIE)[
+        STUDIO_SESSION_COOKIE
+      ];
       if (token === undefined || (await auth.session(token)) === undefined) {
         return c.json({ code: 'UNAUTHORIZED' }, 401);
       }
