@@ -14,6 +14,7 @@ import { sampleScenario } from './features/generation/sample-scenario';
 import { fakeHistoryApi, httpHistoryApi } from './features/history/history-api';
 import type { HistoryPageApi } from './features/history/history-page';
 import { fakeMusicApi, httpMusicApi } from './features/music/music-api';
+import { fakeOverlayApi, httpOverlayApi, type OverlayApi } from './features/overlay/overlay-api';
 import { fakeRenderApi, httpRenderApi } from './features/render/render-api';
 
 /** The owner's session: who may use the studio. */
@@ -25,7 +26,7 @@ export interface SessionApi {
 }
 
 /** The studio's one way to its backend (ADR 0219): screens take it, tests pass the fake. */
-export type StudioApi = SessionApi & GenerationApi & HistoryPageApi;
+export type StudioApi = SessionApi & GenerationApi & HistoryPageApi & OverlayApi;
 
 export type SignInResult =
   { kind: 'signed-in'; session: StudioSession } | { kind: 'wrong-password' };
@@ -38,6 +39,7 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
     ...httpHistoryApi(fetcher),
     ...httpRenderApi(fetcher),
     ...httpMusicApi(fetcher),
+    ...httpOverlayApi(fetcher),
   };
 }
 
@@ -73,16 +75,19 @@ export function fakeStudioApi({
   signedIn = false,
   generation = fakeGenerationApi({ write: sampleScenario }),
   library = { ...fakeHistoryApi({ items: [] }), ...fakeRenderApi(), ...fakeMusicApi() },
+  overlay = fakeOverlayApi(),
 }: {
   password: string;
   expiresAt?: string;
   signedIn?: boolean;
   generation?: GenerationApi;
   library?: HistoryPageApi;
+  overlay?: OverlayApi;
 }): StudioApi {
   let session: StudioSession | null = signedIn ? { expiresAt } : null;
   return {
     ...library,
+    ...overlay,
     ...generation,
     session: () => Promise.resolve(session),
     signIn(input) {

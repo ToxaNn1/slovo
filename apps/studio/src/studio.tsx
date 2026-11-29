@@ -26,6 +26,15 @@ import { subjectText } from './features/generation/sample-scenario';
 import { canvasFrameCutter, type FrameCutter } from './features/generation/video-frames';
 import { HistoryPage } from './features/history/history-page';
 import { MusicLibrary } from './features/music/music-page';
+import {
+  browserVideo,
+  OverlayPage,
+  type OverlayPreview,
+  type OverlayRecorder,
+  type VideoOpener,
+} from './features/overlay/overlay-page';
+import { PlayerOverlayPreview } from './features/overlay/overlay-preview';
+import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
 import { type BrowserRenderer, canvasRecorder } from './features/render/browser-render';
 import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
 import { SpendLine } from './features/spend/spend-line';
@@ -36,6 +45,9 @@ interface StudioDeps {
   cutFrames: FrameCutter;
   preview: Preview;
   browserRenderer: BrowserRenderer;
+  openVideo: VideoOpener;
+  overlayPreview: OverlayPreview;
+  overlayRecorder: OverlayRecorder;
 }
 
 const DepsContext = createContext<StudioDeps | null>(null);
@@ -104,6 +116,7 @@ function SignInForm() {
 const TABS = [
   { to: '/', label: 'Нова' },
   { to: '/history', label: 'Історія' },
+  { to: '/overlay', label: 'Логотип' },
   { to: '/music', label: 'Музика' },
 ] as const;
 
@@ -113,7 +126,7 @@ function TabBar() {
       aria-label="Розділи"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <ul className="mx-auto grid max-w-[480px] grid-cols-3">
+      <ul className="mx-auto grid max-w-[480px] grid-cols-4">
         {TABS.map((tab) => (
           <li key={tab.to}>
             <Link
@@ -156,6 +169,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewGenerationScreen }),
   generationRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/history', component: HistoryScreen }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/overlay', component: OverlayScreen }),
   createRoute({ getParentRoute: () => rootRoute, path: '/music', component: MusicScreen }),
 ]);
 
@@ -215,12 +229,24 @@ function HistoryScreen() {
   return <HistoryPage api={api} browserRenderer={browserRenderer} />;
 }
 
+function OverlayScreen() {
+  const { api, openVideo, overlayPreview, overlayRecorder } = useDeps();
+  return (
+    <OverlayPage
+      api={api}
+      openVideo={openVideo}
+      preview={overlayPreview}
+      recorder={overlayRecorder}
+    />
+  );
+}
+
 function MusicScreen() {
   const { api } = useDeps();
   return <MusicLibrary api={api} />;
 }
 
-/** The studio's page: sign-in, a new Generation, its Scenarios, history and music. */
+/** The studio's page: sign-in, a new Generation, its Scenarios, history, our logo on a video and music. */
 export function Studio({
   api,
   history,
@@ -228,6 +254,9 @@ export function Studio({
   cutFrames = canvasFrameCutter,
   preview = PlayerPreview,
   browserRenderer = canvasRecorder,
+  openVideo = browserVideo,
+  overlayPreview = PlayerOverlayPreview,
+  overlayRecorder = canvasOverlayRecorder,
 }: {
   api: StudioApi;
   history?: RouterHistory;
@@ -235,12 +264,23 @@ export function Studio({
   cutFrames?: FrameCutter;
   preview?: Preview;
   browserRenderer?: BrowserRenderer;
+  openVideo?: VideoOpener;
+  overlayPreview?: OverlayPreview;
+  overlayRecorder?: OverlayRecorder;
 }) {
   const [router] = useState(() =>
     createRouter({ routeTree, history: history ?? createMemoryHistory() }),
   );
   return (
-    <DepsContext.Provider value={{ api, cutFrames, preview, browserRenderer }}>
+    <DepsContext.Provider value={{
+        api,
+        cutFrames,
+        preview,
+        browserRenderer,
+        openVideo,
+        overlayPreview,
+        overlayRecorder,
+      }}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
