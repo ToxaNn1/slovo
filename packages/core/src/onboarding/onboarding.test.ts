@@ -427,6 +427,35 @@ describe('the onboarding', () => {
     expect(again.app.onboarding.state.status).toBe('finished');
     expect(again.events.filter(([event]) => event === 'onboardingStepViewed')).toEqual([]);
   });
+
+  // Ticket #2213: the app reopens the composition after sign-in, a sync, a Patch or remote switches.
+  describe('counts a step once per time it comes on screen', () => {
+    const stepsViewed = (events: unknown[][]) =>
+      events.filter(([event]) => event === 'onboardingStepViewed');
+
+    it('sends nothing when a reopen finds the onboarding on the step already viewed', async () => {
+      const records = new Map<string, string>();
+      const first = await run({ records });
+      expect(stepsViewed(first.events)).toEqual([['onboardingStepViewed', { step: 'welcome' }]]);
+      for (let reopen = 0; reopen < 3; reopen += 1) {
+        const again = await run({ records });
+        expect(kinds(again.app)).toBe('welcome');
+        expect(stepsViewed(again.events)).toEqual([]);
+      }
+    });
+
+    it('sends a new step once, and the welcome again when a reopen brings it back on screen', async () => {
+      const records = new Map<string, string>();
+      const first = await run({ records });
+      await first.app.onboarding.next();
+      expect(stepsViewed(first.events)).toEqual([
+        ['onboardingStepViewed', { step: 'welcome' }],
+        ['onboardingStepViewed', { step: 'firstWord' }],
+      ]);
+      const again = await run({ records });
+      expect(stepsViewed(again.events)).toEqual([['onboardingStepViewed', { step: 'welcome' }]]);
+    });
+  });
   // Spec #2060, ticket #2062: the Dashboard asked «Розкрий слово» for the Word «Беру!» took.
   describe('the first Word', () => {
     const heroOf = ({ dashboard }: Awaited<ReturnType<typeof run>>['app']) =>
