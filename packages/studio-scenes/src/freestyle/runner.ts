@@ -1,4 +1,5 @@
 import { moduleBody, SHADOWED } from './freestyle-api';
+import { functionPrototypes, lockConstructors } from './lock';
 
 /** The props a module's `Video` is called with, every frame. */
 export type VideoProps = Readonly<Record<string, unknown>>;
@@ -15,10 +16,12 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
  * runs the module's top level, so it is called in the page's sandboxed
  * Player frame and in the render browser of `studio-render`, never in Node.
  * The module's function is strict and takes every name of `SHADOWED` as an
- * `undefined` parameter, on top of the backend's static check.
+ * `undefined` parameter, on top of the backend's static check, and the
+ * page's function constructors are locked first (`lockConstructors`).
  */
 export function compileFreestyle(source: string): Compiled {
   try {
+    lockConstructors(functionPrototypes());
     // The one place a module becomes code; the static check passed it before it was stored.
     // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the runner's purpose, in a browser only
     const make = new Function(...SHADOWED, moduleBody(source));

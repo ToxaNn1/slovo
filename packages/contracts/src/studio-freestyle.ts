@@ -21,6 +21,68 @@ export const FREESTYLE_EXAMPLES = 5;
 /** The seconds our SLOVO end card covers at the end of a video that has one. */
 export const FREESTYLE_END_CARD_SECONDS = 2;
 
+/**
+ * The global names a free-style module's function takes as `undefined`
+ * parameters in the browser, and the backend's static check refuses as
+ * variables: one list, so a module that passes the check also compiles. A
+ * strict function may not take `eval` or `arguments` and `import` is a
+ * keyword: the check refuses those on its own.
+ */
+export const FREESTYLE_SHADOWED = [
+  'require',
+  'Function',
+  'setTimeout',
+  'setInterval',
+  'setImmediate',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'requestIdleCallback',
+  'importScripts',
+  'WebAssembly',
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'WebTransport',
+  'EventSource',
+  'RTCPeerConnection',
+  'navigator',
+  'Image',
+  'Audio',
+  'Request',
+  'Response',
+  'URL',
+  'Blob',
+  'FileReader',
+  'Worker',
+  'SharedWorker',
+  'BroadcastChannel',
+  'MessageChannel',
+  'postMessage',
+  'open',
+  'close',
+  'alert',
+  'location',
+  'history',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'caches',
+  'cookieStore',
+  'crypto',
+  'window',
+  'self',
+  'globalThis',
+  'global',
+  'document',
+  'top',
+  'parent',
+  'frames',
+  'opener',
+  'process',
+  'Reflect',
+  'Proxy',
+] as const;
+
 export const FreestyleRequestSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(2000),
   seconds: z.int().min(FREESTYLE_MIN_SECONDS).max(FREESTYLE_MAX_SECONDS).default(10),

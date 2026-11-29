@@ -1,4 +1,8 @@
-import { FREESTYLE_END_CARD_SECONDS, type FreestyleVideo } from '@slovo/contracts/studio';
+import {
+  FREESTYLE_END_CARD_SECONDS,
+  FREESTYLE_SHADOWED,
+  type FreestyleVideo,
+} from '@slovo/contracts/studio';
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { FPS } from '../timeline';
@@ -11,64 +15,10 @@ import { FPS } from '../timeline';
 
 /**
  * The global names a module's function is given as `undefined` parameters,
- * so even a name the static check missed reaches nothing. A strict function
- * may not take `eval` or `arguments` and `import` is a keyword: the static
- * check refuses those before a module is stored.
+ * so even a name the static check missed reaches nothing; the backend's
+ * check refuses every one of them as a variable.
  */
-export const SHADOWED = [
-  'require',
-  'Function',
-  'setTimeout',
-  'setInterval',
-  'setImmediate',
-  'queueMicrotask',
-  'requestAnimationFrame',
-  'requestIdleCallback',
-  'importScripts',
-  'WebAssembly',
-  'fetch',
-  'XMLHttpRequest',
-  'WebSocket',
-  'WebTransport',
-  'EventSource',
-  'RTCPeerConnection',
-  'navigator',
-  'Image',
-  'Audio',
-  'Request',
-  'Response',
-  'URL',
-  'Blob',
-  'FileReader',
-  'Worker',
-  'SharedWorker',
-  'BroadcastChannel',
-  'MessageChannel',
-  'postMessage',
-  'open',
-  'close',
-  'alert',
-  'location',
-  'history',
-  'localStorage',
-  'sessionStorage',
-  'indexedDB',
-  'caches',
-  'cookieStore',
-  'crypto',
-  'window',
-  'self',
-  'globalThis',
-  'global',
-  'document',
-  'top',
-  'parent',
-  'frames',
-  'opener',
-  'process',
-  'Reflect',
-  'Proxy',
-] as const;
+export const SHADOWED = FREESTYLE_SHADOWED;
 
 /** The body of the function a module becomes: strict, handing back its `Video`. */
 export function moduleBody(source: string): string {
