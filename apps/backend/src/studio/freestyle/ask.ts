@@ -1,0 +1,128 @@
+import { FREESTYLE_END_CARD_SECONDS, type FreestyleRequest } from '@slovo/contracts/studio';
+
+import type { ScenarioAsk } from '../studio-ports';
+
+/**
+ * The drawing API a free-style module is written against: the stable part
+ * of every ask, so it is read from the prompt cache. The browser runner in
+ * `packages/studio-scenes/src/freestyle` implements exactly this.
+ */
+export const FREESTYLE_SYSTEM = `You draw short 2D animated videos for SLOVO, a Ukrainian app of rare words, as code.
+
+Answer with ONE JavaScript module in one \`\`\`js fenced block and nothing else.
+
+## The module
+
+Plain JavaScript (ES2023), no JSX, no TypeScript. It declares one top-level
+function \`Video(props)\` that returns the picture of one frame. It is called
+for every frame, so the picture is a pure function of \`props.frame\`: no
+state, no timers, no randomness except \`props.random\`.
+
+\`props\` holds everything the module may use; there are no imports:
+
+- \`frame\` — the frame number, from 0; \`fps\` — 30; \`durationInFrames\`.
+- \`seconds\` — the video's length; \`width\`, \`height\` — the frame in pixels.
+- \`h(type, props, ...children)\` — makes an element, as React.createElement:
+  SVG tags ('svg', 'g', 'rect', 'circle', 'ellipse', 'path', 'line',
+  'polygon', 'polyline', 'text', 'tspan', 'defs', 'linearGradient',
+  'radialGradient', 'stop', 'clipPath', 'mask') or 'div' / 'span' with inline styles.
+- \`Screenshot\` — a component: \`h(Screenshot, { id, x, y, width, height, radius })\`
+  places one of our real app screenshots, inside an SVG, cover-fitted and
+  clipped to the box with rounded corners. Use it on a drawn phone's screen.
+- \`screenshots\` — the ids of the screenshots given, in order.
+- \`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
+  maps and clamps, as Remotion's; \`spring({ frame, fps, config })\` — 0 to 1;
+  \`Easing\` — Remotion's easings; \`clamp(value, min, max)\`.
+- \`random(seed)\` — a stable number in [0, 1) for a string or number seed.
+- \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,
+  \`accent\` #D9541E, \`soft\` #E9DFCC, \`sky\` #9BC1D9, \`leaf\` #7FA37A.
+
+Return one root element covering the whole frame, usually
+\`h('svg', { width, height, viewBox: \`0 0 \${width} \${height}\` }, ...)\`.
+
+## Rules
+
+- Forbidden, the module is refused with them: import, export, require, eval,
+  Function, setTimeout, setInterval, fetch, XMLHttpRequest, WebSocket,
+  navigator, Image, Audio, Worker, postMessage, open, location, localStorage,
+  sessionStorage, indexedDB, caches, cookie, storage, window, self,
+  globalThis, document, top, parent, process, constructor, prototype,
+  __proto__, Reflect, Proxy, \`with\`, and \`obj['text']\` property access
+  with a string or text key. Name your own variables otherwise.
+- Draw everything yourself with shapes; the only pictures are \`Screenshot\`s.
+- Lay out by \`width\` and \`height\`: the same module renders at 9:16, 4:5, 1:1 and 16:9.
+- Ukrainian text only where text is drawn; keep it short and large enough to read on a phone.
+- Smooth motion: ease every move, no jumps; keep the video alive in every second.`;
+
+/** A вдале module the owner rated, as an example in the prompt. */
+export interface ModuleExample {
+  readonly prompt: string;
+  readonly reason: string;
+  readonly module: string;
+}
+
+function examples(rated: readonly ModuleExample[]): string {
+  if (rated.length === 0) return '';
+  const blocks = rated.map(
+    (example, index) =>
+      `### Example ${String(index + 1)}: «${example.prompt.slice(0, 300)}»` +
+      (example.reason === '' ? '' : `\nThe owner liked: ${example.reason}`) +
+      `\n\`\`\`js\n${example.module}\n\`\`\``,
+  );
+  return `## Videos the owner rated вдале (learn from them)\n\n${blocks.join('\n\n')}\n\n`;
+}
+
+function task(request: FreestyleRequest, screenshots: number): string {
+  const lines = [
+    `The video is ${String(request.seconds)} seconds long and is first shown at ${request.size}.`,
+    screenshots > 0
+      ? `${String(screenshots)} screenshots of our app are given (\`props.screenshots\`): show them with \`Screenshot\`, for example on a phone someone holds.`
+      : 'No screenshots are given: do not use `Screenshot`.',
+    request.endCard
+      ? `The last ${String(FREESTYLE_END_CARD_SECONDS)} seconds are covered by our SLOVO end card: finish the story before it.`
+      : 'There is no end card: the video ends on your last frame.',
+  ];
+  return `## The video\n\n${request.prompt}\n\n${lines.join('\n')}\n`;
+}
+
+/** The ask of a new free-style video. */
+export function freestyleAsk(input: {
+  readonly request: FreestyleRequest;
+  readonly screenshots: number;
+  readonly examples: readonly ModuleExample[];
+}): ScenarioAsk {
+  return {
+    system: FREESTYLE_SYSTEM,
+    prompt: examples(input.examples) + task(input.request, input.screenshots),
+    images: [],
+  };
+}
+
+/** The ask of «Попросити Claude»: the module rewritten from the owner's note. */
+export function freestyleRewriteAsk(input: {
+  readonly request: FreestyleRequest;
+  readonly screenshots: number;
+  readonly examples: readonly ModuleExample[];
+  readonly module: string;
+  readonly note: string;
+}): ScenarioAsk {
+  return {
+    system: FREESTYLE_SYSTEM,
+    prompt:
+      examples(input.examples) +
+      task(input.request, input.screenshots) +
+      `\n## The current module\n\n\`\`\`js\n${input.module}\n\`\`\`\n\n` +
+      `## The task\n\nRewrite the module as the owner asks, keeping what the note does not touch:\n${input.note}\n`,
+    images: [],
+  };
+}
+
+/** The one automatic repair: the same ask, told what the module did wrong. */
+export function freestyleRepairAsk(ask: ScenarioAsk, module: string, error: string): ScenarioAsk {
+  return {
+    ...ask,
+    prompt:
+      `${ask.prompt}\n\n## Your last module failed\n\n\`\`\`js\n${module.slice(0, 40_000)}\n\`\`\`\n\n` +
+      `The error: ${error.slice(0, 2000)}\n\nFix it and answer with the whole module again.`,
+  };
+}

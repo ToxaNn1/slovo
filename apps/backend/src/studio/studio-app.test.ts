@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { STUDIO_RENDER_SECRET_HEADER } from '@slovo/contracts/studio';
+import {
+  FREESTYLE_FRAME_CSP,
+  FREESTYLE_FRAME_PATH,
+  STUDIO_RENDER_SECRET_HEADER,
+} from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
 import { TEST_STUDIO_RENDER_SECRET, testApp } from '../test-support';
@@ -14,6 +18,7 @@ function studioDist(): string {
   mkdirSync(join(dist, 'assets'));
   writeFileSync(join(dist, 'index.html'), '<!doctype html><title>Студія Рупора</title>');
   writeFileSync(join(dist, 'assets', 'main.js'), 'console.log("studio");');
+  writeFileSync(join(dist, 'freestyle-frame.html'), '<!doctype html><title>Кадр</title>');
   return dist;
 }
 
@@ -39,6 +44,31 @@ describe('the studio on its own host', () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('studio');
     expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
+  it('lets nothing frame the page', async () => {
+    const backend = testApp({ studio: { dist: studioDist() } });
+    const response = await onStudio(backend, '/');
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+  });
+
+  it("serves the free-style Player's frame under its own policy: no network, framed by the studio alone", async () => {
+    const backend = testApp({ studio: { dist: studioDist() } });
+    const response = await onStudio(backend, FREESTYLE_FRAME_PATH);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<title>Кадр</title>');
+    expect(response.headers.get('content-security-policy')).toBe(FREESTYLE_FRAME_CSP);
+    expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
+  it('lets the opaque-origin frame load the built scripts and fonts', async () => {
+    const backend = testApp({ studio: { dist: studioDist() } });
+    const response = await onStudio(backend, '/assets/main.js');
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    const page = await onStudio(backend, '/');
+    expect(page.headers.get('access-control-allow-origin')).toBeNull();
   });
 
   it('tells every crawler to keep out', async () => {

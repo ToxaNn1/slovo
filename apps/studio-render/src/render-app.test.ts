@@ -3,6 +3,7 @@ import {
   RenderCallbackSchema,
   STUDIO_RENDER_SECRET_HEADER,
   DEFAULT_OVERLAY,
+  type FreestyleJob,
   type OverlayJob,
   type RenderCallback,
   type ScenarioJob,
@@ -115,6 +116,33 @@ describe('studio-render over HTTP', () => {
 
     expect(asked).toEqual([{ overlay: DEFAULT_OVERLAY, source: overlayJob.source, size: '9:16' }]);
     expect(world.uploads.map((upload) => upload.url)).toEqual([overlayJob.uploadUrl]);
+    expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
+  });
+
+  it('renders a free-style video (#2256) from its module and uploads it the same way', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const world = fakeWorld();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    const renderId = '8b1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const freestyle: FreestyleJob['freestyle'] = {
+      module: 'function Video({ h, width, height }) { return h("svg", { width, height }); }',
+      seconds: 6,
+      size: '4:5',
+      screenshots: [],
+      endCard: true,
+    };
+    const freestyleJob: FreestyleJob = {
+      renderId,
+      freestyle,
+      uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
+      callbackUrl: 'https://studio.slovo.test/api/render-callback',
+    };
+
+    expect((await post(service, freestyleJob)).status).toBe(202);
+    await service.idle();
+
+    expect(asked).toEqual([{ freestyle }]);
+    expect(world.uploads.map((upload) => upload.url)).toEqual([freestyleJob.uploadUrl]);
     expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
   });
 

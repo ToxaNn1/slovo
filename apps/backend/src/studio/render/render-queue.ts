@@ -7,6 +7,7 @@ import {
   RENDER_MAX_SECONDS,
   type Source,
   scenarioSeconds,
+  type FreestyleRender,
   type Render,
   type RenderCallback,
   type RenderJob,
@@ -19,12 +20,14 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from 'dr
 
 import type { Database } from '../../database/database';
 import {
+  studioFreestyles,
   studioGenerations,
   studioMusic,
   studioRenders,
   studioSettings,
   studioSources,
 } from '../../database/schema';
+import { freestyleVideoOf } from '../freestyle/video';
 import type { StudioPorts } from '../studio-ports';
 import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 
@@ -60,23 +63,25 @@ export interface RenderQueueDependencies {
 }
 
 /** Why a Render could not be asked for. */
-export type RequestRefusal = 'no-generation' | 'no-scenario';
+export type RequestRefusal = 'no-generation' | 'no-scenario' | 'no-freestyle';
 
 type Row = typeof studioRenders.$inferSelect;
 type SourceRow = typeof studioSources.$inferSelect;
 
-/** A row of a Scenario's Render, or of an uploaded video's with our overlay (#2255). */
+/** A row of a Scenario's Render, of an uploaded video's with our overlay (#2255) or of a free-style video's (#2256). */
 type Of =
   | { readonly kind: 'scenario'; readonly generationId: string; readonly scenario: number }
-  | { readonly kind: 'overlay'; readonly sourceId: string; readonly overlay: Overlay };
+  | { readonly kind: 'overlay'; readonly sourceId: string; readonly overlay: Overlay }
+  | { readonly kind: 'freestyle'; readonly freestyleId: string };
 
-/** What the row renders; the table's check keeps one of the two whole. */
+/** What the row renders; the table's check keeps exactly one of the three whole. */
 function ofRow(row: Row): Of {
   if (row.generationId !== null && row.scenario !== null)
     return { kind: 'scenario', generationId: row.generationId, scenario: row.scenario };
   if (row.sourceId !== null && row.overlay !== null)
     return { kind: 'overlay', sourceId: row.sourceId, overlay: row.overlay };
-  throw new Error(`Render ${row.id} renders neither a Scenario nor an overlay`);
+  if (row.freestyleId !== null) return { kind: 'freestyle', freestyleId: row.freestyleId };
+  throw new Error(`Render ${row.id} renders neither a Scenario, an overlay nor a free-style video`);
 }
 
 /** The source as the API shows it. */
@@ -220,6 +225,23 @@ export function createRenderQueue({
 
   async function jobOf(tx: Tx, row: Row): Promise<RenderJob> {
     const of = ofRow(row);
+    if (of.kind === 'freestyle') {
+      const [freestyle] = await tx
+        .select()
+        .from(studioFreestyles)
+        .where(eq(studioFreestyles.id, of.freestyleId));
+      const video =
+        freestyle === undefined
+          ? undefined
+          : await freestyleVideoOf({ db: tx }, ports.files, freestyle, row.size as Size);
+      if (video === undefined) throw new Error(`the free-style video of Render ${row.id} is gone`);
+      return {
+        renderId: row.id,
+        freestyle: video,
+        uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
+        callbackUrl,
+      };
+    }
     if (of.kind === 'overlay') {
       const [source] = await tx
         .select()
@@ -436,6 +458,19 @@ export function createRenderQueue({
     };
   }
 
+  /** The Render of a free-style video; undefined for a Scenario's. */
+  async function freestyleRenderOf(row: Row): Promise<FreestyleRender | undefined> {
+    const of = ofRow(row);
+    if (of.kind !== 'freestyle') return undefined;
+    return {
+      id: row.id,
+      freestyleId: of.freestyleId,
+      size: row.size as Size,
+      createdAt: row.createdAt.toISOString(),
+      state: await stateOf(row),
+    };
+  }
+
   async function rowOf(id: string): Promise<Row | undefined> {
     const [row] = await db.select().from(studioRenders).where(eq(studioRenders.id, id));
     return row;
@@ -444,6 +479,13 @@ export function createRenderQueue({
   /** The seconds of the video a row makes, for a browser upload. */
   async function secondsOf(row: Row): Promise<number> {
     const of = ofRow(row);
+    if (of.kind === 'freestyle') {
+      const [freestyle] = await db
+        .select({ request: studioFreestyles.request })
+        .from(studioFreestyles)
+        .where(eq(studioFreestyles.id, of.freestyleId));
+      return freestyle?.request.seconds ?? 0;
+    }
     if (of.kind === 'overlay') {
       const [source] = await db
         .select({ seconds: studioSources.seconds })
@@ -538,11 +580,74 @@ export function createRenderQueue({
       return { ok: true, created: made.created, render };
     },
 
+    /**
+     * Asks for a Render of a ready free-style video (#2256) in a size, as
+     * `request` does for a Scenario: the stored module, no model call.
+     */
+    async requestFreestyle(
+      freestyleId: string,
+      size: Size,
+    ): Promise<
+      | { ok: true; created: boolean; render: FreestyleRender }
+      | { ok: false; refusal: RequestRefusal }
+    > {
+      const made = await locked(async (tx) => {
+        const [freestyle] = await tx
+          .select({ status: studioFreestyles.status })
+          .from(studioFreestyles)
+          .where(eq(studioFreestyles.id, freestyleId));
+        if (freestyle?.status !== 'ready') return { ok: false, refusal: 'no-freestyle' } as const;
+        const [kept] = await tx
+          .select({ id: studioRenders.id })
+          .from(studioRenders)
+          .where(
+            and(
+              eq(studioRenders.freestyleId, freestyleId),
+              eq(studioRenders.size, size),
+              ne(studioRenders.status, 'failed'),
+            ),
+          )
+          .limit(1);
+        if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
+        const [row] = await tx
+          .insert(studioRenders)
+          .values({ freestyleId, size, createdAt: clock.now(), status: 'queued' })
+          .returning({ id: studioRenders.id });
+        if (row === undefined) throw new Error('the render was not made');
+        return { ok: true, created: true, id: row.id } as const;
+      });
+      if (!made.ok) return made;
+      await advance();
+      const row = await rowOf(made.id);
+      const render = row === undefined ? undefined : await freestyleRenderOf(row);
+      if (render === undefined) throw new Error('the render is gone');
+      return { ok: true, created: made.created, render };
+    },
+
     /** The Render with the id as it is now, the queue moved on first; undefined when none. */
     async get(id: string): Promise<Render | undefined> {
       await advance();
       const row = await rowOf(id);
       return row === undefined ? undefined : renderOf(row);
+    },
+
+    /** A free-style video's Render as it is now, the queue moved on first. */
+    async getFreestyle(id: string): Promise<FreestyleRender | undefined> {
+      await advance();
+      const row = await rowOf(id);
+      return row === undefined ? undefined : freestyleRenderOf(row);
+    },
+
+    /** Every Render of the free-style videos, as they are now, newest first. */
+    async freestyleRenders(freestyleIds: readonly string[]): Promise<FreestyleRender[]> {
+      if (freestyleIds.length === 0) return [];
+      const rows = await db
+        .select()
+        .from(studioRenders)
+        .where(inArray(studioRenders.freestyleId, [...freestyleIds]))
+        .orderBy(desc(studioRenders.createdAt));
+      const renders = await Promise.all(rows.map(freestyleRenderOf));
+      return renders.flatMap((render) => (render === undefined ? [] : [render]));
     },
 
     /**
@@ -684,6 +789,17 @@ export function createRenderQueue({
       if (row === undefined || ofRow(row).kind !== 'scenario') return undefined;
       const kept = await keepBrowserVideo(row, bytes);
       return kept === undefined ? undefined : renderOf(kept);
+    },
+
+    /** `browserVideo` for a free-style video's Render. */
+    async browserFreestyleVideo(
+      id: string,
+      bytes: Uint8Array,
+    ): Promise<FreestyleRender | undefined> {
+      const row = await rowOf(id);
+      if (row === undefined || ofRow(row).kind !== 'freestyle') return undefined;
+      const kept = await keepBrowserVideo(row, bytes);
+      return kept === undefined ? undefined : freestyleRenderOf(kept);
     },
 
     /** The admin's «Студія» block (#2244): whether the server renders, and the failures in a row. */

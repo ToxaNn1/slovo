@@ -288,6 +288,13 @@
       "when": 1795969438994,
       "tag": "0043_studio_overlay",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795971381830,
+      "tag": "0044_studio_freestyle",
+      "breakpoints": true
     }
   ]
 }
