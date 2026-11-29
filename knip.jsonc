@@ -50,6 +50,22 @@
       // The content CLI tests run the root `pnpm content` script, not a binary.
       "ignoreBinaries": ["content"],
     },
+    "apps/studio": {
+      // The Scenario player of the next studio tickets (spec #2242).
+      "ignoreDependencies": ["@remotion/player", "@slovo/studio-scenes"],
+    },
+    "apps/studio-render": {
+      // The Remotion render of the next studio tickets (spec #2242).
+      "ignoreDependencies": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@slovo/contracts",
+        "@slovo/studio-scenes",
+        "react",
+        "react-dom",
+        "remotion",
+      ],
+    },
     "packages/config": {
       // Jest loads the JUnit reporter by its resolved path in CI only
       // (test-reports.js), which Knip cannot follow.
