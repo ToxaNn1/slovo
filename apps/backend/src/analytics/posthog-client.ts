@@ -76,6 +76,14 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return byMode('gameFinished', 'median(toFloat(properties.durationSeconds))');
     case 'gameTotalSeconds':
       return byMode('gameFinished', 'sum(toFloat(properties.durationSeconds))');
+    case 'gameAbandonedSeconds':
+      return byMode('gameAbandoned', 'sum(toFloat(properties.durationSeconds))');
+    case 'taps':
+      return mostOf(
+        'controlTapped',
+        "concat(toString(properties.screen), ' ', toString(properties.control))",
+        query.limit,
+      );
     case 'screens':
       return mostOf('screenViewed', 'properties.screen', query.limit);
     case 'features':

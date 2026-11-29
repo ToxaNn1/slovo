@@ -85,6 +85,7 @@ import {
   type EntryEventProperties,
   type ShareCardKind,
   featureOfScreen,
+  isControlId,
 } from './analytics/analytics';
 import { openProgressShareCards, type ProgressShareCards } from './share/progress-share-cards';
 import { createWidget, type Widget } from './widget/widget';
@@ -254,6 +255,8 @@ export interface Composition extends Hiding {
     pronunciationPlayed(entryId: string): Promise<void>;
     wordHistoryOpened(entryId: string): Promise<void>;
     screenViewed(screen: string): Promise<void>;
+    /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
+    controlTapped(screen: string, control: string): Promise<void>;
     /** The reader sent a Share Card from the system share sheet. */
     shareCardShared(card: ShareCardKind): Promise<void>;
     /** The reader opened the app from a notification of this kind. */
@@ -892,6 +895,10 @@ export async function openComposition({
         const feature = featureOfScreen(screen);
         if (feature !== undefined)
           await analytics.track('featureUsed', { feature }).catch(() => undefined);
+      },
+      async controlTapped(screen, control) {
+        if (isControlId(control))
+          await analytics.track('controlTapped', { screen, control }).catch(() => undefined);
       },
       shareCardShared: (card) =>
         analytics.track('shareCardShared', { card }).catch(() => undefined),

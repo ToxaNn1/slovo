@@ -59,6 +59,15 @@ export interface AnalyticsEvents {
     readonly played: number;
     readonly status: 'won' | 'lost';
   };
+  /**
+   * The reader left a Game in play before its end: its mode, how long it ran
+   * and how many Rounds were answered. A Game the app was closed in sends none.
+   */
+  readonly gameAbandoned: {
+    readonly mode: string;
+    readonly durationSeconds: number;
+    readonly played: number;
+  };
   /** The reader solved the Daily Crossword of the local date. */
   readonly dailyCrosswordSolved: { readonly date: string };
   /** The reader answered an Entry due for Review. */
@@ -116,6 +125,11 @@ export interface AnalyticsEvents {
   readonly sessionStarted: Record<string, never>;
   /** The app left the foreground: the Visit that ended and how long it ran. */
   readonly sessionEnded: { readonly durationSeconds: number };
+  /**
+   * The reader tapped a named control: the screen's route (e.g. `/entry/[id]`)
+   * and the control's id ({@link isControlId}), never its text or where on it.
+   */
+  readonly controlTapped: { readonly screen: string; readonly control: string };
   /** The reader opened the screen of a Feature Switch, named by the switch. */
   readonly featureUsed: { readonly feature: FeatureSwitch };
   /** Search answered a query with nothing found; only its length goes, never the query. */
@@ -140,7 +154,19 @@ const EVENT_SWITCHES: Partial<Record<AnalyticsEvent, FeatureSwitch>> = {
   npsAnswered: 'analyticsNps',
   gameStarted: 'analyticsGames',
   gameFinished: 'analyticsGames',
+  gameAbandoned: 'analyticsGames',
+  controlTapped: 'analyticsTaps',
 };
+
+/**
+ * Whether a control's id is a plain name a tap may send: words of Latin
+ * letters joined by hyphens, at most 48 characters. An id with a digit, an
+ * underscore or any other character (a date, an Entry id, a label's text)
+ * is not, so nothing of the reader or the content leaves with a tap.
+ */
+export function isControlId(control: string): boolean {
+  return control.length <= 48 && /^[a-z][a-zA-Z]*(?:-[a-zA-Z]+)*$/.test(control);
+}
 
 export type AnalyticsEvent = keyof AnalyticsEvents;
 

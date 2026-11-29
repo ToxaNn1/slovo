@@ -425,10 +425,17 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'analytics',
     dependsOn: ['analytics'],
   },
-  /** The Game events, started and finished; off while `analytics` is (spec #1709). */
+  /** The Game events, started, finished and abandoned; off while `analytics` is (spec #1709). */
   analyticsGames: {
     name: 'Аналітика: ігри',
-    line: 'Рахується, коли гру почали й закінчили.',
+    line: 'Рахується, коли гру почали, закінчили чи покинули, і скільки вона тривала.',
+    group: 'analytics',
+    dependsOn: ['analytics'],
+  },
+  /** The tap of a named control: the screen's route and the control's id, never its text or where on it; off while `analytics` is. */
+  analyticsTaps: {
+    name: 'Аналітика: дотики',
+    line: 'Рахується, яку кнопку на якому екрані натиснули: лише назва екрана й кнопки, без тексту й координат.',
     group: 'analytics',
     dependsOn: ['analytics'],
   },

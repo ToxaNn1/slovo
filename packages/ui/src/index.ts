@@ -66,6 +66,7 @@ export { CrossingClueBar, CrossingGrid, type CrossingGridCell } from './game/Cro
 export { LetterWheel, type WheelMiss } from './game/LetterWheel';
 export { HapticsProvider } from './providers/HapticsProvider';
 export { InterfaceSoundsProvider, useInterfaceSounds } from './providers/InterfaceSoundsProvider';
+export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
 export { EntryMenuSheet, type EntryMenuMarks } from './knowledge/EntryMenuSheet';
 export { type EntrySwipe } from './entries/SwipeMarks';

@@ -61,6 +61,7 @@ describe('the Аналітика reads', () => {
       games: [],
       screens: [],
       features: [],
+      taps: [],
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toContainEqual({
@@ -114,6 +115,10 @@ describe('the Аналітика reads', () => {
       { key: 'pairs', count: 812 },
       { key: 'stress', count: 130 },
     ]);
+    app.posthog.answer('gameAbandonedSeconds', [
+      { key: 'pairs', count: 60.4 },
+      { key: 'timed', count: 75 },
+    ]);
 
     const { games } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
 
@@ -125,7 +130,8 @@ describe('the Аналітика reads', () => {
         unfinished: 2,
         wonPercent: 75,
         medianSeconds: 96,
-        totalSeconds: 812,
+        totalSeconds: 872,
+        abandonedSeconds: 60,
       },
       {
         mode: 'stress',
@@ -135,6 +141,7 @@ describe('the Аналітика reads', () => {
         wonPercent: 0,
         medianSeconds: 40,
         totalSeconds: 130,
+        abandonedSeconds: 0,
       },
       {
         mode: 'timed',
@@ -143,9 +150,44 @@ describe('the Аналітика reads', () => {
         unfinished: 2,
         wonPercent: null,
         medianSeconds: null,
-        totalSeconds: 0,
+        totalSeconds: 75,
+        abandonedSeconds: 75,
       },
     ]);
+  });
+
+  it('answer the most tapped controls of each screen, the screens with the most taps first', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('taps', [
+      { key: '/(tabs)/games game-mode-pairs', count: 4 },
+      { key: '/(tabs)/feed feed-search', count: 9 },
+      { key: '/(tabs)/games tab-feed', count: 7 },
+      { key: '/(tabs)/feed feed-settings', count: 2 },
+      ...Array.from({ length: 8 }, (_, index) => ({
+        key: `/(tabs)/feed feed-control-${'x'.repeat(index + 1)}`,
+        count: 1,
+      })),
+      // A row with no control in it is no tap.
+      { key: '/(tabs)/feed', count: 50 },
+    ]);
+
+    const { taps } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+
+    expect(taps.map(({ screen }) => screen)).toEqual(['/(tabs)/feed', '/(tabs)/games']);
+    expect(taps[0]?.count).toBe(19);
+    expect(taps[0]?.controls).toHaveLength(5);
+    expect(taps[0]?.controls.slice(0, 2)).toEqual([
+      { key: 'feed-search', count: 9 },
+      { key: 'feed-settings', count: 2 },
+    ]);
+    expect(taps[1]).toEqual({
+      screen: '/(tabs)/games',
+      count: 11,
+      controls: [
+        { key: 'tab-feed', count: 7 },
+        { key: 'game-mode-pairs', count: 4 },
+      ],
+    });
   });
 
   it('answer the 15 most viewed screens and the 15 most used features, the most first', async () => {
@@ -194,7 +236,7 @@ describe('the Аналітика reads', () => {
 
     app.posthog.releaseAll();
     await read;
-    expect(app.posthog.asked).toHaveLength(13);
+    expect(app.posthog.asked).toHaveLength(15);
   });
 
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
@@ -294,6 +336,8 @@ describe('no Аналітика read', () => {
       'gamesWon',
       'gameMedianSeconds',
       'gameTotalSeconds',
+      'gameAbandonedSeconds',
+      'taps',
       'screens',
       'features',
     ] as const) {
@@ -326,8 +370,12 @@ describe('no Аналітика read', () => {
       'wonPercent',
       'medianSeconds',
       'totalSeconds',
+      'abandonedSeconds',
       'screens',
       'features',
+      'taps',
+      'screen',
+      'controls',
       'fetchedAt',
       'variants',
       'key',

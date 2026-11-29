@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useTapped } from '../providers/TapsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
@@ -101,6 +102,7 @@ export function PressedTile({
   const { voice } = useEdition();
   const keyInk = useSchemeColors('light').ink;
   const reduceMotion = useReduceMotion();
+  const tap = useTapped(testID, onPress);
   const pressed = useSharedValue(0);
   const sinks = tone !== 'none' && !reduceMotion;
   const look = {
@@ -140,7 +142,7 @@ export function PressedTile({
       disabled={onLongPress === undefined ? unavailable : undefined}
       hitSlop={hitSlop}
       pointerEvents={inert ? 'none' : 'auto'}
-      onPress={unavailable ? undefined : onPress}
+      onPress={unavailable ? undefined : tap}
       onLongPress={onLongPress}
       onPressIn={() => {
         press(1);

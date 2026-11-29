@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useTapped } from '../providers/TapsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { disabledOpacity, iconButton, pressedFade } from '../tokens';
 import { Icon, type IconName } from './Icon';
@@ -29,6 +30,7 @@ export function IconButton({
 }) {
   const { colors, radii } = useTokens();
   const { voice } = useEdition();
+  const tap = useTapped(testID, onPress);
   const paint = {
     sunken: { ground: colors.surfaceSunken, icon: colors.ink },
     ink: { ground: colors.ink, icon: colors.background },
@@ -42,7 +44,7 @@ export function IconButton({
       {...voice}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={tap}
       style={({ pressed }) => [
         styles.button,
         {

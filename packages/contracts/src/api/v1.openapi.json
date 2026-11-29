@@ -9291,6 +9291,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsTaps": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -9961,6 +9969,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsTaps",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -11108,6 +11117,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsTaps": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -11778,6 +11795,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsTaps",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -12849,6 +12867,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsTaps": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -13519,6 +13545,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsTaps",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -15550,6 +15577,11 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "abandonedSeconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -15559,7 +15591,8 @@
                           "unfinished",
                           "wonPercent",
                           "medianSeconds",
-                          "totalSeconds"
+                          "totalSeconds",
+                          "abandonedSeconds"
                         ]
                       }
                     },
@@ -15603,6 +15636,47 @@
                         ]
                       }
                     },
+                    "taps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "screen": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "controls": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "count": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "count"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "screen",
+                          "count",
+                          "controls"
+                        ]
+                      }
+                    },
                     "fetchedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -15619,6 +15693,7 @@
                     "games",
                     "screens",
                     "features",
+                    "taps",
                     "fetchedAt"
                   ]
                 }

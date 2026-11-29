@@ -73,6 +73,7 @@
     "analyticsNotificationPermission": "on",
     "analyticsNps": "off",
     "analyticsGames": "on",
+    "analyticsTaps": "on",
     "calligraphy": "off",
     "spotlight": "on",
     "appIntents": "on",

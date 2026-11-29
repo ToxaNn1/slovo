@@ -143,8 +143,21 @@ const GameModeCountsSchema = z.object({
   wonPercent: z.number().int().min(0).max(100).nullable(),
   /** The median length of a finished Game in seconds; null when none finished. */
   medianSeconds: CountSchema.nullable(),
+  /** The seconds of the finished and the abandoned Games together. */
   totalSeconds: CountSchema,
+  /** The seconds of the Games left before their end. */
+  abandonedSeconds: CountSchema,
 });
+
+/** The taps of named controls on one screen: all of them and the most tapped controls, the most first. */
+const ScreenTapsSchema = z.object({
+  /** The screen's route, e.g. `/entry/[id]`. */
+  screen: z.string(),
+  count: CountSchema,
+  /** At most 5, keyed by the control's id; never a label's text. */
+  controls: z.array(AnalyticsCountSchema),
+});
+export type ScreenTaps = z.infer<typeof ScreenTapsSchema>;
 export type GameModeCounts = z.infer<typeof GameModeCountsSchema>;
 
 /** The Аналітика of an Edition over a period, from PostHog: aggregates only. */
@@ -164,6 +177,8 @@ const AnalyticsOverviewSchema = z.object({
   screens: z.array(AnalyticsCountSchema),
   /** The most used Feature Switch screens, the most first, at most 15. */
   features: z.array(AnalyticsCountSchema),
+  /** The screens with the most taps of named controls, the most first, at most 10. */
+  taps: z.array(ScreenTapsSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;

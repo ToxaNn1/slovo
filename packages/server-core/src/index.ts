@@ -31,6 +31,7 @@ export {
   type AdminAnalytics,
   type AnalyticsOverview,
   type GameModeCounts,
+  type ScreenTaps,
   type CountersSummary,
   type PostHogRead,
   type ReaderCounts,

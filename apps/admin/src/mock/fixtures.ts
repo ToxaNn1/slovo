@@ -344,7 +344,8 @@ export const FIXTURES: AdminApiOutputs = {
         unfinished: 8,
         wonPercent: 75,
         medianSeconds: 96,
-        totalSeconds: 3130,
+        totalSeconds: 3380,
+        abandonedSeconds: 250,
       },
       {
         mode: 'stress',
@@ -353,7 +354,8 @@ export const FIXTURES: AdminApiOutputs = {
         unfinished: 12,
         wonPercent: null,
         medianSeconds: null,
-        totalSeconds: 0,
+        totalSeconds: 410,
+        abandonedSeconds: 410,
       },
     ],
     screens: [
@@ -364,6 +366,17 @@ export const FIXTURES: AdminApiOutputs = {
     features: [
       { key: 'dailyGoal', count: 90 },
       { key: 'badges', count: 45 },
+    ],
+    taps: [
+      {
+        screen: '/(tabs)/feed',
+        count: 120,
+        controls: [
+          { key: 'feed-search', count: 70 },
+          { key: 'tab-games', count: 50 },
+        ],
+      },
+      { screen: '/(tabs)/games', count: 30, controls: [{ key: 'game-mode-pairs', count: 30 }] },
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
