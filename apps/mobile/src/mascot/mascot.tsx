@@ -47,7 +47,6 @@ export const CELEBRATION_MS = 4000;
 
 /** The state the Mascot is drawn in at each moment it shows in. */
 const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
-  onboarding: 'shouts',
   newLevel: 'celebrates',
   dailyGoal: 'celebrates',
   gameRight: 'happy',

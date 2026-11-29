@@ -81,7 +81,9 @@ export interface Accounts {
    * Signs in with the code last sent to the email; the first right code
    * creates the Account. A check from the IP address `ip` or for the email
    * over its limit is refused, and so is a code whose Edition no longer
-   * serves the Account, as after a Kill of it.
+   * serves the Account, as after a Kill of it. The code counts only in the
+   * Edition kept with it when it was asked (ticket #2223); one kept with
+   * none is no code waiting.
    */
   verifyCode(
     email: string,
@@ -181,6 +183,9 @@ const invalidToken = { ok: false, reason: 'invalid-token' } as const;
 const switchedOff: NotServing = { ok: false, reason: 'switched-off' };
 const unauthorized: Unauthorized = { ok: false, reason: 'unauthorized' };
 
+/** No code waits for the email, or none kept with its Edition. */
+const codeExpired = { ok: false, reason: 'code-expired' } as const;
+
 export function createAccounts({
   editions,
   authenticator,
@@ -233,11 +238,12 @@ export function createAccounts({
       if (email === undefined) return invalidEmail;
       const overLimit = await limits.codeCheck(email, ip);
       if (overLimit !== undefined) return overLimit;
+      // The code counts only in the Edition kept with it when it was asked
+      // (ticket #2223): a code kept with none is no code waiting.
       const editionId = await authenticator.codeEdition(email);
-      if (editionId !== undefined) {
-        const serving = await editions.serving(editionId, 'account');
-        if (!serving.ok) return serving;
-      }
+      if (editionId === undefined) return codeExpired;
+      const serving = await editions.serving(editionId, 'account');
+      if (!serving.ok) return serving;
       return authenticator.checkCode(email, code);
     },
 
