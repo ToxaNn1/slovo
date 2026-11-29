@@ -422,6 +422,6 @@ export function esumArticles(
 }
 
 /** Same spelling, ignoring stress marks; letter case counts, so proper names stay apart. */
-export function isSameWord(marked: string, lemma: string): boolean {
+function isSameWord(marked: string, lemma: string): boolean {
   return squeeze(unstressed(marked)).replace(/[’ʼ`]/g, "'") === lemma.replace(/[’ʼ`]/g, "'");
 }
