@@ -1,4 +1,4 @@
-import { mainEquivalentOf, plays } from './correction-mode';
+import { plays, standardFormOf } from './correction-mode';
 import type { GameMode } from './game-mode';
 
 /**
@@ -6,10 +6,11 @@ import type { GameMode } from './game-mode';
  * Edition turns Corrections on: a Round shows a Correction's «people often
  * say» sentence, its non-standard form marked where the sentence holds it as
  * written, and the reader types the Correction's standard form, compared by
- * its Comparison Key as a typed answer: any of its standard equivalents is
- * right, the main one shown as the answer. It asks about no stress trap,
- * since the comparison ignores Stress marks. Its sheet shows the
- * main standard equivalent and the Correction's explanation.
+ * its Comparison Key as a typed answer: the standard form as the standard
+ * example sentence marks it, in the form the sentence needs, is right and
+ * shown as the answer, and so is any of its standard equivalents. It asks
+ * about no stress trap, since the comparison ignores Stress marks. Its sheet
+ * shows the marked standard form and the Correction's explanation.
  */
 export const typeWordMode: GameMode = {
   id: 'type-word',
@@ -21,8 +22,10 @@ export const typeWordMode: GameMode = {
     if (answer.kind !== 'correction' || !plays(answer)) return undefined;
     const prompt = answer.examplePair.nonStandard;
     const highlight = comparison.find(prompt, answer.nonStandardForm);
-    const right = mainEquivalentOf(answer);
-    const alsoRight = answer.standardEquivalents.slice(1);
+    const right = standardFormOf(answer, comparison);
+    const alsoRight = answer.standardEquivalents.filter(
+      (equivalent) => !comparison.same(equivalent, right, 'typedAnswer'),
+    );
     return {
       form: 'typed',
       prompt,

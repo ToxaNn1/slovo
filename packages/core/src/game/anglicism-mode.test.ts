@@ -12,8 +12,9 @@ import {
   type RoundOption,
 } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { optionsOf, seededRandom, testEdition } from '../test-support';
+import { optionsOf, seededRandom, testComparison, testEdition } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { anglicismMode } from './anglicism-mode';
 
 function correction(id: string, correctionType: CorrectionType, first = false): Correction {
   const name = id.slice(2);
@@ -343,5 +344,50 @@ describe('a Round of «Англіцизми»', () => {
 
     expect(places.every((place) => place >= 0 && place < 15)).toBe(true);
     expect(places.some((place) => place >= weak.length)).toBe(true);
+  });
+});
+
+/** An anglicism whose standard sentence marks its standard form inflected. */
+const inflected = (id: string, nonStandard: string, standard: string): Correction => ({
+  ...correction(id, 'anglicism'),
+  nonStandardForm: 'фоловер',
+  standardEquivalents: ['підписник'],
+  examplePair: { nonStandard, standard },
+});
+
+const anglicismRoundOf = (answer: Correction) =>
+  anglicismMode.buildRound({
+    answer,
+    eligible: [answer, ...anglicisms.slice(0, 3)],
+    next: [],
+    weakNext: new Set(),
+    upTo: 1,
+    round: 1,
+    random: seededRandom(1),
+    edition: testEdition(),
+    comparison: testComparison,
+  });
+
+describe('the standard form a Round of «Англіцизми» puts in its sentence', () => {
+  it('puts the standard form in as its standard sentence marks it and shows it once answered', () => {
+    const round = anglicismRoundOf(
+      inflected('c_followers', 'У неї тисяча фоловерів.', 'У неї тисяча **підписників**.'),
+    );
+
+    expect(round?.form === 'pick' && round.options[round.correct]?.text).toBe(
+      'У неї тисяча підписників.',
+    );
+    expect(round).toMatchObject({ sheet: { answer: { text: 'підписників' } } });
+  });
+
+  it('opens the sentence with a capital where the anglicism did, whatever case the standard form opens with', () => {
+    const round = anglicismRoundOf(
+      inflected('c_opening', 'Фоловери прийшли.', '**Підписники** прийшли.'),
+    );
+
+    expect(round?.form === 'pick' && round.options[round.correct]?.text).toBe(
+      'Підписники прийшли.',
+    );
+    expect(round).toMatchObject({ sheet: { answer: { text: 'підписники' } } });
   });
 });
