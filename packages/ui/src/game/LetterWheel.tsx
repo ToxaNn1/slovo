@@ -1,5 +1,5 @@
 'use no memo';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -157,15 +157,6 @@ export function LetterWheel({
     chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,
   );
 
-  // On a short screen, SE or 12 mini, the wheel shrinks to the room the grid and the clue
-  // leave it rather than run past the foot; the touches keep the wheel's own points (#2257).
-  const [wheelRoom, setWheelRoom] = useState<number>();
-  const scale =
-    wheelRoom === undefined
-      ? 1
-      : Math.max(crossingCrosswordLayout.wheelMinScale, Math.min(1, wheelRoom / wheel));
-  const side = wheel * scale;
-
   return (
     <View style={styles.wheelArea}>
       <View testID={`${testID}-slot`} style={[styles.slot, { minHeight: slot }]}>
@@ -202,95 +193,75 @@ export function LetterWheel({
         </Animated.View>
         {trace.length === 0 && help}
       </View>
-      <View
-        testID={`${testID}-room`}
-        style={styles.wheelRoom}
-        onLayout={({ nativeEvent }) => {
-          if (nativeEvent.layout.height > 0) setWheelRoom(nativeEvent.layout.height);
-        }}
-      >
-        <View style={{ width: side, height: side }}>
-          <GestureDetector gesture={drag}>
-            <View
-              testID={testID}
-              style={[
-                styles.wheel,
-                scale < 1 && {
-                  left: (side - wheel) / 2,
-                  top: (side - wheel) / 2,
-                  transform: [{ scale }],
-                },
-              ]}
+      <GestureDetector gesture={drag}>
+        <View testID={testID} style={styles.wheel}>
+          <View
+            style={[
+              styles.disc,
+              {
+                backgroundColor: colors.surfaceSunken,
+                boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
+              },
+            ]}
+          />
+          {trace.length > 1 && (
+            <Svg
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
             >
-              <View
-                style={[
-                  styles.disc,
-                  {
-                    backgroundColor: colors.surfaceSunken,
-                    boxShadow: `inset 0 ${String(crossingCrosswordLayout.discEdge)}px 0 ${colors.tileEdge}`,
-                  },
-                ]}
+              <Polyline
+                points={points}
+                fill="none"
+                stroke={colors.accent}
+                strokeWidth={crossingCrosswordLayout.trace}
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              {trace.length > 1 && (
-                <Svg
-                  pointerEvents="none"
-                  style={StyleSheet.absoluteFill}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
+            </Svg>
+          )}
+          {letters.map((letter, index) => {
+            const centre = centres[index];
+            if (centre === undefined) return null;
+            const traced = trace.includes(index);
+            return (
+              <View
+                key={index}
+                style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
+              >
+                <PressedTile
+                  testID={`${testID}-tile-${String(index)}`}
+                  tone={traced ? 'accent' : 'tile'}
+                  accessibilityLabel={texts.tileLabel(letter)}
+                  accessibilityState={{ selected: traced }}
+                  inert={!accessibleMode}
+                  radius={crossingCrosswordLayout.tileRadius}
+                  onPress={() => {
+                    if (trace[trace.length - 1] === index) onStepBack();
+                    else onExtend(index);
+                  }}
+                  faceStyle={styles.tileFace}
                 >
-                  <Polyline
-                    points={points}
-                    fill="none"
-                    stroke={colors.accent}
-                    strokeWidth={crossingCrosswordLayout.trace}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-              )}
-              {letters.map((letter, index) => {
-                const centre = centres[index];
-                if (centre === undefined) return null;
-                const traced = trace.includes(index);
-                return (
-                  <View
-                    key={index}
-                    style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
+                  <Text
+                    {...voice}
+                    maxFontSizeMultiplier={fontScaleCap.number}
+                    style={[
+                      typeStyle('crosswordLetter', tokens),
+                      { color: traced ? colors.onAccent : colors.ink },
+                    ]}
                   >
-                    <PressedTile
-                      testID={`${testID}-tile-${String(index)}`}
-                      tone={traced ? 'accent' : 'tile'}
-                      accessibilityLabel={texts.tileLabel(letter)}
-                      accessibilityState={{ selected: traced }}
-                      inert={!accessibleMode}
-                      radius={crossingCrosswordLayout.tileRadius}
-                      onPress={() => {
-                        if (trace[trace.length - 1] === index) onStepBack();
-                        else onExtend(index);
-                      }}
-                      faceStyle={styles.tileFace}
-                    >
-                      <Text
-                        {...voice}
-                        maxFontSizeMultiplier={fontScaleCap.number}
-                        style={[
-                          typeStyle('crosswordLetter', tokens),
-                          { color: traced ? colors.onAccent : colors.ink },
-                        ]}
-                      >
-                        {letter}
-                      </Text>
-                    </PressedTile>
-                  </View>
-                );
-              })}
-              {coach && !accessibleMode && centres.length > 1 && (
-                <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
-              )}
-            </View>
-          </GestureDetector>
+                    {letter}
+                  </Text>
+                </PressedTile>
+              </View>
+            );
+          })}
+          {coach && !accessibleMode && centres.length > 1 && (
+            <Coach centres={centres} reduceMotion={reduceMotion} testID={`${testID}-coach`} />
+          )}
         </View>
-      </View>
+      </GestureDetector>
       {accessibleMode && (
         <Button
           variant="neutral"
@@ -352,7 +323,7 @@ function Coach({
 }
 
 const styles = StyleSheet.create({
-  wheelArea: { flexGrow: 1, flexShrink: 1, alignItems: 'center', justifyContent: 'space-between' },
+  wheelArea: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between' },
   slot: {
     alignSelf: 'stretch',
     marginTop: crossingCrosswordLayout.slotGap,
@@ -362,17 +333,7 @@ const styles = StyleSheet.create({
   },
   path: { flexDirection: 'row', gap: crossingCrosswordLayout.pathGap },
   chip: { minWidth: chip, height: chip, alignItems: 'center', justifyContent: 'center' },
-  // The room under the slot: the wheel's own height, shrinking on a short screen.
-  wheelRoom: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: wheel,
-    minHeight: wheel * crossingCrosswordLayout.wheelMinScale,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  wheel: { position: 'absolute', width: wheel, height: wheel },
+  wheel: { width: wheel, height: wheel },
   disc: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: wheel / 2 },
   tile: { position: 'absolute', width: tile, height: tile },
   tileFace: { width: tile, height: tile, alignItems: 'center', justifyContent: 'center' },
