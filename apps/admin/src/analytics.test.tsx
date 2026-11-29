@@ -242,3 +242,40 @@ test('Аналітика says «Немає даних» for the time, the Games,
   }
   expect(section.queryByText(/У середньому/)).toBeNull();
 });
+
+test('Аналітика draws the landing site’s visits in «Лендинг»', async () => {
+  const { section } = await openAnalytics();
+  const landing = within(await section.findByRole('region', { name: 'Лендинг' }));
+
+  const totals = within(await landing.findByRole('list', { name: 'Лендинг за період' }));
+  expect(totals.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Відвідини50',
+    'Перегляди сторінок150',
+  ]);
+  expect(
+    within(landing.getByRole('figure', { name: 'Відвідини за днями' })).getByText('07.11'),
+  ).toBeDefined();
+  expect(
+    within(landing.getByRole('figure', { name: 'Сторінки' })).getByText('/privacy'),
+  ).toBeDefined();
+  const referrers = within(landing.getByRole('figure', { name: 'Звідки приходять' }));
+  expect(referrers.getByText('google.com')).toBeDefined();
+  expect(referrers.getByText('Напряму')).toBeDefined();
+  expect(
+    within(landing.getByRole('figure', { name: 'Країни відвідувачів' })).getByText('Україна'),
+  ).toBeDefined();
+});
+
+test('«Лендинг» says when its source is not set up', async () => {
+  server.use(override('landingVisits', () => ({ state: 'off' })));
+  const { section } = await openAnalytics();
+  const landing = within(await section.findByRole('region', { name: 'Лендинг' }));
+  expect((await landing.findByRole('status')).textContent).toContain('Джерело не налаштовано');
+});
+
+test('«Лендинг» says Cloudflare is down', async () => {
+  server.use(override('landingVisits', () => ({ state: 'unavailable' })));
+  const { section } = await openAnalytics();
+  const landing = within(await section.findByRole('region', { name: 'Лендинг' }));
+  expect(await landing.findByText('Cloudflare недоступний')).toBeDefined();
+});

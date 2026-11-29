@@ -39,6 +39,7 @@ import type { HttpBindings } from '@hono/node-server';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
+import { createLandingVisits, type WebAnalyticsPort } from './analytics/web-analytics';
 import { createIllustrations } from './content/illustrations';
 import type { MediaStore } from './media/media-store';
 import { requestId, type RequestIdVariables } from 'hono/request-id';
@@ -99,6 +100,8 @@ export interface AppDependencies {
   readonly alerts: Alerts;
   /** Reads the aggregates of the Analytics events, for the admin's Аналітика. */
   readonly posthog: PostHogPort;
+  /** The landing site's visits, for the Аналітика's «Лендинг»; none while its token or account is unset. */
+  readonly webAnalytics: WebAnalyticsPort | undefined;
   /** The NBU's official rate of the dollar, for «Сервіси»'s money in hryvnias. */
   readonly nbu: NbuPort;
   /** Verifies the Google identity tokens of Google sign-ins. */
@@ -260,6 +263,7 @@ export function createApp({
   mailer,
   alerts,
   posthog,
+  webAnalytics,
   nbu,
   google,
   apple,
@@ -355,6 +359,7 @@ export function createApp({
     adminAnalytics,
     adminSignIn,
     clock,
+    landingVisits: createLandingVisits({ source: webAnalytics, clock }),
     collectionLinks,
     communityCounters,
     contentQueue: createContentQueue({ database, clock }),

@@ -76,6 +76,7 @@ import { createEditions } from './edition/editions';
 import { systemRandom } from './random';
 import { listReports, type ReportFilter } from './reports/report-list';
 import { resolveReport } from './reports/report-resolve';
+import { createFakeCloudflare } from './analytics/fake-cloudflare';
 import { createFakePostHog } from './analytics/fake-posthog';
 import { createFakeNbu } from './services/fake-nbu';
 import type { ErrorReport } from './error-reporter';
@@ -715,6 +716,8 @@ interface TestAppOptions {
   readonly github?: GitHubSource;
   /** EAS, for Розробка; a fake EAS unless given. */
   readonly eas?: EasSource;
+  /** Cloudflare Web Analytics of the landing site; a fake Cloudflare unless `unset`, as with no token. */
+  readonly cloudflare?: 'unset';
   /** The usage ports of «Сервіси», by Service name; none unless given. */
   readonly usage?: Readonly<Record<string, UsagePort>>;
   /** Sees every answer before the test gets it, with the request it answers. */
@@ -745,6 +748,7 @@ export function testApp({
   adminDist,
   github = createFakeGitHub(),
   eas = createFakeEas(),
+  cloudflare: cloudflareOption,
   usage = {},
   onAnswer,
   vault = createVault(randomBytes(32)),
@@ -755,6 +759,7 @@ export function testApp({
   const alerts = createFakeAlerts();
   const posthog = createFakePostHog();
   const nbu = createFakeNbu();
+  const cloudflare = createFakeCloudflare();
   const google = createFakeGoogle(googleClientIds);
   const apple = createFakeApple();
   const appleRevoker = createFakeAppleRevoker();
@@ -770,6 +775,7 @@ export function testApp({
     mailer,
     alerts,
     posthog,
+    webAnalytics: cloudflareOption === 'unset' ? undefined : cloudflare,
     nbu,
     google: givenGoogle ?? google,
     apple: givenApple ?? apple,
@@ -841,6 +847,8 @@ export function testApp({
     sentry,
     /** The fake PostHog the Аналітика reads from. */
     posthog,
+    /** The fake Cloudflare the Аналітика's «Лендинг» reads from. */
+    cloudflare,
     /** The fake NBU «Сервіси» reads the dollar's rate from. */
     nbu,
     /** The fake Google the backend verifies tokens with, and the tokens its sign-in sheet gives. */

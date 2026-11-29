@@ -231,6 +231,32 @@ export const ReaderCountsSchema = z.object({
 });
 export type ReaderCounts = z.infer<typeof ReaderCountsSchema>;
 
+/**
+ * The landing site's visits from Cloudflare Web Analytics over a period,
+ * bots left out: `off` while its token or account is unset, `unavailable`
+ * while Cloudflare can't answer. Visits and page views are counts only;
+ * pages, referrers and countries are the most frequent first.
+ */
+export const LandingVisitsSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('off') }),
+  z.object({ state: z.literal('unavailable') }),
+  z.object({
+    state: z.literal('ready'),
+    visits: CountSchema,
+    pageViews: CountSchema,
+    /** Visits by day (UTC, as Cloudflare counts them), days without a visit left out. */
+    visitsByDay: z.array(AnalyticsCountSchema),
+    /** Page views by path. */
+    pages: z.array(AnalyticsCountSchema),
+    /** Visits by the referrer's host; the empty key is a direct visit. */
+    referrers: z.array(AnalyticsCountSchema),
+    /** Visits by country, as an ISO 3166 code. */
+    countries: z.array(AnalyticsCountSchema),
+    fetchedAt: FetchedAtSchema,
+  }),
+]);
+export type LandingVisits = z.infer<typeof LandingVisitsSchema>;
+
 /** A role of an Admin user: Власник (`owner`) or Адмін (`admin`). */
 const AdminRoleSchema = z.enum(['owner', 'admin']);
 
@@ -1538,6 +1564,18 @@ export const adminContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
     .output(ReaderCountsSchema),
+  landingVisits: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/landing-visits',
+      summary: "The landing site's visits over a period, from Cloudflare Web Analytics",
+      description:
+        'Visits, page views, visits by day, the top pages, referrers and countries, bots left out: counts only, cached for 15 minutes.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ from: DaySchema, to: DaySchema }))
+    .output(LandingVisitsSchema),
   content: contentWriteContract,
   contentQueue: contentQueueContract,
   services: servicesContract,

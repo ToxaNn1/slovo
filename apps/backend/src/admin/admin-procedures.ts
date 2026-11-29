@@ -1,3 +1,4 @@
+import type { LandingVisitsReader } from '../analytics/web-analytics';
 import type { Illustrations } from '../content/illustrations';
 import { implement } from '@orpc/server';
 import { ID_PREFIX } from '@slovo/contracts';
@@ -86,6 +87,8 @@ export interface AdminDependencies {
   readonly contentQueue: ContentQueue;
   readonly ownerChecks: OwnerChecks;
   readonly analytics: AdminAnalytics;
+  /** The landing site's visits from Cloudflare Web Analytics. */
+  readonly landingVisits: LandingVisitsReader;
   /** The readers' Accounts, which a Власник finds and deletes by email. */
   readonly accounts: Accounts;
   readonly quality: Quality;
@@ -122,6 +125,7 @@ export function adminProcedures({
   contentQueue,
   ownerChecks,
   analytics,
+  landingVisits,
   accounts,
   quality,
   ciToken,
@@ -550,6 +554,10 @@ export function adminProcedures({
         to: input.to,
       });
     }),
+
+    landingVisits: os.landingVisits.handler(({ input }) =>
+      landingVisits.read({ from: input.from, to: input.to }),
+    ),
 
     editions: os.editions.handler(() => ({
       editions: served.map(({ config }) => ({ id: config.id, displayName: config.displayName })),

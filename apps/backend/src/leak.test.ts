@@ -393,6 +393,9 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
             .readerCounts({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
+        landingVisits: async () => {
+          await client.admin.landingVisits({ from: '2026-11-01', to: '2026-11-07' }).catch(refused);
+        },
         setRules: async () => {
           await client.admin
             .setRules({ editionId: EDITION, feature: 'game', rules: [], reason: 'leak' })

@@ -10,6 +10,7 @@ import { createAppleVerifier } from './account/apple-verifier';
 import { createGoogleVerifier } from './account/google-verifier';
 import { createMailer } from './account/mailer';
 import { ownerAlertsOf } from './alerts/owner-chat';
+import { createWebAnalyticsClient } from './analytics/web-analytics';
 import { createApp } from './app';
 import { readConfig, ServerConfigSchema } from './config';
 import { createDatabase } from './database/database';
@@ -55,6 +56,7 @@ const app = createApp({
   mailer,
   alerts: ownerAlertsOf(database, config, logger),
   posthog: ports.posthog,
+  webAnalytics: config.webAnalytics && createWebAnalyticsClient(config.webAnalytics),
   nbu: createNbuClient(),
   google: createGoogleVerifier({ clientIds: config.GOOGLE_CLIENT_IDS, clock: systemClock }),
   apple: createAppleVerifier({ clock: systemClock }),
