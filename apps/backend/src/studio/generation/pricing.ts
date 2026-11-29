@@ -1,4 +1,4 @@
-import type { TokenUsage } from '../studio-ports';
+import { StoppedAnswer, type TokenUsage } from '../studio-ports';
 
 /** The model the studio writes Scenarios with. */
 export const STUDIO_MODEL = 'claude-opus-5-5';
@@ -33,3 +33,7 @@ export function addUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
 }
 
 export const NO_USAGE: TokenUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+
+/** The tokens a failed call was still paid for: those of an answer the model stopped short. */
+export const paidUsage = (cause: unknown): TokenUsage =>
+  cause instanceof StoppedAnswer ? cause.usage : NO_USAGE;

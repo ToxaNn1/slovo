@@ -23,6 +23,7 @@ import { testApp } from '../../test-support';
 import { studio as signedInStudio } from '../auth/studio-test-support';
 import type { TokenUsage } from '../studio-ports';
 import { referenceFrameKey } from './generation-routes';
+import { StoppedAnswer } from '../studio-ports';
 import { costUsd } from './pricing';
 import { STYLE_PROMPT, VIDEO_SCRIPT_RULE, VOICE_RULES } from './style-prompt';
 
@@ -228,6 +229,19 @@ describe('a malformed answer', () => {
     expect(body.generation.status).toBe('failed');
     expect(body.generation.costUsd).toBeCloseTo(2 * costUsd(USAGE), 6);
     expect(writer.asks).toHaveLength(2);
+  });
+
+  it('counts the tokens of an answer the model cut off, which are paid for', async () => {
+    const { writer, generate, spend } = await studio();
+    writer.answer(new StoppedAnswer('max_tokens', USAGE));
+
+    const response = await generate();
+
+    expect(response.status).toBe(502);
+    const body = (await response.json()) as { code: string; generation: Generation };
+    expect(body.code).toBe('MODEL_FAILED');
+    expect(body.generation.costUsd).toBeCloseTo(costUsd(USAGE), 6);
+    expect((await spend()).monthUsd).toBeCloseTo(costUsd(USAGE), 4);
   });
 
   it('says the model did not answer when the call fails', async () => {

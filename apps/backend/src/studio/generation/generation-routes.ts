@@ -31,7 +31,7 @@ import {
   type ReferenceImage,
 } from './ask';
 import { referenceFrameKey } from './references';
-import { NO_USAGE, addUsage, costUsd } from './pricing';
+import { NO_USAGE, addUsage, costUsd, paidUsage } from './pricing';
 import { guardSpend, readSpend, type SpendRefusal } from './spend';
 
 export interface GenerationDependencies {
@@ -85,8 +85,8 @@ async function writeScenarios(
     let answer;
     try {
       answer = await ports.writer.write(next);
-    } catch {
-      return { kind: 'failed', usage };
+    } catch (cause) {
+      return { kind: 'failed', usage: addUsage(usage, paidUsage(cause)) };
     }
     usage = addUsage(usage, answer.usage);
     const scenarios = readScenarios(answer.text);

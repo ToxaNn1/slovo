@@ -29,7 +29,24 @@ export interface ScenarioAnswer {
   readonly usage: TokenUsage;
 }
 
-/** The model (`claude-opus-5-5`, «Студія» key) writing Scenarios; it rejects when the call fails. */
+/**
+ * The rejection of an answer the model stopped short: refused or cut off at
+ * its token limit. Its tokens are paid for all the same, so it carries them.
+ */
+export class StoppedAnswer extends Error {
+  constructor(
+    readonly reason: string,
+    readonly usage: TokenUsage,
+  ) {
+    super(`the model stopped with ${reason}`);
+    this.name = 'StoppedAnswer';
+  }
+}
+
+/**
+ * The model (`claude-opus-5-5`, «Студія» key) writing Scenarios; it rejects
+ * when the call fails, with a `StoppedAnswer` when the answer was paid for.
+ */
 export interface ScenarioWriter {
   write(ask: ScenarioAsk): Promise<ScenarioAnswer>;
 }

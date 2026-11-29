@@ -18,7 +18,7 @@ import { z } from 'zod';
 
 import type { Database } from '../../database/database';
 import { studioFreestyles, studioModelCalls } from '../../database/schema';
-import { NO_USAGE, addUsage, costUsd } from '../generation/pricing';
+import { NO_USAGE, addUsage, costUsd, paidUsage } from '../generation/pricing';
 import { guardSpend, type SpendRefusal } from '../generation/spend';
 import type { RenderQueue } from '../render/render-queue';
 import { BROWSER_VIDEO_BYTES } from '../render/render-routes';
@@ -86,8 +86,8 @@ async function writeModule(
     let answer;
     try {
       answer = await ports.writer.write(next);
-    } catch {
-      return { kind: 'failed', usage };
+    } catch (cause) {
+      return { kind: 'failed', usage: addUsage(usage, paidUsage(cause)) };
     }
     usage = addUsage(usage, answer.usage);
     const module = readModule(answer.text);
