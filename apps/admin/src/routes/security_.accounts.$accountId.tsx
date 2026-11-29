@@ -11,6 +11,10 @@ import { Button } from '../components/ui/button';
 import { formatMoment } from '../format';
 import { refusalData, useSignedInAdmin } from '../session';
 
+/** Today's local date `YYYY-MM-DD` in Europe/Kyiv, where the Streak's days turn. */
+const kyivToday = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+
 export const Route = createFileRoute('/security_/accounts/$accountId')({
   component: AccountPage,
 });
@@ -123,22 +127,24 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
     <section aria-label={`Видання ${editionId}`} className="flex flex-col gap-4">
       <h3 className="font-display text-base font-semibold">Видання {editionId}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
-        {recordsBlocks(records, { entries, card: card.data }).map(({ title, lines }) => (
-          <section
-            key={title}
-            aria-label={title}
-            className="flex flex-col gap-1 rounded-lg border border-border p-3"
-          >
-            <h4 className="text-[13px] font-semibold">{title}</h4>
-            <ul className="flex flex-col gap-0.5 text-[13px]">
-              {lines.map((line, index) => (
-                <li key={index} className="break-words">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {recordsBlocks(records, { entries, card: card.data }, kyivToday()).map(
+          ({ title, lines }) => (
+            <section
+              key={title}
+              aria-label={title}
+              className="flex flex-col gap-1 rounded-lg border border-border p-3"
+            >
+              <h4 className="text-[13px] font-semibold">{title}</h4>
+              <ul className="flex flex-col gap-0.5 text-[13px]">
+                {lines.map((line, index) => (
+                  <li key={index} className="break-words">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+        )}
       </div>
     </section>
   );

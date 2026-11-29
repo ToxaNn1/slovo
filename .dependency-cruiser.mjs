@@ -122,12 +122,18 @@ export default {
       comment:
         'ADR 0088: the owner admin is a web app that talks to the backend over HTTP through ' +
         "the contracts' admin API, so of the workspace it imports the contracts alone: no " +
-        'backend, server-core, Core, UI or mobile code.',
+        'backend, server-core, UI or mobile code. ADR 0218: of the Core, only its pure ' +
+        'progress derivations, so the Account page reads Level and Streak as the app does.',
       severity: 'error',
       from: { path: '^apps/admin/' },
       to: {
         path: WORKSPACE_PART,
-        pathNot: ['^apps/admin/', '^packages/contracts/', SHARED_CONFIG],
+        pathNot: [
+          '^apps/admin/',
+          '^packages/contracts/',
+          SHARED_CONFIG,
+          '^packages/core/src/progress/derivations\\.ts$',
+        ],
       },
     },
     {
@@ -234,7 +240,7 @@ export default {
           '^packages/$2/',
           SHARED_CONFIG,
           '^packages/[^/]+/package\\.json$',
-          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|pack-reader|edition-folder|api|admin-api|api-description|api/test-support)\\.ts$',
+          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|progress/derivations|pack-reader|edition-folder|api|admin-api|api-description|api/test-support)\\.ts$',
           // The UA Edition written from the seed snapshot, for the tests of other parts (ADR 0090).
           '^packages/language-pack/src/test-support\\.ts$',
         ],

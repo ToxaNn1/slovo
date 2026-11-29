@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./progress-derivations": "./src/progress/derivations.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {
