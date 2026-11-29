@@ -94,13 +94,17 @@ export async function publishContentVersion(
     .where(eq(contentVersions.editionId, editionId));
 }
 
+/** A Lemma as it is read aloud: ' and ’ read as the apostrophe ʼ (U+02BC). */
+const spokenLemma = (lemma: string): string => lemma.replace(/['’]/g, 'ʼ');
+
 /** Whether a Word's Recordings, made from `read`, no longer read its fields. */
 export function readsDifferently(
   fields: Pick<Word, 'lemma' | 'stress'>,
   read: Pick<Word, 'lemma' | 'stress'>,
 ): boolean {
   return (
-    fields.lemma !== read.lemma || JSON.stringify(fields.stress) !== JSON.stringify(read.stress)
+    spokenLemma(fields.lemma) !== spokenLemma(read.lemma) ||
+    JSON.stringify(fields.stress) !== JSON.stringify(read.stress)
   );
 }
 

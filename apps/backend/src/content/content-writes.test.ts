@@ -9,7 +9,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { runAdminCommand } from '../admin/admin-command';
 import { createAdminStore, hashToken } from '../admin/admin-store';
 import { createDatabase } from '../database/database';
-import { contentCuratedCollections, contentIds } from '../database/schema';
+import { contentCuratedCollections, contentIds, contentWords } from '../database/schema';
 import { systemRandom } from '../random';
 import {
   adminCommandDeps,
@@ -453,6 +453,33 @@ describe('the content write API', () => {
     expect(await edit(3, { primaryDefinition: 'Знову тлумачення.' })).toMatchObject({
       needsNewRecording: true,
     });
+  });
+
+  it("reads ' ’ and ʼ in a Lemma as one apostrophe: changing between them keeps the Recordings", async () => {
+    const { client, agent, batchId, database } = await contentBackend();
+    // «злопамʼятний», stress [4].
+    const id = 'w_anedis';
+    const word = await wordOf(client, id);
+    const edit = (recordVersion: number, fields: Record<string, unknown>) =>
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id,
+        batchId,
+        recordVersion,
+        fields: { ...word, ...fields },
+      });
+
+    expect(await edit(1, { lemma: "злопам'ятний" })).toMatchObject({ needsNewRecording: false });
+    expect(await edit(2, { lemma: 'злопамʼятний' })).toMatchObject({ needsNewRecording: false });
+    // A write refuses ’ now, but live Words saved before the rule still hold it.
+    await database.db
+      .update(contentWords)
+      .set({ fields: sql`jsonb_set(${contentWords.fields}, '{lemma}', '"злопам’ятний"')` })
+      .where(eq(contentWords.id, id));
+    expect(await edit(3, { lemma: 'злопамʼятний' })).toMatchObject({ needsNewRecording: false });
+    // Any other change of the Lemma still retires them.
+    expect(await edit(4, { lemma: 'злопамятний' })).toMatchObject({ needsNewRecording: true });
   });
 
   it("refuses an edit of today's Crossword day past midnight in Kyiv, while UTC is still on the day before", async () => {
