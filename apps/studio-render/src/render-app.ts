@@ -4,7 +4,9 @@ import {
   RenderJobSchema,
   STUDIO_RENDER_SECRET_HEADER,
   type RenderCallback,
+  type OverlayJob,
   type RenderJob,
+  type ScenarioJob,
 } from '@slovo/contracts/studio';
 import { Hono } from 'hono';
 
@@ -20,10 +22,15 @@ export interface RenderedVideo {
   readonly seconds: number;
 }
 
+/** What a job renders: a Scenario, or an uploaded video with our overlay (#2255). */
+export type RenderPiece =
+  | Pick<ScenarioJob, 'scenario' | 'size' | 'music'>
+  | Pick<OverlayJob, 'overlay' | 'source' | 'size'>;
+
 /** What turns a job into an MP4: Remotion with ffmpeg on Railway, a fake in tests. */
 export interface Renderer {
   render(
-    job: Pick<RenderJob, 'scenario' | 'size' | 'music'>,
+    job: RenderPiece,
     onProgress: (progress: number) => void,
     signal: AbortSignal,
   ): Promise<RenderedVideo>;
@@ -74,7 +81,9 @@ export function createRenderApp({ secret, renderer, fetch: fetcher = fetch }: Re
     let reported = 0;
     try {
       const video = await renderer.render(
-        { scenario: job.scenario, size: job.size, music: job.music },
+        'overlay' in job
+          ? { overlay: job.overlay, source: job.source, size: job.size }
+          : { scenario: job.scenario, size: job.size, music: job.music },
         (progress) => {
           if (progress - reported < PROGRESS_STEP || progress >= 1) return;
           reported = progress;
