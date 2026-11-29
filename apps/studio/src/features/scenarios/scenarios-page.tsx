@@ -78,7 +78,8 @@ export const PlayerPreview: Preview = ({ scenario }) => {
   );
 };
 
-const seconds = (scenario: Scenario) => `${String(Math.round(scenarioSeconds(scenario)))} с`;
+const seconds = (scenario: Scenario) =>
+  `${String(Math.round(scenarioSeconds(scenario) * 10) / 10).replace('.', ',')} с`;
 
 function ScenarioCard({
   scenario,
@@ -96,7 +97,7 @@ function ScenarioCard({
       aria-label={`Сценарій ${String(index + 1)}`}
       className="flex w-[78%] shrink-0 snap-center flex-col gap-3 rounded-2xl bg-surface p-3 shadow-[var(--panel-shadow)]"
     >
-      <div className="overflow-hidden rounded-xl bg-sunk">
+      <div className="mx-auto w-[min(100%,calc(50dvh*9/16))] overflow-hidden rounded-xl bg-sunk">
         <Show scenario={scenario} />
       </div>
       <h3 className="font-medium text-foreground">{scenario.title}</h3>
