@@ -1,6 +1,9 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "agentGuidance": false,
+  // CI keeps the local cache from run to run (.github/actions/setup), so every
+  // file a task reads must be in its hash. The Node version is not, by default.
+  "globalDependencies": [".nvmrc"],
   "tasks": {
     "lint": {
       "dependsOn": ["^typecheck"],
@@ -17,7 +20,9 @@
       // tasks it depends on; a package whose tests read files outside its folder
       // names them in its own turbo.json, so an unchanged package hits the cache.
       "dependsOn": ["^typecheck"],
-      "outputs": []
+      // The JUnit report and coverage CI writes (packages/config/test-reports.js),
+      // restored on a cache hit for the test history.
+      "outputs": ["coverage/**"]
     }
   }
 }
