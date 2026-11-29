@@ -22,3 +22,19 @@ export {
   type OverlayLayout,
   overlayLayout,
 } from './overlay/overlay-layout';
+export {
+  COLORS as FREESTYLE_COLORS,
+  endCardFrom,
+  freestyleDurationInFrames,
+} from './freestyle/freestyle-api';
+export {
+  FreestyleComposition,
+  type FreestyleCompositionProps,
+} from './freestyle/freestyle-composition';
+export {
+  FREESTYLE_FRAME_CSP,
+  FREESTYLE_FRAME_PATH,
+  type FrameMessage,
+  type PageMessage,
+  readFrameMessage,
+} from './freestyle/frame-protocol';
