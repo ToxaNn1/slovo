@@ -60,13 +60,9 @@ jobs:
   # push to main run every part. Lint, typecheck, the package boundaries, the
   # Contract and the Language Pack always cover the whole workspace.
   changes:
-    name: Changed parts and secret scanning
+    name: Changed parts
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # The gitleaks action lists the PR's commits to scan only those.
-      pull-requests: read
+    timeout-minutes: 5
     outputs:
       core: ${{ steps.parts.outputs.core }}
       ui: ${{ steps.parts.outputs.ui }}
@@ -88,11 +84,26 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/ci-affected-parts.mjs
-      # The commits of the pull request or the push; a leak fails this job and
-      # with it the required check. Free for repositories owned by a personal
-      # account; no licence key needed.
-      - if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+
+  # The commits of the pull request or the push; a leak fails this job, which
+  # the ruleset requires by its name, and with it the job "Lint, typecheck,
+  # test and Language Pack". The nightly and manual runs skip it.
+  secrets:
+    # The check ruleset 26239313 requires: keep this name.
+    name: Secret scanning
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The gitleaks action lists the PR's commits to scan only those.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Free for repositories owned by a personal account; no licence key needed.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: false
@@ -244,22 +255,25 @@ jobs:
     # The check ruleset 26239313 requires: keep this name.
     name: Lint, typecheck, test and Language Pack
     if: ${{ always() }}
-    needs: [static, changes, test, backend, pack, image]
+    needs: [static, changes, secrets, test, backend, pack, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # Red when any job above failed or was cancelled, or was skipped: only
       # the tests and the backend may be, when Changed parts passed and found
-      # them unaffected.
+      # them unaffected, and the secret scanning on a nightly or manual run.
       - name: Check that every job passed
         shell: bash
         env:
           NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           node -e '
             const needs = JSON.parse(process.env.NEEDS);
+            const scanned = ["push", "pull_request"].includes(process.env.EVENT_NAME);
             const unaffected = (job) =>
-              ["test", "backend"].includes(job) && needs.changes.result === "success";
+              (["test", "backend"].includes(job) && needs.changes.result === "success") ||
+              (job === "secrets" && !scanned);
             let passed = true;
             for (const [job, { result }] of Object.entries(needs)) {
               console.log(`${job}: ${result}`);
