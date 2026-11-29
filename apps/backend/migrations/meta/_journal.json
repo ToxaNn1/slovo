@@ -274,6 +274,13 @@
       "when": 1795961873509,
       "tag": "0038_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795963685635,
+      "tag": "0040_studio_generation",
+      "breakpoints": true
     }
   ]
 }

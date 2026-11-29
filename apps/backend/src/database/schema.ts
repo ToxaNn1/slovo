@@ -1004,3 +1004,36 @@ export const studioReferences = pgTable(
     check('studio_references_kind', sql`${table.kind} in ('image', 'video')`),
   ],
 );
+
+/**
+ * Every model call of the studio that counts against its caps: a Generation
+ * (its repair retry included) or a «Попросити Claude» rewrite, with what it
+ * cost. Kept when its Generation is deleted, since the money was spent.
+ */
+export const studioModelCalls = pgTable(
+  'studio_model_calls',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    at: time('at'),
+    generationId: uuid('generation_id').references(() => studioGenerations.id, {
+      onDelete: 'set null',
+    }),
+    /** `generation` or `rewrite`. */
+    kind: text('kind').notNull(),
+    inputTokens: integer('input_tokens').notNull(),
+    outputTokens: integer('output_tokens').notNull(),
+    cacheReadTokens: integer('cache_read_tokens').notNull(),
+    cacheWriteTokens: integer('cache_write_tokens').notNull(),
+    costUsd: doublePrecision('cost_usd').notNull(),
+  },
+  (table) => [
+    index('studio_model_calls_at_idx').on(table.at),
+    check('studio_model_calls_kind', sql`${table.kind} in ('generation', 'rewrite')`),
+  ],
+);
+
+/** The studio's alerts to the owner, one per cap and period (`day:2026-11-29`), so each is sent once. */
+export const studioOwnerAlerts = pgTable('studio_owner_alerts', {
+  key: text('key').primaryKey(),
+  sentAt: time('sent_at'),
+});
