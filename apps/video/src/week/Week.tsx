@@ -44,6 +44,19 @@ export const episodes: readonly Episode[] = [
       { entry: w7, meaning: 'час перед вечором' }, // надвечі́р’я
     ],
   },
+  {
+    // Week 1 of the Edition's rare words (live Edition, 28.11); Sunday's «Слова тижня».
+    theme: 'Тиждень рідкісних слів',
+    days: [
+      { entry: { lemma: 'ґражда', stress: [2] }, meaning: 'закритий двір гуцулів' },
+      { entry: { lemma: 'опецьок', stress: [2] }, meaning: 'товста незграбна дитина' },
+      { entry: { lemma: 'сухоребрий', stress: [5] }, meaning: 'дуже худий, видно ребра' },
+      { entry: { lemma: 'лабардан', stress: [6] }, meaning: 'тріска, просолена й пров’ялена' },
+      { entry: { lemma: 'бусол', stress: [1] }, meaning: 'народна назва лелеки' },
+      { entry: { lemma: 'пайза', stress: [1] }, meaning: 'пластинка посланця хана' },
+      { entry: { lemma: 'клака', stress: [2] }, meaning: 'найняті люди, що плещуть' },
+    ],
+  },
 ];
 
 const dayNames = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'НД'] as const;
