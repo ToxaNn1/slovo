@@ -7,6 +7,10 @@
  */
 import { z } from 'zod';
 
+import { FreestyleSchema, FreestyleVideoSchema } from './studio-freestyle';
+
+export * from './studio-freestyle';
+
 export const SCENE_TYPES = [
   'text',
   'shout',
@@ -433,6 +437,25 @@ export const RenderSchema = z.strictObject({
 });
 export type Render = z.infer<typeof RenderSchema>;
 
+/** One Render of a free-style video (#2256) in its size, through the same queue. */
+export const FreestyleRenderSchema = z.strictObject({
+  id: z.uuid(),
+  freestyleId: z.uuid(),
+  size: z.enum(SIZES),
+  createdAt: z.iso.datetime(),
+  state: RenderStateSchema,
+});
+export type FreestyleRender = z.infer<typeof FreestyleRenderSchema>;
+
+/** A free-style video with what its Player draws and its Renders, newest first. */
+export const FreestyleItemSchema = z.strictObject({
+  freestyle: FreestyleSchema,
+  /** Null until a module passed the check. */
+  video: FreestyleVideoSchema.nullable(),
+  renders: z.array(FreestyleRenderSchema),
+});
+export type FreestyleItem = z.infer<typeof FreestyleItemSchema>;
+
 /** A render takes at most this long on the server; past this the browser renders. */
 export const RENDER_MAX_SECONDS = 10 * 60;
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
@@ -513,7 +536,7 @@ export type AdminStudioLimit = z.infer<typeof AdminStudioLimitSchema>;
 export const STUDIO_RENDER_SECRET_HEADER = 'x-studio-render-secret';
 
 /** What the backend asks `studio-render` to render; the service keeps nothing. */
-export const RenderJobSchema = z.strictObject({
+export const ScenarioRenderJobSchema = z.strictObject({
   renderId: z.uuid(),
   scenario: ScenarioSchema,
   size: z.enum(SIZES),
@@ -531,6 +554,18 @@ export const RenderJobSchema = z.strictObject({
   /** Where the service reports progress and the outcome. */
   callbackUrl: z.url(),
 });
+export type ScenarioRenderJob = z.infer<typeof ScenarioRenderJobSchema>;
+
+/** A free-style video's job (#2256): its module runs in the service's render browser only. */
+export const FreestyleRenderJobSchema = z.strictObject({
+  renderId: z.uuid(),
+  freestyle: FreestyleVideoSchema,
+  uploadUrl: z.url(),
+  callbackUrl: z.url(),
+});
+export type FreestyleRenderJob = z.infer<typeof FreestyleRenderJobSchema>;
+
+export const RenderJobSchema = z.union([ScenarioRenderJobSchema, FreestyleRenderJobSchema]);
 export type RenderJob = z.infer<typeof RenderJobSchema>;
 
 export const RenderCallbackSchema = z.strictObject({
