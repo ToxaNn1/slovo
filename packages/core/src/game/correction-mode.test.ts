@@ -507,3 +507,109 @@ describe('a stress trap in «Обери правильне»', () => {
     ).toBeUndefined();
   });
 });
+
+/** A Correction whose standard sentence marks its standard form as a real Edition's content does. */
+function marked(
+  id: string,
+  correctionType: CorrectionType,
+  {
+    nonStandardForm,
+    standardEquivalents,
+    nonStandard,
+    standard,
+  }: {
+    nonStandardForm: string;
+    standardEquivalents: Correction['standardEquivalents'];
+    nonStandard: string;
+    standard: string;
+  },
+): Correction {
+  return {
+    ...correction(id, correctionType, { nonStandardForm, standardEquivalents }),
+    examplePair: { nonStandard, standard },
+  };
+}
+
+const followers = marked('c_followers', 'calque', {
+  nonStandardForm: 'підписчик',
+  standardEquivalents: ['підписник', 'читач'],
+  nonStandard: 'У каналі тисяча підписчиків.',
+  standard: 'У каналі тисяча **підписників**.',
+});
+
+const takeIntoAccount = marked('c_account', 'calque', {
+  nonStandardForm: 'прийняти до уваги',
+  standardEquivalents: ['взяти до уваги'],
+  nonStandard: 'Просимо прийняти наші рекомендації до уваги.',
+  standard: 'Просимо **взяти** наші рекомендації **до уваги**.',
+});
+
+const tookPart = marked('c_part', 'calque', {
+  nonStandardForm: 'прийняли участь',
+  standardEquivalents: ['взяти участь'],
+  nonStandard: 'Прийняли участь усі.',
+  standard: '**Взяли участь** усі.',
+});
+
+const toKyiv = marked('c_kyiv', 'calque', {
+  nonStandardForm: 'в Київ',
+  standardEquivalents: ['до Києва'],
+  nonStandard: 'Ми їдемо в Київ.',
+  standard: 'Ми їдемо **до Києва**.',
+});
+
+const distractorPool = ['one', 'two', 'three'].map((name) => correction(`c_${name}`, 'calque'));
+
+const roundOf = (answer: Correction, eligible: readonly Correction[] = distractorPool) =>
+  correctionMode.buildRound({
+    answer,
+    eligible: [answer, ...eligible],
+    next: [],
+    weakNext: new Set(),
+    upTo: 1,
+    round: 1,
+    random: seededRandom(1),
+    edition: testEdition(),
+    comparison: testComparison,
+  });
+
+const rightTextOf = (round: ReturnType<typeof roundOf>) => {
+  if (round?.form !== 'pick') throw new Error('No pick Round');
+  return round.options[round.correct]?.text;
+};
+
+describe('the standard form a Round of «Обери правильне» offers', () => {
+  it('offers the standard form as its standard sentence marks it, and shows it once answered', () => {
+    const round = roundOf(followers);
+
+    expect(rightTextOf(round)).toBe('підписників');
+    expect(round).toMatchObject({
+      sheet: { answer: { text: 'підписників', stressedVowels: [] } },
+    });
+  });
+
+  it('joins a standard form marked in parts with a space, and highlights nothing it cannot find', () => {
+    const round = roundOf(takeIntoAccount);
+
+    expect(rightTextOf(round)).toBe('взяти до уваги');
+    expect(round).toMatchObject({ sheet: { answer: { text: 'взяти до уваги' } } });
+    expect(round?.highlight).toBeUndefined();
+  });
+
+  it('writes the first letter in lower case only when the standard form opens its sentence', () => {
+    expect(rightTextOf(roundOf(tookPart))).toBe('взяли участь');
+    expect(rightTextOf(roundOf(toKyiv))).toBe('до Києва');
+  });
+
+  it("offers other Corrections' main equivalents, never one alike the standard form", () => {
+    const clash = correction('c_clash', 'calque', { standardEquivalents: ['Підписни́ків'] });
+    const round = roundOf(followers, [clash, ...distractorPool]);
+
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual([
+      'good one',
+      'good three',
+      'good two',
+      'підписників',
+    ]);
+  });
+});

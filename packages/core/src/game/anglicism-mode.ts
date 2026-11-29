@@ -42,9 +42,10 @@ function asSentences(round: RoundContent): RoundContent {
  * `anglicism` only. Its Rounds ask about anglicisms alone and their three
  * Distractors are the main standard equivalents of other anglicisms, so it
  * can't start with fewer than 15 eligible anglicisms. Each option is the
- * sentence with a standard equivalent in the anglicism's place, opening with
- * a capital where the anglicism did, and tells the range of its replacement
- * (spec #1880); its sheet still names the main standard equivalent alone.
+ * sentence with a standard form in the anglicism's place, the right one as
+ * the standard example sentence marks it, opening with a capital where the
+ * anglicism did, and tells the range of its replacement (spec #1880); its
+ * sheet still names the right standard form alone.
  */
 export const anglicismMode: GameMode = {
   id: 'anglicism',
