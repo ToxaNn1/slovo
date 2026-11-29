@@ -1,15 +1,124 @@
+import { timingSafeEqual } from 'node:crypto';
+
+import {
+  RenderJobSchema,
+  STUDIO_RENDER_SECRET_HEADER,
+  type RenderCallback,
+  type RenderJob,
+} from '@slovo/contracts/studio';
 import { Hono } from 'hono';
 
 /** The health path Railway checks; it wakes the sleeping service too. */
 export const HEALTH_PATH = '/health';
 
+/** The path the backend posts a job to. */
+export const JOBS_PATH = '/jobs';
+
+/** A finished video. */
+export interface RenderedVideo {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly seconds: number;
+}
+
+/** What turns a job into an MP4: Remotion with ffmpeg on Railway, a fake in tests. */
+export interface Renderer {
+  render(
+    job: Pick<RenderJob, 'scenario' | 'size' | 'music'>,
+    onProgress: (progress: number) => void,
+    signal: AbortSignal,
+  ): Promise<RenderedVideo>;
+}
+
+export interface RenderAppOptions {
+  /** The shared secret of `STUDIO_RENDER_SECRET`; without it no job is taken. */
+  readonly secret: string | undefined;
+  readonly renderer: Renderer;
+  readonly fetch?: typeof fetch;
+}
+
+/** A progress report goes out once the render moved on by this much. */
+const PROGRESS_STEP = 0.1;
+
+function isSecret(given: string | undefined, secret: string): boolean {
+  if (given === undefined) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const messageOf = (cause: unknown) =>
+  (cause instanceof Error ? cause.message : String(cause)).slice(0, 600);
+
 /**
- * The HTTP API of `studio-render`. It keeps no state: the backend owns the
- * queue and every guard. The ticket «studio-render» of spec #2242 adds the
- * job route, behind the shared secret, with the renderer as a port.
+ * The HTTP API of `studio-render` (spec #2242, ADR 0219). It keeps no state:
+ * the backend owns the queue and every guard. A job renders at once, the MP4
+ * goes to the upload URL and the outcome to the callback URL. A new job
+ * stops the one before, which the backend gave up on.
  */
-export function createRenderApp() {
-  return new Hono()
+export function createRenderApp({ secret, renderer, fetch: fetcher = fetch }: RenderAppOptions) {
+  let current: { controller: AbortController; done: Promise<void> } | undefined;
+
+  async function report(job: RenderJob, outcome: RenderCallback['outcome']) {
+    if (secret === undefined) return;
+    const callback: RenderCallback = { renderId: job.renderId, outcome };
+    await fetcher(job.callbackUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
+      body: JSON.stringify(callback),
+    }).catch(() => undefined);
+  }
+
+  async function run(job: RenderJob, signal: AbortSignal) {
+    // Read anew at each step: the next job may stop this one at any await.
+    const stopped = () => signal.aborted;
+    let reported = 0;
+    try {
+      const video = await renderer.render(
+        { scenario: job.scenario, size: job.size, music: job.music },
+        (progress) => {
+          if (progress - reported < PROGRESS_STEP || progress >= 1) return;
+          reported = progress;
+          void report(job, { status: 'progress', progress });
+        },
+        signal,
+      );
+      if (stopped()) return;
+      const upload = await fetcher(job.uploadUrl, {
+        method: 'PUT',
+        headers: { 'content-type': 'video/mp4' },
+        body: video.bytes,
+      });
+      if (!upload.ok) throw new Error(`the upload answered ${String(upload.status)}`);
+      if (stopped()) return;
+      await report(job, {
+        status: 'done',
+        seconds: video.seconds,
+        bytes: video.bytes.byteLength,
+      });
+    } catch (cause) {
+      if (stopped()) return;
+      await report(job, { status: 'failed', error: messageOf(cause) });
+    }
+  }
+
+  const app = new Hono()
     .get(HEALTH_PATH, (c) => c.json({ status: 'ok' }))
+    .post(JOBS_PATH, async (c) => {
+      if (secret === undefined) return c.json({ code: 'NOT_CONFIGURED' }, 503);
+      if (!isSecret(c.req.header(STUDIO_RENDER_SECRET_HEADER), secret))
+        return c.json({ code: 'UNAUTHORIZED' }, 401);
+      const read = RenderJobSchema.safeParse(await c.req.json().catch(() => undefined));
+      if (!read.success) return c.json({ code: 'BAD_REQUEST' }, 400);
+      current?.controller.abort();
+      const controller = new AbortController();
+      current = { controller, done: run(read.data, controller.signal) };
+      return c.json({ renderId: read.data.renderId }, 202);
+    })
     .notFound((c) => c.json({ code: 'NOT_FOUND' }, 404));
+
+  return {
+    app,
+    /** Resolves once the job in hand ended, for tests. */
+    idle: () => current?.done ?? Promise.resolve(),
+  };
 }
