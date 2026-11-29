@@ -153,10 +153,18 @@ test('the Account page folds the XP log as the Core does: only the records after
 
   const edition = within(page.getByRole('region', { name: 'Видання uk' }));
   const progress = within(edition.getByRole('region', { name: 'Прогрес' }));
-  expect(progress.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'XP: 4',
-    'Заморозки використано: 1',
-  ]);
+  // The Level waits for the Edition card; the Streak ended long before today.
+  await waitFor(() => {
+    expect(progress.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'XP: 4',
+      'Рівень: 0 · Новачок',
+      'Денну ціль виконано: 1 дн.',
+      'Серія: 0 дн.',
+      'Найкраща серія: 1 дн.',
+      'Заморозки залишилось: 1',
+      'Заморозки використано: 1',
+    ]);
+  });
   expect(edition.queryByRole('region', { name: 'Інші записи' })).toBeNull();
 });
 
@@ -252,7 +260,12 @@ test('the Account page names the synced kinds it knows, the Best results after t
   ]);
   expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12', 'no-such-mode: 3']);
   // The Best results kept before, which counted Rounds passed, are not read.
-  expect(linesOf(page, 'Інші записи')).toEqual(['game: 1', 'mix: 2']);
+  expect(linesOf(page, 'Інші записи')).toEqual(['game: 1']);
+  // The fixture's Edition card names no Category, so each reads by its id.
+  expect(linesOf(page, 'Мікс')).toEqual([
+    'Категорія «nature»: у Міксі',
+    'Категорія «city»: не в Міксі',
+  ]);
 });
 
 test('the Account page reads the XP days the Core folds old records into, beside the records kept, each record once', async () => {
@@ -290,11 +303,17 @@ test('the Account page reads the XP days the Core folds old records into, beside
   ]);
   const page = await openFromList();
 
-  expect(linesOf(page, 'Прогрес')).toEqual([
-    'XP: 13',
-    'Заморозки використано: 1',
-    'Відзнака «Тиждень поспіль» · 2026-10-01',
-  ]);
+  await waitFor(() => {
+    expect(linesOf(page, 'Прогрес')).toEqual([
+      'XP: 13',
+      'Рівень: 0 · Новачок',
+      'Серія: 0 дн.',
+      'Найкраща серія: 1 дн.',
+      'Заморозки залишилось: 2',
+      'Заморозки використано: 1',
+      'Відзнака «Тиждень поспіль» · 2026-10-01',
+    ]);
+  });
   // The reset marker folded into an XP day is the latest, so the Best result after it counts.
   expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12']);
   expect(
