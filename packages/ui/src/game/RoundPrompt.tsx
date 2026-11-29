@@ -1,11 +1,11 @@
 import type { EditionStrings } from '@slovo/contracts';
 import type { Round, RoundContent, RoundPresentation, TextRange } from '@slovo/core';
-import { Text } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { roundLayout, typeStyle } from '../tokens';
 import type { RoundFace } from './RoundCard';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The label and the prompt a Round shows by its label kind: a Synonym Row's
@@ -95,7 +95,7 @@ export function RoundHead({
   const { colors } = tokens;
   const { voice } = useEdition();
   return (
-    <Text
+    <DigitText
       testID={testID}
       maxFontSizeMultiplier={roundLayout.textMaxFontScale}
       {...(heading
@@ -105,6 +105,6 @@ export function RoundHead({
       style={[typeStyle('roundHead', tokens), { color: colors.accentText }]}
     >
       {label}
-    </Text>
+    </DigitText>
   );
 }

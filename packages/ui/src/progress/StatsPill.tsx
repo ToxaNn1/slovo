@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { fontScaleCap, minTouchTarget, streakPill, typeStyle, wedges } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The Streak pill in the Feed's header, from the design: a red mark and the
@@ -50,12 +51,12 @@ export function StatsPill({
         height={streakPill.mark.height}
       />
       {!hideStreak && (
-        <Text
+        <DigitText
           maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('streak', tokens), { color: colors.background }]}
         >
           {streak}
-        </Text>
+        </DigitText>
       )}
     </Pressable>
   );

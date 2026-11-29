@@ -41,6 +41,7 @@ export { EntryKicker } from './entries/EntryKicker';
 export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
+export { DigitText, digitRuns, type TextRun } from './primitives/DigitText';
 export { EntryRow, type EntryRowAction } from './entries/EntryRow';
 export { FavoriteButton } from './saved/FavoriteButton';
 export { ClearHistoryButton } from './saved/ClearHistoryButton';
@@ -209,6 +210,7 @@ export {
   signInButtonHeight,
   space,
   fontScaleCap,
+  digitFaceScale,
   STACK_AT_FONT_SCALE,
   typeStyle,
   type ColorScheme,

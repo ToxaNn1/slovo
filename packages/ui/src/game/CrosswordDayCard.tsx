@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { crosswordDayCard, fontScaleCap, pressedFade, typeStyle } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /** A place of a Daily Crossword's small grid: dark where no word reads through, else a cell with the letter in it, if any. */
 export type CrosswordMiniCell =
@@ -123,12 +124,12 @@ export function CrosswordDayCard({
               ))}
             </View>
             <View style={styles.lines}>
-              <Text
+              <DigitText
                 maxFontSizeMultiplier={fontScaleCap.number}
                 style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
               >
                 {state.mark}
-              </Text>
+              </DigitText>
               {state.result === undefined ? null : (
                 <Text
                   maxFontSizeMultiplier={fontScaleCap.number}
@@ -182,7 +183,7 @@ export function CrosswordDayCard({
                 : { backgroundColor: colors.ink },
             ]}
           >
-            <Text
+            <DigitText
               maxFontSizeMultiplier={fontScaleCap.number}
               style={[
                 typeStyle('crosswordState', tokens),
@@ -190,7 +191,7 @@ export function CrosswordDayCard({
               ]}
             >
               {state.action}
-            </Text>
+            </DigitText>
           </View>
         </View>
       )}

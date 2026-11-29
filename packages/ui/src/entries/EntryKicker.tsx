@@ -1,9 +1,10 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { entryCardFrame, tightLineDrop, typeStyle, wedges } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The kicker that opens a tabbed Entry card (boards p1, XEntry2): a red wedge
@@ -24,7 +25,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
         width={wedge.width}
         height={wedge.height}
       />
-      <Text
+      <DigitText
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
@@ -36,7 +37,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
         ]}
       >
         {label}
-      </Text>
+      </DigitText>
     </View>
   );
 }
@@ -48,7 +49,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
 export function CardKicker({ text, testID }: { text: string; testID: string }) {
   const tokens = useTokens();
   return (
-    <Text
+    <DigitText
       testID={testID}
       style={[
         typeStyle('cardKicker', tokens),
@@ -58,7 +59,7 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
       ]}
     >
       {text}
-    </Text>
+    </DigitText>
   );
 }
 

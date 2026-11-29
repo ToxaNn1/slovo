@@ -20,6 +20,7 @@ import { flameIcon, goalReachedCard as card, motion, tightLineDrop, typeStyle } 
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { REDUCED_FADE, bezierFn } from '../primitives/timing';
 import { useIsInPager, useIsPageOnScreen, useTurnToNextPage } from '../primitives/VerticalPager';
+import { DigitText } from '../primitives/DigitText';
 
 /** The most Word plates the card shows before «+ ще …» takes the last place. */
 const PLATES = 3;
@@ -253,9 +254,9 @@ export function GoalReachedCard({
               <Animated.View testID="goal-reached-top" style={[styles.top, topStyle]}>
                 <Text style={[typeStyle('goalReachedLabel', tokens), { color: ink }]}>{label}</Text>
                 <View style={[styles.plate, { backgroundColor: ink }]}>
-                  <Text style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}>
+                  <DigitText style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}>
                     {count(plate, goal)}
-                  </Text>
+                  </DigitText>
                 </View>
               </Animated.View>
               <Animated.View testID="goal-reached-title" style={[styles.title, titleStyle]}>
@@ -321,9 +322,9 @@ export function GoalReachedCard({
                       >
                         <Path d={flameIcon.path} fill={cream} />
                       </Svg>
-                      <Text style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}>
+                      <DigitText style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}>
                         {streak}
-                      </Text>
+                      </DigitText>
                     </View>
                     <Text
                       style={[

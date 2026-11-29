@@ -17,6 +17,7 @@ import {
   typeStyle,
   type TypeRole,
 } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /** The longest question the board sets in the large display face on the ground; a longer one takes the text face. */
 const DISPLAY_MOST = 40;
@@ -279,7 +280,7 @@ export function RoundKicker({ kicker }: { kicker: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   return (
-    <Text
+    <DigitText
       testID="game-kicker"
       accessibilityRole="header"
       maxFontSizeMultiplier={roundLayout.textMaxFontScale}
@@ -287,7 +288,7 @@ export function RoundKicker({ kicker }: { kicker: string }) {
       style={[typeStyle('roundKicker', tokens), styles.kicker, { color: tokens.colors.muted }]}
     >
       {kicker}
-    </Text>
+    </DigitText>
   );
 }
 

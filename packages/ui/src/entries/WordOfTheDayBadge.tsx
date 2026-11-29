@@ -1,11 +1,12 @@
 import type { LocalDate } from '@slovo/core';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { badgePadding, space, typeStyle } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { EntryKicker } from './EntryKicker';
 import { useOnAccent } from './on-accent';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The filled accent badge that marks the Word of the Day, such as
@@ -35,7 +36,7 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
           : [styles.badge, { backgroundColor: colors.accent, borderRadius: radii.chip }]
       }
     >
-      <Text
+      <DigitText
         style={
           onAccent
             ? [typeStyle('heroKicker', tokens), { color: keyInk }]
@@ -43,7 +44,7 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
         }
       >
         {label}
-      </Text>
+      </DigitText>
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
 import { dueQuiz, fontScaleCap, space, typeStyle } from '../tokens';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * The Due Quiz card «Перевір себе» over the «Вчу» list (board 09, screen
@@ -28,14 +29,14 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
       testID="due-quiz-card"
       style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.accent }]}
     >
-      <Text
+      <DigitText
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('dueQuizCount', tokens), styles.count, { color: keyColors.background }]}
       >
         {String(count)}
-      </Text>
+      </DigitText>
       <View
         accessible
         accessibilityLabel={fill(texts.cardLabel, { count: line })}
@@ -154,7 +155,7 @@ export function DueQuizSheet({
       {question !== undefined && (
         <>
           <View style={styles.progress}>
-            <Text
+            <DigitText
               {...voice}
               testID="due-quiz-progress"
               style={[typeStyle('dueQuizProgress', tokens), { color: colors.muted }]}
@@ -163,7 +164,7 @@ export function DueQuizSheet({
                 index: String(place + 1),
                 count: String(questions.length),
               })}
-            </Text>
+            </DigitText>
             <View style={styles.segments} importantForAccessibility="no-hide-descendants">
               {questions.map((each, at) => (
                 <View

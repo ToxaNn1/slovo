@@ -16,6 +16,7 @@ import {
   typeStyle,
 } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
+import { DigitText } from '../primitives/DigitText';
 
 /**
  * A card that holds rows under one another, with a hairline between two rows,
@@ -350,11 +351,11 @@ export function TimeRow({
           },
         ]}
       >
-        <Text
+        <DigitText
           style={[typeStyle('reminderTime', look.tokens), styles.grow, { color: look.colors.ink }]}
         >
           {time}
-        </Text>
+        </DigitText>
         <RowChevron />
       </Pressable>
     </SwipeableRow>
