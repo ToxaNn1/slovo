@@ -9,7 +9,9 @@ import { createRoot } from 'react-dom/client';
 
 import { httpStudioApi } from './api';
 import { Studio } from './studio';
+import { followSystemTheme } from './theme';
 
+followSystemTheme();
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root');
 createRoot(root).render(

@@ -5,19 +5,43 @@ import {
   StudioSessionSchema,
 } from '@slovo/contracts/studio';
 
-/** The studio's one way to its backend (ADR 0219): screens take it, tests pass the fake. */
-export interface StudioApi {
+import {
+  fakeGenerationApi,
+  type GenerationApi,
+  httpGenerationApi,
+} from './features/generation/generation-api';
+import { sampleScenario } from './features/generation/sample-scenario';
+import { fakeHistoryApi, httpHistoryApi } from './features/history/history-api';
+import type { HistoryPageApi } from './features/history/history-page';
+import { fakeMusicApi, httpMusicApi } from './features/music/music-api';
+import { fakeRenderApi, httpRenderApi } from './features/render/render-api';
+
+/** The owner's session: who may use the studio. */
+export interface SessionApi {
   /** The owner's session, or null when the browser holds none. */
   session(): Promise<StudioSession | null>;
   /** Signs in with the owner's password: the session, or `wrong-password`. */
   signIn(input: SignIn): Promise<SignInResult>;
 }
 
+/** The studio's one way to its backend (ADR 0219): screens take it, tests pass the fake. */
+export type StudioApi = SessionApi & GenerationApi & HistoryPageApi;
+
 export type SignInResult =
   { kind: 'signed-in'; session: StudioSession } | { kind: 'wrong-password' };
 
 /** The studio API over HTTP, under `/api` on the studio's own host. */
 export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
+  return {
+    ...httpSessionApi(fetcher),
+    ...httpGenerationApi(fetcher),
+    ...httpHistoryApi(fetcher),
+    ...httpRenderApi(fetcher),
+    ...httpMusicApi(fetcher),
+  };
+}
+
+function httpSessionApi(fetcher: typeof fetch): SessionApi {
   return {
     async session() {
       const response = await fetcher('/api/session', { credentials: 'same-origin' });
@@ -39,18 +63,27 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
   };
 }
 
-/** An in-memory studio API with one password, for tests and a backend-less look. */
+/**
+ * An in-memory studio API with one password, for tests and a backend-less
+ * look; each part can be swapped for a feature's own fake.
+ */
 export function fakeStudioApi({
   password,
   expiresAt = '2027-03-01T00:00:00.000Z',
   signedIn = false,
+  generation = fakeGenerationApi({ write: sampleScenario }),
+  library = { ...fakeHistoryApi({ items: [] }), ...fakeRenderApi(), ...fakeMusicApi() },
 }: {
   password: string;
   expiresAt?: string;
   signedIn?: boolean;
+  generation?: GenerationApi;
+  library?: HistoryPageApi;
 }): StudioApi {
   let session: StudioSession | null = signedIn ? { expiresAt } : null;
   return {
+    ...library,
+    ...generation,
     session: () => Promise.resolve(session),
     signIn(input) {
       if (input.password !== password) return Promise.resolve({ kind: 'wrong-password' });
