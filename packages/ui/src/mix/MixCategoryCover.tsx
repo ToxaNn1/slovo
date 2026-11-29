@@ -7,7 +7,7 @@ import { TileShape } from '../primitives/TileShape';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { mixCoverPictograms, mixScreenDrawing, typeStyle, withAlpha } from '../tokens';
+import { fontScaleCap, mixCoverPictograms, mixScreenDrawing, typeStyle, withAlpha } from '../tokens';
 
 const { cover } = mixScreenDrawing;
 const diamond = [
@@ -213,6 +213,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
       </View>
       <Text
         {...voice}
+        // The covers of a group keep one height, so the name stops growing at 1.3×.
+        maxFontSizeMultiplier={fontScaleCap.number}
         style={[
           nameType,
           {
