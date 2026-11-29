@@ -17,7 +17,9 @@ export const frameRecorder: FreestyleRecorder = {
     frame.referrerPolicy = 'no-referrer';
     frame.src = `${FREESTYLE_FRAME_PATH}?${RECORD_QUERY}`;
     frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;border:0';
+    // In the viewport and invisible: a browser throttles a frame it counts as off screen.
+    frame.style.cssText =
+      'position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:-1';
     return new Promise<Blob>((resolve, reject) => {
       const finish = () => {
         window.removeEventListener('message', onMessage);
