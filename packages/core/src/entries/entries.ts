@@ -66,15 +66,17 @@ export type EligibleOfKind<E extends AskableEntry = ShownEntry> =
  * the Feed, the Cycle, the Word of the Day and the card builders never check
  * Retired, a Feature Switch or the Mix themselves. An eligible Entry is live
  * (not Retired), of a kind the Edition turns on and no remote Feature Switch
- * turns off, in the user's Mix, within the Rarity Range (a Word in it;
- * the rarities touch no other kind) and not Hidden (ADR 0156). Synonym Rows and Tips are eligible by the same rules.
+ * turns off, in the user's Mix, within the Rarity Range (an Entry of any
+ * kind whose rarity is in it, or one of a kind but Words whose rarity is not
+ * written yet) and not Hidden (ADR 0156, 0216).
  */
 export interface Entries {
   /**
    * The ids of the eligible Entries: the live Words of the Categories in the
    * Mix within the Rarity Range, Category by Category in the Language
-   * Pack's order, and the live Corrections, Idioms, Synonym Rows and Tips,
-   * each kind when the Edition turns it on and it is in the Mix, each in the
+   * Pack's order, and the live Corrections, Idioms, Synonym Rows and Tips
+   * within it or with no rarity yet, each kind when the Edition turns it on
+   * and it is in the Mix, each in the
    * Language Pack's stable order, leaving out every Hidden Entry. The Mix and
    * the Hidden Entries are read afresh on every call, the ids of the live
    * Entries from the Language Pack once per Patch: a Patch makes new Entries.
@@ -315,14 +317,20 @@ export function createEntries({
   };
 
   /**
-   * The Words of the ids within the Rarity Range; every one of them in a
-   * range of every rarity, without reading the Words.
+   * The live Entries of the kind among the ids within the Rarity Range: a
+   * Word by its rarity, an Entry of another kind by its rarity, or always
+   * while its rarity is not written yet (ADR 0216); every one of them in a
+   * range of every rarity, without reading the Entries.
    */
-  async function inRarityRange(ids: readonly string[]): Promise<readonly string[]> {
+  async function inRarityRange(kind: EntryKind, ids: readonly string[]): Promise<readonly string[]> {
     const range = choices.rarityRange();
     if (holdsEveryRarity(range)) return ids;
-    const words = await live.word();
-    return ids.filter((id) => wordWithinRange(words, id, range) !== undefined);
+    const entries = await live[kind]();
+    return ids.filter((id) => {
+      const entry = entries.get(id);
+      if (entry === undefined) return false;
+      return entry.rarity === undefined || withinRarityRange(entry.rarity, range);
+    });
   }
 
   /** The ids of the Categories of the kind's list in the Mix; none named when every one is in. */
@@ -334,21 +342,23 @@ export function createEntries({
   /**
    * The ids of the eligible Corrections, the one rule `eligible` and the links
    * from a Word share: none while the kind is out of the Mix, else the live
-   * Corrections of the Categories of Corrections in the Mix, in the Language
-   * Pack's order, leaving out every Hidden one.
+   * Corrections of the Categories of Corrections in the Mix within the
+   * Rarity Range, in the Language Pack's order, leaving out every Hidden one.
    */
   async function eligibleCorrectionIds(mix: MixChoice): Promise<readonly string[]> {
     if (!kindShown(edition, kindsOf(mix), 'correction')) return [];
-    const ids = await idsInCategories('correction', categoryIdsIn('correction', mix));
+    const inCategories = await idsInCategories('correction', categoryIdsIn('correction', mix));
+    const ids = await inRarityRange('correction', inCategories);
     return ids.filter((id) => !choices.isHidden(id));
   }
 
   async function eligible(): Promise<EntryIds> {
     const mix = choices.mix();
     const kinds = kindsOf(mix);
-    const ofKind = (kind: MixKind) => (kindShown(edition, kinds, kind) ? listIds[kind]() : []);
+    const ofKind = async (kind: MixKind) =>
+      kindShown(edition, kinds, kind) ? inRarityRange(kind, await listIds[kind]()) : [];
     const [words, corrections, idioms, synonymRows, tips] = await Promise.all([
-      idsInCategories('word', categoryIdsIn('word', mix)).then(inRarityRange),
+      idsInCategories('word', categoryIdsIn('word', mix)).then((ids) => inRarityRange('word', ids)),
       eligibleCorrectionIds(mix),
       ofKind('idiom'),
       ofKind('synonymRow'),
