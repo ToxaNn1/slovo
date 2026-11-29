@@ -7,6 +7,10 @@
  */
 import { z } from 'zod';
 
+import { FreestyleSchema, FreestyleVideoSchema } from './studio-freestyle';
+
+export * from './studio-freestyle';
+
 export const SCENE_TYPES = [
   'text',
   'shout',
@@ -433,6 +437,25 @@ export const RenderSchema = z.strictObject({
 });
 export type Render = z.infer<typeof RenderSchema>;
 
+/** One Render of a free-style video (#2256) in its size, through the same queue. */
+export const FreestyleRenderSchema = z.strictObject({
+  id: z.uuid(),
+  freestyleId: z.uuid(),
+  size: z.enum(SIZES),
+  createdAt: z.iso.datetime(),
+  state: RenderStateSchema,
+});
+export type FreestyleRender = z.infer<typeof FreestyleRenderSchema>;
+
+/** A free-style video with what its Player draws and its Renders, newest first. */
+export const FreestyleItemSchema = z.strictObject({
+  freestyle: FreestyleSchema,
+  /** Null until a module passed the check. */
+  video: FreestyleVideoSchema.nullable(),
+  renders: z.array(FreestyleRenderSchema),
+});
+export type FreestyleItem = z.infer<typeof FreestyleItemSchema>;
+
 /** A render takes at most this long on the server; past this the browser renders. */
 export const RENDER_MAX_SECONDS = 10 * 60;
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
@@ -649,8 +672,17 @@ export const OverlayJobSchema = z.strictObject({
 });
 export type OverlayJob = z.infer<typeof OverlayJobSchema>;
 
-/** Every job `studio-render` takes; the strict shapes tell them apart (`'overlay' in job`). */
-export const RenderJobSchema = z.union([ScenarioJobSchema, OverlayJobSchema]);
+/** A free-style video's job (#2256): its module runs in the service's render browser only. */
+export const FreestyleJobSchema = z.strictObject({
+  renderId: z.uuid(),
+  freestyle: FreestyleVideoSchema,
+  uploadUrl: z.url(),
+  callbackUrl: z.url(),
+});
+export type FreestyleJob = z.infer<typeof FreestyleJobSchema>;
+
+/** Every job `studio-render` takes; the strict shapes tell them apart (`'overlay' in job`, `'freestyle' in job`). */
+export const RenderJobSchema = z.union([ScenarioJobSchema, OverlayJobSchema, FreestyleJobSchema]);
 export type RenderJob = z.infer<typeof RenderJobSchema>;
 
 export const RenderCallbackSchema = z.strictObject({

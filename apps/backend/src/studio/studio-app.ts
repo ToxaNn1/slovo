@@ -3,13 +3,16 @@ import { join } from 'node:path';
 
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { except } from 'hono/combine';
 import { secureHeaders } from 'hono/secure-headers';
+import { FREESTYLE_FRAME_CSP, FREESTYLE_FRAME_PATH } from '@slovo/contracts/studio';
 
 import type { Clock, RateLimits } from '@slovo/server-core';
 
 import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
+import { freestyleRoutes } from './freestyle/freestyle-routes';
 import { generationRoutes } from './generation/generation-routes';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
@@ -113,7 +116,8 @@ export function studioApp({
     .route('/', generationRoutes({ database, clock, ports }))
     .route('/', studioLibraryApi({ database, clock, files: ports.files }))
     .route('/', renderRoutes(queue))
-    .route('/', overlayRoutes({ database, clock, files: ports.files, queue }));
+    .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))
+    .route('/', freestyleRoutes({ database, clock, ports, queue }));
 
   const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
@@ -128,7 +132,20 @@ export function studioApp({
     .route('/api', api)
     .all('/api/*', (c) => c.json(NOT_FOUND, 404));
 
-  app.use('/*', pageHeaders);
+  // The free-style Player's sandboxed frame (#2256): no network, framed by the studio alone.
+  app.use(FREESTYLE_FRAME_PATH, async (c, next) => {
+    await next();
+    c.header('content-security-policy', FREESTYLE_FRAME_CSP);
+    c.header('x-frame-options', 'SAMEORIGIN');
+    c.header('x-content-type-options', 'nosniff');
+    c.header('referrer-policy', 'no-referrer');
+  });
+  // That frame has an opaque origin: its module scripts and fonts load as CORS requests.
+  app.use('/assets/*', async (c, next) => {
+    await next();
+    c.header('access-control-allow-origin', '*');
+  });
+  app.use('/*', except(FREESTYLE_FRAME_PATH, pageHeaders));
   if (dist !== undefined) app.use('/*', serveStatic({ root: dist }));
   app.get('/*', (c) => (index === undefined ? c.json(NOT_FOUND, 404) : c.html(index)));
   app.notFound((c) => c.json(NOT_FOUND, 404));

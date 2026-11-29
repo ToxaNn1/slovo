@@ -4,6 +4,7 @@ import {
   RenderJobSchema,
   STUDIO_RENDER_SECRET_HEADER,
   type RenderCallback,
+  type FreestyleJob,
   type OverlayJob,
   type RenderJob,
   type ScenarioJob,
@@ -22,10 +23,18 @@ export interface RenderedVideo {
   readonly seconds: number;
 }
 
-/** What a job renders: a Scenario, or an uploaded video with our overlay (#2255). */
+/** What a job renders: a Scenario, an uploaded video with our overlay (#2255) or a free-style video (#2256). */
 export type RenderPiece =
   | Pick<ScenarioJob, 'scenario' | 'size' | 'music'>
-  | Pick<OverlayJob, 'overlay' | 'source' | 'size'>;
+  | Pick<OverlayJob, 'overlay' | 'source' | 'size'>
+  | Pick<FreestyleJob, 'freestyle'>;
+
+/** The piece of a job, its kind told apart by its strict shape. */
+function pieceOf(job: RenderJob): RenderPiece {
+  if ('overlay' in job) return { overlay: job.overlay, source: job.source, size: job.size };
+  if ('freestyle' in job) return { freestyle: job.freestyle };
+  return { scenario: job.scenario, size: job.size, music: job.music };
+}
 
 /** What turns a job into an MP4: Remotion with ffmpeg on Railway, a fake in tests. */
 export interface Renderer {
@@ -81,9 +90,7 @@ export function createRenderApp({ secret, renderer, fetch: fetcher = fetch }: Re
     let reported = 0;
     try {
       const video = await renderer.render(
-        'overlay' in job
-          ? { overlay: job.overlay, source: job.source, size: job.size }
-          : { scenario: job.scenario, size: job.size, music: job.music },
+        pieceOf(job),
         (progress) => {
           if (progress - reported < PROGRESS_STEP || progress >= 1) return;
           reported = progress;

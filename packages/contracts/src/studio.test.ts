@@ -183,7 +183,7 @@ describe('the studio readers at the edges', () => {
       uploadUrl: 'https://r2.example/put',
       callbackUrl: 'https://api.slovoapp.org/studio/api/render-callback',
     });
-    expect(job.size).toBe('16:9');
+    expect('scenario' in job && job.size).toBe('16:9');
     expect(
       RenderCallbackSchema.parse({
         renderId: job.renderId,
