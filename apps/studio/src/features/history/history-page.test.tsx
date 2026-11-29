@@ -90,9 +90,9 @@ test('an opened Scenario shows its video, re-renders in another size and takes a
   const api = setup([withVideo]);
 
   await user.click(await screen.findByRole('button', { name: 'кульбаба: Загадка' }));
-  expect(screen.getByRole('heading', { level: 2, name: 'кульбаба: Загадка' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'кульбаба: Загадка' })).toBeTruthy();
   expect(screen.getByText('Загадка про кульбаба')).toBeTruthy();
-  expect(screen.getByText('Зроблено в браузері')).toBeTruthy();
+  expect(screen.getByText('Зроблено в браузері, простіша якість.')).toBeTruthy();
 
   await user.click(screen.getByRole('radio', { name: '1:1' }));
   await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
@@ -112,7 +112,7 @@ test('an opened Scenario shows its video, re-renders in another size and takes a
     },
   ]);
 
-  await user.click(screen.getByRole('button', { name: '← Історія' }));
+  await user.click(screen.getByRole('button', { name: 'Назад' }));
   await user.click(await screen.findByRole('button', { name: 'кульбаба: Наголос' }));
   expect(screen.getByRole('button', { name: 'Вдале' }).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByLabelText('Чому?')).toHaveProperty('value', 'смішно');

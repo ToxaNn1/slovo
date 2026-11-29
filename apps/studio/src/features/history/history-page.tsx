@@ -7,7 +7,15 @@ import {
 } from '@tanstack/react-query';
 import { useDeferredValue, useId, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import {
+  BigButton,
+  inputClass,
+  RuporBadge,
+  Screen,
+  SectionLabel,
+  SoftButton,
+} from '../../components/kit';
+import { cn } from '../../lib/utils';
 import { type MusicApi } from '../music/music-api';
 import { MusicPicker } from '../music/music-page';
 import type { BrowserRenderer } from '../render/browser-render';
@@ -47,31 +55,29 @@ function RatingControl({
     save.reset();
   };
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">Оцінка</h3>
+    <section aria-label="Оцінка" className="flex flex-col gap-3">
+      <SectionLabel>Оцінка</SectionLabel>
       <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant="secondary"
+        <SoftButton
           aria-pressed={verdict === 'good'}
-          className="h-12 text-base aria-pressed:bg-ok-soft aria-pressed:text-ok"
+          className="h-12 bg-surface aria-pressed:bg-ok-soft aria-pressed:text-ok"
           onClick={() => {
             pick('good');
           }}
         >
           Вдале
-        </Button>
-        <Button
-          variant="secondary"
+        </SoftButton>
+        <SoftButton
           aria-pressed={verdict === 'bad'}
-          className="h-12 text-base aria-pressed:bg-destructive-soft aria-pressed:text-destructive"
+          className="h-12 bg-surface aria-pressed:bg-destructive-soft aria-pressed:text-destructive"
           onClick={() => {
             pick('bad');
           }}
         >
           Невдале
-        </Button>
+        </SoftButton>
       </div>
-      <label htmlFor={`${id}-reason`} className="text-sm text-muted-foreground">
+      <label htmlFor={`${id}-reason`} className="text-sm font-semibold text-muted-foreground">
         Чому?
       </label>
       <textarea
@@ -83,7 +89,7 @@ function RatingControl({
           setReason(event.target.value);
           save.reset();
         }}
-        className="rounded-[10px] border bg-surface p-3 text-base"
+        className={cn(inputClass, 'py-3')}
       />
       {save.isSuccess && <p role="status">Оцінку збережено.</p>}
       {save.isError && (
@@ -91,16 +97,15 @@ function RatingControl({
           Не вдалося зберегти оцінку. Спробуйте ще раз.
         </p>
       )}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
+      <SoftButton
+        className="h-12 w-full bg-surface"
         disabled={verdict === null || save.isPending}
         onClick={() => {
           if (verdict !== null) save.mutate({ verdict, reason: reason.trim() });
         }}
       >
         Зберегти оцінку
-      </Button>
+      </SoftButton>
     </section>
   );
 }
@@ -128,52 +133,61 @@ function ScenarioView({
   const latest = renders.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (scenario === undefined) return null;
   return (
-    <div className="flex flex-col gap-6">
-      <Button variant="ghost" className="h-12 self-start text-base" onClick={onBack}>
-        ← Історія
-      </Button>
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">
-          {subjectOf(item)} · {day(generation.createdAt)}
-        </p>
-        <h2 className="text-xl font-semibold break-words">{scenario.title}</h2>
-      </header>
-      <ol className="flex flex-col gap-2">
-        {scenario.scenes.map((scene, i) => (
-          <li key={i} className="rounded-[10px] bg-surface px-4 py-3">
-            <p className="break-words">{scene.text}</p>
-            {scene.sub !== '' && (
-              <p className="text-sm break-words text-muted-foreground">{scene.sub}</p>
-            )}
-          </li>
-        ))}
-      </ol>
-      {scenario.caption !== '' && (
-        <p className="break-words whitespace-pre-line">{scenario.caption}</p>
-      )}
-      <RenderPanel
-        api={api}
-        generationId={generation.id}
-        scenarioIndex={scenarioIndex}
-        scenario={scenario}
-        {...(latest === undefined ? {} : { initial: latest })}
-        {...(browserRenderer === undefined ? {} : { browserRenderer })}
-        {...(now === undefined ? {} : { now })}
-        {...(pollMs === undefined ? {} : { pollMs })}
-      />
-      <MusicPicker
-        api={api}
-        generationId={generation.id}
-        scenarioIndex={scenarioIndex}
-        value={scenario.music}
-      />
-      <RatingControl
-        api={api}
-        generationId={generation.id}
-        scenarioIndex={scenarioIndex}
-        rating={item.ratings[scenarioIndex] ?? null}
-      />
-    </div>
+    <Screen
+      title={scenario.title}
+      sub={`${subjectOf(item)} · ${day(generation.createdAt)}`}
+      onBack={onBack}
+    >
+      <div className="flex flex-col gap-6">
+        <ol className="flex flex-col gap-2">
+          {scenario.scenes.map((scene, i) => (
+            <li
+              key={i}
+              className="grid grid-cols-[28px_1fr] gap-2 rounded-[18px] bg-surface px-4 py-3"
+            >
+              <span className="pt-0.5 font-mono text-xs font-semibold text-primary">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="min-w-0">
+                <span className="block break-words">{scene.text}</span>
+                {scene.sub !== '' && (
+                  <span className="block text-sm break-words text-muted-foreground">
+                    {scene.sub}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {scenario.caption !== '' && (
+          <p className="rounded-[14px] bg-sunk p-3 text-sm break-words whitespace-pre-line">
+            {scenario.caption}
+          </p>
+        )}
+        <RenderPanel
+          api={api}
+          generationId={generation.id}
+          scenarioIndex={scenarioIndex}
+          scenario={scenario}
+          {...(latest === undefined ? {} : { initial: latest })}
+          {...(browserRenderer === undefined ? {} : { browserRenderer })}
+          {...(now === undefined ? {} : { now })}
+          {...(pollMs === undefined ? {} : { pollMs })}
+        />
+        <MusicPicker
+          api={api}
+          generationId={generation.id}
+          scenarioIndex={scenarioIndex}
+          value={scenario.music}
+        />
+        <RatingControl
+          api={api}
+          generationId={generation.id}
+          scenarioIndex={scenarioIndex}
+          rating={item.ratings[scenarioIndex] ?? null}
+        />
+      </div>
+    </Screen>
   );
 }
 
@@ -183,8 +197,10 @@ export function HistoryPage({
   browserRenderer,
   now,
   pollMs,
+  onCreate,
 }: {
   api: HistoryPageApi;
+  onCreate?: () => void;
   browserRenderer?: BrowserRenderer;
   now?: () => number;
   pollMs?: number;
@@ -216,73 +232,139 @@ export function HistoryPage({
     );
   }
   const items = pages.data?.pages.flatMap((page) => page.items) ?? [];
+  const empty = pages.isSuccess && items.length === 0;
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Історія</h2>
-      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-        Пошук за словом
-        <input
-          type="search"
-          value={search}
-          maxLength={60}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-          className="h-12 rounded-[10px] border bg-surface px-3 text-base text-foreground"
-        />
-      </label>
-      {pages.isError && (
-        <p role="alert" className="text-destructive">
-          Не вдалося відкрити історію. Оновіть сторінку.
-        </p>
-      )}
-      {pages.isSuccess && items.length === 0 && (
-        <p className="text-muted-foreground">
-          {q === '' ? 'Тут ще порожньо.' : 'Нічого не знайшли.'}
-        </p>
-      )}
-      {items.length > 0 && (
-        <ul aria-label="Історія" className="flex flex-col gap-3">
-          {items.map((item) => (
-            <li
-              key={item.generation.id}
-              className="flex flex-col gap-2 rounded-[10px] bg-surface p-4"
-            >
-              <h3 className="text-base font-semibold break-words">{subjectOf(item)}</h3>
-              <p className="text-sm text-muted-foreground">
-                {day(item.generation.createdAt)} · відео: {item.renders.length}
-              </p>
-              {item.generation.status === 'failed' && (
-                <p className="text-sm text-destructive">Генерація не вдалася.</p>
-              )}
-              {item.generation.scenarios.map((scenario, index) => (
-                <Button
-                  key={index}
-                  variant="secondary"
-                  className="h-12 justify-start text-left text-base"
-                  onClick={() => {
-                    setOpen({ item, scenario: index });
-                  }}
-                >
-                  <span className="truncate">{scenario.title}</span>
-                </Button>
+    <Screen title="Історія">
+      {empty && q === '' ? (
+        <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+          <RuporBadge mood="sleeps" size={150} />
+          <h2 className="font-display text-xl font-semibold">Тут поки тихо</h2>
+          <p className="max-w-[260px] text-[15px] text-muted-foreground">
+            Готові відео з’являться тут — з пошуком.
+          </p>
+          {onCreate !== undefined && (
+            <BigButton className="mt-2 w-auto px-6" onClick={onCreate}>
+              Створити перше відео
+            </BigButton>
+          )}
+        </div>
+      ) : (
+        <section className="flex flex-col gap-3">
+          <input
+            type="search"
+            aria-label="Пошук за словом"
+            placeholder="Пошук за словом"
+            value={search}
+            maxLength={60}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
+            className={cn(inputClass, 'h-[52px]')}
+          />
+          {pages.isError && (
+            <p role="alert" className="text-destructive">
+              Не вдалося відкрити історію. Оновіть сторінку.
+            </p>
+          )}
+          {empty && (
+            <p className="py-8 text-center text-[15px] text-muted-foreground">
+              Нічого не знайдено.
+            </p>
+          )}
+          {items.length > 0 && (
+            <ul aria-label="Історія" className="flex flex-col gap-5">
+              {items.map((item) => (
+                <li key={item.generation.id} className="flex flex-col gap-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="min-w-0 font-display text-base font-semibold break-words">
+                      {subjectOf(item)}
+                    </h3>
+                    <span className="flex-none font-mono text-xs text-subtle">
+                      {day(item.generation.createdAt)} · відео: {item.renders.length}
+                    </span>
+                  </div>
+                  {item.generation.status === 'failed' && (
+                    <p className="text-sm text-destructive">Генерація не вдалася.</p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
+                    {item.generation.scenarios.map((scenario, index) => (
+                      <ScenarioTile
+                        key={index}
+                        title={scenario.title}
+                        index={index}
+                        rating={item.ratings[index] ?? null}
+                        onOpen={() => {
+                          setOpen({ item, scenario: index });
+                        }}
+                      />
+                    ))}
+                  </div>
+                </li>
               ))}
-            </li>
-          ))}
-        </ul>
+            </ul>
+          )}
+          {pages.hasNextPage && (
+            <SoftButton
+              className="h-12 bg-surface"
+              disabled={pages.isFetchingNextPage}
+              onClick={() => {
+                void pages.fetchNextPage();
+              }}
+            >
+              Показати старіші
+            </SoftButton>
+          )}
+        </section>
       )}
-      {pages.hasNextPage && (
-        <Button
-          variant="ghost"
-          className="h-12 text-base"
-          disabled={pages.isFetchingNextPage}
-          onClick={() => {
-            void pages.fetchNextPage();
-          }}
-        >
-          Показати старіші
-        </Button>
-      )}
-    </section>
+    </Screen>
+  );
+}
+
+const TILE_TONES = [
+  'bg-[color-mix(in_oklch,var(--primary)_55%,var(--sunk))]',
+  'bg-[color-mix(in_oklch,var(--info)_45%,var(--sunk))]',
+  'bg-[color-mix(in_oklch,var(--warn)_45%,var(--sunk))]',
+] as const;
+
+const VERDICT = {
+  good: { label: 'Вдале', dot: 'bg-ok' },
+  bad: { label: 'Невдале', dot: 'bg-destructive' },
+} as const;
+
+/** One Scenario of the history: a tile with its title and the owner's verdict. */
+function ScenarioTile({
+  title,
+  index,
+  rating,
+  onOpen,
+}: {
+  title: string;
+  index: number;
+  rating: Rating | null;
+  onOpen: () => void;
+}) {
+  const verdict = rating === null ? null : VERDICT[rating.verdict];
+  return (
+    <button
+      type="button"
+      aria-label={title}
+      onClick={onOpen}
+      className="flex min-w-0 flex-col gap-1.5 text-left"
+    >
+      <span
+        className={cn(
+          'grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl p-2.5',
+          TILE_TONES[index % TILE_TONES.length],
+        )}
+      >
+        <span className="text-center font-display text-[15px] font-semibold [overflow-wrap:anywhere] text-white [text-shadow:0_1px_6px_rgb(0_0_0/.5)]">
+          {title}
+        </span>
+      </span>
+      <span className="flex items-center gap-1.5 px-0.5 text-[13px] text-muted-foreground">
+        <span className={cn('size-2 rounded-full', verdict?.dot ?? 'bg-border-strong')} />
+        {verdict?.label ?? 'Без оцінки'}
+      </span>
+    </button>
   );
 }

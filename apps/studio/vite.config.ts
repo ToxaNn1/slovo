@@ -10,7 +10,8 @@ const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy: { '/api': backend } },
+  // changeOrigin: the live host routes by its own name (STUDIO_HOST).
+  server: { proxy: { '/api': { target: backend, changeOrigin: true } } },
   build: {
     rolldownOptions: {
       // The free-style Player's sandboxed frame is a page of its own (#2256).

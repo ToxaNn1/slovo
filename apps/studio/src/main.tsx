@@ -3,6 +3,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/unbounded';
 import './styles.css';
 
+import { STUDIO_SESSION_DAYS } from '@slovo/contracts/studio';
 import { createBrowserHistory } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -28,10 +29,40 @@ async function chooseApi(): Promise<StudioApi> {
     },
     { wordId: 'w2', lemma: 'бурштин', definition: 'Скам’яніла смола хвойних.', lastVideoAt: null },
   ];
-  return fakeStudioApi({
+  const remembered = rememberedFakeSession();
+  const api = fakeStudioApi({
     password: 'рупор',
+    expiresAt: remembered ?? new Date(Date.now() + STUDIO_SESSION_DAYS * DAY_MS).toISOString(),
+    signedIn: remembered !== null,
     generation: fakeGenerationApi({ words, write: sampleScenario }),
   });
+  return {
+    ...api,
+    async signIn(input) {
+      const result = await api.signIn(input);
+      if (result.kind === 'signed-in') {
+        try {
+          localStorage.setItem(FAKE_SESSION_KEY, result.session.expiresAt);
+        } catch {
+          // Without storage the fake simply asks again next time.
+        }
+      }
+      return result;
+    },
+  };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FAKE_SESSION_KEY = 'studio-fake-session';
+
+/** The fake keeps this device signed in like the real one does: until the session ends. */
+function rememberedFakeSession(): string | null {
+  try {
+    const expiresAt = localStorage.getItem(FAKE_SESSION_KEY);
+    return expiresAt !== null && Date.parse(expiresAt) > Date.now() ? expiresAt : null;
+  } catch {
+    return null;
+  }
 }
 
 followSystemTheme();

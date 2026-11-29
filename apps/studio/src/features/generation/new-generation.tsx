@@ -13,10 +13,28 @@ import {
   type WordHit,
 } from '@slovo/contracts/studio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, type SubmitEvent, useDeferredValue, useId, useState } from 'react';
+import {
+  Fragment,
+  type ReactNode,
+  type SubmitEvent,
+  useDeferredValue,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
-import { Button } from '../../components/ui/button';
-import { SPEND_KEY } from '../spend/spend-line';
+import {
+  BigButton,
+  Chip,
+  ChipChoice,
+  inputClass,
+  RuporBadge,
+  Screen,
+  SectionLabel,
+  SoftButton,
+  useWide,
+} from '../../components/kit';
+import { SPEND_KEY, SpendLine, spendLimit, useSpend } from '../spend/spend-line';
 import type { GenerationApi, GenerationResult } from './generation-api';
 import { canvasFrameCutter, type FrameCutter } from './video-frames';
 
@@ -39,48 +57,15 @@ const MASCOT_NAMES: Record<(typeof MASCOT_PLANS)[number], string> = {
   none: 'Без Рупора',
 };
 
-export const fieldClass =
-  'w-full rounded-[10px] border border-border bg-surface px-3 py-2.5 text-base text-foreground placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-ring';
+/** A text field on the boards' flat surface. */
+export const fieldClass = `${inputClass} py-3`;
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-      {label}
+    <label className="flex flex-col">
+      <SectionLabel>{label}</SectionLabel>
       {children}
     </label>
-  );
-}
-
-function Choice<T extends string>({
-  label,
-  value,
-  options,
-  nameOf,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly T[];
-  nameOf: (option: T) => string;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <Field label={label}>
-      <select
-        className={fieldClass}
-        value={value}
-        onChange={(event) => {
-          const picked = options.find((option) => option === event.target.value);
-          if (picked !== undefined) onChange(picked);
-        }}
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {nameOf(option)}
-          </option>
-        ))}
-      </select>
-    </Field>
   );
 }
 
@@ -89,14 +74,25 @@ const FORMAT_OPTIONS = Object.keys(FORMATS).filter((key): key is Format => key i
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
 
+/** «вже було у відео»: a Word that already had a video, with its day. */
+function UsedBadge({ at }: { at?: string }) {
+  return (
+    <span className="rounded-full bg-[color-mix(in_oklch,var(--warn)_20%,transparent)] px-2.5 py-1 text-[13px] font-medium">
+      {at === undefined ? 'вже було у відео' : `вже було у відео · ${day(at)}`}
+    </span>
+  );
+}
+
 function WordSearch({
   api,
   picked,
   onPick,
+  onIdea,
 }: {
   api: Pick<GenerationApi, 'words'>;
   picked: WordHit | null;
   onPick: (hit: WordHit | null) => void;
+  onIdea: (text: string) => void;
 }) {
   const [q, setQ] = useState('');
   const deferred = useDeferredValue(q.trim());
@@ -107,72 +103,85 @@ function WordSearch({
   });
   if (picked !== null) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-[10px] border border-primary-line bg-surface p-3">
-        <div className="min-w-0">
-          <p className="font-medium text-foreground">{picked.lemma}</p>
-          <p className="truncate text-sm text-muted-foreground">{picked.definition}</p>
+      <div className="flex flex-col gap-1.5 rounded-[18px] bg-surface px-4 py-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-display text-[26px] font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">
+            {picked.lemma}
+          </p>
+          <button
+            type="button"
+            className="-mt-2 -mr-2 h-11 flex-none px-2.5 text-[15px] font-semibold text-primary"
+            onClick={() => {
+              onPick(null);
+            }}
+          >
+            Змінити
+          </button>
         </div>
-        <Button
-          variant="ghost"
-          type="button"
-          className="h-11"
-          onClick={() => {
-            onPick(null);
-          }}
-        >
-          Змінити
-        </Button>
+        <p className="text-[15px] text-muted-foreground">{picked.definition}</p>
+        {picked.lastVideoAt !== null && (
+          <span className="mt-1 self-start">
+            <UsedBadge at={picked.lastVideoAt} />
+          </span>
+        )}
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      <Field label="Пошук слова">
-        <input
-          type="search"
-          className={fieldClass}
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
-          }}
-          placeholder="Почни вводити слово"
-        />
-      </Field>
-      {hits.data?.length === 0 && <p className="text-sm text-subtle">У базі такого слова немає.</p>}
-      <ul className="flex flex-col gap-1">
-        {hits.data?.map((hit) => (
-          <li key={hit.wordId}>
+    <div>
+      <input
+        type="search"
+        aria-label="Пошук у базі SLOVO"
+        placeholder="Пошук у базі SLOVO"
+        enterKeyHint="search"
+        className={`${inputClass} h-[52px]`}
+        value={q}
+        onChange={(event) => {
+          setQ(event.target.value);
+        }}
+      />
+      {hits.data !== undefined && (
+        <div className="mt-2 max-h-[236px] overflow-y-auto rounded-[14px] bg-surface">
+          {hits.data.map((hit) => (
             <button
+              key={hit.wordId}
               type="button"
-              className="flex min-h-11 w-full flex-col items-start rounded-[10px] px-3 py-2 text-left hover:bg-sunk"
+              className="flex min-h-[58px] w-full flex-col items-start gap-0.5 border-b border-border px-4 py-2.5 text-left last:border-b-0"
               onClick={() => {
                 onPick(hit);
                 setQ('');
               }}
             >
-              <span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-                {hit.lemma}
-                {hit.lastVideoAt !== null && (
-                  <span className="rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-normal text-warn">
-                    вже було відео · {day(hit.lastVideoAt)}
-                  </span>
-                )}
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-[15px] font-semibold">{hit.lemma}</span>
+                {hit.lastVideoAt !== null && <UsedBadge />}
               </span>
               <span className="line-clamp-2 text-sm text-muted-foreground">{hit.definition}</span>
             </button>
-          </li>
-        ))}
-      </ul>
+          ))}
+          {hits.data.length === 0 && (
+            <div className="flex flex-col items-start gap-2 px-4 py-3.5">
+              <p className="text-[15px] text-muted-foreground">Такого слова в базі немає.</p>
+              <SoftButton
+                type="button"
+                onClick={() => {
+                  onIdea(q.trim());
+                }}
+              >
+                Зробити як вільну ідею
+              </SoftButton>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 const referenceName = (reference: Reference) =>
-  reference.kind === 'link'
-    ? reference.url
-    : reference.kind === 'video'
-      ? `${reference.name} · кадрів: ${String(reference.frames)}`
-      : reference.name;
+  reference.kind === 'link' ? reference.url : reference.name;
+
+const REFERENCE_KINDS = { image: 'ФОТО', video: 'ВІДЕО', link: 'ЛІНК' } as const;
 
 function References({
   api,
@@ -186,6 +195,9 @@ function References({
   onChange: (references: Reference[]) => void;
 }) {
   const fileId = useId();
+  const photo = useRef<HTMLInputElement>(null);
+  const video = useRef<HTMLInputElement>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const full = references.length >= MAX_REFERENCES;
@@ -222,93 +234,169 @@ function References({
     }
     onChange([...references, { kind: 'link', url: trimmed, note: '' }]);
     setUrl('');
+    setLinkOpen(false);
   };
+  const fileInput = (accept: string, ref: typeof photo, id?: string) => (
+    <input
+      ref={ref}
+      id={id}
+      type="file"
+      accept={accept}
+      aria-label={accept.startsWith('image') ? 'Фото' : 'Відео'}
+      className="sr-only"
+      disabled={upload.isPending}
+      onChange={(event) => {
+        addFile(event.target.files?.[0]);
+        event.target.value = '';
+      }}
+    />
+  );
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm text-muted-foreground">
-        Референси ({references.length} з {MAX_REFERENCES})
-      </legend>
-      <ul className="flex flex-col gap-1">
-        {references.map((reference, at) => (
-          <li
-            key={`${String(at)}-${referenceName(reference)}`}
-            className="flex items-center justify-between gap-2 rounded-[10px] bg-sunk px-3 py-1"
-          >
-            <span className="min-w-0 truncate text-sm">{referenceName(reference)}</span>
-            <Button
-              variant="ghost"
-              type="button"
-              className="h-11 shrink-0"
-              aria-label={`Прибрати ${referenceName(reference)}`}
-              onClick={() => {
-                onChange(references.filter((_, kept) => kept !== at));
-              }}
-            >
-              ✕
-            </Button>
-          </li>
-        ))}
-      </ul>
+    <div role="group" aria-label="Референси">
+      <SectionLabel
+        note={
+          references.length === 0
+            ? 'необов’язково'
+            : `${String(references.length)} з ${String(MAX_REFERENCES)}`
+        }
+      >
+        Референси
+      </SectionLabel>
       {!full && (
-        <>
-          <label
-            htmlFor={fileId}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-border-strong text-sm text-foreground hover:bg-sunk"
+        <div className="flex flex-wrap gap-2">
+          {fileInput('image/*', photo, fileId)}
+          {fileInput('video/*', video)}
+          <Chip disabled={upload.isPending} onClick={() => photo.current?.click()}>
+            + Фото
+          </Chip>
+          <Chip disabled={upload.isPending} onClick={() => video.current?.click()}>
+            + Відео
+          </Chip>
+          <Chip
+            on={linkOpen}
+            onClick={() => {
+              setLinkOpen(!linkOpen);
+            }}
           >
-            {upload.isPending ? 'Готую файл…' : 'Додати зображення чи відео'}
-          </label>
+            + Посилання
+          </Chip>
+        </div>
+      )}
+      {upload.isPending && <p className="mt-2 text-sm text-muted-foreground">Готую файл…</p>}
+      {linkOpen && !full && (
+        <div className="mt-2.5 flex gap-2">
           <input
-            id={fileId}
-            type="file"
-            accept="image/*,video/*"
-            className="sr-only"
-            disabled={upload.isPending}
+            type="url"
+            aria-label="Посилання"
+            placeholder="https://"
+            className={`${inputClass} h-12 min-w-0 flex-1 px-3.5`}
+            value={url}
             onChange={(event) => {
-              addFile(event.target.files?.[0]);
-              event.target.value = '';
+              setUrl(event.target.value);
             }}
           />
-          <p className="text-xs text-subtle">Відео ріжемо на кадри: 1 на секунду, до 60.</p>
-          <div className="flex gap-2">
-            <input
-              type="url"
-              aria-label="Посилання"
-              placeholder="https://…"
-              className={fieldClass}
-              value={url}
-              onChange={(event) => {
-                setUrl(event.target.value);
-              }}
-            />
-            <Button
-              variant="secondary"
-              type="button"
-              className="h-11 shrink-0"
-              disabled={url.trim() === ''}
-              onClick={addLink}
-            >
-              Додати
-            </Button>
-          </div>
-        </>
+          <button
+            type="button"
+            className="h-12 rounded-[14px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
+            disabled={url.trim() === ''}
+            onClick={addLink}
+          >
+            Додати
+          </button>
+        </div>
       )}
+      {references.length > 0 && (
+        <ul className="mt-2.5 flex flex-col gap-1">
+          {references.map((reference, at) => (
+            <li
+              key={`${String(at)}-${referenceName(reference)}`}
+              className="flex min-h-12 items-center gap-2.5 rounded-xl bg-surface pl-3.5"
+            >
+              <span className="w-11 flex-none font-mono text-[11px] font-semibold text-primary">
+                {REFERENCE_KINDS[reference.kind]}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">{referenceName(reference)}</span>
+              {reference.kind === 'video' && (
+                <span className="flex-none font-mono text-xs text-subtle">
+                  кадрів: {reference.frames}
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label={`Прибрати ${referenceName(reference)}`}
+                className="size-11 flex-none text-xl text-muted-foreground"
+                onClick={() => {
+                  onChange(references.filter((_, kept) => kept !== at));
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-subtle">Відео ріжемо на кадри: 1 на секунду, до 60.</p>
       {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {error}
         </p>
       )}
-    </fieldset>
+    </div>
   );
 }
 
-/** The progress while Claude writes: the call takes up to a minute. */
-export function Writing({ text }: { text: string }) {
+/** The progress while Claude writes: Рупор shouts, a spinner turns. */
+export function Writing({ text, note }: { text: string; note?: string }) {
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-[10px] bg-surface p-4">
-      <p className="text-sm text-foreground">{text}</p>
-      <div className="h-1.5 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+    <div role="status" className="flex items-center gap-3 rounded-[18px] bg-surface px-3.5 py-2.5">
+      <RuporBadge mood="shouts" size={52} />
+      <div className="flex-1">
+        <p className="font-semibold">{text}</p>
+        {note !== undefined && <p className="font-mono text-xs text-subtle">{note}</p>}
       </div>
+      <span className="size-5 flex-none animate-spin rounded-full border-[2.5px] border-[color-mix(in_oklch,var(--info)_30%,transparent)] border-t-info" />
+    </div>
+  );
+}
+
+/** Three grey cards while the Scenarios are on their way. */
+export function Skeletons() {
+  return (
+    <>
+      {[0, 1, 2].map((at) => (
+        <div
+          key={at}
+          aria-hidden
+          className="flex animate-pulse flex-col gap-2.5 rounded-[18px] bg-surface p-4"
+        >
+          <div className="h-[18px] w-[45%] rounded-md bg-sunk" />
+          <div className="h-3 w-[90%] rounded-md bg-sunk" />
+          <div className="h-3 w-[70%] rounded-md bg-sunk" />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** A failed call to Claude: Рупор cringes, the reason, and a way back. */
+export function Failure({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      role="alert"
+      className="mt-6 flex flex-col items-center gap-3 rounded-[22px] bg-surface px-4 py-6 text-center"
+    >
+      <RuporBadge mood="cringes" size={112} />
+      <p className="font-display text-xl font-semibold">{title}</p>
+      <div className="text-[15px] text-pretty text-muted-foreground">{children}</div>
+      {action}
     </div>
   );
 }
@@ -317,17 +405,25 @@ export function Writing({ text }: { text: string }) {
 export const problemOf = (result: GenerationResult | undefined) =>
   result === undefined || result.kind === 'ready' ? null : result.message;
 
+const FORM_ID = 'new-generation';
+
 /** A new Generation: a Word of our database or a free idea, its knobs and references. */
 export function NewGeneration({
   api,
   cutFrames = canvasFrameCutter,
   onReady,
+  modes,
 }: {
   api: GenerationApi;
   cutFrames?: FrameCutter;
   onReady: (generation: Generation) => void;
+  /** The create modes' segments on top. */
+  modes?: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const wide = useWide();
+  const spend = useSpend(api);
+  const limit = spendLimit(spend);
   const [mode, setMode] = useState<'word' | 'idea'>('word');
   const [word, setWord] = useState<WordHit | null>(null);
   const [idea, setIdea] = useState('');
@@ -354,116 +450,230 @@ export function NewGeneration({
       if (result.kind === 'ready') onReady(result.generation);
     },
   });
+  const request = (): GenerationRequest | null =>
+    subject === null
+      ? null
+      : { subject, tone, length, format, mascot, notes: notes.trim(), references };
   const onSubmit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (subject === null) return;
-    generate.mutate({ subject, tone, length, format, mascot, notes: notes.trim(), references });
+    const next = request();
+    if (next !== null) generate.mutate(next);
   };
   const problem = problemOf(generate.data);
+  const failed = problem !== null || generate.isError;
+
+  if (generate.isPending || failed) {
+    return (
+      <Screen title="Сценарії" sub={subject === null ? '' : subjectLine(subject)}>
+        <div className="flex flex-col gap-3">
+          {generate.isPending ? (
+            <>
+              <Writing text="Claude пише 3 варіанти…" note="зазвичай до хвилини" />
+              <Skeletons />
+            </>
+          ) : (
+            <Failure
+              title={problem === null ? 'Claude не відповів' : 'Сценаріїв не буде'}
+              action={
+                <>
+                  <BigButton
+                    type="button"
+                    className="mt-1"
+                    onClick={() => {
+                      const next = request();
+                      if (next !== null) generate.mutate(next);
+                    }}
+                  >
+                    Спробувати ще раз
+                  </BigButton>
+                  <button
+                    type="button"
+                    className="min-h-12 text-base font-semibold text-primary"
+                    onClick={() => {
+                      generate.reset();
+                    }}
+                  >
+                    Змінити параметри
+                  </button>
+                </>
+              }
+            >
+              {problem ?? 'Сервер не відповів. Спробуй ще раз.'}
+            </Failure>
+          )}
+        </div>
+      </Screen>
+    );
+  }
+
+  const blocked =
+    limit === 'day'
+      ? 'Ліміт на сьогодні вичерпано'
+      : limit === 'month'
+        ? 'Місячний ліміт вичерпано'
+        : subject !== null
+          ? null
+          : mode === 'word'
+            ? 'Обери слово з бази'
+            : 'Напиши ідею';
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <div
-        role="group"
-        aria-label="Про що відео"
-        className="grid grid-cols-2 gap-1 rounded-xl bg-sunk p-1"
+    <Screen
+      title="Створити"
+      tools={modes}
+      aside={
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Підсумок</h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+            {(
+              [
+                [mode === 'word' ? 'Слово' : 'Ідея', subject === null ? '—' : subjectLine(subject)],
+                ['Тон', TONE_NAMES[tone]],
+                ['Довжина', LENGTH_NAMES[length]],
+                ['Формат', FORMATS[format].name],
+                ['Рупор', MASCOT_NAMES[mascot]],
+                ['Референси', references.length === 0 ? 'немає' : String(references.length)],
+              ] as const
+            ).map(([term, value]) => (
+              <Fragment key={term}>
+                <dt className="text-muted-foreground">{term}</dt>
+                <dd className="truncate font-semibold">{value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
+      }
+      bar={
+        <>
+          {!wide && <SpendLine spend={spend} />}
+          <BigButton type="submit" form={FORM_ID} disabled={blocked !== null}>
+            {blocked ?? 'Згенерувати сценарії'}
+          </BigButton>
+          {wide && <p className="text-center text-[13px] text-subtle">{NEXT_NOTE}</p>}
+        </>
+      }
+    >
+      <form
+        id={FORM_ID}
+        onSubmit={onSubmit}
+        className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:content-start lg:gap-x-8 lg:gap-y-6"
       >
-        {(['word', 'idea'] as const).map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={mode === kind}
-            className="min-h-11 rounded-[10px] text-sm aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:shadow-sm"
-            onClick={() => {
-              setMode(kind);
-            }}
-          >
-            {kind === 'word' ? 'Слово з бази' : 'Своє слово чи ідея'}
-          </button>
-        ))}
-      </div>
-      {mode === 'word' ? (
-        <WordSearch api={api} picked={word} onPick={setWord} />
-      ) : (
-        <Field label="Слово чи ідея">
-          <textarea
-            className={fieldClass}
-            rows={3}
-            maxLength={2000}
-            value={idea}
-            onChange={(event) => {
-              setIdea(event.target.value);
-            }}
-          />
-        </Field>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <Choice
+        {limit !== null && spend !== null && (
+          <div className="flex items-center gap-3 rounded-[18px] lg:col-span-2 bg-[color-mix(in_oklch,var(--warn)_16%,var(--surface))] px-3.5 py-3">
+            <RuporBadge mood="sad" size={56} />
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {limit === 'day'
+                  ? `На сьогодні все: ${String(spend.generationsToday)} з ${String(spend.dailyCap)}`
+                  : 'Місячний бюджет вичерпано'}
+              </p>
+              <p className="text-sm text-pretty text-muted-foreground">
+                {limit === 'day'
+                  ? 'Нові генерації — завтра о 00:00. Готові відео й історія доступні.'
+                  : 'Ліміт оновиться першого числа. Готові відео й історія доступні.'}
+              </p>
+            </div>
+          </div>
+        )}
+        <div className="lg:col-span-2">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-sm font-semibold text-muted-foreground">Слово або ідея</span>
+            <div role="group" aria-label="Про що відео" className="flex gap-1">
+              {(['word', 'idea'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={mode === kind}
+                  className="h-9 rounded-full bg-sunk px-3 text-[13px] font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  onClick={() => {
+                    setMode(kind);
+                  }}
+                >
+                  {kind === 'word' ? 'З бази' : 'Ідея'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {mode === 'word' ? (
+            <WordSearch
+              api={api}
+              picked={word}
+              onPick={setWord}
+              onIdea={(text) => {
+                setIdea(text);
+                setMode('idea');
+              }}
+            />
+          ) : (
+            <textarea
+              aria-label="Слово чи ідея"
+              placeholder="Напр.: чому ми кажемо «ой» на все"
+              className={`${inputClass} py-3.5 leading-[1.45]`}
+              rows={3}
+              maxLength={2000}
+              value={idea}
+              onChange={(event) => {
+                setIdea(event.target.value);
+              }}
+            />
+          )}
+        </div>
+        <ChipChoice
           label="Тон"
           value={tone}
           options={TONES}
           nameOf={(key) => TONE_NAMES[key]}
           onChange={setTone}
         />
-        <Choice
+        <ChipChoice
           label="Довжина"
           value={length}
           options={LENGTHS}
           nameOf={(key) => LENGTH_NAMES[key]}
           onChange={setLength}
         />
-        <Choice
-          label="Формат"
-          value={format}
-          options={FORMAT_OPTIONS}
-          nameOf={(key) => FORMATS[key].name}
-          onChange={setFormat}
-        />
-        <Choice
+        <div className="lg:col-span-2">
+          <ChipChoice
+            label="Формат"
+            value={format}
+            options={FORMAT_OPTIONS}
+            nameOf={(key) => FORMATS[key].name}
+            onChange={setFormat}
+          />
+        </div>
+        <ChipChoice
           label="Рупор"
           value={mascot}
           options={MASCOT_PLANS}
           nameOf={(key) => MASCOT_NAMES[key]}
           onChange={setMascot}
         />
-      </div>
-      <Field label="Побажання">
-        <textarea
-          className={fieldClass}
-          rows={2}
-          maxLength={2000}
-          value={notes}
-          onChange={(event) => {
-            setNotes(event.target.value);
-          }}
-        />
-      </Field>
-      <References
-        api={api}
-        cutFrames={cutFrames}
-        references={references}
-        onChange={setReferences}
-      />
-      {generate.isPending && <Writing text="Claude пише 3 сценарії… це до хвилини." />}
-      {problem !== null && (
-        <p role="alert" className="rounded-[10px] bg-destructive-soft p-3 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      {generate.isError && (
-        <p role="alert" className="rounded-[10px] bg-destructive-soft p-3 text-sm text-destructive">
-          Сервер не відповів. Спробуй ще раз.
-        </p>
-      )}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 bg-background/90 px-4 py-3 backdrop-blur">
-        <Button
-          type="submit"
-          className="h-12 w-full text-base"
-          disabled={subject === null || generate.isPending}
-        >
-          Згенерувати 3 сценарії
-        </Button>
-      </div>
-    </form>
+        <Field label="Побажання">
+          <textarea
+            className={fieldClass}
+            placeholder="Що врахувати, необов’язково"
+            rows={2}
+            maxLength={2000}
+            value={notes}
+            onChange={(event) => {
+              setNotes(event.target.value);
+            }}
+          />
+        </Field>
+        <div className="lg:col-span-2">
+          <References
+            api={api}
+            cutFrames={cutFrames}
+            references={references}
+            onChange={setReferences}
+          />
+        </div>
+        {!wide && <p className="text-center text-[13px] text-subtle">{NEXT_NOTE}</p>}
+      </form>
+    </Screen>
   );
 }
+
+const NEXT_NOTE = 'Розмір, звуки й музика — далі, у сценаріях.';
+
+const subjectLine = (subject: Subject) => (subject.kind === 'word' ? subject.lemma : subject.text);

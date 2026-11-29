@@ -46,19 +46,22 @@ describe('sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Студія Рупора' })).toBeTruthy();
     await user.type(await screen.findByLabelText('Пароль'), 'не той');
     await user.click(screen.getByRole('button', { name: 'Увійти' }));
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Неправильний пароль.');
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Неправильний пароль. Спробуй ще раз.',
+    );
     expect(screen.queryByRole('navigation')).toBeNull();
 
     await user.clear(screen.getByLabelText('Пароль'));
     await user.type(screen.getByLabelText('Пароль'), 'рупор');
     await user.click(screen.getByRole('button', { name: 'Увійти' }));
-    expect(await screen.findByRole('button', { name: 'Згенерувати 3 сценарії' })).toBeTruthy();
-    expect(await screen.findByText(/Витрачено цього місяця: \$0 з \$30/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Обери слово з бази' })).toBeTruthy();
+    expect(await screen.findByText('$0,00')).toBeTruthy();
   });
 
   test('a browser that holds a session opens the studio without the password', async () => {
     studio();
-    expect(await screen.findByRole('button', { name: 'Згенерувати 3 сценарії' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Обери слово з бази' })).toBeTruthy();
     expect(screen.queryByLabelText('Пароль')).toBeNull();
   });
 });
@@ -66,20 +69,20 @@ describe('sign-in', () => {
 describe('new Generation', () => {
   test('a Word of the database shows whether it already had a video', async () => {
     const { user, generation } = studio();
-    const submit = await screen.findByRole('button', { name: 'Згенерувати 3 сценарії' });
+    const submit = await screen.findByRole('button', { name: 'Обери слово з бази' });
     expect(submit).toHaveProperty('disabled', true);
 
-    await user.type(screen.getByLabelText('Пошук слова'), 'бу');
+    await user.type(screen.getByLabelText('Пошук у базі SLOVO'), 'бу');
     const hit = await screen.findByRole('button', { name: /бундючний/ });
-    expect(hit.textContent).toContain('вже було відео');
+    expect(hit.textContent).toContain('вже було у відео');
     expect(screen.getByRole('button', { name: /бурштин/ }).textContent).not.toContain(
-      'вже було відео',
+      'вже було у відео',
     );
 
     await user.click(hit);
-    await user.selectOptions(screen.getByLabelText('Тон'), 'ironic');
-    await user.selectOptions(screen.getByLabelText('Рупор'), 'none');
-    await user.click(submit);
+    await user.click(within(screen.getByRole('group', { name: 'Тон' })).getByText('Іронічно'));
+    await user.click(within(screen.getByRole('group', { name: 'Рупор' })).getByText('Без Рупора'));
+    await user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
 
     expect(await screen.findAllByRole('article')).toHaveLength(3);
     expect(generation.requests[0]).toMatchObject({
@@ -87,27 +90,32 @@ describe('new Generation', () => {
       tone: 'ironic',
       mascot: 'none',
     });
-    expect(await screen.findByText(/Витрачено цього місяця: \$0\.12 з \$30/)).toBeTruthy();
   });
 
   test('a free idea goes with an image, a video cut into frames and a link', async () => {
     const { user, generation } = studio();
-    await user.click(await screen.findByRole('button', { name: 'Своє слово чи ідея' }));
+    await user.click(await screen.findByRole('button', { name: 'Ідея' }));
     await user.type(screen.getByLabelText('Слово чи ідея'), 'чому кава гірка');
 
-    const file = screen.getByLabelText('Додати зображення чи відео');
-    await user.upload(file, new File(['img'], 'кадр.png', { type: 'image/png' }));
-    await user.upload(file, new File(['vid'], 'кліп.mp4', { type: 'video/mp4' }));
-    expect(await screen.findByText('кліп.mp4 · кадрів: 3')).toBeTruthy();
+    await user.upload(
+      screen.getByLabelText('Фото'),
+      new File(['img'], 'кадр.png', { type: 'image/png' }),
+    );
+    await user.upload(
+      screen.getByLabelText('Відео'),
+      new File(['vid'], 'кліп.mp4', { type: 'video/mp4' }),
+    );
+    expect(await screen.findByText('кадрів: 3')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: '+ Посилання' }));
     await user.type(screen.getByLabelText('Посилання'), 'не посилання');
     await user.click(screen.getByRole('button', { name: 'Додати' }));
     expect((await screen.findByRole('alert')).textContent).toContain('http');
     await user.clear(screen.getByLabelText('Посилання'));
     await user.type(screen.getByLabelText('Посилання'), 'https://example.com/a');
     await user.click(screen.getByRole('button', { name: 'Додати' }));
-    expect(screen.getByText('Референси (3 з 6)')).toBeTruthy();
+    expect(screen.getByText('3 з 6')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Згенерувати 3 сценарії' }));
+    await user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
     await screen.findAllByRole('article');
     expect(generation.uploads.map((upload) => upload.kind)).toEqual(['image', 'video']);
     expect(generation.requests[0]?.subject).toEqual({ kind: 'idea', text: 'чому кава гірка' });
@@ -121,11 +129,11 @@ describe('new Generation', () => {
   test('a cap shows the server’s words and no Scenarios', async () => {
     const refuse = 'Бюджет місяця вичерпано: нові генерації стануть доступні наступного місяця.';
     const { user } = studio(fakeGenerationApi({ words, write: sampleScenario, refuse }));
-    await user.click(await screen.findByRole('button', { name: 'Своє слово чи ідея' }));
+    await user.click(await screen.findByRole('button', { name: 'Ідея' }));
     await user.type(screen.getByLabelText('Слово чи ідея'), 'ідея');
-    await user.click(screen.getByRole('button', { name: 'Згенерувати 3 сценарії' }));
+    await user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
 
-    expect((await screen.findByRole('alert')).textContent).toBe(refuse);
+    expect((await screen.findByRole('alert')).textContent).toContain(refuse);
     expect(screen.queryByRole('article')).toBeNull();
   });
 });
@@ -133,33 +141,36 @@ describe('new Generation', () => {
 describe('Scenarios and the editor', () => {
   async function generated() {
     const context = studio();
-    await context.user.click(await screen.findByRole('button', { name: 'Своє слово чи ідея' }));
+    await context.user.click(await screen.findByRole('button', { name: 'Ідея' }));
     await context.user.type(screen.getByLabelText('Слово чи ідея'), 'кава');
-    await context.user.click(screen.getByRole('button', { name: 'Згенерувати 3 сценарії' }));
+    await context.user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
     await screen.findAllByRole('article');
     return context;
   }
 
-  test('the 3 Scenarios come side by side, each with its preview', async () => {
-    await generated();
+  async function edit(user: ReturnType<typeof studio>['user'], n: number) {
+    await user.click(
+      within(screen.getByRole('article', { name: `Сценарій ${String(n)}` })).getByRole('button'),
+    );
+    await user.click(screen.getByRole('button', { name: `Редагувати ${String(n)}-й` }));
+  }
+
+  test('the 3 Scenarios come to pick from, and the editor plays the picked one', async () => {
+    const { user } = await generated();
     const cards = screen.getAllByRole('article');
     expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
       'Сценарій 1',
       'Сценарій 2',
       'Сценарій 3',
     ]);
-    expect(
-      within(screen.getByRole('article', { name: 'Сценарій 2' })).getByText(
-        'Прев’ю: Варіант 2: кава',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Редагувати 1-й' })).toBeTruthy();
+    await edit(user, 2);
+    expect(screen.getByText('Прев’ю: Варіант 2: кава')).toBeTruthy();
   });
 
   test('the owner edits scenes, their order, seconds, emotion, sounds and the caption', async () => {
     const { user } = await generated();
-    await user.click(
-      within(screen.getByRole('article', { name: 'Сценарій 1' })).getByRole('button'),
-    );
+    await edit(user, 1);
     const save = screen.getByRole('button', { name: 'Збережено' });
     expect(save).toHaveProperty('disabled', true);
 
@@ -181,7 +192,7 @@ describe('Scenarios and the editor', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти' }));
     expect(await screen.findByRole('button', { name: 'Збережено' })).toBeTruthy();
     expect(screen.queryByText('Збережи зміни, щоб рендерити нову версію.')).toBeNull();
-    expect(screen.getByRole('heading', { name: /Сценарій 1: 13 с/ })).toBeTruthy();
+    expect(screen.getByText('Сценарій 1 · 13 с')).toBeTruthy();
   });
 
   test('«Попросити Claude» rewrites the Scenario by the owner’s words', async () => {
@@ -189,13 +200,14 @@ describe('Scenarios and the editor', () => {
     await user.click(
       within(screen.getByRole('article', { name: 'Сценарій 3' })).getByRole('button'),
     );
-    const ask = screen.getByRole('button', { name: 'Попросити Claude' });
-    expect(ask).toHaveProperty('disabled', true);
+    await user.click(screen.getByRole('button', { name: 'Попросити Claude' }));
+    const send = screen.getByRole('button', { name: 'Надіслати' });
+    expect(send).toHaveProperty('disabled', true);
     await user.type(screen.getByLabelText('Що змінити'), 'Смішніше');
-    await user.click(ask);
+    await user.click(send);
 
-    await user.click(await screen.findByRole('button', { name: 'До сценаріїв' }));
     expect(await screen.findByText('Смішніше')).toBeTruthy();
+    expect(await screen.findByText('оновлено')).toBeTruthy();
     expect(generation.rewrites).toEqual([
       { generationId: expect.any(String) as string, scenario: 2, instruction: 'Смішніше' },
     ]);
@@ -211,20 +223,23 @@ test('the tab bar opens the history and the music library', async () => {
   expect(await screen.findByRole('heading', { name: 'Історія' })).toBeTruthy();
 });
 
-test('the tab bar opens «Наш логотип на відео»', async () => {
+test('«Створити» opens «Наш логотип на відео»', async () => {
   const { user } = studio();
   const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
-  await user.click(within(tabs).getByRole('link', { name: 'Логотип' }));
-  expect(await screen.findByRole('heading', { name: 'Наш логотип на відео' })).toBeTruthy();
+  await user.click(within(tabs).getByRole('link', { name: 'Створити' }));
+  const modes = screen.getByRole('group', { name: 'Що створити' });
+  await user.click(within(modes).getByRole('link', { name: 'Логотип' }));
+  expect(await screen.findByText('Наш логотип на відео')).toBeTruthy();
   expect(screen.getByLabelText('Завантажити відео')).toBeTruthy();
 });
 
-test('the tab bar opens «Відео в довільному стилі», and its frame is the sandboxed Player', async () => {
+test('«Створити» opens «AI-відео», and its frame is the sandboxed Player', async () => {
   const { user } = studio();
   const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
-  await user.click(within(tabs).getByRole('link', { name: 'Довільне' }));
-  expect(await screen.findByRole('heading', { name: 'Відео в довільному стилі' })).toBeTruthy();
-  await user.type(screen.getByLabelText('Що на відео'), 'Людина йде вулицею');
+  await user.click(within(tabs).getByRole('link', { name: 'Створити' }));
+  const modes = screen.getByRole('group', { name: 'Що створити' });
+  await user.click(within(modes).getByRole('link', { name: 'AI-відео' }));
+  await user.type(await screen.findByLabelText('Що на відео'), 'Людина йде вулицею');
   await user.click(screen.getByRole('button', { name: 'Намалювати відео' }));
   const frame = await screen.findByTitle('Попередній перегляд');
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts');

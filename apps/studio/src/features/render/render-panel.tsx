@@ -8,14 +8,59 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import { BigButton, SectionLabel } from '../../components/kit';
 import { type BrowserRenderer, canvasRecorder, NoRecorderError } from './browser-render';
 import type { RenderApi } from './render-api';
+
+/** The boards' ratio outline on each size tile, 24 px on the long side. */
+const SIZE_ICON: Record<Size, { width: number; height: number }> = {
+  '9:16': { width: 14, height: 24 },
+  '4:5': { width: 19, height: 24 },
+  '1:1': { width: 22, height: 22 },
+  '16:9': { width: 24, height: 14 },
+};
 
 const renderKey = (renderId: string) => ['studio', 'render', renderId] as const;
 
 const eta = (seconds: number) =>
-  seconds < 60 ? 'ще < 1 хв' : `ще ≈ ${String(Math.ceil(seconds / 60))} хв`;
+  seconds < 60 ? '< 1 хв' : `≈ ${String(Math.ceil(seconds / 60))} хв`;
+
+const ahead = (position: number) =>
+  position > 1 ? `перед тобою ${String(position - 1)} відео` : 'перед тобою нікого';
+
+/** The boards' render card: a mono label, a big number, the time left and a bar. */
+function Progress({
+  label,
+  big,
+  note,
+  value,
+}: {
+  label: string;
+  big: string;
+  note: string;
+  value: number;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 rounded-[18px] bg-[oklch(0.17_0.08_290)] px-3 py-6 text-center text-white">
+      <p className="font-mono text-[11px] font-semibold tracking-[0.08em] uppercase opacity-85">
+        {label}
+      </p>
+      <p className="font-display text-[46px] leading-[1.05] font-semibold tracking-[-0.03em]">
+        {big}
+      </p>
+      <p className="font-mono text-[13px] opacity-85">{note}</p>
+      <div className="mt-2 h-1.5 w-[70%] overflow-hidden rounded-full bg-white/20">
+        <div
+          className="h-full rounded-full bg-white transition-[width] duration-500"
+          style={{ width: `${String(Math.round(value * 100))}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+const softClass =
+  'flex min-h-12 w-full items-center justify-center rounded-[14px] bg-surface px-4 text-base font-medium disabled:opacity-50';
 
 const inProgress = (render: Render | undefined) =>
   render?.state.status === 'queued' || render?.state.status === 'rendering';
@@ -56,32 +101,33 @@ function BrowserFallback({
   });
   if (record.isPending) {
     return (
-      <div className="flex flex-col gap-2">
-        <p>Записуємо в браузері: {Math.round(progress * 100)} %</p>
-        <progress value={progress} max={1} className="w-full" />
-        <p className="text-sm text-muted-foreground">Не закривайте сторінку, поки йде запис.</p>
-      </div>
+      <Progress
+        label="рендер у браузері"
+        big={`${String(Math.round(progress * 100))}%`}
+        note="Не закривайте сторінку, поки йде запис."
+        value={progress}
+      />
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <p>{reason}</p>
+    <div className="flex flex-col gap-2.5 rounded-[20px] bg-surface p-4">
+      <p className="text-[15px] text-muted-foreground">{reason}</p>
       {record.error !== null && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {record.error instanceof NoRecorderError
             ? 'Цей браузер не вміє записувати відео. Відкрийте студію в Safari або Chrome.'
             : `Не вдалося зробити відео в браузері: ${record.error.message}`}
         </p>
       )}
-      <Button
-        variant="secondary"
-        className="h-12 w-full text-base"
+      <button
+        type="button"
+        className={softClass.replace('bg-surface', 'bg-sunk')}
         onClick={() => {
           record.mutate();
         }}
       >
         Зробити в браузері
-      </Button>
+      </button>
     </div>
   );
 }
@@ -97,48 +143,53 @@ function Done({
 }) {
   const send = useMutation({ mutationFn: () => api.sendToGroup(render.id) });
   return (
-    <div className="flex flex-col gap-3">
-      <video
-        src={render.state.url}
-        controls
-        playsInline
-        className="max-h-[60vh] w-full rounded-[10px] bg-sunk"
-      />
+    <div className="flex flex-col gap-3.5">
+      <div className="relative overflow-hidden rounded-2xl bg-sunk">
+        <video src={render.state.url} controls playsInline className="max-h-[60vh] w-full" />
+        <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-lg bg-black/50 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+          {render.size}
+        </span>
+      </div>
       {render.state.by === 'browser' && (
-        <p className="self-start rounded-md bg-warn-soft px-2 py-1 text-sm text-warn">
-          Зроблено в браузері
-        </p>
+        <div className="flex flex-col gap-2.5 rounded-[18px] bg-[color-mix(in_oklch,var(--warn)_16%,var(--surface))] p-3.5">
+          <p className="text-[15px] font-semibold">Зроблено в браузері, простіша якість.</p>
+          <button type="button" className={softClass} onClick={onServerRender}>
+            Перерендерити на сервері
+          </button>
+        </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        <a
-          href={render.state.url}
-          download
-          className="inline-flex h-12 items-center justify-center rounded-[10px] bg-sunk text-base"
+      {send.isSuccess ? (
+        <p
+          role="status"
+          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-surface px-3.5 text-[15px]"
         >
-          Завантажити
-        </a>
-        <Button
-          variant="secondary"
-          className="h-12 text-base"
-          disabled={send.isPending || send.isSuccess}
+          <span className="size-2.5 flex-none rounded-full bg-ok" />
+          Надіслано в Telegram-групу
+        </p>
+      ) : (
+        <button
+          type="button"
+          className={softClass}
+          disabled={send.isPending}
           onClick={() => {
             send.mutate();
           }}
         >
-          Надіслати в групу
-        </Button>
-      </div>
-      {send.isSuccess && <p role="status">Надіслано в групу.</p>}
+          {send.isPending ? 'Надсилаємо в Telegram-групу…' : 'Надіслати в Telegram-групу'}
+        </button>
+      )}
       {send.isError && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           Не вдалося надіслати в групу. Спробуйте ще раз.
         </p>
       )}
-      {render.state.by === 'browser' && (
-        <Button variant="ghost" className="h-12 text-base" onClick={onServerRender}>
-          Перезробити на сервері
-        </Button>
-      )}
+      <a
+        href={render.state.url}
+        download
+        className="flex h-[52px] w-full items-center justify-center rounded-2xl bg-primary text-[17px] font-semibold text-primary-foreground"
+      >
+        Скачати
+      </a>
     </div>
   );
 }
@@ -165,18 +216,21 @@ function RenderStatus({
     case 'queued':
     case 'rendering':
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
           {state.status === 'queued' ? (
-            <p>
-              У черзі: місце {state.position} · {eta(state.etaSeconds)}
-            </p>
+            <Progress
+              label="у черзі на сервері"
+              big={`№${String(state.position)}`}
+              note={`${eta(state.etaSeconds)} · ${ahead(state.position)}`}
+              value={0}
+            />
           ) : (
-            <>
-              <p>
-                Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
-              </p>
-              <progress value={state.progress} max={1} className="w-full" />
-            </>
+            <Progress
+              label="рендер на сервері"
+              big={`${String(Math.round(state.progress * 100))}%`}
+              note={`залишилось ${eta(state.etaSeconds)}`}
+              value={state.progress}
+            />
           )}
           {late && fallback('Сервер затримується понад 5 хв. Можна зробити відео в браузері.')}
         </div>
@@ -241,16 +295,22 @@ export function RenderPanel({
     (now() - Date.parse(render.createdAt)) / 1000 > BROWSER_FALLBACK_AFTER_SECONDS;
   const busy = request.isPending || inProgress(render);
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Відео</h2>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm text-muted-foreground">Розмір</legend>
+    <section aria-label="Відео" className="flex flex-col gap-3.5">
+      <fieldset>
+        <legend className="contents">
+          <SectionLabel>Розмір</SectionLabel>
+        </legend>
         <div className="grid grid-cols-4 gap-2">
           {SIZES.map((option) => (
             <label
               key={option}
-              className="flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-sunk text-base has-checked:bg-primary has-checked:text-primary-foreground"
+              className="flex h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] bg-surface text-muted-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
             >
+              <span
+                aria-hidden
+                className="rounded border-2 border-current"
+                style={SIZE_ICON[option]}
+              />
               <input
                 type="radio"
                 name={`size-${generationId}-${String(scenarioIndex)}`}
@@ -261,7 +321,7 @@ export function RenderPanel({
                 }}
                 className="sr-only"
               />
-              {option}
+              <span className="font-mono text-[13px] font-semibold">{option}</span>
             </label>
           ))}
         </div>
@@ -284,15 +344,27 @@ export function RenderPanel({
           Не вдалося поставити відео в чергу. Спробуйте ще раз.
         </p>
       )}
-      <Button
-        className="h-12 w-full text-base"
-        disabled={busy}
-        onClick={() => {
-          request.mutate(size);
-        }}
-      >
-        Зробити відео
-      </Button>
+      {render?.state.status === 'done' ? (
+        <button
+          type="button"
+          className={softClass}
+          disabled={busy}
+          onClick={() => {
+            request.mutate(size);
+          }}
+        >
+          Зробити відео
+        </button>
+      ) : (
+        <BigButton
+          disabled={busy}
+          onClick={() => {
+            request.mutate(size);
+          }}
+        >
+          Зробити відео
+        </BigButton>
+      )}
     </section>
   );
 }

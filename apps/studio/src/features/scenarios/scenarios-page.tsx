@@ -11,7 +11,8 @@ import { durationInFrames, FPS, FRAME_SIZES, ScenarioComposition } from '@slovo/
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
+import { Banner, BigButton, Screen, Sheet, SoftButton } from '../../components/kit';
+import { cn } from '../../lib/utils';
 import { fieldClass, problemOf, Writing } from '../generation/new-generation';
 import type { GenerationApi } from '../generation/generation-api';
 import { type MusicApi } from '../music/music-api';
@@ -81,39 +82,115 @@ export const PlayerPreview: Preview = ({ scenario }) => {
 const seconds = (scenario: Scenario) =>
   `${String(Math.round(scenarioSeconds(scenario) * 10) / 10).replace('.', ',')} с`;
 
+/** «1 сцена», «3 сцени», «5 сцен». */
+export function scenesCount(n: number): string {
+  const ten = n % 10;
+  const hundred = n % 100;
+  const word =
+    ten === 1 && hundred !== 11
+      ? 'сцена'
+      : ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14)
+        ? 'сцени'
+        : 'сцен';
+  return `${String(n)} ${word}`;
+}
+
+const sceneMeta = (scene: Scenario['scenes'][number]) =>
+  [
+    `${String(scene.dur).replace('.', ',')} с`,
+    MOOD_NAMES[scene.mascot].toLowerCase(),
+    ...(scene.sounds.length > 0 ? [scene.sounds.join(', ')] : []),
+  ].join(' · ');
+
 function ScenarioCard({
   scenario,
   index,
-  preview: Show,
-  onEdit,
+  picked,
+  updated,
+  onPick,
 }: {
   scenario: Scenario;
   index: number;
-  preview: Preview;
-  onEdit: () => void;
+  picked: boolean;
+  updated: boolean;
+  onPick: () => void;
 }) {
   return (
     <article
       aria-label={`Сценарій ${String(index + 1)}`}
-      className="flex w-[78%] shrink-0 snap-center flex-col gap-3 rounded-2xl bg-surface p-3 shadow-[var(--panel-shadow)]"
-    >
-      <div className="mx-auto w-[min(100%,calc(50dvh*9/16))] overflow-hidden rounded-xl bg-sunk">
-        <Show scenario={scenario} />
-      </div>
-      <h3 className="font-medium text-foreground">{scenario.title}</h3>
-      <p className="text-sm text-muted-foreground">
-        {seconds(scenario)} · сцен: {scenario.scenes.length}
-      </p>
-      {scenario.why !== '' && <p className="text-sm text-foreground">{scenario.why}</p>}
-      {scenario.check !== '' && (
-        <p className="rounded-lg bg-warn-soft p-2 text-sm text-warn">Перевір: {scenario.check}</p>
+      className={cn(
+        'flex flex-col gap-3 rounded-[20px] bg-surface px-4 pt-3.5 pb-4',
+        picked ? 'shadow-[inset_0_0_0_2px_var(--primary)]' : 'opacity-[.86]',
       )}
-      <Button className="mt-auto h-11" onClick={onEdit}>
-        Редагувати
-      </Button>
+    >
+      <button
+        type="button"
+        aria-pressed={picked}
+        onClick={onPick}
+        className="-m-1 flex items-center gap-2.5 rounded-xl p-1 text-left"
+      >
+        <span
+          className={cn(
+            'grid size-6 flex-none place-items-center rounded-full',
+            picked
+              ? 'shadow-[inset_0_0_0_2px_var(--primary)]'
+              : 'shadow-[inset_0_0_0_2px_var(--border-strong)]',
+          )}
+        >
+          <span className={cn('size-3 rounded-full', picked && 'bg-primary')} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base font-semibold break-words">
+            {scenario.title}
+          </span>
+          <span className="block font-mono text-xs text-subtle">
+            {scenesCount(scenario.scenes.length)} · {seconds(scenario)}
+          </span>
+        </span>
+        {updated && (
+          <span className="rounded-full bg-[color-mix(in_oklch,var(--info)_18%,transparent)] px-2 py-[3px] text-xs font-medium">
+            оновлено
+          </span>
+        )}
+      </button>
+      <ol className="flex max-h-[168px] flex-col gap-2 overflow-y-auto">
+        {scenario.scenes.map((scene, at) => (
+          <li key={at} className="grid grid-cols-[28px_1fr] gap-2 text-sm">
+            <span className="pt-0.5 font-mono text-xs font-semibold text-primary">
+              {String(at + 1).padStart(2, '0')}
+            </span>
+            <span className="min-w-0 break-words">
+              {scene.text}
+              <span className="mt-0.5 block font-mono text-[11px] text-subtle">
+                {sceneMeta(scene)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {(scenario.caption !== '' || scenario.hashtags.length > 0 || scenario.emoji.length > 0) && (
+        <div className="flex flex-col gap-1.5 rounded-[14px] bg-sunk p-3 text-sm">
+          {scenario.caption !== '' && (
+            <p className="break-words whitespace-pre-line">{scenario.caption}</p>
+          )}
+          {scenario.hashtags.length > 0 && (
+            <p className="text-primary [overflow-wrap:anywhere]">
+              {showHashtags(scenario.hashtags)}
+            </p>
+          )}
+          {scenario.emoji.length > 0 && (
+            <p className="text-xl tracking-[2px]">{scenario.emoji.join('')}</p>
+          )}
+        </div>
+      )}
+      {scenario.why !== '' && <p className="text-sm text-muted-foreground">{scenario.why}</p>}
+      {scenario.check !== '' && <Banner tone="warn" title={`Перевір: ${scenario.check}`} />}
     </article>
   );
 }
+
+/** Fields on a card sit sunk, as the boards draw them. */
+const sunkField = cn(fieldClass, 'bg-sunk');
 
 function SceneEditor({
   draft,
@@ -128,15 +205,12 @@ function SceneEditor({
   if (scene === undefined) return null;
   const n = String(index + 1);
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
+    <li className="flex flex-col gap-3 rounded-[18px] bg-surface p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-medium text-foreground">
-          Сцена {n} · {scene.type}
-        </h4>
+        <h3 className="font-mono text-xs font-semibold text-primary">Сцена {n.padStart(2, '0')}</h3>
         <div className="flex gap-1">
-          <Button
-            variant="secondary"
-            className="size-11"
+          <SoftButton
+            className="size-11 px-0"
             aria-label={`Сцену ${n} вище`}
             disabled={index === 0}
             onClick={() => {
@@ -144,10 +218,9 @@ function SceneEditor({
             }}
           >
             ↑
-          </Button>
-          <Button
-            variant="secondary"
-            className="size-11"
+          </SoftButton>
+          <SoftButton
+            className="size-11 px-0"
             aria-label={`Сцену ${n} нижче`}
             disabled={index === draft.scenes.length - 1}
             onClick={() => {
@@ -155,13 +228,14 @@ function SceneEditor({
             }}
           >
             ↓
-          </Button>
+          </SoftButton>
         </div>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Текст сцени {n}
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+        Текст
         <textarea
-          className={fieldClass}
+          aria-label={`Текст сцени ${n}`}
+          className={sunkField}
           rows={2}
           maxLength={220}
           value={scene.text}
@@ -171,10 +245,11 @@ function SceneEditor({
         />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-          Секунди сцени {n}
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+          Секунди
           <select
-            className={fieldClass}
+            aria-label={`Секунди сцени ${n}`}
+            className={sunkField}
             value={String(scene.dur)}
             onChange={(event) => {
               onChange(editScene(draft, index, { dur: sceneDuration(event.target.value) }));
@@ -187,10 +262,11 @@ function SceneEditor({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-          Емоція Рупора у сцені {n}
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+          Емоція
           <select
-            className={fieldClass}
+            aria-label={`Емоція Рупора у сцені ${n}`}
+            className={sunkField}
             value={scene.mascot}
             onChange={(event) => {
               const mood = MASCOT_MOODS.find((kept) => kept === event.target.value);
@@ -205,10 +281,11 @@ function SceneEditor({
           </select>
         </label>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Звуки сцени {n}
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+        Звуки
         <input
-          className={fieldClass}
+          aria-label={`Звуки сцени ${n}`}
+          className={sunkField}
           placeholder="whoosh, pop"
           key={scene.sounds.join(',')}
           defaultValue={scene.sounds.join(', ')}
@@ -225,6 +302,7 @@ function ScenarioEditor({
   api,
   generation,
   index,
+  preview: Show,
   browserRenderer,
   onGeneration,
   onClose,
@@ -232,157 +310,179 @@ function ScenarioEditor({
   api: ScenariosApi;
   generation: Generation;
   index: number;
+  preview: Preview;
   browserRenderer: BrowserRenderer;
   onGeneration: (generation: Generation) => void;
   onClose: () => void;
 }) {
-  const queryClient = useQueryClient();
   const saved = generation.scenarios[index];
   const [draft, setDraft] = useState<Scenario | undefined>(saved);
-  const [instruction, setInstruction] = useState('');
   const save = useMutation({
     mutationFn: (edited: Scenario) => api.saveScenario(generation.id, index, edited),
     onSuccess: onGeneration,
   });
-  const rewrite = useMutation({
-    mutationFn: () => api.rewrite(generation.id, index, { instruction: instruction.trim() }),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
-      if (result.kind !== 'ready') return;
-      onGeneration(result.generation);
-      setDraft(result.generation.scenarios[index]);
-      setInstruction('');
-    },
-  });
   if (saved === undefined || draft === undefined) return null;
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const problem = problemOf(rewrite.data);
   return (
-    <section aria-label="Редактор" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          Сценарій {index + 1}: {seconds(draft)}
-        </h2>
-        <Button variant="ghost" className="h-11" onClick={onClose}>
-          До сценаріїв
-        </Button>
-      </div>
-      <ol className="flex flex-col gap-3">
-        {draft.scenes.map((_, at) => (
-          <SceneEditor key={at} draft={draft} index={at} onChange={setDraft} />
-        ))}
-      </ol>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Підпис до відео
-        <textarea
-          className={fieldClass}
-          rows={4}
-          maxLength={2200}
-          value={draft.caption}
-          onChange={(event) => {
-            setDraft({ ...draft, caption: event.target.value });
-          }}
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        Хештеги
-        <input
-          className={fieldClass}
-          defaultValue={showHashtags(draft.hashtags)}
-          key={showHashtags(draft.hashtags)}
-          onBlur={(event) => {
-            setDraft({ ...draft, hashtags: readHashtags(event.target.value) });
-          }}
-        />
-      </label>
-      <div className="flex flex-col gap-2 rounded-xl bg-agent-soft p-3">
-        <label className="flex flex-col gap-1.5 text-sm text-agent">
-          Що змінити
+    <Screen
+      title="Редактор"
+      sub={`Сценарій ${String(index + 1)} · ${seconds(draft)}`}
+      onBack={onClose}
+      bar={
+        <>
+          {save.isError && (
+            <p role="alert" className="text-center text-sm text-destructive">
+              Не вдалося зберегти. Спробуй ще раз.
+            </p>
+          )}
+          <BigButton
+            disabled={!dirty || save.isPending}
+            onClick={() => {
+              save.mutate(draft);
+            }}
+          >
+            {save.isPending ? 'Зберігаю…' : dirty ? 'Зберегти' : 'Збережено'}
+          </BigButton>
+        </>
+      }
+    >
+      <section aria-label="Редактор" className="flex flex-col gap-5">
+        <div className="mx-auto w-[min(100%,calc(46dvh*9/16))] overflow-hidden rounded-[18px] bg-sunk">
+          <Show scenario={saved} />
+        </div>
+        <ol className="flex flex-col gap-3">
+          {draft.scenes.map((_, at) => (
+            <SceneEditor key={at} draft={draft} index={at} onChange={setDraft} />
+          ))}
+        </ol>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+          Підпис до відео
           <textarea
             className={fieldClass}
-            rows={2}
-            maxLength={1000}
-            placeholder="Зроби смішніше і коротше"
-            value={instruction}
+            rows={4}
+            maxLength={2200}
+            value={draft.caption}
             onChange={(event) => {
-              setInstruction(event.target.value);
+              setDraft({ ...draft, caption: event.target.value });
             }}
           />
         </label>
-        {rewrite.isPending && <Writing text="Claude переписує сценарій…" />}
-        {problem !== null && (
-          <p role="alert" className="text-sm text-destructive">
-            {problem}
-          </p>
-        )}
-        <Button
-          variant="secondary"
-          className="h-11"
-          disabled={instruction.trim() === '' || rewrite.isPending}
-          onClick={() => {
-            rewrite.mutate();
-          }}
-        >
-          Попросити Claude
-        </Button>
-      </div>
-      <MusicPicker
-        api={api}
-        generationId={generation.id}
-        scenarioIndex={index}
-        value={saved.music}
-      />
-      {dirty ? (
-        <p className="text-sm text-warn">Збережи зміни, щоб рендерити нову версію.</p>
-      ) : (
-        <RenderPanel
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
+          Хештеги
+          <input
+            className={fieldClass}
+            defaultValue={showHashtags(draft.hashtags)}
+            key={showHashtags(draft.hashtags)}
+            onBlur={(event) => {
+              setDraft({ ...draft, hashtags: readHashtags(event.target.value) });
+            }}
+          />
+        </label>
+        <MusicPicker
           api={api}
           generationId={generation.id}
           scenarioIndex={index}
-          scenario={saved}
-          browserRenderer={browserRenderer}
+          value={saved.music}
         />
-      )}
-      {save.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          Не вдалося зберегти. Спробуй ще раз.
-        </p>
-      )}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 bg-background/90 px-4 py-3 backdrop-blur">
-        <Button
-          className="h-12 w-full text-base"
-          disabled={!dirty || save.isPending}
-          onClick={() => {
-            save.mutate(draft);
-          }}
-        >
-          {save.isPending ? 'Зберігаю…' : dirty ? 'Зберегти' : 'Збережено'}
-        </Button>
-      </div>
-    </section>
+        {dirty ? (
+          <Banner tone="warn" title="Збережи зміни, щоб рендерити нову версію." />
+        ) : (
+          <RenderPanel
+            api={api}
+            generationId={generation.id}
+            scenarioIndex={index}
+            scenario={saved}
+            browserRenderer={browserRenderer}
+          />
+        )}
+      </section>
+    </Screen>
   );
 }
 
-/** The Generation's 3 Scenarios side by side (a swipe on the phone) and the editor of one. */
+/** «Попросити Claude»: the owner's words, and Claude rewrites the picked Scenario. */
+function AskSheet({
+  generation,
+  index,
+  onAsked,
+  onClose,
+}: {
+  generation: Generation;
+  index: number;
+  onAsked: (instruction: string) => void;
+  onClose: () => void;
+}) {
+  const [instruction, setInstruction] = useState('');
+  const ask = instruction.trim();
+  return (
+    <Sheet title="Попросити Claude" onClose={onClose}>
+      <label className="flex flex-col gap-3 text-sm text-muted-foreground">
+        Що змінити у {index + 1}-му варіанті?
+        <textarea
+          aria-label="Що змінити"
+          rows={4}
+          maxLength={1000}
+          placeholder="Напр.: смішніше, менше тексту в 2-й сцені, Рупор більше дивується"
+          value={instruction}
+          onChange={(event) => {
+            setInstruction(event.target.value);
+          }}
+          className="w-full rounded-[14px] bg-sunk px-3.5 py-3 text-base leading-[1.45] text-foreground outline-none placeholder:text-subtle"
+        />
+      </label>
+      <BigButton
+        disabled={ask === '' || generation.scenarios[index] === undefined}
+        onClick={() => {
+          onAsked(ask);
+        }}
+      >
+        Надіслати
+      </BigButton>
+    </Sheet>
+  );
+}
+
+/** The Generation's 3 Scenarios to pick from, Claude's rewrite of one, and its editor. */
 export function ScenariosPage({
   api,
   generation,
+  sub,
+  onBack,
   onGeneration,
   preview = PlayerPreview,
   browserRenderer,
 }: {
   api: ScenariosApi;
   generation: Generation;
+  sub: string;
+  onBack: () => void;
   onGeneration: (generation: Generation) => void;
   preview?: Preview;
   browserRenderer: BrowserRenderer;
 }) {
+  const queryClient = useQueryClient();
+  const [picked, setPicked] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState<{ index: number; instruction: string } | null>(null);
+  const [updated, setUpdated] = useState<readonly number[]>([]);
+  const rewrite = useMutation({
+    mutationFn: (next: { index: number; instruction: string }) =>
+      api.rewrite(generation.id, next.index, { instruction: next.instruction }),
+    onSuccess: (result, next) => {
+      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
+      if (result.kind !== 'ready') return;
+      onGeneration(result.generation);
+      setUpdated((was) => [...new Set([...was, next.index])]);
+    },
+  });
   if (generation.status === 'failed') {
     return (
-      <p role="alert" className="rounded-[10px] bg-destructive-soft p-3 text-sm text-destructive">
-        {generation.error ?? 'Claude не написав сценаріїв.'}
-      </p>
+      <Screen title="Сценарії" sub={sub} onBack={onBack}>
+        <Banner tone="destructive" title="Сценаріїв немає">
+          {generation.error ?? 'Claude не написав сценаріїв.'}
+        </Banner>
+      </Screen>
     );
   }
   if (editing !== null) {
@@ -392,6 +492,7 @@ export function ScenariosPage({
         api={api}
         generation={generation}
         index={editing}
+        preview={preview}
         browserRenderer={browserRenderer}
         onGeneration={onGeneration}
         onClose={() => {
@@ -400,22 +501,74 @@ export function ScenariosPage({
       />
     );
   }
+  const problem = problemOf(rewrite.data);
   return (
-    <section aria-label="Сценарії" className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-foreground">3 сценарії</h2>
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+    <Screen
+      title="Сценарії"
+      sub={sub}
+      onBack={onBack}
+      bar={
+        <div className="grid grid-cols-[1fr_1.35fr] gap-2">
+          <button
+            type="button"
+            disabled={rewrite.isPending}
+            onClick={() => {
+              setAsking(true);
+            }}
+            className="h-[52px] rounded-2xl bg-surface px-2 text-[15px] font-semibold whitespace-nowrap disabled:opacity-50"
+          >
+            Попросити Claude
+          </button>
+          <BigButton
+            className="text-base"
+            disabled={rewrite.isPending}
+            onClick={() => {
+              setEditing(picked);
+            }}
+          >
+            Редагувати {picked + 1}-й
+          </BigButton>
+        </div>
+      }
+    >
+      <section aria-label="Сценарії" className="flex flex-col gap-3">
+        {rewrite.isPending && <Writing text="Claude переписує варіант…" />}
+        {problem !== null && <Banner tone="destructive" title={problem} />}
+        {rewrite.isError && (
+          <Banner tone="destructive" title="Claude не відповів. Спробуй ще раз." />
+        )}
+        {asked !== null && (
+          <p className="rounded-[14px] bg-sunk px-3.5 py-2.5 text-sm text-muted-foreground">
+            Запит до Claude ({asked.index + 1}-й варіант): «{asked.instruction}»
+          </p>
+        )}
         {generation.scenarios.map((scenario, at) => (
           <ScenarioCard
             key={`${String(at)}-${scenario.title}`}
             scenario={scenario}
             index={at}
-            preview={preview}
-            onEdit={() => {
-              setEditing(at);
+            picked={at === picked}
+            updated={updated.includes(at)}
+            onPick={() => {
+              setPicked(at);
             }}
           />
         ))}
-      </div>
-    </section>
+      </section>
+      {asking && (
+        <AskSheet
+          generation={generation}
+          index={picked}
+          onClose={() => {
+            setAsking(false);
+          }}
+          onAsked={(instruction) => {
+            setAsking(false);
+            setAsked({ index: picked, instruction });
+            rewrite.mutate({ index: picked, instruction });
+          }}
+        />
+      )}
+    </Screen>
   );
 }

@@ -32,7 +32,7 @@ test('the library takes an m4a, lists it with its length and refuses a big or a 
   expect(within(list).getByText('Ранок.mp3')).toBeTruthy();
   expect(within(list).getByText('1:35 · 3,1 МБ')).toBeTruthy();
 
-  const input = screen.getByLabelText('Завантажити музику');
+  const input = screen.getByLabelText('Завантажити трек');
   await user.upload(input, file('big.mp3', 'audio/mpeg', 20 * 1024 * 1024 + 1));
   expect(await screen.findByRole('alert')).toHaveProperty(
     'textContent',
