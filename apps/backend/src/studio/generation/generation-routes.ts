@@ -44,7 +44,7 @@ const EDITION_ID = 'uk';
 const ENTRY_CHARACTERS = 6000;
 
 /** The key of a reference video's frame `index` (from 0): its frames sit under its own key. */
-export const referenceFrameKey = (key: string, index: number) => `${key}/${index}`;
+export const referenceFrameKey = (key: string, index: number) => `${key}/${String(index)}`;
 
 const REFUSALS: Record<SpendRefusal, string> = {
   DAILY_LIMIT:

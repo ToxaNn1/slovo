@@ -29,7 +29,9 @@ const formats = Object.entries(FORMATS)
   .map(([key, { name, about }]) => `- \`${key}\` («${name}»): ${about}`)
   .join('\n');
 
-const scenes = SCENE_TYPES.map((type) => `\`${type}\` (${SCENE_SECONDS[type]} s)`).join(', ');
+const scenes = SCENE_TYPES.map((type) => `\`${type}\` (${String(SCENE_SECONDS[type])} s)`).join(
+  ', ',
+);
 
 /**
  * The stable style prompt of every studio model call: the same bytes each
@@ -40,7 +42,7 @@ export const STYLE_PROMPT = `You write short vertical videos for SLOVO, an app o
 
 ## The voice
 
-${VOICE_RULES.map((rule, index) => `${index + 1}. ${rule}`).join('\n')}
+${VOICE_RULES.map((rule, index) => `${String(index + 1)}. ${rule}`).join('\n')}
 
 Video scripts: ${VIDEO_SCRIPT_RULE}
 The content shows no owner face and no owner voice. Pick non-obvious meanings; never invent a meaning, an example or a stress you are not sure of, and say what the editor must check in \`check\`.
@@ -62,6 +64,6 @@ ${formats}
 ## The answer
 
 Answer with JSON only, no prose and no code fence:
-{"scenarios": [ ${SCENARIOS_PER_GENERATION} objects ]}
+{"scenarios": [ ${String(SCENARIOS_PER_GENERATION)} objects ]}
 Each object: \`title\` (≤ 120), \`format\` (one of the format keys), \`why\` (why this video works, ≤ 600), \`check\` (≤ 400), \`theme\` ("light" or "dark"), \`bed\` (${BEDS.map((bed) => `"${bed}"`).join(', ')}), \`scenes\` (≤ 14), \`caption\` (the post text, ≤ 2200, ending with a question that invites a comment), \`hashtags\` (≤ 12, each starting with #), \`emoji\` (≤ 8).
-Make the ${SCENARIOS_PER_GENERATION} Scenarios different from each other: another hook, another format or another angle.`;
+Make the ${String(SCENARIOS_PER_GENERATION)} Scenarios different from each other: another hook, another format or another angle.`;

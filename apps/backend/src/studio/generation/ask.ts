@@ -68,7 +68,7 @@ function references(request: GenerationRequest, images: number): string {
   );
   const parts = [
     images > 0
-      ? `The ${images} images above are references (pictures, or frames of a reference video one per second): take their mood, pace and ideas, never their text or faces.`
+      ? `The ${String(images)} images above are references (pictures, or frames of a reference video one per second): take their mood, pace and ideas, never their text or faces.`
       : '',
     links.length > 0
       ? `Links the owner noted (you cannot open them; go by the notes):\n${links.join('\n')}`
@@ -93,7 +93,7 @@ export function generationAsk(input: {
     lessons(input.ratings) +
     subject(request, input.entry) +
     references(request, input.images.length) +
-    `## The task\n\nWrite ${SCENARIOS_PER_GENERATION} Scenarios. ${format}\n` +
+    `## The task\n\nWrite ${String(SCENARIOS_PER_GENERATION)} Scenarios. ${format}\n` +
     `Tone: ${TONE[request.tone]}. Length: ${LENGTH[request.length]}. Рупор: ${MASCOT[request.mascot]}.` +
     (request.notes === '' ? '' : `\nThe owner's notes: ${request.notes}`);
   return { system: STYLE_PROMPT, prompt, images: input.images };
@@ -122,6 +122,6 @@ export function repairAsk(ask: ScenarioAsk, reply: string, wanted: number): Scen
     ...ask,
     prompt:
       `${ask.prompt}\n\n## Your last answer could not be read\n\n${reply.slice(0, 4000)}\n\n` +
-      `Answer again with JSON only: {"scenarios": [${wanted} Scenario object${wanted === 1 ? '' : 's'}]}.`,
+      `Answer again with JSON only: {"scenarios": [${String(wanted)} Scenario object${wanted === 1 ? '' : 's'}]}.`,
   };
 }
