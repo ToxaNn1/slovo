@@ -493,6 +493,15 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         latestAlerts: async () => {
           await client.admin.latestAlerts().catch(refused);
         },
+        studio: async () => {
+          await client.admin.studio().catch(refused);
+        },
+        studioAction: async () => {
+          await client.admin.studioAction({ action: 'sign-out-everywhere' }).catch(refused);
+        },
+        setStudioMonthlyLimit: async () => {
+          await client.admin.setStudioMonthlyLimit({ monthlyUsd: 40 }).catch(refused);
+        },
         services: async () => {
           await client.admin.services.list().catch(refused);
         },
