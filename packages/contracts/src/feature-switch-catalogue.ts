@@ -851,7 +851,7 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'feed',
     dependsOn: ['curatedCollections'],
   },
-  /** «Скопіювати посилання» on the share sheet of a Collection, which copies its Collection Link with `expo-clipboard`; off until the EAS build with that module is out, and off the sheet keeps the system Share alone. Off while `collectionLinks` is. */
+  /** «Скопіювати посилання» on the share sheet of a Collection, which copies its Collection Link with `expo-clipboard` (in every build since the fingerprint runtime took it in); off, the sheet keeps the system Share alone. Off while `collectionLinks` is. */
   collectionLinkCopy: {
     name: 'Копіювання посилання',
     line: 'У вікні поширення добірки є кнопка «Скопіювати посилання».',

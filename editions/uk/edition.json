@@ -77,7 +77,7 @@
     "spotlight": "on",
     "appIntents": "on",
     "collectionLinks": "on",
-    "collectionLinkCopy": "off",
+    "collectionLinkCopy": "on",
     "dueQuiz": "on",
     "replaceOpenEntry": "on",
     "mixKindWeights": "on",
