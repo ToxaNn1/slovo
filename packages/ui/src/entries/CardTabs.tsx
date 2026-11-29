@@ -17,6 +17,7 @@ import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
 import { blockGap, entryCardFrame, minTouchTarget, typeStyle, wedges } from '../tokens';
 import { capitalised } from './capitalised';
 import { SeenDepthContext } from './seen-depth';
+import { useStampCover } from './stamp-cover';
 
 /**
  * The colour of the ground under an Entry's tabs, which a clamped tab's last
@@ -78,6 +79,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
   ];
   const [selectedKey, setSelectedKey] = useState(tabs[0].key);
   const selected = tabs.find((tab) => tab.key === selectedKey) ?? tabs[0];
+  const stampCover = useStampCover();
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (
@@ -99,6 +101,8 @@ export function CardTabs<Tab extends { readonly key: string }>({
               ))
             : children(selected.own)}
       </FitPanel>
+      {/* The room a raised Knowledge Mark stamp covers stays empty, so it hides no line. */}
+      {stampCover > 0 && <View testID={`${testID}-stamp-room`} style={{ height: stampCover }} />}
       {tabs.length === 1 ? null : (
         <View accessibilityRole="tablist" style={[styles.bar, { borderTopColor: colors.line }]}>
           {tabs.map((tab) => {

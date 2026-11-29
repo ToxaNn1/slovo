@@ -2,7 +2,7 @@
 // Reanimated or gesture code: the React Compiler skips this module.
 
 import type { KnowledgeMark } from '@slovo/core';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   GestureDetector,
@@ -31,6 +31,7 @@ import {
 import { useUndoToast } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { demoCard, demoEdge, useSwipeDemo } from './swipe-demo';
+import { StampCoverContext } from './stamp-cover';
 import { useEdition } from '../providers/EditionProvider';
 import { useHaptics } from '../providers/HapticsProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -407,6 +408,10 @@ export function SwipeMarks({
   );
 
   const edgeText = typeStyle('swipeEdge', tokens);
+  /** The stamp's box height as laid out, which its tilt does not change. */
+  const [stampHeight, setStampHeight] = useState(0);
+  const stampCover =
+    fill && mark !== undefined && stampHeight > 0 ? stampHeight + swipeStampLayout.coverReach : 0;
 
   return (
     <PageActionsProvider actions={markActions} onAction={onAction}>
@@ -421,7 +426,7 @@ export function SwipeMarks({
             }}
             style={[fill && styles.fill, cardStyle]}
           >
-            {children}
+            <StampCoverContext value={stampCover}>{children}</StampCoverContext>
             {/* The wedges are the card's own, so they move and tilt with it, cut at its edges. */}
             <View
               accessibilityElementsHidden
@@ -487,6 +492,9 @@ export function SwipeMarks({
               <Animated.View
                 pointerEvents="none"
                 testID="swipe-stamp"
+                onLayout={({ nativeEvent }) => {
+                  setStampHeight(nativeEvent.layout.height);
+                }}
                 style={[
                   styles.stamp,
                   fill && styles.stampRaised,
