@@ -3,11 +3,13 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      // scripts/dev-admin.test.ts runs the repo's scripts/dev-admin.mjs, which imports dev-services.mjs.
+      // scripts/dev-admin.test.ts runs the repo's scripts/dev-admin.mjs, which imports dev-services.mjs;
+      // src/analytics-names.test.ts reads the app's routes to find a screen without a name.
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/dev-admin.mjs",
-        "$TURBO_ROOT$/scripts/dev-services.mjs"
+        "$TURBO_ROOT$/scripts/dev-services.mjs",
+        "$TURBO_ROOT$/apps/mobile/src/app/**"
       ]
     }
   }
