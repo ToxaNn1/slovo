@@ -418,10 +418,22 @@ jobs:
           # The recordings service builds recordings.Dockerfile, which comes
           # with the Media Store (ADR 0099).
           if [ -f recordings.Dockerfile ]; then services+=(recordings); fi
+          # All at once, each line prefixed with its service; the step fails
+          # when any of them does.
+          pids=()
           for service in "${services[@]}"; do
             echo "Deploying $service"
-            railway up --ci --service "$service"
+            (set -o pipefail; railway up --ci --service "$service" 2>&1 | sed -u "s/^/[$service] /") &
+            pids+=("$!")
           done
+          failed=0
+          for i in "${!services[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              echo "::error::Deploying ${services[$i]} failed"
+              failed=1
+            fi
+          done
+          exit "$failed"
       # A content schema can tighten while Postgres still holds records the
       # old rule let through: the Patch and the snapshot then fail their output
       # validation and answer 500 (#1819). After the new backend has had its
