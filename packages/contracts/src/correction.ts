@@ -118,6 +118,9 @@ const FORM_PART_GAP = ' … ';
  */
 export const formInSentence = (parts: readonly string[]): string => parts.join(FORM_PART_GAP);
 
+/** The parts of a form in sentence form, the inverse of `formInSentence`: one part when it is not split. */
+export const formPartsOf = (text: string): readonly string[] => text.split(FORM_PART_GAP);
+
 /**
  * The same sentence said the common, non-standard way and the standard way.
  * The standard sentence marks its standard form `**like this**`, the part the

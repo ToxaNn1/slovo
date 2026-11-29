@@ -148,6 +148,7 @@ export {
   CorrectionTypeSchema,
   ExamplePairSchema,
   formInSentence,
+  formPartsOf,
   parseNonStandardExample,
   parseStandardExample,
   type Correction,

@@ -4,6 +4,7 @@ import {
   CorrectionSchema,
   ExamplePairSchema,
   formInSentence,
+  formPartsOf,
   parseNonStandardExample,
   parseStandardExample,
 } from './correction';
@@ -156,6 +157,11 @@ describe('a form in sentence form', () => {
 
   it('keeps a form of one part as it is', () => {
     expect(formInSentence(['взяти до уваги'])).toBe('взяти до уваги');
+  });
+
+  it('splits a form in sentence form back into its parts', () => {
+    expect(formPartsOf('взяти … до уваги')).toEqual(['взяти', 'до уваги']);
+    expect(formPartsOf('взяти до уваги')).toEqual(['взяти до уваги']);
   });
 });
 
