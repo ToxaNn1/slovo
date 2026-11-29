@@ -8,7 +8,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { minTouchTarget, sheetLayout, space, typeStyle } from '../tokens';
+import { fontScaleCap, minTouchTarget, sheetLayout, space, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useNameSubmit } from '../primitives/useNameSubmit';
 
@@ -132,13 +132,20 @@ function SheetContent({
               ]}
             >
               <ChoiceMark kind="checkbox" on={filed} />
+              {/* At the largest text size the name keeps whole words, shrinking to fit (#2257). */}
+              <View style={styles.name}>
+                <WholeWordsText
+                  {...voice}
+                  text={collection.name}
+                  typeRole="rowLabel"
+                  style={[typeStyle('rowLabel', tokens), { color: colors.ink }]}
+                />
+              </View>
               <Text
-                style={[typeStyle('rowLabel', tokens), styles.name, { color: colors.ink }]}
+                maxFontSizeMultiplier={fontScaleCap.text}
+                style={[typeStyle('rowSub', tokens), styles.count, { color: colors.muted }]}
                 {...voice}
               >
-                {collection.name}
-              </Text>
-              <Text style={[typeStyle('rowSub', tokens), { color: colors.muted }]} {...voice}>
                 {count(strings.collections.count, collection.count)}
               </Text>
             </Pressable>
@@ -240,7 +247,8 @@ const styles = StyleSheet.create({
     gap: space[4],
     paddingVertical: space[2],
   },
-  name: { flex: 1 },
+  name: { flex: 1, minWidth: 0 },
+  count: { flexShrink: 0 },
   newCollection: { minHeight: minTouchTarget, justifyContent: 'center', marginTop: space[3] },
   creation: { marginTop: space[3], gap: space[2] },
   creationRow: { flexDirection: 'row', gap: space[3] },
