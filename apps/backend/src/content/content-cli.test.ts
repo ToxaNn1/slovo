@@ -222,6 +222,67 @@ describe('pnpm content against the content write API', () => {
     expect(after).not.toHaveProperty('shortDefinition');
   });
 
+  it("carries a Correction's own Distractors and marked non-standard form through `edit` and `check`, into the snapshot and the Patch", async () => {
+    const backend = await servedBackend();
+    const before = await snapshotOf(backend);
+    const live = before.corrections.find(
+      ({ retired, correctionType }) => !retired && correctionType !== 'wrongStress',
+    );
+    if (live === undefined) throw new Error('no live Correction');
+    const { id: correctionId, ...fields } = live;
+    const draft = {
+      ...fields,
+      nonStandardForm: 'прийняти до уваги',
+      standardEquivalents: ['взяти до уваги'],
+      examplePair: {
+        nonStandard: 'Просимо **прийняти** наші рекомендації **до уваги**.',
+        standard: 'Просимо **взяти** наші рекомендації **до уваги**.',
+      },
+      distractors: ['взяти … до відома', 'узяти … на увагу', 'прийняти … до відома'],
+    };
+    const clashing = {
+      ...draft,
+      distractors: ['Взяти … до уваги', 'узяти … на увагу', 'прийняти … до відома'],
+    };
+    const clash = input('distractors-clash.json', clashing);
+    const clashes = input('distractors-clashes.json', [clashing]);
+
+    const checked = await content(backend, 'check', 'correction', clashes, '--edition', 'uk');
+    expect(checked.code).toBe(1);
+    expect(checked.stderr).toContain('Same text as the right option, the marked standard form');
+    expect(
+      (await content(backend, 'edit', 'correction', correctionId, clash, '--edition', 'uk')).code,
+    ).toBe(1);
+    expect(await snapshotOf(backend)).toEqual(before);
+
+    const edit = input('distractors.json', draft);
+    const edited = await content(
+      backend,
+      'edit',
+      'correction',
+      correctionId,
+      edit,
+      '--edition',
+      'uk',
+    );
+    expect(edited.stderr).not.toMatch(/REFUSED|UNAUTHORIZED/);
+    expect(edited.code).toBe(0);
+
+    const pick = ({ examplePair, distractors }: (typeof before.corrections)[number]) => ({
+      nonStandard: examplePair.nonStandard,
+      distractors,
+    });
+    const expected = { nonStandard: draft.examplePair.nonStandard, distractors: draft.distractors };
+    const saved = (await snapshotOf(backend)).corrections.find(({ id }) => id === correctionId);
+    expect(saved && pick(saved)).toEqual(expected);
+    const patch = await backend.client.content.patch({
+      params: { editionId: 'uk' },
+      query: { since: before.contentVersion, patchFormat: PATCH_FORMAT },
+    });
+    if (patch.status !== 200 || patch.body.status !== 'patch') throw new Error('no Patch');
+    expect(patch.body.patch.corrections.map(pick)).toEqual([expected]);
+  });
+
   it('prints the refusal with the current version when an edit saw a stale one', async () => {
     const backend = await servedBackend();
     const { batchId } = await backend.agent.admin.content.openBatch({ editionId: 'uk' });
