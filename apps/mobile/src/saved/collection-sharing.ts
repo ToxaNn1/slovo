@@ -54,7 +54,7 @@ export interface CollectionShareSheetProps {
  * «Поділитися посиланням» of board 09: whether it is offered,
  * while `collectionLinks` is on in effect, and `share`, which asks the backend
  * for a Collection Link over the composition open at the tap and opens the
- * share sheet with it, or says why not, such as «Немає з’єднання. Спробуй
+ * share sheet with it, or says why not, such as «Немає зʼєднання. Спробуй
  * пізніше.» on the offline plate. On the sheet
  * «Скопіювати посилання», while `collectionLinkCopy` is on in effect, copies
  * the link with `expo-clipboard` and says «Посилання скопійовано.»; «Поділитися»

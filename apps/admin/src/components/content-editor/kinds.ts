@@ -181,7 +181,7 @@ const SYNONYM_ROW_RARITY_LINES: Readonly<Record<Rarity, string>> = {
 const TIP_RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'просте, усі знають',
   2: 'відоме правило',
-  3: 'треба пам’ятати',
+  3: 'треба памʼятати',
   4: 'складне правило',
   5: 'тонкість для знавців',
 };

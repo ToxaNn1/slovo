@@ -117,7 +117,7 @@ async function openApp(feedScreen: () => ReactElement = FeedScreen) {
         {
           id: 'cc_lahidni',
           name: 'Лагідні слова',
-          description: 'Слова, що звучать м’яко.',
+          description: 'Слова, що звучать мʼяко.',
           publishedOn: '2026-10-20',
           retired: false,
           entryIds: ['w_lahidnyi', 'w_tykhyi'],

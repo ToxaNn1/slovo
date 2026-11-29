@@ -198,7 +198,7 @@ export const typeRoles = {
   recapDates: role('ui', '500', 15, 15),
   /** The Weekly Recap's «Готово». */
   recapDone: role('word', '900', 15, 15, 0, 'uppercase'),
-  /** The title of Yesterday's quiz, «Пам’ятаєш учорашнє слово?» (board f5). */
+  /** The title of Yesterday's quiz, «Памʼятаєш учорашнє слово?» (board f5). */
   yesterdayTitle: role('word', '900', 19, 22),
   /** The red Lemma of Yesterday's quiz (board f5). */
   yesterdayLemma: role('word', '800', 26, 26),
@@ -268,7 +268,7 @@ export const typeRoles = {
   crosswordCardTitle: role('word', '800', 15, 16.9),
   /** The line under it, its grid size and count of Words, and the solved card's time line. */
   crosswordCardLine: role('ui', '500', 15, 19.6),
-  /** The solved card's red mark, «✓ Розв’язано». */
+  /** The solved card's red mark, «✓ Розвʼязано». */
   crosswordCardMark: role('word', '900', 19, 21.1),
   /** A letter in a cell of the small grid on the Daily Crossword's red card. */
   crosswordMiniLetter: role('word', '800', 12, 14.2, 0, 'uppercase'),
@@ -695,9 +695,9 @@ export const typeRoles = {
   correctionExampleStrong: role('ui', '700', 19, 27.9),
   /** The big red opening quote mark over the Example in the tabbed Word card's «Приклад» (board p1). */
   exampleMark: role('word', '900', 54, 26),
-  /** The small label over the chips in the tabbed Word card's «Зв’язки», «Синоніми» (board p1). */
+  /** The small label over the chips in the tabbed Word card's «Звʼязки», «Синоніми» (board p1). */
   linksLabel: role('ui', '700', 12, 12),
-  /** A Synonym or an antonym on its chip in the tabbed Word card's «Зв’язки» (board p1). */
+  /** A Synonym or an antonym on its chip in the tabbed Word card's «Звʼязки» (board p1). */
   linkChip: role('ui', '700', 15, 15),
   /** The giant letter behind the card of the Word of the Day: the Lemma's first, or «?» while it is closed. */
   giantLetter: role('word', '900', 360, 360),

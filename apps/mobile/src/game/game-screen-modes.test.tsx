@@ -142,7 +142,7 @@ describe('the Game screen', () => {
           `Пройдено раундів: ${String(round - 1)} з 15`,
         );
       });
-      expect(screen.getByRole('header', { name: 'З’єднай слово і значення' })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Зʼєднай слово і значення' })).toBeOnTheScreen();
       const left = pairsLeft();
       // A grid with none of its pairs gone yet is a new one.
       if (left.length === screen.getAllByTestId(/^pairs-word-\d+$/, ALL_CELLS).length)

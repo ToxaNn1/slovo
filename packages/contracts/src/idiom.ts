@@ -18,7 +18,7 @@ export const IdiomIdSchema = recordIdSchema('idiom', 'an Idiom');
 /**
  * What kind of fixed expression an Idiom is: an idiom proper («фразеологізм»),
  * a place name («топонім»), whose story is its etymology, or a proverb
- * («прислів’я»). The Edition strings name each type.
+ * («прислівʼя»). The Edition strings name each type.
  */
 export const IdiomTypeSchema = z.enum(['idiom', 'placeName', 'proverb']);
 

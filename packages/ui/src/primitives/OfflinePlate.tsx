@@ -50,7 +50,7 @@ const LEAN_SHAPE = [
 const OfflinePlateContext = createContext<(() => void) | undefined>(undefined);
 
 /**
- * Shows the offline plate «Немає з’єднання. Спробуй пізніше.» (board
+ * Shows the offline plate «Немає зʼєднання. Спробуй пізніше.» (board
  * XSettings m6) over everything it wraps, under the status bar,
  * when an action that needs the network finds none. A second ask while it
  * shows starts it again. It hides by the `schedule` it is given, the system

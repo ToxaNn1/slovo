@@ -137,7 +137,7 @@ async function open({
         {
           id: 'cc_lahidni',
           name: 'Лагідні слова',
-          description: 'Слова, що звучать м’яко.',
+          description: 'Слова, що звучать мʼяко.',
           publishedOn: '2026-10-20',
           retired: false,
           entryIds: ['w_lahidnyi', 'w_tykhyi'],
@@ -533,7 +533,7 @@ describe('the Curated Collections rail', () => {
     expect(screen.getByTestId('curated-collection')).toBeTruthy();
     expect(screen.getByText('ДОБІРКА · 2 слова')).toBeTruthy();
     expect(screen.getByText('Лагідні слова')).toBeTruthy();
-    expect(screen.getByText('Слова, що звучать м’яко.')).toBeTruthy();
+    expect(screen.getByText('Слова, що звучать мʼяко.')).toBeTruthy();
     expect(screen.getByText('Знаю 0 з 2')).toBeTruthy();
     expect(screen.getByTestId('curated-collection-entry-w_lahidnyi')).toBeTruthy();
     expect(screen.getByTestId('curated-collection-entry-w_tykhyi')).toBeTruthy();

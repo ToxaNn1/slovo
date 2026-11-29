@@ -6,7 +6,7 @@
   "languageTraits": {
     "stress": { "marked": true, "vowels": "а е є и і ї о у ю я" },
     "alphabet": "а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я",
-    "lemmaPunctuation": "' -",
+    "lemmaPunctuation": "ʼ ' -",
     "expressionPunctuation": ", —",
     "apostrophes": "ʼ ' ’",
     "sortLocale": "uk",
@@ -221,7 +221,7 @@
     {
       "id": "history-antiquity",
       "displayName": "Історія та старовина",
-      "description": "Слова, що пам’ятають гетьманів, ярмарки й чумацькі шляхи.",
+      "description": "Слова, що памʼятають гетьманів, ярмарки й чумацькі шляхи.",
       "tone": "loud"
     },
     {
@@ -385,11 +385,11 @@
     },
     {
       "code": "cu",
-      "name": "церковнослов’янська"
+      "name": "церковнословʼянська"
     },
     {
       "code": "proto-slavic",
-      "name": "праслов’янська"
+      "name": "прасловʼянська"
     },
     {
       "code": "other",
@@ -603,7 +603,7 @@
     {
       "id": "crossword",
       "name": "Кросворд",
-      "description": "Кросворд дня, розв’язаний кілька днів поспіль.",
+      "description": "Кросворд дня, розвʼязаний кілька днів поспіль.",
       "shape": "checker",
       "tone": "cream"
     },
@@ -617,7 +617,7 @@
     {
       "id": "mastery",
       "name": "Майстерність",
-      "description": "Особливі влучання, не пов’язані з кількістю.",
+      "description": "Особливі влучання, не повʼязані з кількістю.",
       "shape": "diamond",
       "tone": "red"
     }

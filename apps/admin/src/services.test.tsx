@@ -64,7 +64,7 @@ test('the eleven Services are 230 × 115 blocks at their places, joined by solid
     expect(block.style.top).toBe(`${String(service.position.y)}px`);
     expect([block.style.width, block.style.height]).toEqual(['230px', '115px']);
   }
-  const lines = within(blocks.getByRole('img', { name: 'Зв’язки між Сервісами' }));
+  const lines = within(blocks.getByRole('img', { name: 'Звʼязки між Сервісами' }));
   const dashed = (name: string) => lines.getByLabelText(name).getAttribute('stroke-dasharray');
   expect(dashed('Railway → Neon')).toBeNull();
   expect(dashed('GitHub → Railway')).toBeNull();

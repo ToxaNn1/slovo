@@ -17,7 +17,7 @@ import { entryCardFrame, swipeStampLayout, typeStyle, yesterdayCard } from '../t
 import { FeedNoticeCard } from './FeedNoticeCard';
 
 /**
- * Yesterday «Пам’ятаєш учорашнє слово?» (board f5): the day before's Word of
+ * Yesterday «Памʼятаєш учорашнє слово?» (board f5): the day before's Word of
  * the Day, its Lemma in red, and three meanings to pick its own from. A right pick lights its option red with a check and pops it,
  * «Влучно!» under the options; a wrong one turns its option ink, struck
  * through with a cross, sunk and shaken, the right one lights a moment

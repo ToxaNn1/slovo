@@ -106,7 +106,7 @@ export function ConfirmDialog({
               ref={reasonRef}
               id={reasonId}
               rows={2}
-              placeholder="Обов’язково: піде в Журнал дій"
+              placeholder="Обовʼязково: піде в Журнал дій"
               className="resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-[13.5px] placeholder:text-subtle"
               maxLength={500}
               value={reason}

@@ -207,7 +207,7 @@ describe('the tabs of a Word card in the Feed', () => {
     expect(tabsOf(card)).toEqual([
       { name: 'Суть', selected: true },
       { name: 'Приклад', selected: false },
-      { name: 'Зв’язки', selected: false },
+      { name: 'Звʼязки', selected: false },
       { name: 'Історія', selected: false },
       { name: 'Джерело', selected: false },
     ]);
@@ -235,7 +235,7 @@ describe('the tabs of a Word card in the Feed', () => {
     expect(corner()).not.toBeNull();
   });
 
-  it('leaves out «Зв’язки» for a Word without Synonyms and antonyms', async () => {
+  it('leaves out «Звʼязки» for a Word without Synonyms and antonyms', async () => {
     await open({ ...fullWord, synonyms: [], antonyms: [] });
     await renderFeed();
 

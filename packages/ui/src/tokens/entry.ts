@@ -82,7 +82,7 @@ export const synonymRowList = {
 } as const;
 
 /**
- * A Synonym's or an antonym's chip in the tabbed Word card's «Зв’язки» (board
+ * A Synonym's or an antonym's chip in the tabbed Word card's «Звʼязки» (board
  * p1): a raised tile outlined in the line colour, its edge `depth` below it.
  */
 export const linkChip = {

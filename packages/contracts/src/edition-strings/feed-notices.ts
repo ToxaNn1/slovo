@@ -49,7 +49,7 @@ export const FeedNoticesStringsSchema = z.strictObject({
   }),
   /** Asks about yesterday's Word of the Day: which of three meanings is its own. */
   yesterday: z.strictObject({
-    /** «Пам’ятаєш учорашнє слово?» */
+    /** «Памʼятаєш учорашнє слово?» */
     title: TextSchema,
     /** Under the options once the right meaning is picked, e.g. «Влучно!». */
     right: TextSchema,

@@ -391,7 +391,7 @@ function settingsOf(voiceName: (id: string) => string) {
           : `від ${String(read.from)} до ${String(read.to)}`;
       },
     ],
-    readerName: ['Ім’я', (value) => (typeof value === 'string' ? value : undefined)],
+    readerName: ['Імʼя', (value) => (typeof value === 'string' ? value : undefined)],
     // The Daily Limit of 0.9, which the Daily Goal replaced in 1.0 (ADR 0066), still kept.
     dailyLimit: [
       'Ліміт на день (до 1.0)',
@@ -698,7 +698,7 @@ export function recordsBlocks(
     fold.crosswords.size === 0
       ? []
       : [
-          `Розв’язано: ${String(fold.crosswords.size)}`,
+          `Розвʼязано: ${String(fold.crosswords.size)}`,
           ...(solveTimes.length === 0
             ? []
             : [

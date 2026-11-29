@@ -264,7 +264,7 @@ describe('the 0.8.13 strings', () => {
         restore: 'Повернути',
       },
       yesterday: {
-        title: 'Пам’ятаєш учорашнє слово?',
+        title: 'Памʼятаєш учорашнє слово?',
         right: 'Влучно!',
         wrong: 'Майже. Наступне вийде.',
       },
@@ -423,7 +423,7 @@ describe('the 0.8.14 strings', () => {
         definition: 'Визначення',
         other: 'Інше',
       },
-      comment: 'Коментар (необов’язково)',
+      comment: 'Коментар (необовʼязково)',
       commentCount: '{count} з {max} символів',
       send: 'Надіслати',
       sent: 'Дякуємо! Ми перевіримо.',
@@ -535,7 +535,7 @@ describe('the 0.8.15 strings', () => {
     expect(fill(link.message, { name: 'Осінь', url: 'https://slovo.example/c/abc123' })).toBe(
       'Колекція «Осінь» у SLOVO: https://slovo.example/c/abc123',
     );
-    expect(link.offline).toBe('Немає з’єднання. Спробуй пізніше.');
+    expect(link.offline).toBe('Немає зʼєднання. Спробуй пізніше.');
     expect(link.add).toBe('Додати собі');
     expect(link.notFound).not.toBe('');
   });
@@ -987,7 +987,7 @@ describe('the board 11 strings', () => {
   it('the UA Edition names the Category «Фразеологізми» by its set expressions and proverbs', () => {
     expect(parsed.mix.idioms).toEqual({
       title: 'Фразеологізми',
-      subtitle: 'Сталі вирази й прислів’я з походженням',
+      subtitle: 'Сталі вирази й прислівʼя з походженням',
     });
   });
 
@@ -1030,7 +1030,7 @@ describe('the board 11 strings', () => {
     });
     expect(parsed.mix.count).toBe('{selected} з {total}');
     expect(parsed.settings.profile.headerLevel).toBe('Рівень {level} — {name}');
-    expect(parsed.settings.profile.readerName.row).toBe('Ім’я');
+    expect(parsed.settings.profile.readerName.row).toBe('Імʼя');
     expect(parsed.account).toMatchObject({
       orByEmail: 'або поштою',
       codeSent: 'Код надіслано на {email}',
@@ -1097,7 +1097,7 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
     ).toEqual({
       'guess-word': 'Визначення є. Яке це слово?',
       stress: 'Торкнись наголошеної голосної',
-      pairs: 'З’єднай чотири слова з їхніми значеннями.',
+      pairs: 'Зʼєднай чотири слова з їхніми значеннями.',
       anagram: 'Склади слово з перемішаних літер',
       'by-letters': 'Збери слово літера за літерою',
       'type-word': 'Помилка, яку часто чуєш. Впиши, як краще.',
@@ -1266,11 +1266,11 @@ describe('the strings of the Idiom Type proverb', () => {
     return { ...strings, [group]: { ...outer, [nested]: rest } };
   };
 
-  it('the UA Edition calls a proverb «прислів’я» on its card and in its lists', () => {
+  it('the UA Edition calls a proverb «прислівʼя» on its card and in its lists', () => {
     const parsed = EditionStringsSchema.parse(strings);
 
-    expect(parsed.idiomCard.idiomTypes.proverb).toBe('прислів’я');
-    expect(parsed.history.kinds.proverb).toBe('прислів’я');
+    expect(parsed.idiomCard.idiomTypes.proverb).toBe('прислівʼя');
+    expect(parsed.history.kinds.proverb).toBe('прислівʼя');
   });
 
   it.each([
@@ -1351,8 +1351,8 @@ describe('the origin languages', () => {
       { code: 'it', name: 'італійська' },
       { code: 'en', name: 'англійська' },
       { code: 'hbo', name: 'давньоєврейська' },
-      { code: 'cu', name: 'церковнослов’янська' },
-      { code: 'proto-slavic', name: 'праслов’янська' },
+      { code: 'cu', name: 'церковнословʼянська' },
+      { code: 'proto-slavic', name: 'прасловʼянська' },
       { code: 'other', name: 'інша' },
     ]);
   });
@@ -2191,7 +2191,7 @@ describe('the Badge texts', () => {
   });
 });
 
-// Р27: a Ukrainian apostrophe is always the typographic «’» (U+2019). The
+// A Ukrainian apostrophe is always the modifier letter «ʼ» (U+02BC). The
 // content snapshot is the content database's and is checked by its own rules.
 describe('Ukrainian apostrophe', () => {
   const ukDir = join(EDITIONS_DIR, 'uk');
@@ -2203,10 +2203,10 @@ describe('Ukrainian apostrophe', () => {
     });
 
   it.each(textFiles(ukDir).map((path) => [relative(ukDir, path), path]))(
-    'uk/%s has no straight or modifier apostrophe between Cyrillic letters',
+    'uk/%s has no straight or typographic apostrophe between Cyrillic letters',
     (_name, path) => {
       const wrong = readFileSync(path, 'utf8').match(
-        /\p{Script=Cyrillic}['ʼ]\p{Script=Cyrillic}/gu,
+        /\p{Script=Cyrillic}['’]\p{Script=Cyrillic}/gu,
       );
       expect(wrong).toBeNull();
     },

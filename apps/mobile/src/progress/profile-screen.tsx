@@ -383,7 +383,7 @@ const nameStrings = strings.readerName;
 /**
  * The Profile's header below the Badges: the reader's name
  * with its avatar letter, or the neutral avatar and the invitation, and the
- * «Ім’я» row that opens the name sheet. The Level stays on its card alone, so
+ * «Імʼя» row that opens the name sheet. The Level stays on its card alone, so
  * with the reader's name switched off there is no header.
  */
 function ReaderNameHead() {

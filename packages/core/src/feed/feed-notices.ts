@@ -286,7 +286,7 @@ export function openFeedNotices({
   }
 
   /**
-   * Yesterday («Пам’ятаєш учорашнє слово?»): the card of the Word of the Day
+   * Yesterday («Памʼятаєш учорашнє слово?»): the card of the Word of the Day
    * the archive keeps for the day before, while that Word is neither Hidden
    * nor Retired, and its quiz, while the other Words give two more meanings.
    * The archive keeps a Word only once its card was Seen. It reads the

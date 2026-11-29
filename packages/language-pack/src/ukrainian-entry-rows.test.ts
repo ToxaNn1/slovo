@@ -53,9 +53,9 @@ const placeNameRow = {
   kind: 'idiom',
   entryId: PLACE_NAME,
   title: 'Бердичів',
-  secondLine: "Місто на Житомирщині, на річці Гнилоп'ять.",
+  secondLine: 'Місто на Житомирщині, на річці Гнилопʼять.',
   labelKey: 'placeName',
-  spoken: "Бердичів, Місто на Житомирщині, на річці Гнилоп'ять.",
+  spoken: 'Бердичів, Місто на Житомирщині, на річці Гнилопʼять.',
 };
 
 /** The composition over the pack for a reader who Saw both Idioms and marks them Unknown. */

@@ -222,7 +222,7 @@ test('the Account page names every setting and its value in Ukrainian, and one i
     'Сезонний декор: увімкнено',
     'Голос диктора: Тарас',
     'Рідкість: від 1 до 3',
-    'Ім’я: Оля',
+    'Імʼя: Оля',
     'theme2: "dark"',
     'selfCheck: "yes"',
     'fontSize: "XXL"',

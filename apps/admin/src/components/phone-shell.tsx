@@ -143,7 +143,7 @@ function MoreScreen({
   const [copied, setCopied] = useState(false);
   return (
     <main className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <strong className="font-display text-[17px] font-medium">Відкрийте на комп’ютері</strong>
+      <strong className="font-display text-[17px] font-medium">Відкрийте на компʼютері</strong>
       <span className="max-w-[300px] text-sm leading-normal text-muted-foreground">
         Контент, свічі, аналітика, якість, розробка й безпека працюють лише на великому екрані.
       </span>

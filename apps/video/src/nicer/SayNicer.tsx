@@ -70,7 +70,7 @@ export const episodes: readonly Episode[] = [
   {
     ask: 'Що робиш?',
     was: 'Та нічого, гортаю стрічку',
-    nicer: 'знічев’я',
+    nicer: 'знічевʼя',
     stress: 4,
     tail: 'гортаю стрічку',
     meaning: 'від нічого робити',

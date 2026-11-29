@@ -41,7 +41,7 @@ export const episodes: readonly Episode[] = [
       { entry: w4, meaning: 'морозний наліт на гілках' }, // па́морозь
       { entry: w5, meaning: 'велика глибока калюжа' }, // баю́ра
       { entry: w6, meaning: 'тепла погода серед зими' }, // відли́га
-      { entry: w7, meaning: 'час перед вечором' }, // надвечі́р’я
+      { entry: w7, meaning: 'час перед вечором' }, // надвечі́рʼя
     ],
   },
   {
@@ -51,7 +51,7 @@ export const episodes: readonly Episode[] = [
       { entry: { lemma: 'ґражда', stress: [2] }, meaning: 'закритий двір гуцулів' },
       { entry: { lemma: 'опецьок', stress: [2] }, meaning: 'товста незграбна дитина' },
       { entry: { lemma: 'сухоребрий', stress: [5] }, meaning: 'дуже худий, видно ребра' },
-      { entry: { lemma: 'лабардан', stress: [6] }, meaning: 'тріска, просолена й пров’ялена' },
+      { entry: { lemma: 'лабардан', stress: [6] }, meaning: 'тріска, просолена й провʼялена' },
       { entry: { lemma: 'бусол', stress: [1] }, meaning: 'народна назва лелеки' },
       { entry: { lemma: 'пайза', stress: [1] }, meaning: 'пластинка посланця хана' },
       { entry: { lemma: 'клака', stress: [2] }, meaning: 'найняті люди, що плещуть' },

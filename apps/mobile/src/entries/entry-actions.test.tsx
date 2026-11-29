@@ -297,7 +297,7 @@ describe.each([
     expect(send()).toBeDisabled();
     await fireEvent.press(screen.getByRole('radio', { name: 'Наголос' }));
     await fireEvent.changeText(
-      screen.getByLabelText('Коментар (необов’язково)'),
+      screen.getByLabelText('Коментар (необовʼязково)'),
       ' Наголос на першому. ',
     );
     await fireEvent.press(send());
@@ -411,7 +411,7 @@ describe('«Повідомити про помилку»', () => {
     await openReport();
     await fireEvent.press(screen.getByRole('radio', { name: 'Інше' }));
     expect(send()).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Коментар (необов’язково)'), 'Приклад хибний');
+    await fireEvent.changeText(screen.getByLabelText('Коментар (необовʼязково)'), 'Приклад хибний');
 
     expect(send()).toBeEnabled();
   });

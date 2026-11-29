@@ -134,7 +134,7 @@ export function ScreenProviders({ children }: { children: ReactNode }) {
             <EditionInEffect>
               <RouteInEffect>
                 <ScreenTaps>
-                  {/* «Немає з’єднання» over every screen, under the status bar. */}
+                  {/* «Немає зʼєднання» over every screen, under the status bar. */}
                   <OfflinePlateProvider message={editionStrings.offlinePlate}>
                     {children}
                   </OfflinePlateProvider>
