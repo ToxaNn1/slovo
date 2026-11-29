@@ -1,7 +1,8 @@
 import { FreestyleVideoSchema } from '@slovo/contracts/studio';
 
-export { FREESTYLE_FRAME_CSP, FREESTYLE_FRAME_PATH } from '@slovo/contracts/studio';
 import { z } from 'zod';
+
+export { FREESTYLE_FRAME_CSP, FREESTYLE_FRAME_PATH } from '@slovo/contracts/studio';
 
 /*
  * The page's Player of a free-style video (#2256) is a sandboxed frame
