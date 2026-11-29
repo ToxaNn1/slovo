@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { SourceOutputSchema, SourceSchema, EntryTextSchema, recordIdSchema } from './shared';
+import {
+  SourceOutputSchema,
+  SourceSchema,
+  EntryTextSchema,
+  OptionalEntryRaritySchema,
+  recordIdSchema,
+} from './shared';
 import { ExampleOutputSchema, ExampleSchema } from './word';
 
 /**
@@ -58,6 +64,7 @@ const tipShape = (
   exceptions: exceptions.optional(),
   sources: z.array(source).min(1),
   gameQuestion,
+  rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });
 
@@ -67,8 +74,8 @@ const tipShape = (
  * explanation of at most 300 characters, at least one source and its own Game
  * question; optionally the non-standard form it replaces, an example and its
  * exceptions. A
- * Tip with no non-standard form shows only the right way. It has no Category,
- * rarity or Pronunciation.
+ * Tip with no non-standard form shows only the right way. It has no Category
+ * or Pronunciation; its optional rarity says how hard the rule is (ADR 0217).
  *
  * `kind` tells Entries apart. Authored files may leave it out, because the
  * folder already says what they hold. `retired` defaults to false; a Retired

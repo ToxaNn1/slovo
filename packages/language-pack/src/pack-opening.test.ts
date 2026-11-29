@@ -168,6 +168,19 @@ describe('openPack', () => {
     });
   });
 
+  it.each(['corrections', 'idioms', 'synonym_rows', 'tips'])(
+    'refuses a pack built before every kind had a rarity, whose %s have no column for it',
+    async (table) => {
+      const file = builtPack();
+      editMetadata(file, `ALTER TABLE ${table} DROP COLUMN rarity`);
+
+      expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+        ok: false,
+        reason: `The Language Pack was built before every kind of Entry had a rarity: its ${table} have no rarity column. Rebuild the Language Pack.`,
+      });
+    },
+  );
+
   it.each(['edition_id', 'content_version', 'pack_format'])(
     'fails on a pack whose metadata has no %s',
     async (key) => {

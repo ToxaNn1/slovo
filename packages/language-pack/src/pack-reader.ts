@@ -88,6 +88,7 @@ interface CorrectionRow {
   example_standard: string;
   category_id: string;
   retired: number;
+  rarity: number | null;
 }
 
 interface LiteraryUseRow {
@@ -105,6 +106,7 @@ interface IdiomRow {
   idiom_type: string;
   etymology: string | null;
   retired: number;
+  rarity: number | null;
 }
 
 interface SynonymRowRow {
@@ -115,6 +117,7 @@ interface SynonymRowRow {
   example_text: string | null;
   example_author: string | null;
   retired: number;
+  rarity: number | null;
 }
 
 interface RowMemberRow {
@@ -135,6 +138,7 @@ interface TipRow {
   right_answer: string;
   retired: number;
   exceptions_explanation: string | null;
+  rarity: number | null;
 }
 
 interface SourceRow {
@@ -226,7 +230,7 @@ const idiomParts = (list: string) => ({
 const synonymRowParts = (list: string) => ({
   rows: `
     SELECT synonym_rows.id, dominant, words.id AS dominant_word_id, meaning, example_text,
-      example_author, synonym_rows.retired
+      example_author, synonym_rows.retired, synonym_rows.rarity
     FROM synonym_rows
     LEFT JOIN words ON words.id = synonym_rows.dominant_word_id AND words.retired = 0
     WHERE synonym_rows.id IN ${list} ORDER BY synonym_rows.id
@@ -243,7 +247,7 @@ const synonymRowParts = (list: string) => ({
 
 /** The parts of the Tips of the ids, each row with the id of its Tip. */
 const tipParts = (list: string) => ({
-  tips: `SELECT id, title, non_standard_form, standard_form, explanation, example_text, example_author, question_prompt, right_answer, retired, exceptions_explanation FROM tips WHERE id IN ${list} ORDER BY id`,
+  tips: `SELECT id, title, non_standard_form, standard_form, explanation, example_text, example_author, question_prompt, right_answer, retired, exceptions_explanation, rarity FROM tips WHERE id IN ${list} ORDER BY id`,
   wrongAnswers: `SELECT tip_id AS entry_id, text FROM tip_wrong_answers WHERE tip_id IN ${list} ORDER BY tip_id, position`,
   exceptionWords: `SELECT tip_id AS entry_id, text FROM tip_exception_words WHERE tip_id IN ${list} ORDER BY tip_id, position`,
   sources: `SELECT entry_id, title, short_name, url, archived_url FROM sources WHERE entry_id IN ${list} ORDER BY entry_id, position`,
@@ -380,6 +384,9 @@ export function createPackReader(db: PackDatabase): PackReader {
 
   type WithEntryId<T> = T & { entry_id: string };
 
+  /** The rarity field of an Entry other than a Word: none while the editor has not written one (ADR 0217). */
+  const rarityOf = ({ rarity }: { rarity: number | null }) => (rarity === null ? {} : { rarity });
+
   /** The Idioms of the ids, each with all its parts, four queries per `IDS_PER_READ`. */
   async function readIdioms(ids: readonly string[]): Promise<Idiom[]> {
     const parts = await Promise.all(
@@ -409,6 +416,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             ),
             ...(row.etymology === null ? {} : { etymology: row.etymology }),
             sources: (idiomSources.get(row.id) ?? []).map(sourceOf),
+            ...rarityOf(row),
             retired: row.retired === 1,
           });
         });
@@ -440,6 +448,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             categoryId: row.category_id,
             sources: (correctionSources.get(row.id) ?? []).map(sourceOf),
             literaryUses: (literaryUses.get(row.id) ?? []).map(literaryUseOf),
+            ...rarityOf(row),
             retired: row.retired === 1,
           }),
         );
@@ -485,6 +494,7 @@ export function createPackReader(db: PackDatabase): PackReader {
                       : { text: row.example_text, author: row.example_author },
                 }),
             sources: (rowSources.get(row.id) ?? []).map(sourceOf),
+            ...rarityOf(row),
             retired: row.retired === 1,
           });
         });
@@ -534,6 +544,7 @@ export function createPackReader(db: PackDatabase): PackReader {
               rightAnswer: tip.right_answer,
               wrongAnswers: (wrongAnswers.get(tip.id) ?? []).map(({ text }) => text),
             },
+            ...rarityOf(tip),
             retired: tip.retired === 1,
           }),
         );
@@ -683,6 +694,18 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       reason:
         'The Language Pack was built before a Retired Word named the Word that replaces it: its Words have no replaced_by column. Rebuild the Language Pack.',
     };
+  }
+  for (const table of ['corrections', 'idioms', 'synonym_rows', 'tips']) {
+    const rarity = await db.getAllAsync<{ name: string }>(
+      `SELECT name FROM pragma_table_info('${table}') WHERE name = 'rarity'`,
+      [],
+    );
+    if (rarity.length === 0) {
+      return {
+        ok: false,
+        reason: `The Language Pack was built before every kind of Entry had a rarity: its ${table} have no rarity column. Rebuild the Language Pack.`,
+      };
+    }
   }
   const { bundle, native } = app;
   if ([native, editionId].every((id) => id === undefined || id === bundle)) {

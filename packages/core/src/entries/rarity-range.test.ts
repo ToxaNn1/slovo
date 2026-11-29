@@ -6,9 +6,12 @@ import { createMemoryContentPort } from '../testing';
 import {
   correction,
   fakeClock,
+  idiom,
   openLiveEntries,
   seededRandom,
+  synonymRow,
   testEdition,
+  tip,
   word,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
@@ -315,6 +318,87 @@ describe('the Rarity Range', () => {
 
       expect(await app.rarityTest.draw()).toEqual([]);
       expect(await app.rarityTest.apply([{ rarity: 2, known: false }])).toBeUndefined();
+    });
+  });
+
+  describe('over every kind of Entry (ADR 0217)', () => {
+    /** Of each kind but Words, one of rarity 1, one of rarity 5 and one not tagged yet, ids like `i_r5`, `t_none`. */
+    const everyKind = () =>
+      createMemoryContentPort({
+        categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
+        words: twoOfEachRarity,
+        corrections: [
+          correction('c_r1', { rarity: 1 }),
+          correction('c_r5', { rarity: 5 }),
+          correction('c_none'),
+        ],
+        idioms: [idiom('i_r1', { rarity: 1 }), idiom('i_r5', { rarity: 5 }), idiom('i_none')],
+        synonymRows: [
+          synonymRow('r_r1', { rarity: 1 }),
+          synonymRow('r_r5', { rarity: 5 }),
+          synonymRow('r_none'),
+        ],
+        tips: [tip('t_r1', { rarity: 1 }), tip('t_r5', { rarity: 5 }), tip('t_none')],
+      });
+
+    const everyKindEdition = testEdition({
+      userSettingDefaults: {
+        rarityCeiling: 5,
+        mix: {
+          categoryIds: 'all',
+          kinds: { correction: true, idiom: true, synonymRow: true, tip: true },
+        },
+        notificationTimes: ['09:00'],
+      },
+    });
+
+    const openEveryKind = async () =>
+      openComposition({
+        content: everyKind(),
+        edition: everyKindEdition,
+        userState: await openUserState({ port: createMemoryUserStatePort() }),
+        clock: fakeClock().clock,
+        random: seededRandom(11),
+      });
+
+    /** The Entries other than Words the Feed offers. */
+    const othersInFeed = async (app: Composition) =>
+      new Set([...(await idsInFeed(app))].filter((id) => !id.startsWith('w_')));
+
+    it('lets no Correction, Idiom, Synonym Row or Tip outside it into the Feed', async () => {
+      const app = await openEveryKind();
+
+      await app.rarityRange.set({ from: 2, to: 5 });
+
+      const others = await othersInFeed(app);
+      expect([...others].filter((id) => id.endsWith('_r1'))).toEqual([]);
+      expect(['c_r5', 'i_r5', 'r_r5', 't_r5'].every((id) => others.has(id))).toBe(true);
+    });
+
+    it('keeps an Entry whose rarity is not written yet, whatever the range', async () => {
+      const app = await openEveryKind();
+
+      await app.rarityRange.set({ from: 3, to: 3 });
+
+      const others = await othersInFeed(app);
+      expect([...others].sort()).toEqual(['c_none', 'i_none', 'r_none', 't_none']);
+    });
+
+    it('offers a Game Mode only the Entries of its kind within it', async () => {
+      const { entries, rarityRange } = await openLiveEntries({
+        content: everyKind(),
+        edition: everyKindEdition,
+        userState: await openUserState({ port: createMemoryUserStatePort() }),
+      });
+
+      await rarityRange.set({ from: 1, to: 2 });
+      const idioms = await entries.eligibleOfKind('idiom');
+      const correctionsAndTips = await entries.eligibleOfKind('correction', ['tip']);
+
+      const idsOf = (eligible: typeof idioms | typeof correctionsAndTips) =>
+        'entries' in eligible ? eligible.entries.map(({ id }) => id).sort() : eligible;
+      expect(idsOf(idioms)).toEqual(['i_none', 'i_r1']);
+      expect(idsOf(correctionsAndTips)).toEqual(['c_none', 'c_r1', 't_none', 't_r1']);
     });
   });
 });

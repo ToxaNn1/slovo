@@ -10,7 +10,6 @@ import {
   formValueOf,
   isList,
   isObject,
-  RARITY_LINES,
   isVowel,
   withFieldValue,
 } from './kinds';
@@ -276,7 +275,7 @@ function Composite(props: ControlProps) {
               }}
             >
               <span className="font-semibold">{rarity}</span>{' '}
-              <span className="text-xs">{RARITY_LINES[rarity]}</span>
+              <span className="text-xs">{control.lines[rarity]}</span>
             </button>
           ))}
         </div>

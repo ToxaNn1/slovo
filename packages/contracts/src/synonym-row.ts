@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { SourceOutputSchema, SourceSchema, EntryTextSchema, recordIdSchema } from './shared';
+import {
+  SourceOutputSchema,
+  SourceSchema,
+  EntryTextSchema,
+  OptionalEntryRaritySchema,
+  recordIdSchema,
+} from './shared';
 import { ExampleOutputSchema, ExampleSchema, WordIdSchema } from './word';
 
 /**
@@ -67,6 +73,7 @@ const synonymRowShape = (
   members: z.array(member).min(5).max(12),
   example: example.optional(),
   sources: z.array(source).min(1),
+  rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });
 
@@ -74,7 +81,8 @@ const synonymRowShape = (
  * A Synonym Row as authored in an Edition's content and as returned by the
  * Core: a dominant, a short meaning line that says the sense of the dominant
  * the row is about, and 5 to 12 members in the order the card shows them. It
- * has no Category, rarity or Pronunciation.
+ * has no Category or Pronunciation; its optional rarity says how rare its
+ * members are (ADR 0217).
  *
  * `kind` tells Entries apart. Authored files may leave it out, because the
  * folder already says what they hold. `retired` defaults to false; a Retired
