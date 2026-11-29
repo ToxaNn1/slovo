@@ -115,7 +115,9 @@ CREATE TABLE corrections (
   example_non_standard TEXT NOT NULL,
   example_standard TEXT NOT NULL,
   category_id TEXT NOT NULL REFERENCES correction_categories (id),
-  retired INTEGER NOT NULL
+  retired INTEGER NOT NULL,
+  -- The Correction's own Distractors, a JSON array of three texts; a build before it never reads the column.
+  distractors TEXT
 ) WITHOUT ROWID;
 
 -- Position 0 is the main standard equivalent.
@@ -337,7 +339,8 @@ CREATE TABLE media_illustrations (
  * format 14 adds the Curated Collection's `pictogram` column, and later the
  * Word's `short_definition` column, which a build before it never reads, so
  * the format stays; `openPack` refuses a pack of format 14 without the column
- * (ADR 0211); the Word's `replaced_by` column came the same way (ADR 0214).
+ * (ADR 0211); the Word's `replaced_by` column came the same way (ADR 0214),
+ * and so did the Correction's `distractors` column.
  */
 export const PACK_FORMAT = 14;
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { CuratedCollection, RecordingRow, Word } from '@slovo/contracts';
+import type { Correction, CuratedCollection, RecordingRow, Word } from '@slovo/contracts';
 import { PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -197,6 +197,31 @@ describe('applying a Patch', () => {
       short_definition: null,
     });
     db.close();
+  });
+
+  it('brings a Correction its own Distractors and takes them away again', async () => {
+    const pack = writablePack();
+    const [correction] = snapshot.corrections;
+    if (correction === undefined) throw new Error('The fixture has a Correction');
+    const { distractors: _, ...without } = correction;
+    const own: Correction = {
+      ...without,
+      distractors: ['взяти … до відома', 'узяти … на увагу', 'прийняти … до відома'],
+    };
+
+    await applyPatch(pack.writer, patchOf({ corrections: [own] }), '"next"');
+    expect(await pack.getEntries([correction.id])).toEqual([own]);
+
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        corrections: [without],
+      }),
+      '"after"',
+    );
+    expect(await pack.getEntries([correction.id])).toEqual([without]);
   });
 
   it('takes a retired Word out of the live ids and keeps it readable by id', async () => {

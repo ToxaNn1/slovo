@@ -79,6 +79,9 @@ interface WordRow {
   replaced_by: string | null;
 }
 
+/** A JSON text read as what it holds, which the contracts then parse. */
+const jsonOf = (text: string): unknown => JSON.parse(text);
+
 interface CorrectionRow {
   id: string;
   non_standard_form: string;
@@ -88,6 +91,8 @@ interface CorrectionRow {
   example_standard: string;
   category_id: string;
   retired: number;
+  /** A JSON array of the Correction's own Distractors; null for a Correction without them. */
+  distractors: string | null;
 }
 
 interface LiteraryUseRow {
@@ -441,6 +446,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             sources: (correctionSources.get(row.id) ?? []).map(sourceOf),
             literaryUses: (literaryUses.get(row.id) ?? []).map(literaryUseOf),
             retired: row.retired === 1,
+            ...(row.distractors === null ? {} : { distractors: jsonOf(row.distractors) }),
           }),
         );
       }),
@@ -682,6 +688,17 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       ok: false,
       reason:
         'The Language Pack was built before a Retired Word named the Word that replaces it: its Words have no replaced_by column. Rebuild the Language Pack.',
+    };
+  }
+  const distractors = await db.getAllAsync<{ name: string }>(
+    "SELECT name FROM pragma_table_info('corrections') WHERE name = 'distractors'",
+    [],
+  );
+  if (distractors.length === 0) {
+    return {
+      ok: false,
+      reason:
+        "The Language Pack was built before a Correction's own Distractors: its Corrections have no distractors column. Rebuild the Language Pack.",
     };
   }
   const { bundle, native } = app;

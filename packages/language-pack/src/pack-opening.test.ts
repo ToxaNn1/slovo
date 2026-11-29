@@ -157,6 +157,17 @@ describe('openPack', () => {
     });
   });
 
+  it("refuses a pack built before a Correction's own Distractors, whose Corrections have no column for them", async () => {
+    const file = builtPack();
+    editMetadata(file, 'ALTER TABLE corrections DROP COLUMN distractors');
+
+    expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+      ok: false,
+      reason:
+        "The Language Pack was built before a Correction's own Distractors: its Corrections have no distractors column. Rebuild the Language Pack.",
+    });
+  });
+
   it('refuses a pack built before a Retired Word named the Word replacing it, whose Words have no column for it', async () => {
     const file = builtPack();
     editMetadata(file, 'ALTER TABLE words DROP COLUMN replaced_by');

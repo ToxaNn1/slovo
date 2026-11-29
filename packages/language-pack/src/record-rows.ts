@@ -54,14 +54,14 @@ const SQL = {
   correction: `
     INSERT INTO corrections (
       id, non_standard_form, correction_type, explanation, example_non_standard, example_standard,
-      category_id, retired
+      category_id, retired, distractors
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET
       non_standard_form = excluded.non_standard_form, correction_type = excluded.correction_type,
       explanation = excluded.explanation, example_non_standard = excluded.example_non_standard,
       example_standard = excluded.example_standard, category_id = excluded.category_id,
-      retired = excluded.retired
+      retired = excluded.retired, distractors = excluded.distractors
   `,
   equivalent: 'INSERT INTO correction_equivalents (correction_id, position, text) VALUES (?, ?, ?)',
   literaryUse: `
@@ -193,6 +193,7 @@ export function correctionRows(correction: Correction): Statement[] {
       correction.examplePair.standard,
       correction.categoryId,
       correction.retired ? 1 : 0,
+      correction.distractors === undefined ? null : JSON.stringify(correction.distractors),
     ),
     ...correction.standardEquivalents.map((text, position) =>
       statement(SQL.equivalent, correction.id, position, text),
