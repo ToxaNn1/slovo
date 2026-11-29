@@ -130,7 +130,7 @@ describe('History', () => {
     const rows = screen.getAllByTestId(/^history-row-\w+-open$/);
     expect(rows.map((row) => String(row.props['accessibilityLabel']))).toEqual([
       'лагідний, Значення слова лагідний., сьогодні',
-      'тихий, Значення слова тихий., 20 жовт.',
+      'тихий, Значення слова тихий., 20.10',
     ]);
     // No day headings and no kind label: the chip says the day.
     expect(screen.queryByText(editionStrings.history.days.today)).not.toBeOnTheScreen();

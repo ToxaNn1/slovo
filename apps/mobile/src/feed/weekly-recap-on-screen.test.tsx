@@ -267,7 +267,7 @@ describe('«Твій тиждень» on the Feed', () => {
     await onWeeklyRecap();
 
     const week = screen.getByTestId('feed-notice-weeklyRecap');
-    expect(within(week).getByText('26.10–1.11')).toBeOnTheScreen();
+    expect(within(week).getByText('26.10–01.11')).toBeOnTheScreen();
     expect(pageOf(screen.getByTestId('feed-notice-yesterday'))).toBe(pageOf(week));
   });
 
@@ -279,7 +279,7 @@ describe('«Твій тиждень» on the Feed', () => {
     await swipeTo(screen.getByTestId('feed-notice-weeklyRecap', hidden));
 
     const week = screen.getByTestId('feed-notice-weeklyRecap');
-    expect(within(week).getByText('26.10–1.11')).toBeOnTheScreen();
+    expect(within(week).getByText('26.10–01.11')).toBeOnTheScreen();
     expect(within(week).getByRole('button', { name: words.done })).toBeOnTheScreen();
   });
 
