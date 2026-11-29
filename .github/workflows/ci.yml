@@ -4,47 +4,55 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Every night, and by hand, every part runs with Turborepo's cache ignored
+  # (TURBO_FORCE), so a result the cache keeps wrongly can't stay green.
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The nightly run has a group of its own, so it never replaces a push's run.
+  group: ci-${{ github.ref }}${{ github.event_name != 'push' && github.event_name != 'pull_request' && '-forced' || '' }}
   # A newer push supersedes an older pull request run, but every push to main
   # keeps its own run, so a red main points at the commit that broke it.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  TURBO_FORCE: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
 
 jobs:
   # The checks run as parallel jobs, so a PR is green in about the time of its
   # slowest one. Each job checks out and sets up on its own
   # (.github/actions/setup); the job "Lint, typecheck, test and Language Pack",
   # the check the ruleset requires, reports whether all of them passed.
-  lint:
-    name: Lint
+  # One job, so the packages' typechecks that lint depends on run once: the
+  # lint's turbo run finds them in the local cache. Each step runs even when
+  # an earlier one failed, so every kind of error reports.
+  static:
+    name: Lint, typecheck and package boundaries
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: pnpm lint
-
-  typecheck:
-    name: Typecheck and package boundaries
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          turbo-cache: static
       - run: pnpm typecheck
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint
       # The package boundaries the ADRs set, import cycles, orphan modules and
       # unused exports of the Core's main entry.
-      - run: pnpm deps
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm deps
 
-  # Which test parts a pull request can affect (amending 0086):
-  # those of the packages Turborepo counts as affected, changed or depending
+  # Which test parts a pull request can affect, and the matrix of their jobs
+  # (scripts/ci-affected-parts.mjs): the parts of the packages Turborepo
+  # counts as affected, changed or depending
   # on a changed package. An Edition's legal pages and pages.yml count for the
   # site, maestro.yml and ota-update.yml for the app; documentation counts for
   # nothing. A change outside the packages (an Edition's content, a root
@@ -63,6 +71,7 @@ jobs:
       site: ${{ steps.parts.outputs.site }}
       admin: ${{ steps.parts.outputs.admin }}
       mobile: ${{ steps.parts.outputs.mobile }}
+      matrix: ${{ steps.parts.outputs.matrix }}
       backend: ${{ steps.parts.outputs.backend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,85 +85,67 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/ci-affected-parts.mjs
 
+  # The commits of the pull request or the push; a leak fails this job, which
+  # the ruleset requires by its name, and with it the job "Lint, typecheck,
+  # test and Language Pack". The nightly and manual runs skip it.
+  secrets:
+    # The check ruleset 26239313 requires: keep this name.
+    name: Secret scanning
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The gitleaks action lists the PR's commits to scan only those.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Free for repositories owned by a personal account; no licence key needed.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
   test:
     name: Test ${{ matrix.part.name }}
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Only the affected parts start a job (scripts/ci-affected-parts.mjs
+    # lists them); with none, the job is skipped, which the job "Lint,
+    # typecheck, test and Language Pack" accepts once Changed parts passed.
+    if: ${{ needs.changes.outputs.matrix != '[]' }}
     strategy:
       # Every part reports, so one red part doesn't hide another.
       fail-fast: false
       matrix:
-        part:
-          - { name: Core, for: core, run: 'pnpm test --filter=@slovo/core' }
-          # The UI's Vitest and Jest tests, cut in three like the app's.
-          - {
-              name: UI 1/3,
-              for: ui,
-              run: 'pnpm --filter=@slovo/ui exec vitest run --shard=1/3 && pnpm --filter=@slovo/ui exec jest --shard=1/3',
-            }
-          - {
-              name: UI 2/3,
-              for: ui,
-              run: 'pnpm --filter=@slovo/ui exec vitest run --shard=2/3 && pnpm --filter=@slovo/ui exec jest --shard=2/3',
-            }
-          - {
-              name: UI 3/3,
-              for: ui,
-              run: 'pnpm --filter=@slovo/ui exec vitest run --shard=3/3 && pnpm --filter=@slovo/ui exec jest --shard=3/3',
-            }
-          # The other packages but the backend, whose tests need Postgres: the
-          # job "Backend" runs them. OTHER_FILTERS names the affected ones, or
-          # leaves out the packages tested elsewhere when every part runs.
-          - { name: other packages, for: other, run: 'pnpm test $OTHER_FILTERS' }
-          - { name: site, for: site, run: 'pnpm test --filter=@slovo/site' }
-          - { name: admin build, for: admin, run: 'pnpm --filter=@slovo/admin build' }
-          - { name: app Vitest, for: mobile, run: 'pnpm --filter=@slovo/mobile exec vitest run' }
-          # The app's Jest tests, the slowest part, cut in three.
-          - {
-              name: app 1/3,
-              for: mobile,
-              shard: 1,
-              run: 'pnpm --filter=@slovo/mobile exec jest --shard=1/3',
-            }
-          - {
-              name: app 2/3,
-              for: mobile,
-              shard: 2,
-              run: 'pnpm --filter=@slovo/mobile exec jest --shard=2/3',
-            }
-          - {
-              name: app 3/3,
-              for: mobile,
-              shard: 3,
-              run: 'pnpm --filter=@slovo/mobile exec jest --shard=3/3',
-            }
+        part: ${{ fromJSON(needs.changes.outputs.matrix) }}
     env:
-      # A part passes without running when the pull request can't affect it;
-      # a skipped job would turn the required check red.
-      RUN: ${{ needs.changes.outputs[matrix.part.for] == 'true' }}
       OTHER_FILTERS: ${{ needs.changes.outputs.other_filters }}
+      SITE: ${{ needs.changes.outputs.site }}
+      ADMIN: ${{ needs.changes.outputs.admin }}
+      MOBILE: ${{ needs.changes.outputs.mobile }}
     steps:
-      - if: ${{ env.RUN != 'true' }}
-        run: echo 'The pull request does not affect this part.'
-      - if: ${{ env.RUN == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: ${{ env.RUN == 'true' }}
-        uses: ./.github/actions/setup
-      # The app's Jest transforms, kept from run to run for each shard. React
-      # Native loads most of its modules lazily, so on a cold cache the first
-      # test to open, say, a sheet pays for Babel over dozens of them within
-      # its 5 seconds. A transform is keyed by the file and the config, so an
-      # older cache restored after a dependency change still serves every file
-      # it holds.
-      - if: ${{ env.RUN == 'true' && matrix.part.shard }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          # Only the parts that run through turbo have a cache to keep.
+          turbo-cache: ${{ matrix.part.turbo }}
+      # The Jest transforms of the app and the UI, kept from run to run for
+      # each shard. React Native loads most of its modules lazily, so on a
+      # cold cache the first test to open, say, a sheet pays for Babel over
+      # dozens of them within its 5 seconds. A transform is keyed by the file
+      # and the config, so an older cache restored after a dependency change
+      # still serves every file it holds.
+      - if: ${{ matrix.part.jest }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: apps/mobile/node_modules/.cache/jest
-          key: jest-${{ runner.os }}-${{ matrix.part.shard }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/jest.config.js') }}
-          restore-keys: jest-${{ runner.os }}-${{ matrix.part.shard }}-
-      - if: ${{ env.RUN == 'true' }}
-        run: ${{ matrix.part.run }}
+          path: ${{ matrix.part.jest }}/node_modules/.cache/jest
+          key: jest-${{ runner.os }}-${{ matrix.part.for }}-${{ matrix.part.shard }}-${{ hashFiles('pnpm-lock.yaml', format('{0}/jest.config.js', matrix.part.jest)) }}
+          restore-keys: jest-${{ runner.os }}-${{ matrix.part.for }}-${{ matrix.part.shard }}-
+      - run: ${{ matrix.part.run }}
       # In CI each test run writes a JUnit report, a coverage summary and its
       # coverage map to its package's coverage/ folder
       # (packages/config/test-reports.js); the part keeps them as an artifact
@@ -162,7 +153,7 @@ jobs:
       # number. The summary below is this part's alone.
       - name: Publish the coverage to the job summary
         id: reports
-        if: ${{ !cancelled() && env.RUN == 'true' }}
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           PART: ${{ matrix.part.name }}
@@ -178,10 +169,10 @@ jobs:
                 }'
           } >> "$GITHUB_STEP_SUMMARY"
           # An artifact's name takes no slash: "app 1/3" becomes "app-1-3".
-          name="${PART//[ \/]/-}"
+          name="${PART//[ \/,]/-}"
           echo "artifact=test-reports-$name" >> "$GITHUB_OUTPUT"
       - name: Upload the test reports and coverage
-        if: ${{ !cancelled() && env.RUN == 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.reports.outputs.artifact }}
@@ -264,20 +255,31 @@ jobs:
     # The check ruleset 26239313 requires: keep this name.
     name: Lint, typecheck, test and Language Pack
     if: ${{ always() }}
-    needs: [lint, typecheck, changes, test, pack, image]
+    needs: [static, changes, secrets, test, backend, pack, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Red when any job above failed, was cancelled or was skipped.
+      # Red when any job above failed or was cancelled, or was skipped: only
+      # the tests and the backend may be, when Changed parts passed and found
+      # them unaffected, and the secret scanning on a nightly or manual run.
       - name: Check that every job passed
         shell: bash
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            if [ "$result" != success ]; then exit 1; fi
-          done
+          node -e '
+            const needs = JSON.parse(process.env.NEEDS);
+            const scanned = ["push", "pull_request"].includes(process.env.EVENT_NAME);
+            const unaffected = (job) =>
+              (["test", "backend"].includes(job) && needs.changes.result === "success") ||
+              (job === "secrets" && !scanned);
+            let passed = true;
+            for (const [job, { result }] of Object.entries(needs)) {
+              console.log(`${job}: ${result}`);
+              if (result !== "success" && !(result === "skipped" && unaffected(job))) passed = false;
+            }
+            process.exit(passed ? 0 : 1);'
 
   # Pushes this run's tests, coverage and job durations to Якість.
   # Runs on main only, after the checks; it never makes main red.
@@ -374,10 +376,22 @@ jobs:
           # The recordings service builds recordings.Dockerfile, which comes
           # with the Media Store (ADR 0099).
           if [ -f recordings.Dockerfile ]; then services+=(recordings); fi
+          # All at once, each line prefixed with its service; the step fails
+          # when any of them does.
+          pids=()
           for service in "${services[@]}"; do
             echo "Deploying $service"
-            railway up --ci --service "$service"
+            (set -o pipefail; railway up --ci --service "$service" 2>&1 | sed -u "s/^/[$service] /") &
+            pids+=("$!")
           done
+          failed=0
+          for i in "${!services[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              echo "::error::Deploying ${services[$i]} failed"
+              failed=1
+            fi
+          done
+          exit "$failed"
       # A content schema can tighten while Postgres still holds records the
       # old rule let through: the Patch and the snapshot then fail their output
       # validation and answer 500 (#1819). After the new backend has had its
@@ -416,6 +430,8 @@ jobs:
   backend:
     name: Backend
     needs: changes
+    # Skipped when the pull request can't affect the backend.
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -435,21 +451,15 @@ jobs:
           --health-retries 15
     env:
       DATABASE_URL: postgres://slovo:slovo@localhost:5432/slovo
-      # Passes without running when the pull request can't affect the backend.
-      RUN: ${{ needs.changes.outputs.backend }}
     steps:
-      - if: ${{ env.RUN != 'true' }}
-        run: echo 'The pull request does not affect the backend.'
-      - if: ${{ env.RUN == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: ${{ env.RUN == 'true' }}
-        uses: ./.github/actions/setup
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: backend
       # Every migration, from an empty database.
-      - if: ${{ env.RUN == 'true' }}
-        run: pnpm --filter @slovo/backend db:migrate
+      - run: pnpm --filter @slovo/backend db:migrate
       # Each test file makes its own database on the same server and drops it after.
-      - if: ${{ env.RUN == 'true' }}
-        run: pnpm test --filter=@slovo/backend
+      - run: pnpm test --filter=@slovo/backend
 
   image:
     name: Container image
@@ -513,21 +523,3 @@ jobs:
           done
           docker logs backend
           exit 1
-
-  secrets:
-    name: Secret scanning
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # The gitleaks action lists the PR's commits to scan only those.
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      # Free for repositories owned by a personal account; no licence key needed.
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: false
