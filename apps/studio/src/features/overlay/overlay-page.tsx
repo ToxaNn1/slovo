@@ -106,7 +106,7 @@ const MOODS = MASCOT_MOODS.filter((mood): mood is Exclude<MascotMood, ''> => moo
 const choice =
   'flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-sunk px-2 text-center text-sm has-checked:bg-primary has-checked:text-primary-foreground';
 
-function Choices<T extends string>({
+export function Choices<T extends string>({
   legend,
   name,
   options,
@@ -147,7 +147,7 @@ function Choices<T extends string>({
   );
 }
 
-function Slider({
+export function Slider({
   label,
   value,
   min,
@@ -185,7 +185,7 @@ function Slider({
   );
 }
 
-function Toggle({
+export function Toggle({
   label,
   on,
   onChange,

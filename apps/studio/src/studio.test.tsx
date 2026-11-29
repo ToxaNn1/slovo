@@ -219,6 +219,17 @@ test('the tab bar opens «Наш логотип на відео»', async () => 
   expect(screen.getByLabelText('Завантажити відео')).toBeTruthy();
 });
 
+test('the tab bar opens «Відео в довільному стилі», and its frame is the sandboxed Player', async () => {
+  const { user } = studio();
+  const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
+  await user.click(within(tabs).getByRole('link', { name: 'Довільне' }));
+  expect(await screen.findByRole('heading', { name: 'Відео в довільному стилі' })).toBeTruthy();
+  await user.type(screen.getByLabelText('Що на відео'), 'Людина йде вулицею');
+  await user.click(screen.getByRole('button', { name: 'Намалювати відео' }));
+  const frame = await screen.findByTitle('Попередній перегляд');
+  expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+});
+
 test('the sample Scenario keeps to the contract', () => {
   const scenario: Scenario = sampleScenario(
     {
