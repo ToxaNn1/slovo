@@ -237,6 +237,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
           field('standard', 'Нормативний приклад', TEXT),
         ),
       ),
+      field('distractors', 'Власні дистрактори', TEXTS),
       field('categoryId', 'Категорія', { type: 'category', of: 'correctionCategories' }),
       SOURCES,
       field(
