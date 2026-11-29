@@ -454,7 +454,7 @@ export function createApp({
 
   // Студія Рупора answers every request to its own host (ADR 0219).
   if (studio !== undefined) {
-    const studioRoutes = studioApp(studio);
+    const studioRoutes = studioApp({ ...studio, database, clock });
     app.use(async (c, next) => {
       if (new URL(c.req.url).hostname !== studio.host) return next();
       return studioRoutes.fetch(c.req.raw, c.env);
