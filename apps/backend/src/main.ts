@@ -26,6 +26,7 @@ import { createNbuClient } from './services/nbu-client';
 import { startServer } from './server';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
+import { unwiredStudioPorts } from './studio/studio-ports';
 
 const config = readConfig(ServerConfigSchema, process.env);
 const logger = createLogger();
@@ -36,6 +37,8 @@ const ports = deploymentPorts(config, { clock: systemClock });
 const mailer = createMailer(config.mail);
 // The owner admin app as `pnpm --filter @slovo/admin build` leaves it; `pnpm dev:admin` serves it in Vite.
 const adminDist = join(REPO_DIR, 'apps/admin/dist');
+// The studio's page as `pnpm --filter @slovo/studio build` leaves it.
+const studioDist = join(REPO_DIR, 'apps/studio/dist');
 // Without the Sign in with Apple key a deleted Account stays authorised at Apple.
 if (config.appleKey === undefined) {
   logger.warn(
@@ -72,6 +75,13 @@ const app = createApp({
   trustedProxyHops: config.TRUSTED_PROXY_HOPS,
   edgeSecret: config.EDGE_SECRET,
   adminDist: existsSync(join(adminDist, 'index.html')) ? adminDist : undefined,
+  // Студія Рупора, off while its variables are unset (ADR 0219).
+  studio: config.studio && {
+    host: config.studio.host,
+    dist: existsSync(join(studioDist, 'index.html')) ? studioDist : undefined,
+    passwordHash: config.studio.passwordHash,
+    ports: unwiredStudioPorts(),
+  },
   sentry: sentryOf(config, systemClock),
   // «Сервіси» reads usage with the keys Якість and the Аналітика already hold.
   usage: usagePortsOf(

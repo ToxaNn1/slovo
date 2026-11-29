@@ -1,0 +1,82 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { serveStatic } from '@hono/node-server/serve-static';
+import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
+
+import type { StudioPorts } from './studio-ports';
+
+/** What the studio is built of; given only while its variables are set. */
+export interface StudioDependencies {
+  /** The host the studio answers on; every other host is the backend's. */
+  readonly host: string;
+  /** The folder of the built apps/studio (its `dist`); without it no page is served. */
+  readonly dist: string | undefined;
+  /** The shared password's hash from `STUDIO_PASSWORD_HASH`, until the owner changes it in the admin. */
+  readonly passwordHash: string;
+  readonly ports: StudioPorts;
+}
+
+const NOT_FOUND = { code: 'NOT_FOUND' } as const;
+const ROBOTS = 'User-agent: *\nDisallow: /\n';
+
+/**
+ * The studio's page runs its own module scripts and styles only; its video
+ * previews and downloads come from its own origin, R2's https addresses or
+ * blobs the browser makes (the browser render). Nothing frames it.
+ */
+const pageHeaders = secureHeaders({
+  contentSecurityPolicy: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'"],
+    styleSrc: ["'self'"],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+    mediaSrc: ["'self'", 'blob:', 'https:'],
+    fontSrc: ["'self'", 'data:'],
+    connectSrc: ["'self'", 'https:'],
+    workerSrc: ["'self'", 'blob:'],
+    objectSrc: ["'none'"],
+    baseUri: ["'none'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'none'"],
+  },
+  xFrameOptions: 'DENY',
+});
+
+/**
+ * Студія Рупора (spec #2242, ADR 0219) on its own host: the built apps/studio
+ * at every path, its API under `/api`, and a `robots.txt` that keeps every
+ * crawler out. Every answer says `noindex`. Later tickets add the API's
+ * routes to `api`.
+ */
+export function studioApp({ dist }: Pick<StudioDependencies, 'dist'>) {
+  const index =
+    dist !== undefined && existsSync(join(dist, 'index.html'))
+      ? readFileSync(join(dist, 'index.html'), 'utf8')
+      : undefined;
+
+  const api = new Hono().use('/*', async (c, next) => {
+    await next();
+    c.header('cache-control', 'no-store');
+  });
+
+  const app = new Hono()
+    .use('/*', async (c, next) => {
+      await next();
+      c.header('x-robots-tag', 'noindex, nofollow');
+      // The page is checked on every load, so a deploy reaches the browser; hashed assets stay kept.
+      if (c.res.headers.get('content-type')?.startsWith('text/html') === true) {
+        c.header('cache-control', 'no-cache');
+      }
+    })
+    .get('/robots.txt', (c) => c.text(ROBOTS))
+    .route('/api', api)
+    .all('/api/*', (c) => c.json(NOT_FOUND, 404));
+
+  app.use('/*', pageHeaders);
+  if (dist !== undefined) app.use('/*', serveStatic({ root: dist }));
+  app.get('/*', (c) => (index === undefined ? c.json(NOT_FOUND, 404) : c.html(index)));
+  app.notFound((c) => c.json(NOT_FOUND, 404));
+  return app;
+}

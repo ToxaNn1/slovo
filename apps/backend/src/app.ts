@@ -74,6 +74,7 @@ import { createEditions } from './edition/editions';
 import { createRateLimits } from './rate-limits';
 import { createMistakeReportStore } from './reports/mistake-report-store';
 import { createUserRecords } from './sync/user-records';
+import { studioApp, type StudioDependencies } from './studio/studio-app';
 
 /**
  * The largest request body the API reads; it refuses a larger one before
@@ -145,6 +146,8 @@ export interface AppDependencies {
   readonly adminDist?: string | undefined;
   /** The Vault of the Service entries, under `VAULT_KEY`, or off without it. */
   readonly vault: ServiceVault;
+  /** Студія Рупора on its own host (ADR 0219); none while its variables are unset. */
+  readonly studio?: StudioDependencies | undefined;
 }
 
 type Variables = RequestIdVariables & {
@@ -281,6 +284,7 @@ export function createApp({
   mediaBase,
   mediaStore,
   vault,
+  studio,
 }: AppDependencies) {
   const editionRegistry = createEditions({ database, clock, editions, alerts });
   const rateLimits = createRateLimits(database, { secret: authSecret });
@@ -447,6 +451,15 @@ export function createApp({
     c.set('ip', ip);
     return next();
   });
+
+  // Студія Рупора answers every request to its own host (ADR 0219).
+  if (studio !== undefined) {
+    const studioRoutes = studioApp(studio);
+    app.use(async (c, next) => {
+      if (new URL(c.req.url).hostname !== studio.host) return next();
+      return studioRoutes.fetch(c.req.raw, c.env);
+    });
+  }
 
   // For a host to tell a sick server: 503 while the database doesn't answer
   // or hasn't run every migration. It names the last migration run, nothing else.
