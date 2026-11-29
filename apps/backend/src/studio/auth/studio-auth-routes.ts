@@ -6,6 +6,7 @@ import {
 } from '@slovo/contracts/studio';
 import type { Clock, RateLimits } from '@slovo/server-core';
 import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import { parse } from 'hono/utils/cookie';
 
@@ -28,6 +29,8 @@ export interface StudioEnv {
 }
 
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** The largest sign-in body read: a password and its JSON. */
+const SIGN_IN_BYTES = 4 * 1024;
 
 /**
  * The studio API's door (spec #2242): its rate limits per IP address, the
@@ -73,19 +76,25 @@ export function studioAuthRoutes({
       if (READS.has(c.req.method) || c.req.header(STUDIO_WRITE_HEADER) !== undefined) return next();
       return c.json({ code: 'FORBIDDEN' }, 403);
     })
-    .post('/session', limited('sign-in', STUDIO_SIGN_IN_LIMIT), async (c) => {
-      const body = SignInSchema.safeParse(await c.req.json().catch(() => undefined));
-      if (!body.success) return c.json({ code: 'BAD_REQUEST' }, 400);
-      const result = await auth.signIn(body.data.password, c.env.studioIp);
-      if (!result.ok) {
-        if (result.reason === 'wrong-password') return c.json({ code: 'WRONG_PASSWORD' }, 401);
-        const seconds = Math.ceil((result.until.getTime() - clock.now().getTime()) / 1000);
-        c.header('retry-after', String(Math.max(1, seconds)));
-        return c.json({ code: 'LOCKED' }, 429);
-      }
-      setCookie(c, STUDIO_SESSION_COOKIE, result.token, cookie(result.expiresAt));
-      return c.json({ expiresAt: result.expiresAt.toISOString() } satisfies StudioSession);
-    })
+    .post(
+      '/session',
+      limited('sign-in', STUDIO_SIGN_IN_LIMIT),
+      // The one body anyone may send: read only while it is small.
+      bodyLimit({ maxSize: SIGN_IN_BYTES, onError: (c) => c.json({ code: 'TOO_LARGE' }, 413) }),
+      async (c) => {
+        const body = SignInSchema.safeParse(await c.req.json().catch(() => undefined));
+        if (!body.success) return c.json({ code: 'BAD_REQUEST' }, 400);
+        const result = await auth.signIn(body.data.password, c.env.studioIp);
+        if (!result.ok) {
+          if (result.reason === 'wrong-password') return c.json({ code: 'WRONG_PASSWORD' }, 401);
+          const seconds = Math.ceil((result.until.getTime() - clock.now().getTime()) / 1000);
+          c.header('retry-after', String(Math.max(1, seconds)));
+          return c.json({ code: 'LOCKED' }, 429);
+        }
+        setCookie(c, STUDIO_SESSION_COOKIE, result.token, cookie(result.expiresAt));
+        return c.json({ expiresAt: result.expiresAt.toISOString() } satisfies StudioSession);
+      },
+    )
     .use('/*', async (c, next) => {
       const token = parse(c.req.header('cookie') ?? '', STUDIO_SESSION_COOKIE)[
         STUDIO_SESSION_COOKIE

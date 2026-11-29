@@ -91,7 +91,7 @@ export function createStudioAuth({
       const now = clock.now();
       const until = await lockedUntil(ip, now);
       if (until !== undefined) return { ok: false, reason: 'locked', until };
-      if (!isStudioPassword(password, await currentHash())) {
+      if (!(await isStudioPassword(password, await currentHash()))) {
         await db.insert(studioSignInFailures).values({ ip, at: now });
         const locked = await lockedUntil(ip, now);
         return locked === undefined

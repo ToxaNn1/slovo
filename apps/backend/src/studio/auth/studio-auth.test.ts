@@ -130,6 +130,16 @@ describe('the studio API door', () => {
     expect(out.status).toBe(403);
   });
 
+  it('refuses a sign-in body past a few kilobytes before it reads it', async () => {
+    const { call } = studio();
+    const response = await call('/api/session', {
+      method: 'POST',
+      body: { password: 'x'.repeat(64 * 1024) },
+    });
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ code: 'TOO_LARGE' });
+  });
+
   it('refuses a malformed sign-in', async () => {
     const { call } = studio();
     const response = await call('/api/session', { method: 'POST', body: { password: '' } });
