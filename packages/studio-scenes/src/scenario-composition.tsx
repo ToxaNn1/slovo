@@ -18,8 +18,8 @@ import {
   soundCues,
 } from './timeline';
 
-/** What the composition of a Scenario is rendered with, on the player and on the server alike. */
-export interface ScenarioCompositionProps {
+/** What the composition of a Scenario is rendered with, on the player and on the server alike. A type, not an interface: Remotion takes props as a `Record<string, unknown>`. */
+export type ScenarioCompositionProps = {
   readonly scenario: Scenario;
   readonly size: Size;
   /**
@@ -27,7 +27,7 @@ export interface ScenarioCompositionProps {
    * `music.trackId` to a URL. Without it the video plays no music.
    */
   readonly musicSrc?: string;
-}
+};
 
 /** One scene inside its Sequence: faded and lifted in, faded out, as the prototype of #2238 cut them. */
 function SceneFrame({
