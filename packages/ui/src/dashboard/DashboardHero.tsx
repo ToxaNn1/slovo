@@ -117,7 +117,12 @@ function HeroOfTheDay({
         <RevealedWord hero={hero} plays={plays} />
       ) : (
         <>
-          <HeroText role="dashboardShout" style={styles.shout}>
+          {/* The shout is a headline drawn on the hero's fixed board: it keeps its size (#2257). */}
+          <HeroText
+            role="dashboardShout"
+            style={styles.shout}
+            maxFontSizeMultiplier={fontScaleCap.fixed}
+          >
             {strings.wordOfTheDay.shout}
           </HeroText>
           <HeroText role="dashboardSubtitle" style={styles.subtitle}>
@@ -345,11 +350,16 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
   );
 }
 
-/** A text of the hero in the key ink, at its place on the red ground. */
+/**
+ * A text of the hero in the key ink, at its place on the red ground. The hero
+ * keeps its height, so its text grows with the OS text size only up to
+ * `fontScaleCap.number` unless `maxFontSizeMultiplier` says otherwise.
+ */
 function HeroText({
   role,
   style,
   children,
+  maxFontSizeMultiplier = fontScaleCap.number,
   ...fit
 }: {
   role: TypeRole;
@@ -363,7 +373,12 @@ function HeroText({
   const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   return (
-    <Text {...voice} {...fit} style={[typeStyle(role, tokens), style, { color: keyInk }]}>
+    <Text
+      {...voice}
+      {...fit}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      style={[typeStyle(role, tokens), style, { color: keyInk }]}
+    >
       {children}
     </Text>
   );
@@ -401,7 +416,13 @@ function HeroButton({
       faceStyle={[styles.buttonFace, { paddingHorizontal }]}
       testID={testID}
     >
-      <Text {...voice} style={[typeStyle(role, tokens), { color: cream }]}>
+      <Text
+        {...voice}
+        maxFontSizeMultiplier={fontScaleCap.number}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[typeStyle(role, tokens), { color: cream }]}
+      >
         {label}
       </Text>
     </PressedTile>
