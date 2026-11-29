@@ -256,6 +256,23 @@ describe('The stats sheet’s numbers', () => {
     });
   });
 
+  it('takes the best result over every Game mode, not one mode alone', async () => {
+    const records = new Map<string, string>([
+      ['game.bestRight.guess-word', '10'],
+      ['game.bestRight.timed', '13'],
+    ]);
+    const app = await openComposition({
+      content: createMemoryContentPort({ words: [word('w_one'), word('w_two')] }),
+      edition: testEdition(),
+      userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+      clock: fakeClock().clock,
+      random: steppingRandom(),
+    });
+
+    expect(app.game.state.bestResults).toEqual({ 'guess-word': 10, timed: 13 });
+    expect(app.progress.state.bestResult).toBe(13);
+  });
+
   it('keeps the Entries Seen today when History is cleared, until the next local day', async () => {
     const time = fakeClock('2026-10-11T12:00:00+03:00');
     const app = await run({ clock: time.clock });
