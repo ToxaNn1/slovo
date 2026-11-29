@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
+import { createDatabase } from '../../database/database';
+import { studioOwnerAlerts } from '../../database/schema';
+import { silentLogger, testDatabaseUrl } from '../../test-support';
 import { createFakeMessenger } from '../studio-fakes';
 import { createStudioOwnerAlerts, type StudioProblem } from './owner-alerts';
 
@@ -11,22 +14,33 @@ const PROBLEMS: readonly StudioProblem[] = [
   { kind: 'server-minutes-cap', minutes: 600, capMinutes: 600 },
 ];
 
-function alerts(start = '2026-11-29T10:00:00Z') {
+/** The test file's database with no alert told yet. */
+async function database() {
+  const database = createDatabase(testDatabaseUrl(), silentLogger);
+  onTestFinished(() => database.close());
+  await database.db.delete(studioOwnerAlerts);
+  return database;
+}
+
+async function alerts(start = '2026-11-29T10:00:00Z') {
   let at = new Date(start);
   const messenger = createFakeMessenger();
-  const owner = createStudioOwnerAlerts({ messenger, now: () => at });
+  const db = await database();
+  const owner = createStudioOwnerAlerts({ database: db, messenger, now: () => at });
   return {
     owner,
     messenger,
     moveTo: (next: string) => {
       at = new Date(next);
     },
+    /** The same alerts after a restart: what was told is in the database, not in memory. */
+    restarted: () => createStudioOwnerAlerts({ database: db, messenger, now: () => at }),
   };
 }
 
 describe("the studio's owner alerts", () => {
   it('tells the owner of each problem once a day', async () => {
-    const { owner, messenger } = alerts();
+    const { owner, messenger } = await alerts();
     for (const problem of PROBLEMS) expect(await owner.report(problem)).toBe(true);
     for (const problem of PROBLEMS) expect(await owner.report(problem)).toBe(false);
     expect(messenger.ownerMessages).toEqual([
@@ -39,7 +53,7 @@ describe("the studio's owner alerts", () => {
   });
 
   it('tells again on the next Kyiv day, not before', async () => {
-    const { owner, messenger, moveTo } = alerts('2026-11-29T10:00:00Z');
+    const { owner, messenger, moveTo } = await alerts('2026-11-29T10:00:00Z');
     const failed = PROBLEMS[2];
     if (failed === undefined) throw new Error('no problem');
     await owner.report(failed);
@@ -54,6 +68,7 @@ describe("the studio's owner alerts", () => {
     const sent: string[] = [];
     let up = false;
     const owner = createStudioOwnerAlerts({
+      database: await database(),
       messenger: {
         tellOwner: (text) => {
           if (up) sent.push(text);
@@ -70,8 +85,17 @@ describe("the studio's owner alerts", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('does not tell again after a restart the same day', async () => {
+    const { owner, messenger, restarted } = await alerts();
+    await owner.report({ kind: 'server-render-locked', failuresInRow: 3 });
+    expect(await restarted().report({ kind: 'server-render-locked', failuresInRow: 3 })).toBe(
+      false,
+    );
+    expect(messenger.ownerMessages).toHaveLength(1);
+  });
+
   it('keeps each kind of problem apart, and never posts to the group', async () => {
-    const { owner, messenger } = alerts();
+    const { owner, messenger } = await alerts();
     await owner.report({ kind: 'day-cap', generations: 30 });
     expect(await owner.report({ kind: 'month-budget', spentUsd: 31, capUsd: 30 })).toBe(true);
     expect(messenger.ownerMessages).toHaveLength(2);

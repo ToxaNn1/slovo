@@ -1,3 +1,7 @@
+import { eq } from 'drizzle-orm';
+
+import type { Database } from '../../database/database';
+import { studioOwnerAlerts } from '../../database/schema';
 import type { StudioMessenger } from '../studio-ports';
 
 /** A problem of the studio the owner hears of; normal work is never one. */
@@ -48,28 +52,32 @@ export interface StudioOwnerAlerts {
 
 /**
  * The owner's alerts of the studio: one message per kind of problem per Kyiv
- * day. A message Telegram did not take is not counted, so the next report of
- * that problem tries again. Kept in memory: a restart may repeat a problem
- * once that day.
+ * day, claimed in `studio_owner_alerts` under `<kind>:<day>` so a restart or a
+ * second replica does not repeat it. A message Telegram did not take gives
+ * its claim back, so the next report of that problem tries again.
  */
 export function createStudioOwnerAlerts({
+  database: { db },
   messenger,
   now,
 }: {
+  readonly database: Database;
   readonly messenger: Pick<StudioMessenger, 'tellOwner'>;
   readonly now: () => Date;
 }): StudioOwnerAlerts {
-  const told = new Map<StudioProblemKind, string>();
   return {
     async report(problem) {
-      const day = kyivDay(now());
-      if (told.get(problem.kind) === day) return false;
-      const before = told.get(problem.kind);
-      told.set(problem.kind, day);
+      const at = now();
+      const key = `${problem.kind}:${kyivDay(at)}`;
+      const claimed = await db
+        .insert(studioOwnerAlerts)
+        .values({ key, sentAt: at })
+        .onConflictDoNothing()
+        .returning({ key: studioOwnerAlerts.key });
+      if (claimed.length === 0) return false;
       const sent = await messenger.tellOwner(problemText(problem)).catch(() => false);
       if (!sent) {
-        if (before === undefined) told.delete(problem.kind);
-        else told.set(problem.kind, before);
+        await db.delete(studioOwnerAlerts).where(eq(studioOwnerAlerts.key, key));
       }
       return sent;
     },

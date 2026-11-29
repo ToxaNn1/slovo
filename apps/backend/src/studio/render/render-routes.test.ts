@@ -11,10 +11,16 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { createDatabase } from '../../database/database';
-import { studioGenerations, studioRenders, studioSettings } from '../../database/schema';
+import {
+  studioGenerations,
+  studioOwnerAlerts,
+  studioRenders,
+  studioSettings,
+} from '../../database/schema';
 import { passTime, silentLogger, testDatabaseUrl } from '../../test-support';
 import { createFakeStudioPorts, type FakeStudioPorts } from '../studio-fakes';
 import type { StudioPorts } from '../studio-ports';
+import { createStudioOwnerAlerts } from '../telegram/owner-alerts';
 import { createRenderQueue, DEFAULT_RENDER_SECONDS, RENDER_ERRORS } from './render-queue';
 import { renderCallbackRoute, renderRoutes } from './render-routes';
 
@@ -41,6 +47,7 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
     database,
     clock: systemClock,
     ports,
+    alerts: createStudioOwnerAlerts({ database, messenger: ports.messenger, now: systemClock.now }),
     callbackUrl: CALLBACK_URL,
   });
   const api = new Hono()
@@ -115,6 +122,7 @@ beforeEach(async () => {
   const database = createDatabase(testDatabaseUrl(), silentLogger);
   await database.db.delete(studioGenerations);
   await database.db.delete(studioSettings);
+  await database.db.delete(studioOwnerAlerts);
   await database.close();
 });
 
@@ -319,8 +327,10 @@ describe('the guards of the server render', () => {
       await s.failed(render.id);
     }
     expect(await s.queue.serverRender()).toEqual({ serverRender: false, failuresInRow: 3 });
-    expect(s.fakes.messenger.ownerMessages).toHaveLength(4);
-    expect(s.fakes.messenger.ownerMessages[3]).toContain('вимкнено');
+    // Three failed Renders are one message a day, and the lock is its own.
+    expect(s.fakes.messenger.ownerMessages).toHaveLength(2);
+    expect(s.fakes.messenger.ownerMessages[0]).toContain('рендер не вдався');
+    expect(s.fakes.messenger.ownerMessages[1]).toContain('вимкнено');
 
     const jobs = s.fakes.renderer.jobs.length;
     const refused = await s.ask(generationId, { scenario: 0, size: '1:1' });
@@ -372,7 +382,7 @@ describe('the guards of the server render', () => {
     expect(render.state).toMatchObject({ status: 'rendering' });
     passTime(MINUTE);
     await s.done(render.id);
-    expect(s.fakes.messenger.ownerMessages).toEqual([expect.stringContaining('300 хвилин')]);
+    expect(s.fakes.messenger.ownerMessages).toEqual([expect.stringContaining('300 з 300 хв')]);
 
     const capped = await s.ask(generationId, { scenario: 2 });
     expect(capped.render.state).toEqual({ status: 'failed', error: RENDER_ERRORS.cap });

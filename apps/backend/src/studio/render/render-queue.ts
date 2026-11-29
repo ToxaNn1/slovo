@@ -20,6 +20,7 @@ import {
   studioSettings,
 } from '../../database/schema';
 import type { StudioPorts } from '../studio-ports';
+import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 
 /** Where the finished videos sit in R2. */
 export const RENDERS_FOLDER = 'studio/renders/';
@@ -45,7 +46,9 @@ export const RENDER_ERRORS = {
 export interface RenderQueueDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'files' | 'messenger' | 'renderer'>;
+  readonly ports: Pick<StudioPorts, 'files' | 'renderer'>;
+  /** The owner hears of a failed render, the lock and the month's minutes, once a Kyiv day each. */
+  readonly alerts: StudioOwnerAlerts;
   /** The URL `studio-render` reports progress and the outcome to. */
   readonly callbackUrl: string;
 }
@@ -74,6 +77,7 @@ export function createRenderQueue({
   database,
   clock,
   ports,
+  alerts,
   callbackUrl,
 }: RenderQueueDependencies) {
   const { db } = database;
@@ -110,7 +114,20 @@ export function createRenderQueue({
     return undefined;
   }
 
-  const tellOwner = (text: string) => ports.messenger.tellOwner(text).catch(() => false);
+  const tell = async (problems: readonly StudioProblem[]) => {
+    for (const problem of problems) await alerts.report(problem);
+  };
+
+  /** What the Render's Generation is about, as the owner reads it. */
+  async function wordOf(tx: Tx, row: Row): Promise<string> {
+    const [generation] = await tx
+      .select({ request: studioGenerations.request })
+      .from(studioGenerations)
+      .where(eq(studioGenerations.id, row.generationId));
+    const subject = generation?.request.subject;
+    if (subject === undefined) return '';
+    return subject.kind === 'word' ? subject.lemma : subject.text;
+  }
 
   /** Ends the current attempt of a rendering row with its server time logged. */
   function spent(row: Row, now: Date): number {
@@ -119,7 +136,7 @@ export function createRenderQueue({
   }
 
   /** One attempt failed: try once more, or fail the Render and count it. */
-  async function failAttempt(tx: Tx, row: Row, error: string, now: Date): Promise<string[]> {
+  async function failAttempt(tx: Tx, row: Row, error: string, now: Date): Promise<StudioProblem[]> {
     const durationMs = spent(row, now);
     if (row.attempts < RENDER_ATTEMPTS) {
       await tx
@@ -140,19 +157,15 @@ export function createRenderQueue({
       .update(studioSettings)
       .set({ renderFailuresInRow: inRow, ...(lock ? { serverRender: false } : {}) })
       .where(eq(studioSettings.id, 1));
-    const messages = [
-      `Студія: рендер на сервері не вдався двічі (${error}). Відео зробить браузер.`,
+    const problems: StudioProblem[] = [
+      { kind: 'render-failed', word: await wordOf(tx, row), error },
     ];
-    if (lock) {
-      messages.push(
-        `Студія: ${String(inRow)} рендери поспіль не вдалися, тож рендер на сервері вимкнено. Увімкни його в адмінці, коли полагодиш.`,
-      );
-    }
-    return messages;
+    if (lock) problems.push({ kind: 'server-render-locked', failuresInRow: inRow });
+    return problems;
   }
 
   /** Fails, or retries, every render that ran past its time. */
-  async function sweep(tx: Tx, now: Date): Promise<string[]> {
+  async function sweep(tx: Tx, now: Date): Promise<StudioProblem[]> {
     const late = await tx
       .select()
       .from(studioRenders)
@@ -162,10 +175,10 @@ export function createRenderQueue({
           lt(studioRenders.startedAt, new Date(now.getTime() - RENDER_MAX_SECONDS * 1000)),
         ),
       );
-    const messages: string[] = [];
+    const problems: StudioProblem[] = [];
     for (const row of late)
-      messages.push(...(await failAttempt(tx, row, RENDER_ERRORS.timeout, now)));
-    return messages;
+      problems.push(...(await failAttempt(tx, row, RENDER_ERRORS.timeout, now)));
+    return problems;
   }
 
   async function jobOf(tx: Tx, row: Row): Promise<RenderJob> {
@@ -241,14 +254,14 @@ export function createRenderQueue({
         if (row === undefined) throw new Error('the queued render is gone');
         return { messages, started: { row, job: await jobOf(tx, row) } };
       });
-      for (const message of step.messages) await tellOwner(message);
+      await tell(step.messages);
       if (step.started === undefined || ports.renderer === undefined) return;
       try {
         await ports.renderer.start(step.started.job);
         return;
       } catch (cause) {
         const error = cause instanceof Error ? cause.message : String(cause);
-        const messages = await locked(async (tx) => {
+        const problems = await locked(async (tx): Promise<StudioProblem[]> => {
           const [row] = await tx
             .select()
             .from(studioRenders)
@@ -256,7 +269,7 @@ export function createRenderQueue({
           if (row?.status !== 'rendering') return [];
           return failAttempt(tx, row, `studio-render did not take the job: ${error}`, clock.now());
         });
-        for (const message of messages) await tellOwner(message);
+        await tell(problems);
       }
     }
   }
@@ -411,7 +424,7 @@ export function createRenderQueue({
      * report on a Render that ended (late, or made in the browser) is dropped.
      */
     async report({ renderId, outcome }: RenderCallback): Promise<void> {
-      const messages = await locked(async (tx) => {
+      const problems = await locked(async (tx): Promise<StudioProblem[]> => {
         const [row] = await tx.select().from(studioRenders).where(eq(studioRenders.id, renderId));
         if (row?.status !== 'rendering') return [];
         const now = clock.now();
@@ -448,13 +461,17 @@ export function createRenderQueue({
             const after = before + spent(row, now) - (row.durationMs ?? 0);
             return before < cap && after >= cap
               ? [
-                  `Студія: ${String(MONTHLY_SERVER_MINUTES)} хвилин рендеру на сервері цього місяця вичерпано. До кінця місяця відео робить браузер.`,
+                  {
+                    kind: 'server-minutes-cap',
+                    minutes: Math.round(after / 60_000),
+                    capMinutes: MONTHLY_SERVER_MINUTES,
+                  },
                 ]
               : [];
           }
         }
       });
-      for (const message of messages) await tellOwner(message);
+      await tell(problems);
       await advance();
     },
 
