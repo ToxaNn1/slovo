@@ -29,13 +29,10 @@ const MIMES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=v
 
 class NoRecorder extends Error {}
 
-const nextPaint = () =>
+/** Lets React commit the Player's seek; timers, as a hidden frame gets few animation frames. */
+const nextCommit = () =>
   new Promise<void>((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
+    setTimeout(resolve, 16);
   });
 
 /** The screenshots as data URLs, so an SVG drawn as an image still shows them. */
@@ -145,7 +142,7 @@ async function record(video: FreestyleVideo): Promise<Blob> {
     );
   });
   const inlined = await inlineScreenshots(video);
-  await nextPaint();
+  await nextCommit();
 
   const frames = freestyleDurationInFrames(video);
   const stream = canvas.captureStream(FPS);
@@ -164,7 +161,7 @@ async function record(video: FreestyleVideo): Promise<Blob> {
     const start = performance.now();
     for (let frame = 0; frame < frames; frame += 1) {
       player.current?.seekTo(frame);
-      await nextPaint();
+      await nextCommit();
       if (failure.error !== null) throw new Error(failure.error);
       const base = stage.getBoundingClientRect();
       const drawn = await Promise.all(
