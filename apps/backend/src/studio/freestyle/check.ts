@@ -1,17 +1,23 @@
-import { FREESTYLE_MODULE_CHARACTERS } from '@slovo/contracts/studio';
+import { FREESTYLE_MODULE_CHARACTERS, FREESTYLE_SHADOWED } from '@slovo/contracts/studio';
 import { parse } from 'acorn';
 
 /**
  * The static check of a free-style module (#2256) before it is stored. The
  * module is only parsed here, never run: it runs in a browser alone (the
  * page's sandboxed Player frame, the render browser of `studio-render`),
- * where the names below are also shadowed. The check refuses every way out
- * of the drawing API it can see in the source: modules, network, storage,
- * code from strings, the page and the prototype chain.
+ * where the names below are also shadowed and the function constructors
+ * locked. The check refuses every way out of the drawing API it can see in
+ * the source: modules, network, storage, code from strings, the page and
+ * the prototype chain.
  */
 
-/** Names a module may not mention, as a variable, a property or a string. */
-const FORBIDDEN = new Set([
+/**
+ * Names a module may not mention anywhere: as a variable, a property, a key
+ * or a string. They reach code from strings, the network, storage or the
+ * prototype chain from any object, so `x.constructor` is as bad as
+ * `constructor`.
+ */
+const REACHING = new Set([
   // modules and code from strings
   'require',
   'import',
@@ -33,10 +39,6 @@ const FORBIDDEN = new Set([
   'EventSource',
   'RTCPeerConnection',
   'sendBeacon',
-  'navigator',
-  'Image',
-  'Audio',
-  'Request',
   'Worker',
   'SharedWorker',
   'ServiceWorker',
@@ -44,38 +46,44 @@ const FORBIDDEN = new Set([
   'BroadcastChannel',
   'MessageChannel',
   'postMessage',
-  'open',
-  'location',
   // storage
   'localStorage',
   'sessionStorage',
   'indexedDB',
   'caches',
-  'cookie',
   'cookieStore',
-  'storage',
-  // the page and the global object
-  'window',
-  'self',
+  // the global object and the prototype chain
   'globalThis',
-  'global',
-  'document',
-  'top',
-  'parent',
-  'frames',
-  'opener',
-  'process',
-  // the prototype chain
   'constructor',
   'prototype',
   '__proto__',
   '__defineGetter__',
   '__defineSetter__',
   '__lookupGetter__',
+  '__lookupSetter__',
   'getPrototypeOf',
   'setPrototypeOf',
+  'prepareStackTrace',
+  'captureStackTrace',
   'Reflect',
   'Proxy',
+]);
+
+/**
+ * Names a module may not use as a variable, though they are fine as a key or
+ * a property (`{ top: 0 }`, `box.open`): the globals of the page, and every
+ * name the browser's runner shadows, which a module may not declare again.
+ */
+const GLOBALS = new Set<string>([
+  ...REACHING,
+  ...FREESTYLE_SHADOWED,
+  'Image',
+  'Audio',
+  'navigator',
+  'cookie',
+  'storage',
+  'ownerDocument',
+  'defaultView',
 ]);
 
 /** Why a module was refused: it does not compile, or it reaches past the API. */
@@ -111,7 +119,31 @@ function buildsText(key: Node): boolean {
   return key.type === 'CallExpression' || key.type === 'TaggedTemplateExpression';
 }
 
-function forbidden(node: Node): string | undefined {
+/** Whether a node is the name of a key or a property, not a variable: `x.top`, `{ top: 0 }`, `top:` as a label. */
+type Role = 'variable' | 'name';
+
+/** The children of a node, each with its role: the plain key of a property, member or class field is a name. */
+function childrenWithRoles(node: Node): [Node, Role][] {
+  const named = new Set<unknown>();
+  if (node.type === 'MemberExpression' && node['computed'] !== true) named.add(node['property']);
+  if (
+    (node.type === 'Property' && node['shorthand'] !== true) ||
+    node.type === 'MethodDefinition' ||
+    node.type === 'PropertyDefinition'
+  ) {
+    if (node['computed'] !== true) named.add(node['key']);
+  }
+  if (
+    node.type === 'LabeledStatement' ||
+    node.type === 'BreakStatement' ||
+    node.type === 'ContinueStatement'
+  ) {
+    named.add(node['label']);
+  }
+  return children(node).map((child) => [child, named.has(child) ? 'name' : 'variable']);
+}
+
+function forbidden(node: Node, role: Role): string | undefined {
   switch (node.type) {
     case 'ImportExpression':
     case 'ImportDeclaration':
@@ -125,15 +157,15 @@ function forbidden(node: Node): string | undefined {
     case 'Identifier':
     case 'PrivateIdentifier': {
       const name = String(node['name']);
-      return FORBIDDEN.has(name) ? name : undefined;
+      return (role === 'name' ? REACHING : GLOBALS).has(name) ? name : undefined;
     }
     case 'Literal': {
       const value = node['value'];
-      return typeof value === 'string' && FORBIDDEN.has(value.trim()) ? value.trim() : undefined;
+      return typeof value === 'string' && REACHING.has(value.trim()) ? value.trim() : undefined;
     }
     case 'TemplateElement': {
       const value = (node['value'] as { cooked?: string | null } | undefined)?.cooked ?? '';
-      return FORBIDDEN.has(value.trim()) ? value.trim() : undefined;
+      return REACHING.has(value.trim()) ? value.trim() : undefined;
     }
     case 'MemberExpression': {
       const property = node['property'];
@@ -173,13 +205,14 @@ export function checkModule(source: string): ModuleCheck {
       isNode(statement['id']) &&
       statement['id']['name'] === 'Video',
   );
-  const stack: Node[] = [program];
-  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
-    const name = forbidden(node);
+  const stack: [Node, Role][] = [[program, 'variable']];
+  for (let entry = stack.pop(); entry !== undefined; entry = stack.pop()) {
+    const [node, role] = entry;
+    const name = forbidden(node, role);
     if (name !== undefined) {
       return { ok: false, kind: 'forbidden', error: `the module may not use ${name}` };
     }
-    stack.push(...children(node));
+    stack.push(...childrenWithRoles(node));
   }
   if (!declaresVideo) {
     return { ok: false, kind: 'compile', error: 'the module declares no top-level function Video' };

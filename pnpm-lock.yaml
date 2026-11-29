@@ -1068,6 +1068,9 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../config
+      '@types/node':
+        specifier: ^22.20.6
+        version: 22.20.6
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
