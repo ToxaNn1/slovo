@@ -103,9 +103,7 @@ export function MistakeReportSheet({
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.header}>
-          <SheetTitle>{sheet.action}</SheetTitle>
-        </View>
+        <SheetTitle>{sheet.action}</SheetTitle>
         <View accessibilityRole="radiogroup">
           {TYPES.map((key, index) => {
             const chosen = key === type;
@@ -191,19 +189,17 @@ export function MistakeReportSheet({
           />
         </View>
       </ScrollView>
-      <View style={styles.send}>
-        <Button
-          testID={`${testID}-send`}
-          label={sheet.send}
-          disabled={!ready}
-          onPress={() => {
-            if (type === undefined || !ready) return;
-            onSend({ type, comment });
-            setType(undefined);
-            setComment('');
-          }}
-        />
-      </View>
+      <Button
+        testID={`${testID}-send`}
+        label={sheet.send}
+        disabled={!ready}
+        onPress={() => {
+          if (type === undefined || !ready) return;
+          onSend({ type, comment });
+          setType(undefined);
+          setComment('');
+        }}
+      />
     </BottomSheet>
   );
 }
@@ -212,8 +208,7 @@ const styles = StyleSheet.create({
   // Shrinks to leave «Надіслати» on screen above the keyboard.
   scroll: { flexGrow: 0, flexShrink: 1 },
   // The sheet's own gap, which its children had before they scrolled.
-  content: { gap: space[4] },
-  header: { paddingBottom: space[3] },
+  content: { gap: sheetLayout.gap },
   row: {
     minHeight: sheetLayout.rowHeight,
     flexDirection: 'row',
@@ -232,5 +227,4 @@ const styles = StyleSheet.create({
     paddingBottom: mistakeReportField.padding,
     textAlignVertical: 'top',
   },
-  send: { marginTop: space[4] },
 });

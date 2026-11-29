@@ -208,9 +208,7 @@ function SheetContent({
           </Pressable>
         )}
       </ScrollView>
-      <View style={styles.done}>
-        <Button testID="collection-done" label={sheet.done} onPress={onClose} />
-      </View>
+      <Button testID="collection-done" label={sheet.done} onPress={onClose} />
     </>
   );
 }
@@ -222,7 +220,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     columnGap: space[3],
-    paddingBottom: space[3],
   },
   entry: { flexShrink: 1, textAlign: 'right' },
   list: { flexGrow: 0, flexShrink: 1 },
@@ -249,5 +246,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  done: { marginTop: space[4] },
 });
