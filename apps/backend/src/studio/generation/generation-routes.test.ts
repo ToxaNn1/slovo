@@ -13,6 +13,7 @@ import {
   studioSettings,
 } from '../../database/schema';
 import { testApp } from '../../test-support';
+import { studio as studioOf } from '../auth/studio-test-support';
 import type { TokenUsage } from '../studio-ports';
 import { referenceFrameKey } from './generation-routes';
 import { costUsd } from './pricing';
@@ -78,11 +79,13 @@ async function studio() {
   await db.delete(studioOwnerAlerts);
   await db.delete(studioSettings);
   const { writer, messenger } = backend.studioPorts;
+  // Every route after the studio's door needs a signed-in device.
+  const cookie = await studioOf(backend).device();
   const call = (path: string, body?: unknown) =>
     backend.send(
       new Request(`${STUDIO}/api${path}`, {
         method: body === undefined ? 'GET' : 'POST',
-        headers: { 'content-type': 'application/json', [STUDIO_WRITE_HEADER]: '1' },
+        headers: { 'content-type': 'application/json', [STUDIO_WRITE_HEADER]: '1', cookie },
         body: body === undefined ? null : JSON.stringify(body),
       }),
     );

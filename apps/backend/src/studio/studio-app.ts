@@ -11,6 +11,8 @@ import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { generationRoutes } from './generation/generation-routes';
+import { overlayRoutes } from './overlay/overlay-routes';
+import { createRenderQueue } from './render/render-queue';
 import type { StudioPorts } from './studio-ports';
 
 /** What the studio is built of; given only while its variables are set. */
@@ -57,13 +59,14 @@ const pageHeaders = secureHeaders({
  * every route added after it needs a session (Generations: ticket #2245).
  */
 export function studioApp({
+  host,
   dist,
   ports,
   database,
   auth,
   rateLimits,
   clock,
-}: Pick<StudioDependencies, 'dist' | 'ports'> & {
+}: Pick<StudioDependencies, 'host' | 'dist' | 'ports'> & {
   readonly database: Database;
   readonly auth: StudioAuth;
   readonly rateLimits: RateLimits;
@@ -74,6 +77,13 @@ export function studioApp({
       ? readFileSync(join(dist, 'index.html'), 'utf8')
       : undefined;
 
+  const queue = createRenderQueue({
+    database,
+    clock,
+    ports,
+    callbackUrl: `https://${host}/api/render-callback`,
+  });
+
   // Every route after the door needs a signed-in device.
   const api = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
@@ -81,7 +91,8 @@ export function studioApp({
       c.header('cache-control', 'no-store');
     })
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
-    .route('/', generationRoutes({ database, clock, ports }));
+    .route('/', generationRoutes({ database, clock, ports }))
+    .route('/', overlayRoutes({ database, clock, files: ports.files, queue }));
 
   const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
