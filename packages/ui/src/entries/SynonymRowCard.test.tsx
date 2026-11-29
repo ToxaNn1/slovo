@@ -2,10 +2,13 @@ import type { SynonymRowCardModel, SynonymRowFeedCard } from '@slovo/core';
 import { EditionProvider, EntryCard } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import type { ComponentRef } from 'react';
+import { Dimensions, Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
 import { typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
+import { CardGroundContext } from './CardTabs';
 
 const strings = testStrings({
   wordCard: {
@@ -306,5 +309,48 @@ describe('VoiceOver on the texts of a Synonym Row card with a Stress mark', () =
       'accessibilityLabel',
       'They walked to the river.',
     );
+  });
+});
+
+// Ticket #2207: a clamped card never shows a member's row cut, nor fades its headword.
+describe('the Synonym Row card clamped to its frame', () => {
+  it('cuts above a row that does not fit whole, with no fade over its headword', async () => {
+    // Jest measures no view: every text and row sits at the top of the content.
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation((_content, done) => {
+        done(0, 0, 300, 28);
+      });
+    await render(
+      <GestureHandlerRootView>
+        <CardGroundContext value="#123456">
+          {inEdition(<EntryCard card={card} />)}
+        </CardGroundContext>
+      </GestureHandlerRootView>,
+    );
+    const layout = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    };
+    await layout('synonymRow-tab-panel', 200);
+    for (let size = 0; size < 6 && screen.queryByTestId('synonymRow-tab-more') === null; size++)
+      await layout('synonymRow-tab-content', 2000);
+    await layout('synonymRow-tab-more', 16);
+
+    // The first member, a linked one, has its headword take the row's first line, 0–28, and the row runs past the
+    // room's 176 (200 − 16 − 8): a cut under the headword would cut the row through.
+    await fireEvent(screen.getByTestId('synonym-row-member-0-text'), 'textLayout', {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 80, height: 28 }] },
+    });
+    const row = screen.getByTestId('synonym-row-member-0').parent;
+    if (row === null) throw new Error('The member has no block around it');
+    await fireEvent(row, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 300 } },
+    });
+
+    expect(screen.getByTestId('synonymRow-tab-clip')).toHaveStyle({ height: 0 });
+    expect(screen.queryByTestId('synonymRow-tab-fade', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('synonymRow-tab-more')).toBeOnTheScreen();
   });
 });

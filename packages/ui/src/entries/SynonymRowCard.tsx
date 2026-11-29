@@ -9,7 +9,7 @@ import {
 } from '@slovo/core';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { WholeLinesText } from '../primitives/WholeLines';
+import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
 import { EntryKicker } from './EntryKicker';
 import { KickerRow } from './KickerRow';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -228,7 +228,9 @@ function SynonymRowContent({
 /**
  * One member's row: its text with Stress and, at the row's right end, its
  * shade note, under a hairline unless it is the first. A member linked to a
- * Word is a button in the accent colour; any other is plain text.
+ * Word is a button in the accent colour; any other is plain text. A clamped
+ * card shows the row whole or not at all, so its headword is never cut or
+ * faded (owner check 29.11).
  */
 function Member({
   member,
@@ -250,6 +252,7 @@ function Member({
   const { wordId, shadeNote } = member;
   const spoken = stressLabel(strings.wordCard, member.text, member.stressedVowels);
   const label = shadeNote === undefined ? spoken : `${spoken}, ${shadeNote}`;
+  const whole = useWholeBlock();
   const rowStyle = [
     styles.member,
     { borderTopWidth: topLine ? synonymRowList.line : 0, borderTopColor: colors.line },
@@ -278,25 +281,28 @@ function Member({
       )}
     </>
   );
-  return wordId === undefined ? (
-    <View testID={testID} accessible accessibilityLabel={label} {...voice} style={rowStyle}>
-      {text}
-    </View>
-  ) : (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      {...voice}
-      disabled={onOpenWord === undefined}
-      // A short member grows to a full touch target.
-      hitSlop={{ top: space[2], bottom: space[2], left: space[1], right: space[1] }}
-      onPress={() => onOpenWord?.(wordId)}
-      style={rowStyle}
-    >
-      {text}
-    </Pressable>
-  );
+  const row =
+    wordId === undefined ? (
+      <View testID={testID} accessible accessibilityLabel={label} {...voice} style={rowStyle}>
+        {text}
+      </View>
+    ) : (
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        {...voice}
+        disabled={onOpenWord === undefined}
+        // A short member grows to a full touch target.
+        hitSlop={{ top: space[2], bottom: space[2], left: space[1], right: space[1] }}
+        onPress={() => onOpenWord?.(wordId)}
+        style={rowStyle}
+      >
+        {text}
+      </Pressable>
+    );
+  // A plain view around the row reports it as one block, a button or not.
+  return <View {...whole}>{row}</View>;
 }
 
 const styles = StyleSheet.create({

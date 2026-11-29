@@ -164,7 +164,8 @@ const SOURCE_TAB = { key: 'source', own: undefined } as const;
  * frame at whole lines, never through one, the last of them, a line of text,
  * fading out where its text ends into the ground its owner gives
  * (`CardGroundContext`, `<testID>-tab-fade`), with «Детальніше» a little under
- * the last line shown (`entryCardFrame.moreGap`), inside the room: every `WholeLinesText` and `useWholeBlock` in it reports
+ * the last line shown (`entryCardFrame.moreGap`), only while the cut hides a
+ * line (a clamp that hides none shows the content with no link), inside the room: every `WholeLinesText` and `useWholeBlock` in it reports
  * its lines, and the clip ends under the lowest that fits above the link
  * (`wholeLinesCut`). A tap on it opens the whole content in a
  * scroll inside the room, so the card keeps its frame and only the card
@@ -228,6 +229,11 @@ function FitPanel({
     room === undefined
       ? undefined
       : wholeLinesCut(room - linkHeight - entryCardFrame.moreGap, lines);
+  // «Детальніше» only when the cut really hides something: a line under it, or content that
+  // reports no lines at all (owner check 29.11).
+  const hides =
+    cut !== undefined && (lines.length === 0 || lines.some((line) => line.bottom > cut));
+  const withMore = clamped && hides;
   // The last line shown fades out at the end of its text, which goes on under «Детальніше»; a block never fades.
   const lastShown = cut === undefined ? undefined : lastLineShown(cut, lines);
   const fadeWidth =
@@ -246,9 +252,9 @@ function FitPanel({
         ? scrolled?.at === drawnAt
           ? scrolled.depth
           : 0
-        : clamped
-          ? (cut ?? 0)
-          : drawn?.at === drawnAt && drawn.height <= room
+        : withMore
+          ? cut
+          : clamped || (drawn?.at === drawnAt && drawn.height <= room)
             ? Number.POSITIVE_INFINITY
             : 0;
   const content = (
@@ -291,7 +297,7 @@ function FitPanel({
   return (
     <View
       testID={`${testID}-tab-panel`}
-      style={fitNow.clamped ? [styles.room, styles.linkRoom] : styles.room}
+      style={open || withMore ? [styles.room, styles.linkRoom] : styles.room}
       onLayout={({ nativeEvent }) => {
         setRoom(nativeEvent.layout.height);
       }}
@@ -313,10 +319,14 @@ function FitPanel({
           })}
         </>
       ) : clamped ? (
+        // The clip stays while clamped, so the content keeps its lines whether «Детальніше» shows or not.
         <>
-          <View testID={`${testID}-tab-clip`} style={[styles.clip, { height: cut }]}>
+          <View
+            testID={`${testID}-tab-clip`}
+            style={[styles.clip, { height: withMore ? cut : room }]}
+          >
             {content}
-            {lastShown?.kind === 'text' && ground !== undefined && fadeWidth > 0 && (
+            {withMore && lastShown?.kind === 'text' && ground !== undefined && fadeWidth > 0 && (
               <LineEndFade
                 testID={`${testID}-tab-fade`}
                 top={lastShown.top}
@@ -327,9 +337,10 @@ function FitPanel({
               />
             )}
           </View>
-          {link('more', false, () => {
-            setOpenAt(drawnAt);
-          })}
+          {withMore &&
+            link('more', false, () => {
+              setOpenAt(drawnAt);
+            })}
         </>
       ) : (
         content
