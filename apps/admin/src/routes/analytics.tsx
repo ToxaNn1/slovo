@@ -6,6 +6,7 @@ import { adminApi } from '../api';
 import { analyticsQuery, readerCountsQuery } from '../queries';
 import { BarList } from '../components/bar-list';
 import { CommunityCounters } from '../components/counters';
+import { LandingVisits } from '../components/landing-visits';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
 import { DEFAULT_PERIOD, periodDays } from '../filters';
@@ -69,7 +70,7 @@ async function variantFeatures(edition: string | undefined): Promise<string[]> {
  * Аналітика: the reader counts, the Edition's aggregates from PostHog over
  * the period (time in the app, Games of each Game Mode, the most viewed screens and
  * features among them, the most tapped named controls of each screen), the Community
- * Counters, and the result of each A/B Feature Switch. Countries stay «Немає даних»: the
+ * Counters, the landing site's visits («Лендинг»), and the result of each A/B Feature Switch. Countries stay «Немає даних»: the
  * app sends no location; a tap names its screen and control only (ADR 0068).
  */
 function Analytics() {
@@ -166,6 +167,7 @@ function Analytics() {
           />
         </div>
       )}
+      <LandingVisits days={days} />
       {counters.data !== undefined && (
         <CommunityCounters counters={counters.data} cards={cards.data ?? []} />
       )}

@@ -146,6 +146,13 @@ const ServerVariablesSchema = z.object({
   RAILWAY_READ_TOKEN: unsetWhenEmpty(z.string().min(1)),
   RAILWAY_PROJECT_ID: unsetWhenEmpty(z.string().min(1)),
   RAILWAY_ENVIRONMENT_ID: unsetWhenEmpty(z.string().min(1)),
+  // The Аналітика's «Лендинг» reads the landing site's visits from
+  // Cloudflare Web Analytics with this token (Account > Account Analytics >
+  // Read) on the account. Unset, the card says it is not set up.
+  CLOUDFLARE_ANALYTICS_TOKEN: unsetWhenEmpty(z.string().min(1)),
+  CLOUDFLARE_ACCOUNT_ID: unsetWhenEmpty(
+    z.string().regex(/^[0-9a-f]{32}$/, 'must be a Cloudflare account id'),
+  ),
   // How many proxies in front of the backend append to X-Forwarded-For, whose
   // addresses it trusts (ADR 0030): 0 when nothing is in front, as in local
   // Docker; 1 behind Railway's proxy; 2 with Cloudflare in front of it, where
@@ -320,6 +327,19 @@ function railwayOf({
       };
 }
 
+/** The landing site's Web Analytics account and token, or none while either is unset. */
+function webAnalyticsOf({
+  CLOUDFLARE_ANALYTICS_TOKEN,
+  CLOUDFLARE_ACCOUNT_ID,
+}: {
+  CLOUDFLARE_ANALYTICS_TOKEN?: string | undefined;
+  CLOUDFLARE_ACCOUNT_ID?: string | undefined;
+}) {
+  return CLOUDFLARE_ANALYTICS_TOKEN === undefined || CLOUDFLARE_ACCOUNT_ID === undefined
+    ? undefined
+    : { token: CLOUDFLARE_ANALYTICS_TOKEN, accountId: CLOUDFLARE_ACCOUNT_ID };
+}
+
 /** Where the emails go: ZeptoMail with a token, otherwise Mailpit. */
 function mailOf({
   ZEPTOMAIL_API_URL,
@@ -405,6 +425,8 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     RAILWAY_READ_TOKEN,
     RAILWAY_PROJECT_ID,
     RAILWAY_ENVIRONMENT_ID,
+    CLOUDFLARE_ANALYTICS_TOKEN,
+    CLOUDFLARE_ACCOUNT_ID,
     APPLE_TEAM_ID,
     APPLE_KEY_ID,
     APPLE_PRIVATE_KEY,
@@ -413,6 +435,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     ...rest,
     appleKey: appleKeyOf({ APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY }),
     railway: railwayOf({ RAILWAY_READ_TOKEN, RAILWAY_PROJECT_ID, RAILWAY_ENVIRONMENT_ID }),
+    webAnalytics: webAnalyticsOf({ CLOUDFLARE_ANALYTICS_TOKEN, CLOUDFLARE_ACCOUNT_ID }),
     posthog: posthogOf({ POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID, POSTHOG_HOST }),
     mediaBase: MEDIA_BASE ?? DEVELOPMENT_MEDIA_BASE,
     r2: r2Of({ R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY }),

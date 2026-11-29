@@ -77,6 +77,7 @@ const ADMISSION = {
   variantResults: read(PEOPLE),
   counters: read(PEOPLE),
   readerCounts: read(PEOPLE),
+  landingVisits: read(PEOPLE),
   editions: read(PEOPLE),
   editionCard: read(PEOPLE),
 

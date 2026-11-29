@@ -51,6 +51,7 @@ export {
   type ScreenTaps,
   type CountersSummary,
   type ReaderCounts,
+  type LandingVisits,
   type VariantResults,
   type AdminEdition,
   type Development,

@@ -1,4 +1,5 @@
 import { OpenAPIHandler } from '@orpc/openapi/fetch';
+import type { LandingVisitsReader } from './analytics/web-analytics';
 import type { Illustrations } from './content/illustrations';
 import { OpenAPIReferencePlugin } from '@orpc/openapi/plugins';
 import { implement, ORPCError } from '@orpc/server';
@@ -86,6 +87,7 @@ export function createApiHandler({
   accounts,
   admin,
   adminAnalytics,
+  landingVisits,
   adminSignIn,
   clock,
   collectionLinks,
@@ -112,6 +114,8 @@ export function createApiHandler({
   accounts: Accounts;
   admin: AdminAccess;
   adminAnalytics: AdminAnalytics;
+  /** The landing site's visits, for the Аналітика's «Лендинг». */
+  landingVisits: LandingVisitsReader;
   adminSignIn: AdminSignIn;
   clock: Clock;
   collectionLinks: CollectionLinks;
@@ -165,6 +169,7 @@ export function createApiHandler({
         contentQueue,
         ownerChecks,
         analytics: adminAnalytics,
+        landingVisits,
         ...quality,
         accounts,
         services,

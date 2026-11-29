@@ -388,6 +388,25 @@ export const FIXTURES: AdminApiOutputs = {
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   readerCounts: { registered: 312, unregisteredAtLeast: 845, statisticsOff: 27, syncing: 198 },
+  landingVisits: {
+    state: 'ready',
+    visits: 50,
+    pageViews: 150,
+    visitsByDay: [
+      { key: '2026-11-06', count: 12 },
+      { key: '2026-11-07', count: 9 },
+    ],
+    pages: [
+      { key: '/', count: 120 },
+      { key: '/privacy', count: 30 },
+    ],
+    referrers: [
+      { key: 'www.google.com', count: 30 },
+      { key: '', count: 20 },
+    ],
+    countries: [{ key: 'UA', count: 50 }],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   counters: {
     known: 1200,
     unknown: 340,

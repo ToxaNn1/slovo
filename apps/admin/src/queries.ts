@@ -30,6 +30,14 @@ export const readerCountsQuery = (editionId: string, days: { from: string; to: s
     retry: false,
   });
 
+/** The landing site's visits over the given days, from Cloudflare Web Analytics. */
+export const landingVisitsQuery = (days: { from: string; to: string }) =>
+  queryOptions({
+    queryKey: ['landingVisits', days],
+    queryFn: () => adminApi.landingVisits(days),
+    retry: false,
+  });
+
 /** Якість of the filtered Edition over a Quality period. */
 export const qualityQuery = (input: Parameters<typeof adminApi.quality>[0]) =>
   queryOptions({
