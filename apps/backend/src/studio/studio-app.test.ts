@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { testApp } from '../test-support';
+import { studio } from './auth/studio-test-support';
 
 /** A built apps/studio of the test's own: an index page and one asset. */
 function studioDist(): string {
@@ -47,8 +48,8 @@ describe('the studio on its own host', () => {
   });
 
   it('answers an unknown studio API path as JSON, not the shell, and not the backend API', async () => {
-    const backend = testApp({ studio: { dist: studioDist() } });
-    const api = await onStudio(backend, '/api/nothing');
+    const { backend, call, device } = studio(testApp({ studio: { dist: studioDist() } }));
+    const api = await call('/api/nothing', { cookie: await device() });
     expect(api.status).toBe(404);
     expect(await api.json()).toEqual({ code: 'NOT_FOUND' });
     expect(api.headers.get('cache-control')).toBe('no-store');

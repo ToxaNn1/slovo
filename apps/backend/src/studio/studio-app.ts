@@ -5,6 +5,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 
+import type { Clock, RateLimits } from '@slovo/server-core';
+
+import type { StudioAuth } from './auth/studio-auth';
+import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import type { StudioPorts } from './studio-ports';
 
 /** What the studio is built of; given only while its variables are set. */
@@ -48,20 +52,32 @@ const pageHeaders = secureHeaders({
  * Студія Рупора (spec #2242, ADR 0219) on its own host: the built apps/studio
  * at every path, its API under `/api`, and a `robots.txt` that keeps every
  * crawler out. Every answer says `noindex`. Later tickets add the API's
- * routes to `api`.
+ * routes to `api`, after its door: every one of them needs a session.
  */
-export function studioApp({ dist }: Pick<StudioDependencies, 'dist'>) {
+export function studioApp({
+  dist,
+  auth,
+  rateLimits,
+  clock,
+}: Pick<StudioDependencies, 'dist'> & {
+  readonly auth: StudioAuth;
+  readonly rateLimits: RateLimits;
+  readonly clock: Clock;
+}) {
   const index =
     dist !== undefined && existsSync(join(dist, 'index.html'))
       ? readFileSync(join(dist, 'index.html'), 'utf8')
       : undefined;
 
-  const api = new Hono().use('/*', async (c, next) => {
-    await next();
-    c.header('cache-control', 'no-store');
-  });
+  // Every route after the door needs a signed-in device.
+  const api = new Hono<StudioEnv>()
+    .use('/*', async (c, next) => {
+      await next();
+      c.header('cache-control', 'no-store');
+    })
+    .route('/', studioAuthRoutes({ auth, rateLimits, clock }));
 
-  const app = new Hono()
+  const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {
       await next();
       c.header('x-robots-tag', 'noindex, nofollow');
