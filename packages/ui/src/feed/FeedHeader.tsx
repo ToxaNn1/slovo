@@ -103,7 +103,11 @@ export function FeedHeader({
         <Text
           testID="feed-today"
           maxFontSizeMultiplier={fontScaleCap.number}
-          style={[typeStyle('headerDate', tokens), { color: colors.muted }]}
+          // At the largest text sizes the date shrinks, so the wordmark keeps its gap and the
+          // streak badge stays inside the screen.
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[typeStyle('headerDate', tokens), styles.today, { color: colors.muted }]}
         >
           {today}
         </Text>
@@ -114,13 +118,25 @@ export function FeedHeader({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { flexDirection: 'row', alignItems: 'center', gap: feedHeader.logoGap },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: feedHeader.endGap,
+  },
+  logo: { flexDirection: 'row', alignItems: 'center', gap: feedHeader.logoGap, flexShrink: 0 },
   plate: {
     paddingTop: dashboard.logoPlate.top,
     paddingRight: dashboard.logoPlate.right,
     paddingBottom: dashboard.logoPlate.bottom,
     paddingLeft: dashboard.logoPlate.left,
   },
-  end: { flexDirection: 'row', alignItems: 'center', gap: feedHeader.endGap },
+  end: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: feedHeader.endGap,
+    flexShrink: 1,
+  },
+  today: { flexShrink: 1 },
 });
