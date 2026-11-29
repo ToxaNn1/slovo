@@ -373,8 +373,9 @@ function checkDistractors(
   const seen: string[] = [];
   (correction.distractors ?? []).forEach((text, index) => {
     const key = keyOf(text);
-    const refuse = (message: string) =>
+    const refuse = (message: string) => {
       fail('correction-distractors', `distractors.${String(index)}`, message);
+    };
     const repeated = seen.indexOf(key);
     seen.push(key);
     const equivalent = equivalents.indexOf(key);
