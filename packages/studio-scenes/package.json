@@ -1,0 +1,28 @@
+{
+  "name": "@slovo/studio-scenes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Студія Рупора's Remotion composition of a Scenario, shared by apps/studio (the player and the browser render) and apps/studio-render (ADR 0219).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@slovo/contracts": "workspace:*",
+    "react": "19.3.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@slovo/config": "workspace:*",
+    "@types/react": "~19.3.0",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "^10.15.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.1"
+  }
+}
