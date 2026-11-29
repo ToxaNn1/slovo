@@ -334,6 +334,73 @@ describe('checkWrite', () => {
     ]);
   });
 
+  describe("a Correction's own Distractors", () => {
+    const pair = {
+      nonStandard: 'Просимо **прийняти** це **до уваги**.',
+      standard: 'Просимо **взяти** це **до уваги**.',
+    };
+    const messagesOf = (distractors: readonly string[], changes: Json = {}) =>
+      save(
+        record('c_fx0001', {
+          nonStandardForm: 'прийняти до уваги',
+          standardEquivalents: ['взяти до уваги', 'брати до уваги'],
+          examplePair: pair,
+          distractors,
+          ...changes,
+        }),
+      ).map(({ rule, field, message }) => [rule, field, message]);
+    const refusal = (index: number, message: string) => [
+      'correction-distractors',
+      `distractors.${String(index)}`,
+      message,
+    ];
+
+    it('passes three Distractors apart from each other and from the forms, and demands none', () => {
+      expect(messagesOf(['взяти … до відома', 'узяти … на увагу', 'прийняти … до відома'])).toEqual(
+        [],
+      );
+      expect(messagesOf([]).length).toBeGreaterThan(0);
+      expect(save(record('c_fx0001'))).toEqual([]);
+    });
+
+    it('refuses two Distractors with one Comparison Key, however their case and spaces are written', () => {
+      expect(messagesOf(['взяти … до відома', 'Взяти  …  до відома', 'узяти … на увагу'])).toEqual([
+        refusal(1, 'Same text as Distractor 1: offer three different options'),
+      ]);
+    });
+
+    it('refuses a Distractor that is the marked standard form in sentence form', () => {
+      expect(messagesOf(['Взяти … до уваги', 'узяти … на увагу', 'взяти … до відома'])).toEqual([
+        refusal(0, 'Same text as the right option, the marked standard form'),
+      ]);
+    });
+
+    it('refuses a Distractor that is a standard equivalent or the non-standard form', () => {
+      expect(messagesOf(['брати до уваги', 'прийняти до уваги', 'взяти … до відома'])).toEqual([
+        refusal(0, 'Same text as standard equivalent 2: a Distractor must be wrong'),
+        refusal(1, 'Same text as the non-standard form: offer another wrong option'),
+      ]);
+    });
+
+    it('refuses a Distractor that is the marked non-standard form in sentence form', () => {
+      expect(messagesOf(['прийняти … до уваги', 'узяти … на увагу', 'взяти … до відома'])).toEqual([
+        refusal(0, 'Same text as the non-standard form: offer another wrong option'),
+      ]);
+    });
+
+    it('refuses a Stress mark in a Distractor of a Correction that is not a stress trap', () => {
+      expect(
+        messagesOf(['взя\u0301ти … до відома', 'узяти … на увагу', 'прийняти … до відома']),
+      ).toEqual([
+        [
+          'wrong-stress',
+          'distractors.0',
+          'Not allowed: only a wrong-stress Correction writes Stress marks',
+        ],
+      ]);
+    });
+  });
+
   describe('a Short Definition', () => {
     // 91 characters, over the 80 a Short Definition is written for.
     const long =

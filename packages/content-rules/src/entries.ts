@@ -1,10 +1,15 @@
 import {
+  formInSentence,
+  parseNonStandardExample,
+  parseStandardExample,
   SHORT_DEFINITION_MAX_LENGTH,
   STRESS_MARK,
   type Correction,
   type EditionConfig,
   type Entry,
   type Idiom,
+  type ParsedNonStandardExample,
+  type ParsedStandardExample,
   type Word,
 } from '@slovo/contracts';
 
@@ -275,7 +280,11 @@ export function checkEntries(
       ['explanation', correction.explanation],
       ['examplePair.nonStandard', correction.examplePair.nonStandard],
       ['examplePair.standard', correction.examplePair.standard],
+      ...(correction.distractors ?? []).map(
+        (text, index) => [`distractors.${String(index)}`, text] as const,
+      ),
     ];
+    checkDistractors(config, correction, fail);
 
     if (correction.correctionType !== 'wrongStress') {
       for (const [field, text] of texts) {
@@ -333,6 +342,54 @@ export function checkEntries(
     });
   }
   return errors;
+}
+
+/** The parts of the form a sentence marks, in sentence form; nothing when it marks none. */
+function markedForm(parsed: ParsedStandardExample | ParsedNonStandardExample): string | undefined {
+  if (parsed.kind !== 'marked') return undefined;
+  return formInSentence(
+    parsed.segments.filter(({ kind }) => kind !== 'text').map(({ text }) => text),
+  );
+}
+
+/**
+ * A Correction's own Distractors are wrong options of their own: no two with
+ * one Comparison Key, none the right option (the marked standard form in
+ * sentence form), a standard equivalent or the non-standard form, as written
+ * or as its sentence marks it.
+ */
+function checkDistractors(
+  config: EditionConfig,
+  correction: Correction,
+  fail: (rule: RuleName, field: string, message: string) => void,
+): void {
+  const keyOf = (text: string) => definitionKey(config, text);
+  const right = markedForm(parseStandardExample(correction.examplePair.standard));
+  const nonStandard = [
+    correction.nonStandardForm,
+    markedForm(parseNonStandardExample(correction.examplePair.nonStandard)),
+  ].flatMap((text) => (text === undefined ? [] : [keyOf(text)]));
+  const equivalents = correction.standardEquivalents.map(keyOf);
+  const seen: string[] = [];
+  (correction.distractors ?? []).forEach((text, index) => {
+    const key = keyOf(text);
+    const refuse = (message: string) =>
+      fail('correction-distractors', `distractors.${String(index)}`, message);
+    const repeated = seen.indexOf(key);
+    seen.push(key);
+    const equivalent = equivalents.indexOf(key);
+    if (repeated !== -1) {
+      refuse(`Same text as Distractor ${String(repeated + 1)}: offer three different options`);
+    } else if (right !== undefined && key === keyOf(right)) {
+      refuse('Same text as the right option, the marked standard form');
+    } else if (equivalent !== -1) {
+      refuse(
+        `Same text as standard equivalent ${String(equivalent + 1)}: a Distractor must be wrong`,
+      );
+    } else if (nonStandard.includes(key)) {
+      refuse('Same text as the non-standard form: offer another wrong option');
+    }
+  });
 }
 
 const SCRIPTS = ['Latin', 'Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic'].map(

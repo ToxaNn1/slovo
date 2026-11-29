@@ -15,6 +15,8 @@ export type RuleName =
   | 'unique-tip-exceptions'
   | 'word-category'
   | 'correction-category'
+  /** A Correction's own Distractors are apart from each other and from its forms. */
+  | 'correction-distractors'
   | 'word-correction'
   | 'category-history'
   | 'word-origin'
