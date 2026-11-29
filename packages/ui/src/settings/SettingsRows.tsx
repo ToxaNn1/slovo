@@ -156,7 +156,11 @@ function PressRow({
       ) : (
         <>
           <RowText look={look} label={label} subtitle={subtitle} />
-          {value !== undefined && <Text style={[look.value, styles.trailing]}>{value}</Text>}
+          {value !== undefined && (
+            <Text numberOfLines={1} ellipsizeMode="middle" style={[look.value, styles.trailing]}>
+              {value}
+            </Text>
+          )}
         </>
       )}
       {chevron && (
@@ -433,5 +437,5 @@ const styles = StyleSheet.create({
   },
   actionCard: { justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   grow: { flex: 1 },
-  trailing: { flexShrink: 1, textAlign: 'right' },
+  trailing: { flexShrink: 1, maxWidth: settingsRowDrawing.trailingMaxWidth, textAlign: 'right' },
 });

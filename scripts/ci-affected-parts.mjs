@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Which test parts of `ci.yml` a pull request can affect (amending
- * 0086). Writes one `true`/`false` flag per part, and the `--filter` arguments
- * of the part "other packages", to GITHUB_OUTPUT when it is set, and prints
- * them.
+ * Which test parts of `ci.yml` a pull request can affect. Writes one
+ * `true`/`false` flag per part, the `--filter` arguments of the part "other
+ * packages" and `matrix`, the jobs of the affected parts for the test job of
+ * `ci.yml`, to GITHUB_OUTPUT when it is set, and prints them.
  *
  *   EVENT_NAME=pull_request BASE_SHA=<base sha> node scripts/ci-affected-parts.mjs
  *
@@ -35,6 +35,57 @@ const IN_PACKAGES = /^(apps|packages|tools)\//;
 // The app links to the legal pages by address and never reads them.
 const SITE_ONLY = /^(editions\/[^/]+\/legal\/|\.github\/workflows\/pages\.yml$)/;
 const MOBILE_ONLY = /^\.github\/workflows\/(maestro|ota-update)\.yml$/;
+
+/**
+ * The jobs of the test matrix and the part each one tests. `turbo` names the
+ * job's Turborepo cache, `jest` the package whose Jest transforms the job
+ * keeps; the commands read OTHER_FILTERS, SITE, ADMIN and MOBILE.
+ */
+const JOBS = [
+  { name: 'Core', for: 'core', turbo: 'core', run: 'pnpm test --filter=@slovo/core' },
+  // The UI's Jest tests, cut in three like the app's; its few Vitest tests run
+  // once, in the first.
+  {
+    name: 'UI 1/3',
+    for: 'ui',
+    jest: 'packages/ui',
+    shard: 1,
+    run: 'pnpm --filter=@slovo/ui exec vitest run && pnpm --filter=@slovo/ui exec jest --shard=1/3',
+  },
+  ...[2, 3].map((shard) => ({
+    name: `UI ${String(shard)}/3`,
+    for: 'ui',
+    jest: 'packages/ui',
+    shard,
+    run: `pnpm --filter=@slovo/ui exec jest --shard=${String(shard)}/3`,
+  })),
+  // The other packages but the backend, whose tests need Postgres: the job
+  // "Backend" runs them. OTHER_FILTERS names the affected ones, or leaves out
+  // the packages tested elsewhere when every part runs.
+  { name: 'other packages', for: 'other', turbo: 'other', run: 'pnpm test $OTHER_FILTERS' },
+  // Three small parts in one job, each run when it is affected: the site's
+  // tests, the admin build and the app's Vitest tests.
+  {
+    name: 'site, admin build, app Vitest',
+    for: 'small',
+    turbo: 'small',
+    run: [
+      'status=0',
+      'if [ "$SITE" = true ]; then pnpm test --filter=@slovo/site || status=1; fi',
+      'if [ "$ADMIN" = true ]; then pnpm --filter=@slovo/admin build || status=1; fi',
+      'if [ "$MOBILE" = true ]; then pnpm --filter=@slovo/mobile exec vitest run || status=1; fi',
+      'exit $status',
+    ].join('\n'),
+  },
+  // The app's Jest tests, the slowest part, cut in three.
+  ...[1, 2, 3].map((shard) => ({
+    name: `app ${String(shard)}/3`,
+    for: 'mobile',
+    jest: 'apps/mobile',
+    shard,
+    run: `pnpm --filter=@slovo/mobile exec jest --shard=${String(shard)}/3`,
+  })),
+];
 
 const ALL_OTHER_FILTERS = NOT_OTHER.map((name) => `--filter=!${name}`).join(' ');
 
@@ -96,6 +147,12 @@ function turboAffected(base) {
   return packages.items.map((item) => item.name);
 }
 
+/** The matrix jobs of the parts the flags turn on; "small" runs with the site, the admin or the app. */
+export function matrixFor(flags) {
+  const on = { ...flags, small: flags.site || flags.admin || flags.mobile };
+  return JOBS.filter((job) => on[job.for]);
+}
+
 function detect() {
   const { EVENT_NAME: event, BASE_SHA: base } = process.env;
   if (event !== 'pull_request' || !base) return all(`event ${event ?? 'unknown'}`);
@@ -117,6 +174,7 @@ if (
   const lines = [
     ...Object.entries(flags).map(([part, on]) => `${part}=${on}`),
     `other_filters=${otherFilters}`,
+    `matrix=${JSON.stringify(matrixFor(flags))}`,
   ];
   console.log(reason);
   console.log(lines.join('\n'));

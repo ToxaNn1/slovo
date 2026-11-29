@@ -15,8 +15,12 @@ export const tabBar = {
   icon: 24,
   /** Space between a tab's icon and its label. */
   gap: 5,
-  /** The red slanted indicator over the active tab, `top` points over the tab. */
-  indicator: { width: 34, height: 6, top: -9, skewX: '-24deg' },
+  /**
+   * The red slanted indicator over the active tab, `top` points over the tab: on the bar's top
+   * line, as board 06 draws it (its bar's 8 points over the tabs, less 9), so it stays off the
+   * list scrolled under the bar.
+   */
+  indicator: { width: 34, height: 6, top: -1, skewX: '-24deg' },
 } as const;
 
 /**

@@ -12,7 +12,7 @@ import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { router } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
-import { AccessibilityInfo, Share } from 'react-native';
+import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 
 import GameScreen from '../app/game';
 import GameLayout from '../app/game/_layout';
@@ -154,6 +154,11 @@ async function renderGame({
           id: `w_${lemma}`,
           lemma,
           stress: [0],
+          // Clues of one line to four, as the Edition's are on a 375pt-wide phone.
+          primaryDefinition:
+            lemma.length > 4
+              ? FOUR_LINE_CLUE
+              : `The meaning of ${lemma}.${' A longer clue.'.repeat(lemma.length - 3)}`,
         })),
       ],
     }),
@@ -297,6 +302,10 @@ describe('the Daily Crossword’s card, as the Core opens the crossword', () => 
   });
 });
 
+/** A clue of the Edition that wraps to four lines on a 375pt-wide phone (29.11 check). */
+const FOUR_LINE_CLUE =
+  'Рідке тісто з дріжджами чи закваскою, яке ставлять підійти, а потім замішують на ньому хліб.';
+
 describe('the crossing Daily Crossword', () => {
   beforeEach(() => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
@@ -392,7 +401,76 @@ describe('the crossing Daily Crossword', () => {
     expect(screen.getByTestId('crossing-crossword-miss')).toHaveTextContent(
       'Десь закралася помилка. Шукай уважніше!',
     );
-    expect(screen.getByText('Веди пальцем по літерах, щоб скласти слово')).toBeOnTheScreen();
+    expect(screen.queryByText('Веди пальцем по літерах, щоб скласти слово')).toBeNull();
+  });
+
+  it('keeps the grid’s cell and the room under it as the clue changes, the reader traces and a miss shows', async () => {
+    await renderGame();
+    await openFromCard();
+    const { words } = await crossingPuzzle();
+    const [first] = words;
+    const other = words.find(({ clue }) => clue === FOUR_LINE_CLUE);
+    if (first === undefined || other === undefined || first.clue === FOUR_LINE_CLUE) {
+      throw new Error('Expected a short clue first and a four-line one later');
+    }
+    // A 375pt-wide phone: the grid's room is the screen less the screen's side padding.
+    await settle(() =>
+      fireEvent(screen.getByTestId('crossing-crossword-grid-room'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 250 } },
+      }),
+    );
+    const { row, column } = first.start;
+    const cell = `crossing-crossword-grid-${String(row)}-${String(column)}-face`;
+    /** A size this view's style sets, such as `width`. */
+    const size = (testID: string, key: 'width' | 'minHeight') => {
+      const style: unknown = StyleSheet.flatten(screen.getByTestId(testID).props['style']);
+      const value: unknown =
+        typeof style === 'object' && style !== null ? Reflect.get(style, key) : undefined;
+      return value;
+    };
+    /** The clues the clue bar's room keeps a hidden bar of, as wide as the room each. */
+    const kept = () =>
+      words.map(({ clue }, i) => {
+        const measure = screen.getByTestId(`crossing-crossword-clue-measure-${String(i)}`, {
+          includeHiddenElements: true,
+        });
+        expect(measure).toHaveStyle({ width: '100%', flexShrink: 0 });
+        within(measure).getByText(clue, { includeHiddenElements: true });
+        return clue;
+      });
+    expect(kept()).toContain(FOUR_LINE_CLUE);
+    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({
+      flexDirection: 'row',
+    });
+    /** The cell's side, the room the clue bar keeps and the height the path slot keeps. */
+    const sizes = () => ({
+      cell: size(cell, 'width'),
+      clues: kept(),
+      slot: size('crossing-crossword-wheel-slot', 'minHeight'),
+    });
+    const before = sizes();
+    expect(before).toEqual({
+      cell: expect.any(Number),
+      clues: words.map(({ clue }) => clue),
+      slot: expect.any(Number),
+    });
+    expect(before.cell).toBeLessThan(54);
+
+    await selectWord(other);
+    expect(screen.getByTestId('crossing-crossword-clue-clue')).toHaveTextContent(other.clue);
+    expect(sizes()).toEqual(before);
+
+    await settle(() => fireEvent.press(screen.getByTestId('crossing-crossword-wheel-tile-0')));
+    expect(screen.getByTestId('crossing-crossword-wheel-chip-0')).toBeOnTheScreen();
+    expect(sizes()).toEqual(before);
+
+    const right = tilesOf(other);
+    const decoy = other.wheel.findIndex((_, i) => !right.includes(i));
+    // A tap on the last traced tile steps back from it.
+    await settle(() => fireEvent.press(screen.getByTestId('crossing-crossword-wheel-tile-0')));
+    await trace([decoy, ...right.slice(1)]);
+    expect(screen.getByTestId('crossing-crossword-miss')).toBeOnTheScreen();
+    expect(sizes()).toEqual(before);
   });
 
   it('shows «Розгадано!» once every Word is solved, and the card marks it solved', async () => {

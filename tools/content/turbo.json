@@ -3,7 +3,16 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/editions/**", "!$TURBO_ROOT$/editions/*/dist/**"]
+      // Besides the Editions, the tests run scripts/adr-index.mjs over docs/adr/
+      // and scripts/content-wave/launch.sh.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/editions/**",
+        "!$TURBO_ROOT$/editions/*/dist/**",
+        "$TURBO_ROOT$/scripts/adr-index.mjs",
+        "$TURBO_ROOT$/scripts/content-wave/**",
+        "$TURBO_ROOT$/docs/adr/**"
+      ]
     }
   }
 }

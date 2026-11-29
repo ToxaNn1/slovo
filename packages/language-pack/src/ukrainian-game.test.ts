@@ -1,4 +1,4 @@
-import { type Correction, type Idiom, type Word } from '@slovo/contracts';
+import { parseStandardExample, type Correction, type Idiom, type Word } from '@slovo/contracts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -416,6 +416,23 @@ function askedOf(round: Round): Correction {
   return asked;
 }
 
+/**
+ * The right option of a Round about the Correction: the standard form its
+ * standard sentence marks, the parts joined with a space, in lower case
+ * where it opens the sentence.
+ */
+function rightOf(asked: Correction): string {
+  const parsed = parseStandardExample(asked.examplePair.standard);
+  if (parsed.kind === 'broken') throw new Error(`Broken marks in «${asked.examplePair.standard}»`);
+  const form = parsed.segments
+    .filter(({ kind }) => kind === 'standardForm')
+    .map(({ text }) => text)
+    .join(' ');
+  return parsed.segments[0]?.kind === 'standardForm'
+    ? form.charAt(0).toLocaleLowerCase('uk') + form.slice(1)
+    : form;
+}
+
 /** Plays a Game of «Обери правильне» to its end, always right, and keeps each answered Round. */
 async function playCorrections(app: Composition): Promise<Round[]> {
   await app.game.start('correction');
@@ -424,9 +441,7 @@ async function playCorrections(app: Composition): Promise<Round[]> {
     const { round } = current(app);
     void app.game.answer({
       form: 'pick',
-      option: optionsOf(round).findIndex(
-        ({ text }) => text === askedOf(round).standardEquivalents[0],
-      ),
+      option: optionsOf(round).findIndex(({ text }) => text === rightOf(askedOf(round))),
     });
     rounds.push(current(app).round);
     await app.game.next();
@@ -494,13 +509,14 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
         const asked = askedOf(round);
         const texts = optionsOf(round).map(({ text }) => text);
         expect(new Set(texts).size).toBe(4);
-        expect(texts.filter((text) => asked.standardEquivalents.includes(text))).toEqual([
-          asked.standardEquivalents[0],
-        ]);
+        expect(texts.filter((text) => text === rightOf(asked))).toHaveLength(1);
+        expect(texts.filter((text) => asked.standardEquivalents.includes(text))).toEqual(
+          asked.standardEquivalents.includes(rightOf(asked)) ? [rightOf(asked)] : [],
+        );
         const sameType = corrections.filter(
           (other) => other.id !== asked.id && other.correctionType === asked.correctionType,
         );
-        const distractors = texts.filter((text) => text !== asked.standardEquivalents[0]);
+        const distractors = texts.filter((text) => text !== rightOf(asked));
         expect(
           distractors.filter((text) =>
             sameType.some((other) => other.standardEquivalents[0] === text),
@@ -531,7 +547,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     const texts = optionsOf(round).map(({ text }) => text);
     expect(new Set(texts).size).toBe(4);
     const correct = round.answer?.form === 'pick' ? round.answer.correct : -1;
-    expect(texts[correct]).toBe(asked.standardEquivalents[0]);
+    expect(texts[correct]).toBe(rightOf(asked));
     const others = anglicisms
       .filter((anglicism) => anglicism.id !== asked.id)
       .map((anglicism) => anglicism.standardEquivalents[0]);
@@ -585,7 +601,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     for (const round of await playCorrections(await run(11))) {
       const asked = askedOf(round);
       expect(round.answer?.sheet).toEqual({
-        answer: { text: asked.standardEquivalents[0], stressedVowels: [] },
+        answer: { text: rightOf(asked), stressedVowels: [] },
         example: undefined,
         explanation: asked.explanation,
       });

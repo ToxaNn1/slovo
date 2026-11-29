@@ -329,16 +329,12 @@ function profileChannel(projectRoot: string, profile: string): unknown {
 /** The EAS project @slovo-app/slovo. */
 const EAS_PROJECT_ID = 'e2401ef2-2a47-407e-b0ff-03706421b71c';
 
-/** The public code-signing certificate of OTA updates; its private key is a GitHub environment secret only. */
-const UPDATES_CERTIFICATE = './certs/certificate.pem';
-
 /**
- * OTA updates (ADR 0062, 0167): on launch the app checks its build's Update
- * channel, which EAS writes into the native project from the build profile,
- * waits a few seconds at most and otherwise starts the code it has; it
- * accepts only an update signed with SLOVO's key and made for its native
- * code (the fingerprint runtime version). A release refuses to build without
- * the certificate.
+ * OTA updates (ADR 0062, 0167, 0216): on launch the app checks its build's
+ * Update channel, which EAS writes into the native project from the build
+ * profile, waits a few seconds at most and otherwise starts the code it has;
+ * it accepts only an update made for its native code (the fingerprint runtime
+ * version). Updates are unsigned (ADR 0216): the app trusts the EAS project.
  *
  * The block is the same for every build, so the fingerprint eas-cli computes
  * on the laptop, where no `EAS_BUILD_PROFILE` is set, matches the one the EAS
@@ -346,17 +342,7 @@ const UPDATES_CERTIFICATE = './certs/certificate.pem';
  * no update: its Debug configuration loads the bundle from Metro through the
  * development client.
  */
-function updates(
-  build: Build,
-  projectRoot: string,
-): Pick<ExpoConfig, 'runtimeVersion' | 'updates'> {
-  const certificate = join(projectRoot, UPDATES_CERTIFICATE);
-  const signed = existsSync(certificate);
-  if (!signed && build.kind === 'release') {
-    throw new Error(
-      `The release build "${build.profile}" has no code-signing certificate for OTA updates: expected ${certificate}`,
-    );
-  }
+function updates(): Pick<ExpoConfig, 'runtimeVersion' | 'updates'> {
   return {
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
@@ -364,10 +350,6 @@ function updates(
       url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
       checkAutomatically: 'ON_LOAD',
       fallbackToCacheTimeout: 3000,
-      ...(signed && {
-        codeSigningCertificate: UPDATES_CERTIFICATE,
-        codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
-      }),
     },
   };
 }
@@ -436,7 +418,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
     // Memoises components and hooks at build time; modules with Reanimated or
     // gesture code opt out with 'use no memo'.
     experiments: { reactCompiler: true },
-    ...updates(build, projectRoot),
+    ...updates(),
     ios: {
       bundleIdentifier: bundleId,
       supportsTablet: false,

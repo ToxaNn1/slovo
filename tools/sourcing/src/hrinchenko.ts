@@ -28,7 +28,7 @@ export interface HrinchenkoScan {
 }
 
 /** The University of Toronto copy of the 1909 printing, in two bound volumes (А–Н, О–Я). */
-export const HRINCHENKO_SCANS: readonly HrinchenkoScan[] = [
+const HRINCHENKO_SCANS: readonly HrinchenkoScan[] = [
   {
     id: 'slovarukranskomo01hrin',
     url: 'https://archive.org/download/slovarukranskomo01hrin/slovarukranskomo01hrin.pdf',
