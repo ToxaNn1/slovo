@@ -268,6 +268,9 @@ function RevealedWord({
             text={lemma}
             typeRole="dashboardLemma"
             numberOfLines={1}
+            // The Lemma sits on the hero's fixed board over the card: at 3.1× its 50 pt took 155 pt
+            // and clipped («Лам…»), so it keeps the board's size and shrinks a long Lemma (#2257).
+            maxFontSizeMultiplier={fontScaleCap.fixed}
             accessibilityLabel={stressLabel(
               strings.wordCard,
               hero.lemmaWithStress,
@@ -342,7 +345,8 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
   const { strings } = useEdition();
   const { day, month }: LocalDate = hero.date;
   return (
-    <HeroText role="dashboardKicker" style={styles.kicker}>
+    // Bound on both sides and kept to one line, so the date never drops under «Слово дня».
+    <HeroText role="dashboardKicker" style={styles.kicker} numberOfLines={1} adjustsFontSizeToFit>
       {hero.state === 'revealed'
         ? fill(strings.dashboard.kicker, dateParts(strings.dates, { day, month }, 'tight'))
         : fill(strings.dashboard.kickerNumber, { number: String(hero.number) })}
@@ -435,7 +439,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: place.radius,
     borderTopRightRadius: place.radius,
   },
-  kicker: { position: 'absolute', ...place.kicker },
+  kicker: { position: 'absolute', ...place.kicker, right: place.kicker.left },
   shout: { position: 'absolute', ...place.shout },
   subtitle: { position: 'absolute', ...place.subtitle },
   lemma: { position: 'absolute', ...place.lemma },
