@@ -1,9 +1,6 @@
-import type { FreestyleRequest } from '@slovo/contracts/studio';
+import { FREESTYLE_END_CARD_SECONDS, type FreestyleRequest } from '@slovo/contracts/studio';
 
 import type { ScenarioAsk } from '../studio-ports';
-
-/** The seconds our SLOVO end card covers at the end of a video that has one. */
-export const END_CARD_SECONDS = 2;
 
 /**
  * The drawing API a free-style module is written against: the stable part
@@ -82,7 +79,7 @@ function task(request: FreestyleRequest, screenshots: number): string {
       ? `${String(screenshots)} screenshots of our app are given (\`props.screenshots\`): show them with \`Screenshot\`, for example on a phone someone holds.`
       : 'No screenshots are given: do not use `Screenshot`.',
     request.endCard
-      ? `The last ${String(END_CARD_SECONDS)} seconds are covered by our SLOVO end card: finish the story before it.`
+      ? `The last ${String(FREESTYLE_END_CARD_SECONDS)} seconds are covered by our SLOVO end card: finish the story before it.`
       : 'There is no end card: the video ends on your last frame.',
   ];
   return `## The video\n\n${request.prompt}\n\n${lines.join('\n')}\n`;
