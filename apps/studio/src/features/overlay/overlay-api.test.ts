@@ -79,7 +79,9 @@ test('an overlay Render is queued, read and given the browser’s MP4', async ()
   const api = httpOverlayApi(queued.fetcher);
   await api.requestOverlayRender({ sourceId: source.id, overlay: DEFAULT_OVERLAY, size: '1:1' });
   expect(queued.calls[0]?.url).toBe('/api/overlays/renders');
-  expect(JSON.parse(typeof queued.calls[0]?.init?.body === 'string' ? queued.calls[0].init.body : '')).toEqual({
+  expect(
+    JSON.parse(typeof queued.calls[0]?.init?.body === 'string' ? queued.calls[0].init.body : ''),
+  ).toEqual({
     sourceId: source.id,
     overlay: DEFAULT_OVERLAY,
     size: '1:1',
