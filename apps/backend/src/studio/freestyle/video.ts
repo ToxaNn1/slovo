@@ -7,9 +7,14 @@ import type { StudioFiles } from '../studio-ports';
 
 export type FreestyleRow = typeof studioFreestyles.$inferSelect;
 
+/** What the reads need: the database or a transaction of it alike. */
+interface Reader {
+  readonly db: Pick<Database['db'], 'select'>;
+}
+
 /** The uploaded screenshots of a request that are still kept, as `{ id, key }` in its order. */
 export async function screenshotKeys(
-  { db }: Pick<Database, 'db'>,
+  { db }: Reader,
   request: FreestyleRequest,
 ): Promise<{ readonly id: string; readonly key: string }[]> {
   if (request.screenshots.length === 0) return [];
@@ -31,7 +36,7 @@ export async function screenshotKeys(
  * of its screenshots; undefined while no module passed the check.
  */
 export async function freestyleVideoOf(
-  database: Pick<Database, 'db'>,
+  database: Reader,
   files: Pick<StudioFiles, 'readUrl'>,
   row: Pick<FreestyleRow, 'module' | 'request'>,
   size: FreestyleRequest['size'] = row.request.size,
