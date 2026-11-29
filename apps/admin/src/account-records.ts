@@ -698,7 +698,7 @@ export function recordsBlocks(
     fold.crosswords.size === 0
       ? []
       : [
-          `Розв’язано: ${String(fold.crosswords.size)}`,
+          `Розвʼязано: ${String(fold.crosswords.size)}`,
           ...(solveTimes.length === 0
             ? []
             : [

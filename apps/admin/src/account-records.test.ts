@@ -158,7 +158,7 @@ test('the Daily Crossword shows the solves after the reset marker, the best and 
   );
 
   expect(linesOf(blocks, 'Кросворд дня')).toEqual([
-    'Розв’язано: 3',
+    'Розвʼязано: 3',
     'Найкращий час: 1:05',
     'Середній час: 1:20',
   ]);
