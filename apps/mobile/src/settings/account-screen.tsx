@@ -93,7 +93,8 @@ function AccountContent({
   return (
     <SafeAreaView
       testID="account"
-      edges={['top']}
+      // The screen hides the tab bar, so the bottom of the screen keeps clear of the home indicator.
+      edges={['top', 'bottom']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.bar}>
@@ -341,9 +342,10 @@ function AppleSignInButton({
 }
 
 /**
- * Signed in: a card of «Твій акаунт», the email and the sync line, then
- * «Вийти», the red «Вийти на всіх пристроях» and, below them, the destructive
- * «Видалити акаунт», which the SLOVO confirmation dialog confirms; this
+ * Signed in: a card of «Твій акаунт», the email and the sync line at the top,
+ * and «Вийти», the red «Вийти на всіх пристроях» and, below them, the
+ * destructive «Видалити акаунт» pinned to the bottom of the screen (owner
+ * check 29.11); the SLOVO confirmation dialog confirms the deletion, and this
  * screen is the only way to it. Signing out works at once, even offline.
  */
 function SignedIn({
@@ -361,7 +363,7 @@ function SignedIn({
   const deletion = strings.delete;
 
   return (
-    <View style={styles.form}>
+    <View style={styles.signedIn}>
       <View accessible style={[styles.card, { backgroundColor: colors.surfaceSunken }]}>
         <Text {...voice} style={[typeStyle('meta', tokens), { color: colors.muted }]}>
           {strings.signedInAs}
@@ -374,39 +376,41 @@ function SignedIn({
         </Text>
         <SyncStatusLine />
       </View>
-      <Button
-        variant="neutral"
-        testID="account-sign-out"
-        label={strings.signOut}
-        onPress={() => {
-          void keep('the Account', account.signOut());
-        }}
-      />
-      <Button
-        testID="account-sign-out-everywhere"
-        label={strings.signOutEverywhere}
-        busy={state.inFlight === 'signOutEverywhere'}
-        disabled={state.inFlight !== undefined}
-        onPress={() => {
-          void keep('the Account', account.signOutEverywhere());
-        }}
-      />
-      <DeleteAccountButton
-        testID="account-delete"
-        copy={{
-          button: fill(deletion.button, { name: edition.accountName }),
-          title: fill(deletion.title, { name: edition.accountName }),
-          message: deletion.message,
-          confirm: deletion.confirm,
-          cancel: deletion.cancel,
-        }}
-        busy={state.inFlight === 'delete'}
-        disabled={state.inFlight !== undefined}
-        onDelete={() => {
-          void keep('the Account', account.delete());
-        }}
-      />
-      <ProblemLine testID="account-problem" problem={problem} cause={state} />
+      <View testID="account-actions" style={styles.actions}>
+        <Button
+          variant="neutral"
+          testID="account-sign-out"
+          label={strings.signOut}
+          onPress={() => {
+            void keep('the Account', account.signOut());
+          }}
+        />
+        <Button
+          testID="account-sign-out-everywhere"
+          label={strings.signOutEverywhere}
+          busy={state.inFlight === 'signOutEverywhere'}
+          disabled={state.inFlight !== undefined}
+          onPress={() => {
+            void keep('the Account', account.signOutEverywhere());
+          }}
+        />
+        <DeleteAccountButton
+          testID="account-delete"
+          copy={{
+            button: fill(deletion.button, { name: edition.accountName }),
+            title: fill(deletion.title, { name: edition.accountName }),
+            message: deletion.message,
+            confirm: deletion.confirm,
+            cancel: deletion.cancel,
+          }}
+          busy={state.inFlight === 'delete'}
+          disabled={state.inFlight !== undefined}
+          onDelete={() => {
+            void keep('the Account', account.delete());
+          }}
+        />
+        <ProblemLine testID="account-problem" problem={problem} cause={state} />
+      </View>
     </View>
   );
 }
@@ -415,9 +419,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
-  content: { paddingHorizontal: space[5], paddingBottom: space[8] },
+  // The content fills the screen at least, so the signed-in actions sit at its bottom.
+  content: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[5] },
   header: { paddingTop: space[2], paddingBottom: space[5] },
   form: { gap: space[4] },
+  signedIn: { flexGrow: 1, gap: space[4] },
+  // Pushed to the bottom of the screen, under whatever room the card leaves.
+  actions: { marginTop: 'auto', gap: space[4] },
   appleButton: { height: signInButtonHeight },
   card: {
     gap: space[2],

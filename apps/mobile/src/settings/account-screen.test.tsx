@@ -17,7 +17,7 @@ import {
 import { EditionProvider, OfflinePlateProvider, fill } from '@slovo/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderInGestureRoot } from '../shell/test-render';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -454,5 +454,28 @@ describe('the Account screen › its header', () => {
 
     expect(screen.getByTestId('account-back')).toBeOnTheScreen();
     expect(within(screen.getByTestId('account-scroll')).queryByTestId('account-back')).toBeNull();
+  });
+});
+
+// Ticket #2207: the signed-in actions sit at the bottom of the screen, not under the card.
+describe('the signed-in Account screen › its actions', () => {
+  it('pins «Вийти», «Вийти на всіх пристроях» and the deletion to the bottom, under the card', async () => {
+    const { backend, account } = createFakeBackend();
+    await renderScreen({ backend });
+    await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
+    const code = account.sentCodes[0]?.code ?? '';
+    await settle(() => fireEvent.changeText(screen.getByLabelText(strings.codeLabel), code));
+
+    const actions = screen.getByTestId('account-actions');
+    expect(within(actions).getByTestId('account-sign-out')).toBeOnTheScreen();
+    expect(within(actions).getByTestId('account-sign-out-everywhere')).toBeOnTheScreen();
+    expect(within(actions).getByTestId('account-delete')).toBeOnTheScreen();
+    expect(within(actions).queryByTestId('account-signed-in-email')).toBeNull();
+    // The content fills the screen and the actions take the room left at its bottom.
+    expect(StyleSheet.flatten(actions.props['style'])).toMatchObject({ marginTop: 'auto' });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('account-scroll').props['contentContainerStyle']),
+    ).toMatchObject({ flexGrow: 1 });
   });
 });
