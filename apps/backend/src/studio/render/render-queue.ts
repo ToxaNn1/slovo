@@ -1,6 +1,11 @@
 import {
   MONTHLY_SERVER_MINUTES,
+  type Overlay,
+  type OverlayRender,
+  type OverlayRenderRequest,
+  overlaySeconds,
   RENDER_MAX_SECONDS,
+  type Source,
   scenarioSeconds,
   type Render,
   type RenderCallback,
@@ -18,6 +23,7 @@ import {
   studioMusic,
   studioRenders,
   studioSettings,
+  studioSources,
 } from '../../database/schema';
 import type { StudioPorts } from '../studio-ports';
 
@@ -54,6 +60,35 @@ export interface RenderQueueDependencies {
 export type RequestRefusal = 'no-generation' | 'no-scenario';
 
 type Row = typeof studioRenders.$inferSelect;
+type SourceRow = typeof studioSources.$inferSelect;
+
+/** A row of a Scenario's Render, or of an uploaded video's with our overlay (#2255). */
+type Of =
+  | { readonly kind: 'scenario'; readonly generationId: string; readonly scenario: number }
+  | { readonly kind: 'overlay'; readonly sourceId: string; readonly overlay: Overlay };
+
+/** What the row renders; the table's check keeps one of the two whole. */
+function ofRow(row: Row): Of {
+  if (row.generationId !== null && row.scenario !== null)
+    return { kind: 'scenario', generationId: row.generationId, scenario: row.scenario };
+  if (row.sourceId !== null && row.overlay !== null)
+    return { kind: 'overlay', sourceId: row.sourceId, overlay: row.overlay };
+  throw new Error(`Render ${row.id} renders neither a Scenario nor an overlay`);
+}
+
+/** The source as the API shows it. */
+export function sourceOf(row: SourceRow): Source {
+  return {
+    id: row.id,
+    name: row.name,
+    mime: row.mime === 'video/quicktime' ? 'video/quicktime' : 'video/mp4',
+    bytes: row.bytes,
+    seconds: row.seconds,
+    width: row.width,
+    height: row.height,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
@@ -169,13 +204,34 @@ export function createRenderQueue({
   }
 
   async function jobOf(tx: Tx, row: Row): Promise<RenderJob> {
+    const of = ofRow(row);
+    if (of.kind === 'overlay') {
+      const [source] = await tx
+        .select()
+        .from(studioSources)
+        .where(eq(studioSources.id, of.sourceId));
+      if (source === undefined) throw new Error(`the source of Render ${row.id} is gone`);
+      return {
+        renderId: row.id,
+        overlay: of.overlay,
+        source: {
+          url: await ports.files.readUrl(source.key),
+          seconds: source.seconds,
+          width: source.width,
+          height: source.height,
+        },
+        size: row.size as Size,
+        uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
+        callbackUrl,
+      };
+    }
     const [generation] = await tx
       .select({ scenarios: studioGenerations.scenarios })
       .from(studioGenerations)
-      .where(eq(studioGenerations.id, row.generationId));
-    const scenario = generation?.scenarios[row.scenario];
+      .where(eq(studioGenerations.id, of.generationId));
+    const scenario = generation?.scenarios[of.scenario];
     if (scenario === undefined) throw new Error(`the Scenario of Render ${row.id} is gone`);
-    let music: RenderJob['music'] = null;
+    let music: Extract<RenderJob, { music: unknown }>['music'] = null;
     if (scenario.music !== null) {
       const [track] = await tx
         .select({ key: studioMusic.key })
@@ -335,11 +391,30 @@ export function createRenderQueue({
     }
   }
 
-  async function renderOf(row: Row): Promise<Render> {
+  /** A Scenario's Render; undefined for an overlay's. */
+  async function renderOf(row: Row): Promise<Render | undefined> {
+    const of = ofRow(row);
+    if (of.kind !== 'scenario') return undefined;
     return {
       id: row.id,
-      generationId: row.generationId,
-      scenario: row.scenario,
+      generationId: of.generationId,
+      scenario: of.scenario,
+      size: row.size as Size,
+      createdAt: row.createdAt.toISOString(),
+      state: await stateOf(row),
+    };
+  }
+
+  /** An overlay's Render; undefined for a Scenario's. */
+  async function overlayRenderOf(row: Row): Promise<OverlayRender | undefined> {
+    const of = ofRow(row);
+    if (of.kind !== 'overlay') return undefined;
+    const [source] = await db.select().from(studioSources).where(eq(studioSources.id, of.sourceId));
+    if (source === undefined) return undefined;
+    return {
+      id: row.id,
+      source: sourceOf(source),
+      overlay: of.overlay,
       size: row.size as Size,
       createdAt: row.createdAt.toISOString(),
       state: await stateOf(row),
@@ -349,6 +424,54 @@ export function createRenderQueue({
   async function rowOf(id: string): Promise<Row | undefined> {
     const [row] = await db.select().from(studioRenders).where(eq(studioRenders.id, id));
     return row;
+  }
+
+  /** The seconds of the video a row makes, for a browser upload. */
+  async function secondsOf(row: Row): Promise<number> {
+    const of = ofRow(row);
+    if (of.kind === 'overlay') {
+      const [source] = await db
+        .select({ seconds: studioSources.seconds })
+        .from(studioSources)
+        .where(eq(studioSources.id, of.sourceId));
+      return source === undefined ? 0 : overlaySeconds(source, of.overlay);
+    }
+    const [generation] = await db
+      .select({ scenarios: studioGenerations.scenarios })
+      .from(studioGenerations)
+      .where(eq(studioGenerations.id, of.generationId));
+    const scenario = generation?.scenarios[of.scenario];
+    return scenario === undefined ? 0 : scenarioSeconds(scenario);
+  }
+
+  /** Keeps the browser's MP4 of a row that is not done, as made in the browser. */
+  async function keepBrowserVideo(row: Row, bytes: Uint8Array): Promise<Row | undefined> {
+    if (row.status === 'done') return row;
+    const seconds = await secondsOf(row);
+    await ports.files.put(videoKey(row.id), { bytes, mime: 'video/mp4' });
+    const now = clock.now();
+    await locked((tx) =>
+      tx
+        .update(studioRenders)
+        .set({
+          status: 'done',
+          renderer: 'browser',
+          progress: 1,
+          finishedAt: now,
+          durationMs: row.status === 'rendering' ? spent(row, now) : row.durationMs,
+          videoKey: videoKey(row.id),
+          videoBytes: bytes.byteLength,
+          videoSeconds: seconds,
+        })
+        .where(
+          and(
+            eq(studioRenders.id, row.id),
+            inArray(studioRenders.status, ['queued', 'rendering', 'failed']),
+          ),
+        ),
+    );
+    await advance();
+    return rowOf(row.id);
   }
 
   return {
@@ -395,8 +518,9 @@ export function createRenderQueue({
       if (!made.ok) return made;
       await advance();
       const row = await rowOf(made.id);
-      if (row === undefined) throw new Error('the render is gone');
-      return { ok: true, created: made.created, render: await renderOf(row) };
+      const render = row === undefined ? undefined : await renderOf(row);
+      if (render === undefined) throw new Error('the render is gone');
+      return { ok: true, created: made.created, render };
     },
 
     /** The Render with the id as it is now, the queue moved on first; undefined when none. */
@@ -404,6 +528,80 @@ export function createRenderQueue({
       await advance();
       const row = await rowOf(id);
       return row === undefined ? undefined : renderOf(row);
+    },
+
+    /**
+     * Asks for a Render of an uploaded video with our overlay in a size, on
+     * the same queue and guards as a Scenario's. A Render of the same source,
+     * overlay and size that has not failed is returned as it is.
+     */
+    async requestOverlay({
+      sourceId,
+      overlay,
+      size,
+    }: OverlayRenderRequest): Promise<
+      { ok: true; created: boolean; render: OverlayRender } | { ok: false }
+    > {
+      const made = await locked(async (tx) => {
+        const [source] = await tx
+          .select({ id: studioSources.id })
+          .from(studioSources)
+          .where(eq(studioSources.id, sourceId));
+        if (source === undefined) return { ok: false } as const;
+        const [kept] = await tx
+          .select({ id: studioRenders.id })
+          .from(studioRenders)
+          .where(
+            and(
+              eq(studioRenders.sourceId, sourceId),
+              eq(studioRenders.size, size),
+              sql`${studioRenders.overlay} = ${JSON.stringify(overlay)}::jsonb`,
+              ne(studioRenders.status, 'failed'),
+            ),
+          )
+          .limit(1);
+        if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
+        const [row] = await tx
+          .insert(studioRenders)
+          .values({ sourceId, overlay, size, createdAt: clock.now(), status: 'queued' })
+          .returning({ id: studioRenders.id });
+        if (row === undefined) throw new Error('the render was not made');
+        return { ok: true, created: true, id: row.id } as const;
+      });
+      if (!made.ok) return made;
+      await advance();
+      const row = await rowOf(made.id);
+      const render = row === undefined ? undefined : await overlayRenderOf(row);
+      if (render === undefined) throw new Error('the render is gone');
+      return { ok: true, created: made.created, render };
+    },
+
+    /** The overlay's Render with the id as it is now, the queue moved on first. */
+    async getOverlay(id: string): Promise<OverlayRender | undefined> {
+      await advance();
+      const row = await rowOf(id);
+      return row === undefined ? undefined : overlayRenderOf(row);
+    },
+
+    /** The overlays' Renders, newest first: their part of the history. */
+    async overlayRenders(limit: number): Promise<OverlayRender[]> {
+      await advance();
+      const rows = await db
+        .select()
+        .from(studioRenders)
+        .where(isNotNull(studioRenders.sourceId))
+        .orderBy(desc(studioRenders.createdAt), desc(studioRenders.id))
+        .limit(limit);
+      const renders = await Promise.all(rows.map(overlayRenderOf));
+      return renders.filter((render) => render !== undefined);
+    },
+
+    /** Keeps the MP4 the browser made of an overlay's Render, as `browserVideo` does a Scenario's. */
+    async browserOverlayVideo(id: string, bytes: Uint8Array): Promise<OverlayRender | undefined> {
+      const row = await rowOf(id);
+      if (row === undefined || ofRow(row).kind !== 'overlay') return undefined;
+      const kept = await keepBrowserVideo(row, bytes);
+      return kept === undefined ? undefined : overlayRenderOf(kept);
     },
 
     /**
@@ -463,38 +661,9 @@ export function createRenderQueue({
      * in the browser. A server render still running for it is dropped.
      */
     async browserVideo(id: string, bytes: Uint8Array): Promise<Render | undefined> {
-      const [row] = await db.select().from(studioRenders).where(eq(studioRenders.id, id));
-      if (row === undefined) return undefined;
-      if (row.status === 'done') return renderOf(row);
-      const [generation] = await db
-        .select({ scenarios: studioGenerations.scenarios })
-        .from(studioGenerations)
-        .where(eq(studioGenerations.id, row.generationId));
-      const scenario = generation?.scenarios[row.scenario];
-      await ports.files.put(videoKey(id), { bytes, mime: 'video/mp4' });
-      const now = clock.now();
-      await locked((tx) =>
-        tx
-          .update(studioRenders)
-          .set({
-            status: 'done',
-            renderer: 'browser',
-            progress: 1,
-            finishedAt: now,
-            durationMs: row.status === 'rendering' ? spent(row, now) : row.durationMs,
-            videoKey: videoKey(id),
-            videoBytes: bytes.byteLength,
-            videoSeconds: scenario === undefined ? 0 : scenarioSeconds(scenario),
-          })
-          .where(
-            and(
-              eq(studioRenders.id, id),
-              inArray(studioRenders.status, ['queued', 'rendering', 'failed']),
-            ),
-          ),
-      );
-      await advance();
-      const kept = await rowOf(id);
+      const row = await rowOf(id);
+      if (row === undefined || ofRow(row).kind !== 'scenario') return undefined;
+      const kept = await keepBrowserVideo(row, bytes);
       return kept === undefined ? undefined : renderOf(kept);
     },
 
