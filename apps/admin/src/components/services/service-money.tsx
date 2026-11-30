@@ -157,6 +157,11 @@ export function ServiceCostsHeader({
           ? 'Наступного списання немає'
           : `Наступне списання ${dayOf(next.on)}: ${shown(next.amountUsdCents)} · ${names ?? ''}`}
       </p>
+      {costs.monthlyTotalUsdCents === 0 ? (
+        <p className="mt-auto rounded-[16px] bg-white/12 px-3.5 py-3 text-[13px] leading-snug text-white/85">
+          Додайте ціну Сервісу на полотні, щоб бачити витрати
+        </p>
+      ) : null}
       <CurrencyRate tone="text-white/70" />
     </div>
   );

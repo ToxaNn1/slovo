@@ -796,6 +796,17 @@ function ThresholdForm({
   );
 }
 
+/** A cell of the log held to two lines; the whole text shows on hover. */
+function ClampedCell({ text }: { readonly text: string }) {
+  return (
+    <td className={cellClass}>
+      <span title={text} className="line-clamp-2 max-w-[280px] break-words">
+        {text}
+      </span>
+    </td>
+  );
+}
+
 function ActionLog() {
   const { edition } = useSearch({ from: '__root__' });
   // The page belongs to the Edition it was chosen under: another Edition starts on page 1.
@@ -836,11 +847,11 @@ function ActionLog() {
               return (
                 <tr key={`${row.at}-${String(index)}`}>
                   <td className={cellClass}>{authorOf(row.who)}</td>
-                  <td className={cellClass}>{formatMoment(row.at)}</td>
+                  <td className={`${cellClass} whitespace-nowrap`}>{formatMoment(row.at)}</td>
                   <td className={cellClass}>{whatOf(row.what)}</td>
-                  <td className={cellClass}>{change.before}</td>
-                  <td className={cellClass}>{change.after}</td>
-                  <td className={cellClass}>{row.reason ?? '—'}</td>
+                  <ClampedCell text={change.before} />
+                  <ClampedCell text={change.after} />
+                  <ClampedCell text={row.reason ?? '—'} />
                 </tr>
               );
             })}
