@@ -70,6 +70,8 @@ const appleRevoker = createAppleRevoker({
   key: config.appleKey && (await importAppleKey(config.appleKey)),
   clock: systemClock,
 });
+// Sentry, or nothing without a DSN: the reports of 500s and the timings of served requests.
+const sentry = await createSentryReporter(config.SENTRY_DSN, ports.sentryEnvironment);
 const app = createApp({
   database,
   clock: systemClock,
@@ -92,7 +94,8 @@ const app = createApp({
   }),
   eas: createEasSource({ token: config.EXPO_TOKEN, projectId: config.EAS_PROJECT_ID, logger }),
   authSecret: config.AUTH_SECRET,
-  reporter: await createSentryReporter(config.SENTRY_DSN, ports.sentryEnvironment),
+  reporter: sentry,
+  timings: sentry,
   trustedProxyHops: config.TRUSTED_PROXY_HOPS,
   edgeSecret: config.EDGE_SECRET,
   adminDist: existsSync(join(adminDist, 'index.html')) ? adminDist : undefined,

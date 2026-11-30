@@ -14,7 +14,7 @@ type ContentRecordSummary = AdminApiOutputs['content']['records']['records'][num
 /** The five kinds of Entry, in the order of their tabs. */
 const ENTRY_KINDS: readonly EntryKind[] = ['word', 'correction', 'idiom', 'synonymRow', 'tip'];
 
-const INPUT = 'rounded-lg border border-border bg-background px-3 py-2 text-sm';
+const INPUT = 'silk-field';
 const SMALL_BUTTON =
   'rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40';
 

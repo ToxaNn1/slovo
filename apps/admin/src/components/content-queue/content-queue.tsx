@@ -12,6 +12,7 @@ import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
 import { formatMoment } from '../../format';
 import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
+import { SkeletonCards } from '../ui/skeleton';
 
 type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
 type Flag = AdminApiOutputs['contentQueue']['flags']['flags'][number];
@@ -109,7 +110,9 @@ export function ContentQueue() {
           Не вдалося завантажити чергу.
         </p>
       ) : null}
-      {empty ? (
+      {!loaded && !(batches.isError || flags.isError || reports.isError) ? (
+        <SkeletonCards shapes={['list', 'list']} />
+      ) : empty ? (
         <p className="silk-card rounded-[28px] p-12 text-center font-display text-lg font-semibold">
           Усе перевірено
         </p>

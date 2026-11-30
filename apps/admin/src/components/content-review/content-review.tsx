@@ -9,6 +9,7 @@ import { CONTENT_KINDS, categoryOptionsOf, type KindEditor } from '../content-ed
 import { RecordForm } from '../content-editor/record-form';
 import { Button } from '../ui/button';
 import { readableField } from './readable';
+import { Loading, Skeleton, SkeletonBody } from '../ui/skeleton';
 
 interface Reviewed {
   readonly id: string;
@@ -215,6 +216,17 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
         </ConfirmDialog>
       )}
 
+      {step === undefined && unchecked.isPending && (
+        <Loading className="silk-card flex max-w-[760px] flex-col gap-4 rounded-[28px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4">
+          <div className="flex gap-3">
+            <Skeleton className="h-11 w-24 rounded-[14px]" />
+            <Skeleton className="h-11 w-24 rounded-[14px]" />
+          </div>
+          <Skeleton className="h-9 w-1/2" />
+          <SkeletonBody shape="text" rows={4} />
+        </Loading>
+      )}
+
       {step === undefined && unchecked.data !== undefined && record === undefined && (
         <p className="silk-card rounded-[28px] p-12 text-center font-display text-lg font-semibold">
           Усе переглянуто
@@ -345,7 +357,7 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
                 onChange={(event) => {
                   setReason(event.target.value);
                 }}
-                className="h-11 rounded-[14px] border border-field-line bg-field px-3.5 text-[15px]"
+                className="silk-field h-11 text-[15px]"
               />
               <div className="flex gap-2">
                 <Button type="submit" variant="danger" disabled={busy}>

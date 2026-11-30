@@ -110,7 +110,8 @@ async function setBy(
  * not on its day. On a local day with none offered yet, the first question
  * not offered before whose feature is on is offered and keeps that day, so it
  * is offered once even when swiped past: the Daily Goal, which the onboarding
- * that asks it marks as offered, so only an existing reader gets it; the
+ * that asks it marks as offered, so only an existing reader gets it, and
+ * never once the reader chose a Daily Goal, «Без цілі» included; the
  * interests; the self-rating and the Rarity Test, with the Rarity Test on,
  * the test once the self-rating said to offer it; the Mix review.
  */
@@ -125,7 +126,7 @@ export function openQuestionnaire({
   userState: UserState;
   clock: Clock;
   mix: Pick<Mix, 'state' | 'takeOut' | 'putBack' | 'setKindWeight'>;
-  xpLog: Pick<XpLog, 'setDailyGoal'>;
+  xpLog: Pick<XpLog, 'setDailyGoal' | 'dailyGoalChosen'>;
   analytics: Pick<Analytics, 'track'>;
 }): { questionnaire: Questionnaire; notices: FeedNotices } {
   const on = (feature: Parameters<Edition['isFeatureEnabled']>[0]) =>
@@ -138,7 +139,7 @@ export function openQuestionnaire({
 
   /** Whether the later question can be offered now, beside the offers before it. */
   function applies(question: LaterQuestion, offerRarityTest: boolean | undefined): boolean {
-    if (question === 'wordGoalChoice') return on('dailyGoal');
+    if (question === 'wordGoalChoice') return on('dailyGoal') && !xpLog.dailyGoalChosen;
     if (question === 'selfRating') return on('rarityTest');
     if (question === 'rarityTest') return on('rarityTest') && offerRarityTest === true;
     if (question === 'interests') return on('interestsQuestion');

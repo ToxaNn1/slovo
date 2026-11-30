@@ -21,8 +21,7 @@ type Step =
       readonly enrolment?: Enrolment;
     };
 
-const FIELD =
-  'rounded-[11px] border-[1.5px] border-transparent bg-background px-[13px] py-3 text-[15px] font-normal outline-none focus:border-primary';
+const FIELD = 'silk-field h-12 text-[15px] font-normal';
 
 /** The design's step bar; the TOTP set-up shows the recovery codes too, so it lights «Коди». */
 const STEPS = ['Email', 'Код з листа', 'TOTP', 'Коди'] as const;
@@ -188,8 +187,8 @@ export function SignIn() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-[18px] bg-backdrop p-6 font-sans text-foreground">
       <div className="flex w-full max-w-[400px] items-center gap-2.5 text-[#f2f0fb]">
-        <Logo withName={false} />
-        <span className="font-display text-[15px] font-medium">slovo адмінка</span>
+        <Logo link={false} />
+        <span className="font-display text-[15px] font-medium">адмінка</span>
       </div>
       <ol aria-label="Кроки входу" className="flex w-full max-w-[400px] gap-1.5">
         {STEPS.map((label, index) => (

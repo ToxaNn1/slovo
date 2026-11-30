@@ -302,7 +302,8 @@ export type StudioSession = z.infer<typeof StudioSessionSchema>;
 
 // ─── Words ──────────────────────────────────────────────────────────────────
 
-export const WordSearchSchema = z.strictObject({ q: z.string().trim().min(1).max(60) });
+/** An empty query asks for suggestions: Words that had no video yet. */
+export const WordSearchSchema = z.strictObject({ q: z.string().trim().max(60).default('') });
 
 /** A Word of our database (read-only), and whether it already had a video. */
 export const WordHitSchema = z.strictObject({

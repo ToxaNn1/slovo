@@ -316,6 +316,13 @@
       "when": 1796056813139,
       "tag": "0047_agent_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796060235587,
+      "tag": "0048_studio_word_trigram",
+      "breakpoints": true
     }
   ]
 }

@@ -14,8 +14,7 @@ import {
   withFieldValue,
 } from './kinds';
 
-const INPUT =
-  'min-h-11 rounded-[14px] border border-field-line bg-field px-3.5 py-2.5 text-[15px] text-foreground';
+const INPUT = 'silk-field min-h-11 py-2.5 text-[15px]';
 const PILL =
   'rounded-full bg-sunk px-3.5 py-[7px] text-[13px] font-medium aria-pressed:bg-[linear-gradient(135deg,#b061ff,#6a45e8)] aria-pressed:font-semibold aria-pressed:text-white';
 const SMALL_BUTTON =

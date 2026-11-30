@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { ciHistoryQuery, type CiRun, wallClockSeconds } from '../ci';
 import { Columns, type Gradient, Meter, Ring, SilkArea } from '../components/charts';
 import { Panel } from '../components/panel';
+import { Loading, SkeletonCard } from '../components/ui/skeleton';
 import { qualityQuery } from '../queries';
 import { DEFAULT_PERIOD, qualityPeriod } from '../filters';
 import { formatReadTime } from '../format';
@@ -90,8 +91,23 @@ function Quality() {
       {/* Neither the app nor the backend tags an Edition in Sentry. */}
       <p className="px-1 text-xs font-medium text-subtle">Фільтр Edition на числа Sentry не діє</p>
       {quality.isError ? <Notice>Sentry недоступний</Notice> : null}
+      {quality.isPending ? (
+        <Loading className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px] max-[760px]:grid-cols-1">
+          <SkeletonCard shape="donut" className="row-span-2" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+        </Loading>
+      ) : null}
       {quality.data ? <KpiGrid kpis={quality.data.kpis} /> : null}
       {ci.isError ? <Notice>Історія CI недоступна</Notice> : null}
+      {ci.isPending ? (
+        <Loading className="grid gap-[18px] min-[1100px]:grid-cols-2">
+          <SkeletonCard shape="chart" />
+          <SkeletonCard shape="bars" />
+        </Loading>
+      ) : null}
       {ci.data ? <CiCharts runs={ci.data.runs} coverage={ci.data.coverage} /> : null}
     </section>
   );
@@ -281,7 +297,7 @@ function Coverage({ packages }: { readonly packages: readonly PackageCoverage[] 
             {lowest.map((item) => `${item.package} ${number(item.lines)}%`).join(' і ')}.
           </span>
         </div>
-        <ul className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pr-3.5 [scrollbar-gutter:stable]">
+        <ul className="silk-scroll -mr-3 flex min-h-0 flex-col gap-2.5 overflow-y-auto pr-4 [scrollbar-gutter:stable]">
           {packages.map((item) => (
             <li key={item.package} aria-label={item.package} className="flex flex-col gap-1.5">
               <span className="flex justify-between gap-2 text-xs">

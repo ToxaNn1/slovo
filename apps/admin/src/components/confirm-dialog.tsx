@@ -75,7 +75,7 @@ export function ConfirmDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[520px] flex-col rounded-[20px] border-0 bg-surface p-0 text-foreground shadow-[0_24px_70px_rgb(0_0_0/0.3)] overscroll-contain open:flex backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim"
+      className="m-auto w-[calc(100%-2rem)] max-w-[520px] flex-col silk-sheet rounded-[24px] p-0 overscroll-contain open:flex backdrop:overflow-hidden backdrop:overscroll-contain"
       onCancel={(event) => {
         // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
         event.preventDefault();
@@ -107,7 +107,7 @@ export function ConfirmDialog({
               id={reasonId}
               rows={2}
               placeholder="Обовʼязково: піде в Журнал дій"
-              className="resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-[13.5px] placeholder:text-subtle"
+              className="silk-field resize-y text-[13.5px]"
               maxLength={500}
               value={reason}
               onChange={(event) => {

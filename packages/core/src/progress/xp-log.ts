@@ -198,6 +198,11 @@ export interface XpLog {
    */
   setDailyGoal(goal: DailyGoal | null): Promise<void>;
   /**
+   * Whether the reader ever chose a Daily Goal, «Без цілі» included: a
+   * `word-goal` record is in the log, whatever its date (ADR 0202).
+   */
+  readonly dailyGoalChosen: boolean;
+  /**
    * Calls `listener` once when a learning action makes today's Daily Goal
    * met: the celebration's trigger. A goal set to what today has already met
    * calls nothing. Returns the call that stops it.
@@ -1044,6 +1049,9 @@ export async function openXpLog({
     subscribe: subscribers.subscribe,
     dayOf,
     setDailyGoal,
+    get dailyGoalChosen() {
+      return wordGoalsInOrder().length > 0;
+    },
     subscribeGoalMet: goalMetSubscribers.subscribe,
     onLevelReached: levelReachedSubscribers.subscribe,
     get resetMarker() {

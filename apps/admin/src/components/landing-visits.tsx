@@ -7,6 +7,7 @@ import { landingVisitsQuery } from '../queries';
 import { DayArea } from './analytics-charts';
 import { BarList } from './bar-list';
 import { Panel } from './panel';
+import { Loading, SkeletonBody } from './ui/skeleton';
 
 const number = (value: number) => value.toLocaleString('uk-UA');
 
@@ -111,7 +112,12 @@ export function LandingVisits({ days }: { readonly days: { from: string; to: str
   const data = visits.data;
   return (
     <Card>
-      {visits.isPending && <p className="text-sm text-muted-foreground">Завантаження…</p>}
+      {visits.isPending && (
+        <Loading className="grid grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)] gap-[18px] max-[760px]:grid-cols-1">
+          <SkeletonBody shape="figure" />
+          <SkeletonBody shape="bars" />
+        </Loading>
+      )}
       {visits.isError && <p className="text-sm text-destructive">Лендинг недоступний</p>}
       {data?.state === 'off' && (
         <p role="status" className="text-sm text-muted-foreground">

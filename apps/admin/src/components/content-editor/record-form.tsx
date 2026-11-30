@@ -293,7 +293,7 @@ export function RecordForm({
             <label htmlFor="edit-reason">Причина (необовʼязково)</label>
             <input
               id="edit-reason"
-              className="h-11 rounded-[14px] border border-field-line bg-field px-3.5 text-[15px] font-normal"
+              className="silk-field h-11 text-[15px] font-normal"
               value={reason}
               onChange={(event) => {
                 setReason(event.target.value);

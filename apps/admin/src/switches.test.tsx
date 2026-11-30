@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest';
 import { formatMoment } from './format';
 import { FIXTURES } from './mock/fixtures';
 import { override, refusal } from './mock/handlers';
+import { pick } from './mock/pick';
 import { server } from './mock/server';
 import { Admin } from './router';
 import { GROUPED_FEATURES, SWITCH_GROUPS } from './switches/switch-groups';
@@ -109,9 +110,7 @@ test('the matrix counts a feature on in some Editions, and shows the exact state
   expect((await rowOf('mistakeReports')).queryAllByRole('switch')).toEqual([]);
   expect((await rowOf('mistakeReports')).getAllByText('недоступно').length).toBeGreaterThan(0);
 
-  const edition = screen.getByRole('combobox', { name: 'Edition' });
-  await within(edition).findByRole('option', { name: 'Seltene Wörter' });
-  await user.selectOptions(edition, 'Seltene Wörter');
+  await pick(user, screen.getByRole('combobox', { name: 'Edition' }), 'Seltene Wörter');
 
   const game = await rowOf('game');
   expect(game.queryByText(/з 3/)).toBeNull();
@@ -350,7 +349,7 @@ test('the Rule editor saves over a Kill switch written since it opened, never un
   await kill(user, 'game', 'game crashes');
   await user.click(screen.getByRole('button', { name: 'Рідкісні слова' }));
   await openTab(user, 'Правило');
-  expect(screen.getByRole('combobox', { name: 'Світч' })).toHaveProperty('value', 'game');
+  expect(screen.getByRole('combobox', { name: 'Світч' }).textContent).toBe(SWITCH_TEXTS.game.name);
 
   await user.click(
     within(await screen.findByRole('region', { name: editor })).getByRole('button', {

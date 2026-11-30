@@ -10,6 +10,7 @@ coverage/
 *.tsbuildinfo
 .turbo/
 .astro/
+apps/video/out/
 
 # Stryker's reports, incremental file and sandboxes (packages/core/stryker.config.js)
 packages/core/reports/

@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { adminApi } from '../api';
 import { Button } from '../components/ui/button';
+import { Skeleton } from '../components/ui/skeleton';
 import { forgetSignedOut } from '../session';
 import { formatMoment } from '../format';
 
@@ -36,8 +37,16 @@ function Sessions() {
       </div>
       <ul
         aria-label="Сесії"
+        aria-busy={sessions.isPending}
         className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface shadow-panel"
       >
+        {sessions.isPending
+          ? [0, 1, 2].map((index) => (
+              <li key={index} className="flex items-center gap-3 px-[18px] py-3.5">
+                <Skeleton className="h-3.5 w-3/5" />
+              </li>
+            ))
+          : null}
         {(sessions.data?.sessions ?? []).map((session) => (
           <li
             key={session.createdAt}

@@ -113,6 +113,32 @@ describe('The later questions', () => {
     expect(await laterQuestionsIn(nextDay)).toEqual(['interests']);
   });
 
+  it('skips the Daily Goal choice once the reader chose a Daily Goal in Settings, «Без цілі» included', async () => {
+    for (const goal of [10, null] as const) {
+      const records = await existingReader();
+      const settings = await run({ records, on: '2026-11-01' });
+      await settings.xpLog.setDailyGoal(goal);
+
+      const app = await run({ records, on: '2026-11-02' });
+
+      expect(await laterQuestionsIn(app)).toEqual(['interests']);
+      expect(app.xpLog.state.dailyGoal?.goal ?? null).toBe(goal);
+    }
+  });
+
+  it('takes the Daily Goal choice away the day it is offered once the reader chooses a goal in Settings', async () => {
+    const records = await existingReader();
+    const first = await run({ records, on: '2026-11-02' });
+    expect(await laterQuestionsIn(first)).toEqual(['wordGoalChoice']);
+
+    await first.xpLog.setDailyGoal(10);
+
+    const sameDay = await run({ records, on: '2026-11-02' });
+    expect(await laterQuestionsIn(sameDay)).toEqual([]);
+    const nextDay = await run({ records, on: '2026-11-03' });
+    expect(await laterQuestionsIn(nextDay)).toEqual(['interests']);
+  });
+
   it('offers the Daily Goal in Words to a reader who answered the old Daily Goal in XP', async () => {
     const records = await existingReader();
     records.set(

@@ -14,6 +14,7 @@ import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
 import { VaultUnlockDialog } from './vault-unlock-dialog';
+import { Loading, Skeleton } from '../ui/skeleton';
 
 /** What the Власник reads of each entry type. */
 export const ENTRY_TYPE_LABELS: Readonly<Record<ServiceEntryType, string>> = {
@@ -33,7 +34,7 @@ const MASK = '••••••••';
 /** How long a shown value stays on screen. */
 const SHOWN_MS = 30_000;
 
-const inputClass = 'h-9 rounded-lg border border-border bg-background px-3 text-sm';
+const inputClass = 'silk-field';
 
 const isOpen = (type: ServiceEntryType) => OPEN_ENTRY_TYPES.some((open) => open === type);
 
@@ -73,6 +74,12 @@ export function ServiceEntries({ service }: { readonly service: Service }) {
         <p role="status" className="text-sm text-muted-foreground">
           {VAULT_OFF_TEXT}
         </p>
+      ) : null}
+      {entries.isPending ? (
+        <Loading className="flex flex-col gap-2">
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </Loading>
       ) : null}
       {entries.data === undefined ? null : entries.data.entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">Записів ще немає.</p>
@@ -427,7 +434,7 @@ function EntryForm({
         {type === 'recovery-codes' ? (
           // A password field drops line breaks: the codes keep theirs, masked as one.
           <textarea
-            className="min-h-24 rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm [-webkit-text-security:disc]"
+            className="silk-field min-h-24 font-mono [-webkit-text-security:disc]"
             autoComplete="off"
             spellCheck={false}
             value={value}

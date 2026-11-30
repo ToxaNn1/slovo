@@ -118,6 +118,54 @@ describe('the Sentry API', () => {
     expect(fetched).toBe(NEW_ISSUES_MAX_PAGES);
   });
 
+  /** A Sentry API that answers by the endpoint and the fields asked. */
+  function sentryOfAnswers(answer: (path: string, fields: readonly string[]) => unknown) {
+    const asked: { path: string; fields: readonly string[] }[] = [];
+    const sentry = createSentryApi({
+      token: 'token',
+      org: 'org',
+      appProject: '1',
+      backendProject: '2',
+      clock: { now: () => now },
+      fetch: (url) => {
+        const { pathname, searchParams } = new URL(url instanceof Request ? url.url : url);
+        const path = pathname.split('/').at(-2) ?? '';
+        const fields = searchParams.getAll('field');
+        asked.push({ path, fields });
+        return Promise.resolve(json(answer(path, fields)));
+      },
+    });
+    return { sentry, asked };
+  }
+
+  it.each([
+    ['backendP95', 'p95(transaction.duration)'],
+    ['appStart', 'p95(measurements.app_start_cold)'],
+  ] as const)('answers no data, never 0, for %s over no transactions', async (read, field) => {
+    const none = sentryOfAnswers(() => ({ data: [{ 'count()': 0, [field]: 0 }] }));
+    expect(await none.sentry.read(read, window)).toEqual({ ok: true, value: null });
+    expect(none.asked).toEqual([{ path: 'events', fields: ['count()', field] }]);
+
+    const some = sentryOfAnswers(() => ({ data: [{ 'count()': 42, [field]: 180 }] }));
+    expect(await some.sentry.read(read, window)).toEqual({ ok: true, value: 180 });
+  });
+
+  it('answers no data for crashes and errors while the app had no sessions, and 0 once it had', async () => {
+    const quiet = sentryOfAnswers((path) =>
+      path === 'sessions' ? { groups: [] } : { data: [{ 'count()': 0 }] },
+    );
+    expect(await quiet.sentry.read('crashes', window)).toEqual({ ok: true, value: null });
+    expect(await quiet.sentry.read('errors', window)).toEqual({ ok: true, value: null });
+
+    const healthy = sentryOfAnswers((path) =>
+      path === 'sessions'
+        ? { groups: [{ by: { 'session.status': 'healthy' }, totals: { 'sum(session)': 10 } }] }
+        : { data: [{ 'count()': 0 }] },
+    );
+    expect(await healthy.sentry.read('crashes', window)).toEqual({ ok: true, value: 0 });
+    expect(await healthy.sentry.read('errors', window)).toEqual({ ok: true, value: 0 });
+  });
+
   it.each([
     ['a body that is not JSON', () => new Response('<html>Bad gateway</html>')],
     ['a truncated body', () => new Response('{"data": [')],

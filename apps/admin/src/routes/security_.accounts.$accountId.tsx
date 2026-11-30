@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../components/confirm-dialog';
 import { Button } from '../components/ui/button';
 import { formatMoment } from '../format';
 import { refusalData, useSignedInAdmin } from '../session';
+import { Loading, SkeletonCard } from '../components/ui/skeleton';
 
 /** Today's local date `YYYY-MM-DD` in Europe/Kyiv, where the Streak's days turn. */
 const kyivToday = () =>
@@ -54,6 +55,15 @@ function OwnerAccountPage() {
         <p role="alert" className="text-sm text-destructive">
           Не вдалося завантажити.
         </p>
+      ) : null}
+      {opened.isPending ? (
+        <Loading className="flex flex-col gap-4">
+          <SkeletonCard shape="text" rows={4} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SkeletonCard shape="list" rows={3} />
+            <SkeletonCard shape="list" rows={3} />
+          </div>
+        </Loading>
       ) : null}
       {opened.data === undefined ? null : opened.data.account === null ? (
         <p className="text-sm text-muted-foreground">Цього акаунта немає: його видалено.</p>

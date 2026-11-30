@@ -72,10 +72,10 @@ describe('new Generation', () => {
     const submit = await screen.findByRole('button', { name: 'Обери слово з бази' });
     expect(submit).toHaveProperty('disabled', true);
 
-    await user.type(screen.getByLabelText('Пошук у базі SLOVO'), 'бу');
-    const hit = await screen.findByRole('button', { name: /бундючний/ });
+    await user.type(screen.getByRole('combobox', { name: 'Пошук у базі SLOVO' }), 'бу');
+    const hit = await screen.findByRole('option', { name: /бундючний/ });
     expect(hit.textContent).toContain('вже було у відео');
-    expect(screen.getByRole('button', { name: /бурштин/ }).textContent).not.toContain(
+    expect(screen.getByRole('option', { name: /бурштин/ }).textContent).not.toContain(
       'вже було у відео',
     );
 
@@ -90,6 +90,51 @@ describe('new Generation', () => {
       tone: 'ironic',
       mascot: 'none',
     });
+  });
+
+  test('the search opens on focus with Words that had no video yet', async () => {
+    const { user } = studio();
+    const search = await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    await user.click(search);
+    const list = await screen.findByRole('listbox');
+    expect(await within(list).findByRole('option', { name: /бурштин/ })).toBeTruthy();
+    expect(within(list).queryByRole('option', { name: /бундючний/ })).toBeNull();
+    expect(within(list).queryByRole('option', { name: /вільну ідею/ })).toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+    await user.click(screen.getByRole('heading', { name: 'Створити' }));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  test('arrows and Enter pick a hit; the typed text goes as a free idea, always last', async () => {
+    const { user } = studio();
+    const search = await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' });
+    await user.type(search, 'бу');
+    const options = async () => within(await screen.findByRole('listbox')).findAllByRole('option');
+    await within(await screen.findByRole('listbox')).findByRole('option', { name: /бурштин/ });
+    expect((await options()).map((option) => option.textContent)).toEqual([
+      expect.stringContaining('бундючний'),
+      expect.stringContaining('бурштин'),
+      expect.stringContaining('Зробити як вільну ідею «бу»'),
+    ]);
+
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
+    expect((await options())[0]).toHaveProperty('ariaSelected', 'true');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(await screen.findByText('Скам’яніла смола.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Змінити' }));
+
+    await user.type(screen.getByRole('combobox', { name: 'Пошук у базі SLOVO' }), 'кава');
+    const idea = await screen.findByRole('option', { name: /вільну ідею/ });
+    expect((await options()).at(-1)).toBe(idea);
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(screen.getByLabelText('Слово чи ідея')).toHaveProperty('value', 'кава');
   });
 
   test('a free idea goes with an image, a video cut into frames and a link', async () => {

@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { cssGradient, Donut, Gauge, type Gradient, Meter } from '../charts';
 import { CONTENT_KINDS } from './kinds';
+import { Loading, Skeleton, SkeletonBody } from '../ui/skeleton';
 
 const CARD =
   'silk-card silk-rise flex flex-col gap-3 rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4';
@@ -92,6 +93,13 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
       className="grid gap-[18px] [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))] max-[760px]:grid-cols-1"
     >
       <section aria-label="Картка Edition" className={CARD}>
+        {card.isPending ? (
+          <Loading className="flex flex-col gap-4">
+            <Skeleton className="h-7 w-40 rounded-full" />
+            <SkeletonBody shape="text" rows={3} />
+            <SkeletonBody shape="bars" />
+          </Loading>
+        ) : null}
         {card.data === undefined ? null : (
           <>
             <div className="flex items-center justify-between gap-3">
@@ -186,7 +194,11 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
                   {name}
                 </span>
                 <span className="font-mono text-[11px] text-muted-foreground">
-                  {count === undefined ? '—' : number(count)}
+                  {count === undefined ? (
+                    <Skeleton className="inline-block h-3 w-8" />
+                  ) : (
+                    number(count)
+                  )}
                 </span>
               </li>
             ))}

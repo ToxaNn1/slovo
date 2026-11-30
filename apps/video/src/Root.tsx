@@ -5,6 +5,7 @@ import { Card } from './card/Card';
 import { IntroSlide, IntroStory, introStoryLength } from './card/Intro';
 import { FindMistake, findMistakeLength } from './fix/FindMistake';
 import { GuessCompositions } from './guess/GuessRoot';
+import { HideWord, hideWordLength } from './hide/HideWord';
 import { HeroLoop, heroLoopLength } from './hero/HeroLoop';
 import './look';
 import { SayNicerCompositions } from './nicer/SayNicerRoot';
@@ -158,6 +159,15 @@ export function Root() {
       <StopFrameCompositions />
       <SayNicerCompositions />
       <WeekCompositions />
+      {/* «Сховай слово», level 5: the owner's game recording cut for 9:16, the word дримба. */}
+      <Composition
+        id="HideWordDrymba"
+        component={HideWord}
+        durationInFrames={hideWordLength}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
     </>
   );
 }

@@ -591,8 +591,8 @@ export const FIXTURES: AdminApiOutputs = {
       mainCi: { state: 'pending', url: 'https://github.com/ToxaNn1/slovo/actions/runs/20' },
       recentCi: RECENT_CI,
       milestones: [
-        { title: '0.9', open: 4, closed: 12, dueOn: '2026-12-01T00:00:00Z' },
-        { title: '1.0', open: 30, closed: 0, dueOn: null },
+        { title: '0.9 Beta', open: 4, closed: 12, dueOn: '2026-12-01T00:00:00Z' },
+        { title: '1.0 Release', open: 30, closed: 0, dueOn: null },
       ],
       releases: [
         {

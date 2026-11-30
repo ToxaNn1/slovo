@@ -20,6 +20,7 @@ import {
 import { GROUPED_FEATURES, SWITCH_GROUPS } from './switch-groups';
 import { useSwitches } from './switches-data';
 import { SWITCH_TEXTS } from './switch-texts';
+import { Skeleton } from '../components/ui/skeleton';
 
 /**
  * Свічі: the matrix, the Rules of one feature and the Kill switch, as three
@@ -51,7 +52,19 @@ interface Toggle {
  * with one Edition picked, its Rules and force-update minimums.
  */
 export function SwitchesMatrix() {
-  const { editions, loaded, ready, picked, pickedAnswer, answerOf, refetch } = useSwitches();
+  const {
+    editions,
+    editionsLoaded,
+    failed,
+    loaded,
+    ready,
+    picked,
+    pickedAnswer,
+    answerOf,
+    refetch,
+  } = useSwitches();
+  // Still reading: no failure, and the Editions or a switches answer on the way.
+  const loading = !failed && (!editionsLoaded || (editions.length > 0 && !ready));
   const navigate = useNavigate();
   const [pending, setPending] = useState<Toggle>();
   // The cells are read at the moment of the render: a schedule holds by it.
@@ -110,6 +123,17 @@ export function SwitchesMatrix() {
               ))}
             </tr>
           </thead>
+          {loading ? (
+            <tbody aria-busy="true">
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <tr key={index} aria-hidden>
+                  <td colSpan={columns.length + 2} className="px-5 py-2">
+                    <Skeleton className="h-9 w-full rounded-[12px]" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ) : null}
           {!ready || editions.length === 0
             ? null
             : GROUPED_FEATURES.map(({ group, features }) => (

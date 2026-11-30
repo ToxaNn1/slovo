@@ -1,5 +1,5 @@
 import type { WordHit } from '@slovo/contracts/studio';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import { contentWords, studioGenerations, studioRenders } from '../../database/schema';
@@ -7,35 +7,57 @@ import { contentWords, studioGenerations, studioRenders } from '../../database/s
 /** Рупор speaks Ukrainian: the studio's Words are the UA Edition's. */
 export const STUDIO_EDITION_ID = 'uk';
 const HITS = 20;
+const SUGGESTIONS = 8;
 const DEFINITION_CHARS = 600;
 
 /** `%` and `_` of a query are letters, not wildcards. */
 const literal = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
+/** How close a lemma must be (pg_trgm) to count as a hit; «сонний» → «сонце» is 0.3. */
+const SIMILARITY = 0.25;
+
 /**
- * Words of our database whose lemma holds the query, those that start with it
- * first; each with the last finished Render of a Generation about it, so the
- * studio flags «вже було відео». It only reads (ADR 0146).
+ * Words of our database like the query (ADR 0146: it only reads): those whose
+ * lemma starts with it first, then those that hold it, then the closest by
+ * trigrams, so a typo still finds the Word. An empty query suggests Words that
+ * had no video yet, the newest first. Each Word carries the last finished
+ * Render of a Generation about it, so the studio flags «вже було у відео».
  */
 export async function searchWords({ db }: Database, q: string): Promise<WordHit[]> {
-  const needle = literal(q.toLocaleLowerCase('uk'));
-  const lemma = sql<string>`${contentWords.fields}->>'lemma'`;
+  const lemma = sql<string>`lower(${contentWords.fields}->>'lemma')`;
   const lastVideoAt = sql<Date | string | null>`(
     select max(r.created_at) from ${studioRenders} r
     join ${studioGenerations} g on g.id = r.generation_id
     where g.word_id = ${contentWords}.id and r.status = 'done')`;
-  const rows = await db
-    .select({ wordId: contentWords.id, fields: contentWords.fields, lastVideoAt })
-    .from(contentWords)
-    .where(
-      and(
-        eq(contentWords.editionId, STUDIO_EDITION_ID),
-        eq(contentWords.retired, false),
-        sql`lower(${lemma}) like ${`%${needle}%`}`,
-      ),
-    )
-    .orderBy(sql`lower(${lemma}) like ${`${needle}%`} desc`, sql`length(${lemma})`, asc(lemma))
-    .limit(HITS);
+  const live = and(eq(contentWords.editionId, STUDIO_EDITION_ID), eq(contentWords.retired, false));
+  const columns = { wordId: contentWords.id, fields: contentWords.fields, lastVideoAt };
+  const text = q.toLocaleLowerCase('uk');
+  const rows =
+    text === ''
+      ? await db
+          .select(columns)
+          .from(contentWords)
+          .where(and(live, sql`${lastVideoAt} is null`))
+          .orderBy(desc(contentWords.contentVersion), asc(lemma))
+          .limit(SUGGESTIONS)
+      : await db.transaction(async (tx) => {
+          await tx.execute(
+            sql.raw(`set local pg_trgm.similarity_threshold = ${String(SIMILARITY)}`),
+          );
+          const needle = literal(text);
+          return tx
+            .select(columns)
+            .from(contentWords)
+            .where(and(live, or(sql`${lemma} like ${`%${needle}%`}`, sql`${lemma} % ${text}`)))
+            .orderBy(
+              sql`${lemma} like ${`${needle}%`} desc`,
+              sql`${lemma} like ${`%${needle}%`} desc`,
+              sql`similarity(${lemma}, ${text}) desc`,
+              sql`length(${lemma})`,
+              asc(lemma),
+            )
+            .limit(HITS);
+        });
   return rows.map(({ wordId, fields, lastVideoAt: at }) => ({
     wordId,
     lemma: fields.lemma,

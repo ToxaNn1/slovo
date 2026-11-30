@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CONTENT_KINDS } from './components/content-editor/kinds';
 import { FIXTURES, LONG_WORD, WORD_FIELDS } from './mock/fixtures';
 import { override, type Refusal, refusal } from './mock/handlers';
+import { pick } from './mock/pick';
 import { server } from './mock/server';
 import { Admin } from './router';
 
@@ -1122,11 +1123,11 @@ test("shows each Word's Recordings as «N з M» and filters the Words by them",
   // A Word in all voices already, or on the list, has no button.
   expect(within(table).queryByRole('button', { name: /Додати інші голоси/ })).toBeNull();
 
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Озвучка' }), 'incomplete');
+  await pick(user, screen.getByRole('combobox', { name: 'Озвучка' }), 'Не в усіх голосах');
   await waitFor(() => {
     expect(asked.at(-1)).toBe('incomplete');
   });
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Озвучка' }), 'complete');
+  await pick(user, screen.getByRole('combobox', { name: 'Озвучка' }), 'В усіх голосах');
   await waitFor(() => {
     expect(asked.at(-1)).toBe('complete');
   });

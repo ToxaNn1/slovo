@@ -444,6 +444,10 @@ export const contentWords = pgTable(
   (table) => [
     primaryKey({ columns: [table.editionId, table.id] }),
     index().on(table.editionId, table.contentVersion),
+    /** The studio's fuzzy Word search (pg_trgm) over the UA Edition's lemmas. */
+    index('content_words_uk_lemma_trgm')
+      .using('gin', sql`lower(${table.fields}->>'lemma') gin_trgm_ops`)
+      .where(sql`${table.editionId} = 'uk'`),
   ],
 );
 export const contentIdioms = contentTable<Idiom>('content_idioms');

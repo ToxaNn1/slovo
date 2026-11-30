@@ -7,6 +7,7 @@ import { codeOf } from '../session';
 import { useAdminWrite } from './admin-write';
 import { ConfirmDialog } from './confirm-dialog';
 import { Button } from './ui/button';
+import { Loading, Skeleton } from './ui/skeleton';
 
 const inputClass =
   'h-10 min-w-0 rounded-[12px] border border-white/20 bg-white/15 px-3 text-sm text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white';
@@ -79,7 +80,15 @@ export function StudioBlock() {
         <p role="alert" className="text-sm font-semibold text-white">
           Не вдалося завантажити. Спробуйте ще раз.
         </p>
-      ) : studio === undefined ? null : (
+      ) : studio === undefined ? (
+        state.isPending ? (
+          <Loading className="flex flex-col gap-2.5">
+            <Skeleton className="h-3.5 w-4/5 bg-white/20" />
+            <Skeleton className="h-3.5 w-1/2 bg-white/20" />
+            <Skeleton className="mt-1 h-10 w-full bg-white/15" />
+          </Loading>
+        ) : null
+      ) : (
         <div className="flex flex-col gap-3 text-sm">
           <p className="font-semibold">
             {studio.serverRender

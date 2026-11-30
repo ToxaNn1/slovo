@@ -15,10 +15,18 @@ import { CONTENT_KINDS, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { RecordingsCell } from './recordings-cell';
+import { SilkSelect } from '../ui/silk-select';
+import { Skeleton } from '../ui/skeleton';
 
 /** A field of the search row: as tall as its buttons, white on the glass. */
-const FIELD =
-  'h-[42px] rounded-[14px] border border-field-line bg-field px-3.5 text-sm text-foreground';
+const FIELD = 'silk-field h-[42px]';
+
+/** The Озвучка filter of the word list: all, or the words short of or with every voice. */
+const VOICED_OPTIONS = [
+  { value: '', label: 'Озвучка: усі' },
+  { value: 'incomplete', label: 'Не в усіх голосах' },
+  { value: 'complete', label: 'В усіх голосах' },
+] as const;
 
 /** The record the editor has open: none, a new one, or one by its id. */
 type Open =
@@ -109,7 +117,8 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
       />
 
       <div className="flex flex-col gap-[18px] xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start">
-        <div className="silk-card flex flex-col gap-3 rounded-[28px] p-[18px] max-[760px]:rounded-[22px] max-[760px]:p-4">
+        {/* Like the editor beside it, the list fits the viewport and its rows scroll inside. */}
+        <div className="silk-card flex max-h-[calc(100dvh-7.25rem)] min-h-0 flex-col gap-3 rounded-[28px] p-[18px] max-[760px]:rounded-[22px] max-[760px]:p-4 xl:sticky xl:top-24">
           <div className="flex flex-wrap items-center gap-2">
             <form
               role="search"
@@ -137,19 +146,16 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               </button>
             </form>
             {kind === 'word' && (
-              <select
-                aria-label="Озвучка"
-                className={FIELD}
+              <SilkSelect
+                label="Озвучка"
                 value={voiced ?? ''}
-                onChange={(event) => {
-                  setVoiced(RecordingsFilterSchema.safeParse(event.target.value).data);
+                options={VOICED_OPTIONS}
+                onChange={(next) => {
+                  setVoiced(RecordingsFilterSchema.safeParse(next).data);
                   setPage(1);
                 }}
-              >
-                <option value="">Озвучка: усі</option>
-                <option value="incomplete">Не в усіх голосах</option>
-                <option value="complete">В усіх голосах</option>
-              </select>
+                className={FIELD}
+              />
             )}
             <button
               type="button"
@@ -161,10 +167,10 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               Додати
             </button>
           </div>
-          <div>
+          <div className="silk-scroll -mr-2 min-h-[160px] flex-1 overflow-y-auto pr-2">
             <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="text-xs font-medium text-subtle">
+                <tr className="text-xs font-medium text-subtle [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:bg-surface-solid [&>th:first-child]:rounded-l-[12px] [&>th:last-child]:rounded-r-[12px]">
                   <th scope="col" className="px-2.5 py-2 text-left font-medium">
                     Запис
                   </th>
@@ -190,7 +196,16 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                   )}
                 </tr>
               </thead>
-              <tbody>
+              <tbody aria-busy={records.isPending}>
+                {records.isPending
+                  ? [0, 1, 2, 3, 4, 5].map((index) => (
+                      <tr key={index} aria-hidden>
+                        <td colSpan={kind === 'word' ? 4 : 3} className="py-1">
+                          <Skeleton className="h-10 w-full rounded-[14px]" />
+                        </td>
+                      </tr>
+                    ))
+                  : null}
                 {records.data?.records.map((each) => (
                   <tr
                     key={each.id}
