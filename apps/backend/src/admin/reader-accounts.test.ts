@@ -74,6 +74,7 @@ describe('a reader Account in Безпека', () => {
       accounts: [await rowOf(third), await rowOf(second), await rowOf(first)],
       total: 3,
       signupsPerDay: expect.any(Array) as unknown,
+      signInMethodCounts: expect.any(Object) as unknown,
     });
   });
 
@@ -152,6 +153,35 @@ describe('a reader Account in Безпека', () => {
         count: index === 6 ? 2 : index === 4 ? 1 : 0,
       })),
     );
+  });
+
+  it('counts every Account for a Sign-in code and those with Apple or Google, whatever the search', async () => {
+    const own = await importedDatabase();
+    onTestFinished(() => own.drop());
+    const database = createDatabase(own.url, silentLogger);
+    onTestFinished(() => database.close());
+    const backend = await ownerOn(database);
+    const both = newEmail();
+    await backend.signInReader(newEmail());
+    await backend.signInReader(both);
+    await backend.client.account.signInWithGoogle({
+      idToken: backend.google.token({ email: both }),
+      editionId: 'uk',
+    });
+    await backend.client.account.signInWithApple({
+      idToken: backend.apple.token({ email: both }),
+      editionId: 'uk',
+    });
+    await backend.client.account.signInWithGoogle({
+      idToken: backend.google.token({ email: newEmail() }),
+      editionId: 'uk',
+    });
+
+    const { signInMethodCounts } = await backend.owner.client.admin.listAccounts({
+      search: newTag(),
+    });
+
+    expect(signInMethodCounts).toEqual({ code: 3, apple: 1, google: 2 });
   });
 
   it('writes nothing to the Action log for opening the list', async () => {

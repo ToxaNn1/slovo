@@ -1360,6 +1360,8 @@ export const adminContract = {
             revokedAt: z.string().nullable(),
             /** The Action log rows the Агент wrote on each of the last 7 Kyiv days, oldest first. */
             actionsPerDay: z.array(DayCountSchema),
+            /** The authenticated API requests the Агент made on each of the last 7 Kyiv days, oldest first. */
+            requestsPerDay: z.array(DayCountSchema),
           }),
         ),
       }),
@@ -1414,6 +1416,15 @@ export const adminContract = {
         total: z.number().int().nonnegative(),
         /** The Accounts made on each of the last 7 Kyiv days, oldest first, the search aside. */
         signupsPerDay: z.array(DayCountSchema),
+        /**
+         * The Accounts of each Sign-in method, the search aside: a Sign-in code
+         * reaches every Account; Apple and Google count those with one recorded.
+         */
+        signInMethodCounts: z.object({
+          code: z.number().int().nonnegative(),
+          apple: z.number().int().nonnegative(),
+          google: z.number().int().nonnegative(),
+        }),
       }),
     ),
 

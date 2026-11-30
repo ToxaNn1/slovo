@@ -311,7 +311,8 @@ export const FIXTURES: AdminApiOutputs = {
         name: 'claude-content',
         createdAt: '2026-11-01T09:00:00.000Z',
         revokedAt: null,
-        actionsPerDay: daysTo8Nov([0, 1, 0, 2, 1, 0, 1]),
+        actionsPerDay: daysTo8Nov([0, 0, 0, 1, 0, 0, 1]),
+        requestsPerDay: daysTo8Nov([0, 1, 0, 2, 1, 0, 1]),
       },
     ],
   },
@@ -331,6 +332,7 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     total: 1,
     signupsPerDay: daysTo8Nov([0, 0, 0, 0, 2, 0, 0]),
+    signInMethodCounts: { code: 2, apple: 1, google: 0 },
   },
   getAccount: {
     account: ACCOUNT,

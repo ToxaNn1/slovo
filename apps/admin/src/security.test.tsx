@@ -29,6 +29,7 @@ function backend() {
                 createdAt: '2026-11-08T10:00:00.000Z',
                 revokedAt: null,
                 actionsPerDay: [],
+                requestsPerDay: [],
               },
             ]
           : []),
@@ -136,7 +137,7 @@ test('an alert threshold changes only with a reason, and shows its default', asy
   });
 });
 
-test('Безпека draws the new Accounts, the Action log and each Агент a day at a time', async () => {
+test('Безпека draws the new Accounts, their Sign-in methods, the Action log and each Агент a day at a time', async () => {
   render(<Admin />);
 
   const accounts = within(await screen.findByRole('region', { name: 'Акаунти читачів' }));
@@ -145,14 +146,21 @@ test('Безпека draws the new Accounts, the Action log and each Агент 
       name: 'Нові акаунти за днями: 02.11 — 0, 03.11 — 0, 04.11 — 0, 05.11 — 0, 06.11 — 2, 07.11 — 0, 08.11 — 0',
     }),
   ).toBeDefined();
+  expect(
+    accounts.getByRole('img', { name: 'Способи входу: Код з листа — 2, Apple — 1, Google — 0' }),
+  ).toBeDefined();
+  expect(accounts.getByText('Код з листа · 2')).toBeDefined();
+  expect(accounts.getByText('Apple · 1')).toBeDefined();
+  expect(accounts.getByText('Google · 0')).toBeDefined();
   const log = within(screen.getByRole('region', { name: 'Журнал дій' }));
   expect(
     await log.findByRole('img', { name: /^Дії за 14 днів: 26\.10 — 0, .*, 08\.11 — 1$/ }),
   ).toBeDefined();
   const tokens = within(screen.getByRole('region', { name: 'Токени Агентів' }));
+  expect(tokens.getByText('запити за 7 днів')).toBeDefined();
   expect(
     await tokens.findByRole('img', {
-      name: 'Дії claude-content за 7 днів: 02.11 — 0, 03.11 — 1, 04.11 — 0, 05.11 — 2, 06.11 — 1, 07.11 — 0, 08.11 — 1',
+      name: 'Запити claude-content за 7 днів: 02.11 — 0, 03.11 — 1, 04.11 — 0, 05.11 — 2, 06.11 — 1, 07.11 — 0, 08.11 — 1',
     }),
   ).toBeDefined();
 });
@@ -244,6 +252,7 @@ function accountsBackend() {
         accounts: matching.slice((page - 1) * 50, page * 50),
         total: matching.length,
         signupsPerDay: FIXTURES.listAccounts.signupsPerDay,
+        signInMethodCounts: FIXTURES.listAccounts.signInMethodCounts,
       };
     }),
     override('deleteAccount', async ({ params, request }) => {

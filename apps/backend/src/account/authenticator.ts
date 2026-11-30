@@ -11,7 +11,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { bearer, emailOTP } from 'better-auth/plugins';
-import { count, desc, eq, gte, inArray, like, type SQL } from 'drizzle-orm';
+import { count, countDistinct, desc, eq, gte, inArray, like, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import type { Database } from '../database/database';
@@ -393,6 +393,19 @@ export function createAuthenticator(
         .from(accounts)
         .where(gte(accounts.createdAt, since));
       return rows.map(({ createdAt }) => createdAt);
+    },
+
+    async recordedSignInMethodCounts() {
+      const rows = await database.db
+        .select({
+          providerId: signInMethods.providerId,
+          total: countDistinct(signInMethods.accountId),
+        })
+        .from(signInMethods)
+        .groupBy(signInMethods.providerId);
+      const of = (method: RecordedSignInMethod) =>
+        rows.find(({ providerId }) => providerId === method)?.total ?? 0;
+      return { apple: of('apple'), google: of('google') };
     },
   };
 }

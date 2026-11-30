@@ -371,13 +371,18 @@ export function adminProcedures({
 
     agentTokens: os.agentTokens.handler(async () => {
       const tokens = await admin.agents();
-      const perAgent = await admin.agentActionsPerDay(tokens.map(({ name }) => name));
+      const names = tokens.map(({ name }) => name);
+      const [actions, requests] = await Promise.all([
+        admin.agentActionsPerDay(names),
+        admin.agentRequestsPerDay(names),
+      ]);
       return {
         tokens: tokens.map(({ name, createdAt, revokedAt }) => ({
           name,
           createdAt: createdAt.toISOString(),
           revokedAt: revokedAt?.toISOString() ?? null,
-          actionsPerDay: [...(perAgent.get(name) ?? [])],
+          actionsPerDay: [...(actions.get(name) ?? [])],
+          requestsPerDay: [...(requests.get(name) ?? [])],
         })),
       };
     }),
@@ -399,9 +404,10 @@ export function adminProcedures({
 
     // Never logged: reads are not (ADR 0088).
     listAccounts: os.listAccounts.handler(async ({ input }) => {
-      const [listed, signupsPerDay] = await Promise.all([
+      const [listed, signupsPerDay, signInMethodCounts] = await Promise.all([
         accounts.list({ page: input.page ?? 1, search: input.search ?? '' }),
         accounts.signupsPerDay(),
+        accounts.signInMethodCounts(),
       ]);
       return {
         accounts: listed.accounts.map(({ account, signInMethods }) => ({
@@ -412,6 +418,7 @@ export function adminProcedures({
         })),
         total: listed.total,
         signupsPerDay: [...signupsPerDay],
+        signInMethodCounts,
       };
     }),
 

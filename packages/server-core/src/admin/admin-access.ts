@@ -1,7 +1,13 @@
 import type { ActionKey } from '@slovo/contracts';
 
 import type { Action, ActionEntry, Actor, Clock, Json, LoggedAction, Random } from '../ports';
-import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
+import {
+  countPerKyivDay,
+  kyivDateOf,
+  kyivDaysSince,
+  lastKyivDays,
+  type DayCount,
+} from '../kyiv-days';
 
 /** The Kyiv days the Action log's chart covers, today included. */
 const ACTION_DAYS = 14;
@@ -129,6 +135,10 @@ export interface AdminStore {
   revokeAgentToken(name: string, at: Date): Promise<boolean>;
   /** The name of the Агент whose token is not revoked and hashes to `tokenHash`. */
   agentNamed(tokenHash: string): Promise<string | undefined>;
+  /** Adds one to the authenticated requests the named Агент made on the Kyiv day `YYYY-MM-DD`. */
+  countAgentRequest(name: string, day: string): Promise<void>;
+  /** The requests each Агент made on each Kyiv day `YYYY-MM-DD` from `since` on, the days with none left out. */
+  agentRequestCounts(since: string): Promise<readonly AgentRequestCount[]>;
   /** Appends a row to the Action log: the one write path of the log. */
   appendAction(action: LoggedAction): Promise<void>;
   /** The 500 newest rows of the Action log, newest first, of the Edition when one is given. */
@@ -137,6 +147,13 @@ export interface AdminStore {
   actionPage(editionId: string | undefined, page: number): Promise<ActionPage>;
   /** Who wrote each row of the Action log at or after `since`, and when, of the Edition when one is given. */
   actionMoments(since: Date, editionId?: string): Promise<readonly ActionMoment[]>;
+}
+
+/** The authenticated requests one Агент made on one Kyiv day `YYYY-MM-DD`. */
+export interface AgentRequestCount {
+  readonly name: string;
+  readonly day: string;
+  readonly count: number;
 }
 
 /** When a row of the Action log was written, and by whom. */
@@ -192,6 +209,8 @@ export interface AdminAccess {
   actionsPerDay(editionId?: string): Promise<readonly DayCount[]>;
   /** For each named Агент, the rows it wrote on each of the last AGENT_DAYS Kyiv days, oldest first. */
   agentActionsPerDay(names: readonly string[]): Promise<ReadonlyMap<string, readonly DayCount[]>>;
+  /** For each named Агент, its authenticated requests on each of the last AGENT_DAYS Kyiv days, oldest first. */
+  agentRequestsPerDay(names: readonly string[]): Promise<ReadonlyMap<string, readonly DayCount[]>>;
   /** Adds a Власник by a server command, and logs it. */
   addOwner(email: string, command: string): Promise<'added' | 'taken'>;
   /** The active Admin users, by email. */
@@ -230,7 +249,7 @@ export interface AdminAccess {
   addAgent(name: string, write: AccessWrite): Promise<AddAgentResult>;
   /** Revokes the Агент's token, and logs it; `false` when it has none to revoke. */
   revokeAgent(name: string, write: AccessWrite): Promise<boolean>;
-  /** The Агент a bearer token authenticates, if any. */
+  /** The Агент a bearer token authenticates, if any, its request counted for the Kyiv day. */
   agentOf(token: string): Promise<string | undefined>;
 }
 
@@ -286,6 +305,20 @@ export function createAdminAccess({
             now,
             AGENT_DAYS,
           ),
+        ]),
+      );
+    },
+
+    async agentRequestsPerDay(names) {
+      const days = lastKyivDays(clock.now(), AGENT_DAYS);
+      const counts = await store.agentRequestCounts(days[0] ?? '');
+      return new Map(
+        names.map((name) => [
+          name,
+          days.map((date) => ({
+            date,
+            count: counts.find((kept) => kept.name === name && kept.day === date)?.count ?? 0,
+          })),
         ]),
       );
     },
@@ -401,7 +434,9 @@ export function createAdminAccess({
 
     async agentOf(token) {
       if (!token.startsWith(TOKEN_PREFIX)) return undefined;
-      return store.agentNamed(hash(token));
+      const name = await store.agentNamed(hash(token));
+      if (name !== undefined) await store.countAgentRequest(name, kyivDateOf(clock.now()));
+      return name;
     },
   };
 }

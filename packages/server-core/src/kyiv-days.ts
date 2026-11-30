@@ -31,16 +31,21 @@ export interface DayCount {
   readonly count: number;
 }
 
+/** The last `days` Kyiv days `YYYY-MM-DD` to `now`'s, oldest first, today last. */
+export function lastKyivDays(now: Date, days: number): string[] {
+  const [year = 1970, month = 1, day = 1] = kyivDateOf(now).split('-').map(Number);
+  return Array.from({ length: days }, (_, index) =>
+    new Date(Date.UTC(year, month - 1, day - (days - 1 - index))).toISOString().slice(0, 10),
+  );
+}
+
 /** The moments on each of the last `days` Kyiv days to `now`'s, oldest first, today last. */
 export function countPerKyivDay(moments: readonly Date[], now: Date, days: number): DayCount[] {
-  const [year = 1970, month = 1, day = 1] = kyivDateOf(now).split('-').map(Number);
   const dates = moments.map(kyivDateOf);
-  return Array.from({ length: days }, (_, index) => {
-    const date = new Date(Date.UTC(year, month - 1, day - (days - 1 - index)))
-      .toISOString()
-      .slice(0, 10);
-    return { date, count: dates.filter((kept) => kept === date).length };
-  });
+  return lastKyivDays(now, days).map((date) => ({
+    date,
+    count: dates.filter((kept) => kept === date).length,
+  }));
 }
 
 /** A moment safely before the first of the last `days` Kyiv days to `now`'s. */

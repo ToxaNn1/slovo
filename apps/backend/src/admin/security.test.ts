@@ -267,6 +267,7 @@ describe('Агент tokens', () => {
       createdAt: expect.any(String) as unknown,
       revokedAt: null,
       actionsPerDay: expect.any(Array) as unknown,
+      requestsPerDay: expect.any(Array) as unknown,
     });
     expect(JSON.stringify(await admin.agentTokens())).not.toContain(issued.token);
     // Known, so refused for its role on the switches.
@@ -289,6 +290,7 @@ describe('Агент tokens', () => {
       createdAt: listed?.createdAt,
       revokedAt: expect.any(String) as unknown,
       actionsPerDay: expect.any(Array) as unknown,
+      requestsPerDay: expect.any(Array) as unknown,
     });
     const { actions } = await admin.actions({});
     expect(actions.slice(0, 3)).toMatchObject([
@@ -328,6 +330,33 @@ describe('Агент tokens', () => {
       perDay(7, { 0: 2, 2: 1 }),
     );
     expect(tokens.find((token) => token.name === quiet)?.actionsPerDay).toEqual(perDay(7, {}));
+  });
+
+  it('counts the authenticated requests of each Агент on each of the last 7 Kyiv days', async () => {
+    const backend = await ownerOn();
+    const { admin } = backend.owner.client;
+    const name = newName();
+    const quiet = newName();
+    const { token } = await admin.issueAgentToken({ name, reason: 'content batches' });
+    await admin.issueAgentToken({ name: quiet, reason: 'another' });
+    const requested = (as: string) => backend.request('/v1/admin/status', { headers: bearer(as) });
+
+    passTime(-9 * DAY);
+    await requested(token);
+    passTime(7 * DAY);
+    await requested(token);
+    passTime(2 * DAY);
+    // Refused for its role, yet authenticated, so counted.
+    expect((await requested(token)).status).toBe(403);
+    await requested(token);
+    await requested('slovo_agent_unknown');
+
+    const { tokens } = await admin.agentTokens();
+
+    expect(tokens.find((token) => token.name === name)?.requestsPerDay).toEqual(
+      perDay(7, { 0: 2, 2: 1 }),
+    );
+    expect(tokens.find((token) => token.name === quiet)?.requestsPerDay).toEqual(perDay(7, {}));
   });
 
   it('refuses a name issued before, and a revoke of none', async () => {

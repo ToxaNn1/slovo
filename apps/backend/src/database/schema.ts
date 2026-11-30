@@ -691,6 +691,23 @@ export const agentTokens = pgTable('agent_tokens', {
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
 });
 
+/**
+ * How many authenticated API requests each Агент token made on one Kyiv day:
+ * a counter per name and day, bumped where the token is resolved, never a row
+ * per request.
+ */
+export const agentRequests = pgTable(
+  'agent_requests',
+  {
+    name: text('name')
+      .notNull()
+      .references(() => agentTokens.name, { onDelete: 'cascade' }),
+    day: date('day', { mode: 'string' }).notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.name, table.day] })],
+);
+
 /** The Action log: one row per change, appended and never updated or deleted. */
 export const actionLog = pgTable(
   'action_log',
