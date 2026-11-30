@@ -13,6 +13,7 @@ import {
   type WordHit,
 } from '@slovo/contracts/studio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import {
   Fragment,
   type ReactNode,
@@ -334,6 +335,16 @@ function References({
             </li>
           ))}
         </ul>
+      )}
+      {references.some((reference) => reference.kind === 'video') && (
+        <p className="mt-2 text-sm text-pretty text-muted-foreground">
+          Відео тут — лише приклад для Claude, у ролик воно не потрапить. Щоб поставити логотип на
+          саме це відео, відкрий{' '}
+          <Link to="/overlay" className="font-semibold text-primary underline">
+            „Логотип“
+          </Link>
+          .
+        </p>
       )}
       <p className="mt-2 text-xs text-subtle">Відео ріжемо на кадри: 1 на секунду, до 60.</p>
       {error !== null && (

@@ -89,8 +89,10 @@ test('the controls shape the preview, and «Зробити відео» renders 
       />,
     ),
   );
+  expect(screen.queryByText('Налаштуй логотип нижче й натисни «Зробити відео».')).toBeNull();
   await user.upload(screen.getByLabelText('Завантажити відео'), file('кіт.mp4', 'video/mp4', 1000));
   await screen.findByTestId('preview');
+  expect(screen.getByText('Налаштуй логотип нижче й натисни «Зробити відео».')).toBeTruthy();
   expect(previewProps()).toEqual({
     sourceUrl: 'blob:кіт',
     source: { seconds: 12.5, width: 720, height: 1280 },
@@ -120,6 +122,7 @@ test('the controls shape the preview, and «Зробити відео» renders 
 
   await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
   expect(await screen.findByText('У черзі: місце 2 · ще ≈ 2 хв')).toBeTruthy();
+  expect(screen.queryByText('Налаштуй логотип нижче й натисни «Зробити відео».')).toBeNull();
   expect(api.requests).toEqual([{ sourceId: api.sources[0]?.id, overlay, size: '1:1' }]);
   api.advance();
   const video = await screen.findByLabelText('Готове відео');

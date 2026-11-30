@@ -61,6 +61,11 @@ Each scene: \`type\`, \`text\` (≤ 220 characters), \`sub\` (≤ 320), \`option
 Formats:
 ${formats}
 
+## What the render cannot do
+
+References (images, video frames, links) are examples for you only. No owner photo or video ever appears in a Scenario, there is no split screen, and every Scenario is one word in one of the formats above.
+When the notes ask for any of that, start \`check\` by saying so plainly, and point the owner to «Логотип» (his own video with our logo, a Рупор sticker, a text line and an end card) or «AI-відео» (a free-style 2D video). Never claim in \`check\` or \`why\` that the video does something it cannot.
+
 ## The answer
 
 Answer with JSON only, no prose and no code fence:
