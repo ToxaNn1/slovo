@@ -75,12 +75,18 @@ export function createDevelopment({
       const [fromGitHub, fromEas] = await Promise.all([readGitHub(), readEas()]);
       return {
         github: fromGitHub.ok
-          ? { state: 'ok', fetchedAt: fromGitHub.fetchedAt.toISOString(), ...fromGitHub.value }
+          ? {
+              state: 'ok',
+              fetchedAt: fromGitHub.fetchedAt.toISOString(),
+              stale: fromGitHub.stale,
+              ...fromGitHub.value,
+            }
           : { state: 'unavailable' },
         eas: fromEas.ok
           ? {
               state: 'ok',
               fetchedAt: fromEas.fetchedAt.toISOString(),
+              stale: fromEas.stale,
               builds: fromEas.value.slice(0, EAS_BUILDS),
               buildsPerDay: buildsPerDay(fromEas.value, fromEas.fetchedAt),
             }

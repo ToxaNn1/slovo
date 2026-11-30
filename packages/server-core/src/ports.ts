@@ -687,6 +687,16 @@ export interface CiRunStore {
   add(run: CiRun): Promise<void>;
   /** The runs from `from` up to `to`, oldest first. */
   between(from: Date, to: Date): Promise<readonly CiRun[]>;
+  /**
+   * Each package's coverage from the newest run that measured it, with that
+   * run's time, by package name: CI measures only the packages a change touches.
+   */
+  latestCoverage(): Promise<readonly MeasuredCoverage[]>;
+}
+
+/** A package's coverage and when the run that measured it ran. */
+export interface MeasuredCoverage extends PackageCoverage {
+  readonly at: Date;
 }
 
 /** Who made a change the Action log records. */

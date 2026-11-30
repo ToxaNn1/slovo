@@ -34,6 +34,7 @@ describe('Розробка at /v1/admin/development', () => {
       github: {
         state: 'ok',
         fetchedAt: readAt,
+        stale: false,
         pullRequests: GITHUB_FIXTURE.pullRequests,
         mainCi: GITHUB_FIXTURE.recentCi[0],
         recentCi: GITHUB_FIXTURE.recentCi,
@@ -43,6 +44,7 @@ describe('Розробка at /v1/admin/development', () => {
       eas: {
         state: 'ok',
         fetchedAt: readAt,
+        stale: false,
         builds: EAS_FIXTURE,
         buildsPerDay: expect.any(Array) as unknown,
       },
@@ -138,14 +140,15 @@ describe('Розробка at /v1/admin/development', () => {
     ]);
   });
 
-  it('keeps the last good read, with its time, when a later read fails', async () => {
+  it('keeps the last good read, with its time, marked stale, when a later read fails', async () => {
     const { backend, github } = await backendWithFakes();
     const { client } = await signedInAdmin(backend, 'admin');
     const first = await client.admin.development();
+    expect(first.github).toMatchObject({ state: 'ok', stale: false });
     github.fail();
     passTime(GITHUB_TTL_MS);
 
-    expect((await client.admin.development()).github).toEqual(first.github);
+    expect((await client.admin.development()).github).toEqual({ ...first.github, stale: true });
   });
 
   it('refuses a caller with no session', async () => {
