@@ -83,6 +83,12 @@
   html[data-foot] {
     background: var(--coal);
   }
+  [data-foot-ground] {
+    display: none;
+  }
+  html[data-foot-end] [data-foot-ground] {
+    display: block;
+  }
   @media (width >= 720px) {
     html {
       scroll-padding-top: 66px;

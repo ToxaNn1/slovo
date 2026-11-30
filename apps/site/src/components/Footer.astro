@@ -21,7 +21,19 @@ import { sitePath } from '../site-path';
   >
     SLOVO
   </div>
+  <!-- The room the coal strip below covers at the page's end, so it never hides the wordmark. -->
+  <div aria-hidden="true" class="h-12"></div>
 </footer>
+<!--
+  Safari on iPhone tints its bottom toolbar from a fixed element at the bottom
+  of the screen; a page's own ground is read once, on load. At the page's end
+  this strip, as tall as the room above, turns the toolbar coal.
+-->
+<div
+  data-foot-ground
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-x-0 bottom-0 h-12 bg-coal"
+></div>
 
 <script>
   // Below the footer, Safari on iPhone shows the page's own ground: under its
@@ -34,6 +46,11 @@ import { sitePath } from '../site-path';
     const update = () => {
       const atFoot = window.scrollY > 0 && footer.getBoundingClientRect().top < window.innerHeight;
       root.toggleAttribute('data-foot', atFoot);
+      // The strip covers the bottom 48 px of the screen: only the footer's last room (48 px plus the wordmark's 8 px) lies there.
+      root.toggleAttribute(
+        'data-foot-end',
+        footer.getBoundingClientRect().bottom - window.innerHeight <= 8,
+      );
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
