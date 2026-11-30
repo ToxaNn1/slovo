@@ -16,8 +16,8 @@ const EAS_BUILDS_READ = 50;
 const BUILD_DAYS = 6;
 /** How many of the newest CI runs on `main` Розробка shows. */
 const CI_RUNS = 20;
-/** The titles of the version milestones: 0.1 to 0.99 and 1.0. */
-const VERSION = /^(0\.[1-9]\d*|1\.0)$/;
+/** The titles of the version milestones: 0.1 to 0.99 and 1.0, alone or before a name (`0.7 Backend`). */
+const VERSION = /^(0\.[1-9]\d*|1\.0)(?:\s|$)/;
 
 /** The Розробка section of the admin: GitHub and EAS, each read through a cache. */
 export interface DevelopmentOverview {
@@ -26,8 +26,12 @@ export interface DevelopmentOverview {
 
 /** The version milestones, lowest version first. */
 function versionsOf(milestones: readonly Milestone[]): Milestone[] {
-  const minor = ({ title }: Milestone) => (title === '1.0' ? Infinity : Number(title.slice(2)));
-  return milestones.filter(({ title }) => VERSION.test(title)).sort((a, b) => minor(a) - minor(b));
+  const versions = milestones.flatMap((milestone) => {
+    const version = VERSION.exec(milestone.title)?.[1];
+    if (version === undefined) return [];
+    return [{ milestone, minor: version === '1.0' ? Infinity : Number(version.slice(2)) }];
+  });
+  return versions.sort((a, b) => a.minor - b.minor).map(({ milestone }) => milestone);
 }
 
 /** The builds started on each of the last BUILD_DAYS Kyiv days, oldest first. */

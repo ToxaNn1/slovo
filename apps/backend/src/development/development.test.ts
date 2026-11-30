@@ -20,7 +20,10 @@ async function backendWithFakes() {
   return { backend, github, eas };
 }
 
-const versions = GITHUB_FIXTURE.milestones.filter(({ title }) => title !== 'Backlog').reverse();
+/** GitHub names a version milestone with its version first (`0.9 Beta`); the rest are left out. */
+const versions = ['0.1', '0.9 Beta', '0.10 Later', '1.0 Release'].map((title) =>
+  GITHUB_FIXTURE.milestones.find((milestone) => milestone.title === title),
+);
 
 describe('Розробка at /v1/admin/development', () => {
   it('answers what GitHub and EAS hold, read once within the ttl', async () => {
