@@ -19,6 +19,7 @@ import {
   type ReactNode,
   type SubmitEvent,
   useDeferredValue,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -32,7 +33,6 @@ import {
   RuporBadge,
   Screen,
   SectionLabel,
-  SoftButton,
   useWide,
 } from '../../components/kit';
 import { SPEND_KEY, SpendLine, spendLimit, useSpend } from '../spend/spend-line';
@@ -84,6 +84,17 @@ function UsedBadge({ at }: { at?: string }) {
   );
 }
 
+const SUGGEST_NOTE = 'Ще не було у відео';
+
+/** One option of the search popup: a Word of the database, or the typed text as a free idea. */
+type SearchOption = { kind: 'word'; hit: WordHit } | { kind: 'idea'; text: string };
+
+/**
+ * The Word search: a popup under the field, Google-like. On focus it suggests
+ * Words that had no video yet; typing finds Words like the text, typos too,
+ * and always offers the text as a free idea last. Arrows and Enter pick,
+ * Escape and a click outside close.
+ */
 function WordSearch({
   api,
   picked,
@@ -96,12 +107,30 @@ function WordSearch({
   onIdea: (text: string) => void;
 }) {
   const [q, setQ] = useState('');
-  const deferred = useDeferredValue(q.trim());
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const listId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const text = q.trim();
+  const deferred = useDeferredValue(text);
   const hits = useQuery({
     queryKey: ['studio', 'words', deferred],
     queryFn: () => api.words(deferred),
-    enabled: deferred !== '' && picked === null,
+    enabled: open && picked === null,
+    placeholderData: (previous) => previous,
   });
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && box.current?.contains(event.target) !== true) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+    };
+  }, [open]);
   if (picked !== null) {
     return (
       <div className="flex flex-col gap-1.5 rounded-[18px] bg-surface px-4 py-3.5">
@@ -128,51 +157,122 @@ function WordSearch({
       </div>
     );
   }
+  const shown = hits.data;
+  const options: SearchOption[] = [
+    ...(shown ?? []).map((hit) => ({ kind: 'word' as const, hit })),
+    ...(text === '' ? [] : [{ kind: 'idea' as const, text }]),
+  ];
+  const expanded = open && (options.length > 0 || shown !== undefined);
+  const optionId = (index: number) => `${listId}-${String(index)}`;
+  const choose = (option: SearchOption) => {
+    setOpen(false);
+    setActive(-1);
+    setQ('');
+    if (option.kind === 'word') onPick(option.hit);
+    else onIdea(option.text);
+  };
   return (
-    <div>
+    <div ref={box} className="relative">
       <input
         type="search"
+        role="combobox"
         aria-label="Пошук у базі SLOVO"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
         placeholder="Пошук у базі SLOVO"
         enterKeyHint="search"
+        autoComplete="off"
         className={`${inputClass} h-[52px]`}
         value={q}
+        onFocus={() => {
+          setOpen(true);
+        }}
         onChange={(event) => {
           setQ(event.target.value);
+          setActive(-1);
+          setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            if (open) event.preventDefault();
+            setOpen(false);
+            setActive(-1);
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!open) {
+              setOpen(true);
+              return;
+            }
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const count = options.length;
+            if (count > 0)
+              setActive((at) => (at < 0 && step < 0 ? count - 1 : (at + step + count) % count));
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            const option = options[active];
+            if (expanded && option !== undefined) choose(option);
+          }
         }}
       />
-      {hits.data !== undefined && (
-        <div className="mt-2 max-h-[236px] overflow-y-auto rounded-[14px] bg-surface">
-          {hits.data.map((hit) => (
-            <button
-              key={hit.wordId}
-              type="button"
-              className="flex min-h-[58px] w-full flex-col items-start gap-0.5 border-b border-border px-4 py-2.5 text-left last:border-b-0"
+      {expanded && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={text === '' ? SUGGEST_NOTE : 'Слова з бази'}
+          className="absolute inset-x-0 top-full z-20 mt-2 max-h-[360px] overflow-y-auto rounded-[14px] bg-surface shadow-[0_8px_28px_rgb(0_0_0/.28)]"
+        >
+          {text === '' && (
+            <p
+              role="presentation"
+              className="px-4 pt-3 pb-1 font-mono text-xs text-subtle uppercase"
+            >
+              {SUGGEST_NOTE}
+            </p>
+          )}
+          {text !== '' && !hits.isPlaceholderData && shown?.length === 0 && (
+            <p role="presentation" className="px-4 pt-3 pb-1 text-[15px] text-muted-foreground">
+              Такого слова в базі немає.
+            </p>
+          )}
+          {options.map((option, index) => (
+            <div
+              key={option.kind === 'word' ? option.hit.wordId : 'idea'}
+              id={optionId(index)}
+              role="option"
+              aria-selected={index === active}
+              className="flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-b border-border px-4 py-2 last:border-b-0 aria-selected:bg-sunk"
+              onPointerDown={(event) => {
+                // Keeps the focus in the field until the click picks.
+                event.preventDefault();
+              }}
+              onPointerEnter={() => {
+                setActive(index);
+              }}
               onClick={() => {
-                onPick(hit);
-                setQ('');
+                choose(option);
               }}
             >
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-display text-[15px] font-semibold">{hit.lemma}</span>
-                {hit.lastVideoAt !== null && <UsedBadge />}
-              </span>
-              <span className="line-clamp-2 text-sm text-muted-foreground">{hit.definition}</span>
-            </button>
-          ))}
-          {hits.data.length === 0 && (
-            <div className="flex flex-col items-start gap-2 px-4 py-3.5">
-              <p className="text-[15px] text-muted-foreground">Такого слова в базі немає.</p>
-              <SoftButton
-                type="button"
-                onClick={() => {
-                  onIdea(q.trim());
-                }}
-              >
-                Зробити як вільну ідею
-              </SoftButton>
+              {option.kind === 'word' ? (
+                <>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="font-display text-[15px] font-semibold">
+                      {option.hit.lemma}
+                    </span>
+                    {option.hit.lastVideoAt !== null && <UsedBadge />}
+                  </span>
+                  <span className="truncate text-sm text-muted-foreground">
+                    {option.hit.definition}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[15px] font-medium text-primary [overflow-wrap:anywhere]">
+                  Зробити як вільну ідею «{option.text}»
+                </span>
+              )}
             </div>
-          )}
+          ))}
         </div>
       )}
     </div>
