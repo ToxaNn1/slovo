@@ -218,6 +218,110 @@ select:not(.appearance-none) {
   background-size: 12px;
 }
 
+/* No native blue focus ring anywhere: the keyboard's ring is the accent. */
+:focus-visible {
+  outline-color: var(--ring);
+}
+
+/* A number field of the design takes no spinners; it is typed. */
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/*
+ * A field of the design: a silk input, select or textarea with a soft border,
+ * inner padding and a ring in the accent once focused. A size class beside it
+ * (h-11, min-h-24, w-full, font-mono) still applies.
+ */
+@layer components {
+  .silk-field {
+    min-height: 42px;
+    border-radius: 14px;
+    border: 1px solid var(--field-line);
+    background-color: var(--field);
+    color: var(--foreground);
+    padding: 0 14px;
+    font-size: 14px;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  textarea.silk-field {
+    padding: 10px 14px;
+    line-height: 1.5;
+  }
+  .silk-field::placeholder {
+    color: var(--subtle);
+  }
+  .silk-field:hover:not(:disabled, :focus) {
+    border-color: var(--border-strong);
+  }
+  .silk-field:focus,
+  .silk-field:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px var(--primary-line);
+  }
+  .silk-field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .silk-field[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+}
+
+/*
+ * A sheet of the design: an opaque modal over a dimmed, blurred page.
+ * The colours are written out too, since an old ::backdrop does not inherit them.
+ */
+.silk-sheet {
+  background: var(--surface-solid);
+  color: var(--foreground);
+  border: 1px solid var(--surface-line);
+  box-shadow: var(--pop-shadow);
+}
+.silk-sheet::backdrop {
+  background: var(--scrim, rgb(27 22 48 / 0.4));
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+}
+
+/* A placeholder of what is loading: a silk block with a slow shimmer. */
+@keyframes silk-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+@layer components {
+  .silk-skeleton {
+    background:
+      linear-gradient(
+          100deg,
+          transparent 30%,
+          color-mix(in srgb, var(--surface-line) 75%, transparent) 50%,
+          transparent 70%
+        )
+        0 0 / 200% 100% no-repeat,
+      color-mix(in srgb, var(--primary) 9%, var(--sunk));
+    animation: silk-shimmer 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silk-skeleton {
+    animation: none;
+  }
+}
+
 /* A chart takes no focus box from a click; the keyboard still sees its ring. */
 .recharts-wrapper :focus,
 .recharts-wrapper:focus,
@@ -323,6 +427,11 @@ select:not(.appearance-none) {
   to {
     translate: 0 -22px;
   }
+}
+
+/* A card that says it has nothing to show keeps to its content's height, its row aligned at the top. */
+.silk-card:has([data-empty]) {
+  align-self: start;
 }
 
 /* A glass card of the design. */

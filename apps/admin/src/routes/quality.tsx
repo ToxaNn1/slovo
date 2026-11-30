@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { ciHistoryQuery, type CiRun, wallClockSeconds } from '../ci';
 import { Columns, type Gradient, Meter, Ring, SilkArea } from '../components/charts';
 import { Panel } from '../components/panel';
+import { Loading, SkeletonCard } from '../components/ui/skeleton';
 import { qualityQuery } from '../queries';
 import { DEFAULT_PERIOD, qualityPeriod } from '../filters';
 import { formatMoment } from '../format';
@@ -82,8 +83,23 @@ function Quality() {
   return (
     <section aria-label="Якість" className="flex flex-col gap-[18px]">
       {quality.isError ? <Notice>Sentry недоступний</Notice> : null}
+      {quality.isPending ? (
+        <Loading className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px] max-[760px]:grid-cols-1">
+          <SkeletonCard shape="donut" className="row-span-2" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+        </Loading>
+      ) : null}
       {quality.data ? <KpiGrid kpis={quality.data.kpis} /> : null}
       {ci.isError ? <Notice>GitHub недоступний</Notice> : null}
+      {ci.isPending ? (
+        <Loading className="grid gap-[18px] min-[1100px]:grid-cols-2">
+          <SkeletonCard shape="chart" />
+          <SkeletonCard shape="bars" />
+        </Loading>
+      ) : null}
       {ci.data ? <CiCharts runs={ci.data.runs} /> : null}
     </section>
   );

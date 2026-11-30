@@ -32,7 +32,9 @@ export function CostShares({
   return (
     <Panel label="З чого складаються">
       {priced.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Жоден сервіс ще не має ціни.</p>
+        <p data-empty className="text-sm text-muted-foreground">
+          Жоден сервіс ще не має ціни.
+        </p>
       ) : (
         <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-[18px]">
           <Donut

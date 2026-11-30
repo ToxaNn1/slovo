@@ -16,10 +16,10 @@ import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { RecordingsCell } from './recordings-cell';
 import { SilkSelect } from '../ui/silk-select';
+import { Skeleton } from '../ui/skeleton';
 
 /** A field of the search row: as tall as its buttons, white on the glass. */
-const FIELD =
-  'h-[42px] rounded-[14px] border border-field-line bg-field px-3.5 text-sm text-foreground';
+const FIELD = 'silk-field h-[42px]';
 
 /** The Озвучка filter of the word list: all, or the words short of or with every voice. */
 const VOICED_OPTIONS = [
@@ -196,7 +196,16 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                   )}
                 </tr>
               </thead>
-              <tbody>
+              <tbody aria-busy={records.isPending}>
+                {records.isPending
+                  ? [0, 1, 2, 3, 4, 5].map((index) => (
+                      <tr key={index} aria-hidden>
+                        <td colSpan={kind === 'word' ? 4 : 3} className="py-1">
+                          <Skeleton className="h-10 w-full rounded-[14px]" />
+                        </td>
+                      </tr>
+                    ))
+                  : null}
                 {records.data?.records.map((each) => (
                   <tr
                     key={each.id}

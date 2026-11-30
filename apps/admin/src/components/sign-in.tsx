@@ -21,8 +21,7 @@ type Step =
       readonly enrolment?: Enrolment;
     };
 
-const FIELD =
-  'rounded-[11px] border-[1.5px] border-transparent bg-background px-[13px] py-3 text-[15px] font-normal outline-none focus:border-primary';
+const FIELD = 'silk-field h-12 text-[15px] font-normal';
 
 /** The design's step bar; the TOTP set-up shows the recovery codes too, so it lights «Коди». */
 const STEPS = ['Email', 'Код з листа', 'TOTP', 'Коди'] as const;

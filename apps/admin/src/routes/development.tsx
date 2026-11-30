@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { EasBlock, GitHubBlocks, Source } from '../components/development/blocks';
 import { OwnerChecks } from '../components/owner-checks';
+import { Loading, Skeleton, SkeletonCard } from '../components/ui/skeleton';
 import { developmentQuery } from '../queries';
 import { sectionAt } from '../sections';
 
@@ -28,11 +29,32 @@ function Development() {
     <section aria-label={section.title} className="flex flex-col gap-8">
       <OwnerChecks />
       {development.isPending ? (
-        <p className="text-sm text-muted-foreground">Завантаження…</p>
+        <Loading className="flex flex-col gap-8">
+          {(['GitHub', 'EAS'] as const).map((name) => (
+            <div key={name} className="flex flex-col gap-3.5">
+              <Skeleton className="mx-1 h-7 w-28 rounded-full" />
+              {name === 'GitHub' ? (
+                <div className="grid items-start gap-[18px] min-[760px]:grid-cols-2 min-[1100px]:grid-cols-3">
+                  <SkeletonCard shape="list" rows={3} />
+                  <SkeletonCard shape="bars" />
+                  <SkeletonCard shape="text" rows={4} />
+                  <SkeletonCard shape="list" rows={2} />
+                </div>
+              ) : (
+                <div className="grid items-start gap-[18px] min-[1100px]:grid-cols-[360px_minmax(0,1fr)]">
+                  <SkeletonCard shape="donut" />
+                  <SkeletonCard shape="table" rows={5} />
+                </div>
+              )}
+            </div>
+          ))}
+        </Loading>
       ) : (
         <>
           <Source name="GitHub" read={github}>
-            {github.state === 'ok' && <GitHubBlocks read={github} />}
+            {github.state === 'ok' && (
+              <GitHubBlocks read={github} {...(eas.state === 'ok' ? { builds: eas.builds } : {})} />
+            )}
           </Source>
           <Source name="EAS" read={eas}>
             {eas.state === 'ok' && <EasBlock read={eas} />}

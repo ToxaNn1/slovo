@@ -16,6 +16,7 @@ import {
 import { useSignedInAdmin } from '../../session';
 import { Columns, cssGradient, Gauge, type Gradient, Ring, SilkArea } from '../charts';
 import { useQueueBatches } from '../content-queue/queries';
+import { Loading, Skeleton, SkeletonBody } from '../ui/skeleton';
 
 /** A time as `HH:mm` in Kyiv. */
 const kyivTime = (iso: string) =>
@@ -61,8 +62,20 @@ const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
 );
 
-/** The source's unavailable line, or the block's content once it is read. */
-function Readout({ read, children }: { readonly read: Read; readonly children: ReactNode }) {
+/** A figure while it loads: a silk bar of its height. */
+const FIGURE = <Skeleton className="h-7 w-20" />;
+
+/** The source's unavailable line, its silk placeholder while it loads, or the block's content once it is read. */
+function Readout({
+  read,
+  loading = FIGURE,
+  children,
+}: {
+  readonly read: Read;
+  /** The placeholder in the shape of the content. */
+  readonly loading?: ReactNode;
+  readonly children: ReactNode;
+}) {
   if (read.state === 'unavailable') {
     return (
       <p role="status" className="font-medium text-destructive">
@@ -70,7 +83,8 @@ function Readout({ read, children }: { readonly read: Read; readonly children: R
       </p>
     );
   }
-  return read.state === 'ok' ? children : null;
+  if (read.state === 'pending') return <Loading>{loading}</Loading>;
+  return children;
 }
 
 /** «Останні дані за HH:mm» of a block's source. */
@@ -245,7 +259,10 @@ export function Overview() {
             <div className="flex flex-wrap gap-[34px]">
               <div className="flex flex-col gap-1">
                 <h2 className="text-[13px] font-medium text-label">Відвідини</h2>
-                <Readout read={posthog}>
+                <Readout
+                  read={posthog}
+                  loading={<Skeleton className="h-[46px] w-32 max-[760px]:h-[30px]" />}
+                >
                   <span className="font-display text-[46px] leading-none font-bold max-[760px]:text-[30px]">
                     {number(visits)}
                   </span>
@@ -253,7 +270,10 @@ export function Overview() {
               </div>
               <section aria-label="Активні люди" className="flex flex-col gap-1">
                 <h2 className="text-[13px] font-medium text-label">Активні люди</h2>
-                <Readout read={posthog}>
+                <Readout
+                  read={posthog}
+                  loading={<Skeleton className="h-[46px] w-32 max-[760px]:h-[30px]" />}
+                >
                   {newestActive === undefined ? (
                     <Quiet>Немає даних</Quiet>
                   ) : (
@@ -286,7 +306,11 @@ export function Overview() {
               <Fresh read={posthog} />
             </div>
           </div>
-          {rows.length === 0 ? null : (
+          {posthog.state === 'pending' ? (
+            <Loading>
+              <SkeletonBody shape="chart" />
+            </Loading>
+          ) : rows.length === 0 ? null : (
             <SilkArea
               rows={rows}
               series={[
@@ -344,7 +368,10 @@ export function Overview() {
                   className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-2xl border border-white/15 bg-white/12 px-3 py-2.5"
                 >
                   <h3 className="text-[11px] text-[#e4deff]">{title}</h3>
-                  <Readout read={sentry(kpi)}>
+                  <Readout
+                    read={sentry(kpi)}
+                    loading={<Skeleton className="h-5 w-14 bg-white/20" />}
+                  >
                     <span
                       className={
                         kpi?.state === 'ok' && kpi.value !== null
@@ -420,7 +447,7 @@ export function Overview() {
               )
             ) : null}
           </div>
-          <Readout read={ci}>
+          <Readout read={ci} loading={<SkeletonBody shape="bars" />}>
             {runs.length === 0 ? (
               <Quiet>Запусків із тривалістю ще немає</Quiet>
             ) : (
@@ -459,7 +486,10 @@ export function Overview() {
                 До Черги контенту →
               </Link>
             </div>
-            <Readout read={readOf(alerts, 'Сповіщення недоступні')}>
+            <Readout
+              read={readOf(alerts, 'Сповіщення недоступні')}
+              loading={<SkeletonBody shape="list" rows={3} />}
+            >
               {latest.length === 0 ? (
                 <Quiet>Сповіщень немає</Quiet>
               ) : (

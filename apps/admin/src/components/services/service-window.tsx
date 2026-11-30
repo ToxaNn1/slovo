@@ -59,7 +59,7 @@ export function ServiceWindow({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="service-window m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1180px] flex-col gap-5 overflow-y-auto rounded-[24px] border border-border bg-surface p-6 text-foreground shadow-[0_24px_70px_rgb(0_0_0/0.3)] overscroll-contain open:flex backdrop:bg-scrim"
+      className="service-window m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1180px] flex-col gap-5 overflow-y-auto silk-sheet rounded-[24px] p-6 overscroll-contain open:flex"
       onCancel={(event) => {
         // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
         event.preventDefault();

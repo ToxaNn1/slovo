@@ -39,7 +39,9 @@ export function BarList({
   return (
     <Panel label={label} meta={meta} note={note} tone={tone} className={className}>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-subtle">Немає даних</p>
+        <p data-empty className="text-[13px] text-subtle">
+          Немає даних
+        </p>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map(({ key, count }) => {

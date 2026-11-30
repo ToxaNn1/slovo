@@ -27,6 +27,7 @@ import { ConfirmDialog, type PendingWrite } from '../components/confirm-dialog';
 import { Pager } from '../components/pager';
 import { StudioBlock } from '../components/studio-block';
 import { Button } from '../components/ui/button';
+import { Loading, Skeleton, SkeletonBody } from '../components/ui/skeleton';
 import { codeOf, refusalData, useSignedInAdmin } from '../session';
 import { formatMoment } from '../format';
 
@@ -82,10 +83,20 @@ const REFUSALS: Readonly<Record<AccessRefusal['refusal'], string>> = {
   'name-taken': 'Цю назву вже видано; оберіть іншу.',
 };
 
-const inputClass =
-  'h-11 min-w-0 rounded-[14px] border border-border bg-row px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring';
+const inputClass = 'silk-field h-11 min-w-0';
 /** A row of a list inside a card of the design «Шовк». */
 const rowClass = 'flex flex-wrap items-center gap-3 rounded-[16px] bg-row px-4 py-3 text-[13px]';
+
+/** Rows of a list while it loads: silk placeholders of a row's height. */
+function RowsLoading({ rows = 3 }: { readonly rows?: number }) {
+  return Array.from({ length: rows }, (_, index) => (
+    <li key={index} aria-hidden className={rowClass}>
+      <Skeleton className="size-8 flex-none rounded-full" />
+      <Skeleton className="h-3.5 w-2/5" />
+      <Skeleton className="ml-auto h-3 w-16" />
+    </li>
+  ));
+}
 const headClass = 'px-3 py-[9px] font-normal';
 const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]';
 const words = new Intl.PluralRules('uk-UA');
@@ -208,7 +219,8 @@ function Tile({
   note,
 }: {
   title: string;
-  figure: number | undefined;
+  /** The figure, `loading` while it is read, or undefined when its read failed. */
+  figure: number | 'loading' | undefined;
   percent: number;
   gradient: Gradient;
   note: string;
@@ -216,9 +228,9 @@ function Tile({
   return (
     <li className="silk-card silk-rise flex items-center gap-4 rounded-[28px] p-5 max-[760px]:rounded-[22px] max-[760px]:p-4">
       <div className="relative">
-        <Ring percent={figure === undefined ? 0 : percent} gradient={gradient} size={58} />
+        <Ring percent={typeof figure === 'number' ? percent : 0} gradient={gradient} size={58} />
         <span className="absolute inset-0 grid place-items-center font-display text-base font-bold">
-          {figure ?? '—'}
+          {figure === 'loading' ? <Skeleton className="h-4 w-6" /> : (figure ?? '—')}
         </span>
       </div>
       <div className="flex min-w-0 flex-col gap-[3px]">
@@ -251,21 +263,21 @@ function Summary() {
     <ul aria-label="Підсумок" className="grid grid-cols-3 gap-4 max-[1000px]:grid-cols-1">
       <Tile
         title="Люди з доступом"
-        figure={people.data?.people.length}
+        figure={people.isPending ? 'loading' : people.data?.people.length}
         percent={100}
         gradient="sky"
         note={`${count(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${count(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
       />
       <Tile
         title="Токени Агентів"
-        figure={tokens.data === undefined ? undefined : active}
+        figure={tokens.isPending ? 'loading' : tokens.data === undefined ? undefined : active}
         percent={issued.length === 0 ? 0 : (active / issued.length) * 100}
         gradient="mint"
         note={revoked === 0 ? 'усі активні' : `${String(revoked)} відкликано`}
       />
       <Tile
         title="Акаунти читачів"
-        figure={readers.data?.total}
+        figure={readers.isPending ? 'loading' : readers.data?.total}
         percent={100}
         gradient="peach"
         note="усього"
@@ -310,7 +322,8 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
 
   return (
     <Block title="Люди і доступ" failed={people.isError}>
-      <ul aria-label="Люди" className="flex flex-col gap-2">
+      <ul aria-label="Люди" aria-busy={people.isPending} className="flex flex-col gap-2">
+        {people.isPending ? <RowsLoading /> : null}
         {(people.data?.people ?? []).map((person) => {
           const other: Role = person.role === 'owner' ? 'admin' : 'owner';
           return (
@@ -457,7 +470,8 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
           </div>
         </div>
       )}
-      <ul aria-label="Токени" className="flex flex-col gap-2">
+      <ul aria-label="Токени" aria-busy={tokens.isPending} className="flex flex-col gap-2">
+        {tokens.isPending ? <RowsLoading rows={2} /> : null}
         {(tokens.data?.tokens ?? []).map((token) => (
           <li key={token.name} className={rowClass}>
             <span className="flex min-w-0 grow flex-col gap-0.5">
@@ -554,7 +568,14 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
     <Block title="Акаунти читачів" failed={listed.isError}>
       <div className="grid grid-cols-[minmax(260px,1fr)_minmax(0,2.2fr)] gap-[22px] max-[1000px]:grid-cols-1">
         {listed.data === undefined ? (
-          <div />
+          listed.isPending ? (
+            <Loading className="flex flex-col gap-3.5">
+              <SkeletonBody shape="text" rows={3} />
+              <SkeletonBody shape="bars" />
+            </Loading>
+          ) : (
+            <div />
+          )
         ) : (
           <div className="flex flex-col gap-3.5">
             <SignInMethods counts={listed.data.signInMethodCounts} />
@@ -594,6 +615,11 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
           )}
           {listed.data?.total === 0 ? (
             <p className="text-sm text-muted-foreground">Не знайдено.</p>
+          ) : null}
+          {listed.isPending ? (
+            <Loading>
+              <SkeletonBody shape="table" rows={5} />
+            </Loading>
           ) : null}
           {accounts.length === 0 ? null : (
             <div className="overflow-x-auto">
@@ -712,6 +738,18 @@ function AlertThresholds({ confirm }: { confirm: Confirm }) {
         </p>
       ) : null}
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        {thresholds.isPending
+          ? [0, 1, 2, 3].map((index) => (
+              <li
+                key={index}
+                aria-hidden
+                className="silk-card flex flex-col gap-3 rounded-[22px] p-4"
+              >
+                <Skeleton className="h-3.5 w-3/5" />
+                <Skeleton className="h-[42px] w-full rounded-[14px]" />
+              </li>
+            ))
+          : null}
         {(thresholds.data?.thresholds ?? []).map((threshold) => (
           // Keyed by value too: a changed threshold starts its field afresh.
           <li key={`${threshold.key}-${String(threshold.value)}`} className="flex">
@@ -821,6 +859,12 @@ function ActionLog() {
   });
   return (
     <Block title="Журнал дій" note="дії за 14 днів" failed={actions.isError}>
+      {actions.isPending ? (
+        <Loading className="flex flex-col gap-2">
+          <SkeletonBody shape="bars" />
+          <SkeletonBody shape="table" rows={4} />
+        </Loading>
+      ) : null}
       {actions.data === undefined ? null : (
         <DayColumns
           title="Дії за 14 днів"

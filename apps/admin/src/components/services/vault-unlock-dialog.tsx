@@ -72,7 +72,7 @@ export function VaultUnlockDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[400px] flex-col rounded-[20px] border-0 bg-surface p-0 text-foreground shadow-[0_24px_70px_rgb(0_0_0/0.3)] open:flex backdrop:bg-scrim"
+      className="m-auto w-[calc(100%-2rem)] max-w-[400px] flex-col silk-sheet rounded-[24px] p-0 open:flex"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -94,7 +94,7 @@ export function VaultUnlockDialog({
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={20}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
+            className="silk-field"
             value={code}
             onChange={(event) => {
               setCode(event.target.value);
