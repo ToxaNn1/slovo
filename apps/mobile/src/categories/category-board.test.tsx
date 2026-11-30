@@ -14,7 +14,11 @@ import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
 
-const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
+jest.mock('../foreground/in-foreground', () => ({ useInForeground: () => true }));
+
+const START = new Date('2026-10-28T09:00:00Z');
+/** The clock of Jest's fake timers, from `START` on, so a card's dwell passes with them. */
+const clock = { now: () => new Date(), timeZone: () => 'Europe/Kyiv' };
 
 function word(id: string, lemma: string, categoryId: string, retired = false): Word {
   return {
@@ -99,7 +103,7 @@ async function open({
 }
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: clock.now() });
+  jest.useFakeTimers({ now: START });
 });
 
 afterEach(() => {
@@ -329,16 +333,38 @@ describe("the Category's Feed", () => {
     }
   });
 
-  it('makes nothing Seen and leaves History as it was', async () => {
+  it('makes a Word never Seen before Seen once its card stayed for the dwell', async () => {
     await open();
     await renderCategory('emotions-character');
 
     await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_sumyrnyi')));
     await layOut();
+    await settle(() => jest.advanceTimersByTimeAsync(1_000));
+    await swipeUp();
+    await settle();
+
+    expect(composition.history.list.map(({ entryId }) => entryId)).toEqual(['w_sumyrnyi']);
+  });
+
+  it('leaves a Word Seen before as it was: History keeps its first Seen', async () => {
+    await open();
+    await renderCategory('emotions-character');
+    await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_sumyrnyi')));
+    await layOut();
+    await settle(() => jest.advanceTimersByTimeAsync(1_000));
+    await swipeUp();
+    await settle();
+    const firstSeen = composition.history.list[0];
+
+    // Round the Category and back to сумирний, which stays on screen past the dwell.
+    await swipeUp();
     await swipeUp();
     await settle(() => jest.advanceTimersByTimeAsync(10_000));
+    await swipeUp();
+    await settle();
 
-    expect(composition.history.list).toEqual([]);
+    const sumyrnyi = composition.history.list.filter(({ entryId }) => entryId === 'w_sumyrnyi');
+    expect(sumyrnyi).toEqual([firstSeen]);
   });
 
   it('lays a tabbed card in a fixed frame: no page scroll around its tab bar', async () => {

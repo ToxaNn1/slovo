@@ -611,6 +611,8 @@ export async function openComposition({
     knowledge,
     wordOfTheDay,
     history: recorder,
+    seenBefore: (entryId) =>
+      hiddenEntries.has(entryId) || history.list.some((entry) => entry.entryId === entryId),
     xpLog,
     archive: archiveRecorder,
     notices: openFeedNotices({
