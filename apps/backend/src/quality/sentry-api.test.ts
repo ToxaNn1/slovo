@@ -14,7 +14,7 @@ function sentryAnswering(answer: () => Response) {
     backendProject: '2',
     clock: { now: () => now },
     fetch: (url, init) => {
-      asked.push({ url: new URL(String(url)), signal: init?.signal });
+      asked.push({ url: new URL(url instanceof Request ? url.url : url), signal: init?.signal });
       return Promise.resolve(answer());
     },
   });
