@@ -473,6 +473,19 @@ describe('the crossing Daily Crossword', () => {
     expect(sizes()).toEqual(before);
   });
 
+  it('lets the clue bar’s room give up the height kept for a longer clue, never under the current bar', async () => {
+    await renderGame();
+    await openFromCard();
+    const room = screen.getByTestId('crossing-crossword-clue-room');
+    expect(room).toHaveStyle({ flexShrink: 1 });
+    await settle(() =>
+      fireEvent(screen.getByTestId('crossing-crossword-clue-current'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 112 } },
+      }),
+    );
+    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({ minHeight: 112 });
+  });
+
   it('shows «Розгадано!» once every Word is solved, and the card marks it solved', async () => {
     await renderGame();
     await openFromCard();

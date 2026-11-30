@@ -298,7 +298,9 @@ function sameCell(before: CellProps, after: CellProps) {
  * Word's number and direction on a red chip, its clue, read with both, and
  * «next», which moves to the next open Word. Its room is as tall as the bar
  * of the crossword's longest clue at its width, so the grid over it keeps one
- * size for every Word; the ink plate itself hugs the current clue.
+ * size for every Word; the ink plate itself hugs the current clue. On a short
+ * screen the room gives that height up, down to the current bar, once the
+ * grid has shrunk to its least, so the Letter Wheel under it draws larger.
  */
 export function CrossingClueBar({
   number,
@@ -321,11 +323,19 @@ export function CrossingClueBar({
   onNext: () => void;
   testID: string;
 }) {
+  // The current bar's height, which the room never goes under: it depends on the width alone.
+  const [current, setCurrent] = useState<number>();
   return (
     // A row of bars as wide as the room each: the current one, then a hidden bar for every
     // clue past the room's edge. The row is as tall as its tallest bar on any width and font size.
-    <View testID={`${testID}-room`} style={styles.clueRoom}>
-      <View style={styles.clueSlot}>
+    <View testID={`${testID}-room`} style={[styles.clueRoom, { minHeight: current }]}>
+      <View
+        testID={`${testID}-current`}
+        style={styles.clueSlot}
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (layout.height > 0) setCurrent(layout.height);
+        }}
+      >
         <ClueBarFace number={number} clue={clue} live={{ testID, label, next, onNext }} />
       </View>
       {clues.map((each, i) => (
@@ -432,7 +442,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cellNumber: { position: 'absolute' },
+  // Gives up the height kept for a longer clue before the Letter Wheel gives up any.
   clueRoom: {
+    flexShrink: 1,
     alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'flex-start',

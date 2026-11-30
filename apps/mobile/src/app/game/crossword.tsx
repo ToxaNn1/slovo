@@ -156,74 +156,76 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
           cells={crossword.cells}
           onSelect={crossword.select}
         />
-        {!solved && (
-          <CrossingClueBar
-            testID="crossing-crossword-clue"
-            number={crossword.clue.number}
-            clue={crossword.clue.text}
-            clues={crossword.clues}
-            label={crossword.clue.label}
-            next={texts.nextWord}
-            onNext={crossword.next}
-          />
-        )}
-        {solved ? (
-          <Text
-            testID="daily-crossword-solved"
-            {...voice}
-            maxFontSizeMultiplier={fontScaleCap.text}
-            style={[
-              typeStyle('crosswordSolved', tokens),
-              styles.solved,
-              styles.crossingSolved,
-              { color: colors.correct },
-            ]}
-          >
-            {texts.solved}
-          </Text>
-        ) : (
-          <LetterWheel
-            testID="crossing-crossword-wheel"
-            letters={crossword.wheel}
-            trace={crossword.trace}
-            miss={miss}
-            coach={crossword.coach}
-            accessibleMode={accessibleMode}
-            onExtend={crossword.extend}
-            onStepBack={crossword.stepBack}
-            onRelease={crossword.release}
-            help={
-              // The miss line takes the place of the line on how to trace, so the slot
-              // over the wheel holds one line of help at a time and keeps its size.
-              // Each shrinks to that one line rather than push the wheel off the screen.
-              miss === undefined ? (
-                <Text
-                  {...voice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={HELP_SHRINK}
-                  maxFontSizeMultiplier={fontScaleCap.text}
-                  style={[typeStyle('hint', tokens), styles.solved, { color: colors.muted }]}
-                >
-                  {crossword.entered ? texts.wheelHintShort : texts.wheelHint}
-                </Text>
-              ) : (
-                <Text
-                  testID="crossing-crossword-miss"
-                  {...voice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={HELP_SHRINK}
-                  maxFontSizeMultiplier={fontScaleCap.text}
-                  style={[typeStyle('hint', tokens), styles.solved, { color: colors.ink }]}
-                >
-                  {texts.miss}
-                </Text>
-              )
-            }
-            texts={wheelTexts}
-          />
-        )}
+        <View style={styles.play}>
+          {!solved && (
+            <CrossingClueBar
+              testID="crossing-crossword-clue"
+              number={crossword.clue.number}
+              clue={crossword.clue.text}
+              clues={crossword.clues}
+              label={crossword.clue.label}
+              next={texts.nextWord}
+              onNext={crossword.next}
+            />
+          )}
+          {solved ? (
+            <Text
+              testID="daily-crossword-solved"
+              {...voice}
+              maxFontSizeMultiplier={fontScaleCap.text}
+              style={[
+                typeStyle('crosswordSolved', tokens),
+                styles.solved,
+                styles.crossingSolved,
+                { color: colors.correct },
+              ]}
+            >
+              {texts.solved}
+            </Text>
+          ) : (
+            <LetterWheel
+              testID="crossing-crossword-wheel"
+              letters={crossword.wheel}
+              trace={crossword.trace}
+              miss={miss}
+              coach={crossword.coach}
+              accessibleMode={accessibleMode}
+              onExtend={crossword.extend}
+              onStepBack={crossword.stepBack}
+              onRelease={crossword.release}
+              help={
+                // The miss line takes the place of the line on how to trace, so the slot
+                // over the wheel holds one line of help at a time and keeps its size.
+                // Each shrinks to that one line rather than push the wheel off the screen.
+                miss === undefined ? (
+                  <Text
+                    {...voice}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={HELP_SHRINK}
+                    maxFontSizeMultiplier={fontScaleCap.text}
+                    style={[typeStyle('hint', tokens), styles.solved, { color: colors.muted }]}
+                  >
+                    {crossword.entered ? texts.wheelHintShort : texts.wheelHint}
+                  </Text>
+                ) : (
+                  <Text
+                    testID="crossing-crossword-miss"
+                    {...voice}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={HELP_SHRINK}
+                    maxFontSizeMultiplier={fontScaleCap.text}
+                    style={[typeStyle('hint', tokens), styles.solved, { color: colors.ink }]}
+                  >
+                    {texts.miss}
+                  </Text>
+                )
+              }
+              texts={wheelTexts}
+            />
+          )}
+        </View>
       </ScrollView>
     </CrosswordFrame>
   );
@@ -282,12 +284,21 @@ function CrossingCrosswordSolved({
 /** How far the help over the Letter Wheel may shrink to keep to its one line. */
 const HELP_SHRINK = 0.6;
 
+/**
+ * How readily the clue bar and the Letter Wheel under it give up height beside the grid, which
+ * yields at 1: so little that the grid shrinks to its least first. Inside, the clue bar gives
+ * up the height it keeps for a longer clue before the wheel gives up any.
+ */
+const PLAY_YIELD = 0.001;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: space[4], paddingTop: space[2] },
-  // Board 08's spacing; the grid takes the room the clue bar and the Letter Wheel leave it.
+  // Board 08's spacing; the grid takes the room the clue bar and the Letter Wheel leave it,
+  // and once at its least leaves the rest to them.
   crossing: { paddingHorizontal: space[4], paddingBottom: space[2] },
   crossingSolved: { marginTop: space[4] },
+  play: { flexGrow: 1, flexShrink: PLAY_YIELD, alignSelf: 'stretch' },
   solved: { textAlign: 'center' },
   fill: { flexGrow: 1 },
   // As tall as the screen and no taller, so the grid gives up the room the rest needs.
