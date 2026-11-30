@@ -22,6 +22,7 @@ import { createLogger } from '../logger';
 import { r2MediaStore } from '../media/media-store';
 import { createCiRunStore } from '../quality/ci-run-store';
 import { sentryOf } from '../quality/sentry-api';
+import { createServiceStore } from '../services/service-store';
 import { usagePortsOf } from '../services/usage-ports';
 import { cleanUpStudioVideos } from '../studio/library/cleanup';
 import { createAlertStore, createAlertThresholdStore } from './alert-store';
@@ -79,7 +80,10 @@ async function main(): Promise<number> {
       health: createHealthProbe(config.BACKEND_HEALTH_URL),
       batches: openBatchesOf(createContentQueue({ database, clock })),
       // One read of each provider in the first run of an hour; Railway's ports share one request.
-      usage: createServiceUsage({ ports: usagePortsOf(config, { clock, logger }), clock }),
+      usage: createServiceUsage({
+        ports: usagePortsOf(config, { clock, logger, services: createServiceStore(database) }),
+        clock,
+      }),
       editionIds: readEditions(config.EDITIONS_DIR).map(({ config: edition }) => edition.id),
       clock,
       logFailure: (message, error) => {

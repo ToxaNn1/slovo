@@ -43,6 +43,28 @@ describe('the usage sources', () => {
     expect(asked[0]?.headers.get('authorization')).toBe('Bearer a-fake-token');
   });
 
+  it('counts Sentry from the start of its billing cycle, the billing day set in «Сервіси»', async () => {
+    const read = async (billingDay: number | null, now: string) => {
+      const { fetch, asked } = fetchAnswering(200, { groups: [] });
+      await createSentryUsage({
+        token: 'a-fake-token',
+        org: 'slovo',
+        clock: { now: () => new Date(now) },
+        logger,
+        fetch,
+        billingDay: () => Promise.resolve(billingDay),
+      }).read();
+      return new URL(asked[0]?.url ?? '').searchParams.get('start');
+    };
+    // On or after the billing day: this month's; before it: last month's.
+    await expect(read(9, '2026-11-17T09:30:00.000Z')).resolves.toBe('2026-11-09T00:00:00.000Z');
+    await expect(read(20, '2026-11-17T09:30:00.000Z')).resolves.toBe('2026-10-20T00:00:00.000Z');
+    // A day the month lacks is its last day.
+    await expect(read(31, '2026-03-10T09:30:00.000Z')).resolves.toBe('2026-02-28T00:00:00.000Z');
+    // No billing day set: the calendar month, as the provider's own month can not be read.
+    await expect(read(null, '2026-11-17T09:30:00.000Z')).resolves.toBe('2026-11-01T00:00:00.000Z');
+  });
+
   it('counts the PostHog events of this month', async () => {
     const { fetch, asked } = fetchAnswering(200, { results: [[250000]] });
     const posthog = createPostHogUsage({

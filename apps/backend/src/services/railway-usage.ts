@@ -9,6 +9,7 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 
 import { readJson, unavailableRead } from '../development/read-json';
+import { billingCycleStart, CALENDAR_MONTH, type BillingDay } from './usage-sources';
 
 /** Railway's Hobby plan: $5 of usage a month is included. */
 const RAILWAY_INCLUDED_USD = 5;
@@ -98,7 +99,7 @@ const ENDED: Readonly<Record<string, boolean>> = { SUCCESS: true, CRASHED: false
 
 /**
  * Railway's usage ports, by Service name: `Railway` answers the
- * backend Online while its latest deployment is up, and this month's spend
+ * backend Online while its latest deployment is up, and this billing cycle's spend
  * against the plan's included usage; each Cron its last run and its next.
  * One GraphQL request answers them all: the reads that come together share it.
  */
@@ -108,12 +109,15 @@ export function createRailwayUsage({
   logger,
   fetch = globalThis.fetch,
   url = 'https://backboard.railway.com/graphql/v2',
+  billingDay = CALENDAR_MONTH,
 }: {
   readonly settings: RailwaySettings | undefined;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly fetch?: typeof globalThis.fetch;
   readonly url?: string;
+  /** The day Railway bills on, so the spend counts from the cycle's start. */
+  readonly billingDay?: BillingDay;
 }): RailwayUsage {
   if (settings === undefined) {
     const unavailable = { read: unavailableRead };
@@ -128,25 +132,27 @@ export function createRailwayUsage({
   let pending: Promise<SourceRead<Answer>> | undefined;
   function ask(): Promise<SourceRead<Answer>> {
     if (pending !== undefined) return pending;
-    const now = clock.now();
-    const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    const asking = readJson(
-      fetch,
-      logger,
-      url,
-      {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${token}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: QUERY,
-          variables: { projectId, startDate: startDate.toISOString() },
-        }),
-      },
-      AnswerSchema,
-    ).then((answer) => (answer.ok ? { ok: true as const, value: answer.value.data } : answer));
+    const asking = billingCycleStart(clock, billingDay)
+      .then((startDate) =>
+        readJson(
+          fetch,
+          logger,
+          url,
+          {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${token}`,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              query: QUERY,
+              variables: { projectId, startDate: startDate.toISOString() },
+            }),
+          },
+          AnswerSchema,
+        ),
+      )
+      .then((answer) => (answer.ok ? { ok: true as const, value: answer.value.data } : answer));
     pending = asking;
     void asking.finally(() => {
       pending = undefined;

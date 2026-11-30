@@ -47,6 +47,21 @@ describe('the Railway usage', () => {
     });
   });
 
+  it('reads the spend from the start of the billing cycle, the billing day set in «Сервіси»', async () => {
+    const railway = createFakeRailway();
+    const ports = createRailwayUsage({
+      settings,
+      clock,
+      logger,
+      fetch: railway.fetch,
+      billingDay: () => Promise.resolve(20),
+    });
+
+    await ports.Railway.read();
+
+    expect(railway.asked[0]?.variables).toMatchObject({ startDate: '2026-10-20T00:00:00.000Z' });
+  });
+
   it('answers the backend Offline while its latest deployment is not up', async () => {
     const railway = createFakeRailway();
     railway.setBackend('CRASHED');
