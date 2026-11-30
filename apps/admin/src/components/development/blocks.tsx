@@ -7,6 +7,7 @@ import type {
 } from '@slovo/contracts/admin-api';
 import type { ReactNode } from 'react';
 
+import { formatReadTime } from '../../format';
 import {
   Columns,
   cssGradient,
@@ -20,14 +21,6 @@ import {
 
 type GitHubRead = Extract<Development['github'], { state: 'ok' }>;
 type EasRead = Extract<Development['eas'], { state: 'ok' }>;
-
-/** A time as Kyiv reads it, hours and minutes. */
-const kyivTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('uk-UA', {
-    timeZone: 'Europe/Kyiv',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 const kyivDate = (iso: string) =>
   new Date(iso).toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv', dateStyle: 'medium' });
@@ -80,8 +73,9 @@ export function Source({
       <div className="flex items-baseline justify-between gap-4 px-1">
         <h2 className="font-display text-2xl font-bold">{name}</h2>
         {read.state === 'ok' && (
-          <p className="text-xs font-medium text-label">
-            Останні дані за {kyivTime(read.fetchedAt)}
+          <p className="flex gap-2 text-xs font-medium text-label">
+            <span>Останні дані за {formatReadTime(read.fetchedAt)}</span>
+            {read.stale ? <span className="text-warn">застаріло</span> : null}
           </p>
         )}
       </div>

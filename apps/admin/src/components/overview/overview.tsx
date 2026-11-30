@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { ciHistoryQuery, wallClockSeconds } from '../../ci';
 import { DEFAULT_PERIOD, periodDays, qualityPeriod } from '../../filters';
+import { formatReadTime } from '../../format';
 import { useHeroInfo } from '../../hero-info';
 import {
   analyticsQuery,
@@ -45,17 +46,25 @@ const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 type Read =
   | { readonly state: 'pending' }
   | { readonly state: 'unavailable'; readonly text: string }
-  | { readonly state: 'ok'; readonly fetchedAt?: string };
+  | { readonly state: 'ok'; readonly fetchedAt?: string; readonly stale?: boolean };
 
 function readOf(
   query: { readonly isPending: boolean; readonly isError: boolean },
   unavailable: string,
   fetchedAt?: string,
+  stale = false,
 ): Read {
   if (query.isError) return { state: 'unavailable', text: unavailable };
   if (query.isPending) return { state: 'pending' };
-  return fetchedAt === undefined ? { state: 'ok' } : { state: 'ok', fetchedAt };
+  return fetchedAt === undefined ? { state: 'ok' } : { state: 'ok', fetchedAt, stale };
 }
+
+/** The mark of a source's last good answer, kept after its latest read failed. */
+const STALE = 'застаріло';
+
+/** How often Огляд reads its sources again while its tab is visible; the backend's caches spare the sources. */
+const REFRESH_MS = 5 * 60 * 1000;
+const live = { refetchInterval: REFRESH_MS } as const;
 
 const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
@@ -73,12 +82,13 @@ function Readout({ read, children }: { readonly read: Read; readonly children: R
   return read.state === 'ok' ? children : null;
 }
 
-/** «Останні дані за HH:mm» of a block's source. */
+/** «Останні дані за HH:mm» of a block's source, its day too when not today, and «застаріло» on a kept answer. */
 function Fresh({ read, className = '' }: { readonly read: Read; readonly className?: string }) {
   if (read.state !== 'ok' || read.fetchedAt === undefined) return null;
   return (
     <span className={`font-mono text-[11px] text-subtle ${className}`}>
-      Останні дані за {kyivTime(read.fetchedAt)}
+      Останні дані за {formatReadTime(read.fetchedAt)}
+      {read.stale === true ? <span className="text-warn"> · {STALE}</span> : null}
     </span>
   );
 }
@@ -175,15 +185,16 @@ export function Overview() {
   const days = periodDays(period, new Date());
   const owner = useSignedInAdmin()?.role === 'owner';
 
-  const analytics = useQuery(analyticsQuery(editionId, days));
-  const readers = useQuery(readerCountsQuery(editionId, days));
-  const quality = useQuery(
-    qualityQuery({ editionId: search.edition, period: qualityPeriod(period) }),
-  );
-  const development = useQuery(developmentQuery);
-  const ciHistory = useQuery(ciHistoryQuery('30d'));
-  const batches = useQueueBatches();
-  const alerts = useQuery({ ...latestAlertsQuery, enabled: owner });
+  const analytics = useQuery({ ...analyticsQuery(editionId, days), ...live });
+  const readers = useQuery({ ...readerCountsQuery(editionId, days), ...live });
+  const quality = useQuery({
+    ...qualityQuery({ editionId: search.edition, period: qualityPeriod(period) }),
+    ...live,
+  });
+  const development = useQuery({ ...developmentQuery, ...live });
+  const ciHistory = useQuery({ ...ciHistoryQuery('30d'), ...live });
+  const batches = useQueueBatches(live);
+  const alerts = useQuery({ ...latestAlertsQuery, enabled: owner, ...live });
 
   const posthog = readOf(analytics, 'PostHog недоступний', analytics.data?.fetchedAt);
   const activeByDay = analytics.data?.activeByDay ?? [];
@@ -201,7 +212,9 @@ export function Overview() {
 
   const kpis = quality.data?.kpis;
   const sentry = (kpi: QualityKpi | undefined) =>
-    readOf(quality, 'Sentry недоступний', kpi?.state === 'ok' ? kpi.fetchedAt : undefined);
+    kpi?.state === 'ok'
+      ? readOf(quality, 'Sentry недоступний', kpi.fetchedAt, kpi.stale)
+      : readOf(quality, 'Sentry недоступний');
   const crashFree = kpis?.crashFree;
   const crashFreeValue = crashFree?.state === 'ok' ? crashFree.value : null;
   const crashFreeUsers = kpis?.crashFreeUsers;
@@ -211,7 +224,7 @@ export function Overview() {
     github === undefined
       ? readOf(development, 'GitHub недоступний')
       : github.state === 'ok'
-        ? { state: 'ok', fetchedAt: github.fetchedAt }
+        ? { state: 'ok' }
         : { state: 'unavailable', text: 'GitHub недоступний' };
   const runs = (ciHistory.data?.runs ?? [])
     .flatMap((run) => {
@@ -233,7 +246,7 @@ export function Overview() {
   useHeroInfo({
     ...(analytics.data === undefined
       ? {}
-      : { status: `Останні дані за ${kyivTime(analytics.data.fetchedAt)}` }),
+      : { status: `Останні дані за ${formatReadTime(analytics.data.fetchedAt)}` }),
     ...(notes.length === 0 ? {} : { note: notes.join(', ') }),
   });
 
@@ -318,7 +331,9 @@ export function Overview() {
             <h2 className="font-display text-base font-semibold">Здоровʼя</h2>
             <span className="font-mono text-[11px] text-[#d9d2ff]">
               Sentry · {qualityPeriod(period) === period ? '' : '30 дн · '}
-              {crashFree?.state === 'ok' ? kyivTime(crashFree.fetchedAt) : '—'}
+              {crashFree?.state === 'ok'
+                ? `${formatReadTime(crashFree.fetchedAt)}${crashFree.stale ? ` · ${STALE}` : ''}`
+                : '—'}
             </span>
           </div>
           <div className="relative grid h-[170px] place-items-center">
@@ -410,6 +425,9 @@ export function Overview() {
         <section aria-label="CI на main" className={`${CARD} gap-3.5`}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-base font-semibold">CI на main</h2>
+            {github?.state === 'ok' && github.stale ? (
+              <span className="ml-auto text-[11px] font-medium text-warn">{STALE}</span>
+            ) : null}
             {github?.state === 'ok' ? (
               github.mainCi.state === 'none' ? (
                 <CiPill ci={github.mainCi} />
@@ -441,7 +459,6 @@ export function Overview() {
               </>
             )}
           </Readout>
-          <Fresh read={ci} className="mt-auto" />
         </section>
 
         {owner ? (

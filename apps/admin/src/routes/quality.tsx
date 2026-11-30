@@ -8,7 +8,7 @@ import { Columns, type Gradient, Meter, Ring, SilkArea } from '../components/cha
 import { Panel } from '../components/panel';
 import { qualityQuery } from '../queries';
 import { DEFAULT_PERIOD, qualityPeriod } from '../filters';
-import { formatMoment } from '../format';
+import { formatReadTime } from '../format';
 import { useHeroInfo } from '../hero-info';
 
 export const Route = createFileRoute('/quality')({
@@ -77,22 +77,40 @@ function Quality() {
   const quality = useQuery(qualityQuery({ editionId: search.edition, period }));
   const ci = useQuery(ciHistoryQuery(period));
   const fetched = quality.data ? freshness(quality.data.kpis) : undefined;
-  useHeroInfo(fetched === undefined ? {} : { status: `Останні дані за ${formatMoment(fetched)}` });
+  useHeroInfo(
+    fetched === undefined
+      ? {}
+      : {
+          status: `Останні дані за ${formatReadTime(fetched.at)}${fetched.stale ? ` · ${STALE}` : ''}`,
+        },
+  );
 
   return (
     <section aria-label="Якість" className="flex flex-col gap-[18px]">
+      {/* Neither the app nor the backend tags an Edition in Sentry. */}
+      <p className="px-1 text-xs font-medium text-subtle">Фільтр Edition на числа Sentry не діє</p>
       {quality.isError ? <Notice>Sentry недоступний</Notice> : null}
       {quality.data ? <KpiGrid kpis={quality.data.kpis} /> : null}
-      {ci.isError ? <Notice>GitHub недоступний</Notice> : null}
-      {ci.data ? <CiCharts runs={ci.data.runs} /> : null}
+      {ci.isError ? <Notice>Історія CI недоступна</Notice> : null}
+      {ci.data ? <CiCharts runs={ci.data.runs} coverage={ci.data.coverage} /> : null}
     </section>
   );
 }
 
-/** When the oldest number shown was read of Sentry. */
-function freshness(kpis: Kpis): string | undefined {
-  const times = Object.values(kpis).flatMap((kpi) => (kpi.state === 'ok' ? [kpi.fetchedAt] : []));
-  return times.sort()[0];
+/** When the oldest number shown was read of Sentry, and whether any is a kept one after a failed read. */
+function freshness(kpis: Kpis): { at: string; stale: boolean } | undefined {
+  const read = Object.values(kpis).flatMap((kpi) => (kpi.state === 'ok' ? [kpi] : []));
+  const at = read.map((kpi) => kpi.fetchedAt).sort()[0];
+  return at === undefined ? undefined : { at, stale: read.some((kpi) => kpi.stale) };
+}
+
+/** The mark of a number Sentry failed to read again: the last good one stands. */
+const STALE = 'застаріло';
+
+function StaleMark({ kpi, className }: { readonly kpi: QualityKpi; readonly className: string }) {
+  return kpi.state === 'ok' && kpi.stale ? (
+    <span className={`text-[11px] font-medium ${className}`}>{STALE}</span>
+  ) : null;
 }
 
 function Notice({ children }: { readonly children: ReactNode }) {
@@ -146,6 +164,7 @@ function KpiGrid({ kpis }: { readonly kpis: Kpis }) {
                 {change === null ? null : (
                   <span className="font-mono text-[11px] text-[#d9d2ff]">{change.text}</span>
                 )}
+                <StaleMark kpi={kpi} className="text-[#ffd7a8]" />
               </li>
             );
           })}
@@ -207,6 +226,7 @@ function Tile({
       >
         {shown.text}
       </span>
+      <StaleMark kpi={kpi} className="text-warn" />
     </li>
   );
 }
@@ -215,19 +235,29 @@ function Tile({
 const coverageGradient = (lines: number): Gradient =>
   lines < 80 ? 'peach' : lines < 90 ? 'sun' : 'violet';
 
-/** «Покриття», «Нестабільні тести» and «Тривалість CI» of the CI runs of the period. */
-function CiCharts({ runs }: { readonly runs: readonly CiRun[] }) {
+type PackageCoverage = AdminApiOutputs['ciHistory']['coverage'][number];
+
+/**
+ * «Покриття» of each package from its newest run that measured it, and
+ * «Нестабільні тести» and «Тривалість CI» of the CI runs of the period.
+ */
+function CiCharts({
+  runs,
+  coverage,
+}: {
+  readonly runs: readonly CiRun[];
+  readonly coverage: readonly PackageCoverage[];
+}) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-[18px] max-[760px]:grid-cols-1">
-      <Coverage run={runs.at(-1)} />
+      <Coverage packages={coverage} />
       <Flaky runs={runs} />
       <Durations runs={runs} />
     </div>
   );
 }
 
-function Coverage({ run }: { readonly run: CiRun | undefined }) {
-  const packages = run?.coverage ?? [];
+function Coverage({ packages }: { readonly packages: readonly PackageCoverage[] }) {
   if (packages.length === 0)
     return (
       <Panel label="Покриття">

@@ -577,6 +577,7 @@ export const FIXTURES: AdminApiOutputs = {
     github: {
       state: 'ok',
       fetchedAt: '2026-11-08T09:30:00.000Z',
+      stale: false,
       pullRequests: [
         {
           number: 1750,
@@ -605,6 +606,7 @@ export const FIXTURES: AdminApiOutputs = {
     eas: {
       state: 'ok',
       fetchedAt: '2026-11-08T09:30:00.000Z',
+      stale: false,
       builds: [
         {
           id: 'build-1',
@@ -656,6 +658,7 @@ export const FIXTURES: AdminApiOutputs = {
         yesterday: 99.4,
         atLeast: false,
         fetchedAt: FETCHED_AT,
+        stale: false,
       },
       crashFreeUsers: {
         state: 'ok',
@@ -663,16 +666,39 @@ export const FIXTURES: AdminApiOutputs = {
         yesterday: 99.7,
         atLeast: false,
         fetchedAt: FETCHED_AT,
+        stale: false,
       },
-      crashes: { state: 'ok', value: 3, yesterday: 5, atLeast: false, fetchedAt: FETCHED_AT },
-      errors: { state: 'ok', value: 42, yesterday: 40, atLeast: false, fetchedAt: FETCHED_AT },
-      newIssues: { state: 'ok', value: 0, yesterday: 2, atLeast: false, fetchedAt: FETCHED_AT },
+      crashes: {
+        state: 'ok',
+        value: 3,
+        yesterday: 5,
+        atLeast: false,
+        fetchedAt: FETCHED_AT,
+        stale: false,
+      },
+      errors: {
+        state: 'ok',
+        value: 42,
+        yesterday: 40,
+        atLeast: false,
+        fetchedAt: FETCHED_AT,
+        stale: false,
+      },
+      newIssues: {
+        state: 'ok',
+        value: 0,
+        yesterday: 2,
+        atLeast: false,
+        fetchedAt: FETCHED_AT,
+        stale: false,
+      },
       backendP95: {
         state: 'ok',
         value: null,
         yesterday: null,
         atLeast: false,
         fetchedAt: FETCHED_AT,
+        stale: false,
       },
       appStart: {
         state: 'ok',
@@ -680,6 +706,7 @@ export const FIXTURES: AdminApiOutputs = {
         yesterday: null,
         atLeast: false,
         fetchedAt: FETCHED_AT,
+        stale: false,
       },
     },
   },
@@ -725,6 +752,11 @@ export const FIXTURES: AdminApiOutputs = {
           },
         ],
       },
+    ],
+    coverage: [
+      { package: 'backend', lines: 78, branches: 70.4, at: '2026-11-08T09:00:00.000Z' },
+      { package: 'core', lines: 92.5, branches: 85.1, at: '2026-11-08T09:00:00.000Z' },
+      { package: 'ui', lines: 88, branches: 80, at: '2026-11-02T09:00:00.000Z' },
     ],
   },
   pushCiRun: { kept: true },

@@ -22,6 +22,9 @@ export const PERIOD_LABELS: Readonly<Record<PeriodId, string>> = {
   '90d': '90 днів',
 };
 
+/** The label of '1d' on Якість: Sentry and the CI history count the last 24 hours, not since Kyiv midnight. */
+export const QUALITY_DAY_LABEL = '24 год';
+
 /** The period a section reads while the URL names none. */
 export const DEFAULT_PERIOD: PeriodId = '7d';
 

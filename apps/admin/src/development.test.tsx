@@ -44,8 +44,19 @@ test('Розробка shows the pull requests, CI on main, versions, releases a
   const builds = within(section.getByRole('region', { name: 'Збірки EAS' }));
   expect(builds.getByText('production')).toBeDefined();
   expect(builds.getByText('0.8.0 (42)')).toBeDefined();
-  // 09:30 UTC is 11:30 in Kyiv in November.
-  expect(section.getAllByText('Останні дані за 11:30')).toHaveLength(2);
+  // 09:30 UTC is 11:30 in Kyiv in November; a read of another day names its day.
+  expect(section.getAllByText('Останні дані за 8 листопада, 11:30')).toHaveLength(2);
+  expect(section.queryByText('застаріло')).toBeNull();
+});
+
+test('a read GitHub failed to repeat stands marked «застаріло»', async () => {
+  const { github, eas } = FIXTURES.development;
+  if (github.state !== 'ok') throw new Error('the fixture reads GitHub');
+  server.use(override('development', () => ({ github: { ...github, stale: true }, eas })));
+  const section = await openDevelopment();
+
+  expect(await section.findByText('застаріло')).toBeDefined();
+  expect(section.getAllByText('застаріло')).toHaveLength(1);
 });
 
 test('a failing GitHub or EAS shows its own unavailable state, the same in both themes', async () => {
