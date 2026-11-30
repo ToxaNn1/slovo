@@ -1,12 +1,14 @@
 import type { FeatureSwitch } from '@slovo/contracts';
 import { useNavigate } from '@tanstack/react-router';
 
+import { SilkSelect } from '../components/ui/silk-select';
 import { RuleEditor } from './rule-editor';
 import { rulesOf } from './switch-state';
+import { SWITCH_TEXTS } from './switch-texts';
 import { FEATURES, useSwitches } from './switches-data';
 
 const selectClass =
-  'h-11 rounded-[14px] border border-field-line bg-field px-3.5 font-mono text-sm focus-visible:outline-2 focus-visible:outline-ring';
+  'h-11 rounded-[14px] border border-field-line bg-field px-3.5 text-sm font-normal';
 
 /**
  * Правило: the Rules of one feature in the Edition the filter picks; the
@@ -23,23 +25,23 @@ export function RuleTab({ feature }: { readonly feature: FeatureSwitch | undefin
 
   return (
     <>
-      <label className="flex w-full max-w-80 flex-col gap-1.5 self-start text-[13px] font-medium">
-        <span>Світч</span>
-        <select
-          className={selectClass}
-          value={feature ?? ''}
-          onChange={(event) => {
-            void open(FEATURES.find((name) => name === event.target.value));
+      <div className="flex w-full max-w-80 flex-col gap-1.5 self-start text-[13px] font-medium">
+        <span aria-hidden>Світч</span>
+        <SilkSelect
+          label="Світч"
+          value={feature}
+          placeholder="Оберіть світч"
+          options={FEATURES.map((name) => ({
+            value: name,
+            label: SWITCH_TEXTS[name].name,
+            hint: name,
+          }))}
+          onChange={(next) => {
+            void open(next);
           }}
-        >
-          <option value="">Оберіть світч</option>
-          {FEATURES.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+          className={selectClass}
+        />
+      </div>
 
       {picked === undefined ? (
         <p className="text-sm text-muted-foreground">Оберіть одну Edition, щоб змінити правила.</p>

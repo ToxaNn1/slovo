@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource-variable/golos-text": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/unbounded": "5.3.0",
     "@fontsource/montserrat-alternates": "5.3.0",
     "@slovo/contracts": "workspace:*",
     "@slovo/core": "workspace:*",

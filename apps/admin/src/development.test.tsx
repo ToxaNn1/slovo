@@ -86,7 +86,7 @@ test('Розробка reads neither filter: both are switched off and say so', 
   await openDevelopment();
   const edition = screen.getByRole('combobox', { name: 'Edition' });
   expect(edition.matches(':disabled')).toBe(true);
-  expect(edition.closest('label')?.title).toBe('Фільтри тут не діють');
+  expect(edition.parentElement?.parentElement?.title).toBe('Фільтри тут не діють');
   const period = screen.getByRole('group', { name: 'Період' });
   expect(
     within(period)

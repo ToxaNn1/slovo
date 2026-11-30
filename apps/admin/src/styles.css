@@ -158,6 +158,7 @@
   --shadow-pop: var(--pop-shadow);
   --font-sans: 'Golos Text Variable', system-ui, sans-serif;
   --font-display: 'Montserrat Alternates', 'Golos Text Variable', system-ui, sans-serif;
+  --font-word: 'Unbounded Variable', 'Golos Text Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 

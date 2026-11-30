@@ -188,8 +188,8 @@ export function SignIn() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-[18px] bg-backdrop p-6 font-sans text-foreground">
       <div className="flex w-full max-w-[400px] items-center gap-2.5 text-[#f2f0fb]">
-        <Logo withName={false} />
-        <span className="font-display text-[15px] font-medium">slovo адмінка</span>
+        <Logo link={false} />
+        <span className="font-display text-[15px] font-medium">адмінка</span>
       </div>
       <ol aria-label="Кроки входу" className="flex w-full max-w-[400px] gap-1.5">
         {STEPS.map((label, index) => (

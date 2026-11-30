@@ -1,5 +1,6 @@
 import '@fontsource-variable/golos-text';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/unbounded';
 import '@fontsource/montserrat-alternates/500.css';
 import '@fontsource/montserrat-alternates/600.css';
 import '@fontsource/montserrat-alternates/700.css';
