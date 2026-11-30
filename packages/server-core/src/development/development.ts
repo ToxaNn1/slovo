@@ -1,7 +1,7 @@
 import type { Development, EasBuild, Milestone } from '@slovo/contracts/admin-api';
 
 import type { Clock, EasSource, GitHubSource, SourceRead } from '../ports';
-import { countPerKyivDay } from '../services/money';
+import { countPerKyivDay } from '../kyiv-days';
 import { cachedRead } from '../sources/cached-source';
 
 /** How long a read of GitHub is kept: five minutes. */

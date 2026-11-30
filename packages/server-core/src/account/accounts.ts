@@ -22,7 +22,7 @@ import type {
   UserRecords,
 } from '../ports';
 import type { TooManyRequests } from '../rate-limit';
-import { countPerKyivDay, kyivDaysSince, type DayCount } from '../services/money';
+import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
 import { createSignInLimits } from './sign-in-limits';
 
 /** The Kyiv days the count of new Accounts covers, today included. */

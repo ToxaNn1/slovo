@@ -1,7 +1,7 @@
 import type { ActionKey } from '@slovo/contracts';
 
 import type { Action, ActionEntry, Actor, Clock, Json, LoggedAction, Random } from '../ports';
-import { countPerKyivDay, kyivDaysSince, type DayCount } from '../services/money';
+import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
 
 /** The Kyiv days the Action log's chart covers, today included. */
 const ACTION_DAYS = 14;
