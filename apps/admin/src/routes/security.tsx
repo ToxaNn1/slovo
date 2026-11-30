@@ -17,6 +17,7 @@ import { useAdminWrite } from '../components/admin-write';
 import {
   Columns,
   cssGradient,
+  Donut,
   type Gradient,
   HalfGauge,
   Ring,
@@ -429,7 +430,7 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
   }
 
   return (
-    <Block title="Токени Агентів" note="дії за 7 днів" failed={tokens.isError}>
+    <Block title="Токени Агентів" note="запити за 7 днів" failed={tokens.isError}>
       {issued === null ? null : (
         <div role="status" className="flex flex-col gap-2 rounded-[14px] bg-sunk px-4 py-3 text-sm">
           <p>Токен Агента {issued.name}. Його видно лише зараз: скопіюйте і збережіть.</p>
@@ -466,7 +467,7 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
                 {token.revokedAt === null ? '' : ` · відкликано ${formatMoment(token.revokedAt)}`}
               </span>
             </span>
-            <TokenSpark name={token.name} days={token.actionsPerDay} />
+            <TokenSpark name={token.name} days={token.requestsPerDay} />
             {token.revokedAt === null ? (
               <Button
                 size="sm"
@@ -505,16 +506,20 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
   );
 }
 
-/** The Action log rows an Агент wrote a day at a time: a quiet Агент in gray. */
+/** The API requests an Агент made a day at a time: a quiet Агент in gray. */
 function TokenSpark({ name, days }: { name: string; days: readonly DayCount[] }) {
-  const quiet = days.every(({ count: written }) => written === 0);
+  const quiet = days.every(({ count: made }) => made === 0);
   return (
-    <div role="img" aria-label={daysLabel(`Дії ${name} за 7 днів`, days)} className="w-28 shrink-0">
+    <div
+      role="img"
+      aria-label={daysLabel(`Запити ${name} за 7 днів`, days)}
+      className="w-28 shrink-0"
+    >
       <SilkArea
         height={30}
         axis={false}
-        rows={days.map(({ date, count: written }) => ({ label: dayMonth(date), count: written }))}
-        series={[{ key: 'count', name: 'Дії', gradient: quiet ? 'gray' : 'peach', fill: false }]}
+        rows={days.map(({ date, count: made }) => ({ label: dayMonth(date), count: made }))}
+        series={[{ key: 'count', name: 'Запити', gradient: quiet ? 'gray' : 'peach', fill: false }]}
       />
     </div>
   );
@@ -547,107 +552,145 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
   const accounts = listed.data?.accounts ?? [];
   return (
     <Block title="Акаунти читачів" failed={listed.isError}>
-      {listed.data === undefined ? null : (
-        <div className="flex flex-col gap-2">
-          <span className="text-[13px] font-medium">Нові акаунти за днями</span>
-          <DayColumns
-            title="Нові акаунти за днями"
-            days={listed.data.signupsPerDay}
-            height={90}
-            labels
-            accent={({ count: made }) => made > 0}
-          />
+      <div className="grid grid-cols-[minmax(260px,1fr)_minmax(0,2.2fr)] gap-[22px] max-[1000px]:grid-cols-1">
+        {listed.data === undefined ? (
+          <div />
+        ) : (
+          <div className="flex flex-col gap-3.5">
+            <SignInMethods counts={listed.data.signInMethodCounts} />
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-medium">Нові акаунти за днями</span>
+              <DayColumns
+                title="Нові акаунти за днями"
+                days={listed.data.signupsPerDay}
+                height={90}
+                labels
+                accent={({ count: made }) => made > 0}
+              />
+            </div>
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-3">
+          <form onSubmit={onFind} className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
+              Пошта читача
+              <input
+                type="search"
+                className={inputClass}
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                }}
+              />
+            </label>
+            <Button type="submit" variant="secondary" className="h-11" disabled={listed.isFetching}>
+              Знайти
+            </Button>
+          </form>
+          {deleted === null ? null : (
+            <p role="status" className="text-sm">
+              Акаунт {deleted} видалено.
+            </p>
+          )}
+          {listed.data?.total === 0 ? (
+            <p className="text-sm text-muted-foreground">Не знайдено.</p>
+          ) : null}
+          {accounts.length === 0 ? null : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
+                <thead className="text-xs text-subtle">
+                  <tr>
+                    <th className={headClass}>Пошта</th>
+                    <th className={headClass}>Створено</th>
+                    <th className={headClass}>Входи</th>
+                    <th className={headClass}>
+                      <span className="sr-only">Дії</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounts.map((account) => (
+                    <tr key={account.id}>
+                      <td className={cellClass}>
+                        <Link
+                          to="/security/accounts/$accountId"
+                          params={{ accountId: account.id }}
+                          className="font-medium text-primary no-underline hover:underline"
+                        >
+                          {account.email}
+                        </Link>
+                      </td>
+                      <td className={cellClass}>{formatMoment(account.createdAt)}</td>
+                      <td className={cellClass}>{signInMethodsText(account.signInMethods)}</td>
+                      <td className={`${cellClass} text-right`}>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => {
+                            const target = account.email;
+                            confirm({
+                              title: `Видалити акаунт ${target} назавжди? Слова, прогрес і входи читача зникнуть.`,
+                              confirm: 'Видалити акаунт',
+                              danger: true,
+                              run: async (reason) => {
+                                await remove.mutateAsync({ email: target, reason });
+                                setDeleted(target);
+                                // The page's last Account gone, the page before is the last one left.
+                                if (accounts.length === 1 && page > 1) setPage(page - 1);
+                              },
+                            });
+                          }}
+                        >
+                          Видалити акаунт
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {listed.data === undefined || listed.data.total === 0 ? null : (
+            <Pager
+              label="Сторінки акаунтів"
+              page={page}
+              pageSize={ACCOUNTS_PAGE_SIZE}
+              total={listed.data.total}
+              onPage={setPage}
+            />
+          )}
         </div>
-      )}
-      <form onSubmit={onFind} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
-          Пошта читача
-          <input
-            type="search"
-            className={inputClass}
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
-            }}
-          />
-        </label>
-        <Button type="submit" variant="secondary" className="h-11" disabled={listed.isFetching}>
-          Знайти
-        </Button>
-      </form>
-      {deleted === null ? null : (
-        <p role="status" className="text-sm">
-          Акаунт {deleted} видалено.
-        </p>
-      )}
-      {listed.data?.total === 0 ? (
-        <p className="text-sm text-muted-foreground">Не знайдено.</p>
-      ) : null}
-      {accounts.length === 0 ? null : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
-            <thead className="text-xs text-subtle">
-              <tr>
-                <th className={headClass}>Пошта</th>
-                <th className={headClass}>Створено</th>
-                <th className={headClass}>Входи</th>
-                <th className={headClass}>
-                  <span className="sr-only">Дії</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((account) => (
-                <tr key={account.id}>
-                  <td className={cellClass}>
-                    <Link
-                      to="/security/accounts/$accountId"
-                      params={{ accountId: account.id }}
-                      className="font-medium text-primary no-underline hover:underline"
-                    >
-                      {account.email}
-                    </Link>
-                  </td>
-                  <td className={cellClass}>{formatMoment(account.createdAt)}</td>
-                  <td className={cellClass}>{signInMethodsText(account.signInMethods)}</td>
-                  <td className={`${cellClass} text-right`}>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => {
-                        const target = account.email;
-                        confirm({
-                          title: `Видалити акаунт ${target} назавжди? Слова, прогрес і входи читача зникнуть.`,
-                          confirm: 'Видалити акаунт',
-                          danger: true,
-                          run: async (reason) => {
-                            await remove.mutateAsync({ email: target, reason });
-                            setDeleted(target);
-                            // The page's last Account gone, the page before is the last one left.
-                            if (accounts.length === 1 && page > 1) setPage(page - 1);
-                          },
-                        });
-                      }}
-                    >
-                      Видалити акаунт
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {listed.data === undefined || listed.data.total === 0 ? null : (
-        <Pager
-          label="Сторінки акаунтів"
-          page={page}
-          pageSize={ACCOUNTS_PAGE_SIZE}
-          total={listed.data.total}
-          onPage={setPage}
-        />
-      )}
+      </div>
     </Block>
+  );
+}
+
+type SignInMethodCounts = AdminApiOutputs['listAccounts']['signInMethodCounts'];
+
+/** How many Accounts each Sign-in method reaches: a Sign-in code reaches every one. */
+function SignInMethods({ counts }: { counts: SignInMethodCounts }) {
+  const methods = [
+    { name: 'Код з листа', value: counts.code, color: '#6A45E8' },
+    { name: 'Apple', value: counts.apple, color: '#FF8A65' },
+    { name: 'Google', value: counts.google, color: '#3B82F6' },
+  ];
+  return (
+    <div
+      role="img"
+      aria-label={`Способи входу: ${methods.map(({ name, value }) => `${name} — ${String(value)}`).join(', ')}`}
+      className="grid grid-cols-[120px_1fr] items-center gap-3.5"
+    >
+      <Donut size={120} slices={methods}>
+        <span className="font-display text-[22px] font-bold">{counts.code}</span>
+      </Donut>
+      <span className="flex flex-col gap-2 text-xs font-medium">
+        {methods.map(({ name, value }) => (
+          <span key={name}>
+            {name} · {value}
+          </span>
+        ))}
+      </span>
+    </div>
   );
 }
 

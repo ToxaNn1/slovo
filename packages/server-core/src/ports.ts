@@ -210,6 +210,8 @@ export interface Authenticator {
   accountCount(): Promise<number>;
   /** When each Account made at or after `since` was made, of every Edition. */
   accountsMadeSince(since: Date): Promise<readonly Date[]>;
+  /** How many Accounts have each Sign-in method recorded, of every Edition. */
+  recordedSignInMethodCounts(): Promise<Readonly<Record<RecordedSignInMethod, number>>>;
 }
 
 /** A Sign-in method an Account keeps a record of; a Sign-in code reaches every Account. */

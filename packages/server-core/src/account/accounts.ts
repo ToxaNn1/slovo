@@ -153,6 +153,11 @@ export interface Accounts {
   /** The Accounts made on each of the last SIGNUP_DAYS Kyiv days, oldest first, for the owner admin alone. */
   signupsPerDay(): Promise<readonly DayCount[]>;
   /**
+   * The Accounts of each Sign-in method, for the owner admin alone: a Sign-in
+   * code reaches every Account, Apple and Google those with one recorded.
+   */
+  signInMethodCounts(): Promise<SignInMethodCounts>;
+  /**
    * The Account of the id with, for every Edition it syncs, the records Sync
    * keeps of it in the order they were kept, tombstones left out; for the
    * owner admin alone, which reads them and never changes them.
@@ -172,6 +177,9 @@ export interface Accounts {
 }
 
 /** An Account as the owner admin opens it, with the records Sync keeps of it per Edition. */
+/** The Accounts of each Sign-in method; a Sign-in code reaches every Account. */
+export type SignInMethodCounts = Readonly<Record<'code' | RecordedSignInMethod, number>>;
+
 export interface AccountWithRecords extends ReaderAccount {
   readonly editions: readonly {
     readonly editionId: string;
@@ -326,6 +334,14 @@ export function createAccounts({
       const now = clock.now();
       const made = await authenticator.accountsMadeSince(kyivDaysSince(now, SIGNUP_DAYS));
       return countPerKyivDay(made, now, SIGNUP_DAYS);
+    },
+
+    async signInMethodCounts() {
+      const [code, recorded] = await Promise.all([
+        authenticator.accountCount(),
+        authenticator.recordedSignInMethodCounts(),
+      ]);
+      return { code, ...recorded };
     },
 
     async get(accountId) {

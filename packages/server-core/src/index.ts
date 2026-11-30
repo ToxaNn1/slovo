@@ -7,6 +7,7 @@ export {
   type Accounts,
   type AccountWithRecords,
   type Session,
+  type SignInMethodCounts,
 } from './account/accounts';
 export { createCollectionLinks, type CollectionLinks } from './collection-links/collection-links';
 export {
@@ -141,6 +142,7 @@ export {
   type LastOwner,
   type AccessWrite,
   type AddAgentResult,
+  type AgentRequestCount,
   type AgentToken,
   type AdminAccess,
   type AdminRole,

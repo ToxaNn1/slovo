@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 
 import { ACTION_PAGE_SIZE } from '@slovo/contracts/admin-api';
 import type { Action, AdminStore, AdminTotp, AdminUser, SecretVault } from '@slovo/server-core';
-import { and, asc, count, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
 import {
@@ -10,6 +10,7 @@ import {
   adminSessions,
   adminSignInCodes,
   adminUsers,
+  agentRequests,
   agentTokens,
   recoveryCodes,
 } from '../database/schema';
@@ -277,6 +278,22 @@ export function createAdminStore({ db }: Database): AdminStore {
         .where(and(eq(agentTokens.tokenHash, tokenHash), isNull(agentTokens.revokedAt)));
       return agent?.name;
     },
+
+    async countAgentRequest(name, day) {
+      await db
+        .insert(agentRequests)
+        .values({ name, day, count: 1 })
+        .onConflictDoUpdate({
+          target: [agentRequests.name, agentRequests.day],
+          set: { count: sql`${agentRequests.count} + 1` },
+        });
+    },
+
+    agentRequestCounts: (since) =>
+      db
+        .select({ name: agentRequests.name, day: agentRequests.day, count: agentRequests.count })
+        .from(agentRequests)
+        .where(gte(agentRequests.day, since)),
 
     async appendAction(action) {
       await db.insert(actionLog).values(action);
