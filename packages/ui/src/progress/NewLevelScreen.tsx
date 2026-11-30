@@ -14,6 +14,7 @@ import Animated, {
 
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { capitalMarkRoom, newLevelStamp, typeStyle } from '../tokens';
@@ -55,6 +56,7 @@ export function NewLevelScreen({
 }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   // Every red face carries the light Theme's ink and cream, in both Themes.
   const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
@@ -118,7 +120,7 @@ export function NewLevelScreen({
           {line}
         </Text>
         <View style={styles.spring} />
-        {mascot !== undefined && (
+        {mascotShown && mascot !== undefined && (
           <View style={styles.mascot}>{mascot(newLevelStamp.mascotWidth)}</View>
         )}
         <View style={styles.done}>

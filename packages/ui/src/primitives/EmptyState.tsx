@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { Button } from './Button';
 import { emptyState, fontScaleCap, space, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
@@ -33,9 +34,10 @@ export function EmptyState({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   return (
     <View testID={testID} style={styles.state}>
-      {mascot?.(emptyState.mascotWidth)}
+      {mascotShown && mascot?.(emptyState.mascotWidth)}
       <View accessible accessibilityLabel={`${title}. ${message}`} {...voice} style={styles.text}>
         <Text
           // A 22 pt title at the largest accessibility sizes would break a word across lines.

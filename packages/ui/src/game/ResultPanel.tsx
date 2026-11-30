@@ -3,6 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { Button } from '../primitives/Button';
 import {
   fontScaleCap,
@@ -108,6 +109,7 @@ export function ResultPanel({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   const keyInk = useSchemeColors('light').ink;
   return (
     <View style={styles.panel}>
@@ -131,7 +133,7 @@ export function ResultPanel({
             </Text>
           )}
         </View>
-        <PanelMascot>{mascot}</PanelMascot>
+        {mascotShown && <PanelMascot>{mascot}</PanelMascot>}
       </View>
     </View>
   );

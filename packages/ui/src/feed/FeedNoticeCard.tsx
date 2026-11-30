@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { noticeCard, typeStyle, wedges } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button, type ButtonVariant } from '../primitives/Button';
@@ -73,6 +74,7 @@ export function FeedNoticeCard({
   const { colors } = tokens;
   const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   const turnActions = usePageTurnActions();
   const spoken = sentences([title, message]);
   const onAccent = tone === 'accent';
@@ -96,8 +98,8 @@ export function FeedNoticeCard({
   );
   const parts = (
     <>
-      {mascot !== undefined && (
-        <View style={styles.mascot}>
+      {mascotShown && mascot !== undefined && (
+        <View testID="feed-notice-mascot" style={styles.mascot}>
           <Mascot state={mascot} />
         </View>
       )}

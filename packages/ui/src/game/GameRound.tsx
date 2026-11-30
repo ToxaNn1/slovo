@@ -13,6 +13,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
@@ -90,6 +91,7 @@ export function GameRound({
   onWaitFor?: (done: Promise<unknown>) => void;
 }) {
   const { strings } = useEdition();
+  const mascotShown = useMascotShown();
   const { round } = game;
   const { answer } = round;
   const gameHaptics = useGameHaptics();
@@ -121,7 +123,9 @@ export function GameRound({
     optionStamp: true,
     questionFace,
     inkHeaded: head === 'ink',
-    mascot: mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth }),
+    mascot: mascotShown
+      ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
+      : undefined,
     // The header has no title: the mode and the Round head the question (board «slogo game last»).
     kicker:
       game.roundLimit === undefined

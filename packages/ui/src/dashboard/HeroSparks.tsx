@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useDecor } from '../decor/DecorProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { Wedge } from '../primitives/Wedge';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { useSchemeColors } from '../providers/TokensProvider';
@@ -28,14 +29,16 @@ const SPARKS = Array.from({ length: sparks.count }, (_, index) => index);
  * as the board's `slLeaf`: diamonds of the key ink and the cream,
  * each flying off to the right and down, turning, and again, endlessly. They
  * are not Decor and do not change with the date. Without the Decor's Mascot
- * figure there is no megaphone to throw them from, so there are none; under
+ * figure, or while the Mascot is off, there is no megaphone to throw them
+ * from, so there are none; under
  * Reduce Motion, and until the system has said it is off, there are none
  * either. VoiceOver skips them.
  */
 export function HeroSparks() {
   const { mascot } = useDecor();
+  const shown = useMascotShown();
   const reduceMotion = useReduceMotionKnown();
-  if (mascot === undefined || reduceMotion !== false) return null;
+  if (mascot === undefined || !shown || reduceMotion !== false) return null;
   return (
     <View
       pointerEvents="none"

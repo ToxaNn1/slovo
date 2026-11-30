@@ -16,6 +16,7 @@ import Animated, {
 
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { badgeStamp, capitalMarkRoom, motion, typeStyle } from '../tokens';
@@ -79,6 +80,7 @@ export function BadgeStamp({
 }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   // Every red face carries the light Theme's ink and cream, in both Themes.
   const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
@@ -190,7 +192,7 @@ export function BadgeStamp({
         {line}
       </Text>
       <View style={styles.spring} />
-      {mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
+      {mascotShown && mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
       {ribbon !== undefined &&
         (reduceMotion ? (
           <View style={styles.ribbonPlace}>{ribbonView(ribbon)}</View>

@@ -55,8 +55,8 @@ const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
 };
 
 /**
- * The Mascot at the moment `state` with the Edition's line for it, while its
- * Feature Switch is on in effect; else nothing, as in 0.9. `width` sets a
+ * The Mascot at the moment `state` with the Edition's line for it; nothing
+ * while its Feature Switch is off in effect (`DecorInEffect`). `width` sets a
  * smaller figure, such as the Round head's; `onRed` draws it for a red ground,
  * `plate` sets its line on a plate for a Mascot over any screen.
  */
@@ -70,7 +70,6 @@ function MascotIn({
   width?: number;
 } & ({ onRed?: boolean; plate?: false } | { plate: true; onRed?: false })) {
   const edition = useEditionInEffect();
-  if (!edition.isFeatureEnabled('mascot')) return null;
   return (
     <Mascot
       state={stateAt[state]}
@@ -83,8 +82,9 @@ function MascotIn({
 }
 
 /**
- * The Mascot in `state` with no line, while its Feature Switch is on in effect;
- * else nothing. `onRed` draws it for a red ground; `width` sets a smaller figure.
+ * The Mascot in `state` with no line; nothing while its Feature Switch is off
+ * in effect (`DecorInEffect`). `onRed` draws it for a red ground; `width` sets
+ * a smaller figure.
  */
 export function MascotAs({
   state,
@@ -95,8 +95,6 @@ export function MascotAs({
   onRed?: boolean;
   width?: number;
 }) {
-  const edition = useEditionInEffect();
-  if (!edition.isFeatureEnabled('mascot')) return null;
   return (
     <Mascot
       state={state}

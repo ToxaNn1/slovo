@@ -19,6 +19,7 @@ import { Icon } from '../primitives/Icon';
 import { Mascot } from '../primitives/Mascot';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
@@ -73,6 +74,7 @@ export function RailScreenHero({
   const { colors } = tokens;
   const { ink: keyInk, background: cream } = useSchemeColors('light');
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   const { width } = useWindowDimensions();
   const { shift, height, onLayout } = useHeroRoom(place.height);
   const text = (role: Parameters<typeof typeStyle>[0]) => [
@@ -139,9 +141,11 @@ export function RailScreenHero({
             </View>
           </View>
           {/* The Mascot stands where the board has it beside the bar, and moves down with it. */}
-          <View style={styles.mascot}>
-            <Mascot state={mascot} onRed width={place.mascot.width} />
-          </View>
+          {mascotShown && (
+            <View style={styles.mascot}>
+              <Mascot state={mascot} onRed width={place.mascot.width} />
+            </View>
+          )}
         </View>
       </OnAccentProvider>
     </View>

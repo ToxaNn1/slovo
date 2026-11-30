@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import type { Word } from '@slovo/contracts';
 import { openComposition, type Composition, type Edition, type UserStateFact } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, SEEN_DWELL_MS } from '@slovo/core/testing';
+import { EndOfCycleCard } from '@slovo/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -11,7 +12,7 @@ import { fill } from '@slovo/contracts';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 import { useSettings } from '../settings/settings';
-import { CELEBRATION_MS, MascotCelebrations } from './mascot';
+import { CELEBRATION_MS, MascotAs, MascotCelebrations } from './mascot';
 
 /** The UA Edition as it ships, with the Daily Crossword on, so its Badges show. */
 const edition: Edition = {
@@ -493,4 +494,35 @@ describe('the new Level screen', () => {
     expect(screen.queryByText(title)).toBeNull();
     expect(shownMascot()).toBeNull();
   });
+});
+
+// The Mascot switch hides the Mascot everywhere, not only in celebrations.
+describe('the Mascot Feature Switch', () => {
+  const hidden = { includeHiddenElements: true };
+
+  /** The Edition in effect with the Mascot switched as given. */
+  const mascotSwitched = (on: boolean) =>
+    testShell({
+      remoteSwitches: switchedTo({
+        ...shipped,
+        isFeatureEnabled: (feature) =>
+          feature === 'mascot' ? on : shipped.isFeatureEnabled(feature),
+      }),
+    });
+
+  it.each([true, false])(
+    'draws the Mascot of the app and of the shared components only while it is on (%s)',
+    async (on) => {
+      await renderApp(
+        <>
+          <MascotAs state="sleeps" />
+          <EndOfCycleCard />
+        </>,
+        { shell: mascotSwitched(on) },
+      );
+
+      expect(screen.queryByTestId('mascot-sleeps', hidden) !== null).toBe(on);
+      expect(screen.queryByTestId('mascot-waits', hidden) !== null).toBe(on);
+    },
+  );
 });

@@ -25,6 +25,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fill, useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import {
@@ -214,6 +215,7 @@ export function OnboardingStep({
   // The design's black on red is the light Theme's ink in both Themes.
   const inkOnRed = useSchemeColors('light').ink;
   const { voice, strings } = useEdition();
+  const mascotShown = useMascotShown();
   const { top, bottom } = useSafeAreaInsets();
   const { width, height } = useSafeAreaFrame();
   // The content's and the buttons' own heights, once laid out: a taller content gets a shorter red top.
@@ -386,7 +388,7 @@ export function OnboardingStep({
           style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
         />
       </Animated.View>
-      {mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
+      {mascotShown && mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
     </View>
   );
 

@@ -19,6 +19,7 @@ export type { RarityRangeValue } from './settings/RarityRangePicker';
 export type { OptionScreenOption } from './settings/OptionScreen';
 export { FontSizeProvider, type TextSizeStep } from './providers/FontSizeProvider';
 export { DecorProvider } from './decor/DecorProvider';
+export { MascotShownProvider, useMascotShown } from './decor/MascotShown';
 export { EditionProvider, fill, useEdition } from './providers/EditionProvider';
 export { EndOfCycleCard } from './feed/EndOfCycleCard';
 export { GoalReachedCard } from './feed/GoalReachedCard';

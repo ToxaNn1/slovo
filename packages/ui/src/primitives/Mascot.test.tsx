@@ -6,6 +6,7 @@ import {
   EditionProvider,
   HapticsProvider,
   Mascot,
+  MascotShownProvider,
   TokensProvider,
   usePageTurnActions,
   VerticalPager,
@@ -75,12 +76,18 @@ const haptics = {
 
 async function renderMascot(
   state: MascotState,
-  { decor = withMascot, onRed = false }: { decor?: Decor; onRed?: boolean } = {},
+  {
+    decor = withMascot,
+    onRed = false,
+    shown = true,
+  }: { decor?: Decor; onRed?: boolean; shown?: boolean } = {},
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
       <DecorProvider decor={decor}>
-        <Mascot state={state} line="A line" onRed={onRed} />
+        <MascotShownProvider shown={shown}>
+          <Mascot state={state} line="A line" onRed={onRed} />
+        </MascotShownProvider>
       </DecorProvider>
     </EditionProvider>,
   );
@@ -151,6 +158,14 @@ describe('Mascot', () => {
     expect(drawn('eyes')?.map(({ d }) => d)).toEqual([pathOf(`eyes-${state}`)]);
     expect(drawn('body')).toHaveLength(1);
     expect(screen.getByText('A line')).toBeOnTheScreen();
+  });
+
+  it('draws nothing, figure or line, while the Mascot is off', async () => {
+    await renderMascot('shouts', { shown: false });
+
+    expect(screen.queryByTestId('mascot-shouts', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('mascot-figure', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText('A line', { includeHiddenElements: true })).toBeNull();
   });
 
   it('adds rays to the shouts and celebrates states, confetti to celebrates, marks to sleeps', async () => {

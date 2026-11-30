@@ -16,6 +16,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
@@ -114,6 +115,7 @@ export function SplashOverlay({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   // Code points, not graphemes: Hermes has no Intl.Segmenter.
   const letterChars = Array.from(wordmark);
   const reduceMotion = useReduceMotionKnown();
@@ -212,7 +214,7 @@ export function SplashOverlay({
           {tagline}
         </Text>
       </Animated.View>
-      <MascotJump progress={progress} fit={fit} />
+      {mascotShown && <MascotJump progress={progress} fit={fit} />}
       {reduceMotion === false && <Wipe progress={progress} fit={fit} />}
     </View>
   );
@@ -390,6 +392,7 @@ function MascotJump({ progress, fit }: { progress: SharedValue<number>; fit: Fit
   }));
   return (
     <Animated.View
+      testID="splash-mascot"
       style={[
         styles.mascot,
         {
