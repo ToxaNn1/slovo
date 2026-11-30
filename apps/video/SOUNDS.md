@@ -18,6 +18,13 @@ frame, `Knock` for a tile landing, `Horn` for Рупор's shout, `Bed` for the 
 under a whole video, `Voice` for a recorded word (none yet, see below). The
 end card brings its own sounds (`EndCardSound` in `src/EndCard.tsx`).
 
+## The calm minor set
+
+Since 30.11 `pad`, `chime`, `horn` and `miss` are the owner's calm pick: D minor
+(pad D F A, chime D5 then F5, horn the D minor triad, miss A3 against B♭3), softer attacks,
+darker partials and peaks 6 dB under the other sounds (`CALM` in `make.py`). The studio
+(`packages/studio-scenes/src/assets/sounds`) carries the same files.
+
 ## The mix
 
 The levels live in `levels` in `src/sound.tsx`:

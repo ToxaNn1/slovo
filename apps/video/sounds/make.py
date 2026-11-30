@@ -15,6 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TAU = 2 * math.pi
 
 
+# The calm minor set (30.11): horn, chime, pad and miss sit 6 dB under the others.
+CALM = 0.89 * 0.5
+
+
 def silence(seconds):
     return [0.0] * int(seconds * RATE)
 
@@ -171,36 +175,30 @@ def whoosh(seconds, rng, rise=True):
 
 
 def horn():
-    """Рупор's shout through the megaphone: a brassy blast, narrow like a loudhailer."""
+    """Рупор's call: a soft, hollow D minor triad (D3 F3 A3) through a muffled horn."""
     seconds = 0.9
-    base = 233.0  # B♭3
-
-    def f(mult):
-        return lambda t: base * mult * (1 + 0.035 * min(1, t / 0.08) - 0.035) * (
-            1 + 0.012 * math.sin(TAU * 6 * t) * min(1, t / 0.2)
-        )
-
     voices = silence(seconds)
-    for mult, gain in ((1, 1.0), (1.5, 0.6), (2, 0.45), (1.0045, 0.8)):
-        mix(voices, tone(seconds, f(mult), "saw"), 0, gain)
-    brass = soft_clip(bandpass(voices, 450, 3200), 2.0)
-    brass = lowpass(lowpass(lowpass(brass, 2600), 3200), 4000)  # the clip's fizz off
+    vib = lambda t: 1 + 0.006 * math.sin(TAU * 5 * t) * min(1, t / 0.25)
+    for freq, gain in ((146.83, 1.0), (174.61, 0.55), (220.0, 0.6), (147.3, 0.6)):
+        mix(voices, tone(seconds, lambda t, f=freq: f * vib(t), "triangle"), 0, gain)
+        mix(voices, lowpass(tone(seconds, lambda t, f=freq: f * vib(t), "saw"), 900), 0, gain * 0.35)
+    warm = lowpass(lowpass(voices, 1400), 1800)
     env = [
-        v * (min(1, (i / RATE) / 0.025) * (1 if i / RATE < 0.55 else math.exp(-((i / RATE) - 0.55) / 0.12)))
-        for i, v in enumerate(brass)
+        v * (min(1, (i / RATE) / 0.08) * (1 if i / RATE < 0.5 else math.exp(-((i / RATE) - 0.5) / 0.15)))
+        for i, v in enumerate(warm)
     ]
-    return fade(env, out=0.05)
+    return fade(env, out=0.08)
 
 
 def chime():
-    """«Тримай слово.»: two bright bell strikes, a fifth apart."""
+    """«Тримай слово.»: two soft bell strikes on D5 and F5, a minor third, mellow partials."""
     out = silence(2.2)
-    for at, root in ((0.0, 784.0), (0.11, 1174.7)):
+    for at, root in ((0.0, 587.33), (0.14, 698.46)):  # D5, F5
         bell = silence(2.0)
-        for ratio, gain, decay in ((1, 1, 0.9), (2.01, 0.45, 0.5), (3.0, 0.2, 0.3), (4.17, 0.12, 0.18)):
-            mix(bell, envelope(tone(2.0, root * ratio), 0.002, decay), 0, gain)
+        for ratio, gain, decay in ((1, 1, 0.9), (2.0, 0.18, 0.4), (3.0, 0.05, 0.2)):
+            mix(bell, envelope(tone(2.0, root * ratio), 0.012, decay), 0, gain)
         mix(out, bell, at, 0.7)
-    return fade(out, out=0.3)
+    return fade(lowpass(out, 3000), out=0.3)
 
 
 def deflate(rng):
@@ -235,34 +233,32 @@ def inflate(rng):
 
 
 def pad(seconds):
-    """The sound bed: a slow, warm D minor 9 pad that breathes.
+    """The sound bed: a slow, dark D minor pad (D F A, no 7th or 9th) that breathes.
 
-    A soft upper voice (D and A, no third) sits at 440–1200 Hz so the bed is
-    still there on a phone speaker.
+    A soft upper voice (A4 D5 F5) keeps the bed audible on a phone speaker.
     """
     out = silence(seconds)
-    notes = (73.42, 146.83, 174.61, 220.0, 261.63, 329.63)  # D2 D3 F3 A3 C4 E4
+    notes = (73.42, 146.83, 174.61, 220.0)  # D2 D3 F3 A3
     for k, freq in enumerate(notes):
-        for detune in (-0.004, 0.004):
+        for detune in (-0.003, 0.003):
             lfo = 0.5 + 0.5 * math.sin(k * 1.3)
-            voice = tone(seconds, freq * (1 + detune), "saw", phase=lfo)
-            mix(out, voice, 0, 0.35 if k == 0 else 0.22)
+            voice = tone(seconds, freq * (1 + detune), "triangle", phase=lfo)
+            mix(out, voice, 0, 0.4 if k == 0 else 0.25)
     warm = lowpass(
-        lowpass(out, lambda t: 700 + 350 * math.sin(TAU * t / 8)),
-        1400,
+        lowpass(out, lambda t: 500 + 200 * math.sin(TAU * t / 10)),
+        900,
     )
     top = max(abs(v) for v in warm) or 1.0
-    for k, freq in enumerate((440.0, 587.33, 880.0, 1174.66)):  # A4 D5 A5 D6
-        for detune in (-0.003, 0.003):
-            voice = tone(seconds, freq * (1 + detune), "triangle", phase=0.25 * k)
+    for k, freq in enumerate((440.0, 587.33, 698.46)):  # A4 D5 F5
+        for detune in (-0.002, 0.002):
+            voice = tone(seconds, freq * (1 + detune), "sine", phase=0.25 * k)
             swell = [
-                v * (0.6 + 0.4 * math.sin(TAU * i / RATE / (6 + 2 * k) + k))
+                v * (0.6 + 0.4 * math.sin(TAU * i / RATE / (7 + 2 * k) + k))
                 for i, v in enumerate(voice)
             ]
-            mix(warm, swell, 0, top * (0.11 if k < 2 else 0.05))
-    breathe = [v * (0.8 + 0.2 * math.sin(TAU * i / RATE / 4)) for i, v in enumerate(warm)]
-    # Every video starts on the pad, so it comes in fast; the loop point is past any video's end.
-    return fade(breathe, 0.4, 1.5)
+            mix(warm, swell, 0, top * 0.06)
+    breathe = [v * (0.85 + 0.15 * math.sin(TAU * i / RATE / 5)) for i, v in enumerate(warm)]
+    return fade(breathe, 0.8, 1.5)
 
 
 def beat(rng):
@@ -311,10 +307,25 @@ def pluck(freq, rng, seconds=1.4, bright=0.5):
     return fade(mix(out, hammer, gain=0.4), out=0.2)
 
 
+def felt_pluck(freq, rng, seconds=1.4, bright=0.5):
+    """A hammered dulcimer string (Karplus-Strong), damped: a felt hammer, darker decay."""
+    period = int(RATE / freq)
+    buf = [rng.uniform(-1, 1) for _ in range(period)]
+    buf = lowpass(buf, 800 + 2200 * bright)
+    out = []
+    for i in range(int(seconds * RATE)):
+        x = buf[i % period]
+        nxt = buf[(i + 1) % period]
+        buf[i % period] = 0.995 * 0.5 * (x + nxt)
+        out.append(x)
+    hammer = envelope(bandpass(noise(0.02, rng), 500, 2000), 0.001, 0.004)
+    return fade(lowpass(mix(out, hammer, gain=0.15), 2500), inn=0.006, out=0.2)
+
+
 def miss(rng):
-    """A wrong guess on the strings: two muffled, clashing plucks a semitone apart."""
-    out = mix(pluck(155.6, rng, 0.6, 0.1), pluck(164.8, rng, 0.6, 0.1), 0.012, 0.9)
-    return lowpass(fade(out, out=0.15), 1500)
+    """A wrong guess: two muffled plucks, A3 and B♭3 (the minor second of D minor)."""
+    out = mix(felt_pluck(220.0, rng, 0.6, 0.05), felt_pluck(233.08, rng, 0.6, 0.05), 0.015, 0.8)
+    return lowpass(fade(out, out=0.15), 1100)
 
 
 def chord(rng):
@@ -359,12 +370,18 @@ def main():
     write("rubble.wav", rubble(rng))
     write("whoosh.wav", whoosh(0.45, rng))
     write("swish.wav", whoosh(0.28, rng, rise=False))
-    write("horn.wav", horn())
-    write("chime.wav", chime())
+    write("horn.wav", horn(), peak=CALM)
+    write("chime.wav", chime(), peak=CALM)
     write("deflate.wav", deflate(rng))
-    write("pad.wav", pad(30.0), peak=0.7)
+    write("pad.wav", pad(30.0), peak=0.7 * 0.5)
     write("beat.wav", beat(rng), peak=0.8)
-    write("miss.wav", miss(rng))
+    # The calm miss draws from a copy of the generator; the shared one moves on
+    # as the old miss moved it, so every sound after it stays as it was.
+    calm = random.Random()
+    calm.setstate(rng.getstate())
+    write("miss.wav", miss(calm), peak=CALM)
+    pluck(155.6, rng, 0.6, 0.1)
+    pluck(164.8, rng, 0.6, 0.1)
     write("chord.wav", chord(rng))
     write("flap.wav", flap(rng))
     write("stamp.wav", stamp(rng))
