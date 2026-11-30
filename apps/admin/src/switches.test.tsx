@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 
+import { formatMoment } from './format';
 import { FIXTURES } from './mock/fixtures';
 import { override, refusal } from './mock/handlers';
 import { server } from './mock/server';
@@ -217,6 +218,75 @@ test('a switch change replaces the Rule for every reader in its place, so no sha
       },
     ]);
   });
+});
+
+test('a switch change back to the Edition state leaves no Rule for every reader, keeping a later Rule of the same verdict', async () => {
+  threeEditions([
+    { id: 'r1', editionId: 'uk', feature: 'badges', order: 0, verdict: 'off', targets: {} },
+    {
+      id: 'r2',
+      editionId: 'uk',
+      feature: 'badges',
+      order: 1,
+      verdict: 'on',
+      targets: { channel: 'beta' },
+    },
+  ]);
+  const sent: unknown[] = [];
+  server.use(
+    override('setRules', async ({ request }) => {
+      sent.push(await request.json());
+      return FIXTURES.setRules;
+    }),
+  );
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/admin/switches?edition=uk');
+  render(<Admin />);
+
+  await user.click(
+    (await rowOf('badges')).getByRole('switch', { name: 'badges у Рідкісні слова' }),
+  );
+  const dialog = within(await screen.findByRole('dialog'));
+  await user.type(dialog.getByRole('textbox', { name: 'Причина' }), 'badges back');
+  await user.click(dialog.getByRole('button', { name: 'Підтвердити' }));
+
+  await vi.waitFor(() => {
+    expect(sent).toEqual([
+      {
+        rules: [{ id: 'r2', verdict: 'on', targets: { channel: 'beta' } }],
+        reason: 'badges back',
+      },
+    ]);
+  });
+});
+
+test("a Rule's schedule shows in Kyiv time, as the rest of the admin", async () => {
+  threeEditions([
+    {
+      id: 'r1',
+      editionId: 'uk',
+      feature: 'game',
+      order: 0,
+      verdict: 'off',
+      targets: {
+        schedule: { from: '2030-01-01T10:00:00.000Z', until: '2030-01-02T10:00:00.000Z' },
+      },
+    },
+  ]);
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/admin/switches?edition=uk');
+  render(<Admin />);
+
+  await user.click((await rowOf('game')).getByRole('button', { name: 'Правила' }));
+  const editor = within(
+    await screen.findByRole('region', { name: 'Правила game у Рідкісні слова' }),
+  );
+  expect(
+    editor.getByText(
+      `з ${formatMoment('2030-01-01T10:00:00.000Z')} до ${formatMoment('2030-01-02T10:00:00.000Z')}`,
+    ),
+  ).toBeDefined();
+  expect(editor.queryByText(/T10:00/)).toBeNull();
 });
 
 /** Opens a tab of Свічі. */

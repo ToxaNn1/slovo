@@ -15,13 +15,15 @@ import { useComposition } from '@/composition';
 import { logError } from '@/diagnostics/log';
 import { editionStrings } from '@/edition/edition';
 import { rarityTestQuestionOf, useApplyRarityTest } from '@/mix/rarity-test';
+import { useQueryParam } from '@/route-params';
 
 /**
  * Settings › «Пройти тест ще раз»: the Rarity Test of the onboarding, drawn
  * afresh from the Mix. Its result overwrites the Rarity Range, from 1 (ADR 0156);
  * «ГОТОВО» goes back to Settings and «Перевірити рівень ще раз» draws a new
  * test at once. Going back before the last answer sets nothing. A draw with
- * no Word goes back at once.
+ * no Word goes back at once. Opened from the tab «Теми» (`?from=mix`), its
+ * back link names that tab, where it goes back to.
  */
 export default function RarityTestScreen() {
   const { colors } = useTokens();
@@ -54,6 +56,8 @@ export default function RarityTestScreen() {
   const back = () => {
     router.back();
   };
+  const backLabel =
+    useQueryParam('from') === 'mix' ? editionStrings.tabs.mix : editionStrings.settings.title;
   const frame = ({ testID, footer, children }: Screen) => (
     <SafeAreaView
       testID={testID}
@@ -61,7 +65,7 @@ export default function RarityTestScreen() {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.top}>
-        <BackLink testID="rarity-test-back" label={editionStrings.settings.title} onPress={back} />
+        <BackLink testID="rarity-test-back" label={backLabel} onPress={back} />
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}

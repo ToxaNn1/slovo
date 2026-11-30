@@ -199,6 +199,12 @@ export const onboardingLayout = {
    * shows its content: it still holds «Пропустити», the shout word and the Mascot.
    */
   minHeroHeight: 260,
+  /**
+   * The least room a step's dots and question keep between the red top and
+   * its pinned buttons: with less (a small phone at the largest text sizes)
+   * the buttons go into the scroll under the question instead.
+   */
+  minContentRoom: 160,
   /** How far from the side a step starts when it slides in. */
   slideDistance: 40,
   /**

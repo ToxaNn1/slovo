@@ -110,7 +110,7 @@ export { SavedTabs, type SavedTab } from './saved/SavedTabs';
 export { CollectionCard, NewCollectionCard } from './saved/CollectionCard';
 export { CollectionNameSheet } from './saved/CollectionNameSheet';
 export { CollectionSheet } from './saved/CollectionSheet';
-export { BottomSheet } from './primitives/BottomSheet';
+export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';

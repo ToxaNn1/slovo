@@ -22,7 +22,7 @@ import {
   type VerticalPagerHandle,
   useGesturesDemo,
 } from '@slovo/ui';
-import { type FeedCard, type FeedNoticeCard } from '@slovo/core';
+import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -55,6 +55,7 @@ import { LaterQuestionNotice } from '@/feed/later-question-notice';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { mixPlaceOf } from '@/shown';
 import { MascotAs } from '@/mascot/mascot';
+import { useGoalReachedLemmas } from '@/feed/goal-reached';
 
 const { feed: feedStrings } = editionStrings;
 const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.previousEntry };
@@ -317,9 +318,10 @@ const CENTRED: FeedPageLayout = { style: 'centred', under: 'row' };
  * A Feed Notice's page: its frame and its card, chosen together by the
  * Notice. The Weekly Recap's week sits on top under the header with
  * Yesterday under it (board f5), and nothing around its cards scrolls:
- * Yesterday fills the rest and scrolls inside its card. Yesterday on its own
- * page, and a later question of the questionnaire, are in the Word card's
- * frame, edge to edge and the same height (owner 15.11, 16.11, 23.11).
+ * Yesterday fills the rest, ending where a Word card ends, and scrolls inside
+ * its card. Yesterday on its own page, and a later question of the
+ * questionnaire, are in the Word card's frame, edge to edge and the same
+ * height (owner 15.11, 16.11, 23.11, 30.11).
  * «Ціль дня виконано!» has the goal frame; every other Notice sits in the
  * middle of its page.
  */
@@ -350,7 +352,7 @@ function NoticePage({
   switch (card.notice) {
     case 'weeklyRecap':
       return page(
-        { style: 'stack', under: 'row' },
+        { style: 'hero', under: 'row' },
         <WeeklyRecapPage
           recap={card.recap}
           folded={card.folded}
@@ -359,7 +361,7 @@ function NoticePage({
               <YesterdayCard
                 word={card.yesterday.word}
                 quiz={card.yesterday.quiz}
-                fill="rest"
+                fill
                 onAnswer={onAnswerYesterday}
               />
             )
@@ -371,12 +373,7 @@ function NoticePage({
     case 'yesterday':
       return page(
         { style: 'hero', under: 'card' },
-        <YesterdayCard
-          word={card.word}
-          quiz={card.quiz}
-          fill="page"
-          onAnswer={onAnswerYesterday}
-        />,
+        <YesterdayCard word={card.word} quiz={card.quiz} fill onAnswer={onAnswerYesterday} />,
       );
     case 'wordGoalChoice':
     case 'interests':
@@ -387,12 +384,7 @@ function NoticePage({
     case 'goalReached':
       return page(
         { style: 'goal', under: 'row' },
-        <GoalReachedCard
-          goal={card.goal}
-          words={card.words}
-          streak={streak}
-          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
-        />,
+        <GoalReachedNotice goal={card.goal} words={card.words} streak={streak} />,
       );
     case 'communityWord':
       // A tap opens the Entry over the Feed, which, as from every Feed Notice, makes nothing Seen.
@@ -425,6 +417,26 @@ function NoticePage({
     case 'notificationReask':
       return page(CENTRED, <NotificationAskCard notice={card.notice} onYes={askPermission} />);
   }
+}
+
+/** «Ціль дня виконано!» naming only the Words History still holds. */
+function GoalReachedNotice({
+  goal,
+  words,
+  streak,
+}: {
+  goal: number;
+  words: readonly GoalReachedWord[];
+  streak: number | undefined;
+}) {
+  return (
+    <GoalReachedCard
+      goal={goal}
+      words={useGoalReachedLemmas(words)}
+      streak={streak}
+      mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

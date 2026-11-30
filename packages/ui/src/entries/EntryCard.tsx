@@ -13,6 +13,7 @@ import { ConcealedProvider, useSelfCheck } from './self-check';
 import { SynonymRowCardBody } from './SynonymRowCard';
 import { TipCardBody } from './TipCard';
 import { Button } from '../primitives/Button';
+import { useOverCardFrameRef } from '../primitives/UndoToast';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
 import { useEdition } from '../providers/EditionProvider';
 import { ReviewLabel } from './ReviewLabel';
@@ -132,6 +133,7 @@ function EntryCardFace({
   const { strings } = useEdition();
   const { colors } = useTokens();
   const lemmaSize = useLemmaSize();
+  const frameRef = useOverCardFrameRef();
   const compact = useCompactLayout();
   const padding = compact ? compactCardPadding : 1;
   // The tabbed card takes the board's frame for every kind (XEntry2).
@@ -170,6 +172,7 @@ function EntryCardFace({
     <CardGroundContext value={colors.surface}>
       <EntryReveal>
         <RevealFrame
+          ref={frameRef}
           testID={`${card.kind}-card`}
           style={[
             // The tabbed card takes the page's height, whatever its tab holds,

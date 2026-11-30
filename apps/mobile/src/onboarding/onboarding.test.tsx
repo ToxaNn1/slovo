@@ -300,6 +300,22 @@ describe('the onboarding', () => {
     expect((await settings.read()).narratorVoice).toBe('taras');
   });
 
+  it('keeps the default Narrator Voice on «Пропустити» after a voice was only listened to', async () => {
+    jest.spyOn(Speech, 'getAvailableVoicesAsync').mockResolvedValue([]);
+    await renderOnboarding();
+    await press('onboarding-start');
+    await press('onboarding-next');
+
+    await press('onboarding-voice-list-ostap');
+    await press('onboarding-skip');
+
+    const settings = createSettings({
+      userState: readerState,
+      defaults: loadEdition(activeEditionFiles.config).userSettingDefaults,
+    });
+    expect((await settings.read()).narratorVoice).toBe('oksana');
+  });
+
   it('asks no question while the questionnaire is off', async () => {
     const shipped = loadEdition(activeEditionFiles.config);
     await renderOnboarding({

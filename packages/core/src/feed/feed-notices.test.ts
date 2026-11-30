@@ -119,7 +119,8 @@ const contentOf = (notice: FeedNotice): FeedNoticeContent => {
     return { notice, word: yesterdaysWord, quiz: { meanings: ['a', 'b', 'c'], right: 0 } };
   if (notice === 'communityWord') return { notice, row: communityRow, adds: 3 };
   if (notice === 'levelMilestone') return { notice, level: 5, name: 'Sprout' };
-  if (notice === 'goalReached') return { notice, goal: 10, words: ['00'] };
+  if (notice === 'goalReached')
+    return { notice, goal: 10, words: [{ entryId: 'w_00', lemma: '00' }] };
   return { notice };
 };
 

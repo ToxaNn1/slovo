@@ -295,8 +295,44 @@ test('a Short Definition the content rules refuse shows the rule at its field', 
   expect(screen.getByText('81 / 80 знаків')).toBeDefined();
 
   await user.click(screen.getByRole('button', { name: 'Зберегти' }));
-  expect(await screen.findByText(/short-definition/)).toBeDefined();
+  expect(
+    await screen.findByText('81 знак: коротке тлумачення має 80 знаків або менше.'),
+  ).toBeDefined();
+  expect(screen.queryByText(/short-definition|Holds/)).toBeNull();
   expect(short.getAttribute('aria-invalid')).toBe('true');
+});
+
+test.each([
+  [
+    'Not allowed: the primary Definition holds 23 characters, and only one over 80 has a Short Definition',
+    'Не потрібне: основне тлумачення має 23 знаки, а коротке буває лише в основного довшого за 80 знаків.',
+  ],
+  [
+    'Holds 92 characters: a Short Definition holds 80 or fewer',
+    '92 знаки: коротке тлумачення має 80 знаків або менше.',
+  ],
+  [
+    'Same text as the primary Definition: word it anew, shorter',
+    'Збігається з основним тлумаченням: сформулюйте наново й коротше.',
+  ],
+  [
+    'Holds the Lemma "абак", which gives the answer away',
+    'Містить лему «абак» і так видає відповідь.',
+  ],
+])('the Short Definition refusal «%s» reads in Ukrainian', async (message, text) => {
+  edits(() =>
+    refusal(422, {
+      defined: true,
+      code: 'REFUSED',
+      status: 422,
+      message: 'The record breaks a content rule',
+      data: { refusals: [{ rule: 'short-definition', field: 'shortDefinition', message }] },
+    }),
+  );
+  const user = await openWord();
+  await user.type(screen.getByLabelText('Коротке тлумачення'), 'к');
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  expect(await screen.findByText(text)).toBeDefined();
 });
 
 test('a new Lemma drops the Stress positions that no longer fall on a vowel', async () => {

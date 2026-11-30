@@ -144,16 +144,20 @@ interface ResultAction {
   readonly onPress: () => void;
 }
 
-/** The row under a result: the neutral way out, then the red way on, if any, side by side. */
+/**
+ * The row under a result: the neutral way out, then the red way on, if any, side by side.
+ * Each label keeps to one line and shrinks to fit its half of a narrow screen, so no word
+ * breaks mid-word («ПОДІЛИТИС / Я»).
+ */
 export function ResultButtons({ away, on }: { away: ResultAction; on: ResultAction | undefined }) {
   return (
     <View style={styles.buttons}>
       <View style={styles.button}>
-        <Button variant="neutral" {...away} />
+        <Button variant="neutral" oneLine {...away} />
       </View>
       {on === undefined ? null : (
         <View style={styles.button}>
-          <Button {...on} />
+          <Button oneLine {...on} />
         </View>
       )}
     </View>

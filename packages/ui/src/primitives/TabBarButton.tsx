@@ -96,6 +96,9 @@ export function TabBarButton({
       <Text
         style={[typeStyle('tabLabel', tokens), { color }]}
         numberOfLines={1}
+        // The largest text sizes shrink the longest label, «Збережене», to fit its tab whole.
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         maxFontSizeMultiplier={fontScaleCap.number}
       >
         {label}

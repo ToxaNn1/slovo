@@ -565,7 +565,14 @@ const styles = StyleSheet.create({
     paddingTop: profileScreen.badgesTop,
     paddingBottom: space[5],
   },
-  badgesHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  // At the largest text sizes «3 з 21» goes under the heading rather than past the screen's edge.
+  badgesHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+  },
   row: { paddingHorizontal: space[4], paddingVertical: space[3] },
   screen: { flex: 1 },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },

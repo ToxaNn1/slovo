@@ -56,11 +56,13 @@ async function readOn(app: App, from: number, count: number): Promise<number | u
   return at === -1 ? undefined : at;
 }
 
-/** The Lemmas of the Word cards from `from` up to `to`, in the order they were on screen: `word` makes each from its id. */
+/** The Words of the Word cards from `from` up to `to`, in the order they were on screen: `word` makes each Lemma from its id. */
 const lemmasOf = (app: App, from: number, to: number) =>
   app.feed.cards
     .slice(from, to)
-    .flatMap((card) => (card.kind === 'word' ? [card.entryId.slice(2)] : []));
+    .flatMap((card) =>
+      card.kind === 'word' ? [{ entryId: card.entryId, lemma: card.entryId.slice(2) }] : [],
+    );
 
 // Owner 14.11: «Ціль дня виконано!», a Feed Notice once the Daily Goal is met.
 describe('«Ціль дня виконано!»', () => {
@@ -146,6 +148,33 @@ describe('«Ціль дня виконано!»', () => {
     await app.xpLog.setDailyGoal(3);
     expect(await readOn(app, 0, 8)).toBeUndefined();
     expect(app.xpLog.state.dailyGoal?.met).toBe(true);
+  });
+
+  it('never comes late: met while the counters are hidden, it stays away once they are shown again', async () => {
+    const records = new Map<string, string>();
+    const settings = await openUserState({ port: createMemoryUserStatePort(records) });
+    await settings.write(userStateRecords.noCounters.change(true));
+    const app = await run({ records, at: dayOne });
+    await app.xpLog.setDailyGoal(3);
+    expect(await readOn(app, 0, 8)).toBeUndefined();
+
+    await settings.write(userStateRecords.noCounters.change(false));
+    expect(await readOn(app, 8, 6)).toBeUndefined();
+    const later = await run({ records: new Map(records), at: '2026-10-11T20:00:00+03:00' });
+    expect(await readOn(later, 0, 6)).toBeUndefined();
+  });
+
+  it('never comes late for a goal set to what the hidden counters have met already', async () => {
+    const records = new Map<string, string>();
+    const settings = await openUserState({ port: createMemoryUserStatePort(records) });
+    await settings.write(userStateRecords.noCounters.change(true));
+    const app = await run({ records, at: dayOne });
+    expect(await readOn(app, 0, 5)).toBeUndefined();
+    await app.xpLog.setDailyGoal(3);
+    expect(app.xpLog.state.dailyGoal?.met).toBe(true);
+
+    await settings.write(userStateRecords.noCounters.change(false));
+    expect(await readOn(app, 5, 6)).toBeUndefined();
   });
 
   it('never comes while its Feature Switch is off', async () => {

@@ -104,6 +104,8 @@ export const narratorVoiceDrawing = {
   tileRadius: 16,
   tileGap: 10,
   tilePaddingHorizontal: 14,
+  /** The least room above and below a voice's name and note, so at the largest text sizes the tile grows round them. */
+  tilePaddingVertical: 10,
   tileLineGap: 5,
   descriptionOpacity: 0.75,
 } as const;

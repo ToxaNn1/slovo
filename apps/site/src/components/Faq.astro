@@ -1,10 +1,9 @@
 ---
 /**
- * The questions; `placeholder` names what is still to be decided, shown as the
- * design's visible stub; `mail` is an address the answer links to.
+ * The questions; `mail` is an address the answer links to. «Це безкоштовно?»
+ * stays out until the owner decides the price (30.11).
  */
-const items: { q: string; a: string; placeholder?: string; mail?: string }[] = [
-  { q: 'Це безкоштовно?', a: 'Умови доступу ще вирішуємо.', placeholder: 'відповідь про ціну' },
+const items: { q: string; a: string; mail?: string }[] = [
   {
     q: 'Звідки слова?',
     a: 'З академічних словників української мови. Кожне слово має тлумачення, наголос і приклад вживання.',
@@ -65,11 +64,6 @@ const OPEN = 1;
             >
               {item.mail}
             </a>
-          )}
-          {item.placeholder !== undefined && (
-            <span class="rounded-lg border-2 border-dashed border-red px-2.5 py-1.5 text-sm font-bold">
-              Заглушка: {item.placeholder}
-            </span>
           )}
         </div>
       </details>

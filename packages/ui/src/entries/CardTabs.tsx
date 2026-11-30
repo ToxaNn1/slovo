@@ -11,6 +11,7 @@ import {
 } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { PagerScrollView } from '../primitives/VerticalPager';
+import { useOverCardTabsRef } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/WholeLines';
 import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
@@ -87,6 +88,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
   const [selectedKey, setSelectedKey] = useState(tabs[0].key);
   const selected = tabs.find((tab) => tab.key === selectedKey) ?? tabs[0];
   const stampCover = useStampCover();
+  const tabsRef = useOverCardTabsRef();
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (
@@ -111,7 +113,11 @@ export function CardTabs<Tab extends { readonly key: string }>({
       {/* The room a raised Knowledge Mark stamp covers stays empty, so it hides no line. */}
       {stampCover > 0 && <View testID={`${testID}-stamp-room`} style={{ height: stampCover }} />}
       {tabs.length === 1 ? null : (
-        <View accessibilityRole="tablist" style={[styles.bar, { borderTopColor: colors.line }]}>
+        <View
+          ref={tabsRef}
+          accessibilityRole="tablist"
+          style={[styles.bar, { borderTopColor: colors.line }]}
+        >
           {tabs.map((tab) => {
             const on = tab.key === selected.key;
             return (

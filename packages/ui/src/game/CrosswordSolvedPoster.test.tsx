@@ -35,4 +35,23 @@ describe('CrosswordSolvedPoster', () => {
       'uk',
     );
   });
+
+  it('keeps each button label to one line, shrunk to fit, rather than breaking a word', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
+        <CrosswordSolvedPoster
+          time="3:42"
+          grid={[[true, false]]}
+          share={{ title: 'SLOVO · Crossword 12', line: '3:42' }}
+          onShare={jest.fn()}
+          onToGames={jest.fn()}
+        />
+      </EditionProvider>,
+    );
+
+    for (const label of ['Share', 'To games']) {
+      expect(screen.getByText(label)).toHaveProp('numberOfLines', 1);
+      expect(screen.getByText(label)).toHaveProp('adjustsFontSizeToFit', true);
+    }
+  });
 });

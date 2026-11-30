@@ -182,8 +182,13 @@ describe('a reader Account in Безпека', () => {
     onTestFinished(() => database.close());
     const backend = await ownerOn(database);
     const { words } = await backend.client.content.snapshot({ editionId: 'uk' });
-    const [favorite, collected, seen] = words;
-    if (favorite === undefined || collected === undefined || seen === undefined) {
+    const [favorite, collected, seen, archived] = words;
+    if (
+      favorite === undefined ||
+      collected === undefined ||
+      seen === undefined ||
+      archived === undefined
+    ) {
       throw new Error('no Words');
     }
     const email = newEmail();
@@ -199,6 +204,8 @@ describe('a reader Account in Безпека', () => {
           changedAt: at,
         },
         { key: 'knowledge.w_nosuchword', value: { mark: 'known' }, changedAt: at },
+        // The Word of the Day archive names its Word in the value, under the date.
+        { key: 'wordOfTheDayArchive.2026-11-27', value: archived.id, changedAt: at },
         // History is counted on the page, never named, so its Entries are not read.
         {
           key: `history.${seen.id}`,
@@ -220,9 +227,9 @@ describe('a reader Account in Безпека', () => {
     });
     expect(opened.account?.editions).toEqual([expect.objectContaining({ editionId: 'uk' })]);
     expect(opened.account?.editions[0]?.entries).toEqual(
-      expect.arrayContaining([entry(favorite), entry(collected)]),
+      expect.arrayContaining([entry(favorite), entry(collected), entry(archived)]),
     );
-    expect(opened.account?.editions[0]?.entries).toHaveLength(2);
+    expect(opened.account?.editions[0]?.entries).toHaveLength(3);
   });
 
   it('opens an Account with no Sync records with no Editions, an unknown one as none, and logs neither', async () => {

@@ -1,8 +1,8 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, type ReactNode, type Ref } from 'react';
+import { type HostInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -211,15 +211,17 @@ export function EntryReveal({ children }: { children: ReactNode }) {
 export function RevealFrame({
   testID,
   style,
+  ref,
   children,
 }: {
   testID: string;
   style: StyleProp<ViewStyle>;
+  ref?: Ref<HostInstance> | undefined;
   children: ReactNode;
 }) {
   const fade = useContext(FadeContext);
   return (
-    <Animated.View testID={testID} style={[style, fade]}>
+    <Animated.View ref={ref} testID={testID} style={[style, fade]}>
       {children}
     </Animated.View>
   );

@@ -1,4 +1,4 @@
-import { BottomSheet, EditionProvider, RouteProvider } from '@slovo/ui';
+import { BottomSheet, EditionProvider, RouteProvider, SheetScrollView } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
@@ -374,5 +374,82 @@ describe('BottomSheet on a route', () => {
     await screen.rerender(onRoute('/game/w_1'));
     await pass(450);
     expect(screen.getByText('Content')).toBeOnTheScreen();
+  });
+});
+
+// Owner checks 30.11: a pull down on a sheet's body closes it, as on its top.
+describe('SheetScrollView', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    reduceMotion(false);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  async function renderScrolling() {
+    const onClose = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <BottomSheet visible onClose={onClose} testID="sheet">
+            <SheetScrollView testID="sheet-scroll">
+              <Text>Content</Text>
+            </SheetScrollView>
+          </BottomSheet>
+        </EditionProvider>
+      </SafeAreaProvider>,
+    );
+    await layOut();
+    await pass(450);
+    return { onClose };
+  }
+
+  /** A pull on the sheet's body by `distance` points down, let go at `velocity` points per second. */
+  async function pull(distance: number, velocity: number) {
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('sheet-scroll-pull'), [
+        { state: State.BEGAN, translationY: 0, velocityY: 0 },
+        { state: State.ACTIVE, translationY: 0, velocityY: velocity },
+        { state: State.ACTIVE, translationY: distance, velocityY: velocity },
+        { state: State.END, translationY: distance, velocityY: velocity },
+      ]);
+    });
+    await pass(0);
+  }
+
+  it('closes the sheet on a pull down while its content is at the top', async () => {
+    const { onClose } = await renderScrolling();
+
+    await pull(200, 300);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('springs the sheet back on a short, slow pull', async () => {
+    const { onClose } = await renderScrolling();
+
+    await pull(20, 50);
+    await pass(400);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sheetNow().down).toBeCloseTo(0, 1);
+  });
+
+  it('scrolls its content back up, never closing the sheet, while the content is scrolled down', async () => {
+    const { onClose } = await renderScrolling();
+    await fireEvent.scroll(screen.getByTestId('sheet-scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 120 },
+        contentSize: { width: 390, height: 900 },
+        layoutMeasurement: { width: 390, height: 400 },
+      },
+    });
+
+    await pull(200, 300);
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

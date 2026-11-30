@@ -20,6 +20,7 @@ import {
   SegmentedControl,
   SettingsGroup,
   SettingsRow,
+  SheetScrollView,
   SheetTitle,
   space,
   STACK_AT_FONT_SCALE,
@@ -31,7 +32,7 @@ import {
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
 import { memo, useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -80,16 +81,11 @@ export function MixChoices() {
         testID="mix-sheet"
       >
         {sheet !== undefined && (
-          // A long sheet scrolls inside itself, under its plate and over «Готово».
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            showsHorizontalScrollIndicator={false}
-            style={styles.sheetScroll}
-            contentContainerStyle={styles.sheetContent}
-            testID="mix-sheet-scroll"
-          >
+          // A long sheet scrolls inside itself, under its plate and over «Готово»;
+          // a pull down on it at its top closes the sheet.
+          <SheetScrollView contentContainerStyle={styles.sheetContent} testID="mix-sheet-scroll">
             <SheetContent sheet={sheet.showing} model={model} open={open} />
-          </ScrollView>
+          </SheetScrollView>
         )}
         <Button label={strings.sheets.done} onPress={close} testID="mix-sheet-done" />
       </BottomSheet>
@@ -319,7 +315,7 @@ function RaritySheet() {
           testID="mix-rarity-test"
           label={editionStrings.rarityTest.retake}
           onPress={() => {
-            openScreen('/settings/rarity-test');
+            openScreen('/settings/rarity-test?from=mix');
           }}
         />
       )}
@@ -778,8 +774,6 @@ const styles = StyleSheet.create({
   stackedHead: { alignItems: 'flex-start' },
   covers: {},
   coverRow: { flexDirection: 'row' },
-  // A ScrollView grows by default; the sheet takes the content's height, up to the screen's.
-  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   hidden: { marginTop: drawing.groupGap },
   // The sheet's one gap between the plate, the body and the buttons; the body's rows sit closer.
   sheetContent: { gap: sheetLayout.gap },

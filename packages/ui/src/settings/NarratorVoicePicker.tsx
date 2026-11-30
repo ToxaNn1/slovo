@@ -326,6 +326,7 @@ const styles = StyleSheet.create({
   tile: {
     minHeight: drawing.tile,
     paddingHorizontal: drawing.tilePaddingHorizontal,
+    paddingVertical: drawing.tilePaddingVertical,
     justifyContent: 'center',
     alignItems: 'flex-start',
     gap: drawing.tileLineGap,

@@ -32,17 +32,17 @@ export function YesterdayCard({
   word,
   quiz,
   onAnswer,
-  fill,
+  fill = false,
 }: {
   word: WordCardModel;
   quiz: YesterdayQuiz;
   /** Told the reader's first pick, the place of the meaning among `quiz.meanings`. */
   onAnswer: (option: number) => void;
   /**
-   * `page`: on a page of its own the card is a Word card's height (owner 15.11, 23.11);
-   * `rest`: it fills what the page leaves it, under the Weekly Recap.
+   * The card fills what its page leaves it, on a page of its own or under the
+   * Weekly Recap, and ends where a framed Word card ends (owner 15.11, 23.11, 30.11).
    */
-  fill?: 'page' | 'rest' | undefined;
+  fill?: boolean;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -108,11 +108,8 @@ export function YesterdayCard({
         ? strings.feedNotices.yesterday.right
         : strings.feedNotices.yesterday.wrong;
   return (
-    <Animated.View
-      testID="yesterday"
-      style={[entered, fill !== undefined && styles.fill, fill === 'page' && styles.wordCardHeight]}
-    >
-      <FeedNoticeCard notice="yesterday" gap={yesterdayCard.gap} fill={fill !== undefined}>
+    <Animated.View testID="yesterday" style={[entered, fill && styles.fill]}>
+      <FeedNoticeCard notice="yesterday" gap={yesterdayCard.gap} fill={fill}>
         <View style={styles.part}>
           <Text
             accessibilityRole="header"
@@ -130,7 +127,7 @@ export function YesterdayCard({
             {capitalised(word.lemma, voice.accessibilityLanguage)}
           </Text>
         </View>
-        <View testID="yesterday-answers" style={[styles.part, fill !== undefined && styles.bottom]}>
+        <View testID="yesterday-answers" style={[styles.part, fill && styles.bottom]}>
           <View testID="yesterday-options" style={styles.options}>
             {quiz.meanings.map((meaning, place) => (
               <QuizOption
@@ -165,10 +162,9 @@ export function YesterdayCard({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
   // and its offset shadow, as the Quick Question does (owner, 23.11).
-  wordCardHeight: { paddingBottom: swipeStampLayout.room + entryCardFrame.shadow },
+  fill: { flex: 1, paddingBottom: swipeStampLayout.room + entryCardFrame.shadow },
   part: { gap: yesterdayCard.gap },
   // The auto margin takes the free room, so the answers sit at the card's bottom (owner, 23.11).
   bottom: { marginTop: 'auto' },

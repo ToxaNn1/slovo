@@ -18,6 +18,7 @@ import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { adminApi } from '../api';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { Button } from '../components/ui/button';
+import { formatMoment } from '../format';
 import { switchRefusalText } from './switch-state';
 
 /** A Rule as the admin writes it: its place in the list is its order. */
@@ -45,6 +46,9 @@ function verdictText(verdict: RuleVerdict): string {
   return `Variants: ${verdict.variants.join(' / ')}`;
 }
 
+/** A schedule's bound in Kyiv time, as the admin shows moments; none is open. */
+const momentText = (iso: string | undefined) => (iso === undefined ? '…' : formatMoment(iso));
+
 /** A Rule's targets in the admin's words; none is every reader. */
 function targetsText(targets: RuleTargets): string {
   const parts = [
@@ -57,7 +61,7 @@ function targetsText(targets: RuleTargets): string {
     targets.signedIn === undefined ? undefined : targets.signedIn ? 'з акаунтом' : 'без акаунта',
     targets.schedule === undefined
       ? undefined
-      : `з ${targets.schedule.from ?? '…'} до ${targets.schedule.until ?? '…'}`,
+      : `з ${momentText(targets.schedule.from)} до ${momentText(targets.schedule.until)}`,
     targets.channel === undefined ? undefined : `канал ${CHANNEL_TEXTS[targets.channel]}`,
   ].filter((part) => part !== undefined);
   return parts.length === 0 ? 'усі читачі' : parts.join(' · ');

@@ -169,11 +169,9 @@ const styles = StyleSheet.create({
 });
 
 const layouts = StyleSheet.create({
-  // A card the page's height, closer to the edges, as the Word card (owner 16.11).
+  // A card the page's height, closer to the edges, as the Word card (owner 16.11), the
+  // Weekly Recap's page too, which ends where the Word card ends (owner 30.11).
   hero: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[6] },
-  // The Weekly Recap's page, closer to the edges, ends the board's 12 points over the tab bar
-  // (board f5: 100 under the page, a bar of 88; check 15.11).
-  stack: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[3] },
   // The end-of-Cycle card and a Feed Notice but Yesterday sit in the middle of the page.
   centred: { paddingHorizontal: space[6], paddingBottom: space[6] },
   // The goal-reached card fills its page to the board's 12 points from its sides (XFeed f4).

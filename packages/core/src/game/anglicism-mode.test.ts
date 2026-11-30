@@ -391,3 +391,83 @@ describe('the standard form a Round of «Англіцизми» puts in its sent
     expect(round).toMatchObject({ sheet: { answer: { text: 'підписники' } } });
   });
 });
+
+/** An anglicism of the Edition's language whose standard sentence marks its standard form. */
+const ukrainian = (
+  id: string,
+  nonStandardForm: string,
+  main: string,
+  [nonStandard, standard]: readonly [string, string],
+): Correction => ({
+  ...correction(id, 'anglicism'),
+  nonStandardForm,
+  standardEquivalents: [main],
+  examplePair: { nonStandard, standard },
+});
+
+const fastFood = ukrainian('c_fastFood', 'фаст-фуд', 'їжа нашвидкуруч', [
+  'Ми перекусили фаст-фудом у дорозі.',
+  'Ми перекусили **їжею нашвидкуруч** у дорозі.',
+]);
+
+const goalkeeper = ukrainian('c_goalkeeper', 'голкіпер', 'воротар', [
+  'Голкіпер відбив пенальті.',
+  '**Воротар** відбив пенальті.',
+]);
+
+/** Anglicisms whose standard forms fit «їжею нашвидкуруч» or not, by their sentences' forms. */
+const fitting = [
+  ukrainian('c_loser', 'лузер', 'невдаха', ['Не почувайся лузером.', 'Не почувайся **невдахою**.']),
+  ukrainian('c_stakeholder', 'стейкхолдер', 'зацікавлена сторона', [
+    'Погодь зі стейкхолдером.',
+    'Погодь із **зацікавленою стороною**.',
+  ]),
+  ukrainian('c_coffee', 'кофі', 'кава', ['Снідаю кофі.', 'Снідаю **кавою**.']),
+];
+
+const unfitting = [
+  ukrainian('c_fake', 'фейк', 'підробка', ['Це фейк.', 'Це **підробка**.']),
+  ukrainian('c_wow', 'вау', 'ого', ['Вау, гарно!', '**Ого**, гарно!']),
+  ukrainian('c_device', 'девайс', 'пристрій', ['Новий девайс.', 'Новий **пристрій**.']),
+  ukrainian('c_discount', 'дисконт', 'знижка', ['Даємо дисконт.', 'Даємо **знижку**.']),
+];
+
+const replacementsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+  const round = anglicismMode.buildRound({
+    answer,
+    eligible: [answer, ...eligible],
+    next: [],
+    weakNext: new Set(),
+    upTo: 1,
+    round: 1,
+    random: seededRandom(seed),
+    edition: testEdition(),
+    comparison: testComparison,
+  });
+  if (round?.form !== 'pick') throw new Error('No pick Round');
+  return round.options.map(replacementOf).sort();
+};
+
+describe('the Distractors a Round of «Англіцизми» puts in its sentence', () => {
+  it('fit the form the sentence needs, taken as other anglicisms’ sentences mark them', () => {
+    for (const seed of [1, 2, 3, 4, 5])
+      expect(replacementsOf(fastFood, [...unfitting, ...fitting], seed)).toEqual(
+        ['їжею нашвидкуруч', 'зацікавленою стороною', 'кавою', 'невдахою'].sort(),
+      );
+  });
+
+  it('are other anglicisms’ main equivalents where the sentence needs the standard form as it is', () => {
+    for (const seed of [1, 2, 3])
+      for (const replacement of replacementsOf(goalkeeper, [...fitting, ...unfitting], seed))
+        expect([
+          'Воротар',
+          'Невдаха',
+          'Зацікавлена сторона',
+          'Кава',
+          'Підробка',
+          'Ого',
+          'Пристрій',
+          'Знижка',
+        ]).toContain(replacement);
+  });
+});

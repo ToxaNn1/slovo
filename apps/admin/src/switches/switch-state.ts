@@ -82,7 +82,8 @@ export function targetedText(count: number): string | undefined {
  * in the place of the first Rule in force for every reader at the moment
  * (last when there is none): the first matching Rule decides, so the Rules
  * before it still decide for their readers and those after it, which never
- * matched, still do not.
+ * matched, still do not. A verdict that is the Edition's state, with only
+ * Rules of the same verdict after it, removes that Rule instead.
  */
 export function withEveryone(
   answer: EditionSwitchesAnswer,
@@ -102,7 +103,15 @@ export function withEveryone(
     targets,
   }));
   const at = replaced === undefined ? -1 : kept.findIndex(({ id }) => id === replaced.id);
-  return at === -1 ? [...kept, everyone] : [...kept.slice(0, at), everyone, ...kept.slice(at + 1)];
+  if (at === -1) return [...kept, everyone];
+  // Back to the Edition's state, with every Rule after it of the same verdict,
+  // the Rule for every reader decides nothing and goes.
+  const after = kept.slice(at + 1);
+  const backToState = (answer.states[feature] === 'on') === on;
+  if (backToState && after.every(({ verdict }) => verdict === everyone.verdict)) {
+    return [...kept.slice(0, at), ...after];
+  }
+  return [...kept.slice(0, at), everyone, ...after];
 }
 
 /** What the admin reads of a refused write of the switches. */

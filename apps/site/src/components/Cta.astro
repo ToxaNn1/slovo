@@ -14,7 +14,10 @@ const tiles: Tile[] = [
 ];
 ---
 
-<section id="cta" class="relative mt-[clamp(88px,11vw,168px)] overflow-hidden bg-red text-coal">
+<section
+  id="cta"
+  class="relative mt-[clamp(88px,11vw,168px)] -mb-px overflow-hidden bg-red text-coal"
+>
   <div class="relative mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] items-center gap-12 px-[clamp(20px,4vw,56px)] pt-[clamp(72px,9vw,136px)] pb-[clamp(40px,5vw,72px)]">
     <div class="flex flex-col items-start gap-[clamp(28px,3vw,40px)]">
       <LetterTiles
@@ -33,6 +36,7 @@ const tiles: Tile[] = [
       <Mascot state="celebrates" onRed class="w-[78%]" />
     </div>
   </div>
+  <!-- The section runs 1px under the footer, which paints over it: its edge on a fractional pixel never shows a red seam. -->
   <div
     aria-hidden="true"
     class="h-[clamp(56px,8vw,120px)] bg-coal [clip-path:polygon(0_100%,100%_0,100%_100%)]"
