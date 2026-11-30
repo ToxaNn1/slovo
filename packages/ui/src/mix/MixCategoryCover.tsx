@@ -48,8 +48,8 @@ export function coverToneAt(place: number): Exclude<MixCoverTone, 'quiet'> {
  * small shape is a diamond, or a circle for every second cover of a group
  * (`inGroup`). While the Category is out of the Mix the picture fades to
  * grey and the box empties. A press turns it on or off; a disabled cover,
- * the last Category in the Mix, takes no press and reads its hint to
- * VoiceOver. A long press, a disabled cover's too, opens the Category's
+ * the last Category in the Mix, takes no press, is not dimmed and reads its
+ * hint to VoiceOver. A long press, a disabled cover's too, opens the Category's
  * screen when `onLongPress` is given. `size` is the group's: big covers in two columns, small ones
  * in three.
  */
@@ -110,6 +110,11 @@ export const MixCategoryCover = memo(function MixCategoryCover({
       dot: 'transparent',
     },
   }[on ? tone : 'tile'];
+  // On a red cover the red box would melt into the ground: its mark is black, the tick light (owner, 30.11).
+  const mark =
+    tone === 'red'
+      ? { box: light.ink, tick: light.background }
+      : { box: colors.accent, tick: light.ink };
   const off = on ? undefined : { glyph: colors.muted, shadow: colors.silhouette };
   const glyph = off?.glyph ?? look.glyph;
   const shadow = off?.shadow ?? look.shadow;
@@ -126,7 +131,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
       radius={cover.radius}
       onPress={onPress}
       onLongPress={onLongPress}
-      disabled={disabled}
+      // The last Category takes no tap but keeps its bright look (owner, 30.11):
+      // its state alone turns the tap off, where `disabled` would dim it.
       accessibilityLabel={name}
       accessibilityHint={disabled ? accessibilityHint : undefined}
       accessibilityState={{ selected: on, disabled }}
@@ -203,7 +209,7 @@ export const MixCategoryCover = memo(function MixCategoryCover({
           style={[
             styles.check,
             on
-              ? { backgroundColor: colors.accent }
+              ? { backgroundColor: mark.box }
               : {
                   backgroundColor: cover.check.emptyFill,
                   borderWidth: cover.check.border,
@@ -217,7 +223,7 @@ export const MixCategoryCover = memo(function MixCategoryCover({
               height={cover.check.mark.height}
               viewBox="0 0 26 22"
             >
-              <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={light.ink} />
+              <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={mark.tick} />
             </Svg>
           )}
         </View>

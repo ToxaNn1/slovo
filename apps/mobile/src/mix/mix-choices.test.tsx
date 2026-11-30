@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { fill, type Category } from '@slovo/contracts';
-import { minTouchTarget } from '@slovo/ui/tokens';
+import { disabledOpacity, minTouchTarget } from '@slovo/ui/tokens';
 import { StyleSheet, Text } from 'react-native';
 import { Stack } from 'expo-router';
 import { renderApp } from '../shell/test-app';
@@ -131,6 +131,8 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await press('mix-chip-emotions-character');
     const last = screen.getByRole('button', { name: 'Людина і тіло' });
     expect(last).toBeDisabled();
+    // It stays as bright as a cover that can be taken out (owner, 30.11).
+    expect(last).not.toHaveStyle({ opacity: disabledOpacity });
     expect(screen.getByTestId('mix-last-category-hint', hidden)).toHaveTextContent(
       mixStrings.lastCategoryHint,
     );
