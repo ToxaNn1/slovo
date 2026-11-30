@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer';
 import { overlaySeconds } from '@slovo/contracts/studio';
-import { durationInFrames, FPS } from '@slovo/studio-scenes';
+// The asset-free entry: the package root reaches fonts and sounds that only
+// Remotion's webpack bundle can load, never this Node process.
+import { durationInFrames, FPS } from '@slovo/studio-scenes/timeline';
 
 import { freestyleInput } from './freestyle/freestyle-piece';
 import type { RenderPiece, Renderer } from './render-app';

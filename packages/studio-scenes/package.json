@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./freestyle-frame": "./src/freestyle/freestyle-frame.tsx"
+    "./freestyle-frame": "./src/freestyle/freestyle-frame.tsx",
+    "./timeline": "./src/timeline.ts"
   },
   "scripts": {
     "lint": "eslint .",
