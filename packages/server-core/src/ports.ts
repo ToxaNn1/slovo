@@ -14,7 +14,13 @@ import type {
   Platform,
   Rule,
 } from '@slovo/contracts';
-import type { EasBuild, MainCi, Milestone, PullRequest, Release } from '@slovo/contracts/admin-api';
+import type {
+  EasBuild,
+  Milestone,
+  PullRequest,
+  RecentCiRun,
+  Release,
+} from '@slovo/contracts/admin-api';
 
 /** The current time, injected so the rules that read it stay testable. */
 export interface Clock {
@@ -202,6 +208,8 @@ export interface Authenticator {
   }): Promise<AccountsPage>;
   /** How many Accounts there are, of every Edition (ADR 0163). */
   accountCount(): Promise<number>;
+  /** When each Account made at or after `since` was made, of every Edition. */
+  accountsMadeSince(since: Date): Promise<readonly Date[]>;
 }
 
 /** A Sign-in method an Account keeps a record of; a Sign-in code reaches every Account. */
@@ -592,8 +600,8 @@ export type SourceRead<Value> =
 export interface GitHubSource {
   /** The open pull requests, newest change first. */
   pullRequests(): Promise<SourceRead<PullRequest[]>>;
-  /** The latest CI run on `main`. */
-  mainCi(): Promise<SourceRead<MainCi>>;
+  /** The recent CI runs on `main`, at most `limit`, newest first. */
+  recentCi(limit: number): Promise<SourceRead<RecentCiRun[]>>;
   /** Every milestone, open and closed. */
   milestones(): Promise<SourceRead<Milestone[]>>;
   /** The published releases, newest first. */

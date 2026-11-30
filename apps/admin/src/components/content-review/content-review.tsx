@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { adminApi } from '../../api';
-import { cn } from '../../lib/utils';
+import { KindTabs } from '../content-editor/kind-tabs';
 import { codeOf, refusalData, refusalText } from '../../session';
 import { ConfirmDialog } from '../confirm-dialog';
 import { CONTENT_KINDS, categoryOptionsOf, type KindEditor } from '../content-editor/kinds';
@@ -168,35 +168,16 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div
-        role="tablist"
-        aria-label="Види записів"
-        className="flex flex-wrap gap-0.5 self-start rounded-[11px] bg-sunk p-[3px]"
-      >
-        {CONTENT_KINDS.map((each) => (
-          <button
-            key={each.kind}
-            type="button"
-            role="tab"
-            aria-selected={each.kind === kind}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-[12.5px]',
-              each.kind === kind
-                ? 'bg-surface font-semibold shadow-panel'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => {
-              setEditor(each);
-              setHistory([]);
-              setBack(undefined);
-              setMode('keys');
-              setError(undefined);
-            }}
-          >
-            {each.name}
-          </button>
-        ))}
-      </div>
+      <KindTabs
+        kind={kind}
+        onPick={(each) => {
+          setEditor(each);
+          setHistory([]);
+          setBack(undefined);
+          setMode('keys');
+          setError(undefined);
+        }}
+      />
 
       {total > 0 && (
         <Button
@@ -235,13 +216,13 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
       )}
 
       {step === undefined && unchecked.data !== undefined && record === undefined && (
-        <p className="rounded-2xl bg-surface p-12 text-center font-display text-lg font-medium shadow-panel">
+        <p className="silk-card rounded-[28px] p-12 text-center font-display text-lg font-semibold">
           Усе переглянуто
         </p>
       )}
 
       {record !== undefined && (
-        <div className="flex max-w-[720px] flex-col gap-4">
+        <div className="silk-card flex max-w-[760px] flex-col gap-4 rounded-[28px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4">
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
@@ -270,15 +251,17 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
           {mode !== 'edit' && (
             <article
               aria-label="Запис на перегляді"
-              className="flex flex-col gap-3 rounded-[16px] bg-surface p-6 shadow-panel"
+              className="flex flex-col gap-3 rounded-[20px] bg-row p-5 max-[760px]:p-4"
             >
-              <dl className="grid grid-cols-[minmax(120px,max-content)_1fr] gap-x-5 gap-y-2.5 text-[14px]">
+              <dl className="grid grid-cols-[minmax(120px,max-content)_1fr] gap-x-5 gap-y-2.5 text-[14px] max-[760px]:grid-cols-1 max-[760px]:gap-y-1">
                 {editor.fields.map((field) => {
                   const text = readableField(field, record.fields, categories);
                   if (text === undefined) return null;
                   return (
                     <div key={field.name} className="contents">
-                      <dt className="text-muted-foreground">{field.label}</dt>
+                      <dt className="text-muted-foreground max-[760px]:mt-1.5 max-[760px]:text-xs">
+                        {field.label}
+                      </dt>
                       <dd className="whitespace-pre-wrap">{text}</dd>
                     </div>
                   );
@@ -362,7 +345,7 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
                 onChange={(event) => {
                   setReason(event.target.value);
                 }}
-                className="rounded-[10px] border border-border bg-surface px-3 py-2 text-[14px]"
+                className="h-11 rounded-[14px] border border-field-line bg-field px-3.5 text-[15px]"
               />
               <div className="flex gap-2">
                 <Button type="submit" variant="danger" disabled={busy}>

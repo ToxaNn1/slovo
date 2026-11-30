@@ -1,5 +1,5 @@
 import { FeatureSwitchesSchema } from '@slovo/contracts';
-import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
+import type { AdminApiOutputs, RecentCiRun } from '@slovo/contracts/admin-api';
 
 import {
   ADDED_SERVICE,
@@ -236,6 +236,23 @@ export const ACCOUNT: NonNullable<AdminApiOutputs['getAccount']['account']> = {
   ],
 };
 
+/** The last 20 CI runs on `main`, newest first, as on the board: 17 green, 2 red, the newest running. */
+const RECENT_CI: RecentCiRun[] = 'ooooofoooooooofoooor'
+  .split('')
+  .map((mark, index): RecentCiRun => {
+    const url = `https://github.com/ToxaNn1/slovo/actions/runs/${String(index + 1)}`;
+    if (mark === 'r') return { state: 'pending', url };
+    const finishedAt = new Date(Date.UTC(2026, 10, 7, index)).toISOString();
+    return { state: mark === 'o' ? 'success' : 'failure', url, finishedAt };
+  })
+  .reverse();
+/** The counts of the Kyiv days to 08.11.2026, oldest first, today last. */
+const daysTo8Nov = (counts: readonly number[]) =>
+  counts.map((count, index) => ({
+    date: new Date(Date.UTC(2026, 10, 8 - (counts.length - 1 - index))).toISOString().slice(0, 10),
+    count,
+  }));
+
 export const FIXTURES: AdminApiOutputs = {
   requestCode: { sent: true },
   verifyCode: {
@@ -264,6 +281,7 @@ export const FIXTURES: AdminApiOutputs = {
   signOutEverywhere: { signedOut: true },
   actions: {
     total: 1,
+    perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
     actions: [
       {
         at: '2026-11-08T09:30:00.000Z',
@@ -288,7 +306,14 @@ export const FIXTURES: AdminApiOutputs = {
   setRole: { changed: true },
   removePerson: { removed: true },
   agentTokens: {
-    tokens: [{ name: 'claude-content', createdAt: '2026-11-01T09:00:00.000Z', revokedAt: null }],
+    tokens: [
+      {
+        name: 'claude-content',
+        createdAt: '2026-11-01T09:00:00.000Z',
+        revokedAt: null,
+        actionsPerDay: daysTo8Nov([0, 1, 0, 2, 1, 0, 1]),
+      },
+    ],
   },
   issueAgentToken: {
     name: 'claude-batches',
@@ -305,6 +330,7 @@ export const FIXTURES: AdminApiOutputs = {
       },
     ],
     total: 1,
+    signupsPerDay: daysTo8Nov([0, 0, 0, 0, 2, 0, 0]),
   },
   getAccount: {
     account: ACCOUNT,
@@ -513,7 +539,7 @@ export const FIXTURES: AdminApiOutputs = {
         idioms: 0,
         retiredIdioms: 0,
         idiomsPerType: [],
-        media: { withoutRecording: [], withoutIllustration: 0 },
+        media: { withoutRecording: [], awaitingRecording: 0, withoutIllustration: 0 },
       },
       targets: {},
       missed: [],
@@ -559,11 +585,8 @@ export const FIXTURES: AdminApiOutputs = {
           updatedAt: '2026-11-08T09:00:00.000Z',
         },
       ],
-      mainCi: {
-        state: 'success',
-        url: 'https://github.com/ToxaNn1/slovo/actions/runs/1',
-        finishedAt: '2026-11-08T08:00:00.000Z',
-      },
+      mainCi: { state: 'pending', url: 'https://github.com/ToxaNn1/slovo/actions/runs/20' },
+      recentCi: RECENT_CI,
       milestones: [
         { title: '0.9', open: 4, closed: 12, dueOn: '2026-12-01T00:00:00Z' },
         { title: '1.0', open: 30, closed: 0, dueOn: null },
@@ -591,6 +614,14 @@ export const FIXTURES: AdminApiOutputs = {
           createdAt: '2026-11-07T18:00:00.000Z',
           url: 'https://expo.dev/accounts/anton_de/projects/slovo/builds/build-1',
         },
+      ],
+      buildsPerDay: [
+        { date: '2026-11-25', count: 1 },
+        { date: '2026-11-26', count: 0 },
+        { date: '2026-11-27', count: 3 },
+        { date: '2026-11-28', count: 4 },
+        { date: '2026-11-29', count: 0 },
+        { date: '2026-11-30', count: 0 },
       ],
     },
   },

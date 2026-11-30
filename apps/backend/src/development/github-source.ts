@@ -1,4 +1,4 @@
-import type { MainCi } from '@slovo/contracts/admin-api';
+import type { RecentCiRun } from '@slovo/contracts/admin-api';
 import type { GitHubSource } from '@slovo/server-core';
 import type { Logger } from 'pino';
 import { z } from 'zod';
@@ -47,8 +47,7 @@ const ReleasesSchema = z.array(
 );
 
 /** What a CI run's status and conclusion mean on Розробка. */
-function ciOf(run: z.infer<typeof RunsSchema>['workflow_runs'][number] | undefined): MainCi {
-  if (run === undefined) return { state: 'none' };
+function ciOf(run: z.infer<typeof RunsSchema>['workflow_runs'][number]): RecentCiRun {
   if (run.status !== 'completed') return { state: 'pending', url: run.html_url };
   return {
     state: run.conclusion === 'success' ? 'success' : 'failure',
@@ -75,7 +74,7 @@ export function createGitHubSource({
   if (token === undefined) {
     return {
       pullRequests: unavailableRead,
-      mainCi: unavailableRead,
+      recentCi: unavailableRead,
       milestones: unavailableRead,
       releases: unavailableRead,
     };
@@ -108,12 +107,12 @@ export function createGitHubSource({
         })),
       };
     },
-    async mainCi() {
+    async recentCi(limit) {
       const runs = await read(
-        '/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1',
+        `/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=${String(limit)}`,
         RunsSchema,
       );
-      return runs.ok ? { ok: true, value: ciOf(runs.value.workflow_runs[0]) } : runs;
+      return runs.ok ? { ok: true, value: runs.value.workflow_runs.map(ciOf) } : runs;
     },
     async milestones() {
       const milestones = await read('/milestones?state=all&per_page=100', MilestonesSchema);

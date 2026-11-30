@@ -63,8 +63,8 @@ test('the shortest period is «Сьогодні»: its days start at midnight in
 });
 
 test('a link with the filters opens with them chosen', async () => {
-  window.history.replaceState(null, '', '/admin/switches?edition=uk&period=1d');
+  window.history.replaceState(null, '', '/admin/analytics?edition=uk&period=1d');
   render(<Admin />);
-  await screen.findByRole('region', { name: 'Свічі' });
+  await screen.findByRole('group', { name: 'Період' });
   expect(pressedPeriod()).toBe('Сьогодні');
 });

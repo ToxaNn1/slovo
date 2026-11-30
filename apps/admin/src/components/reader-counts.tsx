@@ -14,16 +14,16 @@ function Count({
   readonly children: ReactNode;
 }) {
   return (
-    <li className="flex flex-col gap-1">
-      <span className="text-sm text-muted-foreground">{label}</span>
+    <li className="flex flex-col gap-2 rounded-[22px] bg-row p-4">
+      <span className="text-[13px] font-medium text-label">{label}</span>
       {children}
-      <span className="text-xs text-muted-foreground">{explanation}</span>
+      <span className="text-xs leading-[1.45] text-subtle">{explanation}</span>
     </li>
   );
 }
 
 const Figure = ({ children }: { readonly children: ReactNode }) => (
-  <span className="font-display text-2xl font-semibold tabular-nums">{children}</span>
+  <span className="font-display text-[34px] leading-none font-bold tabular-nums">{children}</span>
 );
 
 /**
@@ -33,9 +33,12 @@ const Figure = ({ children }: { readonly children: ReactNode }) => (
  */
 export function ReaderCounts({ counts }: { readonly counts: Counts }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-surface px-[18px] py-4 shadow-panel">
-      <h2 className="font-display text-[13px] font-medium">Читачі</h2>
-      <ul aria-label="Читачі" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="silk-card silk-rise flex flex-col gap-4 rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4">
+      <h2 className="font-display text-lg font-semibold">Читачі</h2>
+      <ul
+        aria-label="Читачі"
+        className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3.5"
+      >
         <Count
           label="Зареєстровані"
           explanation="Читачі з SLOVO ID. Фільтр видання на це число не діє: тут усі SLOVO ID."
@@ -51,7 +54,7 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
               PostHog недоступний
             </span>
           ) : (
-            <Figure>щонайменше {number(counts.unregisteredAtLeast)}</Figure>
+            <Figure>≥ {number(counts.unregisteredAtLeast)}</Figure>
           )}
         </Count>
         <Count

@@ -16,7 +16,13 @@ import { fileURLToPath } from 'node:url';
 
 import type { HttpBindings } from '@hono/node-server';
 import { createApiClient, type ContentSnapshot } from '@slovo/contracts/api';
-import type { EasBuild, MainCi, Milestone, PullRequest, Release } from '@slovo/contracts/admin-api';
+import type {
+  EasBuild,
+  Milestone,
+  PullRequest,
+  RecentCiRun,
+  Release,
+} from '@slovo/contracts/admin-api';
 import { ADMIN_SESSION_COOKIE, ADMIN_WRITE_HEADER } from '@slovo/contracts/admin-api';
 import type { AppConfig, EditionConfig } from '@slovo/contracts';
 import { ukrainianFolder, ukrainianSnapshot } from '@slovo/language-pack/test-support';
@@ -592,10 +598,10 @@ const connectionFrom = (ip: string) =>
 /** The AppConfig of the repo (ADR 0065), the one app the backend serves. */
 export const testAppConfig = openAppConfig(REPO_DIR).config;
 
-/** The fake GitHub's open pull request, CI run, milestones and release. */
+/** The fake GitHub's open pull request, CI runs, milestones and release. */
 export const GITHUB_FIXTURE: {
   pullRequests: PullRequest[];
-  mainCi: MainCi;
+  recentCi: RecentCiRun[];
   milestones: Milestone[];
   releases: Release[];
 } = {
@@ -609,11 +615,18 @@ export const GITHUB_FIXTURE: {
       updatedAt: '2026-11-08T09:00:00.000Z',
     },
   ],
-  mainCi: {
-    state: 'success',
-    url: 'https://github.com/ToxaNn1/slovo/actions/runs/1',
-    finishedAt: '2026-11-08T08:00:00.000Z',
-  },
+  recentCi: [
+    {
+      state: 'success',
+      url: 'https://github.com/ToxaNn1/slovo/actions/runs/2',
+      finishedAt: '2026-11-08T08:00:00.000Z',
+    },
+    {
+      state: 'failure',
+      url: 'https://github.com/ToxaNn1/slovo/actions/runs/1',
+      finishedAt: '2026-11-08T07:00:00.000Z',
+    },
+  ],
   milestones: [
     { title: '1.0', open: 30, closed: 0, dueOn: null },
     { title: 'Backlog', open: 9, closed: 1, dueOn: null },
@@ -669,7 +682,7 @@ export function createFakeGitHub(): GitHubSource & FakeSource {
     },
     fail: () => (failing = true),
     pullRequests: answer(GITHUB_FIXTURE.pullRequests),
-    mainCi: answer(GITHUB_FIXTURE.mainCi),
+    recentCi: answer(GITHUB_FIXTURE.recentCi),
     milestones: answer(GITHUB_FIXTURE.milestones),
     releases: answer(GITHUB_FIXTURE.releases),
   };

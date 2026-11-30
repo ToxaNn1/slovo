@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { BlockUsage, nearLimitOf, type UsageAnswer } from './usage';
+import { cssGradient, type Gradient } from '../charts';
 
 /** Each Service's usage read, by the Service's id. */
 export type UsageById = ReadonlyMap<string, UsageAnswer>;
@@ -71,16 +72,32 @@ const middleOf = ({ position }: Service) => ({
   y: position.y + BLOCK.height / 2,
 });
 
-/** The block's glyph: a terminal prompt, as on Railway's canvas. */
-function Glyph() {
+const GLYPHS: readonly Gradient[] = ['violet', 'sun', 'sky', 'mint', 'rose', 'peach', 'gray'];
+
+/** A Service's gradient, the same for its name every time. */
+function glyphOf(name: string): Gradient {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973;
+  return GLYPHS[hash % GLYPHS.length] ?? 'violet';
+}
+
+/** The block's glyph: a terminal prompt on the Service's gradient. */
+function Glyph({ name }: { readonly name: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-7 flex-none place-items-center rounded-md border border-border bg-muted font-mono text-[11px] text-muted-foreground dark:border-white/15 dark:bg-white/5 dark:text-white/80"
+      className="grid size-8 flex-none place-items-center rounded-[10px] font-mono text-[11px] font-semibold text-white shadow-[0_4px_10px_rgb(106_69_232/0.2)]"
+      style={{ background: cssGradient(glyphOf(name), 135) }}
     >
       &gt;_
     </span>
   );
+}
+
+/** A soft curve between two middles, leaving and reaching each sideways. */
+function curveOf(start: { x: number; y: number }, end: { x: number; y: number }): string {
+  const bend = (end.x - start.x) / 2;
+  return `M ${String(start.x)} ${String(start.y)} C ${String(start.x + bend)} ${String(start.y)}, ${String(end.x - bend)} ${String(end.y)}, ${String(end.x)} ${String(end.y)}`;
 }
 
 /**
@@ -167,8 +184,9 @@ export function ServicesCanvas({
   const { scale, x, y } = view;
   return (
     <div
-      className="relative overflow-hidden rounded-[20px] border border-border bg-white bg-[radial-gradient(rgb(0_0_0/0.22)_1px,transparent_1px)] bg-size-[22px_22px] text-foreground dark:border-white/10 dark:bg-black dark:bg-[radial-gradient(rgb(255_255_255/0.22)_1px,transparent_1px)] dark:text-white"
+      className="silk-card silk-rise relative overflow-hidden rounded-[28px] text-foreground"
       style={{
+        backgroundImage: 'radial-gradient(var(--canvas-dot) 1px, transparent 1px)',
         backgroundSize: `${String(DOTS * scale)}px ${String(DOTS * scale)}px`,
         backgroundPosition: `${String(x)}px ${String(y)}px`,
       }}
@@ -199,7 +217,7 @@ export function ServicesCanvas({
           <svg
             role="img"
             aria-label="Звʼязки між Сервісами"
-            className="absolute inset-0 text-black/40 dark:text-white/45"
+            className="absolute inset-0 text-[#B061FF]/60 dark:text-[#C084FC]/60"
             width={width}
             height={height}
           >
@@ -210,13 +228,11 @@ export function ServicesCanvas({
                 const start = middleOf(from);
                 const end = middleOf(to);
                 return [
-                  <line
+                  <path
                     key={`${from.id}-${to.id}`}
                     aria-label={`${from.name} → ${to.name}`}
-                    x1={start.x}
-                    y1={start.y}
-                    x2={end.x}
-                    y2={end.y}
+                    d={curveOf(start, end)}
+                    fill="none"
                     stroke="currentColor"
                     strokeWidth={1.5}
                     {...(link.kind === 'scheduled' ? { strokeDasharray: '6 6' } : {})}
@@ -234,7 +250,7 @@ export function ServicesCanvas({
               onClick={() => {
                 onOpen(service);
               }}
-              className={`absolute flex items-center gap-3 rounded-[14px] border ${nearLimitOf(usage.get(service.id)) ? 'border-warn' : 'border-border dark:border-white/15'} cursor-pointer bg-surface px-4 text-left shadow-[0_8px_24px_rgb(0_0_0/0.08)] hover:border-border-strong focus-visible:outline-2 focus-visible:outline-foreground dark:bg-[#13111c] dark:shadow-[0_8px_24px_rgb(0_0_0/0.5)] dark:hover:border-white/40 dark:focus-visible:outline-white`}
+              className={`absolute flex items-center gap-3 rounded-[18px] border ${nearLimitOf(usage.get(service.id)) ? 'border-warn shadow-[0_10px_30px_rgb(245_158_11/0.25)]' : 'border-transparent shadow-[0_10px_30px_rgb(106_69_232/0.12)] dark:border-white/10'} cursor-pointer bg-surface px-4 text-left hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-foreground dark:bg-[#1a1626] dark:shadow-[0_10px_30px_rgb(0_0_0/0.5)] dark:focus-visible:outline-white`}
               style={{
                 left: `${String(service.position.x)}px`,
                 top: `${String(service.position.y)}px`,
@@ -242,7 +258,7 @@ export function ServicesCanvas({
                 height: BLOCK.height,
               }}
             >
-              <Glyph />
+              <Glyph name={service.name} />
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="text-sm font-semibold leading-tight">{service.name}</span>
                 <UsageOf service={service} usage={usage} />
@@ -324,10 +340,13 @@ export function ServiceCards({
             onClick={() => {
               onOpen(service);
             }}
-            className={`flex w-full items-center gap-3 rounded-[14px] border ${nearLimitOf(usage.get(service.id)) ? 'border-warn' : 'border-border'} bg-surface px-4 py-3 text-left`}
+            className={`flex w-full items-start gap-3 rounded-[18px] border ${nearLimitOf(usage.get(service.id)) ? 'border-warn shadow-[0_10px_30px_rgb(245_158_11/0.25)]' : 'border-transparent shadow-[0_10px_30px_rgb(106_69_232/0.12)] dark:border-white/10'} bg-surface px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-foreground dark:bg-[#1a1626] dark:shadow-[0_10px_30px_rgb(0_0_0/0.5)] dark:focus-visible:outline-white`}
           >
+            <Glyph name={service.name} />
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="text-sm font-semibold">{service.name}</span>
+              <span className="flex min-h-8 items-center text-sm font-semibold">
+                {service.name}
+              </span>
               <UsageOf service={service} usage={usage} />
             </span>
           </button>

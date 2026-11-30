@@ -73,6 +73,7 @@ describe('a reader Account in Безпека', () => {
     await expect(backend.owner.client.admin.listAccounts({ search: tag })).resolves.toEqual({
       accounts: [await rowOf(third), await rowOf(second), await rowOf(first)],
       total: 3,
+      signupsPerDay: expect.any(Array) as unknown,
     });
   });
 
@@ -87,7 +88,9 @@ describe('a reader Account in Безпека', () => {
     });
     expect(accounts.map(({ email }) => email)).toEqual([`${tag}-anna@example.com`]);
     expect(total).toBe(1);
-    await expect(backend.owner.client.admin.listAccounts({ search: `${tag}-%` })).resolves.toEqual({
+    await expect(
+      backend.owner.client.admin.listAccounts({ search: `${tag}-%` }),
+    ).resolves.toMatchObject({
       accounts: [],
       total: 0,
     });
@@ -118,6 +121,37 @@ describe('a reader Account in Безпека', () => {
     expect(page2.accounts.map(({ email }) => email)).toEqual([emails[0]]);
     expect(page3.accounts).toEqual([]);
     expect([page1.total, page2.total, page3.total]).toEqual([51, 51, 51]);
+  });
+
+  it('counts the Accounts made on each of the last 7 Kyiv days, whatever the search', async () => {
+    const own = await importedDatabase();
+    onTestFinished(() => own.drop());
+    const database = createDatabase(own.url, silentLogger);
+    onTestFinished(() => database.close());
+    const day = 24 * 60 * 60 * 1000;
+    const kyivDate = (daysAgo: number) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(
+        new Date(Date.now() - daysAgo * day),
+      );
+    // A reader of two days ago, before the Власник's session starts.
+    passTime(-2 * day);
+    const early = testApp({ database });
+    const email = newEmail();
+    await early.client.account.requestCode({ email, editionId: 'uk' });
+    await early.client.account.verifyCode({ email, code: early.mailer.codeSentTo(email) });
+    passTime(2 * day);
+    const backend = await ownerOn(database);
+    await backend.signInReader(newEmail());
+    await backend.signInReader(newEmail());
+
+    const { signupsPerDay } = await backend.owner.client.admin.listAccounts({ search: newTag() });
+
+    expect(signupsPerDay).toEqual(
+      Array.from({ length: 7 }, (_, index) => ({
+        date: kyivDate(6 - index),
+        count: index === 6 ? 2 : index === 4 ? 1 : 0,
+      })),
+    );
   });
 
   it('writes nothing to the Action log for opening the list', async () => {
@@ -289,10 +323,12 @@ describe('a reader Account in Безпека', () => {
     expect((await backend.rowsOf(email)).account).toBeUndefined();
     await expect(phone.me()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(otherReader.me()).resolves.toMatchObject({ email: other });
-    await expect(backend.owner.client.admin.listAccounts({ search: email })).resolves.toEqual({
-      accounts: [],
-      total: 0,
-    });
+    await expect(backend.owner.client.admin.listAccounts({ search: email })).resolves.toMatchObject(
+      {
+        accounts: [],
+        total: 0,
+      },
+    );
     const { actions } = await backend.owner.client.admin.actions({});
     expect(actions[0]).toMatchObject({
       who: { kind: 'admin-user', email: backend.owner.email },

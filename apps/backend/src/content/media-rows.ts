@@ -317,7 +317,8 @@ export async function readMediaRows(
 
 /**
  * The media gaps of the live Words (ADR 0099): per Narrator Voice, how many
- * have no live Recording in it, and how many have no live Illustration.
+ * have no live Recording in it; how many await recording, lacking it in at
+ * least one Voice; and how many have no live Illustration.
  */
 export async function mediaGaps(
   tx: Pick<Transaction, 'select'>,
@@ -345,11 +346,16 @@ export async function mediaGaps(
   const withIllustration = new Set(
     illustrated.map((row) => row.wordId).filter((id) => live.has(id)),
   );
+  const perVoice = voices.map(recordedIn);
+  const inEveryVoice = [...live].filter((id) =>
+    perVoice.every((recordedOnes) => recordedOnes.has(id)),
+  );
   return {
-    withoutRecording: voices.map((narratorVoice) => ({
+    withoutRecording: voices.map((narratorVoice, index) => ({
       narratorVoice,
-      words: live.size - recordedIn(narratorVoice).size,
+      words: live.size - (perVoice[index]?.size ?? 0),
     })),
+    awaitingRecording: live.size - inEveryVoice.length,
     withoutIllustration: live.size - withIllustration.size,
   };
 }

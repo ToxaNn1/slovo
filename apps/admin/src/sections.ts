@@ -11,6 +11,10 @@ export interface Section {
     | '/security'
     | '/services';
   readonly title: string;
+  /** The hero's heading when it is not the title: a lead and the word in the spectrum. */
+  readonly hero?: readonly [lead: string, accent: string];
+  /** Whether the hero carries the period filter; Розробка shows it switched off. */
+  readonly period?: true;
   /** The line under the title in the header; it may name the Edition filter's choice. */
   readonly subtitle: (edition: string) => string;
   /** The empty state's line until the section's own ticket fills it. */
@@ -24,7 +28,9 @@ const SECTIONS = [
   {
     path: '/',
     title: 'Огляд',
-    subtitle: (edition) => `Як почуваються застосунки · ${edition}`,
+    hero: ['Як почуваються', 'застосунки'],
+    period: true,
+    subtitle: (edition) => edition,
     empty: 'Тут буде короткий стан усіх Editions: версії, збої й Черга контенту.',
   },
   {
@@ -42,18 +48,21 @@ const SECTIONS = [
   {
     path: '/analytics',
     title: 'Аналітика',
+    period: true,
     subtitle: () => 'Лише узагальнені дані, без списків людей',
     empty: 'Тут будуть дані PostHog і суми лічильників.',
   },
   {
     path: '/quality',
     title: 'Якість',
+    period: true,
     subtitle: () => 'Топ помилок і падінь · Sentry',
     empty: 'Тут будуть збої з Sentry та історія CI.',
   },
   {
     path: '/development',
     title: 'Розробка',
+    period: true,
     subtitle: () => 'CI і PR · GitHub',
     empty: 'Тут будуть версії, pull requests і збірки.',
   },

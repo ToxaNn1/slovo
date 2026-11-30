@@ -35,7 +35,7 @@ function Development() {
             {github.state === 'ok' && <GitHubBlocks read={github} />}
           </Source>
           <Source name="EAS" read={eas}>
-            {eas.state === 'ok' && <EasBlock builds={eas.builds} />}
+            {eas.state === 'ok' && <EasBlock read={eas} />}
           </Source>
         </>
       )}

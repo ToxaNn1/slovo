@@ -11,7 +11,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { bearer, emailOTP } from 'better-auth/plugins';
-import { count, desc, eq, inArray, like, type SQL } from 'drizzle-orm';
+import { count, desc, eq, gte, inArray, like, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import type { Database } from '../database/database';
@@ -385,6 +385,14 @@ export function createAuthenticator(
     async accountCount() {
       const [counted] = await database.db.select({ total: count() }).from(accounts);
       return counted?.total ?? 0;
+    },
+
+    async accountsMadeSince(since) {
+      const rows = await database.db
+        .select({ createdAt: accounts.createdAt })
+        .from(accounts)
+        .where(gte(accounts.createdAt, since));
+      return rows.map(({ createdAt }) => createdAt);
     },
   };
 }

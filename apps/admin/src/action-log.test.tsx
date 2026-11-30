@@ -33,7 +33,7 @@ const row = (
 
 /** The Action log answering these rows; its table rows, each as [Що, Було, Стало]. */
 async function logOf(...rows: readonly Action[]) {
-  server.use(override('actions', () => ({ actions: [...rows], total: rows.length })));
+  server.use(override('actions', () => ({ actions: [...rows], total: rows.length, perDay: [] })));
   render(<Admin />);
   const log = within(await screen.findByRole('region', { name: 'Журнал дій' }));
   await log.findAllByText('owner@example.com');
@@ -193,6 +193,7 @@ test('the log lists a page of rows, the total, and the next page of the Edition 
       return {
         actions: [{ ...row('content.crosswordDay.check', null, null, `row-of-page-${page}`), at }],
         total: 53,
+        perDay: [],
       };
     }),
   );

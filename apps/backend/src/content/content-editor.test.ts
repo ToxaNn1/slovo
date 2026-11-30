@@ -323,6 +323,7 @@ describe('the media gaps in the content report', () => {
     const { report } = await owner.admin.content.report({ editionId: 'uk' });
     expect(report.media).toEqual({
       withoutRecording: voices.map((narratorVoice) => ({ narratorVoice, words: report.words })),
+      awaitingRecording: report.words,
       withoutIllustration: report.words,
     });
 
@@ -346,5 +347,30 @@ describe('the media gaps in the content report', () => {
       narratorVoice: voice,
       words: report.words - 1,
     });
+    // A Word still awaits recording until every Narrator Voice has it.
+    expect(after.media.awaitingRecording).toBe(voices.length > 1 ? report.words : report.words - 1);
+  });
+
+  it('stops counting a Word as awaiting recording once every Narrator Voice has it', async () => {
+    const backend = await editorBackend();
+    const { client: owner } = await signedInAdmin(backend, 'owner');
+    const voices =
+      readEditions(EDITIONS_DIR)
+        .find(({ config }) => config.id === 'uk')
+        ?.config.narratorVoices.voices.map(({ id }) => id) ?? [];
+    const { report } = await owner.admin.content.report({ editionId: 'uk' });
+    const rows = createMediaRows({ database: backend.database, clock: systemClock });
+    for (const narratorVoice of voices) {
+      await rows.saveRecording('uk', {
+        wordId: WORD_ID,
+        narratorVoice,
+        recordingKind: 'plain',
+        hash: 'b'.repeat(64),
+        size: 8_000,
+        durationMs: 900,
+      });
+    }
+    const after = (await owner.admin.content.report({ editionId: 'uk' })).report;
+    expect(after.media.awaitingRecording).toBe(report.words - 1);
   });
 });

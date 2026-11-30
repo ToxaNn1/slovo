@@ -23,7 +23,14 @@ function backend() {
       tokens: [
         ...FIXTURES.agentTokens.tokens,
         ...(issued
-          ? [{ name: ISSUED.name, createdAt: '2026-11-08T10:00:00.000Z', revokedAt: null }]
+          ? [
+              {
+                name: ISSUED.name,
+                createdAt: '2026-11-08T10:00:00.000Z',
+                revokedAt: null,
+                actionsPerDay: [],
+              },
+            ]
           : []),
       ],
     })),
@@ -129,6 +136,27 @@ test('an alert threshold changes only with a reason, and shows its default', asy
   });
 });
 
+test('Безпека draws the new Accounts, the Action log and each Агент a day at a time', async () => {
+  render(<Admin />);
+
+  const accounts = within(await screen.findByRole('region', { name: 'Акаунти читачів' }));
+  expect(
+    await accounts.findByRole('img', {
+      name: 'Нові акаунти за днями: 02.11 — 0, 03.11 — 0, 04.11 — 0, 05.11 — 0, 06.11 — 2, 07.11 — 0, 08.11 — 0',
+    }),
+  ).toBeDefined();
+  const log = within(screen.getByRole('region', { name: 'Журнал дій' }));
+  expect(
+    await log.findByRole('img', { name: /^Дії за 14 днів: 26\.10 — 0, .*, 08\.11 — 1$/ }),
+  ).toBeDefined();
+  const tokens = within(screen.getByRole('region', { name: 'Токени Агентів' }));
+  expect(
+    await tokens.findByRole('img', {
+      name: 'Дії claude-content за 7 днів: 02.11 — 0, 03.11 — 1, 04.11 — 0, 05.11 — 2, 06.11 — 1, 07.11 — 0, 08.11 — 1',
+    }),
+  ).toBeDefined();
+});
+
 test('the Action log names its author, with the same texts in both Themes', async () => {
   const user = userEvent.setup();
   render(<Admin />);
@@ -215,6 +243,7 @@ function accountsBackend() {
       return {
         accounts: matching.slice((page - 1) * 50, page * 50),
         total: matching.length,
+        signupsPerDay: FIXTURES.listAccounts.signupsPerDay,
       };
     }),
     override('deleteAccount', async ({ params, request }) => {

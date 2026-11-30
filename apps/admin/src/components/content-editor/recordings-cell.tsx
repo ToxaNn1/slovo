@@ -5,7 +5,7 @@ import { adminApi } from '../../api';
 import { codeOf, refusalData } from '../../session';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog } from '../confirm-dialog';
-import { Button } from '../ui/button';
+import { cssGradient } from '../charts';
 
 type Recordings = NonNullable<
   AdminApiOutputs['content']['records']['records'][number]['recordings']
@@ -47,24 +47,40 @@ export function RecordingsCell({
   const add = useAdminWrite(() => adminApi.content.addOtherVoices({ editionId, id }));
   const { live, of, allVoices } = recordings;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{`${String(live)} з ${String(of)}`}</span>
-      {live < of &&
-        !retired &&
-        (allVoices ? (
-          <span className="text-xs text-subtle">чекає запису</span>
-        ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label={`Додати інші голоси: ${label}`}
-            onClick={() => {
-              setConfirming(true);
+    <div className="flex min-w-0 flex-col gap-[5px]">
+      <div className="flex justify-between gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap text-muted-foreground">
+        <span>{`${String(live)} з ${String(of)}`}</span>
+        {live < of &&
+          !retired &&
+          (allVoices ? (
+            <span className="truncate font-sans font-semibold text-link max-[760px]:hidden">
+              чекає запису
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Додати інші голоси: ${label}`}
+              className="truncate font-sans font-semibold text-link hover:underline max-[760px]:hidden"
+              onClick={() => {
+                setConfirming(true);
+              }}
+            >
+              Додати інші голоси
+            </button>
+          ))}
+      </div>
+      <span aria-hidden className="flex gap-1">
+        {Array.from({ length: of }, (_, index) => (
+          <span
+            key={index}
+            className="h-1.5 flex-1 rounded-full"
+            style={{
+              background:
+                index >= live ? 'var(--grid-line)' : cssGradient(live === of ? 'mint' : 'peach'),
             }}
-          >
-            Додати інші голоси
-          </Button>
+          />
         ))}
+      </span>
       {confirming && (
         <ConfirmDialog
           title={`Додати інші голоси до «${label}»?`}

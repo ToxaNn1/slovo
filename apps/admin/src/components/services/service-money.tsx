@@ -12,7 +12,7 @@ import { refusalData } from '../../session';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
-import { CurrencySwitch, usd, useMoney } from './service-currency';
+import { CurrencyRate, CurrencySwitch, usd, useMoney } from './service-currency';
 import type { UsageAnswer } from './usage';
 
 const inputClass = 'h-9 rounded-lg border border-border bg-background px-3 text-sm';
@@ -143,17 +143,21 @@ export function ServiceCostsHeader({
     <div
       aria-label="Витрати"
       role="group"
-      className="flex flex-wrap items-baseline gap-x-6 gap-y-1"
+      className="silk-deep silk-rise relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-[28px] p-[22px] max-[760px]:rounded-[22px] max-[760px]:p-4"
     >
-      <p className="font-display text-xl font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Витрати за місяць</h2>
+        <CurrencySwitch deep rate={false} />
+      </div>
+      <p className="font-display text-[40px] leading-[1.05] font-bold tracking-[-0.02em] max-[760px]:text-[30px]">
         ≈ {shown(costs.monthlyTotalUsdCents)} / місяць
       </p>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-[13px] text-white/80">
         {next === null
           ? 'Наступного списання немає'
           : `Наступне списання ${dayOf(next.on)}: ${shown(next.amountUsdCents)} · ${names ?? ''}`}
       </p>
-      <CurrencySwitch />
+      <CurrencyRate tone="text-white/70" />
     </div>
   );
 }

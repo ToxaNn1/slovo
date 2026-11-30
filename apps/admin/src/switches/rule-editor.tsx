@@ -157,7 +157,7 @@ export function RuleEditor({
   return (
     <section
       aria-labelledby="rule-editor-title"
-      className="flex flex-col gap-4 rounded-2xl bg-surface shadow-panel p-4"
+      className="silk-card silk-rise flex flex-col gap-4 rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
@@ -343,7 +343,7 @@ export function MinimumsEditor({
   return (
     <section
       aria-labelledby="minimums-title"
-      className="flex flex-col gap-4 rounded-2xl bg-surface shadow-panel p-4"
+      className="silk-card silk-rise flex flex-col gap-4 rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4"
     >
       <h2 id="minimums-title" className="font-display text-lg font-semibold">
         Примусове оновлення

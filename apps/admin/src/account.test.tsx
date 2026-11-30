@@ -20,7 +20,9 @@ function backend() {
   const deleted: unknown[] = [];
   let gone = false;
   server.use(
-    override('listAccounts', () => (gone ? { accounts: [], total: 0 } : FIXTURES.listAccounts)),
+    override('listAccounts', () =>
+      gone ? { ...FIXTURES.listAccounts, accounts: [], total: 0 } : FIXTURES.listAccounts,
+    ),
     override('getAccount', () => (gone ? { account: null } : FIXTURES.getAccount)),
     override('deleteAccount', async ({ params, request }) => {
       deleted.push({ email: params['email'], ...Object(await request.json()) });

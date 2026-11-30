@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../api';
-import { BarList } from './bar-list';
+import { Columns, type Gradient } from './charts';
+import { Panel } from './panel';
+
+/** The accents of the Variants after the first, which keeps the violet. */
+const ACCENTS: readonly Gradient[] = ['sky', 'peach', 'mint', 'sun'];
 
 /** The people active in each Variant of an A/B Feature Switch, from PostHog. */
 export function VariantResult({
@@ -17,5 +21,32 @@ export function VariantResult({
     retry: false,
   });
   if (result.isError) return <p className="text-sm text-destructive">PostHog недоступний</p>;
-  return <BarList label={`Варіанти ${feature}`} rows={result.data?.variants ?? []} />;
+  const variants = result.data?.variants ?? [];
+  return (
+    <Panel label={`Варіанти ${feature}`} meta="люди">
+      {variants.length === 0 ? (
+        <p className="text-[13px] text-subtle">Немає даних</p>
+      ) : (
+        <>
+          <div aria-hidden>
+            <Columns
+              columns={variants.map(({ key, count }, index) => {
+                const accent = index === 0 ? undefined : ACCENTS[(index - 1) % ACCENTS.length];
+                return { label: key, value: count, ...(accent === undefined ? {} : { accent }) };
+              })}
+              height={160}
+              labels
+            />
+          </div>
+          <ul className="sr-only">
+            {variants.map(({ key, count }) => (
+              <li key={key}>
+                <span>{key}</span> <span>{count}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Panel>
+  );
 }

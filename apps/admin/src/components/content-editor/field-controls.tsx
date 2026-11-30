@@ -14,9 +14,10 @@ import {
   withFieldValue,
 } from './kinds';
 
-const INPUT = 'rounded-lg border border-border bg-background px-3 py-2 text-sm';
+const INPUT =
+  'min-h-11 rounded-[14px] border border-field-line bg-field px-3.5 py-2.5 text-[15px] text-foreground';
 const PILL =
-  'rounded-full border border-border px-3 py-1 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+  'rounded-full bg-sunk px-3.5 py-[7px] text-[13px] font-medium aria-pressed:bg-[linear-gradient(135deg,#b061ff,#6a45e8)] aria-pressed:font-semibold aria-pressed:text-white';
 const SMALL_BUTTON =
   'self-start rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground';
 
@@ -77,7 +78,7 @@ export function FieldRow({
       .filter((part) => part !== undefined)
       .join(' ');
     return (
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-col gap-1.5 text-[13px] font-medium">
         <label htmlFor={id}>{label}</label>
         <Leaf
           {...props}
@@ -99,7 +100,7 @@ export function FieldRow({
       aria-labelledby={`${id}-label`}
       aria-invalid={error !== undefined}
       aria-describedby={describedBy}
-      className="flex flex-col gap-1 text-sm"
+      className="flex flex-col gap-1.5 text-[13px] font-medium"
     >
       <span id={`${id}-label`}>{label}</span>
       <Composite {...props} />
@@ -203,11 +204,14 @@ function Composite(props: ControlProps) {
         return <span className="text-muted-foreground">Спершу впишіть слово.</span>;
       }
       return (
-        <div className="flex flex-wrap gap-0.5 text-lg">
+        <div className="flex flex-wrap gap-1.5">
           {letters.map((letter, position) => {
             if (!isVowel(vowels, letter)) {
               return (
-                <span key={position} className="px-1 py-0.5">
+                <span
+                  key={position}
+                  className="grid h-11 w-10 place-items-center rounded-xl bg-row text-lg font-bold opacity-55"
+                >
                   {letter}
                 </span>
               );
@@ -218,7 +222,7 @@ function Composite(props: ControlProps) {
                 key={position}
                 type="button"
                 aria-pressed={stressed}
-                className="rounded px-1 py-0.5 hover:bg-sunk aria-pressed:font-bold aria-pressed:text-primary aria-pressed:underline"
+                className="grid h-11 w-10 place-items-center rounded-xl border border-field-line bg-field text-lg font-bold hover:bg-row aria-pressed:border-transparent aria-pressed:bg-[linear-gradient(135deg,#b061ff,#6a45e8)] aria-pressed:text-white"
                 onClick={() => {
                   onChange(
                     stressed

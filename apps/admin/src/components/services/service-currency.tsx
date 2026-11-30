@@ -6,6 +6,9 @@ import { useCurrency, type Currency } from '../../currency';
 
 const PILL =
   'rounded-full border border-border px-3 py-1 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+/** The pills on a deep card: white glass, the picked one white. */
+const DEEP_PILL =
+  'rounded-full px-3.5 py-1 text-xs font-bold text-white aria-pressed:bg-white aria-pressed:text-[#2a1b6b]';
 
 /** Dollars of the cents: whole dollars without cents, «$4.50» with them. */
 export function usd(cents: number): string {
@@ -45,17 +48,17 @@ const dayOf = (iso: string) =>
   });
 
 /** What the hryvnias stand on: the NBU rate and its day, or that none is known. */
-function RateLine() {
+function RateLine({ tone }: { readonly tone: string }) {
   const rate = useUsdRate();
   if (rate.data === undefined) return null;
   const known = rate.data.rate;
   if (known === null) {
-    return <p className="text-sm text-muted-foreground">Курс НБУ невідомий, суми в доларах.</p>;
+    return <p className={`text-sm ${tone}`}>Курс НБУ невідомий, суми в доларах.</p>;
   }
   const lastKnown = known.state === 'last-known' ? ' (останній відомий)' : '';
   const value = known.uahPerUsd.toLocaleString('uk-UA', { maximumFractionDigits: 4 });
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className={`text-sm ${tone}`}>
       {`Курс НБУ на ${dayOf(known.on)}${lastKnown}: $1 = ${value} ₴`}
     </p>
   );
@@ -64,16 +67,28 @@ function RateLine() {
 const CURRENCIES: readonly Currency[] = ['USD', 'UAH'];
 
 /** The USD/UAH switch of «Сервіси», remembered on this device; in hryvnias it names the rate. */
-export function CurrencySwitch() {
+export function CurrencySwitch({
+  deep = false,
+  rate = true,
+}: {
+  /** Drawn on a deep card. */
+  readonly deep?: boolean;
+  /** Whether it names the rate beside itself; else `CurrencyRate` names it elsewhere. */
+  readonly rate?: boolean;
+}) {
   const [currency, pick] = useCurrency();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div role="group" aria-label="Валюта" className="flex gap-1">
+      <div
+        role="group"
+        aria-label="Валюта"
+        className={deep ? 'flex gap-0.5 rounded-full bg-white/15 p-1' : 'flex gap-1'}
+      >
         {CURRENCIES.map((each) => (
           <button
             key={each}
             type="button"
-            className={PILL}
+            className={deep ? DEEP_PILL : PILL}
             aria-pressed={currency === each}
             onClick={() => {
               pick(each);
@@ -83,7 +98,13 @@ export function CurrencySwitch() {
           </button>
         ))}
       </div>
-      {currency === 'UAH' ? <RateLine /> : null}
+      {rate && currency === 'UAH' ? <RateLine tone="text-muted-foreground" /> : null}
     </div>
   );
+}
+
+/** The rate line alone, in hryvnias only, for a switch that leaves it out. */
+export function CurrencyRate({ tone }: { readonly tone: string }) {
+  const [currency] = useCurrency();
+  return currency === 'UAH' ? <RateLine tone={tone} /> : null;
 }
