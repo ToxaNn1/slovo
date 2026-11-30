@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../primitives/Button';
 import { Mascot } from '../primitives/Mascot';
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import type { TextSize } from '../providers/FontSizeProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { typeStyle, wordHero } from '../tokens';
@@ -44,6 +45,7 @@ export function WordHero({
   const tokens = useTokens();
   const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
+  const mascotShown = useMascotShown();
   return (
     <AccentGround
       id="word-hero"
@@ -70,7 +72,8 @@ export function WordHero({
         <CategoryChip testID="word-category" name={card.categoryName} />
       )}
       <View style={styles.spacer} />
-      <View style={styles.closedFoot}>
+      {/* Without the Mascot the button keeps its place at the right. */}
+      <View style={[styles.closedFoot, !mascotShown && styles.footWithoutMascot]}>
         <Mascot state="shouts" onRed width={wordHero.mascot} />
         <Button
           variant="onAccent"
@@ -94,4 +97,5 @@ const styles = StyleSheet.create({
   shout: { maxWidth: wordHero.shoutWidth },
   spacer: { flexGrow: 1 },
   closedFoot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  footWithoutMascot: { justifyContent: 'flex-end' },
 });

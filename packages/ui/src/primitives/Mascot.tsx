@@ -18,6 +18,7 @@ import Svg, { G, Path } from 'react-native-svg';
 
 import { useDecor } from '../decor/DecorProvider';
 import { DecorView } from '../decor/DecorView';
+import { useMascotShown } from '../decor/MascotShown';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
@@ -45,7 +46,8 @@ type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
  * a Mascot over any screen, as a celebration is; the figure on it is never
  * the red variant. It is silent and takes no touch, so it never
- * stands in the reader's way. An Edition without a vector shows the line alone.
+ * stands in the reader's way. An Edition without a vector shows the line alone;
+ * while the Mascot is off (`useMascotShown`) nothing shows, line and all.
  */
 export function Mascot({
   state,
@@ -65,6 +67,7 @@ export function Mascot({
   const { colors } = tokens;
   const { voice } = useEdition();
   const { mascot } = useDecor();
+  if (!useMascotShown()) return null;
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
       {mascot !== undefined && <Figure mascot={mascot} state={state} onRed={onRed} width={width} />}

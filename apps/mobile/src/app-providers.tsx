@@ -2,6 +2,7 @@ import type { MixPlace } from '@slovo/contracts';
 import { createHaptics, type Decor } from '@slovo/core';
 import {
   DecorProvider,
+  MascotShownProvider,
   EditionProvider,
   FontSizeProvider,
   HapticsProvider,
@@ -15,6 +16,7 @@ import { useMemo, type ReactNode } from 'react';
 
 import { ScreenTaps } from './analytics/screen-taps';
 import { edition, editionStrings, editionTokens } from './edition/edition';
+import { editionAtLaunch } from './edition/edition-at-launch';
 import { LemmaPronunciation } from './entries/pronunciation-button';
 import { hapticEngine } from './game/haptics';
 import { useWordIllustration } from './media/shell-media';
@@ -48,7 +50,10 @@ export function AppProviders({
       <SettingsProvider>
         <ShellEditionProvider>
           <DecorProvider decor={decor}>
-            <ThemedProviders>{children}</ThemedProviders>
+            {/* Before the remote switches open, as for the launch splash, the switch as shipped holds. */}
+            <MascotShownProvider shown={editionAtLaunch.isFeatureEnabled('mascot')}>
+              <ThemedProviders>{children}</ThemedProviders>
+            </MascotShownProvider>
           </DecorProvider>
         </ShellEditionProvider>
       </SettingsProvider>
@@ -162,11 +167,18 @@ function ReduceMotionInEffect({ children }: { children: ReactNode }) {
   );
 }
 
-/** Gives the screens the texts that name where the Mix is in their version for the mixTab switch in effect (ADR 0201). */
+/**
+ * Gives the screens the texts that name where the Mix is in their version for
+ * the mixTab switch in effect (ADR 0201), and the Mascot only while its switch
+ * is on in effect: off, it shows nowhere.
+ */
 function EditionInEffect({ children }: { children: ReactNode }) {
+  const edition = useEditionInEffect();
   return (
-    <ShellEditionProvider mixPlace={mixPlaceOf(useEditionInEffect())}>
-      {children}
+    <ShellEditionProvider mixPlace={mixPlaceOf(edition)}>
+      <MascotShownProvider shown={edition.isFeatureEnabled('mascot')}>
+        {children}
+      </MascotShownProvider>
     </ShellEditionProvider>
   );
 }

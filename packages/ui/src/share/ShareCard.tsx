@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 
+import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
@@ -147,6 +148,7 @@ function FittedCard({
 }: ShareCardProps & { format: ShareCardFormat; width: number }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   const paint = usePaint();
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
@@ -274,8 +276,10 @@ function FittedCard({
         </View>
       </View>
       <View
+        testID="share-card-footer"
         style={[
           styles.footer,
+          !mascotShown && styles.footerWithoutMascot,
           {
             height: layout.footer * unit,
             paddingHorizontal: layout.padding.horizontal * unit,
@@ -290,16 +294,18 @@ function FittedCard({
           height={layout.footer * unit}
           style={StyleSheet.absoluteFill}
         />
-        <View style={{ width: mascotSize, height: mascotSize }}>
-          <View
-            style={[
-              styles.mascot,
-              { transform: [{ scale: mascotSize / shareCardDrawing.mascotBox }] },
-            ]}
-          >
-            <Mascot state={mascotState(body)} onRed={paint.onRed} />
+        {mascotShown && (
+          <View testID="share-card-mascot" style={{ width: mascotSize, height: mascotSize }}>
+            <View
+              style={[
+                styles.mascot,
+                { transform: [{ scale: mascotSize / shareCardDrawing.mascotBox }] },
+              ]}
+            >
+              <Mascot state={mascotState(body)} onRed={paint.onRed} />
+            </View>
           </View>
-        </View>
+        )}
         <Text
           allowFontScaling={false}
           style={[
@@ -599,5 +605,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
+  // Alone, the watermark keeps its place at the right.
+  footerWithoutMascot: { justifyContent: 'flex-end' },
   mascot: { position: 'absolute', left: 0, bottom: 0, transformOrigin: 'left bottom' },
 });

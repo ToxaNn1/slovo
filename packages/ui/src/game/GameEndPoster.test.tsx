@@ -1,6 +1,6 @@
 import { survivalMode, type GameMode } from '@slovo/core/testing';
 import type { CurrentGame, GameEnd, Haptics } from '@slovo/core';
-import { EditionProvider, GameEndPoster, HapticsProvider } from '@slovo/ui';
+import { EditionProvider, GameEndPoster, HapticsProvider, MascotShownProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
@@ -63,28 +63,41 @@ const haptics: Haptics = {
 async function renderPoster({
   ended = end,
   review = false,
+  shown = true,
 }: {
   ended?: GameEnd;
   review?: ComponentProps<typeof GameEndPoster>['review'];
+  shown?: boolean;
 } = {}) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <HapticsProvider haptics={haptics}>
-        <GameEndPoster
-          game={{ ...game, end: ended }}
-          end={ended}
-          bestResult={undefined}
-          onAgain={jest.fn()}
-          onToGames={jest.fn()}
-          review={review}
-          mascot={<Text>Game over. Nice warm-up! A line far wider than any Mascot figure.</Text>}
-        />
-      </HapticsProvider>
+      <MascotShownProvider shown={shown}>
+        <HapticsProvider haptics={haptics}>
+          <GameEndPoster
+            game={{ ...game, end: ended }}
+            end={ended}
+            bestResult={undefined}
+            onAgain={jest.fn()}
+            onToGames={jest.fn()}
+            review={review}
+            mascot={<Text>Game over. Nice warm-up! A line far wider than any Mascot figure.</Text>}
+          />
+        </HapticsProvider>
+      </MascotShownProvider>
     </EditionProvider>,
   );
 }
 
 describe('GameEndPoster', () => {
+  it.each([true, false])(
+    'holds the Mascot beside the title only while the Mascot is on (%s)',
+    async (shown) => {
+      await renderPoster({ shown });
+
+      expect(screen.queryByTestId('game-panel-mascot') !== null).toBe(shown);
+    },
+  );
+
   it('stands «FINISH» turned in place for a reader with the system Reduce Motion, which the system tells only after the poster arrives', async () => {
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);

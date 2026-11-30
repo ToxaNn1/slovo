@@ -4,6 +4,7 @@ import {
   DecorProvider,
   EditionProvider,
   InterfaceSoundsProvider,
+  MascotShownProvider,
   ReduceMotionProvider,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
@@ -90,16 +91,19 @@ async function renderHero(
     sparks = false,
     reduceMotion = false,
     decor = withMascot,
-  }: { sparks?: boolean; reduceMotion?: boolean; decor?: Decor } = {},
+    shown = true,
+  }: { sparks?: boolean; reduceMotion?: boolean; decor?: Decor; shown?: boolean } = {},
 ) {
   const handlers = { onReveal: jest.fn(), onToCard: jest.fn() };
   const play = jest.fn();
-  const view = (shown: WordOfTheDayHero) => (
+  const view = (hero: WordOfTheDayHero) => (
     <ReduceMotionProvider reduceMotion={reduceMotion}>
       <InterfaceSoundsProvider sounds={{ play }}>
         <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
           <DecorProvider decor={decor}>
-            <DashboardHero hero={shown} sparks={sparks} {...handlers} />
+            <MascotShownProvider shown={shown}>
+              <DashboardHero hero={hero} sparks={sparks} {...handlers} />
+            </MascotShownProvider>
           </DecorProvider>
         </EditionProvider>
       </InterfaceSoundsProvider>
@@ -208,6 +212,16 @@ describe('DashboardHero', () => {
     await renderHero(unrevealed, { sparks: true, decor: coreDecor });
 
     expect(screen.getByText('Catch the word!')).toBeTruthy();
+    expect(
+      screen.queryAllByTestId('dashboard-hero-spark', { includeHiddenElements: true }),
+    ).toHaveLength(0);
+  });
+
+  it('draws no Mascot and throws no sparks while the Mascot is off, its text whole', async () => {
+    await renderHero(unrevealed, { sparks: true, shown: false });
+
+    expect(screen.getByText('Catch the word!')).toBeTruthy();
+    expect(screen.queryByTestId('mascot-waits', { includeHiddenElements: true })).toBeNull();
     expect(
       screen.queryAllByTestId('dashboard-hero-spark', { includeHiddenElements: true }),
     ).toHaveLength(0);

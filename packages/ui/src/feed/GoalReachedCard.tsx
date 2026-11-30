@@ -14,6 +14,7 @@ import Animated, {
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { flameIcon, goalReachedCard as card, motion, tightLineDrop, typeStyle } from '../tokens';
@@ -135,6 +136,7 @@ export function GoalReachedCard({
   mascot: (width: number) => ReactNode;
 }) {
   const { strings, count, voice } = useEdition();
+  const mascotShown = useMascotShown();
   const tokens = useTokens();
   const { accentEdge, background: cream, ink } = useSchemeColors('light');
   const {
@@ -309,7 +311,7 @@ export function GoalReachedCard({
             >
               <View style={styles.foot}>
                 <Animated.View testID="goal-reached-mascot" style={mascotStyle}>
-                  {mascot(card.mascot)}
+                  {mascotShown && mascot(card.mascot)}
                 </Animated.View>
                 {streak !== undefined && streak > 0 && (
                   <Animated.View testID="goal-reached-streak" style={[styles.streak, streakStyle]}>

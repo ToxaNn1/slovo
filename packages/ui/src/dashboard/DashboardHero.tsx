@@ -23,6 +23,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
@@ -76,6 +77,7 @@ function HeroOfTheDay({
   onToCard: () => void;
 }) {
   const { strings } = useEdition();
+  const mascotShown = useMascotShown();
   const revealed = hero.state === 'revealed';
   const [openedClosed] = useState(!revealed);
   const plays = revealed && openedClosed;
@@ -131,9 +133,11 @@ function HeroOfTheDay({
         </>
       )}
       {sparks && <HeroSparks />}
-      <View style={styles.mascot}>
-        <Mascot state={mascot} onRed width={place.mascot.width} />
-      </View>
+      {mascotShown && (
+        <View style={styles.mascot}>
+          <Mascot state={mascot} onRed width={place.mascot.width} />
+        </View>
+      )}
       {revealed ? (
         plays ? (
           <RisesIn at="button" style={[styles.button, { bottom: place.button.bottom }]}>

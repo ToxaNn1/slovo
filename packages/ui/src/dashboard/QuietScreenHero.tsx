@@ -3,6 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Mascot } from '../primitives/Mascot';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
 import { useTokens } from '../providers/TokensProvider';
 import { quietScreen as place, space, typeStyle } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
@@ -31,6 +32,7 @@ export function QuietScreenHero({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const mascotShown = useMascotShown();
   // The window's width, as the rail hero's: an Svg sized in % draws short on iOS (owner 15.11).
   const { width } = useWindowDimensions();
   const { shift, height, onLayout } = useHeroRoom(place.height);
@@ -80,9 +82,11 @@ export function QuietScreenHero({
         {description}
       </Text>
       {/* The Mascot pads its figure by `space[4]`; the board places the figure itself. */}
-      <View style={styles.mascot}>
-        <Mascot state="hatOff" width={place.mascot.width} />
-      </View>
+      {mascotShown && (
+        <View style={styles.mascot}>
+          <Mascot state="hatOff" width={place.mascot.width} />
+        </View>
+      )}
     </View>
   );
 }
