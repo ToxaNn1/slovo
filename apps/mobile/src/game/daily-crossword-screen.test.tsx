@@ -244,7 +244,9 @@ const chip = ({ number, direction }: CrossingWord) =>
 
 /** What VoiceOver reads for the clue bar's clue. */
 const clueLabel = () =>
-  String(screen.getByTestId('crossing-crossword-clue-clue').parent?.props['accessibilityLabel']);
+  String(
+    screen.getByTestId('crossing-crossword-clue-clue').parent?.parent?.props['accessibilityLabel'],
+  );
 
 const wordName = ({ number, direction }: CrossingWord) =>
   fill(texts.wordName, { number: String(number), direction: texts[direction] });
@@ -499,18 +501,27 @@ describe('the crossing Daily Crossword', () => {
     expect(clue().props['numberOfLines']).toBeUndefined();
     expect(clue()).toHaveStyle({ fontSize: full.size, lineHeight: full.lineHeight });
 
-    /** The clue's lines as iOS lays them out: `count` of them, each `height` tall. */
-    const lines = (count: number, height: number) =>
-      Array.from({ length: count }, (_, i) => ({ height, y: i * height, text }));
     const room = (height: number) =>
       settle(() =>
         fireEvent(screen.getByTestId('crossing-crossword-clue-room'), 'layout', {
           nativeEvent: { layout: { x: 0, y: 0, width: 343, height } },
         }),
       );
+    // iOS lays out only the lines a clipped frame shows, so the clue's full height comes
+    // from its hidden copy, which no room clips and VoiceOver never reads.
+    const measure = () =>
+      screen.getByTestId('crossing-crossword-clue-clue-measure', {
+        includeHiddenElements: true,
+      });
+    expect(measure()).toHaveTextContent(text);
+    expect(measure()).toHaveStyle({ position: 'absolute', opacity: 0 });
+    expect(measure().props['accessibilityElementsHidden']).toBe(true);
+    expect(measure()).toHaveStyle(drawn());
     const layOut = (count: number, height: number) =>
       settle(() =>
-        fireEvent(clue(), 'textLayout', { nativeEvent: { lines: lines(count, height) } }),
+        fireEvent(measure(), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 260, height: count * height } },
+        }),
       );
 
     // At a normal text size, the clue fits a room as tall as the longest clue's bar: unchanged.
@@ -525,6 +536,8 @@ describe('the crossing Daily Crossword', () => {
     expect(shrunk.fontSize).toBeLessThan(full.size);
     expect(shrunk.lineHeight).toBeLessThan(full.lineHeight);
     expect(clue()).toHaveTextContent(text);
+    // The copy is measured again at the size it is drawn at.
+    expect(measure()).toHaveStyle(shrunk);
 
     // Once the smaller lines fit, the size holds.
     await layOut(2, 16);

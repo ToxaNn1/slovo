@@ -435,17 +435,33 @@ function ClueBarFace({
         style={styles.clueText}
       >
         {chip}
-        <Text
-          testID={`${testID}-clue`}
-          maxFontSizeMultiplier={fontScaleCap.clue}
-          style={clueStyle}
-          onTextLayout={({ nativeEvent: { lines } }) => {
-            const fits = clueFit(lines, room, scale);
-            if (fits !== scale) setFit({ for: fitFor, scale: fits });
-          }}
-        >
-          {clue}
-        </Text>
+        <View style={styles.clueColumn}>
+          <Text
+            testID={`${testID}-clue`}
+            maxFontSizeMultiplier={fontScaleCap.clue}
+            style={clueStyle}
+          >
+            {clue}
+          </Text>
+          {/* iOS lays out only the lines a clipped frame shows, so the clue is measured
+              here, as wide, at the same size and with no height limit; a new clue, room or
+              scale lays it out afresh. */}
+          <Text
+            key={`${fitFor}\n${String(scale)}`}
+            testID={`${testID}-clue-measure`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            maxFontSizeMultiplier={fontScaleCap.clue}
+            style={[clueStyle, styles.clueMeasure]}
+            onLayout={({ nativeEvent: { layout } }) => {
+              const fits = clueFit(layout.height, room, scale);
+              if (fits !== scale) setFit({ for: fitFor, scale: fits });
+            }}
+          >
+            {clue}
+          </Text>
+        </View>
       </View>
       <PressedTile
         testID={`${testID}-next`}
@@ -463,22 +479,17 @@ function ClueBarFace({
 const noop = () => undefined;
 
 /**
- * The scale a clue drawn at `scale` takes so its `lines` fit the text height of a clue bar
- * `room` tall: the same while they fit, smaller by about the share of the area missing when
- * they do not, and never under `clueLeastScale`.
+ * The scale a clue drawn at `scale`, `height` tall in full, takes to fit the text height of a
+ * clue bar `room` tall: the same while it fits, smaller by about the share of the area missing
+ * when it does not, and never under `clueLeastScale`.
  */
-function clueFit(
-  lines: readonly { readonly height: number }[],
-  room: number | undefined,
-  scale: number,
-): number {
+function clueFit(height: number, room: number | undefined, scale: number): number {
   const { clueLeastScale, clueFitMargin } = crossingCrosswordLayout;
   if (room === undefined || scale <= clueLeastScale) return scale;
   const space = room - 2 * crosswordLayout.cluePadding;
-  const drawn = lines.reduce((sum, line) => sum + line.height, 0);
-  if (drawn <= space || space <= 0) return scale;
+  if (height <= space || space <= 0) return scale;
   // Lines grow with the font size and so does every line's length: the area goes as its square.
-  return Math.max(clueLeastScale, scale * Math.sqrt(space / drawn) * clueFitMargin);
+  return Math.max(clueLeastScale, scale * Math.sqrt(space / height) * clueFitMargin);
 }
 
 const styles = StyleSheet.create({
@@ -521,6 +532,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clue: { flex: 1 },
+  clueColumn: { flex: 1 },
+  clueMeasure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
   next: {
     minWidth: minTouchTarget,
     minHeight: minTouchTarget,
