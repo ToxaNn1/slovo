@@ -532,7 +532,7 @@ export interface CounterStore {
   mostAdded(editionId: string, week: string): Promise<CommunityWord | undefined>;
   /** Adds one to the count of the answer to the Edition's counted question (ADR 0068). */
   addAnswer(editionId: string, question: CountedQuestion, answer: string): Promise<void>;
-  /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` (UTC) (ADR 0163). */
+  /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` in Kyiv (ADR 0163). */
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;

@@ -7,6 +7,7 @@ import {
 } from '@slovo/contracts';
 
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
+import { kyivDateOf } from '../kyiv-days';
 import type { Clock, CommunityWord, CounterStore, EntryCounts, RateLimits } from '../ports';
 import { countRequest, ipSubject, type TooManyRequests } from '../rate-limit';
 import { isoWeekOf } from './iso-week';
@@ -186,7 +187,8 @@ export function createCommunityCounters({
         clock.now(),
       );
       if (refused !== undefined) return refused;
-      await store.addStatisticsOff(editionId, clock.now().toISOString().slice(0, 10));
+      // The Kyiv day, as Аналітика reads the switch-offs by Kyiv days.
+      await store.addStatisticsOff(editionId, kyivDateOf(clock.now()));
       return { ok: true };
     },
   };

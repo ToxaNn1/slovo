@@ -355,7 +355,7 @@ export const statisticsOffCounters = pgTable(
   'statistics_off_counters',
   {
     editionId: text('edition_id').notNull(),
-    /** The day (UTC) the switch-offs arrived on. */
+    /** The Kyiv day the switch-offs arrived on. */
     day: date('day', { mode: 'string' }).notNull(),
     /** The switch-offs of the day. */
     count: integer('count').notNull(),
