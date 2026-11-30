@@ -629,9 +629,12 @@ export const GITHUB_FIXTURE: {
     },
   ],
   milestones: [
-    { title: '1.0', open: 30, closed: 0, dueOn: null },
+    { title: '1.0 Release', open: 30, closed: 0, dueOn: null },
     { title: 'Backlog', open: 9, closed: 1, dueOn: null },
-    { title: '0.9', open: 4, closed: 12, dueOn: '2026-12-01T00:00:00.000Z' },
+    { title: '0.10 Later', open: 2, closed: 0, dueOn: null },
+    { title: '0.9 Beta', open: 4, closed: 12, dueOn: '2026-12-01T00:00:00.000Z' },
+    { title: '0.1', open: 0, closed: 16, dueOn: null },
+    { title: '0.1x', open: 1, closed: 0, dueOn: null },
   ],
   releases: [
     {

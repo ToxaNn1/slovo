@@ -32,7 +32,11 @@ test('Розробка shows the pull requests, CI on main, versions, releases a
   expect(ci.getByText('триває · 1')).toBeDefined();
   const versions = within(section.getByRole('region', { name: 'Прогрес версій' }));
   expect(
-    within(versions.getByRole('listitem', { name: '0.9' })).getByText('12 з 16'),
+    within(versions.getByRole('listitem', { name: '0.9 Beta' })).getByText('12 з 16'),
+  ).toBeDefined();
+  // The ring holds the version alone.
+  expect(
+    within(versions.getByRole('listitem', { name: '1.0 Release' })).getByText('1.0'),
   ).toBeDefined();
   expect(within(section.getByRole('region', { name: 'Релізи' })).getByText('v0.8.0')).toBeDefined();
   const perDay = within(section.getByRole('region', { name: 'Збірки за днями' }));
@@ -79,14 +83,53 @@ test('Розробка says it is loading while its read is on the way', async (
   server.use(override('development', () => new Promise<never>(() => undefined)));
   const section = await openDevelopment();
 
-  expect(await section.findByText('Завантаження…')).toBeDefined();
+  const loading = await section.findByRole('status', { name: 'Завантаження' });
+  expect(loading.getAttribute('aria-busy')).toBe('true');
+  expect(loading.querySelectorAll('.silk-skeleton').length).toBeGreaterThan(4);
+});
+
+test('without GitHub releases, Релізи lists the store builds of EAS', async () => {
+  const { github, eas } = FIXTURES.development;
+  if (github.state !== 'ok' || eas.state !== 'ok') throw new Error('the fixture reads both');
+  const [production] = eas.builds;
+  if (production === undefined) throw new Error('the fixture has a build');
+  const preview = { ...production, id: 'build-0', profile: 'preview', buildNumber: '41' };
+  server.use(
+    override('development', () => ({
+      github: { ...github, releases: [] },
+      eas: { ...eas, builds: [...eas.builds, preview] },
+    })),
+  );
+  const section = await openDevelopment();
+
+  const releases = within(await section.findByRole('region', { name: 'Релізи' }));
+  const store = within(releases.getByRole('list', { name: 'Збірки для магазинів' }));
+  expect(store.getAllByRole('listitem')).toHaveLength(1);
+  expect(store.getByText('0.8.0 (42)')).toBeDefined();
+  expect(store.getByText(/iOS · канал production/)).toBeDefined();
+  expect(store.getByRole('link', { name: 'готова' })).toBeDefined();
+});
+
+test('without GitHub releases or store builds, Релізи points to EAS', async () => {
+  const { github, eas } = FIXTURES.development;
+  if (github.state !== 'ok' || eas.state !== 'ok') throw new Error('the fixture reads both');
+  server.use(
+    override('development', () => ({
+      github: { ...github, releases: [] },
+      eas: { ...eas, builds: [] },
+    })),
+  );
+  const section = await openDevelopment();
+
+  const releases = within(await section.findByRole('region', { name: 'Релізи' }));
+  expect(releases.getByText('Релізів на GitHub немає; збірки — у розділі EAS')).toBeDefined();
 });
 
 test('Розробка reads neither filter: both are switched off and say so', async () => {
   await openDevelopment();
   const edition = screen.getByRole('combobox', { name: 'Edition' });
   expect(edition.matches(':disabled')).toBe(true);
-  expect(edition.closest('label')?.title).toBe('Фільтри тут не діють');
+  expect(edition.parentElement?.parentElement?.title).toBe('Фільтри тут не діють');
   const period = screen.getByRole('group', { name: 'Період' });
   expect(
     within(period)

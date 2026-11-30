@@ -5,7 +5,11 @@ import { Columns, cssGradient, Donut, GRADIENTS, SilkArea, type Gradient } from 
 /** A day `YYYY-MM-DD` as `DD.MM`. */
 export const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 
-const None = () => <p className="text-[13px] text-subtle">Немає даних</p>;
+const None = () => (
+  <p data-empty className="text-[13px] text-subtle">
+    Немає даних
+  </p>
+);
 
 /** The counts of a chart as text, for screen readers: the chart itself is a picture. */
 function Readout({ rows }: { readonly rows: readonly AnalyticsCount[] }) {

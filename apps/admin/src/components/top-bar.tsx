@@ -15,6 +15,7 @@ import { editionsQuery } from '../queries';
 import { useWide } from '../screen-width';
 import { sectionsOf } from '../sections';
 import { useQueueBatches } from './content-queue/queries';
+import { SilkSelect } from './ui/silk-select';
 
 const ALL_EDITIONS = '';
 
@@ -28,20 +29,26 @@ function useChooseFilters() {
     });
 }
 
-/** The admin's mark: the spectrum tile with «с», beside «slovo» where there is room. */
-export function Logo({ withName = true }: { readonly withName?: boolean }) {
+const WORDMARK =
+  'inline-block -skew-x-6 font-word text-[22px] leading-none font-black tracking-[-0.03em]';
+
+/**
+ * The admin's mark: the SLOVO wordmark of the site, a link to Огляд in the
+ * top bar and plain text where there is no router (the sign-in screen).
+ */
+export function Logo({ link = true }: { readonly link?: boolean }) {
+  if (!link) {
+    return <span className={`${WORDMARK} flex-none`}>SLOVO</span>;
+  }
   return (
-    <div className="flex flex-none items-center gap-2.5">
-      <div
-        aria-hidden
-        className="grid size-10 place-items-center rounded-[14px] bg-[linear-gradient(135deg,#ff9f7a,#a78bfa_55%,#60a5fa)] font-display text-lg font-bold text-white shadow-[0_8px_20px_#a78bfa66]"
-      >
-        с
-      </div>
-      {withName ? (
-        <span className="mr-2 font-display text-[17px] font-bold max-[760px]:hidden">slovo</span>
-      ) : null}
-    </div>
+    <Link
+      to="/"
+      search={(previous) => FiltersSchema.parse(previous)}
+      aria-label="SLOVO — Огляд"
+      className={`${WORDMARK} mr-2 flex-none px-1.5 text-foreground no-underline`}
+    >
+      SLOVO
+    </Link>
   );
 }
 
@@ -88,30 +95,29 @@ export function EditionPicker() {
   const off = Boolean(matchRoute({ to: '/development' }) || matchRoute({ to: '/sessions' }));
   const editions = useQuery(editionsQuery);
   return (
-    <label
+    <div
+      className={`max-[760px]:flex-1 ${off ? 'opacity-40' : ''}`}
       title={off ? FILTERS_OFF_HINT : undefined}
-      className={`relative flex h-10 items-center gap-2 rounded-[14px] bg-row pr-8 pl-3.5 text-[13px] font-medium whitespace-nowrap focus-within:outline-2 focus-within:outline-ring max-[760px]:flex-1 max-[760px]:justify-center ${off ? 'opacity-40' : ''}`}
     >
-      <span className="text-subtle">Edition</span>
-      <select
+      <SilkSelect
+        label="Edition"
         disabled={off}
-        className="appearance-none bg-transparent font-semibold text-foreground outline-none"
+        align="right"
+        prefix={<span className="text-subtle">Edition</span>}
         value={search.edition ?? ALL_EDITIONS}
-        onChange={(event) => {
-          choose({ edition: event.target.value === ALL_EDITIONS ? undefined : event.target.value });
+        options={[
+          { value: ALL_EDITIONS, label: 'Усі Editions' },
+          ...(editions.data?.editions.map((edition) => ({
+            value: edition.id,
+            label: edition.displayName,
+          })) ?? []),
+        ]}
+        onChange={(next) => {
+          choose({ edition: next === ALL_EDITIONS ? undefined : next });
         }}
-      >
-        <option value={ALL_EDITIONS}>Усі Editions</option>
-        {editions.data?.editions.map((edition) => (
-          <option key={edition.id} value={edition.id}>
-            {edition.displayName}
-          </option>
-        ))}
-      </select>
-      <span aria-hidden className="pointer-events-none absolute right-3.5 text-[11px]">
-        ▾
-      </span>
-    </label>
+        className="h-10 rounded-[14px] bg-row px-3.5 text-[13px] font-semibold text-foreground max-[760px]:justify-center [&>span:first-child]:font-medium"
+      />
+    </div>
   );
 }
 

@@ -10,6 +10,7 @@ import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/ana
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
+import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
 import { CommunityCounters } from '../components/counters';
 import { LandingVisits } from '../components/landing-visits';
@@ -75,7 +76,13 @@ function Games({
   readonly games: readonly GameModeCounts[];
   readonly name: (mode: string) => string;
 }) {
-  if (games.length === 0) return <p className="text-[13px] text-subtle">Немає даних</p>;
+  if (games.length === 0) {
+    return (
+      <p data-empty className="text-[13px] text-subtle">
+        Немає даних
+      </p>
+    );
+  }
   return (
     <ul className="flex flex-col gap-3.5">
       {games.map((game) => (
@@ -161,10 +168,26 @@ function Analytics() {
   const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
   return (
     <section aria-label="Аналітика" className="flex flex-col gap-5">
+      {readers.isPending && (
+        <Loading className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[18px]">
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+          <SkeletonCard shape="figure" />
+        </Loading>
+      )}
       {readers.data !== undefined && <ReaderCounts counts={readers.data} />}
       {readers.isError && <p className="text-sm text-destructive">Кількість читачів недоступна</p>}
       {overview.isError && <p className="text-sm text-destructive">PostHog недоступний</p>}
-      {overview.isPending && <p className="text-sm text-muted-foreground">Завантаження…</p>}
+      {overview.isPending && (
+        <Loading className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
+          <SkeletonCard shape="chart" className={WIDE} />
+          <SkeletonCard shape="chart" className={NARROW} />
+          <SkeletonCard shape="donut" className={THIRD} />
+          <SkeletonCard shape="donut" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
       {data !== undefined && (
         <div className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
           <Panel label="Активні за днями" meta="PostHog" className={WIDE}>
@@ -247,6 +270,9 @@ function Analytics() {
         </div>
       )}
       <LandingVisits days={days} />
+      {counters.isPending && (
+        <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
+      )}
       {counters.data !== undefined && (
         <CommunityCounters counters={counters.data} cards={cards.data ?? []} />
       )}
@@ -259,6 +285,12 @@ function Analytics() {
         {features.isError && <p className="text-sm text-destructive">Варіанти недоступні</p>}
         {features.data?.length === 0 && (
           <p className="text-sm text-muted-foreground">Немає A/B-тестів</p>
+        )}
+        {features.isPending && (
+          <SkeletonCards
+            shapes={['bars', 'bars']}
+            className="grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))]"
+          />
         )}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
           {(features.data ?? []).map((feature) => (

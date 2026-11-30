@@ -28,8 +28,7 @@ interface Draft {
   readonly targets: RuleTargets;
 }
 
-const inputClass =
-  'h-9 rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring';
+const inputClass = 'silk-field';
 
 const PLATFORMS: readonly Platform[] = ['ios', 'android'];
 

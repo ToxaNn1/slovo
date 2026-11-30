@@ -15,7 +15,7 @@ import { Button } from '../ui/button';
 import { CurrencyRate, CurrencySwitch, usd, useMoney } from './service-currency';
 import type { UsageAnswer } from './usage';
 
-const inputClass = 'h-9 rounded-lg border border-border bg-background px-3 text-sm';
+const inputClass = 'silk-field';
 
 /** What the Власник reads of each kind of Service. */
 export const KIND_LABELS: Readonly<Record<Service['kind'], string>> = {
@@ -80,7 +80,7 @@ function MoneyInputs({
   readonly onChange: (draft: MoneyDraft) => void;
 }) {
   const field = (key: keyof MoneyDraft, label: string, inputMode?: 'decimal' | 'numeric') => (
-    <label className="flex flex-col gap-1 text-sm">
+    <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
       {label}
       <input
         className={inputClass}
@@ -157,6 +157,11 @@ export function ServiceCostsHeader({
           ? 'Наступного списання немає'
           : `Наступне списання ${dayOf(next.on)}: ${shown(next.amountUsdCents)} · ${names ?? ''}`}
       </p>
+      {costs.monthlyTotalUsdCents === 0 ? (
+        <p className="mt-auto rounded-[16px] bg-white/12 px-3.5 py-3 text-[13px] leading-snug text-white/85">
+          Додайте ціну Сервісу на полотні, щоб бачити витрати
+        </p>
+      ) : null}
       <CurrencyRate tone="text-white/70" />
     </div>
   );
@@ -388,7 +393,7 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[440px] flex-col gap-4 rounded-[20px] border-0 bg-surface p-6 text-foreground shadow-[0_24px_70px_rgb(0_0_0/0.3)] overscroll-contain open:flex backdrop:bg-scrim"
+      className="m-auto w-[calc(100%-2rem)] max-w-[440px] flex-col gap-4 silk-sheet rounded-[24px] p-6 overscroll-contain open:flex"
       onCancel={(event) => {
         // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
         event.preventDefault();
@@ -399,7 +404,7 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
         Додати сервіс
       </h2>
       <form aria-label="Новий сервіс" onSubmit={onSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
           Назва
           <input
             className={inputClass}
@@ -410,7 +415,7 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
             }}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
           Вид
           <select
             className={inputClass}

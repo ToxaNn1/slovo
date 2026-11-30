@@ -217,6 +217,9 @@ function RecentCi({ runs }: { readonly runs: readonly RecentCiRun[] }) {
   );
 }
 
+/** A milestone's version, `0.7` of `0.7 Backend`. */
+const versionOf = (title: string) => title.split(/\s/, 1)[0] ?? title;
+
 function Versions({ milestones }: { readonly milestones: readonly Milestone[] }) {
   if (milestones.length === 0) return <Quiet>Версій ще немає</Quiet>;
   return (
@@ -235,7 +238,9 @@ function Versions({ milestones }: { readonly milestones: readonly Milestone[] })
               <div className="absolute inset-0">
                 <Ring percent={share} gradient={done ? 'mint' : 'spectrum'} size={46} />
               </div>
-              <span className="relative font-mono text-[10px] font-semibold">{title}</span>
+              <span className="relative font-mono text-[10px] font-semibold">
+                {versionOf(title)}
+              </span>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
               <span className="flex justify-between gap-2 text-[13px]">
@@ -311,24 +316,85 @@ function PullRequests({ pulls }: { readonly pulls: GitHubRead['pullRequests'] })
   );
 }
 
-function Releases({ releases }: { readonly releases: GitHubRead['releases'] }) {
-  if (releases.length === 0) return <Quiet>Релізів ще немає</Quiet>;
+/** The EAS build profiles that ship to the stores; each has the release channel of its name. */
+const STORE_PROFILES: ReadonlySet<string> = new Set(['production', 'beta']);
+/** How many store builds «Релізи» lists when GitHub has no releases. */
+const STORE_BUILDS = 5;
+
+/** A release's dot on the line, the newest in violet, and the line down to the next. */
+function ReleaseDot({ newest, last }: { readonly newest: boolean; readonly last: boolean }) {
+  return (
+    <>
+      {!last && (
+        <span
+          aria-hidden
+          className="absolute top-[22px] left-[5px] h-[calc(100%-12px)] w-px bg-grid-line"
+        />
+      )}
+      <span
+        aria-hidden
+        className="relative size-[11px] flex-none rounded-full"
+        style={{ background: newest ? cssGradient('violet', 135) : 'var(--grid-line)' }}
+      />
+    </>
+  );
+}
+
+/**
+ * GitHub's releases; without any (the app ships through EAS to TestFlight and
+ * the App Store), the newest store builds of EAS, or where to find them.
+ */
+function Releases({
+  releases,
+  builds,
+}: {
+  readonly releases: GitHubRead['releases'];
+  readonly builds: readonly EasBuild[] | undefined;
+}) {
+  if (releases.length === 0) {
+    const store = (builds ?? [])
+      .filter((build) => STORE_PROFILES.has(build.profile))
+      .slice(0, STORE_BUILDS);
+    if (store.length === 0) return <Quiet>Релізів на GitHub немає; збірки — у розділі EAS</Quiet>;
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-xs text-label">Релізів на GitHub немає; збірки EAS для магазинів:</p>
+        <ol aria-label="Збірки для магазинів" className="flex flex-col">
+          {store.map((build, index) => {
+            const state = stateOf(build.status);
+            return (
+              <li
+                key={build.id}
+                className="relative flex items-center justify-between gap-3 py-1.5"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <ReleaseDot newest={index === 0} last={index === store.length - 1} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-mono text-[13px] font-semibold">
+                      {buildVersionOf(build)}
+                    </span>
+                    <span className="truncate text-[11px] text-subtle">
+                      {build.platform === 'ios' ? 'iOS' : 'Android'} · канал {build.profile} ·{' '}
+                      {kyivDate(build.createdAt)}
+                    </span>
+                  </span>
+                </span>
+                <Pill tone={state.tone} href={build.url}>
+                  {state.label}
+                </Pill>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
   return (
     <ol className="flex flex-col">
       {releases.map((release, index) => (
         <li key={release.tag} className="relative flex items-center justify-between gap-3 py-1.5">
-          {index < releases.length - 1 && (
-            <span
-              aria-hidden
-              className="absolute top-[22px] left-[5px] h-[calc(100%-12px)] w-px bg-grid-line"
-            />
-          )}
           <span className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="relative size-[11px] flex-none rounded-full"
-              style={{ background: index === 0 ? cssGradient('violet', 135) : 'var(--grid-line)' }}
-            />
+            <ReleaseDot newest={index === 0} last={index === releases.length - 1} />
             <a
               href={release.url}
               className="font-mono text-[13px] font-semibold text-[#6a45e8] hover:underline dark:text-[#c4b5fd]"
@@ -344,11 +410,21 @@ function Releases({ releases }: { readonly releases: GitHubRead['releases'] }) {
 }
 
 /** The GitHub blocks: pull requests, CI on `main`, the version progress and releases. */
-export function GitHubBlocks({ read }: { readonly read: GitHubRead }) {
+export function GitHubBlocks({
+  read,
+  builds,
+}: {
+  readonly read: GitHubRead;
+  /** EAS's newest builds, when EAS answered: «Релізи» lists the store builds among them. */
+  readonly builds?: readonly EasBuild[];
+}) {
+  // A block with nothing to show keeps to its content's height, its row aligned at the top.
+  const quiet = (empty: boolean) => (empty ? 'self-start' : '');
   return (
     <div className="grid gap-[18px] min-[760px]:grid-cols-2 min-[1100px]:grid-cols-3">
       <Block
         title="Pull requests"
+        className={quiet(read.pullRequests.length === 0)}
         badge={
           read.pullRequests.length === 0 ? undefined : (
             <span className="rounded-lg bg-row px-2 py-[3px] font-mono text-[11px] text-[#6a45e8] dark:text-[#c4b5fd]">
@@ -362,11 +438,11 @@ export function GitHubBlocks({ read }: { readonly read: GitHubRead }) {
       <Block title="CI на main" badge={<MainCiState ci={read.mainCi} />}>
         <RecentCi runs={read.recentCi} />
       </Block>
-      <Block title="Прогрес версій">
+      <Block title="Прогрес версій" className={quiet(read.milestones.length === 0)}>
         <Versions milestones={read.milestones} />
       </Block>
-      <Block title="Релізи">
-        <Releases releases={read.releases} />
+      <Block title="Релізи" className="self-start">
+        <Releases releases={read.releases} builds={builds} />
       </Block>
     </div>
   );
@@ -387,7 +463,7 @@ const BUILD_STATES = [
 const stateOf = (status: EasBuild['status']) =>
   BUILD_STATES.find((state) => state.status === status) ?? BUILD_STATES[0];
 
-const versionOf = ({ appVersion, buildNumber }: EasBuild) =>
+const buildVersionOf = ({ appVersion, buildNumber }: EasBuild) =>
   appVersion === null ? '—' : buildNumber === null ? appVersion : `${appVersion} (${buildNumber})`;
 
 /** How the listed builds ended: a donut with their count inside and a line of each state. */
@@ -460,7 +536,7 @@ export function EasBlock({ read: { builds, buildsPerDay } }: { readonly read: Ea
         {builds.length === 0 ? null : <BuildStates builds={builds} />}
         <BuildsPerDay days={buildsPerDay} />
       </div>
-      <Block title="Збірки EAS">
+      <Block title="Збірки EAS" className={builds.length === 0 ? 'self-start' : ''}>
         {builds.length === 0 ? (
           <Quiet>Збірок ще немає</Quiet>
         ) : (
@@ -484,7 +560,7 @@ export function EasBlock({ read: { builds, buildsPerDay } }: { readonly read: Ea
                         {build.platform === 'ios' ? 'iOS' : 'Android'}
                       </td>
                       <td className="px-2.5 py-3 font-mono text-xs">{build.profile}</td>
-                      <td className="px-2.5 py-3 font-mono text-xs">{versionOf(build)}</td>
+                      <td className="px-2.5 py-3 font-mono text-xs">{buildVersionOf(build)}</td>
                       <td className="px-2.5 py-3">
                         <Pill tone={state.tone} href={build.url}>
                           {state.label}

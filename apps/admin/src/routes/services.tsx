@@ -8,6 +8,7 @@ import { ServiceCards, ServicesCanvas, type UsageById } from '../components/serv
 import { ServiceCostsHeader } from '../components/services/service-money';
 import { CostShares, LimitsAtRisk } from '../components/services/services-summary';
 import { ServiceWindow } from '../components/services/service-window';
+import { Loading, Skeleton, SkeletonCard } from '../components/ui/skeleton';
 import { useWide } from '../screen-width';
 import { sectionAt } from '../sections';
 import { useSignedInAdmin } from '../session';
@@ -53,6 +54,16 @@ function OwnerServices() {
         <p role="alert" className="text-sm text-destructive">
           Не вдалося завантажити.
         </p>
+      ) : null}
+      {services.isPending ? (
+        <Loading className="flex flex-col gap-4">
+          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 max-[1100px]:grid-cols-2 max-[760px]:grid-cols-1">
+            <SkeletonCard shape="figure" />
+            <SkeletonCard shape="donut" />
+            <SkeletonCard shape="text" rows={3} />
+          </div>
+          <Skeleton className="h-[420px] w-full rounded-[28px] max-[760px]:h-[260px]" />
+        </Loading>
       ) : null}
       {services.data === undefined ? null : (
         <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 max-[1100px]:grid-cols-2 max-[760px]:grid-cols-1">

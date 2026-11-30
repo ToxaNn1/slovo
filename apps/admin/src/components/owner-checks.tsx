@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminApi } from '../api';
 import { Ring } from './charts';
+import { Loading, Skeleton, SkeletonCard } from './ui/skeleton';
 
 const OWNER_CHECKS_KEY = ['owner-checks'];
 
@@ -29,6 +30,17 @@ export function OwnerChecks() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: OWNER_CHECKS_KEY }),
   });
 
+  if (checks.isPending) {
+    return (
+      <Loading className="flex flex-col gap-3.5">
+        <Skeleton className="mx-1 h-7 w-56 rounded-full" />
+        <div className="grid items-start gap-[18px] min-[760px]:grid-cols-2 min-[1100px]:grid-cols-3">
+          <SkeletonCard shape="text" rows={4} />
+          <SkeletonCard shape="text" rows={3} />
+        </div>
+      </Loading>
+    );
+  }
   if (!checks.data) return null;
   const { open } = checks.data;
   const versions = [...new Set(checks.data.checks.map(({ version }) => version))].sort(

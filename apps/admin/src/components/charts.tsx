@@ -73,26 +73,82 @@ export interface AreaSeries {
   readonly fill?: boolean;
 }
 
-/** The dark tooltip of the design: the day, then each series. */
+/** The box of the design's dark tooltip. */
+function TooltipBox({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-[14px] bg-[#1b1630] px-3 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-[0_10px_24px_#1b163040]">
+      {children}
+    </div>
+  );
+}
+
+/** What Recharts hands a tooltip: the hovered label and each series at it. */
+interface TooltipProps {
+  readonly active?: boolean;
+  readonly label?: string | number;
+  readonly payload?: readonly {
+    name?: string | number;
+    value?: unknown;
+    dataKey?: unknown;
+    payload?: unknown;
+  }[];
+}
+
+const numberText = (value: number) => new Intl.NumberFormat('uk-UA').format(value);
+
+/** The dark tooltip of the design: the day, then each series by its name. */
 function DarkTooltip({
   active,
   label,
   payload,
   format,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: readonly { name?: string | number; value?: unknown; dataKey?: unknown }[];
+}: TooltipProps & {
   format?: (label: string, values: Readonly<Record<string, number>>) => ReactNode;
 }) {
   if (active !== true || payload === undefined || payload.length === 0) return null;
   const values = Object.fromEntries(
     payload.map((item) => [String(item.dataKey), Number(item.value)]),
   );
+  if (format !== undefined) return <TooltipBox>{format(String(label), values)}</TooltipBox>;
   return (
-    <div className="rounded-[14px] bg-[#1b1630] px-3 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-[0_10px_24px_#1b163040]">
-      {format === undefined ? String(label) : format(String(label), values)}
-    </div>
+    <TooltipBox>
+      <span className="text-white/70">{String(label)}</span>
+      {payload.map((item) => (
+        <span key={String(item.dataKey)}>
+          {payload.length > 1 ? `${String(item.name ?? item.dataKey)}: ` : ''}
+          {numberText(Number(item.value))}
+        </span>
+      ))}
+    </TooltipBox>
+  );
+}
+
+/** The row Recharts hovers, read back as the chart's own row. */
+const hoveredRow = (payload: TooltipProps['payload']): unknown => payload?.[0]?.payload;
+
+/** A column's tooltip: its label and its value as the chart writes it. */
+function ColumnTooltip({ active, payload }: TooltipProps) {
+  const row = hoveredRow(payload);
+  if (active !== true || typeof row !== 'object' || row === null) return null;
+  const label = 'label' in row ? row.label : '';
+  const shown = 'shown' in row ? row.shown : '';
+  return (
+    <TooltipBox>
+      <span className="text-white/70">{String(label)}</span>
+      <span>{typeof shown === 'number' ? numberText(shown) : String(shown)}</span>
+    </TooltipBox>
+  );
+}
+
+/** A slice's tooltip: its name and its value. */
+function SliceTooltip({ active, payload }: TooltipProps) {
+  const item = payload?.[0];
+  if (active !== true || item === undefined) return null;
+  return (
+    <TooltipBox>
+      <span className="text-white/70">{String(item.name)}</span>
+      <span>{numberText(Number(item.value))}</span>
+    </TooltipBox>
   );
 }
 
@@ -280,6 +336,9 @@ export interface Column {
   readonly hatched?: boolean;
 }
 
+/** Above this many columns the values above them would overlap: the tooltip alone tells them. */
+const MOST_LABELLED_COLUMNS = 14;
+
 /** Rounded gradient columns with their values above, the design's bar chart. */
 export function Columns({
   columns,
@@ -295,6 +354,7 @@ export function Columns({
   readonly labels?: boolean;
 }) {
   const id = useId();
+  const labelled = values && columns.length <= MOST_LABELLED_COLUMNS;
   const accents = [...new Set(columns.flatMap((column) => (column.accent ? [column.accent] : [])))];
   return (
     <div style={{ height }}>
@@ -309,7 +369,7 @@ export function Columns({
                 ? `url(#${id}${column.accent})`
                 : `url(#${id}c)`,
           }))}
-          margin={{ top: values ? 18 : 0, right: 0, bottom: 0, left: 0 }}
+          margin={{ top: labelled ? 18 : 0, right: 0, bottom: 0, left: 0 }}
           barCategoryGap="14%"
         >
           <defs>
@@ -340,6 +400,7 @@ export function Columns({
             tick={{ fill: 'var(--subtle)', fontSize: 10 }}
           />
           <YAxis hide domain={[0, 'dataMax']} />
+          <Tooltip cursor={{ fill: 'var(--grid-line)', radius: 10 }} content={<ColumnTooltip />} />
           <Bar
             dataKey="value"
             radius={[10, 10, 4, 4]}
@@ -348,7 +409,7 @@ export function Columns({
             isAnimationActive={animate()}
             animationDuration={900}
           >
-            {values ? (
+            {labelled ? (
               <LabelList
                 dataKey="shown"
                 position="top"
@@ -397,6 +458,7 @@ export function Donut({
             isAnimationActive={animate()}
             animationDuration={1100}
           ></Pie>
+          <Tooltip content={<SliceTooltip />} />
         </PieChart>
       </ResponsiveContainer>
       {children === undefined ? null : (

@@ -20,10 +20,10 @@ const MARGIN = 40;
 
 /** The canvas zooms between these scales, a step at a time, as Railway's does. */
 const ZOOM = { min: 0.3, max: 2, step: 0.1 } as const;
-/** The room kept under the canvas: its frame reaches down to the window's bottom less this. */
-const FIT_BOTTOM = 40;
+/** The room the top bar takes: the frame is the window's height less this. */
+const TOP_BAR = 96;
 /** The frame's least height, so a short window still shows the canvas. */
-const MIN_HEIGHT = 420;
+const MIN_HEIGHT = 640;
 /** The dots' spacing at 100 %. */
 const DOTS = 22;
 
@@ -45,9 +45,9 @@ function zoomAt(view: View, scale: number, at: { x: number; y: number }): View {
   return { scale: next, x: at.x - (at.x - view.x) * by, y: at.y - (at.y - view.y) * by };
 }
 
-/** The frame's height: down to the window's bottom, never below the least one. */
-function heightOf(frame: HTMLElement): number {
-  return Math.max(MIN_HEIGHT, window.innerHeight - frame.getBoundingClientRect().top - FIT_BOTTOM);
+/** The frame's height: the window's less the top bar, never below the least one. */
+function heightOf(): number {
+  return Math.max(MIN_HEIGHT, window.innerHeight - TOP_BAR);
 }
 
 /**
@@ -122,14 +122,11 @@ export function ServicesCanvas({
   const height = Math.max(0, ...services.map(({ position }) => position.y)) + BLOCK.height + MARGIN;
   const frame = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
-  const [frameHeight, setFrameHeight] = useState(MIN_HEIGHT);
+  // The frame fills the window below the top bar, and the canvas opens fitted to it.
+  const [frameHeight] = useState(heightOf);
   const fit = () => {
     if (frame.current !== null) setView(fitOf(frame.current, width, height));
   };
-  // The frame reaches down to the window's bottom, and the canvas opens fitted to it.
-  useLayoutEffect(() => {
-    if (frame.current !== null) setFrameHeight(heightOf(frame.current));
-  }, []);
   useLayoutEffect(fit, [width, height, frameHeight]);
   // The wheel or two fingers on a trackpad move the canvas; with Ctrl or ⌘,
   // or a trackpad's pinch, they zoom it under the pointer. Never the page.

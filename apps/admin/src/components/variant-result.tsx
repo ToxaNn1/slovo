@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../api';
 import { Columns, type Gradient } from './charts';
 import { Panel } from './panel';
+import { Loading, SkeletonBody } from './ui/skeleton';
 
 /** The accents of the Variants after the first, which keeps the violet. */
 const ACCENTS: readonly Gradient[] = ['sky', 'peach', 'mint', 'sun'];
@@ -24,8 +25,14 @@ export function VariantResult({
   const variants = result.data?.variants ?? [];
   return (
     <Panel label={`Варіанти ${feature}`} meta="люди">
-      {variants.length === 0 ? (
-        <p className="text-[13px] text-subtle">Немає даних</p>
+      {result.isPending ? (
+        <Loading>
+          <SkeletonBody shape="bars" />
+        </Loading>
+      ) : variants.length === 0 ? (
+        <p data-empty className="text-[13px] text-subtle">
+          Немає даних
+        </p>
       ) : (
         <>
           <div aria-hidden>
