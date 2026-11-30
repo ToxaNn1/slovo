@@ -8,21 +8,30 @@ import {
   type PreviousWordsBlock,
   type WordOfTheDayArchiveDay,
 } from '@slovo/core';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useCascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { dashboard, pressedFade, previousWordRow, typeStyle } from '../tokens';
+import {
+  dashboard,
+  fontScaleCap,
+  pressedFade,
+  previousWordRow,
+  STACK_AT_FONT_SCALE,
+  typeStyle,
+} from '../tokens';
 import { BlockTitle } from './BlockTitle';
 
 /**
  * «Минулі Слова дня» on the Dashboard: the archive's newest days
  * before today, each a row of the day over the month's short form, the Lemma
  * over its Definition on one line each, and a chevron, rising in one after
- * another. A tap opens the Entry card, which makes nothing Seen.
+ * another. A tap opens the Entry card, which makes nothing Seen. At a large
+ * text size the day stands over the Lemma, on one line at a capped size, and
+ * the Lemma and its Definition wrap in whole words instead of being cut.
  */
 export function PreviousWords({
   block,
@@ -61,6 +70,17 @@ function PreviousWordRow({
   const [first = '', ...rest] = Array.from(row.title);
   const lemma = first.toLocaleUpperCase(voice.accessibilityLanguage) + rest.join('');
   const rise = useCascade(index, { variant: 'rise', ...previousWordRow.cascade });
+  const stacked = useWindowDimensions().fontScale >= STACK_AT_FONT_SCALE;
+  const day = (
+    <Text
+      {...voice}
+      numberOfLines={1}
+      maxFontSizeMultiplier={fontScaleCap.number}
+      style={[styles.date, typeStyle('previousDate', tokens), { color: colors.muted }]}
+    >
+      {fill(strings.dates.tight, dateParts(strings.dates, date, 'tight'))}
+    </Text>
+  );
   return (
     <Animated.View style={rise}>
       <Pressable
@@ -77,23 +97,20 @@ function PreviousWordRow({
           pressed && styles.pressed,
         ]}
       >
-        <Text
-          {...voice}
-          style={[styles.date, typeStyle('previousDate', tokens), { color: colors.muted }]}
-        >
-          {fill(strings.dates.tight, dateParts(strings.dates, date, 'tight'))}
-        </Text>
+        {!stacked && day}
         <View style={styles.text}>
+          {stacked && day}
           <Text
             {...voice}
-            numberOfLines={1}
+            numberOfLines={stacked ? undefined : 1}
+            maxFontSizeMultiplier={fontScaleCap.text}
             style={[typeStyle('previousWord', tokens), { color: colors.ink }]}
           >
             {lemma}
           </Text>
           <Text
             {...voice}
-            numberOfLines={1}
+            numberOfLines={stacked ? undefined : 1}
             style={[typeStyle('previousDefinition', tokens), { color: colors.muted }]}
           >
             {row.secondLine}
@@ -120,6 +137,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: previousWordRow.border,
   },
   pressed: { opacity: pressedFade },
-  date: { width: previousWordRow.dateWidth },
+  date: { minWidth: previousWordRow.dateWidth },
   text: { flex: 1, minWidth: 0, gap: previousWordRow.textGap },
 });
