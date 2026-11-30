@@ -60,13 +60,16 @@ export const noticeCard = {
   gap: 14,
   wordGap: 10,
   mark: { box: 40, radius: 11, wedge: { width: 12, height: 18 } },
-  recap: { columns: 3, gap: 8, padding: { vertical: 12, horizontal: 10 }, lineGap: 6 },
+  recap: { columns: 3, gap: 8, padding: { vertical: 5, horizontal: 10 }, lineGap: 3 },
 } as const;
 
 /**
  * «Твій тиждень» on its Feed page (board f5): the gap between the card's
- * parts and between the title and its dates and Share; the gap to the
- * Yesterday under it; «Готово»'s height. It enters as the board's `slCasc`
+ * parts and between the title, «Готово» and Share; the gap between the title
+ * and its dates under it; how far the title may shrink to stay on one line;
+ * the gap to the Yesterday under it; «Готово»'s height and side padding.
+ * The card is kept low, «Готово» beside the title, so the Yesterday under it
+ * shows all its options (owner, 30.11). It enters as the board's `slCasc`
  * (`enter`, after `enter.delay`), its tiles pop in one after another
  * (`slPop`: from `pop.from` of their size to `pop.peak` at `pop.peakAt` of
  * `pop.duration`, the first `pop.delay` in, each next `pop.stagger` after).
@@ -76,10 +79,13 @@ export const noticeCard = {
  * under it slides up from `below.rise` lower (`ywUp`).
  */
 export const weeklyRecapPage = {
-  gap: 16,
+  gap: 8,
   titleGap: 10,
-  pageGap: 14,
-  doneHeight: 52,
+  datesGap: 0,
+  titleMinScale: 0.8,
+  pageGap: 10,
+  doneHeight: 36,
+  donePadding: 12,
   enter: { delay: 100, duration: 400 },
   pop: { delay: 200, stagger: 60, duration: 350, from: 0.6, peak: 1.12, peakAt: 0.6 },
   fold: {

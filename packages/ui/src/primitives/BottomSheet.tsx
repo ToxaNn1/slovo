@@ -67,6 +67,11 @@ const SLANT: WedgePoints = [
 const never = { reduceMotion: ReduceMotion.Never };
 /** The design's `slSheet`: up in 450 ms, a little past its place, then back. */
 const SLIDE_IN = { duration: motion.sheet.duration, easing: bezier(motion.sheet.easing), ...never };
+/**
+ * When what an open sheet shows changes, as on «Теми виправлень» › «← Типи», its
+ * top eases to the new height rather than jumping in a frame (owner, 30.11).
+ */
+const RESIZE = { duration: motion.sheet.resize, easing: bezier(motion.sheet.easing), ...never };
 /** Leaving is quicker than arriving. */
 const SLIDE_OUT = { duration: 220, easing: Easing.in(Easing.quad), ...never };
 
@@ -138,6 +143,9 @@ export function BottomSheet({
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
   const height = useSharedValue(windowHeight);
+  /** How far the panel still sits from where its new height puts it, easing to 0. */
+  const resize = useSharedValue(0);
+  const { colors } = useTokens();
   const wasVisible = useRef(false);
   /** The velocity a drag that closed the sheet let go at, until the sheet leaves. */
   const flick = useRef<number | undefined>(undefined);
@@ -298,11 +306,16 @@ export function BottomSheet({
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: (reduceMotion ? 0 : (1 - progress.value) * height.value) + drag.value },
+      {
+        translateY:
+          (reduceMotion ? 0 : (1 - progress.value) * height.value) + drag.value + resize.value,
+      },
     ],
     opacity: reduceMotion ? Math.min(progress.value, 1) : 1,
   }));
   // The scrim lightens as the sheet goes down, so it fades with a drag that closes it too.
+  // A sheet that shrank sits higher while it eases down: its fill covers the gap under it.
+  const underStyle = useAnimatedStyle(() => ({ height: Math.max(-resize.value, 0) }));
   const scrimStyle = useAnimatedStyle(() => ({
     opacity: Math.min(progress.value, 1) * (1 - Math.min(drag.value / height.value, 1)),
   }));
@@ -313,6 +326,13 @@ export function BottomSheet({
       onClose={onClose}
       testID={testID}
       onHeight={(measured) => {
+        // An open sheet whose content changed keeps its top where it was for a
+        // frame and eases it to the new height. A Reanimated `layout` did not
+        // run inside the Modal.
+        if (laidOut.current && !slidePending.current && !reduceMotion && wasVisible.current) {
+          resize.value = measured - height.value + resize.value;
+          resize.value = withTiming(0, RESIZE);
+        }
         height.value = measured;
         laidOut.current = true;
         if (!slidePending.current) return;
@@ -357,6 +377,7 @@ export function BottomSheet({
         >
           {panel}
         </KeyboardAvoidingView>
+        <Animated.View style={[styles.under, { backgroundColor: colors[tone] }, underStyle]} />
       </View>
     </Modal>
   );
@@ -522,6 +543,8 @@ const styles = StyleSheet.create({
   // Edge to edge: an absolute child's percentage width counts without the sheet's side padding.
   slant: { position: 'absolute', top: 0, left: 0, right: 0, height: sheetLayout.slant },
   body: { position: 'absolute', top: sheetLayout.slant, left: 0, right: 0, bottom: 0 },
+  // Under a sheet that shrank and still sits higher for a moment.
+  under: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
   // The slanted top, above the content, takes the drag and the tap.
   dragStrip: { position: 'absolute', top: 0, left: 0, right: 0, height: sheetLayout.slant },
   fill: { flex: 1 },
