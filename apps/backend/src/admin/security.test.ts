@@ -21,6 +21,18 @@ import { createAdminStore } from './admin-store';
 
 const newEmail = () => `person-${randomUUID()}@example.com`;
 const newName = () => `agent-${randomUUID().slice(0, 8)}`;
+const DAY = 24 * 60 * 60 * 1000;
+/** The Kyiv day `YYYY-MM-DD` of the time `daysAgo` whole days before now. */
+const kyivDate = (daysAgo: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(
+    new Date(Date.now() - daysAgo * DAY),
+  );
+/** The `count` of each of the last `days` Kyiv days, oldest first, from a count per days ago. */
+const perDay = (days: number, counts: Readonly<Record<number, number>>) =>
+  Array.from({ length: days }, (_, index) => {
+    const daysAgo = days - 1 - index;
+    return { date: kyivDate(daysAgo), count: counts[daysAgo] ?? 0 };
+  });
 const bearer = (token: string) => ({ ...adminHeaders(), authorization: `Bearer ${token}` });
 
 /** The code that refused the one rejected call of a race where exactly one call wins. */
@@ -250,7 +262,12 @@ describe('Агент tokens', () => {
 
     expect(issued).toEqual({ name, token: expect.stringMatching(/^slovo_agent_/) as unknown });
     const listed = (await admin.agentTokens()).tokens.find((token) => token.name === name);
-    expect(listed).toEqual({ name, createdAt: expect.any(String) as unknown, revokedAt: null });
+    expect(listed).toEqual({
+      name,
+      createdAt: expect.any(String) as unknown,
+      revokedAt: null,
+      actionsPerDay: expect.any(Array) as unknown,
+    });
     expect(JSON.stringify(await admin.agentTokens())).not.toContain(issued.token);
     // Known, so refused for its role on the switches.
     const switches = await backend.request('/v1/admin/editions/uk/switches', {
@@ -271,6 +288,7 @@ describe('Агент tokens', () => {
       name,
       createdAt: listed?.createdAt,
       revokedAt: expect.any(String) as unknown,
+      actionsPerDay: expect.any(Array) as unknown,
     });
     const { actions } = await admin.actions({});
     expect(actions.slice(0, 3)).toMatchObject([
@@ -279,6 +297,37 @@ describe('Агент tokens', () => {
       { what: 'admin.agent.add', after: { name }, reason: 'content batches' },
     ]);
     expect(JSON.stringify(actions)).not.toContain(issued.token);
+  });
+
+  it('counts the Actions each Агент wrote on each of the last 7 Kyiv days', async () => {
+    const backend = await ownerOn();
+    const { admin } = backend.owner.client;
+    const name = newName();
+    const quiet = newName();
+    await admin.issueAgentToken({ name, reason: 'content batches' });
+    await admin.issueAgentToken({ name: quiet, reason: 'another' });
+    const wrote = (agent: string, daysAgo: number) =>
+      backend.store.appendAction({
+        who: { kind: 'agent', name: agent },
+        what: 'content.word.edit',
+        before: null,
+        after: null,
+        reason: null,
+        editionId: null,
+        batchId: null,
+        at: new Date(Date.now() - daysAgo * DAY),
+      });
+    await wrote(name, 0);
+    await wrote(name, 0);
+    await wrote(name, 2);
+    await wrote(name, 9);
+
+    const { tokens } = await admin.agentTokens();
+
+    expect(tokens.find((token) => token.name === name)?.actionsPerDay).toEqual(
+      perDay(7, { 0: 2, 2: 1 }),
+    );
+    expect(tokens.find((token) => token.name === quiet)?.actionsPerDay).toEqual(perDay(7, {}));
   });
 
   it('refuses a name issued before, and a revoke of none', async () => {
@@ -370,5 +419,30 @@ describe('the Action log', () => {
     expect(afters(first)).toEqual(Array.from({ length: 50 }, (_, i) => ({ n: 53 - i })));
     expect(second).toMatchObject({ total: 53 });
     expect(afters(second)).toEqual([{ n: 3 }, { n: 2 }, { n: 1 }]);
+  });
+
+  it('counts the rows of each of the last 14 Kyiv days, of the filtered Edition', async () => {
+    const backend = await ownerOn('daily', 'beside');
+    const write = (editionId: string, daysAgo: number) =>
+      backend.store.appendAction({
+        who: { kind: 'command', command: 'test' },
+        what: 'content.crosswordDay.check',
+        before: null,
+        after: null,
+        reason: null,
+        editionId,
+        batchId: null,
+        at: new Date(Date.now() - daysAgo * DAY),
+      });
+    await write('daily', 0);
+    await write('daily', 0);
+    await write('daily', 3);
+    await write('daily', 13);
+    await write('daily', 14);
+    await write('beside', 0);
+
+    const { perDay: counted } = await backend.owner.client.admin.actions({ editionId: 'daily' });
+
+    expect(counted).toEqual(perDay(14, { 0: 2, 3: 1, 13: 1 }));
   });
 });

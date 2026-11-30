@@ -13,7 +13,7 @@ async function openAnalytics() {
   const sections = within(await screen.findByRole('navigation', { name: 'Розділи' }));
   await user.click(sections.getByRole('link', { name: 'Аналітика' }));
   const section = await screen.findByRole('region', { name: 'Аналітика' });
-  await within(section).findByText('Останні дані за 13:58');
+  await screen.findByText('Останні дані за 13:58 · Аналітика');
   return { user, section: within(section) };
 }
 
@@ -91,7 +91,7 @@ test('Аналітика counts the readers, each number with the one line sayin
 
   expect(readers.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'Зареєстровані312Читачі з SLOVO ID. Фільтр видання на це число не діє: тут усі SLOVO ID.',
-    'Без реєстрації, щонайменшещонайменше 845Активні за останній день у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
+    'Без реєстрації, щонайменше≥ 845Активні за останній день у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
     'Вимкнули статистику27Скільки разів «Ділитися анонімною статистикою» вимкнули за період. Кожне вимкнення окремо, а не скільки читачів мають її вимкненою зараз.',
     'Із синхронізацією198SLOVO ID із записами синхронізації у вибраних виданнях: це число йде за фільтром видання.',
   ]);
@@ -116,7 +116,7 @@ test('the unregistered estimate says PostHog is down, and the other counts stay'
 
   expect(registered?.textContent).toContain('312');
   expect(unregistered?.textContent).toContain('PostHog недоступний');
-  expect(unregistered?.textContent).not.toContain('щонайменше 0');
+  expect(unregistered?.textContent).not.toContain('≥ 0');
   expect(switchOffs?.textContent).toContain('27');
   expect(syncing?.textContent).toContain('198');
 });
@@ -167,8 +167,8 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
       .getAllByRole('listitem')
       .map(({ textContent }) => textContent);
 
-  expect(topOf('Найчастіше «Не знаю»')).toEqual(['1. обручик41', '2. жмут17']);
-  expect(topOf('Найчастіше «Знаю»')).toEqual(['1. весна300']);
+  expect(topOf('Найчастіше «Не знаю»')).toEqual(['1обручик41', '2жмут17']);
+  expect(topOf('Найчастіше «Знаю»')).toEqual(['1весна300']);
   expect(section.getByRole('figure', { name: 'Найчастіше в Улюбленому' }).textContent).toContain(
     'Ще ніхто не додав',
   );

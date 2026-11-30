@@ -57,6 +57,7 @@ export {
   type Development,
   type EasBuild,
   type MainCi,
+  type RecentCiRun,
   type Milestone,
   type PullRequest,
   type Release,

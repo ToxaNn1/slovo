@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
+import { Stack } from '../charts';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { CONTENT_KINDS, categoryOptionsOf } from '../content-editor/kinds';
 import { readableField } from '../content-review/readable';
@@ -35,17 +36,47 @@ const records = (count: number) =>
   `${String(count)} ${RECORD_FORMS[RECORDS.select(count)] ?? 'записів'}`;
 
 const itemClass =
-  'flex flex-wrap items-center gap-3 border-t border-border px-[18px] py-[9px] text-[13px]';
+  'flex flex-wrap items-center gap-3 border-t border-foreground/5 px-1 py-3 text-[13px]';
 
-const noticeClass = 'border-t border-border px-[18px] py-[9px] text-[13px]';
+const noticeClass = 'px-1 py-2 text-[13px]';
 
-/** One panel of the queue: a header row with its title, then its rows. */
+/** One glass card of the queue: its title, then its rows. */
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="overflow-hidden rounded-2xl bg-surface shadow-panel">
-      <h2 className="px-[18px] py-[13px] font-display text-[13px] font-medium">{title}</h2>
+    <section
+      aria-label={title}
+      className="silk-card flex flex-col rounded-[28px] px-[22px] py-5 max-[760px]:rounded-[22px] max-[760px]:p-4"
+    >
+      <h2 className="pb-2 font-display text-base font-semibold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** The queue at a glance: the batches waiting, and the records they add and change. */
+function QueueStats({ batches }: { batches: readonly Batch[] }) {
+  const stats = [
+    { label: 'Пачок у черзі', value: batches.length },
+    { label: 'Нових записів', value: batches.reduce((sum, batch) => sum + batch.added, 0) },
+    { label: 'Змін', value: batches.reduce((sum, batch) => sum + batch.changed, 0) },
+  ];
+  return (
+    <ul
+      aria-label="Черга коротко"
+      className="grid grid-cols-3 gap-4 max-[760px]:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]"
+    >
+      {stats.map((stat) => (
+        <li
+          key={stat.label}
+          className="silk-card flex flex-col gap-1.5 rounded-[26px] px-5 py-[18px] max-[760px]:rounded-[22px]"
+        >
+          <span className="text-xs font-medium text-label">{stat.label}</span>
+          <span className="font-display text-[32px] leading-none font-bold">
+            {stat.value.toLocaleString('uk-UA')}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -79,11 +110,14 @@ export function ContentQueue() {
         </p>
       ) : null}
       {empty ? (
-        <p className="rounded-2xl bg-surface shadow-panel p-12 text-center font-display text-lg font-medium">
+        <p className="silk-card rounded-[28px] p-12 text-center font-display text-lg font-semibold">
           Усе перевірено
         </p>
       ) : (
         <>
+          {batches.data !== undefined && batches.data.batches.length > 0 && (
+            <QueueStats batches={batches.data.batches} />
+          )}
           <Batches batches={batches.data?.batches ?? []} confirm={setPending} />
           <Flags flags={flags.data?.flags ?? []} confirm={setPending} />
           <Reports reports={reports.data?.reports ?? []} confirm={setPending} />
@@ -255,7 +289,7 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
           Не вдалося. Спробуйте ще раз.
         </p>
       ) : null}
-      <div className={cn(itemClass, 'bg-sunk/50')}>
+      <div className={cn(itemClass, 'border-t-0 pt-1')}>
         <label className="flex grow items-center gap-2 text-[12.5px] text-subtle">
           <SelectAll
             selected={chosen.length}
@@ -301,8 +335,11 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
       </div>
       <ul aria-label="Пачки">
         {batches.map((batch) => (
-          <li key={batch.id} className={itemClass}>
-            <label className="flex grow flex-wrap items-center gap-2 text-[12.5px] text-subtle">
+          <li
+            key={batch.id}
+            className="grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 border-t border-foreground/5 px-1 py-4 text-[13px] max-[760px]:grid-cols-1 max-[760px]:gap-3"
+          >
+            <label className="flex min-w-0 flex-wrap items-center gap-2 text-[12.5px] text-subtle">
               <input
                 type="checkbox"
                 aria-label={`Вибрати пачку ${batch.author} ${formatMoment(batch.createdAt)}`}
@@ -313,37 +350,48 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
                 }}
               />
               <AgentTag author={batch.author} />
-              <span>{formatMoment(batch.createdAt)}</span>
-              <span>
-                +{batch.added} нових · {batch.changed} змінено
-              </span>
+              <span className="font-mono text-[11px]">{formatMoment(batch.createdAt)}</span>
             </label>
-            <Button
-              size="sm"
-              onClick={() => {
-                confirm({
-                  title: `Позначити пачку ${batch.author} перевіреною?`,
-                  confirm: 'Позначити перевіреним',
-                  run: (reason) => review.mutateAsync({ batchId: batch.id, reason }),
-                });
-              }}
-            >
-              Позначити перевіреним
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={() => {
-                confirm({
-                  title: `Відкотити пачку ${batch.author}? Записи, змінені після неї, буде пропущено.`,
-                  confirm: 'Відкотити пачку',
-                  danger: true,
-                  run: (reason) => rollback.mutateAsync({ batchId: batch.id, reason }),
-                });
-              }}
-            >
-              Відкотити пачку
-            </Button>
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between text-xs font-medium text-muted-foreground">
+                <span>+{batch.added} нових</span>
+                <span>{batch.changed} змінено</span>
+              </div>
+              <Stack
+                parts={[
+                  { label: 'нові', value: batch.added, gradient: 'violet' },
+                  { label: 'зміни', value: batch.changed, gradient: 'peach' },
+                ]}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  confirm({
+                    title: `Позначити пачку ${batch.author} перевіреною?`,
+                    confirm: 'Позначити перевіреним',
+                    run: (reason) => review.mutateAsync({ batchId: batch.id, reason }),
+                  });
+                }}
+              >
+                Позначити перевіреним
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  confirm({
+                    title: `Відкотити пачку ${batch.author}? Записи, змінені після неї, буде пропущено.`,
+                    confirm: 'Відкотити пачку',
+                    danger: true,
+                    run: (reason) => rollback.mutateAsync({ batchId: batch.id, reason }),
+                  });
+                }}
+              >
+                Відкотити пачку
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

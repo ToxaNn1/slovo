@@ -1,4 +1,4 @@
-import { kyivDateOf } from '../services/money';
+import { kyivDateOf } from '../kyiv-days';
 
 /**
  * The Edition's days are Kyiv days: the UA Edition's readers live by them, as

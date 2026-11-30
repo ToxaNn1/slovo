@@ -320,9 +320,13 @@ export function adminProcedures({
     }),
 
     actions: os.actions.handler(async ({ input }) => {
-      const { actions, total } = await admin.actionPage(input.editionId, input.page ?? 1);
+      const [{ actions, total }, perDay] = await Promise.all([
+        admin.actionPage(input.editionId, input.page ?? 1),
+        admin.actionsPerDay(input.editionId),
+      ]);
       return {
         total,
+        perDay: [...perDay],
         actions: actions.map(({ at, who, what, before, after, reason, editionId }) => ({
           at: at.toISOString(),
           who,
@@ -367,11 +371,13 @@ export function adminProcedures({
 
     agentTokens: os.agentTokens.handler(async () => {
       const tokens = await admin.agents();
+      const perAgent = await admin.agentActionsPerDay(tokens.map(({ name }) => name));
       return {
         tokens: tokens.map(({ name, createdAt, revokedAt }) => ({
           name,
           createdAt: createdAt.toISOString(),
           revokedAt: revokedAt?.toISOString() ?? null,
+          actionsPerDay: [...(perAgent.get(name) ?? [])],
         })),
       };
     }),
@@ -393,7 +399,10 @@ export function adminProcedures({
 
     // Never logged: reads are not (ADR 0088).
     listAccounts: os.listAccounts.handler(async ({ input }) => {
-      const listed = await accounts.list({ page: input.page ?? 1, search: input.search ?? '' });
+      const [listed, signupsPerDay] = await Promise.all([
+        accounts.list({ page: input.page ?? 1, search: input.search ?? '' }),
+        accounts.signupsPerDay(),
+      ]);
       return {
         accounts: listed.accounts.map(({ account, signInMethods }) => ({
           id: account.id,
@@ -402,6 +411,7 @@ export function adminProcedures({
           signInMethods: [...signInMethods],
         })),
         total: listed.total,
+        signupsPerDay: [...signupsPerDay],
       };
     }),
 

@@ -97,7 +97,7 @@ describe('counts', () => {
     idioms: 2,
     retiredIdioms: 1,
     idiomsPerType: [{ idiomType: 'idiom', idioms: 2 }],
-    media: { withoutRecording: [], withoutIllustration: 0 },
+    media: { withoutRecording: [], awaitingRecording: 0, withoutIllustration: 0 },
   };
 
   it('prints the report as padded tables and each missed content target', async () => {

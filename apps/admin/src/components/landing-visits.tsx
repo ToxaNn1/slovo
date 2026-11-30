@@ -3,12 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { landingVisitsQuery } from '../queries';
+import { DayArea } from './analytics-charts';
 import { BarList } from './bar-list';
+import { Panel } from './panel';
 
 const number = (value: number) => value.toLocaleString('uk-UA');
-
-/** A day `YYYY-MM-DD` as `DD.MM`. */
-const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 
 /** A referrer's host as the owner reads it: no `www.`, the empty one a direct visit. */
 const referrer = (host: string) => (host === '' ? 'Напряму' : host.replace(/^www\./, ''));
@@ -27,35 +26,74 @@ const country = (code: string) => {
 const Card = ({ children }: { readonly children: ReactNode }) => (
   <section
     aria-label="Лендинг"
-    className="flex flex-col gap-4 rounded-2xl bg-surface px-[18px] py-4 shadow-panel"
+    className="silk-card silk-rise flex flex-col gap-[18px] rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4"
   >
-    <h2 className="font-display text-[13px] font-medium">Лендинг</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <h2 className="font-display text-lg font-semibold">Лендинг</h2>
+      <span className="rounded-full bg-row px-[11px] py-[5px] text-xs font-medium text-muted-foreground">
+        Cloudflare Web Analytics
+      </span>
+    </div>
     {children}
   </section>
 );
 
 /** One total of the card: its name and the number. */
-const Total = ({ label, value }: { readonly label: string; readonly value: number }) => (
-  <li className="flex flex-col gap-1">
-    <span className="text-sm text-muted-foreground">{label}</span>
-    <span className="font-display text-2xl font-semibold tabular-nums">{number(value)}</span>
+const Total = ({
+  label,
+  value,
+  deep = false,
+}: {
+  readonly label: string;
+  readonly value: number;
+  readonly deep?: boolean;
+}) => (
+  <li className={`flex flex-col gap-1 rounded-[22px] p-[18px] ${deep ? 'silk-deep' : 'bg-row'}`}>
+    <span className={`text-[13px] font-medium ${deep ? 'text-[#e4deff]' : 'text-label'}`}>
+      {label}
+    </span>
+    <span className="font-display text-[40px] leading-none font-bold tabular-nums">
+      {number(value)}
+    </span>
   </li>
 );
 
 function Ready({ visits }: { readonly visits: Extract<Visits, { state: 'ready' }> }) {
   return (
     <>
-      <ul aria-label="Лендинг за період" className="grid gap-4 md:grid-cols-2">
-        <Total label="Відвідини" value={visits.visits} />
-        <Total label="Перегляди сторінок" value={visits.pageViews} />
-      </ul>
-      <div className="grid gap-4 md:grid-cols-2">
-        <BarList label="Відвідини за днями" rows={visits.visitsByDay} keyLabel={shortDay} />
-        <BarList label="Сторінки" rows={visits.pages} note="Число в рядку: перегляди" />
-        <BarList label="Звідки приходять" rows={visits.referrers} keyLabel={referrer} />
-        <BarList label="Країни відвідувачів" rows={visits.countries} keyLabel={country} />
+      <div className="grid grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)] gap-[18px] max-[760px]:grid-cols-1">
+        <ul aria-label="Лендинг за період" className="flex flex-col gap-3">
+          <Total label="Відвідини" value={visits.visits} deep />
+          <Total label="Перегляди сторінок" value={visits.pageViews} />
+        </ul>
+        <Panel label="Відвідини за днями" tone="inner">
+          <DayArea rows={visits.visitsByDay} gradient="spectrum" height={150} />
+        </Panel>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-3.5">
+        <BarList
+          label="Сторінки"
+          tone="inner"
+          mono
+          rows={visits.pages}
+          note="Число в рядку: перегляди"
+        />
+        <BarList
+          label="Звідки приходять"
+          tone="inner"
+          gradient="sky"
+          rows={visits.referrers}
+          keyLabel={referrer}
+        />
+        <BarList
+          label="Країни відвідувачів"
+          tone="inner"
+          gradient="sun"
+          rows={visits.countries}
+          keyLabel={country}
+        />
+      </div>
+      <p className="text-xs text-subtle">
         Cloudflare Web Analytics, без ботів. Дні за UTC; фільтр видання тут не діє.
       </p>
     </>

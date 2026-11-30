@@ -106,7 +106,7 @@ export function KillTab() {
           onClick={() => {
             setConfirming(true);
           }}
-          className="rounded-[14px] bg-destructive p-4 disabled:opacity-50 text-base font-semibold text-white hover:bg-destructive/90 max-md:rounded-[18px] max-md:p-[18px] max-md:text-[17px]"
+          className="h-14 rounded-[18px] bg-[linear-gradient(135deg,#FB7185,#E11D48)] text-[17px] font-bold text-white shadow-[0_14px_30px_rgb(225_29_72/0.33)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:opacity-50"
         >
           Вимкнути зараз
         </button>

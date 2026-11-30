@@ -30,7 +30,7 @@ test('Якість shows each Sentry number with its change against yesterday an
     within(screen.getByRole('listitem', { name: 'Запуск застосунку' })).getByText('Немає даних'),
   ).toBeDefined();
   // 10:00 UTC is 12:00 in Kyiv.
-  expect(screen.getByText('Останні дані за 8 лист. 2026 р., 12:00')).toBeDefined();
+  expect(await screen.findByText(/^Останні дані за 8 лист\. 2026 р\., 12:00/)).toBeDefined();
 });
 
 test('Якість charts the coverage, the flaky tests and the CI durations of the period', async () => {
@@ -38,15 +38,19 @@ test('Якість charts the coverage, the flaky tests and the CI durations of 
   render(<Admin />);
 
   const coverage = within(await screen.findByRole('figure', { name: 'Покриття' }));
-  expect(coverage.getByText('core · 92,5%')).toBeDefined();
-  expect(coverage.getByText('backend · 78%')).toBeDefined();
+  expect(within(coverage.getByRole('listitem', { name: 'core' })).getByText('92,5%')).toBeDefined();
+  expect(
+    within(coverage.getByRole('listitem', { name: 'backend' })).getByText('78%'),
+  ).toBeDefined();
   const flaky = within(screen.getByRole('figure', { name: 'Нестабільні тести' }));
-  expect(flaky.getByText('sync › retries a lost write · 1')).toBeDefined();
+  const lostWrite = within(flaky.getByRole('listitem', { name: 'sync › retries a lost write' }));
+  expect(lostWrite.getByText('× 1')).toBeDefined();
   const durations = within(screen.getByRole('figure', { name: 'Тривалість CI' }));
   // The jobs run side by side: the bar is the wait, the runner time a note; a
   // run kept before the jobs carried their times has no bar.
   expect(durations.getAllByRole('listitem')).toHaveLength(1);
-  expect(durations.getByText(/^c6f01b8 · .* · 4,2 хв · раннери 5,2 хв$/)).toBeDefined();
+  const run = within(durations.getByRole('listitem', { name: 'c6f01b8' }));
+  expect(run.getByText('4,2 хв · раннери 5,2 хв')).toBeDefined();
 });
 
 test('Якість shows a count of new issues Sentry has more of as «N+»', async () => {
@@ -125,9 +129,9 @@ test('on Якість 90 days reads as 30 days with a hint, and longer periods a
 });
 
 test('another section keeps 90 days on offer', async () => {
-  window.history.replaceState(null, '', '/admin/switches?period=90d');
+  window.history.replaceState(null, '', '/admin/analytics?period=90d');
   render(<Admin />);
-  await screen.findByRole('region', { name: 'Свічі' });
+  await screen.findByRole('group', { name: 'Період' });
   const period = within(screen.getByRole('group', { name: 'Період' }));
   expect(period.getByRole('button', { name: '90 днів' }).getAttribute('aria-pressed')).toBe('true');
   expect(screen.queryByText('Sentry зберігає дані 30 днів')).toBeNull();

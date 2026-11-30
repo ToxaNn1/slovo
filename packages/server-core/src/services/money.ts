@@ -8,6 +8,7 @@ import {
 } from '@slovo/contracts/admin-api';
 
 import type { AccessWrite, AdminAccess } from '../admin/admin-access';
+import { isoOf, kyivDayOf, type Day } from '../kyiv-days';
 import type { Clock, Json } from '../ports';
 import type { ServiceStore } from './services';
 
@@ -93,25 +94,6 @@ export function createServiceMoneyBook({
   };
 }
 
-/** A calendar day: its year, month (1–12) and day of the month. */
-interface Day {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
-}
-
-const KYIV_DAY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Kyiv',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function kyivDayOf(at: Date): Day {
-  const [year, month, day] = KYIV_DAY.format(at).split('-').map(Number);
-  return { year: year ?? 1970, month: month ?? 1, day: day ?? 1 };
-}
-
 const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 /** The day a Service of the billing day charges on in the month: the month's last day when it has fewer. */
@@ -129,12 +111,6 @@ function nextChargeDay(today: Day, billingDay: number): Day {
     ? chargeIn(today.year + 1, 1, billingDay)
     : chargeIn(today.year, today.month + 1, billingDay);
 }
-
-const isoOf = ({ year, month, day }: Day) =>
-  `${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-
-/** The Kyiv day `YYYY-MM-DD` of the time. */
-export const kyivDateOf = (at: Date): string => isoOf(kyivDayOf(at));
 
 function costsOn(services: readonly Service[], today: Day): ServiceCosts {
   const monthlyTotalUsdCents = services.reduce(

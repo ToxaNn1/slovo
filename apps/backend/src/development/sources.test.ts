@@ -42,6 +42,18 @@ describe('the GitHub source', () => {
             html_url: 'run',
             updated_at: '2026-11-08T09:00:00Z',
           },
+          {
+            status: 'completed',
+            conclusion: 'failure',
+            html_url: 'run-2',
+            updated_at: '2026-11-08T08:00:00Z',
+          },
+          {
+            status: 'completed',
+            conclusion: 'success',
+            html_url: 'run-3',
+            updated_at: '2026-11-08T07:00:00Z',
+          },
         ],
       },
       '/repos/owner/repo/releases': [
@@ -70,7 +82,16 @@ describe('the GitHub source', () => {
         },
       ],
     });
-    expect(await source.mainCi()).toEqual({ ok: true, value: { state: 'pending', url: 'run' } });
+    expect(await source.recentCi(20)).toEqual({
+      ok: true,
+      value: [
+        { state: 'pending', url: 'run' },
+        { state: 'failure', url: 'run-2', finishedAt: '2026-11-08T08:00:00Z' },
+        { state: 'success', url: 'run-3', finishedAt: '2026-11-08T07:00:00Z' },
+      ],
+    });
+    const runsRequest = requests.find(({ url }) => url.includes('/actions/'));
+    expect(new URL(runsRequest?.url ?? '').searchParams.get('per_page')).toBe('20');
     expect(await source.releases()).toEqual({
       ok: true,
       value: [{ tag: 'v1', name: 'v1', publishedAt: '2026-11-01T00:00:00Z', url: 'r1' }],
@@ -92,7 +113,7 @@ describe('the GitHub source', () => {
     expect(await refusing.pullRequests()).toEqual(unavailable);
     expect(await odd.milestones()).toEqual(unavailable);
     expect(await broken.releases()).toEqual(unavailable);
-    expect(await noToken.mainCi()).toEqual(unavailable);
+    expect(await noToken.recentCi(20)).toEqual(unavailable);
   });
 });
 

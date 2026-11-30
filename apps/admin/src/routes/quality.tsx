@@ -3,22 +3,29 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { adminApi } from '../api';
+import { ciHistoryQuery, type CiRun, wallClockSeconds } from '../ci';
+import { Columns, type Gradient, Meter, Ring, SilkArea } from '../components/charts';
+import { Panel } from '../components/panel';
 import { qualityQuery } from '../queries';
 import { DEFAULT_PERIOD, qualityPeriod } from '../filters';
 import { formatMoment } from '../format';
+import { useHeroInfo } from '../hero-info';
 
 export const Route = createFileRoute('/quality')({
   component: Quality,
 });
 
 type Kpis = AdminApiOutputs['quality']['kpis'];
-type CiRun = AdminApiOutputs['ciHistory']['runs'][number];
+type KpiKey = keyof Kpis;
 
-/** The tiles of Якість, in order: each with its title and unit. */
-const TILES: readonly { key: keyof Kpis; title: string; unit: string }[] = [
-  { key: 'crashFree', title: 'Сесії без збоїв', unit: '%' },
-  { key: 'crashFreeUsers', title: 'Користувачі без збоїв', unit: '%' },
+/** The two shares of the deep card «Без збоїв», each with its ring's gradient. */
+const CRASH_FREE: readonly { key: KpiKey; title: string; gradient: Gradient }[] = [
+  { key: 'crashFree', title: 'Сесії без збоїв', gradient: 'dawn' },
+  { key: 'crashFreeUsers', title: 'Користувачі без збоїв', gradient: 'ice' },
+];
+
+/** The white tiles beside it, in order: each with its title and unit. */
+const TILES: readonly { key: KpiKey; title: string; unit: string }[] = [
   { key: 'crashes', title: 'Збої', unit: '' },
   { key: 'errors', title: 'Помилки', unit: '' },
   { key: 'newIssues', title: 'Нові помилки', unit: '' },
@@ -30,10 +37,37 @@ const NO_DATA = 'Немає даних';
 
 const number = (value: number) => value.toLocaleString('uk-UA', { maximumFractionDigits: 1 });
 
-/** The change against the day before, signed. */
-function delta(value: number, yesterday: number) {
-  const change = value - yesterday;
-  return `${change > 0 ? '+' : change < 0 ? '−' : '±'}${number(Math.abs(change))} проти вчора`;
+/** A run's moment as «29.11 15:01» in Kyiv. */
+const shortMoment = (iso: string) => {
+  const parts = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Kyiv',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('day')}.${part('month')} ${part('hour')}:${part('minute')}`;
+};
+
+/** The change against the day before, signed; `null` when there is none to show. */
+function delta(kpi: QualityKpi): { text: string; worse: boolean } | null {
+  if (kpi.state !== 'ok' || kpi.value === null || kpi.yesterday === null || kpi.atLeast)
+    return null;
+  const change = kpi.value - kpi.yesterday;
+  const sign = change > 0 ? '+' : change < 0 ? '−' : '±';
+  return { text: `${sign}${number(Math.abs(change))} проти вчора`, worse: change > 0 };
+}
+
+/** What a tile reads, or the line that stands in for a number. */
+function reading(kpi: QualityKpi, unit: string, key: KpiKey): { text: string; isNumber: boolean } {
+  if (kpi.state === 'unavailable') return { text: 'Sentry недоступний', isNumber: false };
+  if (kpi.value === null) return { text: NO_DATA, isNumber: false };
+  if (key === 'newIssues' && kpi.value === 0)
+    return { text: 'Нових помилок немає', isNumber: false };
+  // Only a floor: Sentry has more than the backend counted.
+  return { text: `${number(kpi.value)}${kpi.atLeast ? '+' : ''}${unit}`, isNumber: true };
 }
 
 /** Якість: the Sentry numbers of the period, and the CI history of `main`. */
@@ -41,32 +75,14 @@ function Quality() {
   const search = useSearch({ from: '__root__' });
   const period = qualityPeriod(search.period ?? DEFAULT_PERIOD);
   const quality = useQuery(qualityQuery({ editionId: search.edition, period }));
-  const ci = useQuery({
-    queryKey: ['ciHistory', period],
-    queryFn: () => adminApi.ciHistory({ period }),
-    retry: false,
-  });
+  const ci = useQuery(ciHistoryQuery(period));
   const fetched = quality.data ? freshness(quality.data.kpis) : undefined;
+  useHeroInfo(fetched === undefined ? {} : { status: `Останні дані за ${formatMoment(fetched)}` });
 
   return (
-    <section aria-label="Якість" className="flex flex-col gap-6">
+    <section aria-label="Якість" className="flex flex-col gap-[18px]">
       {quality.isError ? <Notice>Sentry недоступний</Notice> : null}
-      {fetched === undefined ? null : (
-        <p className="text-sm text-muted-foreground">Останні дані за {formatMoment(fetched)}</p>
-      )}
-      {quality.data ? (
-        <ul aria-label="Показники" className="grid grid-cols-2 gap-4 md:grid-cols-3">
-          {TILES.map((tile) => (
-            <Tile
-              key={tile.key}
-              id={tile.key}
-              title={tile.title}
-              unit={tile.unit}
-              kpi={quality.data.kpis[tile.key]}
-            />
-          ))}
-        </ul>
-      ) : null}
+      {quality.data ? <KpiGrid kpis={quality.data.kpis} /> : null}
       {ci.isError ? <Notice>GitHub недоступний</Notice> : null}
       {ci.data ? <CiCharts runs={ci.data.runs} /> : null}
     </section>
@@ -81,9 +97,71 @@ function freshness(kpis: Kpis): string | undefined {
 
 function Notice({ children }: { readonly children: ReactNode }) {
   return (
-    <p role="status" className="rounded-[14px] bg-surface px-4 py-3 shadow-panel text-sm">
+    <p role="status" className="silk-card rounded-[22px] px-4 py-3 text-sm">
       {children}
     </p>
+  );
+}
+
+/** The deep card «Без збоїв» and the tiles around it; the last tile takes the whole row. */
+function KpiGrid({ kpis }: { readonly kpis: Kpis }) {
+  return (
+    <ul
+      aria-label="Показники"
+      className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px] max-[760px]:grid-cols-1"
+    >
+      <li className="silk-deep silk-rise relative row-span-2 flex flex-col gap-3.5 overflow-hidden rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4">
+        <div
+          aria-hidden
+          className="absolute -right-[60px] -bottom-[60px] size-[220px] rounded-full bg-[radial-gradient(circle,#ffb19988,transparent_70%)]"
+        />
+        <h2 className="relative font-display text-base font-semibold">Без збоїв</h2>
+        <ul className="relative grid grid-cols-2 gap-3.5">
+          {CRASH_FREE.map(({ key, title, gradient }) => {
+            const kpi = kpis[key];
+            const shown = reading(kpi, '%', key);
+            const change = delta(kpi);
+            return (
+              <li key={key} aria-label={title} className="flex flex-col items-center gap-2">
+                <div className="relative grid size-[132px] place-items-center">
+                  <div className="absolute inset-0">
+                    <Ring
+                      percent={kpi.state === 'ok' && kpi.value !== null ? kpi.value : 0}
+                      gradient={gradient}
+                      size={132}
+                      track="rgb(255 255 255 / 0.16)"
+                    />
+                  </div>
+                  <span
+                    className={
+                      shown.isNumber
+                        ? 'relative font-display text-[26px] font-bold max-[760px]:text-[22px]'
+                        : 'relative px-4 text-center text-xs font-medium'
+                    }
+                  >
+                    {shown.text}
+                  </span>
+                </div>
+                <span className="text-center text-[13px] font-medium text-[#e4deff]">{title}</span>
+                {change === null ? null : (
+                  <span className="font-mono text-[11px] text-[#d9d2ff]">{change.text}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </li>
+      {TILES.map((tile, index) => (
+        <Tile
+          key={tile.key}
+          id={tile.key}
+          title={tile.title}
+          unit={tile.unit}
+          kpi={kpis[tile.key]}
+          wide={index === TILES.length - 1}
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -92,170 +170,190 @@ function Tile({
   title,
   unit,
   kpi,
+  wide,
 }: {
-  readonly id: keyof Kpis;
+  readonly id: KpiKey;
   readonly title: string;
   readonly unit: string;
   readonly kpi: QualityKpi;
+  readonly wide: boolean;
 }) {
+  const shown = reading(kpi, unit, id);
+  const change = delta(kpi);
+  // Every tile counts trouble: more than yesterday is the worse way.
   return (
     <li
       aria-label={title}
-      className="flex flex-col gap-1 rounded-[14px] bg-surface shadow-panel px-4 py-3"
+      className={`silk-card silk-rise flex flex-col gap-2.5 rounded-[28px] p-5 max-[760px]:rounded-[22px] max-[760px]:p-4 ${wide ? 'col-[1/-1]' : ''}`}
     >
-      <span className="text-sm text-muted-foreground">{title}</span>
-      <TileValue kpi={kpi} unit={unit} isNewIssues={id === 'newIssues'} />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-medium text-label">{title}</span>
+        <span
+          className={`rounded-lg px-2 py-[3px] font-mono text-[11px] font-medium ${
+            change?.worse === true
+              ? 'bg-[#ffe4e6] text-[#be123c] dark:bg-[#4c0519] dark:text-[#fda4af]'
+              : 'bg-[#e7f9ee] text-[#15803d] dark:bg-[#052e16] dark:text-[#86efac]'
+          }`}
+        >
+          {change?.text ?? '—'}
+        </span>
+      </div>
+      <span
+        className={
+          shown.isNumber
+            ? 'font-display text-4xl leading-[1.1] font-bold max-[760px]:text-[28px]'
+            : 'font-display text-[22px] leading-[1.1] font-bold text-muted-foreground'
+        }
+      >
+        {shown.text}
+      </span>
     </li>
   );
 }
 
-function TileValue({
-  kpi,
-  unit,
-  isNewIssues,
-}: {
-  readonly kpi: QualityKpi;
-  readonly unit: string;
-  readonly isNewIssues: boolean;
-}) {
-  if (kpi.state === 'unavailable') return <span className="text-sm">Sentry недоступний</span>;
-  if (kpi.value === null) return <span className="text-sm">{NO_DATA}</span>;
-  if (isNewIssues && kpi.value === 0) return <span className="text-sm">Нових помилок немає</span>;
-  return (
-    <>
-      <span className="font-display text-2xl font-semibold">
-        {number(kpi.value)}
-        {/* Only a floor: Sentry has more than the backend counted. */}
-        {kpi.atLeast ? '+' : null}
-        {unit}
-      </span>
-      {kpi.yesterday === null || kpi.atLeast ? null : (
-        <span className="text-xs text-muted-foreground">{delta(kpi.value, kpi.yesterday)}</span>
-      )}
-    </>
-  );
-}
-
-/**
- * How long the owner waited for the run: from the first job's start to the last
- * job's end, as the jobs run side by side. `null` for a run kept before the
- * jobs carried their times.
- */
-function wallClockSeconds(jobs: CiRun['jobs']): number | null {
-  const spans = jobs.flatMap((job) => (job.span === undefined ? [] : [job.span]));
-  if (spans.length === 0) return null;
-  const start = Math.min(...spans.map((span) => Date.parse(span.startedAt)));
-  const end = Math.max(...spans.map((span) => Date.parse(span.completedAt)));
-  return Math.max(0, (end - start) / 1000);
-}
+/** A package's line coverage, in the design's colours: below 80 peach, below 90 sun. */
+const coverageGradient = (lines: number): Gradient =>
+  lines < 80 ? 'peach' : lines < 90 ? 'sun' : 'violet';
 
 /** «Покриття», «Нестабільні тести» and «Тривалість CI» of the CI runs of the period. */
 function CiCharts({ runs }: { readonly runs: readonly CiRun[] }) {
-  const latest = runs.at(-1);
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-[18px] max-[760px]:grid-cols-1">
+      <Coverage run={runs.at(-1)} />
+      <Flaky runs={runs} />
+      <Durations runs={runs} />
+    </div>
+  );
+}
+
+function Coverage({ run }: { readonly run: CiRun | undefined }) {
+  const packages = run?.coverage ?? [];
+  if (packages.length === 0)
+    return (
+      <Panel label="Покриття">
+        <p className="text-sm text-muted-foreground">{NO_DATA}</p>
+      </Panel>
+    );
+  const average = packages.reduce((total, item) => total + item.lines, 0) / packages.length;
+  const lowest = [...packages].sort((a, b) => a.lines - b.lines).slice(0, 2);
+  return (
+    <Panel label="Покриття" meta={`середнє ${number(average)}%`} className="max-h-[620px]">
+      <div className="flex max-h-[540px] flex-col gap-3.5">
+        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-4">
+          <div className="relative grid size-[120px] place-items-center">
+            <div className="absolute inset-0">
+              <Ring percent={average} gradient="spectrum" size={120} />
+            </div>
+            <span className="relative font-display text-xl font-bold">{number(average)}%</span>
+          </div>
+          <span className="text-[13px] leading-normal text-muted-foreground">
+            {packages.length} пакетів. Найнижче:{' '}
+            {lowest.map((item) => `${item.package} ${number(item.lines)}%`).join(' і ')}.
+          </span>
+        </div>
+        <ul className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pr-3.5 [scrollbar-gutter:stable]">
+          {packages.map((item) => (
+            <li key={item.package} aria-label={item.package} className="flex flex-col gap-1.5">
+              <span className="flex justify-between gap-2 text-xs">
+                <span className="font-medium">{item.package}</span>
+                <span className="font-mono text-muted-foreground">{number(item.lines)}%</span>
+              </span>
+              <Meter percent={item.lines} gradient={coverageGradient(item.lines)} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
+  );
+}
+
+function Flaky({ runs }: { readonly runs: readonly CiRun[] }) {
   const flaky = new Map<string, number>();
   for (const run of runs)
     for (const test of run.flakyTests) flaky.set(test, (flaky.get(test) ?? 0) + 1);
+  return (
+    <Panel label="Нестабільні тести">
+      {runs.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{NO_DATA}</p>
+      ) : flaky.size === 0 ? (
+        <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[22px] bg-[linear-gradient(160deg,#e7f9ee,#e0f2fe)] p-5 text-center dark:bg-[linear-gradient(160deg,#052e1666,#0c4a6e66)]">
+          <Ring percent={100} gradient="mint" size={84} />
+          <span className="text-[15px] font-semibold">Нестабільних тестів немає</span>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {[...flaky].map(([test, count]) => (
+            <li
+              key={test}
+              aria-label={test}
+              className="flex justify-between gap-3 rounded-[14px] bg-row px-3 py-2 text-[13px]"
+            >
+              <span className="min-w-0 break-words">{test}</span>
+              <span className="font-mono text-xs text-muted-foreground">× {count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function Durations({ runs }: { readonly runs: readonly CiRun[] }) {
   const durations = runs.flatMap((run) => {
     const seconds = wallClockSeconds(run.jobs);
     return seconds === null
       ? []
       : [
           {
-            label: `${run.sha.slice(0, 7)} · ${formatMoment(run.at)}`,
-            seconds,
-            runnerSeconds: run.jobs.reduce((total, job) => total + job.seconds, 0),
+            sha: run.sha.slice(0, 7),
+            at: run.at,
+            minutes: seconds / 60,
+            runnerMinutes: run.jobs.reduce((total, job) => total + job.seconds, 0) / 60,
           },
         ];
   });
-  const longest = Math.max(1, ...durations.map((run) => run.seconds));
-
-  return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <Chart title="Покриття">
-        {latest === undefined || latest.coverage.length === 0
-          ? null
-          : latest.coverage.map((item) => (
-              <BarRow
-                key={item.package}
-                label={item.package}
-                text={`${number(item.lines)}%`}
-                share={item.lines / 100}
-              />
-            ))}
-      </Chart>
-      <Chart title="Нестабільні тести">
-        {runs.length === 0
-          ? null
-          : flaky.size === 0
-            ? [
-                <li key="none" className="text-sm">
-                  Нестабільних тестів немає
-                </li>,
-              ]
-            : [...flaky].map(([test, count]) => (
-                <li key={test} className="text-sm">
-                  {test} · {count}
-                </li>
-              ))}
-      </Chart>
-      <Chart title="Тривалість CI">
-        {durations.length === 0
-          ? null
-          : durations.map((run) => (
-              <BarRow
-                key={run.label}
-                label={run.label}
-                text={`${number(run.seconds / 60)} хв · раннери ${number(run.runnerSeconds / 60)} хв`}
-                share={run.seconds / longest}
-              />
-            ))}
-      </Chart>
-    </div>
-  );
-}
-
-function Chart({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode[] | null;
-}) {
-  return (
-    <figure
-      aria-label={title}
-      className="flex flex-col gap-3 rounded-[14px] bg-surface shadow-panel p-4"
-    >
-      <figcaption className="font-display font-medium">{title}</figcaption>
-      {children === null ? (
+  if (durations.length === 0)
+    return (
+      <Panel label="Тривалість CI">
         <p className="text-sm text-muted-foreground">{NO_DATA}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">{children}</ul>
-      )}
-    </figure>
-  );
-}
-
-function BarRow({
-  label,
-  text,
-  share,
-}: {
-  readonly label: string;
-  readonly text: string;
-  readonly share: number;
-}) {
+      </Panel>
+    );
+  const longest = Math.max(...durations.map((run) => run.minutes));
   return (
-    <li className="flex flex-col gap-1 text-sm">
-      <span>
-        {label} · {text}
-      </span>
-      <span aria-hidden className="h-2 rounded-full bg-border">
-        <span
-          className="block h-2 rounded-full bg-primary"
-          style={{ width: `${String(Math.round(Math.min(1, share) * 100))}%` }}
+    <Panel label="Тривалість CI" meta="хв · раннери">
+      <div className="flex flex-col gap-3.5">
+        <Columns
+          height={180}
+          columns={durations.map((run) => ({
+            label: run.sha,
+            value: run.minutes,
+            display: number(run.minutes),
+            ...(run.minutes === longest && durations.length > 1 ? { accent: 'peach' } : {}),
+          }))}
         />
-      </span>
-    </li>
+        <SilkArea
+          height={70}
+          axis={false}
+          rows={durations.map((run) => ({ label: run.sha, runners: run.runnerMinutes }))}
+          series={[{ key: 'runners', name: 'Раннери', gradient: 'sky' }]}
+          tooltip={(label, values) => `${label} · раннери ${number(values['runners'] ?? 0)} хв`}
+        />
+        <ul className="flex max-h-[200px] flex-col overflow-y-auto">
+          {[...durations].reverse().map((run) => (
+            <li
+              key={`${run.sha}${run.at}`}
+              aria-label={run.sha}
+              className="flex justify-between gap-2.5 border-t border-grid-line py-2 font-mono text-xs text-muted-foreground"
+            >
+              <span className="text-foreground">{run.sha}</span>
+              <span>{shortMoment(run.at)}</span>
+              <span>
+                {number(run.minutes)} хв · раннери {number(run.runnerMinutes)} хв
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
   );
 }

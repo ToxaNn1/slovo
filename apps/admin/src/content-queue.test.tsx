@@ -54,7 +54,14 @@ test('an Агент batch reads its author and counts; its rollback says how man
   const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
 
   expect(await batches.findByText(new RegExp(BATCH.author))).toBeDefined();
-  expect(batches.getByText('+3 нових · 2 змінено')).toBeDefined();
+  expect(batches.getByText('+3 нових')).toBeDefined();
+  expect(batches.getByText('2 змінено')).toBeDefined();
+  const stats = screen.getByRole('list', { name: 'Черга коротко' });
+  expect(
+    within(stats)
+      .getAllByRole('listitem')
+      .map((stat) => stat.textContent),
+  ).toEqual(['Пачок у черзі1', 'Нових записів3', 'Змін2']);
   await user.click(batches.getByRole('button', { name: 'Відкотити пачку' }));
   await confirmWith('wrong stress', 'Відкотити пачку');
 

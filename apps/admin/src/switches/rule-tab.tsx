@@ -6,7 +6,7 @@ import { rulesOf } from './switch-state';
 import { FEATURES, useSwitches } from './switches-data';
 
 const selectClass =
-  'h-9 rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring';
+  'h-11 rounded-[14px] border border-field-line bg-field px-3.5 font-mono text-sm focus-visible:outline-2 focus-visible:outline-ring';
 
 /**
  * Правило: the Rules of one feature in the Edition the filter picks; the
@@ -23,8 +23,8 @@ export function RuleTab({ feature }: { readonly feature: FeatureSwitch | undefin
 
   return (
     <>
-      <label className="flex items-center gap-2 self-start text-sm">
-        <span className="text-muted-foreground">Світч</span>
+      <label className="flex w-full max-w-80 flex-col gap-1.5 self-start text-[13px] font-medium">
+        <span>Світч</span>
         <select
           className={selectClass}
           value={feature ?? ''}

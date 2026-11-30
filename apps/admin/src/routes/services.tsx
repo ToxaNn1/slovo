@@ -5,7 +5,8 @@ import { useState } from 'react';
 
 import { adminApi } from '../api';
 import { ServiceCards, ServicesCanvas, type UsageById } from '../components/services/canvas';
-import { AddService, ServiceCostsHeader } from '../components/services/service-money';
+import { ServiceCostsHeader } from '../components/services/service-money';
+import { CostShares, LimitsAtRisk } from '../components/services/services-summary';
 import { ServiceWindow } from '../components/services/service-window';
 import { useWide } from '../screen-width';
 import { sectionAt } from '../sections';
@@ -54,9 +55,13 @@ function OwnerServices() {
         </p>
       ) : null}
       {services.data === undefined ? null : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 max-[1100px]:grid-cols-2 max-[760px]:grid-cols-1">
           <ServiceCostsHeader costs={services.data.costs} services={services.data.services} />
-          <AddService />
+          <CostShares
+            services={services.data.services}
+            totalUsdCents={services.data.costs.monthlyTotalUsdCents}
+          />
+          <LimitsAtRisk services={services.data.services} usage={usage.byId} />
         </div>
       )}
       {list === undefined ? null : wide ? (

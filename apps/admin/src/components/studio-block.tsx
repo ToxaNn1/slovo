@@ -8,7 +8,10 @@ import { useAdminWrite } from './admin-write';
 import { ConfirmDialog } from './confirm-dialog';
 import { Button } from './ui/button';
 
-const inputClass = 'h-9 rounded-lg border border-border bg-background px-3 text-sm';
+const inputClass =
+  'h-10 min-w-0 rounded-[12px] border border-white/20 bg-white/15 px-3 text-sm text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white';
+/** A button on the deep card: a faint white glass. */
+const glass = 'font-semibold bg-white/15 text-white hover:bg-white/25';
 const MIN_PASSWORD = 12;
 const MAX_MONTHLY_USD = 1000;
 
@@ -65,25 +68,30 @@ export function StudioBlock() {
   }
 
   return (
-    <section aria-label="Студія" className="flex flex-col gap-3">
-      <h2 className="font-display text-lg font-semibold">Студія</h2>
+    <section
+      aria-label="Студія"
+      className="silk-deep silk-rise flex min-w-0 flex-col gap-3.5 rounded-[28px] p-[22px] max-[760px]:rounded-[22px] max-[760px]:p-4"
+    >
+      <h2 className="font-display text-base font-semibold">Студія</h2>
       {off ? (
-        <p className="text-sm text-muted-foreground">Студія Рупора вимкнена на цьому сервері.</p>
+        <p className="text-sm text-white/75">Студія Рупора вимкнена на цьому сервері.</p>
       ) : state.isError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm font-semibold text-white">
           Не вдалося завантажити. Спробуйте ще раз.
         </p>
       ) : studio === undefined ? null : (
-        <div className="flex flex-col gap-3 rounded-[14px] bg-surface px-4 py-3 text-sm shadow-panel">
-          <p>
+        <div className="flex flex-col gap-3 text-sm">
+          <p className="font-semibold">
             {studio.serverRender
               ? 'Серверний рендер увімкнено.'
               : `Серверний рендер вимкнено після ${String(studio.failuresInRow)} невдач поспіль: відео рендеряться в браузері.`}
           </p>
-          <p>Увійшли: {devices(studio.signedInDevices)}.</p>
+          <p className="text-white/80">Увійшли: {devices(studio.signedInDevices)}.</p>
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="secondary"
+              size="sm"
+              variant="ghost"
+              className={glass}
               onClick={() => {
                 setPending({
                   title: 'Вийти з усіх пристроїв?',
@@ -97,7 +105,9 @@ export function StudioBlock() {
               Вийти з усіх пристроїв
             </Button>
             <Button
-              variant="secondary"
+              size="sm"
+              variant="ghost"
+              className={glass}
               disabled={studio.serverRender && studio.failuresInRow === 0}
               onClick={() => {
                 setPending({
@@ -116,7 +126,7 @@ export function StudioBlock() {
             onSubmit={onPassword}
             className="flex flex-wrap items-end gap-3"
           >
-            <label className="flex grow flex-col gap-1">
+            <label className="flex grow flex-col gap-1 text-xs font-medium text-white/85">
               Новий пароль студії
               <input
                 type="password"
@@ -127,11 +137,15 @@ export function StudioBlock() {
                   setPassword(event.target.value);
                 }}
               />
-              <span className="text-[12px] text-muted-foreground">
-                Щонайменше {MIN_PASSWORD} символів.
-              </span>
+              <span className="text-[12px] text-white/70">Щонайменше {MIN_PASSWORD} символів.</span>
             </label>
-            <Button type="submit" variant="secondary" disabled={password.length < MIN_PASSWORD}>
+            <Button
+              type="submit"
+              size="sm"
+              variant="ghost"
+              className={`${glass} h-10 font-semibold`}
+              disabled={password.length < MIN_PASSWORD}
+            >
               Змінити пароль студії
             </Button>
           </form>
@@ -147,7 +161,11 @@ export function StudioBlock() {
               });
             }}
           />
-          {done === null ? null : <p role="status">{done}</p>}
+          {done === null ? null : (
+            <p role="status" className="font-semibold">
+              {done}
+            </p>
+          )}
         </div>
       )}
       {pending === null ? null : (
@@ -193,7 +211,7 @@ function MonthlyLimit({
       onSubmit={onSubmit}
       className="flex flex-wrap items-end gap-3"
     >
-      <label className="flex grow flex-col gap-1">
+      <label className="flex grow flex-col gap-1 text-xs font-medium text-white/85">
         Місячний ліміт, $
         <input
           inputMode="decimal"
@@ -204,7 +222,13 @@ function MonthlyLimit({
           }}
         />
       </label>
-      <Button type="submit" variant="secondary" disabled={!valid || value === monthlyUsd}>
+      <Button
+        type="submit"
+        size="sm"
+        variant="ghost"
+        className={`${glass} h-10 font-semibold`}
+        disabled={!valid || value === monthlyUsd}
+      >
         Змінити ліміт
       </Button>
     </form>

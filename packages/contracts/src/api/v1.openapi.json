@@ -4181,6 +4181,27 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "perDay": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "count"
+                        ]
+                      }
+                    },
                     "actions": {
                       "type": "array",
                       "items": {
@@ -4462,6 +4483,7 @@
                   },
                   "required": [
                     "total",
+                    "perDay",
                     "actions"
                   ]
                 }
@@ -6305,12 +6327,34 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "actionsPerDay": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "date": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "count": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "date",
+                                "count"
+                              ]
+                            }
                           }
                         },
                         "required": [
                           "name",
                           "createdAt",
-                          "revokedAt"
+                          "revokedAt",
+                          "actionsPerDay"
                         ]
                       }
                     }
@@ -7396,11 +7440,33 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "signupsPerDay": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "count"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "accounts",
-                    "total"
+                    "total",
+                    "signupsPerDay"
                   ]
                 }
               }
@@ -23213,6 +23279,11 @@
                                 ]
                               }
                             },
+                            "awaitingRecording": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "withoutIllustration": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -23221,6 +23292,7 @@
                           },
                           "required": [
                             "withoutRecording",
+                            "awaitingRecording",
                             "withoutIllustration"
                           ]
                         }
@@ -31828,6 +31900,52 @@
                                 }
                               ]
                             },
+                            "recentCi": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "enum": [
+                                          "success",
+                                          "failure"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "type": "string"
+                                      },
+                                      "finishedAt": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "state",
+                                      "url",
+                                      "finishedAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "const": "pending"
+                                      },
+                                      "url": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "state",
+                                      "url"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
                             "milestones": {
                               "type": "array",
                               "items": {
@@ -31899,6 +32017,7 @@
                             "fetchedAt",
                             "pullRequests",
                             "mainCi",
+                            "recentCi",
                             "milestones",
                             "releases"
                           ]
@@ -31994,12 +32113,34 @@
                                   "url"
                                 ]
                               }
+                            },
+                            "buildsPerDay": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "count"
+                                ]
+                              }
                             }
                           },
                           "required": [
                             "state",
                             "fetchedAt",
-                            "builds"
+                            "builds",
+                            "buildsPerDay"
                           ]
                         },
                         {

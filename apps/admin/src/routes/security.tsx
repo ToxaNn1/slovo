@@ -14,6 +14,14 @@ import { signInMethodsText } from '../account-records';
 import { changeOf, ROLE_LABELS, THRESHOLD_LABELS, whatOf } from '../action-texts';
 import { adminApi } from '../api';
 import { useAdminWrite } from '../components/admin-write';
+import {
+  Columns,
+  cssGradient,
+  type Gradient,
+  HalfGauge,
+  Ring,
+  SilkArea,
+} from '../components/charts';
 import { ConfirmDialog, type PendingWrite } from '../components/confirm-dialog';
 import { Pager } from '../components/pager';
 import { StudioBlock } from '../components/studio-block';
@@ -29,6 +37,42 @@ type Role = 'owner' | 'admin';
 type AccessRefusal = z.infer<typeof AccessRefusalSchema>;
 type Action = AdminApiOutputs['actions']['actions'][number];
 type AlertThreshold = AdminApiOutputs['alertThresholds']['thresholds'][number];
+type DayCount = AdminApiOutputs['listAccounts']['signupsPerDay'][number];
+
+const dayMonth = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
+/** A chart's name read aloud: its title, then each day and its count. */
+const daysLabel = (title: string, days: readonly DayCount[]) =>
+  `${title}: ${days.map(({ date, count }) => `${dayMonth(date)} — ${String(count)}`).join(', ')}`;
+
+/** A count a day as columns; `accent` picks the days drawn warm. */
+function DayColumns({
+  title,
+  days,
+  height,
+  labels = false,
+  accent,
+}: {
+  title: string;
+  days: readonly DayCount[];
+  height: number;
+  labels?: boolean;
+  accent: (day: DayCount, index: number) => boolean;
+}) {
+  return (
+    <div role="img" aria-label={daysLabel(title, days)}>
+      <Columns
+        height={height}
+        values={false}
+        labels={labels}
+        columns={days.map((day, index) => ({
+          label: dayMonth(day.date),
+          value: day.count,
+          ...(accent(day, index) ? { accent: 'peach' as const } : {}),
+        }))}
+      />
+    </div>
+  );
+}
 
 const REFUSALS: Readonly<Record<AccessRefusal['refusal'], string>> = {
   taken: 'Ця пошта вже має доступ.',
@@ -37,7 +81,17 @@ const REFUSALS: Readonly<Record<AccessRefusal['refusal'], string>> = {
   'name-taken': 'Цю назву вже видано; оберіть іншу.',
 };
 
-const inputClass = 'h-9 rounded-lg border border-border bg-background px-3 text-sm';
+const inputClass =
+  'h-11 min-w-0 rounded-[14px] border border-border bg-row px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring';
+/** A row of a list inside a card of the design «Шовк». */
+const rowClass = 'flex flex-wrap items-center gap-3 rounded-[16px] bg-row px-4 py-3 text-[13px]';
+const headClass = 'px-3 py-[9px] font-normal';
+const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]';
+const words = new Intl.PluralRules('uk-UA');
+const count = (value: number, forms: Readonly<Record<'one' | 'few' | 'many', string>>) => {
+  const form = words.select(value);
+  return `${String(value)} ${form === 'one' ? forms.one : form === 'few' ? forms.few : forms.many}`;
+};
 
 /** What the Власник reads of a refused write. */
 function refusalOf(error: unknown): string {
@@ -63,16 +117,29 @@ function authorOf(who: Action['who']): string {
 /** A block of Безпека; `failed` says its read did not load rather than leave it empty. */
 function Block({
   title,
+  note,
   failed = false,
+  className = '',
   children,
 }: {
   title: string;
+  /** The small mono line beside the title. */
+  note?: string;
   failed?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+    <section
+      aria-label={title}
+      className={`silk-card silk-rise flex min-w-0 flex-col gap-3.5 rounded-[28px] p-[22px] max-[760px]:rounded-[22px] max-[760px]:p-4 ${className}`}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-base font-semibold">{title}</h2>
+        {note === undefined ? null : (
+          <span className="font-mono text-[11px] text-subtle">{note}</span>
+        )}
+      </div>
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           Не вдалося завантажити.
@@ -101,21 +168,18 @@ function Security() {
 function OwnerSecurity({ email }: { email: string }) {
   const [pending, setPending] = useState<PendingWrite | null>(null);
   return (
-    <section aria-label="Безпека" className="flex flex-col gap-8">
-      <div className="flex items-baseline justify-between gap-4">
-        <Link
-          to="/sessions"
-          className="rounded-lg bg-sunk px-3 py-1.5 text-[12.5px] text-foreground no-underline hover:bg-border"
-        >
-          Мої сесії
-        </Link>
+    <section aria-label="Безпека" className="flex flex-col gap-4">
+      <Summary />
+      <div className="grid grid-cols-2 gap-4 max-[1000px]:grid-cols-1">
+        <People self={email} confirm={setPending} />
+        <AgentTokens confirm={setPending} />
       </div>
-      <People self={email} confirm={setPending} />
-      <AgentTokens confirm={setPending} />
       <ReaderAccounts confirm={setPending} />
       <AlertThresholds confirm={setPending} />
-      <StudioBlock />
-      <ActionLog />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] gap-4 max-[1000px]:grid-cols-1">
+        <StudioBlock />
+        <ActionLog />
+      </div>
       {pending === null ? null : (
         <ConfirmDialog
           title={pending.title}
@@ -131,6 +195,94 @@ function OwnerSecurity({ email }: { email: string }) {
         />
       )}
     </section>
+  );
+}
+
+/** A tile of the summary: a ring with its figure, a title and a note. */
+function Tile({
+  title,
+  figure,
+  percent,
+  gradient,
+  note,
+}: {
+  title: string;
+  figure: number | undefined;
+  percent: number;
+  gradient: Gradient;
+  note: string;
+}) {
+  return (
+    <li className="silk-card silk-rise flex items-center gap-4 rounded-[28px] p-5 max-[760px]:rounded-[22px] max-[760px]:p-4">
+      <div className="relative">
+        <Ring percent={figure === undefined ? 0 : percent} gradient={gradient} size={58} />
+        <span className="absolute inset-0 grid place-items-center font-display text-base font-bold">
+          {figure ?? '—'}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-[3px]">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <span className="text-[11.5px] text-subtle">{note}</span>
+      </div>
+    </li>
+  );
+}
+
+/** The figures over Безпека, read from the same queries as its blocks. */
+function Summary() {
+  const people = useQuery({ queryKey: ['people'], queryFn: () => adminApi.people(), retry: false });
+  const tokens = useQuery({
+    queryKey: ['agent-tokens'],
+    queryFn: () => adminApi.agentTokens(),
+    retry: false,
+  });
+  const readers = useQuery({
+    queryKey: ['reader-accounts', '', 1],
+    queryFn: () => adminApi.listAccounts({}),
+    retry: false,
+  });
+  const everyone = people.data?.people ?? [];
+  const owners = everyone.filter((person) => person.role === 'owner').length;
+  const issued = tokens.data?.tokens ?? [];
+  const active = issued.filter((token) => token.revokedAt === null).length;
+  const revoked = issued.length - active;
+  return (
+    <ul aria-label="Підсумок" className="grid grid-cols-3 gap-4 max-[1000px]:grid-cols-1">
+      <Tile
+        title="Люди з доступом"
+        figure={people.data?.people.length}
+        percent={100}
+        gradient="sky"
+        note={`${count(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${count(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
+      />
+      <Tile
+        title="Токени Агентів"
+        figure={tokens.data === undefined ? undefined : active}
+        percent={issued.length === 0 ? 0 : (active / issued.length) * 100}
+        gradient="mint"
+        note={revoked === 0 ? 'усі активні' : `${String(revoked)} відкликано`}
+      />
+      <Tile
+        title="Акаунти читачів"
+        figure={readers.data?.total}
+        percent={100}
+        gradient="peach"
+        note="усього"
+      />
+    </ul>
+  );
+}
+
+/** The round mark of a person: the first letter of the email. */
+function Avatar({ email, owner }: { email: string; owner: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="grid size-8 flex-none place-items-center rounded-full text-[13px] font-bold text-white uppercase"
+      style={{ background: cssGradient(owner ? 'violet' : 'sky', 135) }}
+    >
+      {email.charAt(0)}
+    </span>
   );
 }
 
@@ -157,28 +309,29 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
 
   return (
     <Block title="Люди і доступ" failed={people.isError}>
-      <ul
-        aria-label="Люди"
-        className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface shadow-panel"
-      >
+      <ul aria-label="Люди" className="flex flex-col gap-2">
         {(people.data?.people ?? []).map((person) => {
           const other: Role = person.role === 'owner' ? 'admin' : 'owner';
           return (
-            <li
-              key={person.email}
-              className="flex flex-wrap items-center gap-3 px-[18px] py-3 text-[13px]"
-            >
-              <span className="grow">
-                {person.email}{' '}
-                <span
-                  className={`ml-2 rounded-md px-2 py-0.5 text-[11.5px] font-semibold ${person.role === 'owner' ? 'bg-primary/10 text-primary' : 'bg-sunk text-muted-foreground'}`}
-                >
-                  {ROLE_LABELS[person.role]}
+            <li key={person.email} className={rowClass}>
+              <span className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+                <Avatar email={person.email} owner={person.role === 'owner'} />
+                <span className="min-w-0 break-words">
+                  <span className="font-medium">{person.email}</span>{' '}
+                  <span
+                    className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${person.role === 'owner' ? 'bg-primary/10 text-primary' : 'bg-sunk text-muted-foreground'}`}
+                  >
+                    {ROLE_LABELS[person.role]}
+                  </span>
+                  {person.signedInYet ? (
+                    ''
+                  ) : (
+                    <span className="ml-2 text-xs font-medium text-warn">ще не входили</span>
+                  )}
                 </span>
-                {person.signedInYet ? '' : <span className="ml-2 text-warn">ще не входили</span>}
               </span>
               {person.email === self ? (
-                <span className="text-muted-foreground">це ви</span>
+                <span className="text-xs text-subtle">це ви</span>
               ) : (
                 <>
                   <Button
@@ -216,8 +369,8 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
           );
         })}
       </ul>
-      <form onSubmit={onInvite} className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
+      <form onSubmit={onInvite} className="mt-auto flex flex-wrap items-end gap-2">
+        <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
           Пошта
           <input
             type="email"
@@ -228,7 +381,7 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
             }}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-xs font-medium">
           Роль
           <select
             className={inputClass}
@@ -276,7 +429,7 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
   }
 
   return (
-    <Block title="Токени Агентів" failed={tokens.isError}>
+    <Block title="Токени Агентів" note="дії за 7 днів" failed={tokens.isError}>
       {issued === null ? null : (
         <div role="status" className="flex flex-col gap-2 rounded-[14px] bg-sunk px-4 py-3 text-sm">
           <p>Токен Агента {issued.name}. Його видно лише зараз: скопіюйте і збережіть.</p>
@@ -303,19 +456,17 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
           </div>
         </div>
       )}
-      <ul
-        aria-label="Токени"
-        className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface shadow-panel"
-      >
+      <ul aria-label="Токени" className="flex flex-col gap-2">
         {(tokens.data?.tokens ?? []).map((token) => (
-          <li
-            key={token.name}
-            className="flex flex-wrap items-center gap-3 px-[18px] py-3 text-[13px]"
-          >
-            <span className="grow">
-              {token.name} · видано {formatMoment(token.createdAt)}
-              {token.revokedAt === null ? '' : ` · відкликано ${formatMoment(token.revokedAt)}`}
+          <li key={token.name} className={rowClass}>
+            <span className="flex min-w-0 grow flex-col gap-0.5">
+              <span className="font-mono text-[13px] break-all">{token.name}</span>
+              <span className="text-[11.5px] text-subtle">
+                видано {formatMoment(token.createdAt)}
+                {token.revokedAt === null ? '' : ` · відкликано ${formatMoment(token.revokedAt)}`}
+              </span>
             </span>
+            <TokenSpark name={token.name} days={token.actionsPerDay} />
             {token.revokedAt === null ? (
               <Button
                 size="sm"
@@ -335,8 +486,8 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
           </li>
         ))}
       </ul>
-      <form onSubmit={onIssue} className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
+      <form onSubmit={onIssue} className="mt-auto flex flex-wrap items-end gap-2">
+        <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
           Назва Агента
           <input
             className={inputClass}
@@ -351,6 +502,21 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
         </Button>
       </form>
     </Block>
+  );
+}
+
+/** The Action log rows an Агент wrote a day at a time: a quiet Агент in gray. */
+function TokenSpark({ name, days }: { name: string; days: readonly DayCount[] }) {
+  const quiet = days.every(({ count: written }) => written === 0);
+  return (
+    <div role="img" aria-label={daysLabel(`Дії ${name} за 7 днів`, days)} className="w-28 shrink-0">
+      <SilkArea
+        height={30}
+        axis={false}
+        rows={days.map(({ date, count: written }) => ({ label: dayMonth(date), count: written }))}
+        series={[{ key: 'count', name: 'Дії', gradient: quiet ? 'gray' : 'peach', fill: false }]}
+      />
+    </div>
   );
 }
 
@@ -381,8 +547,20 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
   const accounts = listed.data?.accounts ?? [];
   return (
     <Block title="Акаунти читачів" failed={listed.isError}>
+      {listed.data === undefined ? null : (
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] font-medium">Нові акаунти за днями</span>
+          <DayColumns
+            title="Нові акаунти за днями"
+            days={listed.data.signupsPerDay}
+            height={90}
+            labels
+            accent={({ count: made }) => made > 0}
+          />
+        </div>
+      )}
       <form onSubmit={onFind} className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
           Пошта читача
           <input
             type="search"
@@ -393,7 +571,7 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
             }}
           />
         </label>
-        <Button type="submit" variant="secondary" disabled={listed.isFetching}>
+        <Button type="submit" variant="secondary" className="h-11" disabled={listed.isFetching}>
           Знайти
         </Button>
       </form>
@@ -407,28 +585,32 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
       ) : null}
       {accounts.length === 0 ? null : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
+          <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
             <thead className="text-xs text-subtle">
               <tr>
-                <th className="px-2 py-[9px] font-normal">Пошта</th>
-                <th className="px-2 py-[9px] font-normal">Створено</th>
-                <th className="px-2 py-[9px] font-normal">Входи</th>
-                <th className="px-2 py-[9px] font-normal">
+                <th className={headClass}>Пошта</th>
+                <th className={headClass}>Створено</th>
+                <th className={headClass}>Входи</th>
+                <th className={headClass}>
                   <span className="sr-only">Дії</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {accounts.map((account) => (
-                <tr key={account.id} className="border-t border-border">
-                  <td className="px-2 py-[9px]">
-                    <Link to="/security/accounts/$accountId" params={{ accountId: account.id }}>
+                <tr key={account.id}>
+                  <td className={cellClass}>
+                    <Link
+                      to="/security/accounts/$accountId"
+                      params={{ accountId: account.id }}
+                      className="font-medium text-primary no-underline hover:underline"
+                    >
                       {account.email}
                     </Link>
                   </td>
-                  <td className="px-2 py-[9px]">{formatMoment(account.createdAt)}</td>
-                  <td className="px-2 py-[9px]">{signInMethodsText(account.signInMethods)}</td>
-                  <td className="px-2 py-[9px] text-right">
+                  <td className={cellClass}>{formatMoment(account.createdAt)}</td>
+                  <td className={cellClass}>{signInMethodsText(account.signInMethods)}</td>
+                  <td className={`${cellClass} text-right`}>
                     <Button
                       size="sm"
                       variant="danger"
@@ -479,18 +661,33 @@ function AlertThresholds({ confirm }: { confirm: Confirm }) {
   });
   const change = useAdminWrite(adminApi.setAlertThreshold);
   return (
-    <Block title="Пороги сповіщень" failed={thresholds.isError}>
-      <ul className="flex flex-col gap-2">
+    <section aria-label="Пороги сповіщень" className="flex flex-col gap-3.5">
+      <h2 className="mt-2 font-display text-[22px] font-bold">Пороги сповіщень</h2>
+      {thresholds.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          Не вдалося завантажити.
+        </p>
+      ) : null}
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         {(thresholds.data?.thresholds ?? []).map((threshold) => (
           // Keyed by value too: a changed threshold starts its field afresh.
-          <li key={`${threshold.key}-${String(threshold.value)}`}>
+          <li key={`${threshold.key}-${String(threshold.value)}`} className="flex">
             <ThresholdForm threshold={threshold} confirm={confirm} change={change.mutateAsync} />
           </li>
         ))}
       </ul>
-    </Block>
+    </section>
   );
 }
+
+/** How full each threshold's gauge is drawn: a share for percents, against twice its default otherwise. */
+const GAUGES: Readonly<Record<AlertThresholdKey, { gradient: Gradient; percent: boolean }>> = {
+  crashFree: { gradient: 'mint', percent: true },
+  issueEvents: { gradient: 'sun', percent: false },
+  apiErrors: { gradient: 'peach', percent: true },
+  batchRecords: { gradient: 'violet', percent: false },
+  activityDrop: { gradient: 'sky', percent: true },
+};
 
 function ThresholdForm({
   threshold,
@@ -516,29 +713,42 @@ function ThresholdForm({
     });
   }
 
+  const gauge = GAUGES[threshold.key];
+  const shown = valid ? value : threshold.value;
+  const fill = gauge.percent ? shown : (shown / (threshold.default * 2)) * 100;
+  const field = `threshold-${threshold.key}`;
   return (
     <form
       aria-label={`Поріг: ${label}`}
       onSubmit={onChange}
-      className="flex flex-wrap items-end gap-3 rounded-[14px] bg-surface px-4 py-3 shadow-panel text-sm"
+      className="silk-card silk-rise flex flex-1 flex-col gap-3 rounded-[28px] p-5 text-sm max-[760px]:rounded-[22px] max-[760px]:p-4"
     >
-      <label className="flex grow flex-col gap-1">
+      <label htmlFor={field} className="min-h-10 font-semibold">
         {label}
+      </label>
+      <HalfGauge percent={fill} gradient={gauge.gradient}>
+        {number(shown)}
+      </HalfGauge>
+      <div className="flex gap-2">
         <input
+          id={field}
           inputMode="decimal"
-          className={inputClass}
+          className={`${inputClass} w-full font-mono`}
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
           }}
         />
-      </label>
-      <span className="flex h-9 min-w-24 items-center text-muted-foreground">
-        Типово {number(threshold.default)}
-      </span>
-      <Button type="submit" variant="secondary" disabled={!valid || value === threshold.value}>
-        Змінити поріг
-      </Button>
+        <Button
+          type="submit"
+          variant="secondary"
+          className="h-11 flex-none"
+          disabled={!valid || value === threshold.value}
+        >
+          Змінити поріг
+        </Button>
+      </div>
+      <span className="text-xs text-subtle">Типово {number(threshold.default)}</span>
     </form>
   );
 }
@@ -556,30 +766,38 @@ function ActionLog() {
     retry: false,
   });
   return (
-    <Block title="Журнал дій" failed={actions.isError}>
+    <Block title="Журнал дій" note="дії за 14 днів" failed={actions.isError}>
+      {actions.data === undefined ? null : (
+        <DayColumns
+          title="Дії за 14 днів"
+          days={actions.data.perDay}
+          height={80}
+          accent={(_, index) => index === actions.data.perDay.length - 1}
+        />
+      )}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
           <thead className="text-xs text-subtle">
             <tr>
-              <th className="px-2 py-[9px] font-normal">Хто</th>
-              <th className="px-2 py-[9px] font-normal">Коли</th>
-              <th className="px-2 py-[9px] font-normal">Що</th>
-              <th className="px-2 py-[9px] font-normal">Було</th>
-              <th className="px-2 py-[9px] font-normal">Стало</th>
-              <th className="px-2 py-[9px] font-normal">Причина</th>
+              <th className={headClass}>Хто</th>
+              <th className={headClass}>Коли</th>
+              <th className={headClass}>Що</th>
+              <th className={headClass}>Було</th>
+              <th className={headClass}>Стало</th>
+              <th className={headClass}>Причина</th>
             </tr>
           </thead>
           <tbody>
             {(actions.data?.actions ?? []).map((row, index) => {
               const change = changeOf(row.what, row.before, row.after);
               return (
-                <tr key={`${row.at}-${String(index)}`} className="border-t border-border">
-                  <td className="px-2 py-[9px]">{authorOf(row.who)}</td>
-                  <td className="px-2 py-[9px]">{formatMoment(row.at)}</td>
-                  <td className="px-2 py-[9px]">{whatOf(row.what)}</td>
-                  <td className="px-2 py-[9px]">{change.before}</td>
-                  <td className="px-2 py-[9px]">{change.after}</td>
-                  <td className="px-2 py-[9px]">{row.reason ?? '—'}</td>
+                <tr key={`${row.at}-${String(index)}`}>
+                  <td className={cellClass}>{authorOf(row.who)}</td>
+                  <td className={cellClass}>{formatMoment(row.at)}</td>
+                  <td className={cellClass}>{whatOf(row.what)}</td>
+                  <td className={cellClass}>{change.before}</td>
+                  <td className={cellClass}>{change.after}</td>
+                  <td className={cellClass}>{row.reason ?? '—'}</td>
                 </tr>
               );
             })}

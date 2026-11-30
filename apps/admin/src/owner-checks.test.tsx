@@ -46,7 +46,7 @@ test('Розробка shows the Owner checks per version, and a tick needs no r
   ]);
   const v09 = within(checks).getByRole('region', { name: '0.9' });
   expect(within(v09).getByText('відкрито 1')).toBeDefined();
-  expect(within(v09).getByText('позначив owner@example.com 07.11.2026')).toBeDefined();
+  expect(within(v09).getByText('позначив owner@example.com 07.11')).toBeDefined();
 
   await user.click(within(v09).getByRole('checkbox', { name: 'Пошук знаходить слово.' }));
 

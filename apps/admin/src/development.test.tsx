@@ -20,13 +20,27 @@ test('Розробка shows the pull requests, CI on main, versions, releases a
 
   const pulls = within(await section.findByRole('region', { name: 'Pull requests' }));
   expect(pulls.getByRole('link', { name: 'feat(admin): Розробка' })).toBeDefined();
-  expect(
-    within(section.getByRole('region', { name: 'CI на main' })).getByText('успішно'),
-  ).toBeDefined();
+  const ci = within(section.getByRole('region', { name: 'CI на main' }));
+  // The newest run is still running: its pill and its square.
+  expect(ci.getAllByRole('link', { name: 'триває' })).toHaveLength(2);
+  const runs = ci.getByRole('list', { name: 'Останні 20 запусків' });
+  expect(within(runs).getAllByRole('listitem')).toHaveLength(20);
+  expect(within(runs).getAllByRole('link', { name: 'впав' })).toHaveLength(2);
+  expect(ci.getByText('85%')).toBeDefined();
+  expect(ci.getByText('успішно · 17')).toBeDefined();
+  expect(ci.getByText('впав · 2')).toBeDefined();
+  expect(ci.getByText('триває · 1')).toBeDefined();
   const versions = within(section.getByRole('region', { name: 'Прогрес версій' }));
-  expect(versions.getByText('0.9')).toBeDefined();
-  expect(versions.getByText('12 з 16')).toBeDefined();
+  expect(
+    within(versions.getByRole('listitem', { name: '0.9' })).getByText('12 з 16'),
+  ).toBeDefined();
   expect(within(section.getByRole('region', { name: 'Релізи' })).getByText('v0.8.0')).toBeDefined();
+  const perDay = within(section.getByRole('region', { name: 'Збірки за днями' }));
+  expect(
+    perDay.getByRole('img', {
+      name: '25.11 — 1, 26.11 — 0, 27.11 — 3, 28.11 — 4, 29.11 — 0, 30.11 — 0',
+    }),
+  ).toBeDefined();
   const builds = within(section.getByRole('region', { name: 'Збірки EAS' }));
   expect(builds.getByText('production')).toBeDefined();
   expect(builds.getByText('0.8.0 (42)')).toBeDefined();
@@ -68,10 +82,16 @@ test('Розробка says it is loading while its read is on the way', async (
   expect(await section.findByText('Завантаження…')).toBeDefined();
 });
 
-test('Розробка reads neither filter, so the bar is switched off and says so', async () => {
+test('Розробка reads neither filter: both are switched off and say so', async () => {
   await openDevelopment();
+  const edition = screen.getByRole('combobox', { name: 'Edition' });
+  expect(edition.matches(':disabled')).toBe(true);
+  expect(edition.closest('label')?.title).toBe('Фільтри тут не діють');
+  const period = screen.getByRole('group', { name: 'Період' });
+  expect(
+    within(period)
+      .getAllByRole('button')
+      .every((button) => button.matches(':disabled')),
+  ).toBe(true);
   expect(screen.getByText('Фільтри тут не діють')).toBeDefined();
-  expect(screen.getByRole('combobox', { name: 'Edition' }).matches(':disabled')).toBe(true);
-  const period = within(screen.getByRole('group', { name: 'Період' }));
-  expect(period.getByRole('button', { name: '7 днів' }).matches(':disabled')).toBe(true);
 });

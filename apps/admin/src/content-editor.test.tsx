@@ -27,6 +27,9 @@ function edits(...answers: (() => AdminApiOutputs['content']['edit'] | Refusal)[
   return bodies;
 }
 
+/** Text queries that skip the meters above the fields, which repeat what the fields hold. */
+const OUTSIDE_METERS = { ignore: '[aria-hidden="true"] *, script, style' };
+
 /** Opens the Word of the list in its editor. */
 async function openWord() {
   const user = userEvent.setup();
@@ -258,10 +261,10 @@ test('the Short Definition sits after the primary Definition with its character 
   expect(labels.indexOf('Коротке тлумачення')).toBe(labels.indexOf('Основне тлумачення') + 1);
   const short = screen.getByLabelText('Коротке тлумачення');
   expect(short).toHaveProperty('value', LONG_WORD.shortDefinition);
-  expect(screen.getByText('21 / 80 знаків')).toBeDefined();
+  expect(screen.getByText('21 / 80 знаків', OUTSIDE_METERS)).toBeDefined();
 
   await user.type(short, ' ґ');
-  expect(screen.getByText('23 / 80 знаків')).toBeDefined();
+  expect(screen.getByText('23 / 80 знаків', OUTSIDE_METERS)).toBeDefined();
   await user.click(screen.getByRole('button', { name: 'Зберегти' }));
   await screen.findByText('Опубліковано, версія контенту 2');
   expect(bodies[0]?.['fields']).toMatchObject({
@@ -269,12 +272,50 @@ test('the Short Definition sits after the primary Definition with its character 
   });
 
   await user.clear(short);
-  expect(screen.getByText('0 / 80 знаків')).toBeDefined();
+  expect(screen.getByText('0 / 80 знаків', OUTSIDE_METERS)).toBeDefined();
   await user.click(screen.getByRole('button', { name: 'Зберегти' }));
   await waitFor(() => {
     expect(bodies).toHaveLength(2);
   });
   expect(bodies[1]?.['fields']).not.toHaveProperty('shortDefinition');
+});
+
+test('a Word opens with its rarity, Recordings and Short Definition length as meters that follow the form', async () => {
+  server.use(
+    override('content.records', () => ({
+      records: [
+        {
+          id: 'w_a1',
+          kind: 'word',
+          label: 'обруч',
+          retired: false,
+          recordVersion: 3,
+          recordings: { live: 1, of: 4, allVoices: false },
+        },
+      ],
+      total: 1,
+    })),
+  );
+  const user = await openWord();
+  const meters = screen
+    .getByText('Озвучка', { selector: '[aria-hidden] span' })
+    .closest('[aria-hidden]');
+  if (!(meters instanceof HTMLElement)) throw new Error('no meters');
+  const tiles = () => [...meters.children].map((tile) => tile.textContent);
+  expect(tiles()).toEqual([
+    'Рідкісністьзнає не кожен',
+    'Озвучка1 з 4 голосів',
+    'Коротке тлумачення0 / 80 знаків',
+  ]);
+
+  const rarity = within(screen.getByRole('group', { name: 'Рідкісність' }));
+  await user.click(rarity.getByRole('button', { name: '5 майже ніхто не знає' }));
+  await user.type(screen.getByLabelText('Коротке тлумачення'), 'и');
+  expect(tiles()).toEqual([
+    'Рідкісністьмайже ніхто не знає',
+    'Озвучка1 з 4 голосів',
+    'Коротке тлумачення1 / 80 знаків',
+  ]);
 });
 
 test('a Short Definition the content rules refuse shows the rule at its field', async () => {
@@ -290,9 +331,9 @@ test('a Short Definition the content rules refuse shows the rule at its field', 
   );
   const user = await openWord();
   const short = screen.getByLabelText('Коротке тлумачення');
-  expect(screen.getByText('0 / 80 знаків')).toBeDefined();
+  expect(screen.getByText('0 / 80 знаків', OUTSIDE_METERS)).toBeDefined();
   await user.type(short, 'к'.repeat(81));
-  expect(screen.getByText('81 / 80 знаків')).toBeDefined();
+  expect(screen.getByText('81 / 80 знаків', OUTSIDE_METERS)).toBeDefined();
 
   await user.click(screen.getByRole('button', { name: 'Зберегти' }));
   expect(
@@ -795,7 +836,7 @@ test('on a narrow screen the open record sits under the list, and opening one sc
   // A desk-wide screen, narrower than the editor's side by side.
   window.matchMedia = (media: string) =>
     Object.assign(new EventTarget(), {
-      matches: !media.includes('1280px'),
+      matches: false,
       media,
       onchange: null,
       addListener: () => undefined,

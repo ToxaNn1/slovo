@@ -432,6 +432,13 @@ const ContentRecordSummarySchema = z.object({
     .optional(),
 });
 
+/** A count on one Kyiv day `YYYY-MM-DD`, as the charts of the admin draw them. */
+export const DayCountSchema = z.object({
+  date: z.iso.date(),
+  count: z.number().int().nonnegative(),
+});
+export type DayCount = z.infer<typeof DayCountSchema>;
+
 /** One reader Account in the Безпека list. */
 export const AccountRowSchema = z.object({
   id: z.string(),
@@ -538,9 +545,13 @@ const ContentReportSchema = z.object({
   idioms: z.number().int(),
   retiredIdioms: z.number().int(),
   idiomsPerType: z.array(z.object({ idiomType: IdiomTypeSchema, idioms: z.number().int() })),
-  /** The media gaps (ADR 0099): live Words without a live Recording per Narrator Voice, and without an Illustration. */
+  /**
+   * The media gaps (ADR 0099): live Words without a live Recording per Narrator Voice,
+   * the live Words awaiting recording (missing in at least one Voice), and without an Illustration.
+   */
   media: z.object({
     withoutRecording: z.array(z.object({ narratorVoice: z.string(), words: z.number().int() })),
+    awaitingRecording: z.number().int(),
     withoutIllustration: z.number().int(),
   }),
 });
@@ -1005,14 +1016,20 @@ const PullRequestSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+const FinishedCiSchema = z.object({
+  state: z.enum(['success', 'failure']),
+  url: z.string(),
+  finishedAt: z.iso.datetime(),
+});
+const PendingCiSchema = z.object({ state: z.literal('pending'), url: z.string() });
+
+/** One recent CI run on `main`: finished green or red, or still running. */
+const RecentCiRunSchema = z.discriminatedUnion('state', [FinishedCiSchema, PendingCiSchema]);
+
 /** The latest CI run on `main`: finished green or red, still running, or none yet. */
 const MainCiSchema = z.discriminatedUnion('state', [
-  z.object({
-    state: z.enum(['success', 'failure']),
-    url: z.string(),
-    finishedAt: z.iso.datetime(),
-  }),
-  z.object({ state: z.literal('pending'), url: z.string() }),
+  FinishedCiSchema,
+  PendingCiSchema,
   z.object({ state: z.literal('none') }),
 ]);
 
@@ -1051,6 +1068,8 @@ const GitHubBlockSchema = z.discriminatedUnion('state', [
     fetchedAt: z.iso.datetime(),
     pullRequests: z.array(PullRequestSchema),
     mainCi: MainCiSchema,
+    /** The last 20 CI runs on `main`, newest first. */
+    recentCi: z.array(RecentCiRunSchema),
     milestones: z.array(MilestoneSchema),
     releases: z.array(ReleaseSchema),
   }),
@@ -1063,6 +1082,8 @@ const EasBlockSchema = z.discriminatedUnion('state', [
     state: z.literal('ok'),
     fetchedAt: z.iso.datetime(),
     builds: z.array(EasBuildSchema),
+    /** How many builds started on each of the last 6 Kyiv days, oldest first, today last. */
+    buildsPerDay: z.array(DayCountSchema),
   }),
   z.object({ state: z.literal('unavailable') }),
 ]);
@@ -1072,6 +1093,7 @@ export const DevelopmentSchema = z.object({ github: GitHubBlockSchema, eas: EasB
 export type Development = z.infer<typeof DevelopmentSchema>;
 export type PullRequest = z.infer<typeof PullRequestSchema>;
 export type MainCi = z.infer<typeof MainCiSchema>;
+export type RecentCiRun = z.infer<typeof RecentCiRunSchema>;
 export type Milestone = z.infer<typeof MilestoneSchema>;
 export type Release = z.infer<typeof ReleaseSchema>;
 export type EasBuild = z.infer<typeof EasBuildSchema>;
@@ -1245,6 +1267,8 @@ export const adminContract = {
       z.object({
         /** The count of every row the filter matches, on every page. */
         total: z.number().int().nonnegative(),
+        /** The rows the filter matches on each of the last 14 Kyiv days, oldest first, today last. */
+        perDay: z.array(DayCountSchema),
         actions: z.array(
           z.object({
             at: z.string(),
@@ -1330,7 +1354,13 @@ export const adminContract = {
     .output(
       z.object({
         tokens: z.array(
-          z.object({ name: z.string(), createdAt: z.string(), revokedAt: z.string().nullable() }),
+          z.object({
+            name: z.string(),
+            createdAt: z.string(),
+            revokedAt: z.string().nullable(),
+            /** The Action log rows the Агент wrote on each of the last 7 Kyiv days, oldest first. */
+            actionsPerDay: z.array(DayCountSchema),
+          }),
         ),
       }),
     ),
@@ -1382,6 +1412,8 @@ export const adminContract = {
         accounts: z.array(AccountRowSchema),
         /** How many Accounts match, on every page. */
         total: z.number().int().nonnegative(),
+        /** The Accounts made on each of the last 7 Kyiv days, oldest first, the search aside. */
+        signupsPerDay: z.array(DayCountSchema),
       }),
     ),
 

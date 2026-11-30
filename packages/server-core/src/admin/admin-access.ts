@@ -1,6 +1,12 @@
 import type { ActionKey } from '@slovo/contracts';
 
 import type { Action, ActionEntry, Actor, Clock, Json, LoggedAction, Random } from '../ports';
+import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
+
+/** The Kyiv days the Action log's chart covers, today included. */
+const ACTION_DAYS = 14;
+/** The Kyiv days an Агент's chart covers, today included. */
+const AGENT_DAYS = 7;
 
 export type { Action, ActionEntry, Actor, LoggedAction } from '../ports';
 
@@ -129,6 +135,14 @@ export interface AdminStore {
   actions(editionId?: string): Promise<readonly Action[]>;
   /** One page of the Action log, newest first, of the Edition when one is given, and the count of every row. */
   actionPage(editionId: string | undefined, page: number): Promise<ActionPage>;
+  /** Who wrote each row of the Action log at or after `since`, and when, of the Edition when one is given. */
+  actionMoments(since: Date, editionId?: string): Promise<readonly ActionMoment[]>;
+}
+
+/** When a row of the Action log was written, and by whom. */
+export interface ActionMoment {
+  readonly at: Date;
+  readonly who: Actor;
 }
 
 /** One page of the Action log and the count of every row its filter matches. */
@@ -174,6 +188,10 @@ export interface AdminAccess {
   actions(editionId?: string): Promise<readonly Action[]>;
   /** One page of the Action log, newest first, of the Edition when one is given, and the count of every row. */
   actionPage(editionId: string | undefined, page: number): Promise<ActionPage>;
+  /** The rows of the Action log on each of the last ACTION_DAYS Kyiv days, oldest first, of the Edition when one is given. */
+  actionsPerDay(editionId?: string): Promise<readonly DayCount[]>;
+  /** For each named Агент, the rows it wrote on each of the last AGENT_DAYS Kyiv days, oldest first. */
+  agentActionsPerDay(names: readonly string[]): Promise<ReadonlyMap<string, readonly DayCount[]>>;
   /** Adds a Власник by a server command, and logs it. */
   addOwner(email: string, command: string): Promise<'added' | 'taken'>;
   /** The active Admin users, by email. */
@@ -244,6 +262,33 @@ export function createAdminAccess({
     log,
     actions: (editionId) => store.actions(editionId),
     actionPage: (editionId, page) => store.actionPage(editionId, page),
+
+    async actionsPerDay(editionId) {
+      const now = clock.now();
+      const moments = await store.actionMoments(kyivDaysSince(now, ACTION_DAYS), editionId);
+      return countPerKyivDay(
+        moments.map(({ at }) => at),
+        now,
+        ACTION_DAYS,
+      );
+    },
+
+    async agentActionsPerDay(names) {
+      const now = clock.now();
+      const moments = await store.actionMoments(kyivDaysSince(now, AGENT_DAYS));
+      return new Map(
+        names.map((name) => [
+          name,
+          countPerKyivDay(
+            moments.flatMap(({ at, who }) =>
+              who.kind === 'agent' && who.name === name ? [at] : [],
+            ),
+            now,
+            AGENT_DAYS,
+          ),
+        ]),
+      );
+    },
 
     async addOwner(email, command) {
       const normalized = normal(email);

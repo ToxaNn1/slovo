@@ -22,7 +22,11 @@ import type {
   UserRecords,
 } from '../ports';
 import type { TooManyRequests } from '../rate-limit';
+import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
 import { createSignInLimits } from './sign-in-limits';
+
+/** The Kyiv days the count of new Accounts covers, today included. */
+const SIGNUP_DAYS = 7;
 
 /** What an email that is not an email gets. */
 interface InvalidEmail {
@@ -146,6 +150,8 @@ export interface Accounts {
    * lists none.
    */
   list(query: { readonly page: number; readonly search: string }): Promise<AccountsPage>;
+  /** The Accounts made on each of the last SIGNUP_DAYS Kyiv days, oldest first, for the owner admin alone. */
+  signupsPerDay(): Promise<readonly DayCount[]>;
   /**
    * The Account of the id with, for every Edition it syncs, the records Sync
    * keeps of it in the order they were kept, tombstones left out; for the
@@ -315,6 +321,12 @@ export function createAccounts({
         offset: (page - 1) * ACCOUNTS_PAGE_SIZE,
         limit: ACCOUNTS_PAGE_SIZE,
       }),
+
+    async signupsPerDay() {
+      const now = clock.now();
+      const made = await authenticator.accountsMadeSince(kyivDaysSince(now, SIGNUP_DAYS));
+      return countPerKyivDay(made, now, SIGNUP_DAYS);
+    },
 
     async get(accountId) {
       // An unknown id reads no records.

@@ -7,6 +7,7 @@ import { refusalText } from '../../session';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
 import { FieldRow } from './field-controls';
+import { RecordMeters, type Voiced } from './record-meters';
 import {
   categoryOptionsOf,
   type FormValue,
@@ -64,6 +65,7 @@ export function RecordForm({
   fields,
   record,
   appeared = false,
+  voiced,
   onWritten,
 }: {
   readonly editionId: string;
@@ -72,6 +74,8 @@ export function RecordForm({
   readonly record: FormRecord;
   /** Whether the Curated Collection appeared on the rail, so its publish date stays. */
   readonly appeared?: boolean;
+  /** A Word's Recordings, shown above its fields. */
+  readonly voiced?: Voiced | undefined;
   readonly onWritten: (written: Written) => void;
 }) {
   const [values, setValues] = useState<Readonly<Record<string, FormValue>>>(() =>
@@ -263,6 +267,7 @@ export function RecordForm({
           save(base);
         }}
       >
+        <RecordMeters editor={editor} values={values} voiced={voiced} />
         {editor.fields.map((field) => (
           <FieldRow
             key={field.name}
@@ -284,11 +289,11 @@ export function RecordForm({
           />
         ))}
         {record.at === 'edit' && (
-          <div className="flex flex-col gap-1 text-sm">
+          <div className="flex flex-col gap-1.5 text-[13px] font-medium">
             <label htmlFor="edit-reason">Причина (необовʼязково)</label>
             <input
               id="edit-reason"
-              className="rounded-lg border border-border bg-background px-3 py-2"
+              className="h-11 rounded-[14px] border border-field-line bg-field px-3.5 text-[15px] font-normal"
               value={reason}
               onChange={(event) => {
                 setReason(event.target.value);
@@ -329,19 +334,28 @@ export function RecordForm({
             </Button>
           </section>
         )}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={busy}>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="submit"
+            disabled={busy}
+            className="silk-spectrum h-11 rounded-[14px] px-[22px] text-sm font-semibold text-white shadow-[0_8px_20px_#b061ff44] disabled:opacity-50"
+          >
             Зберегти
-          </Button>
+          </button>
           {record.at === 'edit' && retired && (
             <Button type="button" variant="secondary" disabled={busy} onClick={bringBack}>
               Повернути в ужиток
             </Button>
           )}
           {record.at === 'edit' && !retired && (
-            <Button type="button" variant="danger" disabled={busy} onClick={retire}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={retire}
+              className="h-11 rounded-[14px] bg-destructive-soft px-[18px] text-sm font-semibold text-destructive disabled:opacity-50"
+            >
               Вивести з ужитку
-            </Button>
+            </button>
           )}
         </div>
       </form>

@@ -6,6 +6,7 @@ import {
 } from '@slovo/contracts/admin-api';
 
 import { formatWhen } from '../../format';
+import { cssGradient } from '../charts';
 import { Button } from '../ui/button';
 import { usd, useMoney } from './service-currency';
 
@@ -51,7 +52,7 @@ const UNITS: Readonly<Record<string, string>> = {
   requests: 'запитів',
 };
 
-const labelOf = (name: string) => WORDS[name] ?? name;
+export const labelOf = (name: string) => WORDS[name] ?? name;
 
 /** «used з limit» of two amounts, the unit said once when both end with it: «1 200 з 5 000 подій». */
 function usedOf(used: string, limit: string): string {
@@ -78,7 +79,7 @@ function useAmount(): (value: number, unit: string) => string {
 }
 
 /** The limits a reading has a bar for: a Cron has none. */
-function limitsOf(read: UsageAnswer): readonly LimitUsage[] {
+export function limitsOf(read: UsageAnswer): readonly LimitUsage[] {
   return read.state === 'read' && read.reading.kind !== 'cron' ? read.reading.usage : [];
 }
 
@@ -147,7 +148,8 @@ function CronLines({ read }: { readonly read: UsageAnswer }) {
 
 /** One limit's bar, as full as the share of it used; it fills as it appears, unless motion is reduced. */
 function Bar({ usage, thick = false }: { readonly usage: LimitUsage; readonly thick?: boolean }) {
-  const share = Math.min(1, usage.used / usage.limit);
+  // A sliver shows even at none used, as the design draws it.
+  const share = Math.min(1, Math.max(0.02, usage.used / usage.limit));
   return (
     <div
       role="meter"
@@ -155,17 +157,20 @@ function Bar({ usage, thick = false }: { readonly usage: LimitUsage; readonly th
       aria-valuemin={0}
       aria-valuemax={usage.limit}
       aria-valuenow={usage.used}
-      className={`${thick ? 'h-2' : 'h-1.5'} w-full overflow-hidden rounded-full bg-bar`}
+      className={`${thick ? 'h-2' : 'h-1.5'} w-full overflow-hidden rounded-full bg-grid-line`}
     >
       <div
-        className={`usage-fill h-full rounded-full ${nearLimit(usage) ? 'bg-warn' : 'bg-ok'}`}
-        style={{ width: `${String(share * 100)}%` }}
+        className="usage-fill h-full rounded-full"
+        style={{
+          width: `${String(share * 100)}%`,
+          background: cssGradient(nearLimit(usage) ? 'sun' : 'mint'),
+        }}
       />
     </div>
   );
 }
 
-const percentOf = (usage: LimitUsage) => Math.round((usage.used / usage.limit) * 100);
+export const percentOf = (usage: LimitUsage) => Math.round((usage.used / usage.limit) * 100);
 
 /**
  * The usage on a block: the state lines, a bar per limit with its share, a mark when
@@ -187,7 +192,9 @@ export function BlockUsage({ id, read }: { readonly id: string; readonly read: U
       {limitsOf(read).map((usage) => (
         <span key={usage.name} className="flex items-center gap-2">
           <Bar usage={usage} />
-          <span className="flex-none text-[11px] tabular-nums text-muted-foreground">
+          <span
+            className={`flex-none text-[11px] tabular-nums ${nearLimit(usage) ? 'text-warn' : 'text-muted-foreground'}`}
+          >
             {percentOf(usage)}%
           </span>
         </span>

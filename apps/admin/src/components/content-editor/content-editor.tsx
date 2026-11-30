@@ -7,14 +7,18 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useRef, useState } from 'react';
 
 import { adminApi } from '../../api';
+import { KindTabs } from './kind-tabs';
 import { formatMoment } from '../../format';
 import { cn } from '../../lib/utils';
-import { Button } from '../ui/button';
 import { IllustrationUpload } from './illustration';
 import { CONTENT_KINDS, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { RecordingsCell } from './recordings-cell';
+
+/** A field of the search row: as tall as its buttons, white on the glass. */
+const FIELD =
+  'h-[42px] rounded-[14px] border border-field-line bg-field px-3.5 text-sm text-foreground';
 
 /** The record the editor has open: none, a new one, or one by its id. */
 type Open =
@@ -26,10 +30,12 @@ const NONE: Open = { at: 'none' };
 
 /** Tailwind's `xl`: from here up the open record stands beside the list, not under it. */
 const SIDE_BY_SIDE = '(min-width: 1280px)';
+/** The phone layout: the open record rises as a sheet over the list (styles.css). */
+const PHONE = '(max-width: 760px)';
 
 // jsdom has no matchMedia: a screen that can't tell lays the editor side by side.
-const sideBySide = () =>
-  typeof window.matchMedia !== 'function' || window.matchMedia(SIDE_BY_SIDE).matches;
+const matches = (query: string, otherwise: boolean) =>
+  typeof window.matchMedia !== 'function' ? otherwise : window.matchMedia(query).matches;
 
 /**
  * The content editor of one Edition: its card read-only, then per kind the
@@ -49,10 +55,6 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
   const kind = editor.kind;
   const recordings = kind === 'word' ? voiced : undefined;
 
-  const card = useQuery({
-    queryKey: ['edition-card', editionId],
-    queryFn: () => adminApi.editionCard({ editionId }),
-  });
   const records = useQuery({
     queryKey: ['content', 'records', editionId, kind, query, recordings, page],
     queryFn: () =>
@@ -85,7 +87,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
     setOpen(next);
     setWritten(undefined);
     // Side by side the panel already stands in view; stacked it sits under the list.
-    if (next.at !== 'none' && !sideBySide()) {
+    if (next.at !== 'none' && !matches(SIDE_BY_SIDE, true) && !matches(PHONE, false)) {
       panel.current?.scrollIntoView({ block: 'start' });
     }
   };
@@ -96,58 +98,18 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <section
-        aria-label="Картка Edition"
-        className="flex flex-col gap-2 rounded-2xl bg-surface px-[18px] py-4 shadow-panel"
-      >
-        {card.data !== undefined && (
-          <>
-            <h2 className="font-display text-lg font-semibold">{card.data.displayName}</h2>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Edition</dt>
-              <dd>{card.data.id}</dd>
-              <dt className="text-muted-foreground">Мова</dt>
-              <dd>{card.data.locale}</dd>
-              <dt className="text-muted-foreground">Категорії</dt>
-              <dd>{card.data.categories.map((category) => category.displayName).join(', ')}</dd>
-              <dt className="text-muted-foreground">Рівні</dt>
-              <dd>{card.data.levels.names.join(', ')}</dd>
-            </dl>
-          </>
-        )}
-      </section>
+    <div className="flex flex-col gap-[18px]">
+      <KindTabs
+        kind={kind}
+        onPick={(each) => {
+          setEditor(each);
+          setPage(1);
+          choose(NONE);
+        }}
+      />
 
-      <div
-        role="tablist"
-        aria-label="Види записів"
-        className="flex flex-wrap gap-0.5 self-start rounded-[11px] bg-sunk p-[3px]"
-      >
-        {CONTENT_KINDS.map((each) => (
-          <button
-            key={each.kind}
-            type="button"
-            role="tab"
-            aria-selected={each.kind === kind}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-[12.5px]',
-              each.kind === kind
-                ? 'bg-surface font-semibold shadow-panel'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => {
-              setEditor(each);
-              setPage(1);
-              choose(NONE);
-            }}
-          >
-            {each.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start">
-        <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[18px] xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start">
+        <div className="silk-card flex flex-col gap-3 rounded-[28px] p-[18px] max-[760px]:rounded-[22px] max-[760px]:p-4">
           <div className="flex flex-wrap items-center gap-2">
             <form
               role="search"
@@ -161,20 +123,23 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               <input
                 aria-label="Пошук"
                 placeholder="Пошук"
-                className="h-9 min-w-0 flex-1 rounded-[10px] bg-surface px-[13px] text-[13px] shadow-panel"
+                className={`${FIELD} min-w-0 flex-1`}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
                 }}
               />
-              <Button type="submit" variant="secondary">
+              <button
+                type="submit"
+                className="h-[42px] rounded-[14px] bg-sunk px-4 text-sm font-medium hover:bg-row"
+              >
                 Шукати
-              </Button>
+              </button>
             </form>
             {kind === 'word' && (
               <select
                 aria-label="Озвучка"
-                className="h-9 rounded-[10px] bg-surface px-[10px] text-[13px] shadow-panel"
+                className={FIELD}
                 value={voiced ?? ''}
                 onChange={(event) => {
                   setVoiced(RecordingsFilterSchema.safeParse(event.target.value).data);
@@ -186,29 +151,40 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                 <option value="complete">В усіх голосах</option>
               </select>
             )}
-            <Button
+            <button
+              type="button"
+              className="silk-spectrum h-[42px] rounded-[14px] px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_#b061ff44]"
               onClick={() => {
                 choose({ at: 'create' });
               }}
             >
               Додати
-            </Button>
+            </button>
           </div>
-          <div className="overflow-hidden rounded-2xl bg-surface shadow-panel">
-            <table aria-label="Записи" className="w-full text-[13px]">
+          <div>
+            <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="text-xs text-subtle">
-                  <th scope="col" className="px-[18px] py-[9px] text-left font-normal">
+                <tr className="text-xs font-medium text-subtle">
+                  <th scope="col" className="px-2.5 py-2 text-left font-medium">
                     Запис
                   </th>
-                  <th scope="col" className="w-[140px] px-3 py-[9px] text-left font-normal">
+                  <th
+                    scope="col"
+                    className="w-[64px] px-2 py-2 text-left font-medium max-[760px]:hidden"
+                  >
                     Версія
                   </th>
-                  <th scope="col" className="w-[140px] px-[18px] py-[9px] text-left font-normal">
+                  <th
+                    scope="col"
+                    className="w-[84px] px-2 py-2 text-left font-medium max-[760px]:hidden"
+                  >
                     Стан
                   </th>
                   {kind === 'word' && (
-                    <th scope="col" className="px-[18px] py-[9px] text-left font-normal">
+                    <th
+                      scope="col"
+                      className="w-[42%] px-2.5 py-2 text-left font-medium max-[760px]:w-[96px]"
+                    >
                       Озвучка
                     </th>
                   )}
@@ -219,11 +195,12 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                   <tr
                     key={each.id}
                     className={cn(
-                      'border-t border-border hover:bg-sunk',
+                      '[&>td]:py-2.5 [&>td:first-child]:rounded-l-[14px] [&>td:last-child]:rounded-r-[14px] hover:[&>td]:bg-row',
+                      each.id === openId && '[&>td]:bg-primary-soft hover:[&>td]:bg-primary-soft',
                       each.retired && 'opacity-55',
                     )}
                   >
-                    <td className="px-[18px] py-[9px]">
+                    <td className="px-2.5">
                       <button
                         type="button"
                         className={cn(
@@ -237,12 +214,14 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                         {each.label}
                       </button>
                     </td>
-                    <td className="px-3 py-[9px] text-muted-foreground">{each.recordVersion}</td>
-                    <td className="px-[18px] py-[9px] text-muted-foreground">
+                    <td className="px-2 font-mono text-xs text-muted-foreground max-[760px]:hidden">
+                      {each.recordVersion}
+                    </td>
+                    <td className="px-2 text-xs text-muted-foreground max-[760px]:hidden">
                       {each.retired ? 'виведено' : 'чинний'}
                     </td>
                     {kind === 'word' && (
-                      <td className="px-[18px] py-[9px] text-muted-foreground">
+                      <td className="px-2.5">
                         {each.recordings !== undefined && (
                           <RecordingsCell
                             editionId={editionId}
@@ -270,10 +249,61 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
           )}
         </div>
 
+        {open.at !== 'none' && (
+          <div
+            aria-hidden
+            className="editor-backdrop"
+            onClick={() => {
+              choose(NONE);
+            }}
+          />
+        )}
         <div
           ref={panel}
-          className="flex scroll-mt-20 flex-col gap-4 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto"
+          data-editor={open.at === 'none' ? '0' : '1'}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && matches(PHONE, false)) choose(NONE);
+          }}
+          className="silk-card relative flex scroll-mt-24 flex-col gap-4 rounded-[28px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7.25rem)] xl:overflow-y-auto"
         >
+          {open.at !== 'none' && (
+            <span
+              aria-hidden
+              className="mx-auto -mt-1 -mb-1.5 hidden h-[5px] w-10 rounded-[9px] bg-foreground/15 max-[760px]:block"
+            />
+          )}
+          {open.at !== 'none' && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 max-[760px]:pr-11">
+              <h2 className="font-display text-[26px] font-bold">
+                {open.at === 'create'
+                  ? `Новий запис: ${editor.name}`
+                  : (records.data?.records.find(({ id }) => id === open.id)?.label ?? '')}
+              </h2>
+              {record.data !== undefined && open.at === 'edit' && (
+                <span
+                  className={cn(
+                    'flex items-center gap-[7px] rounded-full px-[11px] py-[5px] text-xs font-semibold',
+                    record.data.retired ? 'bg-sunk text-muted-foreground' : 'bg-ok-soft text-ok',
+                  )}
+                >
+                  <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                  {record.data.retired
+                    ? 'Виведено з ужитку'
+                    : `Опубліковано, версія ${String(record.data.recordVersion)}`}
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label="Закрити"
+                className="absolute top-3.5 right-3.5 hidden size-9 items-center justify-center rounded-xl bg-sunk text-lg font-semibold max-[760px]:flex"
+                onClick={() => {
+                  choose(NONE);
+                }}
+              >
+                ×
+              </button>
+            </div>
+          )}
           {open.at === 'none' && (
             <p className="text-sm text-muted-foreground">
               Оберіть запис у списку або натисніть «Додати».
@@ -291,9 +321,6 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
             <p className="text-sm text-destructive">
               {`Джерело відмовило перевірці цитати: HTTP ${String(record.data.sourceRefused.status)}, ${formatMoment(record.data.sourceRefused.at)}. Наступна спроба через добу.`}
             </p>
-          )}
-          {record.data?.retired === true && (
-            <p className="text-sm text-muted-foreground">Виведено з ужитку</p>
           )}
           {open.at === 'create' && (
             <RecordForm
@@ -313,6 +340,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               fields={record.data.fields}
               record={{ at: 'edit', id: open.id, recordVersion: record.data.recordVersion }}
               appeared={record.data.appeared}
+              voiced={records.data?.records.find(({ id }) => id === open.id)?.recordings}
               onWritten={onWritten}
             />
           )}

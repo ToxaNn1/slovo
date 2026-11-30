@@ -1,5 +1,7 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 
+import { cssGradient, Donut, GRADIENTS, Stack, type Gradient } from './charts';
+
 type Counters = AdminApiOutputs['counters'];
 type Answer = Counters['answers'][number];
 type TopWord = Counters['top']['known'][number];
@@ -48,33 +50,68 @@ function answerLabel(cards: readonly EditionCard[], question: string, answer: st
   return answer;
 }
 
-/** A row of counts: a label, a bar of its share when it has one, the count and the share. */
-function CountRow({
+const PALETTE: readonly Gradient[] = ['violet', 'peach', 'sky', 'sun', 'mint'];
+const gradientOf = (index: number): Gradient => PALETTE[index % PALETTE.length] ?? 'violet';
+
+/** A row of counts: a label and the count with its share over a gradient bar of that share. */
+function ShareRow({
   label,
   count,
   share,
-  of = '%',
+  gradient,
 }: {
   readonly label: string;
   readonly count: number;
-  readonly share?: number;
-  readonly of?: string;
+  readonly share: number;
+  readonly gradient: Gradient;
 }) {
   return (
-    <li className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm">
-      <span className="truncate">{label}</span>
-      <span className={share === undefined ? '' : 'h-2.5 rounded-full bg-sunk'}>
-        {share !== undefined && (
-          <span
-            className="block h-2.5 rounded-full bg-primary"
-            style={{ width: `${String(share)}%` }}
-          />
-        )}
+    <li className="flex flex-col gap-1.5">
+      <span className="flex justify-between gap-2.5 text-[13px] font-medium">
+        <span className="truncate">{label}</span>
+        <span className="flex-none font-mono text-xs text-muted-foreground tabular-nums">
+          {count}
+          {` · ${String(share)} %`}
+        </span>
       </span>
-      <span className="text-right text-xs tabular-nums">
-        <span className="font-mono font-semibold">{count}</span>
+      <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-grid-line">
+        <span
+          className="usage-fill block h-full rounded-full"
+          style={{ width: `${String(Math.max(2, share))}%`, background: cssGradient(gradient) }}
+        />
+      </span>
+    </li>
+  );
+}
+
+/** One mark of the legend: its swatch and name, the count and its share of the marks. */
+function Mark({
+  label,
+  count,
+  gradient,
+  share,
+}: {
+  readonly label: string;
+  readonly count: number;
+  readonly gradient: Gradient;
+  readonly share?: number;
+}) {
+  return (
+    <li className="flex flex-col gap-0.5">
+      <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <span
+          aria-hidden
+          className="size-2.5 rounded-[4px]"
+          style={{ background: cssGradient(gradient) }}
+        />
+        {label}
+      </span>
+      <span className="font-display text-[22px] font-bold tabular-nums">
+        {count}
         {share !== undefined && (
-          <span className="text-muted-foreground"> · {`${String(share)} ${of}`}</span>
+          <span className="font-mono text-xs font-medium text-subtle">
+            {` · ${String(share)} % позначок`}
+          </span>
         )}
       </span>
     </li>
@@ -82,29 +119,43 @@ function CountRow({
 }
 
 /** The panel every counter card shares. */
-const PANEL = 'flex flex-col gap-3 rounded-2xl bg-surface px-[18px] py-4 shadow-panel';
+const PANEL =
+  'silk-card silk-rise m-0 flex min-w-0 flex-col gap-3 rounded-[28px] p-[22px] max-[760px]:rounded-[22px] max-[760px]:p-4';
 
 /** The Words most counted for a mark, numbered, each with its readers; a line when there is none. */
 function TopWords({
   label,
   words,
   none,
+  gradient,
 }: {
   readonly label: string;
   readonly words: readonly TopWord[];
   readonly none: string;
+  readonly gradient: Gradient;
 }) {
   return (
     <figure aria-label={label} className={PANEL}>
-      <figcaption className="font-display text-[13px] font-medium">{label}</figcaption>
+      <figcaption className="font-display text-[15px] font-semibold">{label}</figcaption>
       {words.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{none}</p>
+        <p className="text-[13px] text-subtle">{none}</p>
       ) : (
-        <ol aria-label={label} className="flex flex-col gap-1.5">
+        <ol aria-label={label} className="flex flex-col gap-3">
           {words.map(({ entryId, lemma, count }, at) => (
-            <li key={entryId} className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate">{`${String(at + 1)}. ${lemma}`}</span>
-              <span className="font-mono text-xs font-semibold tabular-nums">{count}</span>
+            <li
+              key={entryId}
+              className="grid grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5"
+            >
+              <span
+                className="grid size-[26px] place-items-center rounded-[9px] font-mono text-[11px] font-semibold text-white"
+                style={{ background: cssGradient(gradient, 135) }}
+              >
+                {at + 1}
+              </span>
+              <span className="truncate text-sm font-medium">{lemma}</span>
+              <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                {count}
+              </span>
             </li>
           ))}
         </ol>
@@ -129,73 +180,107 @@ export function CommunityCounters({
 }) {
   const marks = counters.known + counters.unknown;
   return (
-    <div className="flex flex-col gap-4">
-      <div className={PANEL}>
-        <h2 className="font-display text-[13px] font-medium">Лічильники спільноти</h2>
-        <p className="text-sm text-muted-foreground">
-          Анонімні підсумки з телефонів, де не вимкнено «Ділитися анонімною статистикою»: без
-          облікових записів і без id читача. Знята позначка віднімається, тож це те, що стоїть
-          зараз.
-        </p>
-        <ul aria-label="Позначки читачів" className="flex flex-col gap-2.5">
-          <CountRow
-            label="Натиснули «Знаю»"
-            count={counters.known}
-            share={percent(counters.known, marks)}
-            of="% позначок"
+    <section aria-label="Лічильники спільноти" className="flex flex-col gap-[18px]">
+      <div className="silk-card silk-rise grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-6 rounded-[32px] p-6 max-[760px]:grid-cols-1 max-[760px]:rounded-[22px] max-[760px]:p-4">
+        <div className="flex flex-col gap-2.5">
+          <h2 className="font-display text-lg font-semibold">Лічильники спільноти</h2>
+          <p className="text-[13px] leading-[1.55] text-muted-foreground">
+            Анонімні підсумки з телефонів, де не вимкнено «Ділитися анонімною статистикою»: без
+            облікових записів і без id читача. Знята позначка віднімається, тож це те, що стоїть
+            зараз.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3.5">
+          <span className="text-sm font-semibold">Позначки читачів</span>
+          <Stack
+            parts={[
+              { label: 'Знаю', value: counters.known, gradient: 'mint' },
+              { label: 'Не знаю', value: counters.unknown, gradient: 'peach' },
+              { label: 'Улюблене', value: counters.saved, gradient: 'violet' },
+            ]}
           />
-          <CountRow
-            label="Натиснули «Не знаю»"
-            count={counters.unknown}
-            share={percent(counters.unknown, marks)}
-            of="% позначок"
-          />
-          <CountRow label="Додали в Улюблене" count={counters.saved} />
-        </ul>
-        <p className="text-sm text-muted-foreground">
-          Усього позначок: {marks}. «Знаю» і «Не знаю» читач ставить на картці; «Не знаю» повертає
-          картку на повторення.
-        </p>
+          <ul aria-label="Позначки читачів" className="flex flex-wrap gap-[22px]">
+            <Mark
+              label="Натиснули «Знаю»"
+              count={counters.known}
+              gradient="mint"
+              share={percent(counters.known, marks)}
+            />
+            <Mark
+              label="Натиснули «Не знаю»"
+              count={counters.unknown}
+              gradient="peach"
+              share={percent(counters.unknown, marks)}
+            />
+            <Mark label="Додали в Улюблене" count={counters.saved} gradient="violet" />
+          </ul>
+          <p className="text-xs leading-normal text-subtle">
+            Усього позначок: {marks}. «Знаю» і «Не знаю» читач ставить на картці; «Не знаю» повертає
+            картку на повторення.
+          </p>
+        </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-[18px]">
         <TopWords
           label="Найчастіше «Не знаю»"
           words={counters.top.unknown}
           none="Ще ніхто не натиснув «Не знаю»"
+          gradient="peach"
         />
         <TopWords
           label="Найчастіше «Знаю»"
           words={counters.top.known}
           none="Ще ніхто не натиснув «Знаю»"
+          gradient="mint"
         />
         <TopWords
           label="Найчастіше в Улюбленому"
           words={counters.top.saved}
           none="Ще ніхто не додав слово в Улюблене"
+          gradient="violet"
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
         {questionsOf(counters.answers).map(({ id, label, answers }) => {
           const total = answers.reduce((sum, { count }) => sum + count, 0);
           return (
-            <figure key={id} aria-label={label} className={PANEL}>
-              <figcaption className="font-display text-[13px] font-medium">{label}</figcaption>
-              <ul className="flex flex-col gap-2.5">
-                {answers.map(({ answer, count }) => (
-                  <CountRow
-                    key={answer}
-                    label={answerLabel(cards, id, answer)}
-                    count={count}
-                    share={percent(count, total)}
-                  />
-                ))}
-              </ul>
-              <p className="mt-auto text-sm text-muted-foreground">Відповіли {times(total)}</p>
+            <figure
+              key={id}
+              aria-label={label}
+              className="silk-card silk-rise m-0 grid min-w-0 grid-cols-[120px_minmax(0,1fr)] items-center gap-[18px] rounded-[28px] p-[22px] max-[760px]:grid-cols-1 max-[760px]:rounded-[22px] max-[760px]:p-4"
+            >
+              <div aria-hidden>
+                <Donut
+                  size={120}
+                  slices={answers.map(({ answer, count }, index) => ({
+                    name: answer,
+                    value: count,
+                    color: GRADIENTS[gradientOf(index)][1],
+                  }))}
+                >
+                  <span className="font-display text-lg leading-tight font-bold">{total}</span>
+                </Donut>
+              </div>
+              <div className="flex min-w-0 flex-col gap-2.5">
+                <h3 className="font-display text-[15px] font-semibold">{label}</h3>
+                <ul className="flex flex-col gap-2">
+                  {answers.map(({ answer, count }, index) => (
+                    <ShareRow
+                      key={answer}
+                      label={answerLabel(cards, id, answer)}
+                      count={count}
+                      share={percent(count, total)}
+                      gradient={gradientOf(index)}
+                    />
+                  ))}
+                </ul>
+                <p className="text-[11px] text-subtle">Відповіли {times(total)}</p>
+              </div>
             </figure>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 

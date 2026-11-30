@@ -4,22 +4,22 @@ import type { ComponentProps } from 'react';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-[10px] text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 rounded-[14px] text-sm font-semibold transition-[colors,filter] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        secondary: 'bg-sunk font-normal text-foreground hover:bg-border aria-pressed:bg-border',
-        danger: 'bg-destructive-soft font-normal text-destructive hover:bg-destructive-soft/70',
-        ghost: 'font-normal hover:bg-sunk',
+        default: 'silk-spectrum text-white shadow-[0_8px_20px_#b061ff44] hover:brightness-105',
+        secondary: 'bg-sunk text-foreground hover:bg-border aria-pressed:bg-border',
+        danger: 'bg-destructive-soft text-destructive hover:bg-destructive-soft/70',
+        ghost: 'font-medium hover:bg-sunk',
       },
-      size: { default: 'h-9 px-[15px]', sm: 'h-[30px] rounded-lg px-[11px] text-xs' },
+      size: { default: 'h-11 px-[22px]', sm: 'h-9 rounded-[12px] px-3.5 text-[13px]' },
     },
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );
 
-/** shadcn/ui's Button in the admin's tokens. */
+/** shadcn/ui's Button in the tokens of the design «Шовк». */
 export function Button({
   className,
   variant,

@@ -5,7 +5,7 @@ import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { adminApi } from '../api';
 import { ME_KEY, refusalText } from '../session';
 import { cn } from '../lib/utils';
-import { Logo } from './sidebar';
+import { Logo } from './top-bar';
 import { Button } from './ui/button';
 
 type Enrolment = Extract<AdminApiOutputs['verifyCode'], { next: 'enrol' }>;

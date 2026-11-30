@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 
 import { ACTION_PAGE_SIZE } from '@slovo/contracts/admin-api';
 import type { Action, AdminStore, AdminTotp, AdminUser, SecretVault } from '@slovo/server-core';
-import { and, asc, count, desc, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
 import {
@@ -305,6 +305,12 @@ export function createAdminStore({ db }: Database): AdminStore {
       ]);
       return { actions: rows.map(actionOf), total: counted?.total ?? 0 };
     },
+
+    actionMoments: (since, editionId) =>
+      db
+        .select({ at: actionLog.at, who: actionLog.who })
+        .from(actionLog)
+        .where(and(gte(actionLog.at, since), ofEdition(editionId))),
   };
 }
 

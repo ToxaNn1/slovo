@@ -1,7 +1,7 @@
 import type { UsdRate } from '@slovo/contracts/admin-api';
 
 import type { Clock } from '../ports';
-import { kyivDateOf } from './money';
+import { kyivDateOf } from '../kyiv-days';
 
 /** The NBU's official rate of the dollar for a day. */
 export interface NbuRate {

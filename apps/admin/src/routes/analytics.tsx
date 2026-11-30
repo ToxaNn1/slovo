@@ -6,7 +6,11 @@ import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { analyticsQuery, readerCountsQuery } from '../queries';
+import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
+import { Stack } from '../components/charts';
+import { Panel } from '../components/panel';
+import { useHeroInfo } from '../hero-info';
 import { CommunityCounters } from '../components/counters';
 import { LandingVisits } from '../components/landing-visits';
 import { ReaderCounts } from '../components/reader-counts';
@@ -24,9 +28,6 @@ const kyivTime = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(iso));
-
-/** A day `YYYY-MM-DD` as `DD.MM`. */
-const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 
 const duration = (seconds: number) =>
   `${String(Math.floor(seconds / 60))} хв ${String(seconds % 60)} с`;
@@ -59,6 +60,44 @@ const tapLine = (taps: ScreenTaps) =>
       </Fragment>
     );
   });
+
+/** The spans of the cards on the 12-column grid: full on phones, halves on tablets. */
+const WIDE = 'col-span-12 min-[1100px]:col-span-7';
+const NARROW = 'col-span-12 min-[1100px]:col-span-5';
+const THIRD = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4';
+const COUNTRIES = 'col-span-12 min-[1100px]:col-span-4';
+
+/** Each Game Mode: how many Games were started, finished against not finished, the rest. */
+function Games({
+  games,
+  name,
+}: {
+  readonly games: readonly GameModeCounts[];
+  readonly name: (mode: string) => string;
+}) {
+  if (games.length === 0) return <p className="text-[13px] text-subtle">Немає даних</p>;
+  return (
+    <ul className="flex flex-col gap-3.5">
+      {games.map((game) => (
+        <li key={game.mode} className="flex flex-col gap-1.5">
+          <span className="flex justify-between gap-2.5 text-[13px] font-medium">
+            <span className="truncate">{name(game.mode)}</span>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              {game.started}
+            </span>
+          </span>
+          <Stack
+            parts={[
+              { label: 'завершено', value: game.finished, gradient: 'mint' },
+              { label: 'не завершено', value: game.unfinished, gradient: 'peach' },
+            ]}
+          />
+          <span className="text-[11px] text-subtle">{gameLine(game)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** The ids of the Editions read: the one chosen, or every Edition. */
 async function editionIdsOf(edition: string | undefined): Promise<string[]> {
@@ -114,61 +153,85 @@ function Analytics() {
     retry: false,
   });
   const data = overview.data;
+  useHeroInfo(data === undefined ? {} : { status: `Останні дані за ${kyivTime(data.fetchedAt)}` });
   // The Editions' own titles name the Game Modes; a mode none names keeps its id.
   const modeNames = new Map(
     (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
   );
-  const games = new Map((data?.games ?? []).map((game) => [game.mode, game]));
   const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
   return (
-    <section aria-label="Аналітика" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        {data !== undefined && (
-          <p className="text-sm text-muted-foreground">
-            Останні дані за {kyivTime(data.fetchedAt)}
-          </p>
-        )}
-      </div>
+    <section aria-label="Аналітика" className="flex flex-col gap-5">
       {readers.data !== undefined && <ReaderCounts counts={readers.data} />}
       {readers.isError && <p className="text-sm text-destructive">Кількість читачів недоступна</p>}
       {overview.isError && <p className="text-sm text-destructive">PostHog недоступний</p>}
       {overview.isPending && <p className="text-sm text-muted-foreground">Завантаження…</p>}
       {data !== undefined && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <BarList label="Активні за днями" rows={data.activeByDay} keyLabel={shortDay} />
-          <BarList
+        <div className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
+          <Panel label="Активні за днями" meta="PostHog" className={WIDE}>
+            <DayArea rows={data.activeByDay} gradient="violet" />
+          </Panel>
+          <Panel
             label="Відвідини"
-            rows={data.visitsByDay}
-            keyLabel={shortDay}
+            meta="PostHog"
+            className={NARROW}
             note={`Медіана відвідин: ${duration(data.medianVisitSeconds)}`}
-          />
-          <BarList label="Країни" rows={[]} />
-          <BarList label="Пристрої" rows={data.devices} />
-          <BarList label="Версії застосунку" rows={data.appVersions} />
-          <BarList
+          >
+            <DayColumns rows={data.visitsByDay} />
+          </Panel>
+          <Panel label="Пристрої" meta="платформи" className={THIRD}>
+            <DonutLegend rows={data.devices} />
+          </Panel>
+          <Panel label="Версії застосунку" meta="активні" className={THIRD}>
+            <DonutLegend rows={data.appVersions} palette={['sky', 'gray', 'violet', 'mint']} />
+          </Panel>
+          <Panel
+            label="Країни"
+            meta="PostHog"
+            className={COUNTRIES}
+            note="Застосунок не надсилає локацію"
+          >
+            <HatchedNone />
+          </Panel>
+          <Panel
             label="Час у застосунку"
-            rows={data.minutesByDay}
-            keyLabel={shortDay}
+            meta="хв за днями"
+            className={WIDE}
             note={
               data.minutesPerReader === null
                 ? undefined
                 : `У середньому ${minutes(data.minutesPerReader)} хв на активного читача за день`
             }
+          >
+            <DayArea rows={data.minutesByDay} gradient="sun" />
+          </Panel>
+          <Panel
+            label="Ігри"
+            meta="почали"
+            className={NARROW}
+            note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
+          >
+            <Games games={data.games} name={(mode) => modeNames.get(mode) ?? mode} />
+          </Panel>
+          <BarList
+            label="Екрани"
+            meta="перегляди"
+            className={THIRD}
+            rows={data.screens}
+            keyLabel={screenName}
           />
           <BarList
-            label="Ігри"
-            rows={data.games.map(({ mode, started }) => ({ key: mode, count: started }))}
-            keyLabel={(mode) => modeNames.get(mode) ?? mode}
-            detail={(mode) => {
-              const game = games.get(mode);
-              return game === undefined ? undefined : gameLine(game);
-            }}
-            note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
+            label="Функції"
+            meta="Feature Switches"
+            className={THIRD}
+            gradient="sky"
+            rows={data.features}
+            keyLabel={featureName}
           />
-          <BarList label="Екрани" rows={data.screens} keyLabel={screenName} />
-          <BarList label="Функції" rows={data.features} keyLabel={featureName} />
           <BarList
             label="Дотики"
+            meta="екран · кнопки"
+            className={THIRD}
+            gradient="peach"
             rows={data.taps.map(({ screen, count }) => ({ key: screen, count }))}
             keyLabel={screenName}
             detail={(screen) => {
@@ -191,18 +254,18 @@ function Analytics() {
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
       {cards.isError && <p className="text-sm text-destructive">Назви відповідей недоступні</p>}
-      <div className="flex flex-col gap-3">
-        <h2 className="font-display text-[15px] font-medium">Варіанти</h2>
+      <section aria-label="Варіанти" className="flex flex-col gap-3.5">
+        <h2 className="font-display text-[28px] font-bold tracking-[-0.02em]">Варіанти</h2>
         {features.isError && <p className="text-sm text-destructive">Варіанти недоступні</p>}
         {features.data?.length === 0 && (
           <p className="text-sm text-muted-foreground">Немає A/B-тестів</p>
         )}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
           {(features.data ?? []).map((feature) => (
             <VariantResult key={feature} editionId={editionId} feature={feature} />
           ))}
         </div>
-      </div>
+      </section>
     </section>
   );
 }

@@ -121,21 +121,20 @@ test('a block opens the side panel with the Service’s name', async () => {
   });
 });
 
-test('the canvas follows the admin Theme: white with black dots, then black with white dots', async () => {
+test('the canvas follows the admin Theme: a glass card with dots of the Theme', async () => {
   const user = userEvent.setup();
   render(<Admin />);
   const frame = async () =>
     (await screen.findByRole('toolbar', { name: 'Масштаб полотна' })).parentElement;
 
-  expect((await frame())?.className).toMatch(/(^| )bg-white( |$)/);
+  expect((await frame())?.className).toContain('silk-card');
+  expect((await frame())?.style.backgroundImage).toContain('var(--canvas-dot)');
   expect(document.documentElement.dataset['theme']).toBe('light');
-  expect((await frame())?.className).toContain('bg-[radial-gradient(rgb(0_0_0/0.22)');
-  expect((await frame())?.closest('[data-theme="dark"]')).toBeNull();
 
   await user.click(screen.getByRole('button', { name: /^owner@example\.com\s*Власник$/ }));
   await user.click(screen.getByRole('button', { name: 'Темна' }));
   expect(document.documentElement.dataset['theme']).toBe('dark');
-  expect((await frame())?.className).toContain('dark:bg-black');
+  expect((await frame())?.style.backgroundImage).toContain('var(--canvas-dot)');
 });
 
 test('a phone gets a card list of the Services with the same panel', async () => {
