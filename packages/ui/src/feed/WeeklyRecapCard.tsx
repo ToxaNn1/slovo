@@ -42,10 +42,10 @@ const belowEasing = bezier(below.easing);
 
 /**
  * The Weekly Recap card «Твій тиждень» (board f5): its title with the week's
- * dates and, when sharing is there, the Share icon in the top-right corner;
+ * dates under it and, when sharing is there, the Share icon in the top-right corner;
  * the past week's Entries Seen, Favorites added and Known marks, and the
  * current Streak, then the week's XP and goal days out of 7, each on a tile
- * three to a row, the Streak's tile red; and «Готово», which
+ * three to a row, the Streak's tile red; and «Готово» beside the title, which
  * folds the card away.
  * The Known number, the XP and the goal days are left out when the recap has
  * none, and the Streak while the reader hides it. Until its numbers are read
@@ -121,7 +121,12 @@ export function WeeklyRecapCard({
               {...turnActions}
               style={styles.titleTexts}
             >
-              <Text style={[typeStyle('noticeTitle', tokens), styles.title, { color: colors.ink }]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={weeklyRecapPage.titleMinScale}
+                style={[typeStyle('noticeTitle', tokens), { color: colors.ink }]}
+              >
                 {words.title}
               </Text>
               {dates !== undefined && (
@@ -130,9 +135,28 @@ export function WeeklyRecapCard({
                 </Text>
               )}
             </View>
+            {recap !== undefined && onDone !== undefined && (
+              <PressedTile
+                tone="inverse"
+                depth="action"
+                radius={radii.button}
+                onPress={folding.start}
+                accessibilityLabel={words.done}
+                faceStyle={styles.done}
+                testID="feed-notice-weeklyRecap-done"
+              >
+                <Text
+                  {...voice}
+                  maxFontSizeMultiplier={fontScaleCap.number}
+                  style={[typeStyle('recapDone', tokens), { color: colors.background }]}
+                >
+                  {words.done}
+                </Text>
+              </PressedTile>
+            )}
             {recap !== undefined && onShare !== undefined && (
-              // «Share» reaches into the card's padding, so the row is only as tall as the title,
-              // as on board f5, and the Yesterday under it keeps to the page (check 15.11).
+              // «Share» reaches into the card's padding, so the row is only as tall as the title
+              // and its dates, and the Yesterday under it keeps to the page (check 15.11).
               <View style={styles.share}>
                 <IconButton
                   icon="share"
@@ -165,25 +189,6 @@ export function WeeklyRecapCard({
                 </View>
               ))}
             </View>
-          )}
-          {recap !== undefined && onDone !== undefined && (
-            <PressedTile
-              tone="inverse"
-              depth="action"
-              radius={radii.button}
-              onPress={folding.start}
-              accessibilityLabel={words.done}
-              faceStyle={styles.done}
-              testID="feed-notice-weeklyRecap-done"
-            >
-              <Text
-                {...voice}
-                maxFontSizeMultiplier={fontScaleCap.number}
-                style={[typeStyle('recapDone', tokens), { color: colors.background }]}
-              >
-                {words.done}
-              </Text>
-            </PressedTile>
           )}
         </FeedNoticeCard>
       </Animated.View>
@@ -389,15 +394,18 @@ const styles = StyleSheet.create({
   // Yesterday under the week takes the rest of the page and scrolls inside its card.
   under: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: weeklyRecapPage.titleGap },
-  titleTexts: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: weeklyRecapPage.titleGap,
+  // The dates under the title, and «Готово» beside them, leave the Yesterday under the
+  // card room for all its options (owner, 30.11).
+  titleTexts: { flex: 1, gap: weeklyRecapPage.datesGap },
+  share: {
+    marginVertical:
+      -(
+        iconButton.side -
+        typeRoles.noticeTitle.lineHeight -
+        typeRoles.recapDates.lineHeight -
+        weeklyRecapPage.datesGap
+      ) / 2,
   },
-  title: { flexShrink: 1 },
-  share: { marginVertical: -(iconButton.side - typeRoles.noticeTitle.lineHeight) / 2 },
   grid: { alignSelf: 'stretch', gap: noticeCard.recap.gap },
   row: { flexDirection: 'row', gap: noticeCard.recap.gap },
   tile: { flex: 1 },
@@ -408,6 +416,7 @@ const styles = StyleSheet.create({
   },
   done: {
     minHeight: weeklyRecapPage.doneHeight,
+    paddingHorizontal: weeklyRecapPage.donePadding,
     alignItems: 'center',
     justifyContent: 'center',
   },

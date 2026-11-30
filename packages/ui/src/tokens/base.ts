@@ -191,13 +191,13 @@ export const typeRoles = {
   /** The text of a Feed Notice's card, under its title. */
   noticeText: role('ui', '400', 15, 22),
   /** A number of the Weekly Recap. */
-  recapNumber: role('word', '900', 26, 26),
+  recapNumber: role('word', '900', 20, 20),
   /** The label under a number of the Weekly Recap. */
   recapLabel: role('ui', '500', 12, 14),
   /** The week's dates beside the Weekly Recap's title, «26.10–1.11». */
   recapDates: role('ui', '500', 15, 15),
   /** The Weekly Recap's «Готово». */
-  recapDone: role('word', '900', 15, 15, 0, 'uppercase'),
+  recapDone: role('word', '900', 13, 13, 0, 'uppercase'),
   /** The title of Yesterday's quiz, «Памʼятаєш учорашнє слово?» (board f5). */
   yesterdayTitle: role('word', '900', 19, 22),
   /** The red Lemma of Yesterday's quiz (board f5). */
@@ -1169,6 +1169,8 @@ export const motion = {
     easing: [0.2, 0.9, 0.3, 1],
     overshoot: { distance: 10, share: 0.72 },
     close: { distance: 96, velocity: 800 },
+    /** How long the sheet takes to ease to a new height when what it shows changes. */
+    resize: 300,
   },
   pop: { duration: 300, easing: ease },
   /** One beat of the loader's wedges, from short to tall and back. */
@@ -1199,6 +1201,7 @@ export const motion = {
     readonly delay?: number;
     readonly overshoot?: { readonly distance: number; readonly share: number };
     readonly close?: { readonly distance: number; readonly velocity: number };
+    readonly resize?: number;
   }
 >;
 
