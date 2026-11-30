@@ -1,0 +1,2 @@
+CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
+CREATE INDEX "content_words_uk_lemma_trgm" ON "content_words" USING gin (lower("fields"->>'lemma') gin_trgm_ops) WHERE "content_words"."edition_id" = 'uk';
