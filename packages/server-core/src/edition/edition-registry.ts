@@ -5,6 +5,7 @@ import {
   rulesOf,
   type EditionConfig,
   type EditionStrings,
+  type EditionTokens,
   type FeatureSwitch,
   type FeatureSwitches,
   type ForceUpdateMinimum,
@@ -19,10 +20,16 @@ import type { ActionEntry, Actor } from '../admin/admin-access';
 import type { Alerts } from '../admin/alerts';
 import type { Clock, Json, SwitchRuleStore } from '../ports';
 
-/** An Edition as the backend serves it: its config, content targets included, and strings, read from its folder. */
+/**
+ * An Edition as the backend serves it, read from its folder: its config,
+ * content targets included, its strings, and the look its web pages wear,
+ * its tokens (none without a tokens file) and its font files by file name.
+ */
 export interface Edition {
   readonly config: EditionConfig;
   readonly strings: EditionStrings;
+  readonly tokens: EditionTokens;
+  readonly fonts: ReadonlyMap<string, Uint8Array>;
 }
 
 /** What a request for an Edition the backend didn't find gets. */

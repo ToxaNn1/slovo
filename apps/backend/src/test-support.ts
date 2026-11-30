@@ -554,6 +554,7 @@ export function testEditions(
   for (const id of ids) {
     const edition = editionFiles(join(dir, id));
     cpSync(ukrainianFolder.path('strings'), edition.path('strings'));
+    cpSync(ukrainianFolder.path('tokens'), edition.path('tokens'));
     writeFileSync(edition.path('config'), JSON.stringify(change({ ...config, id })));
   }
 
