@@ -202,10 +202,10 @@ export const crossingCrosswordLayout = {
   numberGap: 1,
   pop: 1.12,
   clueGap: 14,
-  /** The least scale iOS shrinks a clue to so it fits whole in a short clue bar room. */
+  /** The least scale a clue draws at to fit whole in a short clue bar room. */
   clueLeastScale: 0.4,
-  /** The most lines a clue takes before iOS shrinks it: more than any clue needs, so none is cut. */
-  clueMostLines: 8,
+  /** How far under the exact fit each try at a clue's scale lands, so it settles in a step or two. */
+  clueFitMargin: 0.97,
   slotGap: 8,
   slot: 48,
   wheel: 260,
