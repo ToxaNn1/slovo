@@ -44,11 +44,13 @@ export function SectionLabel({
 }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  // Capped so a long word, «Походження», fits its line whole at the largest text sizes.
   return (
     <Text
       accessibilityRole="header"
       {...voice}
       {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : {})}
+      maxFontSizeMultiplier={fontScaleCap.text}
       style={[typeStyle('sectionLabel', tokens), { color: tokens.colors.muted }, style]}
     >
       {children}

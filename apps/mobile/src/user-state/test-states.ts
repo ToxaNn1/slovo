@@ -193,7 +193,7 @@ function calendarOf(clock: Clock) {
   /** The XP record of the Daily Crossword solved `days` ago. */
   function crosswordSolved(days: number): Record<string, XpRecord> {
     return {
-      [`dev-crossword-${date(days)}`]: {
+      [`daily-crossword-${date(days)}`]: {
         kind: 'xp',
         date: date(days),
         at: at(days),

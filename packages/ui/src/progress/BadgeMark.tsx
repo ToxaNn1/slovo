@@ -12,6 +12,7 @@ import {
   badgeStamp,
   badgeTile,
   badgeWedge,
+  fontScaleCap,
   roleAt,
   typeStyle,
   wedges,
@@ -277,6 +278,8 @@ export function BadgeMark({
             testID={part('new')}
             {...voice}
             numberOfLines={1}
+            // A stamp sized to the mark it sits on: at the largest text sizes it would cover the marks beside it.
+            maxFontSizeMultiplier={fontScaleCap.fixed}
             style={[
               typeStyle('badgeNewTag', tokens),
               styles.tag,

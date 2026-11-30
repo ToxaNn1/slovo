@@ -202,7 +202,7 @@ export function OnboardingStep({
   /** Finishes the onboarding at once. */
   onSkip: () => void;
   children: ReactNode;
-  /** The step's buttons, pinned under the content. */
+  /** The step's buttons, pinned under the content, or scrolled after it when the room is short. */
   footer: ReactNode;
   /** The content takes the room under the red top and never scrolls, for the first Word's card. */
   framed?: boolean;
@@ -228,6 +228,14 @@ export function OnboardingStep({
     fontSize: shoutSize.fontSize * shoutRatio,
     lineHeight: shoutSize.lineHeight * shoutRatio,
   });
+  // The buttons go into the scroll under the question when, pinned, they leave the dots and the
+  // question less than their least room under the shortest red top (a small phone at the largest
+  // text sizes). Their height is the same either way, so the choice never flips back and forth.
+  const inline =
+    !framed &&
+    !introStep &&
+    height - bottom - onboardingLayout.minHeroHeight - footerHeight <
+      onboardingLayout.minContentRoom;
   const hero = onboardingHero({
     width,
     height,
@@ -236,7 +244,8 @@ export function OnboardingStep({
     shoutRoom,
     // A framed step's content takes whatever room there is: the red top stays its shortest.
     content: framed ? Number.POSITIVE_INFINITY : content,
-    footer: footerHeight,
+    // Inline, the buttons are part of the scrolled content's height.
+    footer: inline ? 0 : footerHeight,
   });
   const { onboarding } = strings;
 
@@ -495,12 +504,19 @@ export function OnboardingStep({
             setContent(contentHeight);
           }}
           style={styles.scroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={inline ? undefined : styles.content}
         >
-          {body}
+          {inline ? (
+            <>
+              <View style={styles.content}>{body}</View>
+              {footerBar}
+            </>
+          ) : (
+            body
+          )}
         </ScrollView>
       )}
-      {footerBar}
+      {!inline && footerBar}
     </Animated.View>
   );
 }

@@ -195,6 +195,8 @@ describe('a test state loaded from its link', () => {
     const app = await opened('crossword-solved');
 
     expect(app.xpLog.milestones.crosswords.has(TODAY)).toBe(true);
+    // The Crossword screen opens solved only when it finds today's solve.
+    expect(app.xpLog.crosswordSolveOn(TODAY)).toBeDefined();
   });
 
   it('crossword-7-in-a-row: seven Daily Crosswords solved in a row up to today', async () => {

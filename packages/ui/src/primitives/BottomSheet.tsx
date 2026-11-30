@@ -2,7 +2,9 @@
 // Reanimated or gesture code: the React Compiler skips this module.
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
   useMemo,
@@ -13,6 +15,8 @@ import {
 import {
   KeyboardAvoidingView,
   Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   StyleSheet,
@@ -23,6 +27,7 @@ import {
 import {
   GestureDetector,
   GestureHandlerRootView,
+  ScrollView,
   useCompetingGestures,
   usePanGesture,
   useTapGesture,
@@ -83,8 +88,8 @@ export type SheetTone = 'surface' | 'ink' | 'accent';
 /**
  * A bottom sheet of the design over a scrim: a top edge that slants up to the
  * right, and a slide up that rises a little past its place (with Reduce Motion
- * a fade). A tap on the scrim or its top strip, a downward drag or flick on that strip, and
- * VoiceOver's escape gesture ask `onClose`; the sheet leaves when `visible`
+ * a fade). A tap on the scrim or its top strip, a downward drag or flick on that strip or
+ * on a `SheetScrollView` body at its top, and VoiceOver's escape gesture ask `onClose`; the sheet leaves when `visible`
  * turns false. Without `onClose` only its content closes it: its top takes no
  * drag, and no scrim dims the screen, which takes no taps meanwhile. The sheet
  * is drawn in its `tone`: the Theme's `surface`, its `ink` with the content in
@@ -234,15 +239,15 @@ export function BottomSheet({
     onCloseRef.current?.();
   }, []);
 
-  // Only a sheet with `onClose` has the top strip that takes the drag.
-  // Memoised configs, as Gesture Handler asks; each callback says it is a worklet.
-  const panConfig = useMemo(
-    (): PanGestureConfig => ({
-      onUpdate: ({ translationY }) => {
+  // How the sheet follows a drag down, on its top strip or its body's `SheetScrollView`,
+  // and closes or springs back once it is let go.
+  const pull = useMemo(
+    (): SheetPull => ({
+      follow: (translationY) => {
         'worklet';
         drag.value = Math.max(translationY, 0);
       },
-      onDeactivate: ({ translationY, velocityY }) => {
+      release: (translationY, velocityY) => {
         'worklet';
         if (
           closable &&
@@ -256,9 +261,24 @@ export function BottomSheet({
           drag.value = withSpring(0, { ...DRAG_SPRING, velocity: velocityY });
         }
       },
+    }),
+    [closable, reduceMotion, drag, closeByDrag],
+  );
+  // Only a sheet with `onClose` has the top strip that takes the drag.
+  // Memoised configs, as Gesture Handler asks; each callback says it is a worklet.
+  const panConfig = useMemo(
+    (): PanGestureConfig => ({
+      onUpdate: ({ translationY }) => {
+        'worklet';
+        pull.follow(translationY);
+      },
+      onDeactivate: ({ translationY, velocityY }) => {
+        'worklet';
+        pull.release(translationY, velocityY);
+      },
       testID: testID === undefined ? undefined : `${testID}-drag`,
     }),
-    [closable, reduceMotion, testID, drag, closeByDrag],
+    [pull, testID],
   );
   const pan = usePanGesture(panConfig);
   // A tall sheet leaves the scrim little more than the corner over its slant,
@@ -303,7 +323,9 @@ export function BottomSheet({
       strip={strip}
       tone={tone}
     >
-      <ButtonsInSheet>{children}</ButtonsInSheet>
+      <SheetPullContext value={closable ? pull : undefined}>
+        <ButtonsInSheet>{children}</ButtonsInSheet>
+      </SheetPullContext>
     </SheetPanel>
   );
   return (
@@ -337,6 +359,86 @@ export function BottomSheet({
         </KeyboardAvoidingView>
       </View>
     </Modal>
+  );
+}
+
+/** How a sheet that can close follows a drag down (`follow`) and takes it once let go (`release`); both run on the UI thread. */
+interface SheetPull {
+  readonly follow: (translationY: number) => void;
+  readonly release: (translationY: number, velocityY: number) => void;
+}
+
+const SheetPullContext = createContext<SheetPull | undefined>(undefined);
+
+/** How far a finger moves down before a pull on the body takes the sheet, or sideways before it gives up. */
+const PULL_START = 10;
+const PULL_SIDEWAYS = 20;
+
+/**
+ * The scrolling body of a `BottomSheet`. A pull down that starts while its
+ * content is at the top drags the sheet as its top strip does, and closes it
+ * past the same distance or flick (owner checks 30.11); a pull that starts
+ * lower scrolls the content alone. The content never bounces past its ends.
+ * A sideways drag, as on a range picker in it, stays its own.
+ */
+export function SheetScrollView({
+  testID,
+  style,
+  contentContainerStyle,
+  children,
+}: {
+  testID?: string | undefined;
+  style?: ViewStyle | undefined;
+  contentContainerStyle?: ViewStyle | undefined;
+  children: ReactNode;
+}) {
+  const sheet = useContext(SheetPullContext);
+  const offset = useSharedValue(0);
+  /** Whether the pull under way started with the content at its top, and so moves the sheet. */
+  const pulling = useSharedValue(false);
+  const config = useMemo(
+    (): PanGestureConfig => ({
+      enabled: sheet !== undefined,
+      activeOffsetY: PULL_START,
+      failOffsetX: [-PULL_SIDEWAYS, PULL_SIDEWAYS],
+      onActivate: () => {
+        'worklet';
+        pulling.value = offset.value <= 0;
+      },
+      onUpdate: ({ translationY }) => {
+        'worklet';
+        if (pulling.value) sheet?.follow(translationY);
+      },
+      onDeactivate: ({ translationY, velocityY }) => {
+        'worklet';
+        if (pulling.value) sheet?.release(translationY, velocityY);
+        pulling.value = false;
+      },
+      testID: testID === undefined ? undefined : `${testID}-pull`,
+    }),
+    [sheet, offset, pulling, testID],
+  );
+  const pan = usePanGesture(config);
+  return (
+    // A Modal is its own native root, so the pull needs a root of its own.
+    <GestureHandlerRootView style={[styles.scrollRoot, style]}>
+      <GestureDetector gesture={pan}>
+        <ScrollView
+          testID={testID}
+          simultaneousWith={pan}
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          scrollEventThrottle={16}
+          onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+            offset.value = event.nativeEvent.contentOffset.y;
+          }}
+          contentContainerStyle={contentContainerStyle}
+        >
+          {children}
+        </ScrollView>
+      </GestureDetector>
+    </GestureHandlerRootView>
   );
 }
 
@@ -423,4 +525,6 @@ const styles = StyleSheet.create({
   // The slanted top, above the content, takes the drag and the tap.
   dragStrip: { position: 'absolute', top: 0, left: 0, right: 0, height: sheetLayout.slant },
   fill: { flex: 1 },
+  // A scroll body takes the content's height, up to what the sheet leaves it.
+  scrollRoot: { flexGrow: 0, flexShrink: 1 },
 });

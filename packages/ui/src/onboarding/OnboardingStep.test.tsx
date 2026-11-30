@@ -7,7 +7,7 @@ import {
 } from '@slovo/ui';
 import { capitalMarkRoom } from '@slovo/ui/tokens';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -322,6 +322,32 @@ describe('An onboarding step', () => {
       await renderWelcome(notched);
       await layOut({ footer: 108, content: 200 });
       expect(styleOf('onboarding-hero')['height']).toBe(440);
+    });
+  });
+
+  // Owner check 30.11: on iPhone SE at the largest text size the «Рівень» buttons took all the
+  // room under the red top, and the dots and the question had none.
+  describe('with buttons that leave the content no room under the red top', () => {
+    async function layOutButtons(height: number) {
+      await fireEvent(screen.getByTestId('onboarding-footer'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height } },
+      });
+    }
+
+    it('scrolls its buttons after the content, the dots and the question first', async () => {
+      await renderWelcome(small);
+      await layOutButtons(420);
+      const content = within(screen.getByTestId('onboarding-content'));
+      expect(content.getByTestId('onboarding-progress')).toBeTruthy();
+      expect(content.getByTestId('onboarding-footer')).toBeTruthy();
+    });
+
+    it('keeps its buttons pinned under the content when they leave it room', async () => {
+      await renderWelcome(small);
+      await layOutButtons(108);
+      const content = within(screen.getByTestId('onboarding-content'));
+      expect(content.queryByTestId('onboarding-footer')).toBeNull();
+      expect(screen.getByTestId('onboarding-footer')).toBeTruthy();
     });
   });
 });

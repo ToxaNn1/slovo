@@ -12,6 +12,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Activity, type ReactNode } from 'react';
 
 import { useFeed } from './feed';
+import { useGoalReachedLemmas } from './goal-reached';
 import { createReaderPlace } from './reader-place';
 import { createWordOfTheDayLanding } from './word-of-the-day-landing';
 import { activeEditionFiles } from '../edition/edition';
@@ -354,5 +355,30 @@ describe('the card in front of the reader', () => {
     expect(card?.kind === 'word' && card.wordOfTheDay !== undefined).toBe(true);
     expect(feed.result.current.cards[pager.page ?? -1]).toBe(card);
     expect(landing.asked()).toBeUndefined();
+  });
+});
+
+// Owner checks 30.11: a goal-reached card already in the Feed names no Word a clear took out of History.
+describe('the Words the goal-reached card names', () => {
+  it('are the Lemmas History still holds: none once History is cleared', async () => {
+    const { feed, dwell } = await openFeed();
+    await act(() => mockComposition.xpLog.setDailyGoal(3));
+    let goal = -1;
+    for (let position = 0; goal === -1 && position < 8; position += 1) {
+      await act(() => {
+        feed.result.current.onCardChange(position);
+      });
+      dwell();
+      goal = feed.result.current.cards.findIndex(isGoalCard);
+    }
+    const card = feed.result.current.cards[goal];
+    if (card?.kind !== 'notice' || card.notice !== 'goalReached') throw new Error('No goal card.');
+    const lemmas = await renderHook(() => useGoalReachedLemmas(card.words));
+    expect(card.words).toHaveLength(3);
+    expect(lemmas.result.current).toEqual(card.words.map(({ lemma }) => lemma));
+
+    await act(() => mockComposition.history.clear());
+
+    expect(lemmas.result.current).toEqual([]);
   });
 });

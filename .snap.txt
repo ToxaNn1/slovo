@@ -1,0 +1,356 @@
+uid=3_0 RootWebArea "SLOVO mobile app design" url="https://claude.ai/design/p/c4d7cee9-f249-4371-acda-9031b2a8f348?noredir=1&file=SLOVO+%D0%A8%D0%BE%D0%B2%D0%BA+-+%D0%9A%D0%BE%D0%BB%D0%B0%D0%B6.dc.html"
+  uid=3_1 region "Move this project to Claude"
+    uid=3_2 status atomic live="polite" relevant="additions text"
+      uid=3_3 "Claude Design is moving on December 14. Move this project to Claude to keep working on it."
+      uid=3_4 generic
+        uid=3_5 button "Review and move"
+  uid=3_6 link "Back to projects" url="https://claude.ai/design/?noredir=1"
+  uid=3_7 "SLOVO mobile app design"
+  uid=3_8 button "Project menu" description="Project menu"
+  uid=3_9 button "Hide sidebar"
+  uid=3_10 button "Chat history" description="Chat history"
+  uid=3_11 "Continuing from "Mobile app design"."
+  ""
+  uid=3_12 "Summary from your previous chat"
+  uid=3_13 "We've been building SLOVO, a Ukrainian vocabulary app with a distinctive paper-collage visual style. The core design is now substantial, spanning multiple screens and features.
+
+**What's Done**
+- Visual direction locked: paper-collage aesthetic with #141414 (ink black), #EFEAE0 (newspaper beige), #CFC8B8 (cardboard gray), #E3261C (editorial red). Both dark and light themes throughout.
+- Main feed: 14 card types (word of the day, corrections, phrases, synonyms, quizzes, tips, repeats, weekly summary). Word reveal is a kinetic collage animation. Swipe-to-mark interaction (right = "know", left = "don't know") with one-time tutorial guide like Tinder.
+- Onboarding: 5 steps (greeting, rarity quiz, notification timing, first word). Splash screen, loading state, error screen with retry.
+- Game: 4 modes fully playable (meaning, pairs, build-word, type-it). Loss screen and error breakdown. Daily crossword with 3-word grid.
+- Celebrations: new level, 30-day milestone, badge earned, daily goal met. Animated with paper textures and stamps.
+- Full word card: definitions, examples, synonyms, etymology, usage stats.
+- Search: empty state, recent queries, live filtering results, "nothing found".
+- Profile, Saved (5 tabs), and all screens in both themes.
+- Mascot Ґ appears in onboarding and reactive moments (still image, no animations yet).
+- Real historical portraits (Shevchenko, Franko, etc.) replacing placeholder busts.
+
+**What's Left**
+- Collections: create, rename, share by link, recipient's view.
+- UI layers: sheets, confirmation dialogs, toast notifications with Undo.
+- Settings: theme, font, motion, rarity filter, notifications, account.
+- Beyond app: widgets, story cards, lock-screen notifications.
+- Mascot Ґ: reaction animations for key moments.
+
+**Current State**
+Five design files ready:
+- SLOVO Колаж.dc.html — main feed with all card types
+- SLOVO Святкування і світла тема.dc.html — celebrations
+- SLOVO Запуск і онбординг.dc.html — splash, loading, error, 5 onboarding steps
+- SLOVO Слово і пошук.dc.html — full word card and search screens
+- SLOVO Гра повністю.dc.html — 4 game modes, loss, breakdown, crossword
+
+**Next Steps**
+1. Collections and link-sharing flow.
+2. Sheets, dialogs, toast notifications.
+3. Settings screen.
+4. Widgets and notifications.
+5. Mascot animations.
+
+Ready to continue with collections?"
+  uid=3_14 "Тестовий експеримент. Нічого в наявних файлах не змінюй. Створи НОВИЙ файл «SLOVO Шовк — тест.dc.html».
+
+Що зробити: візьми головні екрани застосунку з файлів «SLOVO Екрани», «SLOVO Слово і пошук» і «SLOVO Гра повністю» (стрічка слів, картка слова, пошук, гра «Значення», профіль/прогрес, якщо є) і перемалюй їх у новому стилі «Шовк». Структура, розташування, усі тексти й слова лишаються точно такими самими, міняється тільки оформлення. Покажи кожен екран у світлій версії (390 × 844, з рамкою телефона); темну зроби лише для стрічки та гри.
+
+Стиль «Шовк» (з нашої адмінки):
+- Фон: м'який градієнт рожевий → бузковий → блідо-блакитний, з 2–3 великими розмитими глянцевими кулями (персикова, бузкова, блакитна) за контентом.
+- Картки: «матове скло» — напівпрозорий білий (≈60–70 %), backdrop-blur, тонка біла обводка 1px, великі заокруглення 24–28px, м'яка бузкова тінь.
+- Акцентна картка: насичений фіолетово-індиговий градієнт з білим текстом (як картка «Здоров'я»).
+- Заголовки: жирний округлий гротеск (Unbounded або Manrope ExtraBold), ключове слово залите градієнтом корал → рожевий → фіолетовий → блакитний.
+- Кнопки й активні перемикачі: «пігулки» з градієнтом корал → фіолет; неактивні — скляні.
+- Дрібні підписи й цифри — моноширинний шрифт; прогрес — кільця з градієнтною дугою.
+- Червоний #E8432F і чорні плитки-літери прибери, заміни на градієнти «Шовку». Плитки-літери зроби скляними з градієнтною буквою.
+
+Наприкінці додай вгорі файлу короткий підпис: «Тест: екрани SLOVO у стилі Шовк»."
+  uid=3_15 "Design System (design system)"
+  ""
+  uid=3_16 "Listing files, Reading ×8, Searching ×6, Processing files, Designing, Finishing up"
+  ""
+  uid=3_17 "I've made a new file, «SLOVO Шовк — тест.dc.html», and left the existing files untouched. It has the caption «Тест: екрани SLOVO у стилі Шовк» at the top, and every screen sits in a phone frame at 390 × 844. A check is still running in the background."
+  uid=3_18 "1a/1b"
+  uid=3_19 " — the feed with the word of the day «легіт», light and dark. The like button toggles."
+  uid=3_20 "2a"
+  uid=3_21 " — the full word card."
+  uid=3_22 "3a–3d"
+  uid=3_23 " — search: empty, recent searches, results and nothing found. On 3c you can type and the results filter as you go."
+  uid=3_24 "4a/4b"
+  uid=3_25 " — the «Значення» game, light and dark. You can pick answers, and there's a «Скинути» button to reset."
+  uid=3_26 "5a"
+  uid=3_27 " — the profile, with a progress ring drawn as a gradient arc."
+  uid=3_28 "Things that differ from the originals:"
+  uid=3_29 "The feed is a static frame."
+  uid=3_30 " You can't swipe it, and the «тримай, щоб розкрити» reveal animation isn't included."
+  uid=3_31 "The feed counter is my guess."
+  uid=3_32 " I couldn't find what the original shows there, so I wrote «1 / 14» from the number of feed cards."
+  uid=3_33 "The portrait is in colour."
+  uid=3_34 " In the collage it was black-and-white."
+  uid=3_35 "Fonts:"
+  uid=3_36 " Unbounded for headings, Manrope for body text, JetBrains Mono for small labels and numbers."
+  uid=3_37 button "" description="Good response"
+  uid=3_38 button "" description="Bad response"
+  uid=3_39 "Created SLOVO Шовк - тест.dc.html"
+  uid=3_40 generic live="polite" relevant="additions text"
+  uid=3_41 "Виправлення завдання. Попередній варіант додав зайве, так не треба.
+
+Перероби файл «SLOVO Шовк — тест.dc.html» заново за таким правилом: це точна копія ВСІХ наявних екранів застосунку з файлів «SLOVO Екрани», «SLOVO Слово і пошук», «SLOVO Гра повністю», «SLOVO Запуск і онбординг», «SLOVO Святкування і світла тема» і «SLOVO Колаж». Усі екрани, у тому ж порядку, з тими самими номерами й підписами, і світлі, і темні, як в оригіналах.
+
+Міняється ЛИШЕ оформлення: кольори, фон, градієнти, прозорість, обводки, заокруглення, тіні, шрифти — у стилі «Шовк», як ти вже зробив.
+
+Заборонено:
+- додавати будь-які нові елементи, тексти, лічильники, бейджі, кнопки, екрани чи стани;
+- прибирати або переставляти елементи; розмітка й розміри блоків — як в оригіналі;
+- міняти тексти, слова, цифри, зображення (портрет лишається чорно-білим, як в оригіналі);
+- додавати нову інтерактивність, якої нема в оригіналі;
+- вигадувати те, чого не знайшов: якщо чогось не видно, просто скопіюй як є.
+
+Наявні файли не чіпай. Якщо все в один файл не вміщається, розбий на кілька файлів «SLOVO Шовк — <назва оригіналу>.dc.html», по одному на кожен оригінал. Наприкінці дай список: які екрани перенесено і чи щось лишилось неперенесеним."
+  uid=3_42 "Design System (design system)"
+  ""
+  uid=3_43 "Listing files ×2, Copying"
+  ""
+  uid=3_44 "Аналізую всі кольори, шрифти й стилі в оригіналах, щоб замінити їх систематично."
+  ""
+  uid=3_45 "Processing files ×7, Reading, Copying"
+  ""
+  ""
+  uid=3_46 "SLOVO Шовк — Екрани.dc.html"
+  ""
+  ""
+  uid=3_47 "SLOVO Шовк — Екрани.dc.html"
+  ""
+  ""
+  uid=3_48 "Screenshot, Searching ×3, Processing files ×2, Copying"
+  ""
+  ""
+  uid=3_49 "SLOVO Шовк — Колаж.dc.html"
+  ""
+  ""
+  uid=3_50 "Screenshot"
+  ""
+  ""
+  uid=3_51 "SLOVO Шовк — Святкування і світла тема.dc.html"
+  ""
+  ""
+  uid=3_52 "Screenshot, Designing, Deleting, Finishing up"
+  ""
+  uid=3_53 "I made six new files, one per original. Each is a full copy where only the styling changed. I've only looked at three of them myself (Екрани, Колаж, Святкування), and only at reduced size. A full check is still running in the background."
+  uid=3_54 "What was carried over:"
+  uid=3_55 " every screen, in the same order, with the same numbers, captions, texts, images and interactivity as the original, in both light and dark."
+  uid=3_56 "SLOVO Шовк — Колаж:"
+  uid=3_57 " the feed with all 14 card types, the card switcher, and the side panel with notes."
+  uid=3_58 "SLOVO Шовк — Екрани:"
+  uid=3_59 " 6 screens (4a–4f): onboarding, game, round, result, saved, profile."
+  uid=3_60 "SLOVO Шовк — Слово і пошук:"
+  uid=3_61 " 5 screens: the full word card and the search states."
+  uid=3_62 "SLOVO Шовк — Гра повністю:"
+  uid=3_63 " 7 screens: the 4 game modes, loss, error breakdown, crossword."
+  uid=3_64 "SLOVO Шовк — Запуск і онбординг:"
+  uid=3_65 " 8 screens: splash, loading, error, 5 onboarding steps."
+  uid=3_66 "SLOVO Шовк — Святкування і світла тема:"
+  uid=3_67 " 7 screens: the celebrations and the light-theme versions."
+  uid=3_68 "Nothing was left out. The portrait stays black and white."
+  uid=3_69 "Things to check:"
+  uid=3_70 "Tilts removed."
+  uid=3_71 " The slight collage rotations (up to 6°) are now 0°. Steeper angles, such as stress marks, are unchanged."
+  uid=3_72 "Fonts swapped."
+  uid=3_73 " Headings went from Oswald to Manrope ExtraBold and the display font to Unbounded. I made them about 20% smaller so the text fits inside the original block sizes."
+  uid=3_74 "Active-state tiles."
+  uid=3_75 " Letter tiles that change colour with the game state (picking the stress, building a word) use an indigo gradient with a white letter. They are not glass with a gradient letter. The tiles that don't change, in the feed and the celebrations, are glass."
+  uid=3_76 "Light glass on dark screens."
+  uid=3_77 " Where the original had a light paper card on a dark screen, it is now light glass with dark text."
+  uid=3_78 "The test file."
+  uid=3_79 " «SLOVO Шовк - тест.dc.html» now contains only the caption «Тест: екрани SLOVO у стилі Шовк» and links to the six files. My earlier test screens are gone from it."
+  uid=3_80 button "" description="Good response"
+  uid=3_81 button "" description="Bad response"
+  uid=3_82 generic live="polite" relevant="additions text"
+  uid=3_83 button "Choose design systems"
+  uid=3_84 textbox "Describe what you want to create..." multiline value="
+"
+    uid=3_85 paragraph
+  uid=3_86 button "" description="Add to chat"
+  uid=3_87 button "Opus 5.5 Medium " description="Change model" expandable haspopup="menu"
+  uid=3_88 button " Send" description="Send (Enter)"
+  uid=3_89 separator "Resize chat" orientation="vertical" value="301" valuemax="1280" valuemin="250" valuetext=""
+  uid=3_90 button "Reload"
+  uid=3_91 button "Tweaks" keyshortcuts="T"
+  uid=3_92 button "SLOVO Шовк - Колаж 15 pages " expandable expanded haspopup="menu"
+  uid=3_93 button "Zoom level"
+  uid=3_94 button "Interact" keyshortcuts="Escape" pressed
+  uid=3_95 button "Comment" keyshortcuts="A"
+  uid=3_96 button "Edit" keyshortcuts="E"
+  uid=3_97 button "Present" expandable haspopup="menu"
+  uid=3_98 button "Share"
+  uid=3_99 button "Account menu" description="antondemydenko113@gmail.com" expandable haspopup="menu"
+  uid=3_100 Iframe
+    uid=3_101 RootWebArea url="https://c4d7cee9-f249-4371-acda-9031b2a8f348.claudeusercontent.com/v1/design/projects/c4d7cee9-f249-4371-acda-9031b2a8f348/serve/SLOVO%20%D0%A8%D0%BE%D0%B2%D0%BA%20-%20%D0%9A%D0%BE%D0%BB%D0%B0%D0%B6.dc.html?srcmap=1&_omeo=https%3A%2F%2Fclaude.ai"
+      uid=3_102 link "3" url="https://c4d7cee9-f249-4371-acda-9031b2a8f348.claudeusercontent.com/v1/design/projects/c4d7cee9-f249-4371-acda-9031b2a8f348/serve/SLOVO%20%D0%A8%D0%BE%D0%B2%D0%BA%20-%20%D0%9A%D0%BE%D0%BB%D0%B0%D0%B6.dc.html?srcmap=1&_omeo=https%3A%2F%2Fclaude.ai#t3"
+      uid=3_104 "Паперовий колаж — стрічка повністю"
+      uid=3_105 "Як гратися:"
+      uid=3_106 " на слові дня затисни кнопку, щоб розкрити його. Далі тягни картку: вправо — «знаю», вліво — «не знаю». Кнопок немає. На кожному слові — класик: Шевченко, Франко, Леся Українка (архівні фото з Wikimedia Commons, суспільне надбання). Будь-яке фото можна замінити, перетягнувши своє."
+      uid=3_107 "14 КАРТОК СТРІЧКИ — ТОРКНИСЯ, ЩОБ ПЕРЕЙТИ"
+      uid=3_108 button "Слово дня"
+      uid=3_109 button "Виправлення · калька"
+      uid=3_110 button "Фразеологізм"
+      uid=3_111 button "Слово · вирій"
+      uid=3_112 button "Швидке питання"
+      uid=3_113 button "Вчорашнє слово"
+      uid=3_114 button "Ряд синонімів"
+      uid=3_115 button "Виправлення · русизм"
+      uid=3_116 button "Порада"
+      uid=3_117 button "Слово · мжичка"
+      uid=3_118 button "Повторення"
+      uid=3_119 button "Слово спільноти"
+      uid=3_120 button "Легендарне"
+      uid=3_121 button "Тижневий підсумок"
+      uid=3_122 button "Кінець циклу"
+      uid=3_123 link "3a" url="https://c4d7cee9-f249-4371-acda-9031b2a8f348.claudeusercontent.com/v1/design/projects/c4d7cee9-f249-4371-acda-9031b2a8f348/serve/SLOVO%20%D0%A8%D0%BE%D0%B2%D0%BA%20-%20%D0%9A%D0%BE%D0%BB%D0%B0%D0%B6.dc.html?srcmap=1&_omeo=https%3A%2F%2Fclaude.ai#3a"
+      uid=3_125 "Паперовий колаж — рвана газета, растр, бюст, один червоний"
+      uid=3_126 "9:41"
+      uid=3_127 "S"
+      uid=3_128 "L"
+      uid=3_129 "O"
+      uid=3_130 "V"
+      uid=3_131 "O"
+      uid=3_132 "12 ДНІВ ПОСПІЛЬ"
+      uid=3_133 "ВИПУСК № 308 · 04.11.2026"
+      uid=3_134 "13/14"
+      uid=3_135 button "Replace" description="Replace image"
+      uid=3_136 button "Edit" description="Reframe image"
+      uid=3_137 "ЛЕСЯ УКРАЇНКА, 1888"
+      uid=3_138 "СЛОВО"
+      uid=3_139 "ЗНАЮТЬ 4 %"
+      uid=3_140 "ЛЕГЕНДАРНЕ"
+      uid=3_141 "5/5"
+      uid=3_142 "к"
+      uid=3_143 "е"
+      uid=3_144 "б"
+      uid=3_145 "е"
+      uid=3_146 "т"
+      uid=3_147 "а"
+      uid=3_148 button "Вимова"
+      uid=3_149 "ІМЕННИК, Ж. Р."
+      uid=3_150 "ЛЕГЕНДАРНЕ"
+      uid=3_151 " "
+      uid=3_152 "▮▮▮▮▮"
+      uid=3_153 "Розум, тямущість, кмітливість."
+      uid=3_154 "«"
+      uid=3_155 "Тут без кебети не розберешся."
+      uid=3_156 "»"
+      uid=3_157 "тяма"
+      uid=3_158 "глузд"
+      uid=3_159 "клепка"
+      uid=3_160 button "В улюблене"
+      uid=3_161 button "В колекцію"
+      uid=3_162 button "Поділитися"
+      uid=3_163 button "Ще дії" expandable
+      uid=3_164 "ЗНАЮ"
+      uid=3_165 "НЕ ЗНАЮ"
+      uid=3_166 "Стрічка"
+      uid=3_167 "Гра"
+      uid=3_168 "Збережене"
+      uid=3_169 "Профіль"
+      uid=3_170 "S"
+      uid=3_171 "S"
+      uid=3_172 "S"
+      uid=3_173 "ІДЕЯ"
+      uid=3_174 "Кожне слово — вирізка з газети, а стрічка — як твій особистий зін. Кожна літера вирізана з іншого заголовка. Наголос — червоний штрих маркером."
+      uid=3_175 "РОЗКРИТТЯ"
+      uid=3_176 "Рвані клапті газет злітаються стоп-моушеном, потім червона смуга, растровий спалах, екран здригається, і літери падають одна за одною, як штампи."
+      uid=3_177 "СВАЙП"
+      uid=3_178 "Картка нахиляється за пальцем, на ній проступає гумова печатка: червона «ЗНАЮ» чи чорна «НЕ ЗНАЮ». Підписів на екрані немає: після першого розкриття один раз з'являється гайд, де картка сама гойдається туди-сюди."
+      uid=3_179 button "Показати гайд ще раз"
+      uid=3_180 "ШРИФТИ"
+      uid=3_181 "Old Standard TT"
+      uid=3_182 "OSWALD"
+      uid=3_183 "PT Serif · "
+      uid=3_184 "IBM Plex Mono"
+      uid=3_185 "МАСКОТ І ТЕМИ"
+      uid=3_186 "Маскот — «Ґ», вирізана з газети, з очима, приклеєними скотчем. Темна тема — чорнило з паперовими картками (як тут). Світла — газетний аркуш із чорними картками."
+  uid=3_187 region "Notifications" live="polite" relevant="additions text"
+  uid=4_0 "Pages"
+  uid=4_1 button " New blank page"
+  uid=4_2 "SLOVO Шовк - тест"
+  uid=4_3 "Edited 9m ago"
+  uid=4_4 "Recent"
+  uid=4_5 button "Duplicate"
+  uid=4_6 button "Rename"
+  uid=4_7 button "More actions" expandable haspopup="menu"
+  uid=4_8 "SLOVO Шовк - Колаж"
+  uid=4_9 "Edited 9m ago"
+  uid=4_10 button "Duplicate"
+  uid=4_11 button "Rename"
+  uid=4_12 button "More actions" expandable haspopup="menu"
+  uid=4_13 "SLOVO Шовк - Слово і пошук"
+  uid=4_14 "Edited 9m ago"
+  uid=4_15 button "Duplicate"
+  uid=4_16 button "Rename"
+  uid=4_17 button "More actions" expandable haspopup="menu"
+  uid=4_18 "SLOVO Шовк - Запуск і онбординг"
+  uid=4_19 "Edited 9m ago"
+  uid=4_20 button "Duplicate"
+  uid=4_21 button "Rename"
+  uid=4_22 button "More actions" expandable haspopup="menu"
+  uid=4_23 "SLOVO Шовк - Екрани"
+  uid=4_24 "Edited 9m ago"
+  uid=4_25 button "Duplicate"
+  uid=4_26 button "Rename"
+  uid=4_27 button "More actions" expandable haspopup="menu"
+  uid=4_28 "SLOVO Шовк - Святкування і світла тема"
+  uid=4_29 "Edited 9m ago"
+  uid=4_30 button "Duplicate"
+  uid=4_31 button "Rename"
+  uid=4_32 button "More actions" expandable haspopup="menu"
+  uid=4_33 "SLOVO Шовк - Гра повністю"
+  uid=4_34 "Edited 9m ago"
+  uid=4_35 button "Duplicate" disableable disabled
+  uid=4_36 button "Rename"
+  uid=4_37 button "More actions" expandable haspopup="menu"
+  uid=4_38 "SLOVO Колаж"
+  uid=4_39 "Edited over a week ago"
+  uid=4_40 button "Duplicate"
+  uid=4_41 button "Rename"
+  uid=4_42 button "More actions" expandable haspopup="menu"
+  uid=4_43 "SLOVO Гра повністю"
+  uid=4_44 "Edited over a week ago"
+  uid=4_45 button "Duplicate"
+  uid=4_46 button "Rename"
+  uid=4_47 button "More actions" expandable haspopup="menu"
+  uid=4_48 "SLOVO Слово і пошук"
+  uid=4_49 "Edited over a week ago"
+  uid=4_50 button "Duplicate"
+  uid=4_51 button "Rename"
+  uid=4_52 button "More actions" expandable haspopup="menu"
+  uid=4_53 "SLOVO Палітри"
+  uid=4_54 "Edited over a week ago"
+  uid=4_55 button "Duplicate"
+  uid=4_56 button "Rename"
+  uid=4_57 button "More actions" expandable haspopup="menu"
+  uid=4_58 "SLOVO Запуск і онбординг"
+  uid=4_59 "Edited over a week ago"
+  uid=4_60 button "Duplicate"
+  uid=4_61 button "Rename"
+  uid=4_62 button "More actions" expandable haspopup="menu"
+  uid=4_63 "SLOVO Святкування і світла тема"
+  uid=4_64 "Edited over a week ago"
+  uid=4_65 button "Duplicate"
+  uid=4_66 button "Rename"
+  uid=4_67 button "More actions" expandable haspopup="menu"
+  uid=4_68 "SLOVO Екрани"
+  uid=4_69 "Edited over a week ago"
+  uid=4_70 button "Duplicate"
+  uid=4_71 button "Rename"
+  uid=4_72 button "More actions" expandable haspopup="menu"
+  uid=4_73 "SLOVO Напрями"
+  uid=4_74 "Edited over a week ago"
+  uid=4_75 button "Duplicate"
+  uid=4_76 button "Rename"
+  uid=4_77 button "More actions" expandable haspopup="menu"
+  uid=4_78 button "All project files "
+  uid=6_0 dialog modal
+    uid=6_1 "Delete file?"
+    uid=6_2 "Delete "SLOVO Шовк - Гра повністю.dc.html"?"
+    uid=6_3 button "Cancel"
+    uid=6_4 button "Delete" focusable focused
+  uid=6_5 Iframe "Preview"
+    uid=6_6 RootWebArea url="about:blank"

@@ -6,7 +6,7 @@ import { buildWordCard, type WordCardModel } from '../entries/word-card';
 import type { EntryRowModel } from '../entries/entry-row';
 import type { WeeklyRecap, WeeklyRecapModel } from './weekly-recap';
 import { FEED_NOTICES, type FeedNotice } from '../feed-notice';
-import { dateKeyOf, localDateAfter, localDayOf, type LocalDate } from '../local-date';
+import { dateKeyOf, localDateAfter, localDayOf, todayKey, type LocalDate } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import { meaningQuiz, type MeaningQuiz } from '../knowledge/meaning-quiz';
 import type { ActiveDays } from '../progress/active-days';
@@ -80,9 +80,15 @@ export type FeedNoticeContent =
       readonly notice: 'goalReached';
       /** The Words Seen the day's Daily Goal asked for. */
       readonly goal: number;
-      /** The Lemmas of the first Words Seen today, in the order Seen, at most `GOAL_REACHED_WORDS`. */
-      readonly words: readonly string[];
+      /** The first Words Seen today, in the order Seen, at most `GOAL_REACHED_WORDS`. */
+      readonly words: readonly GoalReachedWord[];
     };
+
+/** A Word «Ціль дня виконано!» names: its Entry, which History may lose, and its Lemma. */
+export interface GoalReachedWord {
+  readonly entryId: string;
+  readonly lemma: string;
+}
 
 /** The Feed Notices a page shows: its own, and the Yesterday under a Weekly Recap. */
 export function noticesOf(content: FeedNoticeContent): readonly FeedNotice[] {
@@ -217,7 +223,7 @@ export function openFeedNotices({
   entries: Entries;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
   history: Pick<History, 'list'>;
-  xpLog: Pick<XpLog, 'state' | 'reachedOn'>;
+  xpLog: Pick<XpLog, 'state' | 'reachedOn' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'streak'>;
   /** The Weekly Recap, read only when asked: it opens after the Feed. */
   weeklyRecap: () => Pick<WeeklyRecap, 'of'>;
@@ -379,14 +385,29 @@ export function openFeedNotices({
       .filter(({ seenAt }) => dateKeyOf(localDayOf(seenAt, clock).date) === date)
       .sort((one, other) => one.seenAt.getTime() - other.seenAt.getTime())
       .map(({ entryId }) => entryId);
-    const words: string[] = [];
-    for (const id of today) {
+    const words: GoalReachedWord[] = [];
+    for (const entryId of today) {
       if (words.length === GOAL_REACHED_WORDS) break;
-      const entry = await entries.get(id);
-      if (entry?.kind === 'word') words.push(entry.lemma);
+      const entry = await entries.get(entryId);
+      if (entry?.kind === 'word') words.push({ entryId, lemma: entry.lemma });
     }
     return { notice: 'goalReached', goal: goal.goal, words };
   };
+
+  // A Daily Goal met while the reader hides the counters closes its card for
+  // the day: showing them again later celebrates nothing late.
+  xpLog.subscribe(() => {
+    if (xpLog.state.dailyGoal?.met !== true) return;
+    const date = todayKey(clock);
+    void (async () => {
+      if ((await userState.read(noCounters)) !== true) return;
+      const closed = await userState.read(feedNoticesClosed);
+      if (closed?.date === date && closed.notices.includes('goalReached')) return;
+      await userState.write(
+        await closedChange(userState, date, (notices) => notices.add('goalReached')),
+      );
+    })().catch(() => undefined);
+  });
 
   const rules = [
     weeklyRecapRule,

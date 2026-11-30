@@ -56,11 +56,19 @@ const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 /** The kinds of Sync record the Account page names by their Entry; each key ends in the Entry's id. */
 const ENTRY_NAMING_KINDS = ['favorites.', 'hidden.', 'knowledge.', 'collectionEntries.'];
 
-/** The Entry id a Sync record's key names, when it is of a kind the Account page names by its Entry. */
-function entryIdsOf(key: string): readonly string[] {
+/** The Word of the Day archive keeps its Word in the value, under the date. */
+const ENTRY_VALUE_KINDS = ['wordOfTheDayArchive.'];
+
+const isEntryId = (id: unknown): id is string =>
+  typeof id === 'string' && Object.values(ID_PREFIX).some((prefix) => id.startsWith(prefix));
+
+/** The Entry id a Sync record names, when it is of a kind the Account page names by its Entry. */
+function entryIdsOf({ key, value }: { key: string; value: unknown }): readonly string[] {
+  if (ENTRY_VALUE_KINDS.some((kind) => key.startsWith(kind)))
+    return isEntryId(value) ? [value] : [];
   if (!ENTRY_NAMING_KINDS.some((kind) => key.startsWith(kind))) return [];
   const id = key.slice(key.lastIndexOf('.') + 1);
-  return Object.values(ID_PREFIX).some((prefix) => id.startsWith(prefix)) ? [id] : [];
+  return isEntryId(id) ? [id] : [];
 }
 
 /** A Sentry number as the contract carries it: its freshness as an ISO time. */
@@ -404,7 +412,9 @@ export function adminProcedures({
       const { account, signInMethods, editions } = found;
       const entries = await contentQueue.entriesOf(
         editions.flatMap(({ editionId, records }) =>
-          records.flatMap(({ key }) => entryIdsOf(key).map((entryId) => ({ editionId, entryId }))),
+          records.flatMap((record) =>
+            entryIdsOf(record).map((entryId) => ({ editionId, entryId })),
+          ),
         ),
       );
       return {
@@ -414,7 +424,7 @@ export function adminProcedures({
           createdAt: account.createdAt.toISOString(),
           signInMethods: [...signInMethods],
           editions: editions.map(({ editionId, records }) => {
-            const named = new Set(records.flatMap(({ key }) => entryIdsOf(key)));
+            const named = new Set(records.flatMap((record) => entryIdsOf(record)));
             return {
               editionId,
               records: records.map(({ key, value, changedAt }) => ({

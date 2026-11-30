@@ -242,8 +242,8 @@ function sampleLine(): { syllables: readonly string[]; rest: string } {
 /**
  * «ГОЛОС»: the Narrator Voices in one card. A tap chooses the voice, the same
  * setting as Settings › «Голос диктора», and reads the sample Word in it, the
- * Mascot shouting while it reads; «ОБИРАЮ» goes on with the voice chosen, and
- * the skip keeps it as it is.
+ * Mascot shouting while it reads; only «ОБИРАЮ» saves the voice chosen, and
+ * the skip keeps the setting as it was, even after a voice was listened to.
  */
 function VoiceStep({
   step,
@@ -255,8 +255,13 @@ function VoiceStep({
   onSkip: () => void;
 }) {
   const { current, update } = useSettings();
+  const [chosen, setChosen] = useState(() => edition.narratorVoiceOf(current.narratorVoice).id);
   const sample = useSampleReading();
   const { syllables, rest } = sampleLine();
+  const choose = () => {
+    update({ narratorVoice: chosen });
+    onNext();
+  };
   return (
     <OnboardingStep
       testID="onboarding-voice"
@@ -271,7 +276,7 @@ function VoiceStep({
         />
       }
       onSkip={onSkip}
-      footer={<Button testID="onboarding-next" label={strings.voiceStep.next} onPress={onNext} />}
+      footer={<Button testID="onboarding-next" label={strings.voiceStep.next} onPress={choose} />}
       // Only the card scrolls, when the screen is too short for every row.
       framed
     >
@@ -282,13 +287,13 @@ function VoiceStep({
       <OnboardingVoiceList
         testID="onboarding-voice-list"
         voices={edition.narratorVoices}
-        chosen={edition.narratorVoiceOf(current.narratorVoice).id}
+        chosen={chosen}
         playing={sample.playing}
         silent={sample.silent}
         syllables={syllables}
         rest={rest}
         onChoose={(id) => {
-          update({ narratorVoice: id });
+          setChosen(id);
           sample.readIn(id);
         }}
       />

@@ -16,6 +16,7 @@ import {
   shownOf,
   withFieldValue,
 } from './kinds';
+import { ruleText } from './rule-text';
 
 type Fields = Record<string, unknown>;
 
@@ -146,7 +147,7 @@ export function RecordForm({
       const at: Record<string, string> = {};
       const general: string[] = [];
       for (const { rule, field, message } of refusal.data.data.refusals) {
-        const text = `${rule}: ${message}`;
+        const text = ruleText(rule, message);
         if (field !== undefined && editor.fields.some((known) => known.name === field)) {
           at[field] = text;
         } else {

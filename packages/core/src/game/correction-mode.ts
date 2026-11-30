@@ -38,15 +38,76 @@ export function standardFormOf(correction: Correction, comparison: TextCompariso
     : form;
 }
 
+/** How many letters at the end of two words that match count towards a fit. */
+const ENDING_LETTERS = 2;
+
+/** How many letters two words share at their ends, up to {@link ENDING_LETTERS}. */
+function sharedEnding(one: string, other: string): number {
+  let shared = 0;
+  while (
+    shared < ENDING_LETTERS &&
+    shared < one.length &&
+    shared < other.length &&
+    one.charAt(one.length - 1 - shared) === other.charAt(other.length - 1 - shared)
+  )
+    shared += 1;
+  return shared;
+}
+
+/** A standard form a Round may offer, and whether it is its Correction's main equivalent as written. */
+interface Shape {
+  readonly text: string;
+  readonly asWritten: boolean;
+}
+
+/**
+ * The shapes a Distractor of another Correction may take: its main
+ * equivalent as written, and its standard form as its own sentence marks it.
+ */
+function shapesOf(correction: Correction, comparison: TextComparison): readonly Shape[] {
+  const main = mainEquivalentOf(correction);
+  const form = standardFormOf(correction, comparison);
+  const asWritten = comparison.lowerCase(form) === comparison.lowerCase(main);
+  return asWritten
+    ? [{ text: main, asWritten: true }]
+    : [
+        { text: main, asWritten: true },
+        { text: form, asWritten: false },
+      ];
+}
+
+/**
+ * How well a shape fits where the right form stands, read from the letters
+ * alone so it holds in any Edition's language: words ending alike (the same
+ * case ending), the same number of words, and a form as written where the
+ * right one is as written, inflected where it is inflected. A Distractor in
+ * another grammatical form than the sentence needs gives the Round away.
+ */
+function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
+  const wordsOf = (text: string) => comparison.lowerCase(text).split(/\s+/u);
+  const rightWords = wordsOf(right.text);
+  const words = wordsOf(shape.text);
+  const ending = Math.max(
+    ...rightWords.flatMap((one) => words.map((other) => sharedEnding(one, other))),
+  );
+  return (
+    2 * ending +
+    (rightWords.length === words.length ? 2 : 0) +
+    (right.asWritten === shape.asWritten ? 1 : 0)
+  );
+}
+
 /**
  * «Обери правильне», the Core's Correction mode, on when the Edition turns
  * Corrections on: a Round shows a Correction's «people often say» sentence,
  * its non-standard form marked where the sentence holds it as written, and
  * four standard forms, the right one the Correction's standard form as its
  * standard example sentence marks it, in the form the sentence needs.
- * The three Distractors are the main standard equivalents of other eligible
- * Corrections, of the same Correction Type first, never one alike the right
- * option or one of this Correction's own equivalents, no two options alike.
+ * The three Distractors are standard forms of other eligible Corrections, of
+ * the same Correction Type first, those that fit the right form's grammatical
+ * form best next (each its main equivalent or its form as its own sentence
+ * marks it, whichever fits better), never one alike the right option or one
+ * of this Correction's own equivalents, no two options alike.
  * It asks about no stress trap and offers none. Its sheet shows the right
  * option and the Correction's explanation.
  */
@@ -59,27 +120,34 @@ export const correctionMode: GameMode = {
     if (answer.kind !== 'correction' || !plays(answer)) return undefined;
     const keyOf = (text: string) => comparison.key(text, 'definition');
     const right = standardFormOf(answer, comparison);
+    const rightShape: Shape = {
+      text: right,
+      asWritten: comparison.lowerCase(right) === comparison.lowerCase(mainEquivalentOf(answer)),
+    };
     const taken = new Set([right, ...answer.standardEquivalents].map(keyOf));
     const others = eligible.filter(
       (entry): entry is Correction =>
         entry.kind === 'correction' && entry.id !== answer.id && plays(entry),
     );
+    /** Each Correction's shapes, the best fitting first, its Correction's best fit first. */
+    const fittest = (group: readonly Correction[]) =>
+      shuffled(group, random)
+        .map((other) =>
+          shapesOf(other, comparison)
+            .map((shape) => ({ text: shape.text, fit: fitOf(rightShape, shape, comparison) }))
+            .sort((one, other) => other.fit - one.fit),
+        )
+        .sort((one, other) => (other[0]?.fit ?? 0) - (one[0]?.fit ?? 0));
     const distractors: string[] = [];
-    for (const other of [
-      ...shuffled(
-        others.filter(({ correctionType }) => correctionType === answer.correctionType),
-        random,
-      ),
-      ...shuffled(
-        others.filter(({ correctionType }) => correctionType !== answer.correctionType),
-        random,
-      ),
+    for (const shapes of [
+      ...fittest(others.filter(({ correctionType }) => correctionType === answer.correctionType)),
+      ...fittest(others.filter(({ correctionType }) => correctionType !== answer.correctionType)),
     ]) {
       if (distractors.length === ROUND_OPTIONS - 1) break;
-      const text = mainEquivalentOf(other);
-      if (taken.has(keyOf(text))) continue;
-      taken.add(keyOf(text));
-      distractors.push(text);
+      const shape = shapes.find(({ text }) => !taken.has(keyOf(text)));
+      if (shape === undefined) continue;
+      taken.add(keyOf(shape.text));
+      distractors.push(shape.text);
     }
     if (distractors.length < ROUND_OPTIONS - 1) return undefined;
     const options = shuffled([right, ...distractors], random);

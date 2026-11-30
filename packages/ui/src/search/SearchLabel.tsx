@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, space, typeStyle } from '../tokens';
+import { fontScaleCap, minTouchTarget, space, typeStyle } from '../tokens';
 
 /**
  * The label over what Search shows (board 09, screen 78): «Нещодавно»,
@@ -27,6 +27,8 @@ export function SearchLabel({
         testID={testID}
         accessibilityRole="header"
         {...voice}
+        // Capped, as every section label, so «Нещодавно» keeps its letters on one line beside «Очистити».
+        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('sectionLabel', tokens), styles.label, { color: colors.muted }]}
       >
         {text}
@@ -40,7 +42,10 @@ export function SearchLabel({
           onPress={onClear}
           style={styles.clear}
         >
-          <Text style={[typeStyle('recentClear', tokens), { color: colors.accentText }]}>
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.text}
+            style={[typeStyle('recentClear', tokens), { color: colors.accentText }]}
+          >
             {strings.search.clear}
           </Text>
         </Pressable>

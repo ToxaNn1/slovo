@@ -63,8 +63,8 @@ const PAGES = ['yesterday', 'next'] as const;
 async function renderFeed({
   given = quiz,
   reduceMotion = false,
-  fill,
-}: { given?: YesterdayQuiz; reduceMotion?: boolean; fill?: 'page' | 'rest' } = {}) {
+  fill = false,
+}: { given?: YesterdayQuiz; reduceMotion?: boolean; fill?: boolean } = {}) {
   const onAnswer = jest.fn();
   await render(
     <ReduceMotionProvider reduceMotion={reduceMotion}>
@@ -137,7 +137,7 @@ describe('the Yesterday card', () => {
   });
 
   it('fills its page as a fixed frame, and its meanings scroll inside it, never the page (owner, 16.11)', async () => {
-    await renderFeed({ fill: 'page' });
+    await renderFeed({ fill: true });
 
     const card = screen.getByTestId('feed-notice-yesterday');
     expect(card).toHaveStyle({ flexGrow: 1, overflow: 'hidden' });
@@ -145,19 +145,10 @@ describe('the Yesterday card', () => {
     expect(within(card).getByTestId('yesterday-options')).toBeTruthy();
   });
 
-  it('on its own page ends where a framed Word card ends, the question on top and the answers at the bottom (owner, 23.11)', async () => {
-    await renderFeed({ fill: 'page' });
+  it('filled, on its own page or under the Weekly Recap, ends where a framed Word card ends, the question on top and the answers at the bottom (owner, 23.11)', async () => {
+    await renderFeed({ fill: true });
 
     expect(screen.getByTestId('yesterday')).toHaveStyle({
-      paddingBottom: swipeStampLayout.room + entryCardFrame.shadow,
-    });
-    expect(screen.getByTestId('yesterday-answers')).toHaveStyle({ marginTop: 'auto' });
-  });
-
-  it('under the Weekly Recap fills the rest of the page, its answers at the bottom', async () => {
-    await renderFeed({ fill: 'rest' });
-
-    expect(screen.getByTestId('yesterday')).not.toHaveStyle({
       paddingBottom: swipeStampLayout.room + entryCardFrame.shadow,
     });
     expect(screen.getByTestId('yesterday-answers')).toHaveStyle({ marginTop: 'auto' });

@@ -105,10 +105,23 @@ export interface PlateToastContent {
 /** What one toast says: with an undo, a message alone, or on the plate of board 09. */
 export type ToastContent = UndoToastContent | MessageToastContent | PlateToastContent;
 
+/** The views of an Entry card a toast raised over it measures: the card's outline and its tab bar. */
+interface CardAnchor {
+  card: HostInstance | null;
+  tabs: HostInstance | null;
+}
+
+/** Where a toast over a card sits on its screen: the card's width, above its tab bar. */
+interface OverCardPlace {
+  readonly left: number;
+  readonly width: number;
+  readonly bottom: number;
+}
+
 const UndoToastContext = createContext<
-  ((toast: ToastContent, overCard: boolean) => void) | undefined
+  ((toast: ToastContent, anchor: CardAnchor | undefined) => void) | undefined
 >(undefined);
-const OverCardContext = createContext(false);
+const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 
 /**
  * Wraps an Entry card on a page of the Feed or a list's Feed: a toast its
@@ -117,7 +130,77 @@ const OverCardContext = createContext(false);
  * Recap's page, keeps the usual place.
  */
 export function OverCardToasts({ children }: { children: ReactNode }) {
-  return <OverCardContext value>{children}</OverCardContext>;
+  const [anchor] = useState(newAnchor);
+  return <OverCardContext value={anchor}>{children}</OverCardContext>;
+}
+
+function newAnchor(): CardAnchor {
+  return { card: null, tabs: null };
+}
+
+/** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside `OverCardToasts`. */
+export function useOverCardFrameRef(): ((node: HostInstance | null) => void) | undefined {
+  const anchor = useContext(OverCardContext);
+  return useCallback(
+    (node: HostInstance | null) => {
+      if (anchor !== undefined) anchor.card = node;
+    },
+    [anchor],
+  );
+}
+
+/** The ref for an Entry card's tab bar, which a toast over the card sits above; none outside `OverCardToasts`. */
+export function useOverCardTabsRef(): ((node: HostInstance | null) => void) | undefined {
+  const anchor = useContext(OverCardContext);
+  return useCallback(
+    (node: HostInstance | null) => {
+      if (anchor !== undefined) anchor.tabs = node;
+    },
+    [anchor],
+  );
+}
+
+/**
+ * Measures where a toast over a card goes on the provider's view, by layout,
+ * so a page still turning or a card still flying puts it where the card rests:
+ * the card's outline across, its bottom clear above the tab bar, or above the
+ * card's bottom padding on a card with one tab.
+ */
+function placeOverCard(
+  anchor: CardAnchor,
+  host: HostInstance | null,
+  hostHeight: number,
+  onPlaced: (place: OverCardPlace) => void,
+) {
+  const { card, tabs } = anchor;
+  if (host === null || card === null) return;
+  card.measureLayout(
+    host,
+    (left, top, width, height) => {
+      const place = (line: number) => {
+        onPlaced({ left, width, bottom: hostHeight - line + space[2] });
+      };
+      const overPadding = top + height - entryCardFrame.padding.bottom;
+      if (tabs === null) {
+        place(overPadding);
+        return;
+      }
+      tabs.measureLayout(
+        host,
+        (_x, tabsTop) => {
+          place(tabsTop);
+        },
+        () => {
+          place(overPadding);
+        },
+      );
+    },
+    noPlace,
+  );
+}
+
+function noPlace() {
+  // A card that can't be measured keeps the toast in its usual place over the card.
 }
 const CloseUndoToastContext = createContext<(() => void) | undefined>(undefined);
 
@@ -138,11 +221,19 @@ export function UndoToastProvider({
     readonly id: number;
     readonly content: ToastContent;
     readonly overCard: boolean;
+    readonly place?: OverCardPlace;
   }>();
   const lastId = useRef(0);
-  const show = useCallback((content: ToastContent, overCard: boolean) => {
+  const host = useRef<HostInstance>(null);
+  const hostHeight = useRef(0);
+  const show = useCallback((content: ToastContent, anchor: CardAnchor | undefined) => {
     lastId.current += 1;
-    setToast({ id: lastId.current, content, overCard });
+    const id = lastId.current;
+    setToast({ id, content, overCard: anchor !== undefined });
+    if (anchor === undefined) return;
+    placeOverCard(anchor, host.current, hostHeight.current, (place) => {
+      setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
+    });
   }, []);
   const dismiss = useCallback((id: number) => {
     setToast((shown) => (shown?.id === id ? undefined : shown));
@@ -153,7 +244,13 @@ export function UndoToastProvider({
   return (
     <UndoToastContext value={show}>
       <CloseUndoToastContext value={close}>
-        <View style={styles.fill}>
+        <View
+          ref={host}
+          style={styles.fill}
+          onLayout={(event) => {
+            hostHeight.current = event.nativeEvent.layout.height;
+          }}
+        >
           {children}
           {toast !== undefined && (
             <UndoToast
@@ -163,6 +260,7 @@ export function UndoToastProvider({
               onDismiss={dismiss}
               schedule={schedule}
               overCard={toast.overCard}
+              place={toast.place}
             />
           )}
         </View>
@@ -177,12 +275,12 @@ export function UndoToastProvider({
  */
 export function useUndoToast(): (toast: ToastContent) => void {
   const show = useContext(UndoToastContext);
-  const overCard = useContext(OverCardContext);
+  const anchor = useContext(OverCardContext);
   const showHere = useCallback(
     (toast: ToastContent) => {
-      show?.(toast, overCard);
+      show?.(toast, anchor);
     },
-    [show, overCard],
+    [show, anchor],
   );
   if (show === undefined) throw new Error('useUndoToast needs an UndoToastProvider above it');
   return showHere;
@@ -215,12 +313,15 @@ function UndoToast({
   onDismiss,
   schedule,
   overCard,
+  place,
 }: {
   id: number;
   content: ToastContent;
   onDismiss: (id: number) => void;
   schedule: Schedule;
   overCard: boolean;
+  /** Where the card it was raised over sits, once measured. */
+  place: OverCardPlace | undefined;
 }) {
   const { width: windowWidth } = useWindowDimensions();
   // Each toast mounts afresh, so it waits for the system's answer before it comes in.
@@ -291,7 +392,12 @@ function UndoToast({
     <Animated.View
       testID="undo-toast"
       onAccessibilityEscape={close}
-      style={[styles.place, overCard && styles.overCard, inStyle]}
+      style={[
+        styles.place,
+        overCard && styles.overCard,
+        place !== undefined && { ...place, right: undefined },
+        inStyle,
+      ]}
     >
       {plate ? (
         <PlateFace content={content} messageRef={messageRef} onAction={close} />
