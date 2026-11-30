@@ -101,11 +101,17 @@ describe('new Generation', () => {
       screen.getByLabelText('Фото'),
       new File(['img'], 'кадр.png', { type: 'image/png' }),
     );
+    await screen.findByText('кадр.png');
+    expect(screen.queryByText(/у ролик воно не потрапить/)).toBeNull();
     await user.upload(
       screen.getByLabelText('Відео'),
       new File(['vid'], 'кліп.mp4', { type: 'video/mp4' }),
     );
     expect(await screen.findByText('кадрів: 3')).toBeTruthy();
+    expect(
+      screen.getByText(/Відео тут — лише приклад для Claude, у ролик воно не потрапить/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: '„Логотип“' }).getAttribute('href')).toBe('/overlay');
     await user.click(screen.getByRole('button', { name: '+ Посилання' }));
     await user.type(screen.getByLabelText('Посилання'), 'не посилання');
     await user.click(screen.getByRole('button', { name: 'Додати' }));

@@ -454,4 +454,13 @@ describe('the style prompt', () => {
     expect(rules).toEqual([...VOICE_RULES]);
     expect(agent).toContain(VIDEO_SCRIPT_RULE);
   });
+
+  it('tells the model the render never shows owner media and where such a video is made', () => {
+    const limits = STYLE_PROMPT.split('## What the render cannot do')[1]?.split('\n## ')[0] ?? '';
+    expect(limits).toContain('No owner photo or video ever appears in a Scenario');
+    expect(limits).toContain('no split screen');
+    expect(limits).toContain('«Логотип»');
+    expect(limits).toContain('«AI-відео»');
+    expect(limits).toMatch(/start `check` by saying so/);
+  });
 });

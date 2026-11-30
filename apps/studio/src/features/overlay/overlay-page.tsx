@@ -765,15 +765,22 @@ export function OverlayPage({
             {upload.isPending ? 'Завантажуємо…' : pickLabel}
           </label>
         ) : (
-          <BigButton
-            type="button"
-            disabled={busy || !valid}
-            onClick={() => {
-              request.mutate(picked.source.id);
-            }}
-          >
-            Зробити відео
-          </BigButton>
+          <>
+            {renderId === null && (
+              <p className="text-center text-[13px] text-pretty text-muted-foreground">
+                Налаштуй логотип нижче й натисни «Зробити відео».
+              </p>
+            )}
+            <BigButton
+              type="button"
+              disabled={busy || !valid}
+              onClick={() => {
+                request.mutate(picked.source.id);
+              }}
+            >
+              Зробити відео
+            </BigButton>
+          </>
         )
       }
     >
