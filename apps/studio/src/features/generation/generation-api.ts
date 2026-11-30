@@ -29,7 +29,7 @@ export type GenerationResult =
 
 /** The studio's calls for a new Generation and its editor. */
 export interface GenerationApi {
-  /** Words of our database whose Lemma starts with `q`. */
+  /** Words of our database like `q`; an empty `q` suggests Words with no video yet. */
   words(q: string): Promise<WordHit[]>;
   /** This month's spend and today's Generations against their caps. */
   spend(): Promise<Spend>;
@@ -192,9 +192,11 @@ export function fakeGenerationApi({
     ...log,
     words: (q) =>
       Promise.resolve(
-        words.filter((hit) =>
-          hit.lemma.toLocaleLowerCase('uk').startsWith(q.toLocaleLowerCase('uk')),
-        ),
+        q === ''
+          ? words.filter((hit) => hit.lastVideoAt === null).slice(0, 8)
+          : words.filter((hit) =>
+              hit.lemma.toLocaleLowerCase('uk').startsWith(q.toLocaleLowerCase('uk')),
+            ),
       ),
     spend: () => Promise.resolve(current),
     uploadReference(upload) {

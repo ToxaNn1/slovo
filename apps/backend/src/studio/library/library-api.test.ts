@@ -28,6 +28,20 @@ async function aWord({ database }: Backend) {
   return { id: word.id, lemma: word.fields.lemma, rows };
 }
 
+/** Live Words of the UA Edition with these lemmas, copied from one the import laid down. */
+async function addWords(backend: Backend, lemmas: string[]) {
+  const { rows } = await aWord(backend);
+  const [model] = rows;
+  if (model === undefined) throw new Error('the UA Edition has no Word');
+  await backend.database.db.insert(contentWords).values(
+    lemmas.map((lemma, at) => ({
+      ...model,
+      id: `test-${String(at)}`,
+      fields: { ...model.fields, id: `test-${String(at)}`, lemma },
+    })),
+  );
+}
+
 describe('Word search', () => {
   it('finds a Word of our database by the start of its lemma, with no video yet', async () => {
     const backend = await libraryBackend();
@@ -60,15 +74,48 @@ describe('Word search', () => {
     expect(await aWord(backend)).toEqual(word);
   });
 
-  it('takes % and _ as letters, and refuses an empty or a long query', async () => {
+  it('takes % and _ as letters, and refuses a long query', async () => {
     const backend = await libraryBackend();
     expect(await hitsOf(await backend.get('/words?q=%25'))).toEqual([]);
     expect(await hitsOf(await backend.get('/words?q=_'))).toEqual([]);
-    for (const q of ['', '%20%20', 'я'.repeat(61)]) {
-      const response = await backend.get(`/words?q=${q}`);
-      expect(response.status, q).toBe(400);
-      expect(await response.json()).toEqual({ code: 'BAD_REQUEST' });
+    const response = await backend.get(`/words?q=${'я'.repeat(61)}`);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: 'BAD_REQUEST' });
+  });
+
+  it('finds Words like the query: its own letters first, then the closest, typos too', async () => {
+    const backend = await libraryBackend();
+    await addWords(backend, ['сонце', 'сонячний', 'безсоння']);
+    const lemmas = async (q: string) =>
+      (await hitsOf(await backend.get(`/words?q=${encodeURIComponent(q)}`))).map(
+        ({ lemma }) => lemma,
+      );
+    expect((await lemmas('сонний')).slice(0, 2)).toEqual(['сонячний', 'сонце']);
+    expect(await lemmas('акведюк')).toContain('акведук');
+    expect(await lemmas('АКВЕДУК')).toEqual(['акведук']);
+    const sona = await lemmas('сон');
+    expect(sona.slice(0, 2)).toEqual(['сонце', 'сонячний']);
+    expect(sona.indexOf('безсоння')).toBeGreaterThan(1);
+    expect(await lemmas('а')).toHaveLength(20);
+  });
+
+  it('suggests 8 Words with no video yet for an empty query', async () => {
+    const backend = await libraryBackend();
+    for (const path of ['/words', '/words?q=', '/words?q=%20%20']) {
+      const hits = await hitsOf(await backend.get(path));
+      expect(hits, path).toHaveLength(8);
+      expect(hits.every(({ lastVideoAt }) => lastVideoAt === null)).toBe(true);
     }
+    const [first] = await hitsOf(await backend.get('/words'));
+    if (first === undefined) throw new Error('no suggestion');
+    const done = await backend.seed.generation({
+      subject: { kind: 'word', wordId: first.wordId, lemma: first.lemma },
+      at: '2026-10-02T09:00:00.000Z',
+    });
+    await backend.seed.render({ generationId: done, at: '2026-10-02T09:05:00.000Z' });
+    const after = await hitsOf(await backend.get('/words'));
+    expect(after).toHaveLength(8);
+    expect(after.map(({ wordId }) => wordId)).not.toContain(first.wordId);
   });
 });
 
