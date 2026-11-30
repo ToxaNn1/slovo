@@ -6,8 +6,11 @@ import {
   MAX_VIDEO_FRAMES,
   REFERENCE_BYTES,
   ReferenceSchema,
+  normScenario,
   type Generation,
+  type IdeaGeneration,
   type Spend,
+  type WordGeneration,
 } from '@slovo/contracts/studio';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -25,7 +28,7 @@ import type { TokenUsage } from '../studio-ports';
 import { referenceFrameKey } from './generation-routes';
 import { StoppedAnswer } from '../studio-ports';
 import { costUsd } from './pricing';
-import { STYLE_PROMPT, VIDEO_SCRIPT_RULE, VOICE_RULES } from './style-prompt';
+import { IDEA_PROMPT, STYLE_PROMPT, VIDEO_SCRIPT_RULE, VOICE_RULES } from './style-prompt';
 
 const USAGE: TokenUsage = { input: 3000, output: 4000, cacheRead: 2000, cacheWrite: 0 };
 /** Noon in Kyiv, 29 November 2026. */
@@ -91,7 +94,9 @@ async function studio() {
   const cookie = await door.device();
   const call = (path: string, body?: unknown) =>
     door.call(`/api${path}`, body === undefined ? { cookie } : { method: 'POST', body, cookie });
-  const generate = (text = 'слово про осінь') =>
+  const generate = (lemma = 'листопад') =>
+    call('/generations', { subject: { kind: 'word', wordId: 'uk-missing', lemma } });
+  const imagine = (text = 'кіт вчить сусіда грати на гітарі') =>
     call('/generations', { subject: { kind: 'idea', text } });
   const spend = async () => (await (await call('/spend')).json()) as Spend;
   const caps = (values: { dailyGenerations?: number; monthlyUsd?: number }) =>
@@ -106,7 +111,7 @@ async function studio() {
         body: form,
       }),
     );
-  return { backend, writer, messenger, call, generate, spend, caps, put, upload };
+  return { backend, writer, messenger, call, generate, imagine, spend, caps, put, upload };
 }
 
 describe('a Generation', () => {
@@ -114,10 +119,11 @@ describe('a Generation', () => {
     const { writer, generate, spend } = await studio();
     writer.answer(three());
 
-    const response = await generate('слово про осінь');
+    const response = await generate('листопад');
 
     expect(response.status).toBe(201);
-    const generation = (await response.json()) as Generation;
+    const generation = (await response.json()) as WordGeneration;
+    expect(generation.kind).toBe('word');
     expect(generation.status).toBe('ready');
     expect(generation.scenarios.map((s) => s.title)).toEqual([
       'Варіант 1',
@@ -128,7 +134,7 @@ describe('a Generation', () => {
     expect(generation.costUsd).toBeCloseTo(costUsd(USAGE), 6);
     expect(writer.asks).toHaveLength(1);
     expect(writer.asks[0]?.system).toBe(STYLE_PROMPT);
-    expect(writer.asks[0]?.prompt).toContain('слово про осінь');
+    expect(writer.asks[0]?.prompt).toContain('листопад');
 
     const spent = await spend();
     expect(spent.generationsToday).toBe(1);
@@ -173,7 +179,7 @@ describe('a Generation', () => {
     writer.answer(three());
 
     const response = await call('/generations', {
-      subject: { kind: 'idea', text: 'осінь' },
+      subject: { kind: 'word', wordId: 'uk-missing', lemma: 'осінь' },
       references: [
         { kind: 'image', id: image.id, name: image.name },
         { kind: 'video', id: video.id, name: video.name, frames: 2 },
@@ -194,6 +200,120 @@ describe('a Generation', () => {
     const response = await call('/generations', { subject: { kind: 'idea', text: '' } });
     expect(response.status).toBe(400);
     expect(writer.asks).toHaveLength(0);
+  });
+});
+
+function reading(title: string, look = 'clean') {
+  return {
+    title,
+    story: 'Кіт сідає біля сусіда. Сусід бере гітару, кіт показує лапою акорд.',
+    seconds: 14,
+    caption: 'А твій кіт чомусь тебе вчив?',
+    hashtags: ['#кіт'],
+    emoji: ['🎸'],
+    look,
+  };
+}
+
+const readingsOf = (...titles: string[]) => ({
+  text: JSON.stringify({ readings: titles.map((title) => reading(title)) }),
+  usage: USAGE,
+});
+
+describe('a Generation about a free idea', () => {
+  it('stores 3 Readings of the idea, no word Scenarios, from the free prompt', async () => {
+    const { writer, imagine, call } = await studio();
+    writer.answer(readingsOf('Перше', 'Друге', 'Третє'));
+
+    const response = await imagine('кіт вчить сусіда грати на гітарі');
+
+    expect(response.status).toBe(201);
+    const generation = GenerationSchema.parse(await response.json());
+    if (generation.kind !== 'idea') throw new Error('an idea gave word Scenarios');
+    expect(generation.readings.map((r) => r.title)).toEqual(['Перше', 'Друге', 'Третє']);
+    expect(generation.readings[0]).toMatchObject({ seconds: 14, look: 'clean' });
+    expect(generation.readings[0]?.caption).toBe('А твій кіт чомусь тебе вчив?');
+    const ask = writer.asks[0];
+    expect(ask?.system).toBe(IDEA_PROMPT);
+    expect(ask?.prompt).toContain('кіт вчить сусіда грати на гітарі');
+    expect(ask?.prompt).toContain('12-15 seconds');
+    expect(
+      GenerationSchema.parse(await (await call(`/generations/${generation.id}`)).json()),
+    ).toEqual(generation);
+  });
+
+  it('keeps the idea free: no Рупор, no SLOVO voice, no word formats, unless asked', () => {
+    for (const rule of VOICE_RULES) expect(IDEA_PROMPT).not.toContain(rule);
+    expect(IDEA_PROMPT).not.toContain('rare Ukrainian words');
+    expect(IDEA_PROMPT).not.toContain('`end`');
+    expect(IDEA_PROMPT).toContain('"slovo" only when the idea asks for Рупор or SLOVO\'s style');
+  });
+
+  it('takes the length from the request', async () => {
+    const { writer, call } = await studio();
+    writer.answer(readingsOf('Одне', 'Два', 'Три'));
+    await call('/generations', { subject: { kind: 'idea', text: 'дощ' }, length: 'long' });
+    expect(writer.asks[0]?.prompt).toContain('about 20-25 seconds');
+  });
+
+  it('asks once more for Readings when the answer held none', async () => {
+    const { writer, imagine } = await studio();
+    writer.answer({ text: 'Ось три ідеї.', usage: USAGE });
+    writer.answer(readingsOf('А', 'Б', 'В'));
+
+    const response = await imagine();
+
+    expect(response.status).toBe(201);
+    expect(writer.asks[1]?.prompt).toContain('{"readings": [3 Reading objects]}');
+  });
+
+  it('has no Scenario to rewrite or edit', async () => {
+    const { writer, imagine, call, put } = await studio();
+    writer.answer(readingsOf('А', 'Б', 'В'));
+    const { id } = (await (await imagine()).json()) as IdeaGeneration;
+    expect(
+      (await call(`/generations/${id}/scenarios/0/rewrite`, { instruction: 'Ще' })).status,
+    ).toBe(404);
+    expect(
+      (await put(`/generations/${id}/scenarios/0`, normScenario(scenario('Моє')))).status,
+    ).toBe(404);
+    expect(writer.asks).toHaveLength(1);
+  });
+
+  it('shows an idea Generation stored before Readings as Readings', async () => {
+    const { backend, call } = await studio();
+    const [row] = await backend.database.db
+      .insert(studioGenerations)
+      .values({
+        createdAt: NOON,
+        request: {
+          subject: { kind: 'idea', text: 'осінь' },
+          tone: 'auto',
+          length: 'medium',
+          format: 'auto',
+          mascot: 'auto',
+          notes: '',
+          references: [],
+        },
+        status: 'ready',
+        scenarios: [normScenario(scenario('Старий'))],
+      })
+      .returning();
+    if (row === undefined) throw new Error('no Generation stored');
+
+    const read = GenerationSchema.parse(await (await call(`/generations/${row.id}`)).json());
+
+    expect(read.kind === 'idea' ? read.readings : []).toEqual([
+      {
+        title: 'Старий',
+        story: 'Гачок у першу секунду.',
+        seconds: 5,
+        caption: 'А ти знав це слово?',
+        hashtags: ['#слово'],
+        emoji: ['📣'],
+        look: 'slovo',
+      },
+    ]);
   });
 });
 
@@ -265,7 +385,7 @@ describe('«Попросити Claude»', () => {
     });
 
     expect(response.status).toBe(200);
-    const generation = (await response.json()) as Generation;
+    const generation = (await response.json()) as WordGeneration;
     expect(generation.scenarios.map((s) => s.title)).toEqual(['Варіант 1', 'Коротше', 'Варіант 3']);
     expect(generation.costUsd).toBeCloseTo(2 * costUsd(USAGE), 6);
     expect(writer.asks[1]?.prompt).toContain('Зроби коротше');
@@ -322,7 +442,7 @@ describe('a reference upload', () => {
 
     writer.answer(three());
     const response = await call('/generations', {
-      subject: { kind: 'idea', text: 'осінь' },
+      subject: { kind: 'word', wordId: 'uk-missing', lemma: 'осінь' },
       references: [imageRef, videoRef],
     });
     expect(response.status).toBe(201);
@@ -374,13 +494,14 @@ describe('reading and editing a Generation', () => {
   it('stores the owner’s edit of one Scenario, calls no model and keeps the others', async () => {
     const { writer, generate, call, put } = await studio();
     writer.answer(three());
-    const created = (await (await generate()).json()) as Generation;
+    const created = (await (await generate()).json()) as WordGeneration;
     const edited = { ...created.scenarios[1], title: 'Мій варіант', caption: 'Свій підпис' };
 
     const response = await put(`/generations/${created.id}/scenarios/1`, edited);
 
     expect(response.status).toBe(200);
     const saved = GenerationSchema.parse(await response.json());
+    if (saved.kind !== 'word') throw new Error('a word Generation became an idea');
     expect(saved.scenarios.map((s) => s.title)).toEqual(['Варіант 1', 'Мій варіант', 'Варіант 3']);
     expect(saved.scenarios[1]?.caption).toBe('Свій підпис');
     expect(writer.asks).toHaveLength(1);
@@ -391,7 +512,7 @@ describe('reading and editing a Generation', () => {
   it('refuses an edit that is not a Scenario, and 404 for a Scenario there is not', async () => {
     const { writer, generate, put } = await studio();
     writer.answer(three());
-    const { id, scenarios } = (await (await generate()).json()) as Generation;
+    const { id, scenarios } = (await (await generate()).json()) as WordGeneration;
     const edit = scenarios[0];
     expect((await put(`/generations/${id}/scenarios/0`, { ...edit, title: '' })).status).toBe(400);
     expect((await put(`/generations/${id}/scenarios/3`, edit)).status).toBe(404);

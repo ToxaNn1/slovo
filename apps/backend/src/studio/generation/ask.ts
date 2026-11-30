@@ -1,12 +1,13 @@
 import {
   FORMATS,
+  READINGS_PER_GENERATION,
   SCENARIOS_PER_GENERATION,
   type GenerationRequest,
   type Scenario,
 } from '@slovo/contracts/studio';
 
 import type { ScenarioAsk } from '../studio-ports';
-import { STYLE_PROMPT } from './style-prompt';
+import { IDEA_PROMPT, STYLE_PROMPT } from './style-prompt';
 
 /** A rated Scenario of an earlier Generation: what the owner liked or not, and why. */
 export interface RatingLesson {
@@ -22,7 +23,7 @@ export const LESSONS = 20;
 export type ReferenceImage = ScenarioAsk['images'][number];
 
 const TONE: Record<GenerationRequest['tone'], string> = {
-  auto: 'pick the tone that suits the word',
+  auto: 'pick the tone that suits the subject',
   funny: 'funny',
   warm: 'warm',
   ironic: 'ironic',
@@ -51,13 +52,12 @@ function lessons(ratings: readonly RatingLesson[]): string {
   return `## The owner's last ratings (learn from them)\n\n${lines.join('\n')}\n\n`;
 }
 
-function subject(request: GenerationRequest, entry: string | undefined): string {
-  if (request.subject.kind === 'idea') return `## The idea\n\n${request.subject.text}\n\n`;
+function word(lemma: string, entry: string | undefined): string {
   const data =
     entry === undefined
       ? 'Not found in our database: work from the word alone and say in `check` what to verify.'
       : `Its Entry in our database (the source of truth for meaning, stress and examples):\n${entry}`;
-  return `## The word\n\n«${request.subject.lemma}»\n${data}\n\n`;
+  return `## The word\n\n«${lemma}»\n${data}\n\n`;
 }
 
 function references(request: GenerationRequest, images: number): string {
@@ -77,9 +77,26 @@ function references(request: GenerationRequest, images: number): string {
   return parts.length === 0 ? '' : `## References\n\n${parts.join('\n\n')}\n\n`;
 }
 
-/** The ask of a Generation: three Scenarios about a Word or an idea. */
+/** The ask of a Generation about the owner's idea: three Readings, no ratings of word videos. */
+export function ideaAsk(input: {
+  readonly request: GenerationRequest;
+  readonly idea: string;
+  readonly images: readonly ReferenceImage[];
+}): ScenarioAsk {
+  const { request } = input;
+  const prompt =
+    `## The idea\n\n${input.idea}\n\n` +
+    references(request, input.images.length) +
+    `## The task\n\nWrite ${String(READINGS_PER_GENERATION)} readings of the idea.\n` +
+    `Tone: ${TONE[request.tone]}. Length: what the idea names, else ${LENGTH[request.length]}.` +
+    (request.notes === '' ? '' : `\nThe owner's notes: ${request.notes}`);
+  return { system: IDEA_PROMPT, prompt, images: input.images };
+}
+
+/** The ask of a Generation about a Word: three Scenarios. */
 export function generationAsk(input: {
   readonly request: GenerationRequest;
+  readonly lemma: string;
   readonly entry: string | undefined;
   readonly ratings: readonly RatingLesson[];
   readonly images: readonly ReferenceImage[];
@@ -91,7 +108,7 @@ export function generationAsk(input: {
       : `Every Scenario is the format \`${request.format}\` («${FORMATS[request.format].name}»).`;
   const prompt =
     lessons(input.ratings) +
-    subject(request, input.entry) +
+    word(input.lemma, input.entry) +
     references(request, input.images.length) +
     `## The task\n\nWrite ${String(SCENARIOS_PER_GENERATION)} Scenarios. ${format}\n` +
     `Tone: ${TONE[request.tone]}. Length: ${LENGTH[request.length]}. Рупор: ${MASCOT[request.mascot]}.` +
@@ -101,7 +118,7 @@ export function generationAsk(input: {
 
 /** The ask of «Попросити Claude»: one Scenario rewritten as the owner asks. */
 export function rewriteAsk(input: {
-  readonly request: GenerationRequest;
+  readonly lemma: string;
   readonly entry: string | undefined;
   readonly ratings: readonly RatingLesson[];
   readonly scenario: Scenario;
@@ -109,19 +126,30 @@ export function rewriteAsk(input: {
 }): ScenarioAsk {
   const prompt =
     lessons(input.ratings) +
-    subject(input.request, input.entry) +
+    word(input.lemma, input.entry) +
     `## The Scenario\n\n${JSON.stringify(input.scenario)}\n\n` +
     `## The task\n\nRewrite this one Scenario as the owner asks, keeping what the ask does not touch:\n${input.instruction}\n` +
     'Answer {"scenarios": [the one rewritten Scenario]}.';
   return { system: STYLE_PROMPT, prompt, images: [] };
 }
 
-/** The ask that follows a reply with no Scenarios in it: the same ask, told what went wrong. */
-export function repairAsk(ask: ScenarioAsk, reply: string, wanted: number): ScenarioAsk {
+/** What a Generation's answer holds: the key of its list and the name of one item. */
+export const ANSWERS = {
+  scenarios: 'Scenario',
+  readings: 'Reading',
+} as const;
+
+/** The ask that follows a reply with too few items in it: the same ask, told what went wrong. */
+export function repairAsk(
+  ask: ScenarioAsk,
+  reply: string,
+  wanted: number,
+  key: keyof typeof ANSWERS = 'scenarios',
+): ScenarioAsk {
   return {
     ...ask,
     prompt:
       `${ask.prompt}\n\n## Your last answer could not be read\n\n${reply.slice(0, 4000)}\n\n` +
-      `Answer again with JSON only: {"scenarios": [${String(wanted)} Scenario object${wanted === 1 ? '' : 's'}]}.`,
+      `Answer again with JSON only: {"${key}": [${String(wanted)} ${ANSWERS[key]} object${wanted === 1 ? '' : 's'}]}.`,
   };
 }

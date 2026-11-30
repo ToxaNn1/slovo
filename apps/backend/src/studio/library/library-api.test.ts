@@ -218,7 +218,7 @@ describe('ratings', () => {
   it('rates a Scenario вдале or невдале with a reason, and a second rating replaces the first', async () => {
     const backend = await libraryBackend();
     const generationId = await backend.seed.generation({
-      subject: { kind: 'idea', text: 'кава' },
+      subject: { kind: 'word', wordId: 'uk-kava', lemma: 'кава' },
       at: '2026-10-01T09:00:00.000Z',
     });
     const first = await backend.put(`/generations/${generationId}/ratings/0`, { verdict: 'good' });

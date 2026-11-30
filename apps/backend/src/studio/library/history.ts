@@ -11,6 +11,7 @@ import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import { studioGenerations, studioRatings, studioRenders } from '../../database/schema';
+import { generationOf } from '../generation/generation-row';
 import type { StudioFiles } from '../studio-ports';
 import { verdictOf } from './ratings';
 
@@ -100,15 +101,7 @@ export async function historyPage(
         ]),
     );
     return {
-      generation: {
-        id: generation.id,
-        createdAt: generation.createdAt.toISOString(),
-        request: generation.request,
-        status: generationStatusOf(generation.status),
-        error: generation.error,
-        scenarios: generation.scenarios,
-        costUsd: generation.costUsd,
-      },
+      generation: generationOf(generation),
       renders: renders.flatMap((render, index): Render[] => {
         const state = states[index];
         if (
@@ -128,7 +121,10 @@ export async function historyPage(
           },
         ];
       }),
-      ratings: generation.scenarios.map((_, index) => rated.get(index) ?? null),
+      ratings:
+        generation.request.subject.kind === 'word'
+          ? generation.scenarios.map((_, index) => rated.get(index) ?? null)
+          : [],
     };
   });
   return {
@@ -170,6 +166,3 @@ async function stateOf(
 
 /** The table's checks keep these columns to the contract's values. */
 const sizeOf = (size: string): Size => SIZES.find((known) => known === size) ?? '9:16';
-
-const generationStatusOf = (status: string): HistoryItem['generation']['status'] =>
-  status === 'generating' || status === 'failed' ? status : 'ready';

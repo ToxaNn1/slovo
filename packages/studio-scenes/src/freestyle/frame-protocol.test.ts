@@ -8,6 +8,7 @@ const video = {
   size: '9:16',
   screenshots: [],
   endCard: true,
+  look: 'clean',
 } as const;
 
 describe('the sandboxed Player frame', () => {

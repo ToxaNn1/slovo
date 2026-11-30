@@ -83,6 +83,21 @@ export const FREESTYLE_SHADOWED = [
   'Proxy',
 ] as const;
 
+/**
+ * How a free-style video looks: `clean`, a free canvas with only the palette;
+ * `slovo`, our style, with Рупор's vector and our fonts besides the palette.
+ */
+export const FREESTYLE_LOOKS = ['clean', 'slovo'] as const;
+export type FreestyleLook = (typeof FREESTYLE_LOOKS)[number];
+
+/** The post text that goes with a video: a caption ending with a question, hashtags and emoji. */
+export const PostSchema = z.strictObject({
+  caption: z.string().max(2200),
+  hashtags: z.array(z.string().min(2).max(41)).max(12),
+  emoji: z.array(z.string().min(1).max(16)).max(8),
+});
+export type Post = z.infer<typeof PostSchema>;
+
 export const FreestyleRequestSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(2000),
   seconds: z.int().min(FREESTYLE_MIN_SECONDS).max(FREESTYLE_MAX_SECONDS).default(10),
@@ -91,6 +106,9 @@ export const FreestyleRequestSchema = z.strictObject({
   screenshots: z.array(z.uuid()).max(FREESTYLE_SCREENSHOTS).default([]),
   /** Whether the video ends on the SLOVO logo card. */
   endCard: z.boolean().default(true),
+  look: z.enum(FREESTYLE_LOOKS).default('clean'),
+  /** The post of the Reading the video was made from; null for a video made from a prompt. */
+  post: PostSchema.nullable().default(null),
 });
 export type FreestyleRequest = z.infer<typeof FreestyleRequestSchema>;
 
@@ -136,6 +154,7 @@ export const FreestyleVideoSchema = z.strictObject({
   size: z.enum(FREESTYLE_SIZES),
   screenshots: z.array(FreestyleScreenshotSchema).max(FREESTYLE_SCREENSHOTS),
   endCard: z.boolean(),
+  look: z.enum(FREESTYLE_LOOKS),
 });
 export type FreestyleVideo = z.infer<typeof FreestyleVideoSchema>;
 

@@ -179,6 +179,22 @@ describe('a free-style video', () => {
     expect(writer.asks).toHaveLength(0);
   });
 
+  it('draws a clean canvas unless asked for our style, then gives Рупор and our fonts', async () => {
+    const { writer, item, create } = await studio();
+    writer.answer(reply(moduleOf('Чисто')));
+    writer.answer(reply(moduleOf('Наше')));
+
+    const clean = await item(await create('дощ над містом'));
+    const ours = await item(await create('Рупор кричить слово', { look: 'slovo' }));
+
+    expect(clean.video).toMatchObject({ look: 'clean' });
+    expect(ours.video).toMatchObject({ look: 'slovo' });
+    expect(writer.asks[0]?.prompt).toContain('A clean canvas');
+    expect(writer.asks[0]?.prompt).not.toContain('`Rupor`');
+    expect(writer.asks[1]?.prompt).toContain('`Rupor`');
+    expect(writer.asks[1]?.prompt).toContain('`fonts.word`');
+  });
+
   it('rejects a length outside 5–30 seconds', async () => {
     const { create } = await studio();
     expect((await create('x', { seconds: 4 })).status).toBe(400);
@@ -390,5 +406,26 @@ describe('the group post of a free-style Render', () => {
     expect(posts[0]?.text).toBe(
       ['🎬 кіт читає словник під лампою', 'Формат: 4:5', `Історія: ${STUDIO}/history`].join('\n\n'),
     );
+  });
+
+  it('posts the caption of the Reading the video was made from', async () => {
+    const { backend, cookie, writer, call, item, create } = await studio();
+    writer.answer(reply(moduleOf('Прочитання')));
+    const post = { caption: 'А ти так умієш?', hashtags: ['#кіт'], emoji: ['🐈'] };
+    const made = await item(await create('Кіт і гітара\n\nКіт грає.', { post }));
+    expect(made.freestyle.request.post).toEqual(post);
+    const render = FreestyleRenderSchema.parse(
+      await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' })).json(),
+    );
+    await backend.send(
+      new Request(`${STUDIO}/api/freestyle/renders/${render.id}/video`, {
+        method: 'PUT',
+        headers: { 'content-type': 'video/mp4', [STUDIO_WRITE_HEADER]: '1', cookie },
+        body: new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]),
+      }),
+    );
+
+    expect(backend.studioPorts.messenger.posts[0]?.text).toContain('А ти так умієш? 🐈');
+    expect(backend.studioPorts.messenger.posts[0]?.text).toContain('#кіт');
   });
 });

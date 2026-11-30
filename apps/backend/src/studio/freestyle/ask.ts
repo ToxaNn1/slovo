@@ -1,13 +1,22 @@
-import { FREESTYLE_END_CARD_SECONDS, type FreestyleRequest } from '@slovo/contracts/studio';
+import {
+  FREESTYLE_END_CARD_SECONDS,
+  MASCOT_MOODS,
+  type FreestyleLook,
+  type FreestyleRequest,
+} from '@slovo/contracts/studio';
 
 import type { ScenarioAsk } from '../studio-ports';
+
+const MOODS = MASCOT_MOODS.filter(Boolean)
+  .map((mood) => `'${mood}'`)
+  .join(', ');
 
 /**
  * The drawing API a free-style module is written against: the stable part
  * of every ask, so it is read from the prompt cache. The browser runner in
  * `packages/studio-scenes/src/freestyle` implements exactly this.
  */
-export const FREESTYLE_SYSTEM = `You draw short 2D animated videos for SLOVO, a Ukrainian app of rare words, as code.
+export const FREESTYLE_SYSTEM = `You draw short 2D animated videos as code.
 
 Answer with ONE JavaScript module in one \`\`\`js fenced block and nothing else.
 
@@ -36,6 +45,13 @@ state, no timers, no randomness except \`props.random\`.
 - \`random(seed)\` — a stable number in [0, 1) for a string or number seed.
 - \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,
   \`accent\` #D9541E, \`soft\` #E9DFCC, \`sky\` #9BC1D9, \`leaf\` #7FA37A.
+- Only when the task asks for our style: \`Rupor\` — a component:
+  \`h(Rupor, { x, y, width, mood, ground, wobble, pulse })\` draws Рупор, SLOVO's
+  loudspeaker mascot, inside an SVG with his top-left corner at x, y; \`mood\`
+  is one of ${MOODS}; \`ground\` is 'cream', 'red' or 'dark' (what he stands
+  on); \`wobble\` rocks him (radians); \`pulse\` swells his rays when he shouts.
+  And \`fonts\` — \`fonts.word\` (heavy, for headlines) and \`fonts.ui\` (for
+  text), CSS font families for \`fontFamily\`.
 
 Return one root element covering the whole frame, usually
 \`h('svg', { width, height, viewBox: \`0 0 \${width} \${height}\` }, ...)\`.
@@ -72,8 +88,16 @@ function examples(rated: readonly ModuleExample[]): string {
   return `## Videos the owner rated вдале (learn from them)\n\n${blocks.join('\n\n')}\n\n`;
 }
 
+const LOOKS: Record<FreestyleLook, string> = {
+  clean:
+    'A clean canvas: no mascot, no logo, no brand. Choose the colors and the type the idea needs; `colors` is there if it suits. Our mascot and our fonts are not given.',
+  slovo:
+    'Our style: SLOVO, an app of rare Ukrainian words. Use `Rupor` where the idea has him, `fonts.word` for headlines, `fonts.ui` for other text, and `colors`.',
+};
+
 function task(request: FreestyleRequest, screenshots: number): string {
   const lines = [
+    LOOKS[request.look],
     `The video is ${String(request.seconds)} seconds long and is first shown at ${request.size}.`,
     screenshots > 0
       ? `${String(screenshots)} screenshots of our app are given (\`props.screenshots\`): show them with \`Screenshot\`, for example on a phone someone holds.`

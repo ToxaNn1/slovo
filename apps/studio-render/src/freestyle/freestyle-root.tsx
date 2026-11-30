@@ -16,6 +16,7 @@ const defaults: FreestyleProps = {
     size: '9:16',
     screenshots: [],
     endCard: true,
+    look: 'clean',
   },
 };
 
