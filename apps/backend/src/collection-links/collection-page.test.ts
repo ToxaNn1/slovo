@@ -89,7 +89,9 @@ describe('the web page of a Collection Link', () => {
       'Відкрити в SLOVO',
       'SLOVO поки що в бета-тестуванні: застосунок можна встановити через TestFlight.',
     ]);
-    expect(page).toContain(`<a href="slovo://c/${id}?edition=uk">Відкрити в SLOVO</a>`);
+    expect(page).toContain(
+      `<a class="open" href="slovo://c/${id}?edition=uk">Відкрити в SLOVO</a>`,
+    );
   });
 
   /**
@@ -129,6 +131,33 @@ describe('the web page of a Collection Link', () => {
     });
     return { ...backend, agent, batchId, id };
   }
+
+  it("dresses the page in the Edition's look: its colours and its fonts, served next to the page", async () => {
+    const { request, id } = await shared(['w_00g2ap']);
+
+    const page = await (await request(`/uk/c/${id}`, { headers: HTML })).text();
+
+    // The UA Edition's tokens.json: cream background, coal ink, red accent, Unbounded and Onest.
+    expect(page).toContain('--background: #FFF4E6');
+    expect(page).toContain('--ink: #140C0A');
+    expect(page).toContain('--accent: #FF3B2F');
+    expect(page).toContain('--background: #140C0A');
+    expect(page).toContain("font-family: 'Unbounded'");
+    expect(page).toContain("font-family: 'Onest'");
+    expect(page).toContain('url("fonts/Unbounded-Black.ttf")');
+    const font = await request('/uk/c/fonts/Unbounded-Black.ttf');
+    expect(font.status).toBe(200);
+    expect(font.headers.get('content-type')).toBe('font/ttf');
+    expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+  });
+
+  it('answers a font the Edition does not have, or of an Edition it does not know, as not found', async () => {
+    const { request } = await shared(['w_00g2ap']);
+
+    expect((await request('/uk/c/fonts/Missing-Black.ttf')).status).toBe(404);
+    expect((await request('/uk/c/fonts/..%2Fedition.json')).status).toBe(404);
+    expect((await request('/xx/c/fonts/Unbounded-Black.ttf')).status).toBe(404);
+  });
 
   it('shows a Word as it is after an edit, with no pack published', async () => {
     const { request, client, agent, batchId, id } = await editable(['w_00g2ap']);

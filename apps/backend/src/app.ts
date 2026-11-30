@@ -529,6 +529,18 @@ export function createApp({
   // answer for the link. Like the API's read, it is not limited. The page
   // speaks the language of the Edition the path names; a link of another
   // Edition is unavailable there.
+  // The font files of the Edition its Collection Link pages wear, next to the
+  // pages, under the path the site hands to the backend.
+  app.get('/:edition/c/fonts/:file', (c) => {
+    const edition = editions.find(({ config }) => config.id === c.req.param('edition'));
+    const font = edition?.fonts.get(c.req.param('file'));
+    if (font === undefined) return c.notFound();
+    return c.body(new Uint8Array(font), 200, {
+      'content-type': 'font/ttf',
+      'cache-control': 'public, max-age=604800',
+    });
+  });
+
   app.get('/:edition/c/:id', async (c) => {
     const id = c.req.param('id');
     const edition = editions.find(({ config }) => config.id === c.req.param('edition'));
