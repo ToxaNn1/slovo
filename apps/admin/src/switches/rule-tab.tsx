@@ -32,7 +32,7 @@ export function RuleTab({ feature }: { readonly feature: FeatureSwitch | undefin
             void open(FEATURES.find((name) => name === event.target.value));
           }}
         >
-          <option value="">—</option>
+          <option value="">Оберіть світч</option>
           {FEATURES.map((name) => (
             <option key={name} value={name}>
               {name}
