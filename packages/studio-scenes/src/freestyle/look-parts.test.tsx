@@ -11,10 +11,8 @@ describe('what a module gets for its look', () => {
 
   it('gives our style Рупор and our fonts', () => {
     const parts = lookParts('slovo');
-    expect(parts.fonts).toEqual({
-      word: expect.stringContaining('SlovoUnbounded'),
-      ui: expect.stringContaining('SlovoOnest'),
-    });
+    expect(parts.fonts?.word).toContain('SlovoUnbounded');
+    expect(parts.fonts?.ui).toContain('SlovoOnest');
     const drawn = renderToStaticMarkup(
       guardedElement(
         'svg',

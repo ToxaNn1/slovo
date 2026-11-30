@@ -45,6 +45,7 @@ describe.skipIf(process.env['REMOTION_BROWSER'] === undefined)('a real free-styl
             size: '1:1',
             screenshots: [],
             endCard: true,
+            look: 'clean',
           },
         },
         () => undefined,

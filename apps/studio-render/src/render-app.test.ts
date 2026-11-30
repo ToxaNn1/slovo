@@ -130,6 +130,7 @@ describe('studio-render over HTTP', () => {
       size: '4:5',
       screenshots: [],
       endCard: true,
+      look: 'clean',
     };
     const freestyleJob: FreestyleJob = {
       renderId,
