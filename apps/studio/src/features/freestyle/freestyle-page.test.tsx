@@ -1,4 +1,4 @@
-import type { FreestyleVideo } from '@slovo/contracts/studio';
+import type { FreestyleItem, FreestyleVideo } from '@slovo/contracts/studio';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -39,11 +39,23 @@ const recorder = (calls: FreestyleVideo[] = []): FreestyleRecorder => ({
   },
 });
 
-function setup(freestyle = fakeFreestyleApi(), calls: FreestyleVideo[] = []) {
+function setup(
+  freestyle = fakeFreestyleApi(),
+  calls: FreestyleVideo[] = [],
+  initial?: FreestyleItem,
+) {
   const generation = fakeGenerationApi({ write: sampleScenario });
   const api = { ...generation, ...freestyle };
   render(
-    withQuery(<FreestylePage api={api} preview={preview} recorder={recorder(calls)} pollMs={10} />),
+    withQuery(
+      <FreestylePage
+        api={api}
+        preview={preview}
+        recorder={recorder(calls)}
+        pollMs={10}
+        {...(initial === undefined ? {} : { initial })}
+      />,
+    ),
   );
   return { api: freestyle, user: userEvent.setup() };
 }
@@ -78,6 +90,8 @@ test('the form sends the prompt with its options, and the frame shows the module
     seconds: 30,
     size: '1:1',
     endCard: false,
+    look: 'clean',
+    post: null,
   });
   expect(api.requests[0]?.screenshots).toHaveLength(1);
   expect(shown()).toMatchObject({ size: '1:1', seconds: 30, endCard: false });
@@ -234,4 +248,35 @@ test('a failed server render is made in the browser in the render size and uploa
   await screen.findByText('Зроблено в браузері');
   expect(calls).toMatchObject([{ size: '16:9', seconds: 10 }]);
   expect(api.uploads).toHaveLength(1);
+});
+
+test('«Стиль SLOVO» asks for our look; it is off by default', async () => {
+  const { api, user } = setup();
+  const look = screen.getByLabelText<HTMLInputElement>('Стиль SLOVO');
+  expect(look.checked).toBe(false);
+  await user.click(look);
+  await write(user);
+  await screen.findByTestId('preview');
+  expect(api.requests[0]).toMatchObject({ look: 'slovo' });
+  expect(shown()).toMatchObject({ look: 'slovo' });
+});
+
+test('an initial item opens in the editor with its caption and hashtags', async () => {
+  const freestyle = fakeFreestyleApi();
+  const created = await freestyle.createFreestyle({
+    prompt: 'Кіт читає словник',
+    seconds: 13,
+    size: '9:16',
+    screenshots: [],
+    endCard: false,
+    look: 'clean',
+    post: { caption: 'А ти читав словник?', hashtags: ['#slovo', '#кіт'], emoji: ['📖'] },
+  });
+  if (created.kind !== 'ready') throw new Error('the fake did not answer');
+  setup(freestyle, [], created.item);
+
+  expect(await screen.findByTestId('preview')).toBeTruthy();
+  expect(screen.queryByLabelText('Що на відео')).toBeNull();
+  expect(screen.getByText('А ти читав словник? 📖')).toBeTruthy();
+  expect(screen.getByText('#slovo #кіт')).toBeTruthy();
 });

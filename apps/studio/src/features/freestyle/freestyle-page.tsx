@@ -7,6 +7,7 @@ import {
   type FreestyleItem,
   type FreestyleRender,
   type FreestyleVideo,
+  type Post,
   REFERENCE_BYTES,
   type Size,
   SIZES,
@@ -42,7 +43,7 @@ const renderKey = (renderId: string) => ['studio', 'freestyle-render', renderId]
 const inProgress = (render: FreestyleRender | undefined) =>
   render?.state.status === 'queued' || render?.state.status === 'rendering';
 
-const alertClass =
+export const alertClass =
   'rounded-[18px] bg-[color-mix(in_oklch,var(--destructive)_14%,var(--surface))] px-3.5 py-3 text-sm text-destructive';
 
 const NEW_FORM_ID = 'freestyle-new';
@@ -144,6 +145,20 @@ function Screenshots({
   );
 }
 
+/** The post that goes with the video: its caption and emoji, then the hashtags. */
+export function PostText({ post }: { post: Post }) {
+  const caption = [post.caption, ...post.emoji].filter((part) => part !== '').join(' ');
+  return (
+    <section aria-label="Підпис до відео" className="flex flex-col gap-1.5">
+      <SectionLabel>Підпис</SectionLabel>
+      <div className="flex flex-col gap-1 rounded-[14px] bg-sunk p-3 text-sm break-words">
+        {caption !== '' && <p className="whitespace-pre-line">{caption}</p>}
+        {post.hashtags.length > 0 && <p className="text-primary">{post.hashtags.join(' ')}</p>}
+      </div>
+    </section>
+  );
+}
+
 const PRICE_NOTE =
   'Кожне звернення до Claude (нове відео, «Попросити Claude», автовиправлення) коштує ≈ $0,1–0,5 і йде в ліміт місяця. Рендер безкоштовний.';
 
@@ -163,6 +178,7 @@ function NewFreestyle({
   const [size, setSize] = useState<Size>('9:16');
   const [shots, setShots] = useState<Shot[]>([]);
   const [endCard, setEndCard] = useState(true);
+  const [slovoLook, setSlovoLook] = useState(false);
   const create = useMutation({
     mutationFn: () =>
       api.createFreestyle({
@@ -171,6 +187,8 @@ function NewFreestyle({
         size,
         screenshots: shots.map(({ id }) => id),
         endCard,
+        look: slovoLook ? 'slovo' : 'clean',
+        post: null,
       }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
@@ -216,9 +234,7 @@ function NewFreestyle({
               setPrompt(event.target.value);
             }}
           />
-          <p className="mt-1.5 text-[13px] text-subtle">
-            Claude намалює 2D-анімацію кодом, у стилі SLOVO.
-          </p>
+          <p className="mt-1.5 text-[13px] text-subtle">Claude намалює 2D-анімацію кодом.</p>
         </div>
         <Slider
           label="Довжина"
@@ -241,6 +257,11 @@ function NewFreestyle({
         <Screenshots api={api} shots={shots} onChange={setShots} />
         <div>
           <SectionLabel>Поверх відео</SectionLabel>
+          <Toggle label="Стиль SLOVO" on={slovoLook} onChange={setSlovoLook}>
+            <p className="text-sm text-muted-foreground">
+              Рупор і наші шрифти. Без нього — чисте полотно, лише кольори SLOVO.
+            </p>
+          </Toggle>
           <Toggle label="Логотип SLOVO в кінці" on={endCard} onChange={setEndCard}>
             <p className="text-sm text-muted-foreground">
               Останні {FREESTYLE_END_CARD_SECONDS} с відео — наша картка з логотипом.
@@ -598,6 +619,7 @@ function FreestyleEditor({
           Сервер не відповів. Спробуй ще раз.
         </p>
       )}
+      {freestyle.request.post !== null && <PostText post={freestyle.request.post} />}
       <p className="font-mono text-xs text-subtle">
         Це відео коштувало {usd(freestyle.costUsd)} · версія {freestyle.version}
       </p>
@@ -670,15 +692,18 @@ export function FreestylePage({
   now = () => Date.now(),
   pollMs = 2000,
   modes,
+  initial = null,
 }: {
   modes?: ReactNode;
+  /** The video to open in the editor, e.g. one just made from a Reading. */
+  initial?: FreestyleItem | null;
   api: FreestylePageApi;
   preview: FreestylePreview;
   recorder: FreestyleRecorder;
   now?: () => number;
   pollMs?: number;
 }) {
-  const [item, setItem] = useState<FreestyleItem | null>(null);
+  const [item, setItem] = useState<FreestyleItem | null>(initial);
   return item === null ? (
     <NewFreestyle api={api} onItem={setItem} modes={modes} />
   ) : (

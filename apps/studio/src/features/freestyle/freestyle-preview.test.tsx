@@ -11,6 +11,7 @@ const video: FreestyleVideo = {
   size: '9:16',
   screenshots: [],
   endCard: true,
+  look: 'clean',
 };
 
 const frameOf = () => screen.getByTitle<HTMLIFrameElement>('Попередній перегляд');

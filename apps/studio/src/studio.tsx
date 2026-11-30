@@ -1,4 +1,4 @@
-import { type Generation, STUDIO_SESSION_DAYS } from '@slovo/contracts/studio';
+import { type FreestyleItem, type Generation, STUDIO_SESSION_DAYS } from '@slovo/contracts/studio';
 import {
   QueryClient,
   QueryClientProvider,
@@ -50,6 +50,7 @@ import {
 import { PlayerOverlayPreview } from './features/overlay/overlay-preview';
 import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
 import { type BrowserRenderer, canvasRecorder } from './features/render/browser-render';
+import { ReadingsPage } from './features/readings/readings-page';
 import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
 
 /** What the studio's screens are given: the API and the browser parts tests replace. */
@@ -75,6 +76,8 @@ function useDeps(): StudioDeps {
 
 const SESSION_KEY = ['studio', 'session'] as const;
 const generationKey = (id: string) => ['studio', 'generation', id] as const;
+/** The AI-відео just made from a Reading, for «AI-відео» to open in its editor. */
+const OPENED_FREESTYLE_KEY = ['studio', 'freestyle', 'opened'] as const;
 
 function SignInForm() {
   const { api } = useDeps();
@@ -343,6 +346,20 @@ function GenerationScreen() {
     queryClient.setQueryData(generationKey(next.id), next);
     setCurrent(next);
   };
+  if (current.kind === 'idea') {
+    return (
+      <ReadingsPage
+        api={api}
+        generation={current}
+        sub={subjectText(current.request)}
+        onBack={back}
+        onFreestyle={(item) => {
+          queryClient.setQueryData(OPENED_FREESTYLE_KEY, item);
+          void navigate({ to: '/freestyle' });
+        }}
+      />
+    );
+  }
   return (
     <ScenariosPage
       api={api}
@@ -360,11 +377,16 @@ generationRoute.update({ component: GenerationScreen });
 
 function HistoryScreen() {
   const { api, browserRenderer } = useDeps();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   return (
     <HistoryPage
       api={api}
       browserRenderer={browserRenderer}
+      onOpenIdea={(generation) => {
+        queryClient.setQueryData(generationKey(generation.id), generation);
+        void navigate({ to: '/generations/$id', params: { id: generation.id } });
+      }}
       onCreate={() => {
         void navigate({ to: '/' });
       }}
@@ -387,8 +409,16 @@ function OverlayScreen() {
 
 function FreestyleScreen() {
   const { api, freestylePreview, freestyleRecorder } = useDeps();
+  const queryClient = useQueryClient();
+  // The video made from a Reading opens once; «AI-відео» from the tabs starts a new one.
+  const [initial] = useState(() => {
+    const opened = queryClient.getQueryData<FreestyleItem>(OPENED_FREESTYLE_KEY) ?? null;
+    queryClient.removeQueries({ queryKey: OPENED_FREESTYLE_KEY });
+    return opened;
+  });
   return (
     <FreestylePage
+      initial={initial}
       api={api}
       preview={freestylePreview}
       recorder={freestyleRecorder}

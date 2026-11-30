@@ -1,4 +1,4 @@
-import type { Scenario } from '@slovo/contracts/studio';
+import { GenerationRequestSchema, normReading, type Scenario } from '@slovo/contracts/studio';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
@@ -6,6 +6,9 @@ import { describe, expect, test } from 'vitest';
 import { fakeStudioApi } from './api';
 import { fakeGenerationApi } from './features/generation/generation-api';
 import { sampleScenario } from './features/generation/sample-scenario';
+import { fakeHistoryApi } from './features/history/history-api';
+import { fakeMusicApi } from './features/music/music-api';
+import { fakeRenderApi } from './features/render/render-api';
 import type { BrowserRenderer } from './features/render/browser-render';
 import type { Preview } from './features/scenarios/scenarios-page';
 import { Studio } from './studio';
@@ -192,8 +195,11 @@ describe('new Generation', () => {
 describe('Scenarios and the editor', () => {
   async function generated() {
     const context = studio();
-    await context.user.click(await screen.findByRole('button', { name: 'Ідея' }));
-    await context.user.type(screen.getByLabelText('Слово чи ідея'), 'кава');
+    await context.user.type(
+      await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' }),
+      'бурш',
+    );
+    await context.user.click(await screen.findByRole('option', { name: /бурштин/ }));
     await context.user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
     await screen.findAllByRole('article');
     return context;
@@ -216,7 +222,7 @@ describe('Scenarios and the editor', () => {
     ]);
     expect(screen.getByRole('button', { name: 'Редагувати 1-й' })).toBeTruthy();
     await edit(user, 2);
-    expect(screen.getByText('Прев’ю: Варіант 2: кава')).toBeTruthy();
+    expect(screen.getByText('Прев’ю: Варіант 2: бурштин')).toBeTruthy();
   });
 
   test('the owner edits scenes, their order, seconds, emotion, sounds and the caption', async () => {
@@ -263,6 +269,59 @@ describe('Scenarios and the editor', () => {
       { generationId: expect.any(String) as string, scenario: 2, instruction: 'Смішніше' },
     ]);
   });
+});
+
+test('an idea gives three Readings; «Зробити це відео» opens its AI-відео with the caption', async () => {
+  const { user } = studio();
+  await user.click(await screen.findByRole('button', { name: 'Ідея' }));
+  await user.type(screen.getByLabelText('Слово чи ідея'), 'кава');
+  await user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Прочитання' })).toBeTruthy();
+  const cards = screen.getAllByRole('article');
+  expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
+    'Прочитання 1: кава',
+    'Прочитання 2: кава',
+    'Прочитання 3: кава',
+  ]);
+  await user.click(
+    within(cards[1] ?? document.body).getByRole('button', { name: 'Зробити це відео' }),
+  );
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'AI-відео' })).toBeTruthy();
+  expect(screen.getByText('кава — а ти помічав таке? ✨')).toBeTruthy();
+  expect(screen.getByTitle('Попередній перегляд')).toBeTruthy();
+});
+
+test('a tile of an idea Generation in the history opens its Readings', async () => {
+  const user = userEvent.setup();
+  const idea = {
+    generation: {
+      kind: 'idea' as const,
+      id: '7d1c2c52-3f5e-4c3b-9a43-0f4a3b7a9c07',
+      createdAt: '2026-11-29T10:00:00.000Z',
+      request: GenerationRequestSchema.parse({ subject: { kind: 'idea', text: 'кава зранку' } }),
+      status: 'ready' as const,
+      error: null,
+      readings: [normReading({ title: 'Перша чашка', story: 'Пара над чашкою.' })],
+      costUsd: 0.2,
+    },
+    renders: [],
+    ratings: [],
+  };
+  const library = { ...fakeHistoryApi({ items: [idea] }), ...fakeRenderApi(), ...fakeMusicApi() };
+  render(
+    <Studio
+      api={fakeStudioApi({ password: 'рупор', signedIn: true, library })}
+      preview={preview}
+    />,
+  );
+  const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
+  await user.click(within(tabs).getByRole('link', { name: 'Історія' }));
+  await user.click(await screen.findByRole('button', { name: 'Перша чашка' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Прочитання' })).toBeTruthy();
+  expect(screen.getByText('Пара над чашкою.')).toBeTruthy();
 });
 
 test('the tab bar opens the history and the music library', async () => {

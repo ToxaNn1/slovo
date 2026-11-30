@@ -12,6 +12,7 @@ const video: FreestyleVideo = {
   size: '1:1',
   screenshots: [],
   endCard: false,
+  look: 'clean',
 };
 
 function hiddenFrame() {

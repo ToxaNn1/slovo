@@ -1,4 +1,9 @@
-import type { HistoryItem, HistoryPage as Page, Rating } from '@slovo/contracts/studio';
+import type {
+  HistoryItem,
+  HistoryPage as Page,
+  IdeaGeneration,
+  Rating,
+} from '@slovo/contracts/studio';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -128,7 +133,7 @@ function ScenarioView({
   onBack: () => void;
 }) {
   const { generation } = item;
-  const scenario = generation.scenarios[scenarioIndex];
+  const scenario = generation.kind === 'word' ? generation.scenarios[scenarioIndex] : undefined;
   const renders = item.renders.filter((render) => render.scenario === scenarioIndex);
   const latest = renders.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (scenario === undefined) return null;
@@ -191,16 +196,21 @@ function ScenarioView({
   );
 }
 
-/** «Історія»: every Generation, its Scenarios and Renders, newest first; one shared history. */
+/**
+ * «Історія»: every Generation, its Scenarios and Renders, newest first; one
+ * shared history. A tile of an idea Generation opens its Readings.
+ */
 export function HistoryPage({
   api,
   browserRenderer,
   now,
   pollMs,
   onCreate,
+  onOpenIdea,
 }: {
   api: HistoryPageApi;
   onCreate?: () => void;
+  onOpenIdea?: (generation: IdeaGeneration) => void;
   browserRenderer?: BrowserRenderer;
   now?: () => number;
   pollMs?: number;
@@ -287,17 +297,13 @@ export function HistoryPage({
                     <p className="text-sm text-destructive">Генерація не вдалася.</p>
                   )}
                   <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
-                    {item.generation.scenarios.map((scenario, index) => (
-                      <ScenarioTile
-                        key={index}
-                        title={scenario.title}
-                        index={index}
-                        rating={item.ratings[index] ?? null}
-                        onOpen={() => {
-                          setOpen({ item, scenario: index });
-                        }}
-                      />
-                    ))}
+                    <Tiles
+                      item={item}
+                      onScenario={(scenario) => {
+                        setOpen({ item, scenario });
+                      }}
+                      onIdea={onOpenIdea}
+                    />
                   </div>
                 </li>
               ))}
@@ -331,19 +337,60 @@ const VERDICT = {
   bad: { label: 'Невдале', dot: 'bg-destructive' },
 } as const;
 
-/** One Scenario of the history: a tile with its title and the owner's verdict. */
+/** The tiles of one Generation: its Scenarios, or the Readings of an idea. */
+function Tiles({
+  item,
+  onScenario,
+  onIdea,
+}: {
+  item: HistoryItem;
+  onScenario: (index: number) => void;
+  onIdea: ((generation: IdeaGeneration) => void) | undefined;
+}) {
+  const { generation } = item;
+  if (generation.kind === 'idea') {
+    return generation.readings.map((reading, index) => (
+      <ScenarioTile
+        key={index}
+        title={reading.title}
+        index={index}
+        foot={{ kind: 'note', text: `${String(reading.seconds)} с` }}
+        onOpen={() => {
+          onIdea?.(generation);
+        }}
+      />
+    ));
+  }
+  return generation.scenarios.map((scenario, index) => (
+    <ScenarioTile
+      key={index}
+      title={scenario.title}
+      index={index}
+      foot={{ kind: 'rating', rating: item.ratings[index] ?? null }}
+      onOpen={() => {
+        onScenario(index);
+      }}
+    />
+  ));
+}
+
+/** What a tile says under its picture: a Scenario's verdict, or a Reading's length. */
+type TileFoot = { kind: 'rating'; rating: Rating | null } | { kind: 'note'; text: string };
+
+/** One Scenario or Reading of the history: a tile with its title and what is under it. */
 function ScenarioTile({
   title,
   index,
-  rating,
+  foot,
   onOpen,
 }: {
   title: string;
   index: number;
-  rating: Rating | null;
+  foot: TileFoot;
   onOpen: () => void;
 }) {
-  const verdict = rating === null ? null : VERDICT[rating.verdict];
+  const verdict =
+    foot.kind === 'rating' && foot.rating !== null ? VERDICT[foot.rating.verdict] : null;
   return (
     <button
       type="button"
@@ -362,8 +409,14 @@ function ScenarioTile({
         </span>
       </span>
       <span className="flex items-center gap-1.5 px-0.5 text-[13px] text-muted-foreground">
-        <span className={cn('size-2 rounded-full', verdict?.dot ?? 'bg-border-strong')} />
-        {verdict?.label ?? 'Без оцінки'}
+        {foot.kind === 'note' ? (
+          foot.text
+        ) : (
+          <>
+            <span className={cn('size-2 rounded-full', verdict?.dot ?? 'bg-border-strong')} />
+            {verdict?.label ?? 'Без оцінки'}
+          </>
+        )}
       </span>
     </button>
   );

@@ -1,6 +1,8 @@
 import {
   GenerationRequestSchema,
   type HistoryItem,
+  type IdeaGeneration,
+  normReading,
   normScenario,
   type Render,
 } from '@slovo/contracts/studio';
@@ -18,6 +20,7 @@ const item = (n: number, lemma: string, renders: Render[] = []): HistoryItem => 
   const id = `7d1c2c52-3f5e-4c3b-9a43-0f4a3b7a9c${String(n).padStart(2, '0')}`;
   return {
     generation: {
+      kind: 'word',
       id,
       createdAt: `2026-11-${String(28 - n).padStart(2, '0')}T10:00:00.000Z`,
       request: GenerationRequestSchema.parse({ subject: { kind: 'word', wordId: lemma, lemma } }),
@@ -51,7 +54,26 @@ const serverRender = (generationId: string): Render => ({
   },
 });
 
-const setup = (items: HistoryItem[], pageSize?: number) => {
+const idea = (): HistoryItem => ({
+  generation: {
+    kind: 'idea',
+    id: '7d1c2c52-3f5e-4c3b-9a43-0f4a3b7a9c99',
+    createdAt: '2026-11-29T10:00:00.000Z',
+    request: GenerationRequestSchema.parse({ subject: { kind: 'idea', text: 'кіт і словник' } }),
+    status: 'ready',
+    error: null,
+    readings: ['Кіт читає', 'Кіт спить'].map((title) => normReading({ title, seconds: 12 })),
+    costUsd: 0.2,
+  },
+  renders: [],
+  ratings: [],
+});
+
+const setup = (
+  items: HistoryItem[],
+  pageSize?: number,
+  onOpenIdea?: (generation: IdeaGeneration) => void,
+) => {
   const first = items[0];
   const renders = first === undefined ? [] : first.renders;
   const api = {
@@ -61,7 +83,7 @@ const setup = (items: HistoryItem[], pageSize?: number) => {
   };
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <HistoryPage api={api} pollMs={5} />
+      <HistoryPage api={api} pollMs={5} {...(onOpenIdea === undefined ? {} : { onOpenIdea })} />
     </QueryClientProvider>,
   );
   return api;
@@ -122,4 +144,19 @@ test('an opened Scenario shows its video, re-renders in another size and takes a
   await user.click(await screen.findByRole('button', { name: 'кульбаба: Наголос' }));
   expect(screen.getByRole('button', { name: 'Вдале' }).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByLabelText('Чому?')).toHaveProperty('value', 'смішно');
+});
+
+test('a tile of an idea Generation opens its Readings; a Word one opens its Scenario', async () => {
+  const user = userEvent.setup();
+  const opened: IdeaGeneration[] = [];
+  const ideaItem = idea();
+  setup([ideaItem, item(1, 'кульбаба')], undefined, (generation) => opened.push(generation));
+
+  expect(await screen.findByRole('heading', { name: 'кіт і словник' })).toBeTruthy();
+  expect(screen.getAllByText('12 с')).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'Кіт спить' }));
+  expect(opened).toEqual([ideaItem.generation]);
+
+  await user.click(screen.getByRole('button', { name: 'кульбаба: Загадка' }));
+  expect(screen.getByRole('heading', { level: 1, name: 'кульбаба: Загадка' })).toBeTruthy();
 });

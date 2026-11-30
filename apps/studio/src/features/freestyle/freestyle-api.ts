@@ -199,6 +199,7 @@ export function fakeFreestyleApi({
               url: screenshotUrl(id),
             })),
             endCard: freestyle.request.endCard,
+            look: freestyle.request.look,
           },
     renders: [...renders.values()]
       .map(({ render }) => render)

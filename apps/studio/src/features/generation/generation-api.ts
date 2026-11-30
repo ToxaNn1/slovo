@@ -1,6 +1,8 @@
 import {
   type Generation,
   type GenerationRequest,
+  type Reading,
+  READINGS_PER_GENERATION,
   GenerationSchema,
   type Reference,
   ReferenceSchema,
@@ -13,6 +15,8 @@ import {
   type WordHit,
   WordHitSchema,
 } from '@slovo/contracts/studio';
+
+import { sampleReading } from './sample-scenario';
 
 /** A reference file the browser sends before the Generation: an image, or a video's frames. */
 export type ReferenceUpload =
@@ -131,6 +135,8 @@ export function httpGenerationApi(fetcher: typeof fetch = fetch): GenerationApi 
 
 /** What the fake Generation API writes for a request, by the Scenario's index. */
 export type FakeWriter = (request: GenerationRequest, index: number) => Scenario;
+/** What the fake Generation API reads into an idea, by the Reading's index. */
+export type FakeReader = (request: GenerationRequest, index: number) => Reading;
 
 export interface FakeGenerationLog {
   requests: GenerationRequest[];
@@ -139,8 +145,9 @@ export interface FakeGenerationLog {
 }
 
 /**
- * An in-memory Generation API: `write` makes each Scenario, `refuse` turns
- * every call to Claude into a cap's refusal with those words.
+ * An in-memory Generation API: `write` makes each Scenario of a Word, `read`
+ * each Reading of an idea, `refuse` turns every call to Claude into a cap's
+ * refusal with those words.
  */
 export function fakeGenerationApi({
   words = [],
@@ -153,6 +160,7 @@ export function fakeGenerationApi({
     serverMinutesCap: 300,
   },
   write,
+  read = sampleReading,
   refuse,
   costUsd = 0.12,
   now = () => '2026-11-29T10:00:00.000Z',
@@ -160,6 +168,7 @@ export function fakeGenerationApi({
   words?: WordHit[];
   spend?: Spend;
   write: FakeWriter;
+  read?: FakeReader;
   refuse?: string;
   costUsd?: number;
   now?: () => string;
@@ -179,9 +188,10 @@ export function fakeGenerationApi({
       generationsToday: current.generationsToday + 1,
     };
   };
+  /** A stored Generation about a Word: only its Scenarios are rewritten or edited. */
   const stored = (id: string) => {
     const found = generations.get(id);
-    if (found === undefined) throw new Error(`no Generation ${id}`);
+    if (found?.kind !== 'word') throw new Error(`no Generation about a Word ${id}`);
     return found;
   };
   const keep = (generation: Generation) => {
@@ -212,15 +222,31 @@ export function fakeGenerationApi({
       log.requests.push(request);
       if (refuse !== undefined) return Promise.resolve({ kind: 'refused', message: refuse });
       charge();
-      const generation = keep({
+      const fields = {
         id: nextId(),
         createdAt: now(),
         request,
         status: 'ready',
         error: null,
-        scenarios: Array.from({ length: SCENARIOS_PER_GENERATION }, (_, at) => write(request, at)),
         costUsd,
-      });
+      } as const;
+      const generation = keep(
+        request.subject.kind === 'idea'
+          ? {
+              kind: 'idea',
+              ...fields,
+              readings: Array.from({ length: READINGS_PER_GENERATION }, (_, at) =>
+                read(request, at),
+              ),
+            }
+          : {
+              kind: 'word',
+              ...fields,
+              scenarios: Array.from({ length: SCENARIOS_PER_GENERATION }, (_, at) =>
+                write(request, at),
+              ),
+            },
+      );
       return Promise.resolve({ kind: 'ready', generation });
     },
     rewrite(generationId, scenario, { instruction }) {
