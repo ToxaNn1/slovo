@@ -25,6 +25,7 @@ import { BigButton, bigButtonClass, Icon, Screen, SoftButton } from '../../compo
 import { cn } from '../../lib/utils';
 import { fieldClass } from '../generation/new-generation';
 import { NoRecorderError } from '../render/browser-render';
+import { GroupPost, groupPending } from '../render/group-post';
 import { MOOD_NAMES } from '../scenarios/scenarios-page';
 import type { OverlayApi } from './overlay-api';
 
@@ -606,6 +607,12 @@ function RenderStatus({
               Зроблено в браузері
             </p>
           )}
+          <GroupPost
+            group={state.group}
+            send={() => api.sendToGroup(render.id)}
+            queryKey={renderKey(render.id)}
+            buttonClassName="h-12 rounded-xl bg-sunk text-[15px]"
+          />
           <a
             href={state.url}
             download
@@ -696,7 +703,8 @@ export function OverlayPage({
       renderId === null ? Promise.reject(new Error('no render yet')) : api.overlayRender(renderId),
     enabled: renderId !== null,
     staleTime: pollMs,
-    refetchInterval: (q) => (inProgress(q.state.data) ? pollMs : false),
+    refetchInterval: (q) =>
+      inProgress(q.state.data) || groupPending(q.state.data?.state) ? pollMs : false,
   });
   const render = query.data;
   // Checked again on every poll (dataUpdatedAt changes each time).

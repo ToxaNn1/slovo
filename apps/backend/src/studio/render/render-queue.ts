@@ -32,7 +32,7 @@ import {
   studioSources,
 } from '../../database/schema';
 import { freestyleVideoOf } from '../freestyle/video';
-import type { StudioPorts } from '../studio-ports';
+import type { GroupPostOutcome, StudioPorts } from '../studio-ports';
 import { type FinishedRender, groupPost, plainCaption, sourceTitle } from '../telegram/group-post';
 import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 
@@ -68,6 +68,9 @@ export interface RenderQueueDependencies {
   /** A page of the studio by its path, `/generations/<id>` say, for the group post's link. */
   readonly studioUrl: (path: string) => string;
 }
+
+/** Why a done Render could not be posted to the group again. */
+export type PostAgainRefusal = 'no-render' | 'not-done';
 
 /** Why a Render could not be asked for. */
 export type RequestRefusal = 'no-generation' | 'no-scenario' | 'no-freestyle';
@@ -402,6 +405,8 @@ export function createRenderQueue({
           by: row.renderer === 'browser' ? 'browser' : 'server',
           url: await ports.files.readUrl(row.videoKey ?? videoKey(row.id)),
           seconds: row.videoSeconds ?? 0,
+          // Every done row has it: set as it finishes, and `off` on rows done before it.
+          group: row.groupPost ?? 'off',
         };
       case 'failed':
         return { status: 'failed', error: row.error ?? RENDER_ERRORS.off };
@@ -569,25 +574,37 @@ export function createRenderQueue({
   }
 
   /**
-   * Posts a Render that has just finished, a Scenario's, an overlay's or a
-   * free-style video's, to the shared group (spec #2242, decision 7). A post
-   * that fails is dropped: the Render stays done and is downloaded from the
-   * studio.
+   * Posts a done Render, a Scenario's, an overlay's or a free-style video's,
+   * to the shared group (spec #2242, decision 7) and records how it ended.
+   * A post that fails leaves the Render done: the studio offers «Надіслати
+   * ще раз», and the video is downloaded from the studio all the same.
    */
-  async function postFinished(renderId: string): Promise<void> {
+  async function postToGroup(row: Row): Promise<GroupPostOutcome> {
+    let outcome: GroupPostOutcome = 'failed';
     try {
-      const row = await rowOf(renderId);
-      if (row === undefined || row.videoKey === null) return;
       const posted = await postedAs(ofRow(row));
-      if (posted === undefined) return;
-      const video = await ports.files.get(row.videoKey);
-      if (video === undefined) return;
-      await ports.messenger.postToGroup(
-        groupPost({ ...posted, size: SIZES.find((size) => size === row.size) ?? '9:16', video }),
-      );
+      const video =
+        posted === undefined || row.videoKey === null
+          ? undefined
+          : await ports.files.get(row.videoKey);
+      if (posted !== undefined && video !== undefined)
+        outcome = await ports.messenger.postToGroup(
+          groupPost({ ...posted, size: SIZES.find((size) => size === row.size) ?? '9:16', video }),
+        );
     } catch {
-      // The group post is a convenience: Telegram or R2 failing leaves the Render as it is.
+      // Telegram or R2 failing is a failed post; the Render stays as it is.
     }
+    await db
+      .update(studioRenders)
+      .set({ groupPost: outcome })
+      .where(and(eq(studioRenders.id, row.id), eq(studioRenders.status, 'done')));
+    return outcome;
+  }
+
+  /** Posts a Render that has just finished, as `postToGroup` does. */
+  async function postFinished(renderId: string): Promise<void> {
+    const row = await rowOf(renderId);
+    if (row !== undefined) await postToGroup(row);
   }
 
   /** Keeps the browser's MP4 of a row that is not done, as made in the browser. */
@@ -604,6 +621,7 @@ export function createRenderQueue({
           renderer: 'browser',
           progress: 1,
           finishedAt: now,
+          groupPost: 'pending',
           durationMs: row.status === 'rendering' ? spent(row, now) : row.durationMs,
           videoKey: videoKey(row.id),
           videoBytes: bytes.byteLength,
@@ -855,6 +873,7 @@ export function createRenderQueue({
                 renderer: 'server',
                 progress: 1,
                 finishedAt: now,
+                groupPost: 'pending',
                 durationMs: spent(row, now),
                 videoKey: videoKey(row.id),
                 videoBytes: outcome.bytes,
@@ -907,6 +926,23 @@ export function createRenderQueue({
       if (row === undefined || ofRow(row).kind !== 'freestyle') return undefined;
       const kept = await keepBrowserVideo(row, bytes);
       return kept === undefined ? undefined : freestyleRenderOf(kept);
+    },
+
+    /**
+     * «Надіслати ще раз»: posts a done Render of any kind to the group again
+     * and records how it ended.
+     */
+    async postAgain(
+      id: string,
+    ): Promise<{ ok: true; outcome: GroupPostOutcome } | { ok: false; refusal: PostAgainRefusal }> {
+      const row = await rowOf(id);
+      if (row === undefined) return { ok: false, refusal: 'no-render' };
+      if (row.status !== 'done') return { ok: false, refusal: 'not-done' };
+      await db
+        .update(studioRenders)
+        .set({ groupPost: 'pending' })
+        .where(eq(studioRenders.id, row.id));
+      return { ok: true, outcome: await postToGroup(row) };
     },
 
     /** The admin's «Студія» block (#2244): whether the server renders, and the failures in a row. */

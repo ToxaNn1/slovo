@@ -22,6 +22,7 @@ import type {
 import type {
   FreestyleRequest,
   GenerationRequest,
+  GroupPostState,
   Overlay,
   Scenario,
 } from '@slovo/contracts/studio';
@@ -1013,6 +1014,11 @@ export const studioRenders = pgTable(
     videoBytes: integer('video_bytes'),
     videoSeconds: doublePrecision('video_seconds'),
     error: text('error'),
+    /**
+     * How the Telegram group post of a done Render ended: `pending`, `sent`,
+     * `failed` or `off` (no group set). Null until the Render is done.
+     */
+    groupPost: text('group_post').$type<GroupPostState>(),
   },
   (table) => [
     index('studio_renders_generation_id_idx').on(table.generationId),
@@ -1031,6 +1037,10 @@ export const studioRenders = pgTable(
     check(
       'studio_renders_renderer',
       sql`${table.renderer} is null or ${table.renderer} in ('server', 'browser')`,
+    ),
+    check(
+      'studio_renders_group_post',
+      sql`${table.groupPost} is null or ${table.groupPost} in ('pending', 'sent', 'failed', 'off')`,
     ),
   ],
 );

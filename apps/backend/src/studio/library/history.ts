@@ -160,6 +160,8 @@ async function stateOf(
         by: render.renderer === 'browser' ? 'browser' : 'server',
         url: await files.readUrl(render.videoKey),
         seconds: render.videoSeconds ?? 0,
+        // Every done row has it: set as it finishes, and `off` on rows done before it.
+        group: render.groupPost ?? 'off',
       };
     default:
       return { status: 'failed', error: (render.error ?? '').slice(0, 600) };

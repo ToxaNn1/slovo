@@ -13,6 +13,8 @@ import {
 } from '@slovo/contracts/studio';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 
+import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
+
 /**
  * What a call to Claude gives back: the video, a cap's or a spent repair's
  * refusal, or the model's failure with the video as it stands; the last two
@@ -38,6 +40,11 @@ export interface FreestyleApi {
   freestyleRender(renderId: string): Promise<FreestyleRender>;
   /** Uploads the browser's video of a Render; it is then done «by browser». */
   uploadFreestyleVideo(renderId: string, video: Blob): Promise<FreestyleRender>;
+  /**
+   * «Надіслати ще раз»: the bot posts the done video to the shared group
+   * again; it rejects when the post failed or no group is set.
+   */
+  sendToGroup(renderId: string): Promise<void>;
 }
 
 const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
@@ -114,6 +121,9 @@ export function httpFreestyleApi(fetcher: typeof fetch = fetch): FreestyleApi {
       });
       return readJson(response, `PUT ${path}`, FreestyleRenderSchema);
     },
+    sendToGroup(renderId) {
+      return postToGroup(fetcher, renderId);
+    },
   };
 }
 
@@ -127,6 +137,7 @@ export interface FakeFreestyleLog {
   notes: string[];
   repairs: FreestyleErrorReport[];
   uploads: { renderId: string; video: Blob }[];
+  sentToGroup: string[];
 }
 
 /**
@@ -136,7 +147,15 @@ export interface FakeFreestyleLog {
  */
 export function fakeFreestyleApi({
   answer = () => ({ kind: 'module' }),
-  states = [{ status: 'done', by: 'server', url: 'https://r2.test/freestyle.mp4', seconds: 10 }],
+  states = [
+    {
+      status: 'done',
+      by: 'server',
+      url: 'https://r2.test/freestyle.mp4',
+      seconds: 10,
+      group: 'sent',
+    },
+  ],
   screenshotUrl = (id) => `https://r2.test/shots/${id}.png`,
   now = () => Date.now(),
 }: {
@@ -144,10 +163,24 @@ export function fakeFreestyleApi({
   states?: RenderState[];
   screenshotUrl?: (id: string) => string;
   now?: () => number;
-} = {}): FreestyleApi & FakeFreestyleLog & { advance(): void } {
+} = {}): FreestyleApi &
+  FakeFreestyleLog & {
+    advance(): void;
+    /** The next group post fails. */
+    failGroupNext(): void;
+    /** The next group post waits until the returned function is called. */
+    holdGroupNext(): () => void;
+  } {
   const first = states[0];
   if (first === undefined) throw new Error('fakeFreestyleApi needs at least one state');
-  const log: FakeFreestyleLog = { requests: [], notes: [], repairs: [], uploads: [] };
+  const group = fakeGroupPost();
+  const log: FakeFreestyleLog = {
+    requests: [],
+    notes: [],
+    repairs: [],
+    uploads: [],
+    sentToGroup: group.sentToGroup,
+  };
   const videos = new Map<string, Freestyle>();
   const renders = new Map<string, { render: FreestyleRender; step: number }>();
   const stamp = () => new Date(now()).toISOString();
@@ -204,6 +237,8 @@ export function fakeFreestyleApi({
     advance() {
       for (const entry of renders.values()) entry.step += 1;
     },
+    failGroupNext: group.failGroupNext,
+    holdGroupNext: group.holdGroupNext,
     createFreestyle(request) {
       log.requests.push(request);
       const fresh: Freestyle = {
@@ -281,7 +316,7 @@ export function fakeFreestyleApi({
     freestyleRender(renderId) {
       const entry = findRender(renderId);
       const state = states[Math.min(entry.step, states.length - 1)];
-      if (state !== undefined && entry.render.state.status !== 'done') {
+      if (state !== undefined && !settled(entry.render.state)) {
         entry.render = { ...entry.render, state };
       }
       return Promise.resolve(entry.render);
@@ -297,9 +332,15 @@ export function fakeFreestyleApi({
           by: 'browser',
           url: 'https://r2.test/freestyle-browser.mp4',
           seconds,
+          group: 'sent',
         },
       };
       return Promise.resolve(entry.render);
+    },
+    async sendToGroup(renderId) {
+      const entry = findRender(renderId);
+      await group.post(renderId);
+      entry.render = { ...entry.render, state: sentState(entry.render.state) };
     },
   };
 }

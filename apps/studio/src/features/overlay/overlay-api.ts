@@ -11,6 +11,8 @@ import {
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
+import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
+
 /** A video file the owner picked, with what the browser read of it. */
 export interface SourceUpload {
   file: Blob;
@@ -28,6 +30,11 @@ export interface OverlayApi {
   overlayRender(renderId: string): Promise<OverlayRender>;
   /** Uploads the browser's MP4 of an overlay's Render; it is then done «by browser». */
   uploadOverlayVideo(renderId: string, video: Blob): Promise<OverlayRender>;
+  /**
+   * «Надіслати ще раз»: the bot posts the done video to the shared group
+   * again; it rejects when the post failed or no group is set.
+   */
+  sendToGroup(renderId: string): Promise<void>;
 }
 
 const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
@@ -79,6 +86,9 @@ export function httpOverlayApi(fetcher: typeof fetch = fetch): OverlayApi {
       });
       return readRender(response, `PUT ${path}`);
     },
+    sendToGroup(renderId) {
+      return postToGroup(fetcher, renderId);
+    },
   };
 }
 
@@ -87,6 +97,7 @@ export interface FakeOverlayLog {
   sources: Source[];
   requests: OverlayRenderRequest[];
   uploads: { renderId: string; video: Blob }[];
+  sentToGroup: string[];
 }
 
 /**
@@ -94,13 +105,33 @@ export interface FakeOverlayLog {
  * step per `advance()`, and stays on the last; a browser upload makes it done.
  */
 export function fakeOverlayApi({
-  states = [{ status: 'done', by: 'server', url: 'https://r2.test/overlay.mp4', seconds: 12 }],
+  states = [
+    {
+      status: 'done',
+      by: 'server',
+      url: 'https://r2.test/overlay.mp4',
+      seconds: 12,
+      group: 'sent',
+    },
+  ],
   now = () => Date.now(),
 }: { states?: RenderState[]; now?: () => number } = {}): OverlayApi &
-  FakeOverlayLog & { advance(): void } {
+  FakeOverlayLog & {
+    advance(): void;
+    /** The next group post fails. */
+    failGroupNext(): void;
+    /** The next group post waits until the returned function is called. */
+    holdGroupNext(): () => void;
+  } {
   const first = states[0];
   if (first === undefined) throw new Error('fakeOverlayApi needs at least one state');
-  const log: FakeOverlayLog = { sources: [], requests: [], uploads: [] };
+  const group = fakeGroupPost();
+  const log: FakeOverlayLog = {
+    sources: [],
+    requests: [],
+    uploads: [],
+    sentToGroup: group.sentToGroup,
+  };
   const renders = new Map<string, { render: OverlayRender; step: number }>();
   const find = (renderId: string) => {
     const entry = renders.get(renderId);
@@ -112,6 +143,8 @@ export function fakeOverlayApi({
     advance() {
       for (const entry of renders.values()) entry.step += 1;
     },
+    failGroupNext: group.failGroupNext,
+    holdGroupNext: group.holdGroupNext,
     uploadSource({ file, mime, facts }) {
       const source: Source = {
         id: crypto.randomUUID(),
@@ -141,7 +174,7 @@ export function fakeOverlayApi({
     overlayRender(renderId) {
       const entry = find(renderId);
       const state = states[Math.min(entry.step, states.length - 1)];
-      if (state !== undefined && entry.render.state.status !== 'done') {
+      if (state !== undefined && !settled(entry.render.state)) {
         entry.render = { ...entry.render, state };
       }
       return Promise.resolve(entry.render);
@@ -156,9 +189,15 @@ export function fakeOverlayApi({
           by: 'browser',
           url: 'https://r2.test/overlay-browser.mp4',
           seconds: overlaySeconds(entry.render.source, entry.render.overlay),
+          group: 'sent',
         },
       };
       return Promise.resolve(entry.render);
+    },
+    async sendToGroup(renderId) {
+      const entry = find(renderId);
+      await group.post(renderId);
+      entry.render = { ...entry.render, state: sentState(entry.render.state) };
     },
   };
 }

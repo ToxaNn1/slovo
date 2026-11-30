@@ -93,7 +93,13 @@ test('an overlay Render is queued, read and given the browser’s MP4', async ()
 
   const done = {
     ...render,
-    state: { status: 'done', by: 'browser', url: 'https://r2.test/b.mp4', seconds: 12.5 },
+    state: {
+      status: 'done',
+      by: 'browser',
+      url: 'https://r2.test/b.mp4',
+      seconds: 12.5,
+      group: 'sent',
+    },
   };
   const upload = recorder(done);
   const video = new Blob(['mp4'], { type: 'video/mp4' });

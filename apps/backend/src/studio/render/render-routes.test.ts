@@ -1,5 +1,6 @@
 import {
   GenerationRequestSchema,
+  GroupPostResultSchema,
   normScenario,
   RenderSchema,
   STUDIO_RENDER_SECRET_HEADER,
@@ -210,12 +211,17 @@ describe('asking for a Render', () => {
     await s.report({ renderId: render.id, outcome: { status: 'progress', progress: 0.4 } });
     expect((await s.render(render.id)).state).toMatchObject({ status: 'rendering', progress: 0.4 });
     passTime(MINUTE);
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, {
+      bytes: new Uint8Array([1]),
+      mime: 'video/mp4',
+    });
     await s.done(render.id, 5.5);
     expect((await s.render(render.id)).state).toEqual({
       status: 'done',
       by: 'server',
       url: `https://r2.studio.test/get/studio/renders/${render.id}.mp4`,
       seconds: 5.5,
+      group: 'sent',
     });
   });
 
@@ -471,6 +477,7 @@ describe('the browser fallback', () => {
       by: 'browser',
       url: `https://r2.studio.test/get/studio/renders/${render.id}.mp4`,
       seconds: 5.5,
+      group: 'sent',
     });
     expect(await s.fakes.files.get(`studio/renders/${render.id}.mp4`)).toEqual({
       bytes: mp4,
@@ -565,6 +572,101 @@ describe('the group post of a finished Render', () => {
     const { render } = await s.ask(generationId);
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
     expect((await s.done(render.id)).status).toBe(204);
-    expect((await s.render(render.id)).state).toMatchObject({ status: 'done', by: 'server' });
+    expect((await s.render(render.id)).state).toMatchObject({
+      status: 'done',
+      by: 'server',
+      group: 'failed',
+    });
+  });
+
+  /** A done Render of a Scenario whose MP4 is in R2. */
+  async function finished(s: ReturnType<typeof studio>) {
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId);
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
+    await s.done(render.id);
+    return render.id;
+  }
+
+  it('records how the post ended: sent, failed when Telegram refused, off with no group', async () => {
+    const sent = studio();
+    expect((await sent.render(await finished(sent))).state).toMatchObject({ group: 'sent' });
+
+    const refused = studio();
+    refused.fakes.messenger.groupAnswers('failed');
+    expect((await refused.render(await finished(refused))).state).toMatchObject({
+      group: 'failed',
+    });
+
+    const off = studio();
+    off.fakes.messenger.groupAnswers('off');
+    expect((await off.render(await finished(off))).state).toMatchObject({ group: 'off' });
+  });
+
+  it('shows the post as pending while it is still on its way', async () => {
+    let release: (outcome: 'sent') => void = () => undefined;
+    const s = studio((fakes) => ({
+      messenger: {
+        ...fakes.messenger,
+        postToGroup: () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      },
+    }));
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId);
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
+    const reported = s.done(render.id);
+    await expect
+      .poll(async () => (await s.render(render.id)).state)
+      .toMatchObject({ status: 'done', group: 'pending' });
+    release('sent');
+    await reported;
+    expect((await s.render(render.id)).state).toMatchObject({ group: 'sent' });
+  });
+
+  it('posts a done Render again on «Надіслати ще раз» and records the outcome', async () => {
+    const s = studio();
+    s.fakes.messenger.groupAnswers('failed');
+    const renderId = await finished(s);
+
+    const again = await s.api.request(`/renders/${renderId}/group`, { method: 'POST' });
+    expect(again.status).toBe(502);
+    expect((await s.render(renderId)).state).toMatchObject({ group: 'failed' });
+
+    s.fakes.messenger.groupAnswers('sent');
+    const sent = await s.api.request(`/renders/${renderId}/group`, { method: 'POST' });
+    expect(sent.status).toBe(200);
+    expect(GroupPostResultSchema.parse(await sent.json())).toEqual({ group: 'sent' });
+    expect((await s.render(renderId)).state).toMatchObject({ group: 'sent' });
+    expect(s.fakes.messenger.posts).toHaveLength(3);
+  });
+
+  it('answers 409 with no group set and records it off', async () => {
+    const s = studio();
+    s.fakes.messenger.groupAnswers('failed');
+    const renderId = await finished(s);
+    s.fakes.messenger.groupAnswers('off');
+    const off = await s.api.request(`/renders/${renderId}/group`, { method: 'POST' });
+    expect(off.status).toBe(409);
+    expect(await off.json()).toEqual({ code: 'NO_GROUP' });
+    expect((await s.render(renderId)).state).toMatchObject({ group: 'off' });
+  });
+
+  it('refuses a Render that is not done with 409, and one that is not there with 404', async () => {
+    const s = studio();
+    const generationId = await s.generation();
+    const { render } = await s.ask(generationId);
+    const early = await s.api.request(`/renders/${render.id}/group`, { method: 'POST' });
+    expect(early.status).toBe(409);
+    expect(await early.json()).toEqual({ code: 'NOT_DONE' });
+
+    const none = await s.api.request('/renders/5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11/group', {
+      method: 'POST',
+    });
+    expect(none.status).toBe(404);
+    expect((await s.api.request('/renders/nope/group', { method: 'POST' })).status).toBe(404);
+    expect(s.fakes.messenger.posts).toEqual([]);
   });
 });

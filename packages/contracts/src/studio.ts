@@ -393,6 +393,18 @@ export type Rewrite = z.infer<typeof RewriteSchema>;
 /** Where a Render was made: on the `studio-render` service, or in the browser as the fallback. */
 export const RENDERERS = ['server', 'browser'] as const;
 
+/**
+ * How the Telegram group post of a done Render ended: still being posted,
+ * posted, failed (the studio offers «Надіслати ще раз»), or off when no
+ * group is set.
+ */
+export const GROUP_POSTS = ['pending', 'sent', 'failed', 'off'] as const;
+export type GroupPostState = (typeof GROUP_POSTS)[number];
+
+/** What `POST /api/renders/:id/group` answers when the post went out. */
+export const GroupPostResultSchema = z.strictObject({ group: z.literal('sent') });
+export type GroupPostResult = z.infer<typeof GroupPostResultSchema>;
+
 export const RenderStateSchema = z.discriminatedUnion('status', [
   z.strictObject({
     status: z.literal('queued'),
@@ -410,6 +422,7 @@ export const RenderStateSchema = z.discriminatedUnion('status', [
     by: z.enum(RENDERERS),
     url: z.url(),
     seconds: z.number().min(0),
+    group: z.enum(GROUP_POSTS),
   }),
   z.strictObject({ status: z.literal('failed'), error: z.string().max(600) }),
 ]);

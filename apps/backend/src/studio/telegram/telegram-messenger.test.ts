@@ -86,7 +86,7 @@ describe('the studio group post', () => {
 
   it('uploads the video to the group with the text as its caption', async () => {
     const telegram = fakeTelegram();
-    expect(await messenger(telegram).postToGroup(post())).toBe(true);
+    expect(await messenger(telegram).postToGroup(post())).toBe('sent');
     expect(telegram.sent).toEqual([
       {
         method: 'sendVideo',
@@ -99,7 +99,7 @@ describe('the studio group post', () => {
   it('sends a text over the caption limit after the video, as its own message', async () => {
     const telegram = fakeTelegram();
     const long = post('д'.repeat(CAPTION_LIMIT));
-    expect(await messenger(telegram).postToGroup(long)).toBe(true);
+    expect(await messenger(telegram).postToGroup(long)).toBe('sent');
     expect(
       telegram.sent.map(({ method, fields }) => [method, fields['caption'], fields['text']]),
     ).toEqual([
@@ -114,25 +114,25 @@ describe('the studio group post', () => {
       ...post(),
       video: { bytes: new Uint8Array(UPLOAD_LIMIT + 1), mime: 'video/mp4' },
     };
-    expect(await messenger(telegram).postToGroup(big)).toBe(true);
+    expect(await messenger(telegram).postToGroup(big)).toBe('sent');
     expect(telegram.sent).toEqual([
       { method: 'sendMessage', fields: { chat_id: GROUP, text: big.text } },
     ]);
   });
 
-  it('posts nothing without a group, and answers false when Telegram refuses or is down', async () => {
+  it('posts nothing without a group (off), and answers failed when Telegram refuses or is down', async () => {
     const none = fakeTelegram();
-    expect(await messenger(none, {}).postToGroup(post())).toBe(false);
+    expect(await messenger(none, {}).postToGroup(post())).toBe('off');
     expect(none.sent).toEqual([]);
 
-    expect(await messenger(fakeTelegram(400)).postToGroup(post())).toBe(false);
+    expect(await messenger(fakeTelegram(400)).postToGroup(post())).toBe('failed');
     const down = createStudioMessenger({
       token: 't',
       groupId: GROUP,
       owner: undefined,
       fetch: () => Promise.reject(new Error('offline')),
     });
-    expect(await down.postToGroup(post())).toBe(false);
+    expect(await down.postToGroup(post())).toBe('failed');
   });
 
   it("tells the owner through the owner's bot, in the owner's chat only", async () => {

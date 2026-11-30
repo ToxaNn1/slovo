@@ -18,14 +18,15 @@ export const CAPTION_LIMIT = 1024;
 const MESSAGE_LIMIT = 4096;
 /** The largest file a bot may upload. */
 export const UPLOAD_LIMIT = 50 * 1024 * 1024;
-/** An upload of up to 50 MB may take a while; past this it is `false`. */
+/** An upload of up to 50 MB may take a while; past this it is `failed`. */
 const TIMEOUT_MS = 120_000;
 
 /**
  * The studio's Telegram bot. A group post sends the video with the text as its
  * caption; a text over Telegram's caption limit follows the video as its own
  * message, and a video over the upload limit is left out (the text keeps the
- * history link). Telegram unreachable or refusing is `false`, never a throw.
+ * history link). Telegram unreachable or refusing is `failed`, never a throw;
+ * with no group set the post is `off`.
  */
 export function createStudioMessenger({
   token,
@@ -66,10 +67,14 @@ export function createStudioMessenger({
 
   return {
     async postToGroup(post) {
-      if (groupId === undefined) return false;
-      if (post.video.bytes.byteLength > UPLOAD_LIMIT) return sendText(groupId, post.text);
-      if (post.text.length <= CAPTION_LIMIT) return sendVideo(groupId, post, post.text);
-      return (await sendVideo(groupId, post, undefined)) && sendText(groupId, post.text);
+      if (groupId === undefined) return 'off';
+      const posted =
+        post.video.bytes.byteLength > UPLOAD_LIMIT
+          ? await sendText(groupId, post.text)
+          : post.text.length <= CAPTION_LIMIT
+            ? await sendVideo(groupId, post, post.text)
+            : (await sendVideo(groupId, post, undefined)) && (await sendText(groupId, post.text));
+      return posted ? 'sent' : 'failed';
     },
     async tellOwner(text) {
       if (owner === undefined) return false;

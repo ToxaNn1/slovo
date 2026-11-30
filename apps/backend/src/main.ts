@@ -50,7 +50,7 @@ const studioDist = join(REPO_DIR, 'apps/studio/dist');
 function studioMessengerOf(groupId: string | undefined): StudioMessenger {
   const token = config.TELEGRAM_BOT_TOKEN;
   if (token === undefined) {
-    return { postToGroup: () => Promise.resolve(false), tellOwner: () => Promise.resolve(false) };
+    return { postToGroup: () => Promise.resolve('off'), tellOwner: () => Promise.resolve(false) };
   }
   const chatId = config.TELEGRAM_CHAT_ID;
   return createStudioMessenger({
