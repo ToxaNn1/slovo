@@ -299,8 +299,9 @@ function sameCell(before: CellProps, after: CellProps) {
  * «next», which moves to the next open Word. Its room is as tall as the bar
  * of the crossword's longest clue at its width, so the grid over it keeps one
  * size for every Word; the ink plate itself hugs the current clue. On a short
- * screen the room gives that height up, down to the current bar, once the
- * grid has shrunk to its least, so the Letter Wheel under it draws larger.
+ * screen the room gives that height up once the grid has shrunk to its least,
+ * so the Letter Wheel under it keeps its size, and a clue taller than the room
+ * left draws smaller until the whole of it fits: never cut, never an ellipsis.
  */
 export function CrossingClueBar({
   number,
@@ -323,20 +324,20 @@ export function CrossingClueBar({
   onNext: () => void;
   testID: string;
 }) {
-  // The current bar's height, which the room never goes under: it depends on the width alone.
-  const [current, setCurrent] = useState<number>();
+  // The height the room has been left, which the current clue fits itself into.
+  const [room, setRoom] = useState<number>();
   return (
     // A row of bars as wide as the room each: the current one, then a hidden bar for every
     // clue past the room's edge. The row is as tall as its tallest bar on any width and font size.
-    <View testID={`${testID}-room`} style={[styles.clueRoom, { minHeight: current }]}>
-      <View
-        testID={`${testID}-current`}
-        style={styles.clueSlot}
-        onLayout={({ nativeEvent: { layout } }) => {
-          if (layout.height > 0) setCurrent(layout.height);
-        }}
-      >
-        <ClueBarFace number={number} clue={clue} live={{ testID, label, next, onNext }} />
+    <View
+      testID={`${testID}-room`}
+      style={styles.clueRoom}
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (layout.height > 0) setRoom(layout.height);
+      }}
+    >
+      <View style={styles.clueSlot}>
+        <ClueBarFace number={number} clue={clue} live={{ testID, label, next, onNext, room }} />
       </View>
       {clues.map((each, i) => (
         <View
@@ -356,7 +357,9 @@ export function CrossingClueBar({
 
 /**
  * The ink plate of a clue bar: the chip, the clue and «next». The `live` one
- * is read and pressed; one without it only keeps a clue's room, hidden.
+ * is read and pressed, and its clue draws smaller, whole, at the scale
+ * `clueFit` finds when the room is too short for it; one without it only
+ * keeps a clue's room, hidden, at full size.
  */
 function ClueBarFace({
   number,
@@ -365,7 +368,16 @@ function ClueBarFace({
 }: {
   number: string;
   clue: string;
-  live: { testID: string; label: string; next: string; onNext: () => void } | undefined;
+  live:
+    | {
+        testID: string;
+        label: string;
+        next: string;
+        onNext: () => void;
+        /** The room's height, once laid out. */
+        room: number | undefined;
+      }
+    | undefined;
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
@@ -382,7 +394,17 @@ function ClueBarFace({
       </Text>
     </View>
   );
-  const clueStyle = [typeStyle('crosswordClue', tokens), styles.clue, { color: plate.background }];
+  // The scale found for the live clue in its room; a new clue or room starts again from full size.
+  const room = live?.room;
+  const fitFor = `${clue}\n${String(room)}`;
+  const [fit, setFit] = useState({ for: fitFor, scale: 1 });
+  const scale = fit.for === fitFor ? fit.scale : 1;
+  const { fontSize, lineHeight } = roleSize('crosswordClue');
+  const clueStyle = [
+    typeStyle('crosswordClue', tokens),
+    styles.clue,
+    { color: plate.background, fontSize: fontSize * scale, lineHeight: lineHeight * scale },
+  ];
   const arrow = (
     <Text style={[typeStyle('crosswordClueNumber', tokens), { color: plate.background }]}>→</Text>
   );
@@ -392,7 +414,7 @@ function ClueBarFace({
       <View style={bar}>
         <View style={styles.clueText}>
           {chip}
-          <Text maxFontSizeMultiplier={fontScaleCap.text} style={clueStyle}>
+          <Text maxFontSizeMultiplier={fontScaleCap.clue} style={clueStyle}>
             {clue}
           </Text>
         </View>
@@ -413,7 +435,15 @@ function ClueBarFace({
         style={styles.clueText}
       >
         {chip}
-        <Text testID={`${testID}-clue`} maxFontSizeMultiplier={fontScaleCap.text} style={clueStyle}>
+        <Text
+          testID={`${testID}-clue`}
+          maxFontSizeMultiplier={fontScaleCap.clue}
+          style={clueStyle}
+          onTextLayout={({ nativeEvent: { lines } }) => {
+            const fits = clueFit(lines, room, scale);
+            if (fits !== scale) setFit({ for: fitFor, scale: fits });
+          }}
+        >
           {clue}
         </Text>
       </View>
@@ -432,6 +462,25 @@ function ClueBarFace({
 
 const noop = () => undefined;
 
+/**
+ * The scale a clue drawn at `scale` takes so its `lines` fit the text height of a clue bar
+ * `room` tall: the same while they fit, smaller by about the share of the area missing when
+ * they do not, and never under `clueLeastScale`.
+ */
+function clueFit(
+  lines: readonly { readonly height: number }[],
+  room: number | undefined,
+  scale: number,
+): number {
+  const { clueLeastScale, clueFitMargin } = crossingCrosswordLayout;
+  if (room === undefined || scale <= clueLeastScale) return scale;
+  const space = room - 2 * crosswordLayout.cluePadding;
+  const drawn = lines.reduce((sum, line) => sum + line.height, 0);
+  if (drawn <= space || space <= 0) return scale;
+  // Lines grow with the font size and so does every line's length: the area goes as its square.
+  return Math.max(clueLeastScale, scale * Math.sqrt(space / drawn) * clueFitMargin);
+}
+
 const styles = StyleSheet.create({
   // The room the grid may take: its full size at most, shrinking when the screen is short.
   room: { flexShrink: 1, alignSelf: 'stretch', alignItems: 'center' },
@@ -449,6 +498,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     overflow: 'hidden',
+    // A bar of one line, the least a clue bar is.
+    minHeight: crosswordLayout.clueNumber.height + 2 * crosswordLayout.cluePadding,
     marginTop: crossingCrosswordLayout.clueGap,
   },
   clueSlot: { width: '100%', flexShrink: 0 },

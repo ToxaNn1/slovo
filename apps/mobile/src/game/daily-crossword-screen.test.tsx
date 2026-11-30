@@ -9,6 +9,7 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
+import { fontScaleCap, typeRoles } from '@slovo/ui/tokens';
 import { router } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
@@ -473,17 +474,65 @@ describe('the crossing Daily Crossword', () => {
     expect(sizes()).toEqual(before);
   });
 
-  it('lets the clue bar’s room give up the height kept for a longer clue, never under the current bar', async () => {
+  it('lets the clue bar’s room give up the height kept for a longer clue', async () => {
     await renderGame();
     await openFromCard();
-    const room = screen.getByTestId('crossing-crossword-clue-room');
-    expect(room).toHaveStyle({ flexShrink: 1 });
-    await settle(() =>
-      fireEvent(screen.getByTestId('crossing-crossword-clue-current'), 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 112 } },
-      }),
-    );
-    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({ minHeight: 112 });
+    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({ flexShrink: 1 });
+  });
+
+  it('caps the clue under the largest text sizes and draws it smaller, whole, in a short room', async () => {
+    await renderGame();
+    await openFromCard();
+    const clue = () => screen.getByTestId('crossing-crossword-clue-clue');
+    const text = String(clue().props['children']);
+    /** The size the clue is drawn at. */
+    const drawn = () => {
+      const style: unknown = StyleSheet.flatten(clue().props['style']);
+      const of = (key: string) =>
+        Number(typeof style === 'object' && style !== null ? Reflect.get(style, key) : NaN);
+      return { fontSize: of('fontSize'), lineHeight: of('lineHeight') };
+    };
+    const full = typeRoles.crosswordClue;
+    expect(fontScaleCap.clue).toBeLessThan(fontScaleCap.text);
+    expect(clue().props['maxFontSizeMultiplier']).toBe(fontScaleCap.clue);
+    // Never a cut line or an ellipsis: the clue keeps every line it needs.
+    expect(clue().props['numberOfLines']).toBeUndefined();
+    expect(clue()).toHaveStyle({ fontSize: full.size, lineHeight: full.lineHeight });
+
+    /** The clue's lines as iOS lays them out: `count` of them, each `height` tall. */
+    const lines = (count: number, height: number) =>
+      Array.from({ length: count }, (_, i) => ({ height, y: i * height, text }));
+    const room = (height: number) =>
+      settle(() =>
+        fireEvent(screen.getByTestId('crossing-crossword-clue-room'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 343, height } },
+        }),
+      );
+    const layOut = (count: number, height: number) =>
+      settle(() =>
+        fireEvent(clue(), 'textLayout', { nativeEvent: { lines: lines(count, height) } }),
+      );
+
+    // At a normal text size, the clue fits a room as tall as the longest clue's bar: unchanged.
+    await room(141);
+    await layOut(6, full.lineHeight);
+    expect(clue()).toHaveStyle({ fontSize: full.size, lineHeight: full.lineHeight });
+
+    // On a short screen at the largest text size, the room left holds about one line.
+    await room(58);
+    await layOut(6, full.lineHeight * fontScaleCap.clue);
+    const shrunk = drawn();
+    expect(shrunk.fontSize).toBeLessThan(full.size);
+    expect(shrunk.lineHeight).toBeLessThan(full.lineHeight);
+    expect(clue()).toHaveTextContent(text);
+
+    // Once the smaller lines fit, the size holds.
+    await layOut(2, 16);
+    expect(drawn()).toEqual(shrunk);
+
+    // A taller room gives the clue its full size again.
+    await room(141);
+    expect(clue()).toHaveStyle({ fontSize: full.size, lineHeight: full.lineHeight });
   });
 
   it('shows «Розгадано!» once every Word is solved, and the card marks it solved', async () => {

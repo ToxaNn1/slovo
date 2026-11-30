@@ -1423,10 +1423,11 @@ export const emptyState = {
 /**
  * How far the largest text sizes of iOS may scale a text
  * (`maxFontSizeMultiplier`): a number, a title, a label or a letter that must
- * keep its box to `number`, running text to `text`, and a letter that keeps
- * its size inside a fixed cell to `fixed`.
+ * keep its box to `number`, running text to `text`, the Daily Crossword's
+ * clue, which must fit whole beside a Letter Wheel kept big, to `clue`, and a
+ * letter that keeps its size inside a fixed cell to `fixed`.
  */
-export const fontScaleCap = { number: 1.3, text: 1.5, fixed: 1 } as const;
+export const fontScaleCap = { number: 1.3, text: 1.5, clue: 1.3, fixed: 1 } as const;
 
 /** The text size scale above which a row puts its value, button or switch under its label, so no word breaks. */
 export const STACK_AT_FONT_SCALE = 1.3;
