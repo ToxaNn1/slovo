@@ -435,7 +435,7 @@ function rightOf(asked: Correction): string {
 
 /** The standard forms a Correction may take as a Distractor: its main equivalent, or its form as its own sentence marks it. */
 function offeredFormsOf(other: Correction): readonly string[] {
-  return [other.standardEquivalents[0] ?? '', rightOf(other)];
+  return [other.standardEquivalents[0], rightOf(other)];
 }
 
 /** Plays a Game of «Обери правильне» to its end, always right, and keeps each answered Round. */
