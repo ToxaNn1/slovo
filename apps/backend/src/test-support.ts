@@ -86,6 +86,7 @@ import { createFakeCloudflare } from './analytics/fake-cloudflare';
 import { createFakePostHog } from './analytics/fake-posthog';
 import { createFakeNbu } from './services/fake-nbu';
 import type { ErrorReport } from './error-reporter';
+import type { ServedRequest } from './request-timings';
 import { createVault } from './services/vault';
 import { DEFAULT_STUDIO_HOST } from './config';
 import { createFakeStudioPorts } from './studio/studio-fakes';
@@ -785,6 +786,7 @@ export function testApp({
   const apple = createFakeApple();
   const appleRevoker = createFakeAppleRevoker();
   const reports: ErrorReport[] = [];
+  const served: ServedRequest[] = [];
   const sentry = createFakeSentry();
   const app = createApp({
     database,
@@ -804,6 +806,8 @@ export function testApp({
     authSecret: TEST_AUTH_SECRET,
     // A fake Sentry: it keeps every report.
     reporter: { report: (report) => reports.push(report) },
+    // A fake Sentry's timings: it keeps every served request.
+    timings: { served: (request) => served.push(request) },
     trustedProxyHops,
     edgeSecret,
     adminDist,
@@ -887,6 +891,8 @@ export function testApp({
     appleRevoker,
     /** Every report of an unexpected failure the backend sent, oldest first. */
     reports: reports as readonly ErrorReport[],
+    /** Every served request the backend timed, oldest first. */
+    served: served as readonly ServedRequest[],
     database,
     /** What the database keeps of the Sign-in code waiting for the email (see the Authenticator). */
     keptSignInCode: (email: string) => keptSignInCode(database, email),

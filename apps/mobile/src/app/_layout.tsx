@@ -26,7 +26,7 @@ import { EditionTabs } from '@/shell/edition-tabs';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
 
 // Before the first screen, so a crash at launch is reported too.
-startCrashReports(process.env.EXPO_PUBLIC_SENTRY_DSN, updateChannel());
+const crashReports = startCrashReports(process.env.EXPO_PUBLIC_SENTRY_DSN, updateChannel());
 
 export default function RootLayout() {
   // In Expo Go only: nothing draws until the Edition's fonts have loaded.
@@ -85,7 +85,7 @@ function Tabs() {
           </InterfaceSoundsInEffect>
         </ScreenProviders>
       </ForceUpdateGate>
-      <LaunchSplash />
+      <LaunchSplash onShown={crashReports.appLoaded} />
     </>
   );
 }

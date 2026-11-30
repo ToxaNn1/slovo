@@ -86,9 +86,9 @@ export function sentryOf(
  * Reads Якість's numbers of Sentry's REST API. A 429 answers rate-limited
  * until its `Retry-After`, or `X-Sentry-Rate-Limit-Reset`, or a minute on;
  * an answer that fails, hangs or comes in another shape answers unavailable.
- * Neither the app nor the backend sends an Edition tag nor traces yet (ADR
- * 0048), so every read covers every Edition, and p95 and app start answer
- * `null` until tracing is on.
+ * Neither the app nor the backend sends an Edition tag (ADR 0048), so every
+ * read covers every Edition. The p95 and app start read a sample of
+ * transactions, and answer `null` over none.
  */
 /** The cursor of the next page a Sentry `Link` header names, or none when it holds no results. */
 function nextCursor(link: string | null): string | null {
@@ -108,11 +108,14 @@ export function createSentryApi({
 }: SentryApiOptions): SentryReader {
   async function get<T>(
     path: string,
-    params: Record<string, string>,
+    params: Record<string, string | readonly string[]>,
     schema: z.ZodType<T>,
   ): Promise<{ readonly ok: true; readonly body: T; readonly next: string | null } | Failure> {
     const url = new URL(`/api/0/organizations/${encodeURIComponent(org)}/${path}/`, baseUrl);
-    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+    for (const [name, value] of Object.entries(params)) {
+      for (const one of typeof value === 'string' ? [value] : value)
+        url.searchParams.append(name, one);
+    }
     try {
       const response = await fetchWith(url, {
         headers: { authorization: `Bearer ${token}` },
@@ -153,6 +156,41 @@ export function createSentryApi({
     return { ok: true, value: numberOr(answer.body.data[0]?.[field]) } as const;
   }
 
+  /**
+   * A percentile of the project's transactions, or `null` over none: Sentry
+   * answers 0 for a percentile of no rows, which would read as a real 0 ms.
+   */
+  async function percentile(project: string, field: string, window: Window) {
+    const answer = await get(
+      'events',
+      {
+        ...window,
+        project,
+        field: ['count()', field],
+        query: 'event.type:transaction',
+        dataset: 'transactions',
+      },
+      EventsSchema,
+    );
+    if (!answer.ok) return answer;
+    const [row] = answer.body.data;
+    const count = numberOr(row?.['count()']);
+    return {
+      ok: true,
+      value: count === null || count === 0 ? null : numberOr(row?.[field]),
+    } as const;
+  }
+
+  /** The app's errors, or `null` while the app had no sessions, so a quiet period never reads as 0. */
+  async function errors(window: Window): Promise<SentryAnswer> {
+    const counted = await discover(appProject, 'count()', 'event.type:error', 'errors', window);
+    if (!counted.ok || counted.value !== 0) return counted;
+    const sessions = await sessionTotal(window, 'sum(session)');
+    if (!sessions.ok) return sessions;
+    const none = 'value' in sessions && (sessions.value === null || sessions.value === 0);
+    return { ok: true, value: none ? null : 0 };
+  }
+
   async function sessionTotal(
     window: Window,
     field: string,
@@ -175,8 +213,10 @@ export function createSentryApi({
         ? groups[0]
         : groups.find((row) => row.by?.['session.status'] === status);
     const value = numberOr(group?.totals[field]);
-    // No group of the status is none of them; a crash-free rate comes as a share, Якість shows percent.
-    if (value === null) return { ok: true, value: status === undefined ? null : 0 };
+    // No session at all is no data; no group of the status among others is none of
+    // them. A crash-free rate comes as a share, Якість shows percent.
+    if (value === null)
+      return { ok: true, value: status === undefined || groups.length === 0 ? null : 0 };
     return { ok: true, value: field.startsWith('crash_free') ? value * 100 : value };
   }
 
@@ -236,24 +276,10 @@ export function createSentryApi({
     crashFree: (window) => sessionTotal(window, 'crash_free_rate(session)'),
     crashFreeUsers: (window) => sessionTotal(window, 'crash_free_rate(user)'),
     crashes: (window) => sessionTotal(window, 'sum(session)', 'crashed'),
-    errors: (window) => discover(appProject, 'count()', 'event.type:error', 'errors', window),
+    errors,
     newIssues,
-    backendP95: (window) =>
-      discover(
-        backendProject,
-        'p95(transaction.duration)',
-        'event.type:transaction',
-        'transactions',
-        window,
-      ),
-    appStart: (window) =>
-      discover(
-        appProject,
-        'p95(measurements.app_start_cold)',
-        'event.type:transaction',
-        'transactions',
-        window,
-      ),
+    backendP95: (window) => percentile(backendProject, 'p95(transaction.duration)', window),
+    appStart: (window) => percentile(appProject, 'p95(measurements.app_start_cold)', window),
   };
 
   return {

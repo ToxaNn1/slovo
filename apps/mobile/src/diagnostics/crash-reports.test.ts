@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ErrorEvent } from '@sentry/react-native';
+import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
-import { startCrashReports, type CrashReportsSdk } from './crash-reports';
+import { APP_START_SAMPLE_RATE, startCrashReports, type CrashReportsSdk } from './crash-reports';
 
 const EMAIL = 'reader@example.com';
 const IP = '203.0.113.7';
@@ -10,10 +10,29 @@ const ACCOUNT_ID = 'acc_7f3c9a1e2b4d4c0f9e8a6b5c4d3e2f1a';
 /** Stands in for Sentry's SDK: it keeps the options it was started with. */
 function fakeSentry() {
   const init = vi.fn<CrashReportsSdk['init']>();
-  const load = vi.fn(() => ({ init }));
+  const appLoaded = vi.fn<CrashReportsSdk['appLoaded']>();
+  const appStartIntegration = vi.fn<CrashReportsSdk['appStartIntegration']>((options) => ({
+    name: 'AppStart',
+    standalone: options?.standalone,
+  }));
+  const load = vi.fn(() => ({ init, appLoaded, appStartIntegration }));
+  const options = () => init.mock.calls[0]?.[0];
   return {
     load,
     init,
+    appLoaded,
+    /** The integrations the SDK would run, given its defaults' names. */
+    integrations(defaults: readonly string[]) {
+      const chosen = options()?.integrations;
+      const given = defaults.map((name) => ({ name }));
+      return typeof chosen === 'function' ? chosen(given) : given;
+    },
+    /** What the SDK would send for the transaction, or null when it sends nothing. */
+    sentTransaction(event: TransactionEvent) {
+      const beforeSendTransaction = options()?.beforeSendTransaction;
+      if (beforeSendTransaction === undefined) return event;
+      return beforeSendTransaction(event, {}) as TransactionEvent | null;
+    },
     /** What the SDK would send for `event`, or null when it sends nothing. */
     sent(event: ErrorEvent) {
       const [options] = init.mock.calls[0] ?? [];
@@ -112,5 +131,110 @@ describe('crash reports', () => {
     startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load);
 
     expect(sentry.breadcrumbKept()).toBeNull();
+  });
+
+  it('measures app start alone, on a sample of launches, and propagates no trace', () => {
+    const sentry = fakeSentry();
+
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load);
+
+    expect(sentry.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tracesSampleRate: APP_START_SAMPLE_RATE,
+        tracePropagationTargets: [],
+        enableUserInteractionTracing: false,
+        enableCaptureFailedRequests: false,
+        attachScreenshot: false,
+        attachViewHierarchy: false,
+      }),
+    );
+    expect(APP_START_SAMPLE_RATE).toBeGreaterThan(0);
+    expect(APP_START_SAMPLE_RATE).toBeLessThanOrEqual(0.25);
+    // The defaults Sentry adds once tracing is on: navigation, network and render spans.
+    const kept = sentry.integrations([
+      'ReactNativeErrorHandlers',
+      'ReactNativeTracing',
+      'AppRegistry',
+      'ExpoRouter',
+      'NativeFrames',
+      'StallTracking',
+      'UserInteraction',
+      'TimeToDisplay',
+      'AppStart',
+    ]);
+    expect(kept).toEqual([
+      { name: 'ReactNativeErrorHandlers' },
+      { name: 'AppStart', standalone: true },
+    ]);
+  });
+
+  it('sends an app start with its app start spans alone, and nothing personal', () => {
+    const sentry = fakeSentry();
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load);
+    const appStart: TransactionEvent = {
+      type: 'transaction',
+      transaction: 'App Start',
+      contexts: {
+        trace: { op: 'app.start', span_id: 'a', trace_id: 'b' },
+        device: { name: "Reader's iPhone", model: 'iPhone17,3' },
+      },
+      spans: [
+        {
+          op: 'app.start',
+          description: 'JS Bundle Execution Start',
+          span_id: 'c',
+          trace_id: 'b',
+          start_timestamp: 1,
+          data: {},
+        },
+        {
+          op: 'http.client',
+          description: `GET https://api.example.com/v1/account?email=${EMAIL}`,
+          span_id: 'd',
+          trace_id: 'b',
+          start_timestamp: 1,
+          data: {},
+        },
+      ],
+      user: { id: ACCOUNT_ID, email: EMAIL, ip_address: IP },
+      request: { url: `https://api.example.com/?email=${EMAIL}` },
+      breadcrumbs: [{ message: `typed ${EMAIL}` }],
+      server_name: "Reader's iPhone",
+      extra: { email: EMAIL },
+    };
+
+    const sent = sentry.sentTransaction(appStart);
+
+    const text = JSON.stringify(sent);
+    expect(text).not.toContain(EMAIL);
+    expect(text).not.toContain(IP);
+    expect(text).not.toContain(ACCOUNT_ID);
+    expect(text).not.toContain('Reader');
+    expect(text).not.toContain('api.example.com');
+    expect(sent?.spans?.map(({ op }) => op)).toEqual(['app.start']);
+    expect(sent?.contexts?.device?.model).toBe('iPhone17,3');
+  });
+
+  it('sends no transaction but the app start', () => {
+    const sentry = fakeSentry();
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load);
+
+    const screen: TransactionEvent = {
+      type: 'transaction',
+      transaction: '/words/[id]',
+      contexts: { trace: { op: 'navigation', span_id: 'a', trace_id: 'b' } },
+    };
+
+    expect(sentry.sentTransaction(screen)).toBeNull();
+  });
+
+  it('ends the app start once the first screen is drawn, and does nothing without a DSN', () => {
+    const sentry = fakeSentry();
+
+    startCrashReports(undefined, 'production', sentry.load).appLoaded();
+    expect(sentry.load).not.toHaveBeenCalled();
+
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load).appLoaded();
+    expect(sentry.appLoaded).toHaveBeenCalledTimes(1);
   });
 });

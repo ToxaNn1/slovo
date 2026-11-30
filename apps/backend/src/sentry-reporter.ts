@@ -1,21 +1,37 @@
 import type { NodeOptions } from '@sentry/node';
 
 import { noErrorReporter, type ErrorReporter } from './error-reporter';
+import { noRequestTimings, type RequestTimings } from './request-timings';
 
 /**
- * The reporter that sends each report to Sentry, or none when there is no
- * DSN. Sentry gets only the report: none of its integrations runs, so it
- * reads no request, header, body, IP address or user of its own, keeps no
- * breadcrumbs and traces nothing. Its SDK loads only with a DSN. Each report
- * carries the environment of its Deployment, `production` or `staging`. A
- * test gives a `transport` that keeps what would be sent.
+ * The share of served requests sent to Sentry as transactions, which Якість's
+ * p95 and the 5xx alert read (ADR 0048). A sample keeps the 5xx share
+ * unbiased and the spans well under half of the plan's monthly quota.
+ */
+export const BACKEND_TRACES_SAMPLE_RATE = 0.2;
+
+/** What the backend sends Sentry: the reports of unexpected failures and the timings of served requests. */
+export type SentryReporter = ErrorReporter & RequestTimings;
+
+/**
+ * The reporter that sends each report and a sample of the served requests
+ * to Sentry, or none when there is no DSN. Sentry gets only what the backend
+ * builds: none of its integrations runs, so it reads no request, header,
+ * body, IP address or user of its own and keeps no breadcrumbs; a served
+ * request is a transaction of its route's pattern and status alone. Its SDK
+ * loads only with a DSN. Each event carries the environment of its
+ * Deployment, `production` or `staging`. A test gives a `transport` that
+ * keeps what would be sent, and the rate.
  */
 export async function createSentryReporter(
   dsn: string | undefined,
   environment: 'production' | 'staging',
-  { transport }: Pick<NodeOptions, 'transport'> = {},
-): Promise<ErrorReporter> {
-  if (dsn === undefined) return noErrorReporter;
+  {
+    transport,
+    tracesSampleRate = BACKEND_TRACES_SAMPLE_RATE,
+  }: Pick<NodeOptions, 'transport' | 'tracesSampleRate'> = {},
+): Promise<SentryReporter> {
+  if (dsn === undefined) return { ...noErrorReporter, ...noRequestTimings };
   const Sentry = await import('@sentry/node');
   Sentry.init({
     dsn,
@@ -24,6 +40,12 @@ export async function createSentryReporter(
     defaultIntegrations: false,
     enableRuntimeChannelInjection: false,
     includeServerName: false,
+    tracesSampleRate,
+    // Whole transactions, which Якість's Discover queries read and the guard
+    // below sees whole; streamed spans would carry the scope's user.
+    traceLifecycle: 'static',
+    // The backend propagates no trace to any service it calls.
+    tracePropagationTargets: [],
     dataCollection: {
       userInfo: false,
       cookies: false,
@@ -32,15 +54,37 @@ export async function createSentryReporter(
       urlQueryParams: false,
     },
     beforeBreadcrumb: () => null,
-    // A second guard: an event carries the report and nothing else.
+    // A second guard: an event carries the report or the timing and nothing else.
     beforeSend: ({ request: _request, user: _user, breadcrumbs: _breadcrumbs, ...event }) => event,
   });
+  // The same guard on a transaction, which `beforeSend` never sees.
+  Sentry.getGlobalScope().addEventProcessor((event) =>
+    event.type === 'transaction'
+      ? (({ request: _request, user: _user, breadcrumbs: _breadcrumbs, ...rest }) => rest)(event)
+      : event,
+  );
   return {
     report({ name, message, stack, requestId }) {
       const error = new Error(message);
       error.name = name;
       error.stack = `${name}: ${message}${stack}`;
       Sentry.captureException(error, { tags: { requestId } });
+    },
+    served({ route, status, startedAt, ms }) {
+      // A scope of its own, as Sentry's HTTP integration keeps per request:
+      // the response's status is where Discover reads `http.status_code`.
+      Sentry.withIsolationScope((scope) => {
+        scope.setContext('response', { status_code: status });
+        const span = Sentry.startInactiveSpan({
+          name: route,
+          op: 'http.server',
+          startTime: startedAt,
+          // A root span of its own, sent as a transaction.
+          parentSpan: null,
+        });
+        Sentry.setHttpStatus(span, status);
+        span.end(startedAt + ms);
+      });
     },
   };
 }
