@@ -19,6 +19,7 @@ import type { GenerationApi } from '../generation/generation-api';
 import { fieldClass, Writing } from '../generation/new-generation';
 import { Choices, Progress, SizeName, Slider, Toggle } from '../overlay/overlay-page';
 import { NoRecorderError } from '../render/browser-render';
+import { GroupPost, groupPending } from '../render/group-post';
 import { SPEND_KEY } from '../spend/spend-line';
 import type { FreestyleApi, FreestyleResult } from './freestyle-api';
 import type { FreestylePreview } from './freestyle-preview';
@@ -376,6 +377,12 @@ function RenderStatus({
               Зроблено в браузері
             </p>
           )}
+          <GroupPost
+            group={state.group}
+            send={() => api.sendToGroup(render.id)}
+            queryKey={renderKey(render.id)}
+            buttonClassName="h-12 rounded-xl bg-sunk text-[15px]"
+          />
           <a
             href={state.url}
             download
@@ -534,7 +541,8 @@ function FreestyleEditor({
         : api.freestyleRender(renderId),
     enabled: renderId !== null,
     staleTime: pollMs,
-    refetchInterval: (q) => (inProgress(q.state.data) ? pollMs : false),
+    refetchInterval: (q) =>
+      inProgress(q.state.data) || groupPending(q.state.data?.state) ? pollMs : false,
   });
   const render = query.data;
   // Checked again on every poll (dataUpdatedAt changes each time).

@@ -2,6 +2,7 @@ import type { RenderJob } from '@slovo/contracts/studio';
 
 import type {
   GroupPost,
+  GroupPostOutcome,
   RenderService,
   ScenarioAnswer,
   ScenarioAsk,
@@ -38,17 +39,23 @@ export function createFakeScenarioWriter(): FakeScenarioWriter {
 export interface FakeMessenger extends StudioMessenger {
   readonly posts: GroupPost[];
   readonly ownerMessages: string[];
+  /** How every later group post ends; `sent` until a test says otherwise. */
+  groupAnswers(outcome: GroupPostOutcome): void;
 }
 
 export function createFakeMessenger(): FakeMessenger {
   const posts: GroupPost[] = [];
   const ownerMessages: string[] = [];
+  let outcome: GroupPostOutcome = 'sent';
   return {
     posts,
     ownerMessages,
+    groupAnswers: (next) => {
+      outcome = next;
+    },
     postToGroup(post) {
       posts.push(post);
-      return Promise.resolve(true);
+      return Promise.resolve(outcome);
     },
     tellOwner(text) {
       ownerMessages.push(text);

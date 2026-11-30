@@ -147,10 +147,22 @@ describe('the studio readers at the edges', () => {
     expect(
       RenderSchema.safeParse({
         ...base,
-        state: { status: 'done', by: 'browser', url: 'https://x/v.mp4', seconds: 12 },
+        state: {
+          status: 'done',
+          by: 'browser',
+          url: 'https://x/v.mp4',
+          seconds: 12,
+          group: 'failed',
+        },
       }).success,
     ).toBe(true);
     expect(RenderSchema.safeParse({ ...base, state: { status: 'done' } }).success).toBe(false);
+    expect(
+      RenderSchema.safeParse({
+        ...base,
+        state: { status: 'done', by: 'server', url: 'https://x/v.mp4', seconds: 12 },
+      }).success,
+    ).toBe(false);
   });
 
   it('reads music trims only from before to', () => {

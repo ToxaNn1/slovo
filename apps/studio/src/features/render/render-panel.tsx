@@ -10,6 +10,7 @@ import { useState } from 'react';
 
 import { BigButton, SectionLabel } from '../../components/kit';
 import { type BrowserRenderer, canvasRecorder, NoRecorderError } from './browser-render';
+import { GroupPost, groupPending } from './group-post';
 import type { RenderApi } from './render-api';
 
 /** The boards' ratio outline on each size tile, 24 px on the long side. */
@@ -64,6 +65,9 @@ const softClass =
 
 const inProgress = (render: Render | undefined) =>
   render?.state.status === 'queued' || render?.state.status === 'rendering';
+
+/** Still changing on the server: in the queue, rendering, or its group post on its way. */
+const followed = (render: Render | undefined) => inProgress(render) || groupPending(render?.state);
 
 interface StatusProps {
   api: RenderApi;
@@ -141,7 +145,6 @@ function Done({
   render: Render & { state: { status: 'done' } };
   onServerRender: () => void;
 }) {
-  const send = useMutation({ mutationFn: () => api.sendToGroup(render.id) });
   return (
     <div className="flex flex-col gap-3.5">
       <div className="relative overflow-hidden rounded-2xl bg-sunk">
@@ -158,31 +161,11 @@ function Done({
           </button>
         </div>
       )}
-      {send.isSuccess ? (
-        <p
-          role="status"
-          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-surface px-3.5 text-[15px]"
-        >
-          <span className="size-2.5 flex-none rounded-full bg-ok" />
-          Надіслано в Telegram-групу
-        </p>
-      ) : (
-        <button
-          type="button"
-          className={softClass}
-          disabled={send.isPending}
-          onClick={() => {
-            send.mutate();
-          }}
-        >
-          {send.isPending ? 'Надсилаємо в Telegram-групу…' : 'Надіслати в Telegram-групу'}
-        </button>
-      )}
-      {send.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          Не вдалося надіслати в групу. Спробуйте ще раз.
-        </p>
-      )}
+      <GroupPost
+        group={render.state.group}
+        send={() => api.sendToGroup(render.id)}
+        queryKey={renderKey(render.id)}
+      />
       <a
         href={render.state.url}
         download
@@ -285,7 +268,7 @@ export function RenderPanel({
     enabled: renderId !== null,
     staleTime: pollMs,
     ...(initialData === undefined ? {} : { initialData }),
-    refetchInterval: (q) => (inProgress(q.state.data) ? pollMs : false),
+    refetchInterval: (q) => (followed(q.state.data) ? pollMs : false),
   });
   const render = query.data;
   // Checked again on every poll (dataUpdatedAt changes each time).

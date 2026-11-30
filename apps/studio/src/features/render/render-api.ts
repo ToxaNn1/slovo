@@ -20,11 +20,62 @@ export interface RenderApi {
   render(renderId: string): Promise<Render>;
   /** Uploads the browser's video of a Render; it is then done «by browser». */
   uploadBrowserVideo(renderId: string, video: BrowserVideo): Promise<Render>;
-  /** «Надіслати в групу»: the bot posts the finished video to the shared group. */
+  /**
+   * «Надіслати ще раз»: the bot posts the done video to the shared group
+   * again; it rejects when the post failed or no group is set.
+   */
   sendToGroup(renderId: string): Promise<void>;
 }
 
 const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
+
+/**
+ * «Надіслати ще раз» over HTTP: `POST /api/renders/:id/group` serves every
+ * Render (Scenario, overlay, free-style); it rejects when the post failed.
+ */
+export async function postToGroup(fetcher: typeof fetch, renderId: string): Promise<void> {
+  const path = `/api/renders/${encodeURIComponent(renderId)}/group`;
+  const response = await fetcher(path, { ...write, method: 'POST' });
+  if (!response.ok) throw new Error(`POST ${path}: ${String(response.status)}`);
+}
+
+/** A done Render no longer changes once its group post has settled. */
+export const settled = (state: RenderState) => state.status === 'done' && state.group !== 'pending';
+
+/** The in-memory group post every fake API shares: logs each post, fails or waits on demand. */
+export function fakeGroupPost() {
+  const sentToGroup: string[] = [];
+  let next: 'fail' | Promise<void> | undefined;
+  return {
+    sentToGroup,
+    /** The next group post fails. */
+    failGroupNext: () => {
+      next = 'fail';
+    },
+    /** The next group post waits until the returned function is called. */
+    holdGroupNext: () => {
+      let release: () => void = () => undefined;
+      next = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        release();
+      };
+    },
+    /** Posts the Render; the caller marks it sent when this resolves. */
+    post: async (renderId: string): Promise<void> => {
+      sentToGroup.push(renderId);
+      const answer = next;
+      next = undefined;
+      if (answer === 'fail') throw new Error('POST /group: 502');
+      await answer;
+    },
+  };
+}
+
+/** A done state with its group post sent; any other state stays as it is. */
+export const sentState = (state: RenderState): RenderState =>
+  state.status === 'done' ? { ...state, group: 'sent' } : state;
 
 async function readRender(response: Response, what: string): Promise<Render> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
@@ -59,10 +110,8 @@ export function httpRenderApi(fetcher: typeof fetch = fetch): RenderApi {
       });
       return readRender(response, `PUT ${path}`);
     },
-    async sendToGroup(renderId) {
-      const path = `/api/renders/${encodeURIComponent(renderId)}/group`;
-      const response = await fetcher(path, { ...write, method: 'POST' });
-      if (!response.ok) throw new Error(`POST ${path}: ${String(response.status)}`);
+    sendToGroup(renderId) {
+      return postToGroup(fetcher, renderId);
     },
   };
 }
@@ -79,14 +128,23 @@ export interface FakeRenderLog {
  * step per `advance()`, and stays on the last; a browser upload makes it done.
  */
 export function fakeRenderApi({
-  states = [{ status: 'done', by: 'server', url: 'https://r2.test/server.mp4', seconds: 20 }],
+  states = [
+    { status: 'done', by: 'server', url: 'https://r2.test/server.mp4', seconds: 20, group: 'sent' },
+  ],
   now = () => Date.now(),
   renders = [],
 }: {
   states?: RenderState[];
   now?: () => number;
   renders?: Render[];
-} = {}): RenderApi & FakeRenderLog & { advance(): void } {
+} = {}): RenderApi &
+  FakeRenderLog & {
+    advance(): void;
+    /** The next group post fails. */
+    failGroupNext(): void;
+    /** The next group post waits until the returned function is called. */
+    holdGroupNext(): () => void;
+  } {
   const stored = new Map<string, { render: Render; step: number }>(
     renders.map((render) => [render.id, { render, step: states.length }]),
   );
@@ -95,7 +153,8 @@ export function fakeRenderApi({
     if (entry === undefined) throw new Error(`no render ${renderId}`);
     return entry;
   };
-  const log: FakeRenderLog = { requests: [], uploads: [], sentToGroup: [] };
+  const group = fakeGroupPost();
+  const log: FakeRenderLog = { requests: [], uploads: [], sentToGroup: group.sentToGroup };
   const first = states[0];
   if (first === undefined) throw new Error('fakeRenderApi needs at least one state');
   return {
@@ -103,6 +162,8 @@ export function fakeRenderApi({
     advance() {
       for (const entry of stored.values()) entry.step += 1;
     },
+    failGroupNext: group.failGroupNext,
+    holdGroupNext: group.holdGroupNext,
     requestRender(generationId, request) {
       log.requests.push({ generationId, request });
       const render: Render = {
@@ -119,7 +180,7 @@ export function fakeRenderApi({
     render(renderId) {
       const entry = find(renderId);
       const state = states[Math.min(entry.step, states.length - 1)];
-      if (state !== undefined && entry.render.state.status !== 'done') {
+      if (state !== undefined && !settled(entry.render.state)) {
         entry.render = { ...entry.render, state };
       }
       return Promise.resolve(entry.render);
@@ -134,14 +195,15 @@ export function fakeRenderApi({
           by: 'browser',
           url: 'https://r2.test/browser.mp4',
           seconds: video.seconds,
+          group: 'sent',
         },
       };
       return Promise.resolve(entry.render);
     },
-    sendToGroup(renderId) {
-      find(renderId);
-      log.sentToGroup.push(renderId);
-      return Promise.resolve();
+    async sendToGroup(renderId) {
+      const entry = find(renderId);
+      await group.post(renderId);
+      entry.render = { ...entry.render, state: sentState(entry.render.state) };
     },
   };
 }

@@ -1,4 +1,4 @@
-import { normScenario } from '@slovo/contracts/studio';
+import { normScenario, type Render } from '@slovo/contracts/studio';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -29,14 +29,20 @@ const browserRenderer = (seconds = 6): BrowserRenderer & { calls: string[] } => 
   };
 };
 
-test('a server Render in 4:5 goes from the queue to a video to download and send to the group', async () => {
+test('a server Render in 4:5 goes from the queue to a video to download, posted to the group', async () => {
   const user = userEvent.setup();
   const api = fakeRenderApi({
     now: () => NOW,
     states: [
       { status: 'queued', position: 2, etaSeconds: 170 },
       { status: 'rendering', progress: 0.4, etaSeconds: 40 },
-      { status: 'done', by: 'server', url: 'https://r2.test/kulbaba.mp4', seconds: 6 },
+      {
+        status: 'done',
+        by: 'server',
+        url: 'https://r2.test/kulbaba.mp4',
+        seconds: 6,
+        group: 'sent',
+      },
     ],
   });
   render(
@@ -68,9 +74,117 @@ test('a server Render in 4:5 goes from the queue to a video to download and send
   ]);
   expect(screen.queryByText('Зроблено в браузері, простіша якість.')).toBeNull();
 
-  await user.click(screen.getByRole('button', { name: 'Надіслати в Telegram-групу' }));
-  expect(await screen.findByText('Надіслано в Telegram-групу')).toBeTruthy();
-  expect(api.sentToGroup).toHaveLength(1);
+  expect(screen.getByRole('status').textContent).toBe('Надіслано в Telegram-групу');
+  expect(screen.queryByRole('button', { name: /Надіслати/ })).toBeNull();
+  expect(api.sentToGroup).toEqual([]);
+});
+
+const doneRender = (group: 'pending' | 'sent' | 'failed' | 'off'): Render => ({
+  id: '3b7f0c2e-9d4a-4e1b-8c6f-2a5d7e9b1c30',
+  generationId: GENERATION,
+  scenario: 0,
+  size: '9:16',
+  createdAt: new Date(NOW).toISOString(),
+  state: { status: 'done', by: 'server', url: 'https://r2.test/kulbaba.mp4', seconds: 6, group },
+});
+
+const panelOf = (api: ReturnType<typeof fakeRenderApi>, initial: Render) => (
+  <RenderPanel
+    api={api}
+    generationId={GENERATION}
+    scenarioIndex={0}
+    scenario={scenario}
+    initial={initial}
+    now={() => NOW}
+    pollMs={5}
+  />
+);
+
+test('a failed group post offers «Надіслати ще раз», then shows it sent', async () => {
+  const user = userEvent.setup();
+  const initial = doneRender('failed');
+  const api = fakeRenderApi({ now: () => NOW, renders: [initial] });
+  const release = api.holdGroupNext();
+  render(withQuery(panelOf(api, initial)));
+
+  expect(screen.queryByText('Надіслано в Telegram-групу')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Надіслати ще раз' }));
+  const pending = await screen.findByRole('button', { name: 'Надсилаємо…' });
+  expect(pending).toHaveProperty('disabled', true);
+  release();
+  expect((await screen.findByRole('status')).textContent).toBe('Надіслано в Telegram-групу');
+  expect(screen.queryByRole('button', { name: /Надіслати|Надсилаємо/ })).toBeNull();
+  expect(api.sentToGroup).toEqual([initial.id]);
+});
+
+test('a group post that fails again says so and keeps the button', async () => {
+  const user = userEvent.setup();
+  const initial = doneRender('failed');
+  const api = fakeRenderApi({ now: () => NOW, renders: [initial] });
+  api.failGroupNext();
+  render(withQuery(panelOf(api, initial)));
+
+  await user.click(screen.getByRole('button', { name: 'Надіслати ще раз' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Не вдалося надіслати в групу. Спробуйте ще раз.',
+  );
+  expect(screen.getByRole('button', { name: 'Надіслати ще раз' })).toHaveProperty(
+    'disabled',
+    false,
+  );
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('a group post on its way is followed until it is sent', async () => {
+  const user = userEvent.setup();
+  const api = fakeRenderApi({
+    now: () => NOW,
+    states: [
+      {
+        status: 'done',
+        by: 'server',
+        url: 'https://r2.test/kulbaba.mp4',
+        seconds: 6,
+        group: 'pending',
+      },
+      {
+        status: 'done',
+        by: 'server',
+        url: 'https://r2.test/kulbaba.mp4',
+        seconds: 6,
+        group: 'sent',
+      },
+    ],
+  });
+  render(
+    withQuery(
+      <RenderPanel
+        api={api}
+        generationId={GENERATION}
+        scenarioIndex={0}
+        scenario={scenario}
+        now={() => NOW}
+        pollMs={5}
+      />,
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
+  expect(await screen.findByRole('link', { name: 'Скачати' })).toBeTruthy();
+  expect(screen.queryByRole('status')).toBeNull();
+  api.advance();
+  expect((await screen.findByRole('status')).textContent).toBe('Надіслано в Telegram-групу');
+});
+
+test('a group post on its way, or with no group set, shows nothing of the group', () => {
+  for (const group of ['pending', 'off'] as const) {
+    const initial = doneRender(group);
+    const api = fakeRenderApi({ now: () => NOW, renders: [initial] });
+    const { unmount } = render(withQuery(panelOf(api, initial)));
+    expect(screen.getByRole('link', { name: 'Скачати' })).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Надіслати|Надсилаємо/ })).toBeNull();
+    unmount();
+  }
 });
 
 test('a failed server Render switches to the browser, uploads its video and can go back to the server', async () => {

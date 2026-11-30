@@ -202,6 +202,7 @@ describe('an overlay Render', () => {
       by: 'browser',
       url: `https://r2.studio.test/get/studio/renders/${asked.id}.mp4`,
       seconds: 15.5,
+      group: 'sent',
     });
     const followed = (await (await send(`/overlays/renders/${asked.id}`)).json()) as OverlayRender;
     expect(followed.state.status).toBe('done');

@@ -42,7 +42,13 @@ const serverRender = (generationId: string): Render => ({
   scenario: 0,
   size: '9:16',
   createdAt: '2026-11-27T10:05:00.000Z',
-  state: { status: 'done', by: 'browser', url: 'https://r2.test/old.mp4', seconds: 7 },
+  state: {
+    status: 'done',
+    by: 'browser',
+    url: 'https://r2.test/old.mp4',
+    seconds: 7,
+    group: 'sent',
+  },
 });
 
 const setup = (items: HistoryItem[], pageSize?: number) => {

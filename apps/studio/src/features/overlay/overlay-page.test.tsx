@@ -69,7 +69,13 @@ test('the controls shape the preview, and «Зробити відео» renders 
   const api = fakeOverlayApi({
     states: [
       { status: 'queued', position: 2, etaSeconds: 90 },
-      { status: 'done', by: 'server', url: 'https://r2.test/overlay.mp4', seconds: 15.5 },
+      {
+        status: 'done',
+        by: 'server',
+        url: 'https://r2.test/overlay.mp4',
+        seconds: 15.5,
+        group: 'sent',
+      },
     ],
   });
   render(
@@ -121,6 +127,76 @@ test('the controls shape the preview, and «Зробити відео» renders 
   expect(screen.getByRole('link', { name: 'Завантажити' }).getAttribute('href')).toBe(
     'https://r2.test/overlay.mp4',
   );
+  expect(screen.getByRole('status').textContent).toBe('Надіслано в Telegram-групу');
+  expect(screen.queryByRole('button', { name: /Надіслати/ })).toBeNull();
+});
+
+const doneWith = (group: 'pending' | 'sent' | 'failed' | 'off') =>
+  ({
+    status: 'done',
+    by: 'server',
+    url: 'https://r2.test/overlay.mp4',
+    seconds: 12,
+    group,
+  }) as const;
+
+async function renderDone(api: ReturnType<typeof fakeOverlayApi>) {
+  const user = userEvent.setup();
+  render(
+    withQuery(
+      <OverlayPage api={api} openVideo={open} preview={preview} recorder={recorder()} pollMs={5} />,
+    ),
+  );
+  await user.upload(screen.getByLabelText('Завантажити відео'), file('кіт.mp4', 'video/mp4', 1000));
+  await screen.findByTestId('preview');
+  await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
+  await screen.findByLabelText('Готове відео');
+  return user;
+}
+
+test('a failed group post offers «Надіслати ще раз», then shows it sent', async () => {
+  const api = fakeOverlayApi({ states: [doneWith('failed')] });
+  const user = await renderDone(api);
+  const release = api.holdGroupNext();
+  expect(screen.queryByRole('status')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Надіслати ще раз' }));
+  expect(await screen.findByRole('button', { name: 'Надсилаємо…' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  release();
+  expect((await screen.findByRole('status')).textContent).toBe('Надіслано в Telegram-групу');
+  expect(screen.queryByRole('button', { name: /Надіслати|Надсилаємо/ })).toBeNull();
+  expect(api.sentToGroup).toHaveLength(1);
+});
+
+test('a group post that fails again says so and keeps the button', async () => {
+  const api = fakeOverlayApi({ states: [doneWith('failed')] });
+  const user = await renderDone(api);
+  api.failGroupNext();
+  await user.click(screen.getByRole('button', { name: 'Надіслати ще раз' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Не вдалося надіслати в групу. Спробуйте ще раз.',
+  );
+  expect(screen.getByRole('button', { name: 'Надіслати ще раз' })).toHaveProperty(
+    'disabled',
+    false,
+  );
+});
+
+test('a group post on its way is followed until it is sent', async () => {
+  const api = fakeOverlayApi({ states: [doneWith('pending'), doneWith('sent')] });
+  await renderDone(api);
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Надіслати/ })).toBeNull();
+  api.advance();
+  expect((await screen.findByRole('status')).textContent).toBe('Надіслано в Telegram-групу');
+});
+
+test('with no group set, a done overlay shows nothing of the group', async () => {
+  await renderDone(fakeOverlayApi({ states: [doneWith('off')] }));
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Надіслати/ })).toBeNull();
 });
 
 test('a free point places the logo by its sliders', async () => {

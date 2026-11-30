@@ -106,6 +106,7 @@ describe('the shared history', () => {
           by: 'server',
           url: `https://r2.studio.test/get/studio/videos/${newer}-1.mp4`,
           seconds: 12,
+          group: 'off',
         },
       ],
       [2, { status: 'failed', error: 'the render broke' }],

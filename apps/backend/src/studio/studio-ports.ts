@@ -1,4 +1,4 @@
-import type { RenderJob } from '@slovo/contracts/studio';
+import type { GroupPostState, RenderJob } from '@slovo/contracts/studio';
 
 /**
  * The ports of Студія Рупора (spec #2242): the model that writes the
@@ -64,10 +64,13 @@ export interface GroupPost {
   readonly text: string;
 }
 
+/** How one group post ended: posted, failed, or off when no group is set. */
+export type GroupPostOutcome = Exclude<GroupPostState, 'pending'>;
+
 /** The Telegram bot: posts to the shared group, and tells the owner of problems only. */
 export interface StudioMessenger {
-  /** False when no group is set or the post failed. */
-  postToGroup(post: GroupPost): Promise<boolean>;
+  /** `off` when no group is set; `failed` when Telegram refused or was unreachable. */
+  postToGroup(post: GroupPost): Promise<GroupPostOutcome>;
   /** A personal message to the owner (limit reached, render broken); false when not sent. */
   tellOwner(text: string): Promise<boolean>;
 }
