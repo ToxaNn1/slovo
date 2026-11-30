@@ -273,6 +273,26 @@ describe('app config', () => {
     expect(appConfig(context).experiments?.reactCompiler).toBe(true);
   });
 
+  it('declares a privacy manifest with no tracking and a reason for each required-reason API', () => {
+    const manifest = appConfig(context).ios?.privacyManifests;
+
+    expect(manifest?.NSPrivacyTracking).toBe(false);
+    expect(manifest?.NSPrivacyTrackingDomains).toEqual([]);
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([]);
+    const reasons = Object.fromEntries(
+      (manifest?.NSPrivacyAccessedAPITypes ?? []).map((entry) => [
+        entry.NSPrivacyAccessedAPIType,
+        entry.NSPrivacyAccessedAPITypeReasons,
+      ]),
+    );
+    expect(reasons).toEqual({
+      NSPrivacyAccessedAPICategoryUserDefaults: ['CA92.1'],
+      NSPrivacyAccessedAPICategoryFileTimestamp: ['C617.1'],
+      NSPrivacyAccessedAPICategorySystemBootTime: ['35F9.1'],
+      NSPrivacyAccessedAPICategoryDiskSpace: ['E174.1'],
+    });
+  });
+
   it('names the field when the Edition config is invalid', () => {
     const broken = repoWithEdition((config) => {
       delete config['locale'];
