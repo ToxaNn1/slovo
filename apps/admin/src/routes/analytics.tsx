@@ -5,6 +5,7 @@ import { createFileRoute, useSearch } from '@tanstack/react-router';
 
 import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
+import { formatReadTime } from '../format';
 import { analyticsQuery, readerCountsQuery } from '../queries';
 import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
@@ -20,14 +21,6 @@ import { DEFAULT_PERIOD, periodDays } from '../filters';
 export const Route = createFileRoute('/analytics')({
   component: Analytics,
 });
-
-/** A time as `HH:mm` in Kyiv. */
-const kyivTime = (iso: string) =>
-  new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Kyiv',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(iso));
 
 const duration = (seconds: number) =>
   `${String(Math.floor(seconds / 60))} хв ${String(seconds % 60)} с`;
@@ -153,7 +146,9 @@ function Analytics() {
     retry: false,
   });
   const data = overview.data;
-  useHeroInfo(data === undefined ? {} : { status: `Останні дані за ${kyivTime(data.fetchedAt)}` });
+  useHeroInfo(
+    data === undefined ? {} : { status: `Останні дані за ${formatReadTime(data.fetchedAt)}` },
+  );
   // The Editions' own titles name the Game Modes; a mode none names keeps its id.
   const modeNames = new Map(
     (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),

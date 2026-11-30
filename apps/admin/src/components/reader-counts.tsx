@@ -47,7 +47,7 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
         </Count>
         <Count
           label="Без реєстрації, щонайменше"
-          explanation="Активні за останній день у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою."
+          explanation="Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою."
         >
           {counts.unregisteredAtLeast === null ? (
             <span role="status" className="font-medium text-destructive">

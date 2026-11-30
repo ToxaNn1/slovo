@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../api';
+import { formatReadTime } from '../format';
 import { Columns, type Gradient } from './charts';
 import { Panel } from './panel';
 
@@ -22,8 +23,14 @@ export function VariantResult({
   });
   if (result.isError) return <p className="text-sm text-destructive">PostHog недоступний</p>;
   const variants = result.data?.variants ?? [];
+  const read =
+    result.data === undefined ? '' : ` Останні дані за ${formatReadTime(result.data.fetchedAt)}.`;
   return (
-    <Panel label={`Варіанти ${feature}`} meta="люди">
+    <Panel
+      label={`Варіанти ${feature}`}
+      meta="люди"
+      note={`За весь час, фільтр періоду не діє.${read}`}
+    >
       {variants.length === 0 ? (
         <p className="text-[13px] text-subtle">Немає даних</p>
       ) : (
