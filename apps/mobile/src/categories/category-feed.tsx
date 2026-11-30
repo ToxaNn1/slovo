@@ -22,7 +22,8 @@ async function readWords(
  * A Category's Feed: the Category's live Words alone, from the
  * Word tapped on its screen on in the Language Pack's order and round again
  * after the last, endlessly, each card's kicker naming its place,
- * «Категорія · Емоції · 2 з 4». It makes nothing Seen; its back tile, named
+ * «Категорія · Емоції · 2 з 4». An Entry never Seen before becomes Seen after
+ * the Feed's dwell, one Seen before stays as it was; its back tile, named
  * for the Category, returns to the Category's screen.
  */
 export function CategoryFeedScreen({ category, from }: { category: Category; from: string }) {
@@ -36,6 +37,7 @@ export function CategoryFeedScreen({ category, from }: { category: Category; fro
       failure="Could not read the Words of a Category"
       kicker={editionStrings.dashboard.category.feedKicker}
       testID="category-feed"
+      makesSeen
     />
   );
 }

@@ -143,6 +143,18 @@ export interface Feed {
    */
   seeWordOfTheDay(): Promise<void>;
   /**
+   * Tells the Feed which card of a Category's Feed is on screen now, or that
+   * none is (the reader left it, or it is out of sight). The card that leaves
+   * the screen makes its Entry Seen through the Feed's own Seen, as a dwell
+   * on a Feed card would (History, XP, the Daily Goal, the Seen
+   * subscribers), if it stayed there for at least `SEEN_DWELL_MS` and the
+   * Entry was never Seen before: not Seen in the current Cycle, not in
+   * History, which holds the Entries of earlier Cycles, and not Hidden. An
+   * Entry Seen before makes nothing Seen and writes nothing. It never moves
+   * the reader's place in the Feed.
+   */
+  showInCategoryFeed(entryId: string | undefined): Promise<void>;
+  /**
    * Today's Word of the Day, chosen in the Feed's turn as its card would be
    * when today has none yet: past the cards the Feed showed in this Cycle,
    * starting the Feed's new Cycle when the choice starts one. The Dashboard's
@@ -302,6 +314,7 @@ export async function openFeed({
   knowledge,
   wordOfTheDay,
   history,
+  seenBefore,
   xpLog,
   archive,
   notices,
@@ -320,6 +333,8 @@ export async function openFeed({
   knowledge: Pick<Knowledge, 'state' | 'set'>;
   wordOfTheDay: WordOfTheDay;
   history: HistoryRecorder;
+  /** Whether the Entry is in History (Seen in this or an earlier Cycle) or Hidden: a Category's Feed then makes it Seen no more. */
+  seenBefore: (entryId: string) => boolean;
   /** The XP log, whose XP of an Entry becoming Seen is kept in the write that makes it Seen. */
   xpLog: Pick<XpLog, 'seen'>;
   archive: WordOfTheDayArchiveRecorder;
@@ -956,6 +971,30 @@ export async function openFeed({
     return keepSeen(cycle.covers(entryId) ? seen : undefined, [activeDay]);
   }
 
+  /** The card of a Category's Feed on screen, and since when, or nothing while none is. */
+  let categoryCard: { readonly entryId: string; readonly since: number } | undefined;
+
+  async function showInCategoryFeed(entryId: string | undefined): Promise<void> {
+    if (entryId !== undefined && categoryCard?.entryId === entryId) return;
+    const now = clock.now();
+    const left = categoryCard;
+    categoryCard = entryId === undefined ? undefined : { entryId, since: now.getTime() };
+    if (left === undefined || now.getTime() - left.since < SEEN_DWELL_MS) return;
+    await inTurnTellingSeen(() => {
+      // Only an Entry never Seen before; markSeen passes over one Seen in this Cycle.
+      if (seenBefore(left.entryId)) return Promise.resolve(undefined);
+      const chosen = wordOfTheDay.chosen();
+      return keepSeen(
+        {
+          entryId: left.entryId,
+          seenAt: now,
+          wordOfTheDay: chosen?.wordId === left.entryId ? chosen.date : undefined,
+        },
+        [],
+      );
+    });
+  }
+
   async function openDay(day: LocalDate): Promise<void> {
     if (dateKeyOf(day) !== dateKeyOf(turnedTo)) {
       turnedTo = day;
@@ -1009,6 +1048,7 @@ export async function openFeed({
         ? Promise.resolve()
         : inTurnTellingSeen(() => markOpenedSeen(chosen.wordId));
     },
+    showInCategoryFeed,
   };
 }
 

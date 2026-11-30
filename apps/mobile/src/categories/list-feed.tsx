@@ -12,15 +12,17 @@ import {
   useTokens,
   VerticalPager,
 } from '@slovo/ui';
-import { Redirect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { Redirect, useIsFocused, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCompositionRead } from '../composition';
+import { useComposition, useCompositionRead } from '../composition';
 import { editionStrings } from '../edition/edition';
 import { ShownCardFeatures } from '../entries/card-features';
 import { useEntrySlots } from '../entries/entry-actions';
+import { useInForeground } from '../foreground/in-foreground';
+import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
 import { useShown } from '../shown-in-effect';
 
@@ -46,13 +48,21 @@ interface ListFeedProps {
   readonly kicker: string;
   /** The screen's test id; the pager, its cards and the back tile hang off it. */
   readonly testID: string;
+  /**
+   * Whether the card on screen counts toward Seen: a Category's Feed tells
+   * the Core each card in sight, which makes an Entry never Seen before Seen
+   * after the Feed's dwell. Other lists make nothing Seen.
+   */
+  readonly makesSeen?: boolean;
 }
 
 /**
  * A list's Feed: the list's Entries alone, one card a page,
  * from the tapped one on in the list's order and round again after the last,
  * endlessly, each card's kicker naming its place, «Категорія · Емоції · 2 з 4».
- * Its marks are any card's; it makes nothing Seen and keeps the Feed's place.
+ * Its marks are any card's and it keeps the Feed's place. It makes nothing
+ * Seen, except that a Category's Feed (`makesSeen`) makes an Entry never Seen
+ * before Seen after the Feed's dwell.
  * Its back tile, named for the list, returns to the list's screen.
  */
 export function ListFeedScreen(props: ListFeedProps) {
@@ -63,7 +73,7 @@ export function ListFeedScreen(props: ListFeedProps) {
   );
 }
 
-function ListFeed({ read, failure, kicker, testID }: ListFeedProps) {
+function ListFeed({ read, failure, kicker, testID, makesSeen = false }: ListFeedProps) {
   const { colors } = useTokens();
   const { mixPlace } = useShown();
   const { top } = useSafeAreaInsets();
@@ -72,6 +82,7 @@ function ListFeed({ read, failure, kicker, testID }: ListFeedProps) {
   const reading = useCompositionRead(read, failure);
   const list = reading.status === 'ready' ? reading.value : undefined;
   const [drawn, setDrawn] = useState(1 + AHEAD);
+  const [onScreen, setOnScreen] = useState(0);
   const pages = useMemo(
     () =>
       list === undefined
@@ -99,10 +110,13 @@ function ListFeed({ read, failure, kicker, testID }: ListFeedProps) {
   const onIndexChange = useCallback(
     (position: number) => {
       setDrawn((now) => Math.max(now, position + 1 + AHEAD));
+      setOnScreen(position);
       closeUndoToast();
     },
     [closeUndoToast],
   );
+
+  useSeenInSight(makesSeen ? pages[onScreen]?.entryId : undefined);
 
   if (reading.status === 'failed')
     return (
@@ -147,9 +161,30 @@ function ListFeed({ read, failure, kicker, testID }: ListFeedProps) {
 }
 
 /**
+ * Tells the Core the Entry whose card is in sight: `entryId` while the screen
+ * is focused and the app in the foreground, none otherwise and once the screen
+ * closes, so the card that leaves makes its Entry Seen by the Feed's dwell.
+ */
+function useSeenInSight(entryId: string | undefined) {
+  const { feed } = useComposition();
+  const focused = useIsFocused();
+  const inForeground = useInForeground();
+  const inSight = focused && inForeground ? entryId : undefined;
+  useEffect(() => {
+    void keep('the Seen of a Category Feed', feed.showInCategoryFeed(inSight));
+  }, [feed, inSight]);
+  useEffect(
+    () => () => {
+      void keep('the Seen of a Category Feed', feed.showInCategoryFeed(undefined));
+    },
+    [feed],
+  );
+}
+
+/**
  * A page of a list's Feed: its Entry's own card, with its place in the
  * kicker, read with `entryCard` once the page is drawn. `entryCard` writes
- * nothing, so a list's Feed makes nothing Seen and leaves History as it was.
+ * nothing: only the card in sight, told to the Core, makes anything Seen.
  */
 function ListFeedPageView({
   entryId,

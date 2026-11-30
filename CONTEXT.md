@@ -391,7 +391,7 @@ A Feed card that is not an Entry, shown one at a time, except that the Weekly Re
 _Avoid_: Banner, tip (a Tip is an Entry)
 
 **Seen**:
-An Entry is Seen in the current Cycle once its card stayed on screen for a minimum dwell time in the Feed, or the user opened it from a notification or widget. The Dashboard's reveal of the Word of the Day makes it Seen, through the Feed's own Seen. Opening an Entry from Search, «Попередні слова», a Curated Collection, a Correction Type or a Category's screen, a Category's Feed, the Rarity Test and Feed Notices make nothing Seen.
+An Entry is Seen in the current Cycle once its card stayed on screen for a minimum dwell time in the Feed, or the user opened it from a notification or widget. The Dashboard's reveal of the Word of the Day makes it Seen, through the Feed's own Seen. In a Category's Feed an Entry never Seen before (not Seen in the current Cycle, not in History, not Hidden) becomes Seen after the same dwell time, through the Feed's own Seen, so it counts toward the Daily Goal and earns XP as any Seen Entry does; an Entry Seen before, such as a Favorite met again there, makes nothing Seen. Opening an Entry from Search, «Попередні слова», a Curated Collection, a Correction Type or a Category's screen, the Rarity Test and Feed Notices make nothing Seen.
 _Avoid_: Viewed, read
 
 **Cycle**:
