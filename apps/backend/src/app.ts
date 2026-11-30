@@ -38,6 +38,7 @@ import { BlockList, isIPv4, isIPv6 } from 'node:net';
 import type { HttpBindings } from '@hono/node-server';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { routePath } from 'hono/route';
 
 import { createLandingVisits, type WebAnalyticsPort } from './analytics/web-analytics';
 import { createIllustrations } from './content/illustrations';
@@ -70,6 +71,7 @@ import { createCounterStore } from './counters/counter-store';
 import type { Database } from './database/database';
 import { migrationState, type MigrationState } from './database/migrate';
 import type { ErrorReporter } from './error-reporter';
+import type { RequestTimings } from './request-timings';
 import { createEditions } from './edition/editions';
 import { createRateLimits } from './rate-limits';
 import { createMistakeReportStore } from './reports/mistake-report-store';
@@ -121,6 +123,8 @@ export interface AppDependencies {
   readonly authSecret: string;
   /** Where the unexpected failures (500) are reported. */
   readonly reporter: ErrorReporter;
+  /** Where a served request's route pattern, status and time go, for the p95 and the 5xx share. */
+  readonly timings: RequestTimings;
   /**
    * How many proxies in front of the backend append to `X-Forwarded-For`,
    * whose addresses it trusts: 0 when nothing is in front of it.
@@ -277,6 +281,7 @@ export function createApp({
   eas,
   authSecret,
   reporter,
+  timings,
   trustedProxyHops,
   edgeSecret,
   adminDist,
@@ -418,21 +423,24 @@ export function createApp({
 
   // Takes the request's x-request-id, or makes one, and sends it back.
   app.use(requestId({ headerName: 'x-request-id' }));
-  // Every log line of a request carries its id; one line sums it up.
+  // Every log line of a request carries its id; one line sums it up. Every
+  // request but the health check is timed by its route's pattern, never its path.
   app.use(async (c, next) => {
     const started = clock.now().getTime();
     const requestLogger = logger.child({ requestId: c.var.requestId });
     c.set('logger', requestLogger);
     await next();
-    requestLogger.info(
-      {
-        method: c.req.method,
-        path: c.req.path,
-        status: c.res.status,
-        ms: clock.now().getTime() - started,
-      },
-      'request',
-    );
+    const ms = clock.now().getTime() - started;
+    const { status } = c.res;
+    requestLogger.info({ method: c.req.method, path: c.req.path, status, ms }, 'request');
+    if (c.req.path !== HEALTH_PATH) {
+      timings.served({
+        route: `${c.req.method} ${routePath(c)}`,
+        status,
+        startedAt: started,
+        ms,
+      });
+    }
   });
 
   // Every request has the IP address of its client, which the limits per IP
