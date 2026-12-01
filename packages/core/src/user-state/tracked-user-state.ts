@@ -102,6 +102,7 @@ export function trackChanges({
   return {
     read: (record) => userState.read(record),
     list: (records) => userState.list(records),
+    watch: (listener) => userState.watch(listener),
     write: (changes) =>
       inTurn(async () => {
         const tracked = withPending(changes, await accountChangedAt());

@@ -50,6 +50,25 @@ describe('settings', () => {
     });
   });
 
+  it('tells a subscriber of a setting written elsewhere, and of nothing else, until it stops', async () => {
+    const userState = await openUserState({ port: createMemoryUserStatePort() });
+    const settings = createSettings({ userState, defaults });
+    const told: string[] = [];
+    const stop = settings.subscribe(({ theme }) => told.push(theme));
+
+    await userState.write(userStateRecords.theme.change('dark'));
+    await settle();
+    await userState.write(userStateRecords.firstWeekFrom.change('2026-11-27'));
+    await settle();
+    await settings.update({ theme: 'light' });
+    await settle();
+    stop();
+    await userState.write(userStateRecords.theme.change('system'));
+    await settle();
+
+    expect(told).toEqual(['dark', 'light']);
+  });
+
   it("gives its defaults, the Edition's and its own, whatever the user chose", async () => {
     const settings = await settingsOver();
     await settings.update({ theme: 'dark', noCounters: true, selfCheck: true });

@@ -12,7 +12,7 @@ import {
   type UserSettings,
   type StatisticsConsent,
 } from '@slovo/core';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
 import { edition } from '../edition/edition';
@@ -102,21 +102,32 @@ const SettingsContext = createContext<SettingsContextValue | undefined>(undefine
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const opening = useSubscribed(useShell().settings, ({ state }) => state);
   /**
-   * The settings in effect once the reader changed one, over the settings
-   * they changed; until then, and once the settings reopen, those opened.
+   * The settings in effect once the reader or another writer changed one,
+   * over the settings changed; until then, and once the settings reopen,
+   * those opened.
    */
   const [changed, setChanged] = useState<{ over: Settings; current: UserSettings }>();
+  const opened = opening.status === 'ready' ? opening.value.settings : undefined;
+  // A setting written elsewhere, such as the onboarding's Statistics consent, shows at once.
+  useEffect(
+    () =>
+      opened?.subscribe((current) => {
+        applyToNativeViews(current);
+        setChanged({ over: opened, current });
+      }),
+    [opened],
+  );
 
   // Nothing is drawn until the Theme is known.
   if (opening.status !== 'ready') return null;
   const { settings } = opening.value;
   const current = changed?.over === settings ? changed.current : opening.value.current;
 
-  const opened = opening.value.current;
+  const first = opening.value.current;
   function update(changes: Partial<UserSettings>) {
     // Over the last change, so two updates in one event both hold; applying is idempotent.
     setChanged((last) => {
-      const next = { ...(last?.over === settings ? last.current : opened), ...changes };
+      const next = { ...(last?.over === settings ? last.current : first), ...changes };
       applyToNativeViews(next);
       return { over: settings, current: next };
     });

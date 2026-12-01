@@ -67,6 +67,13 @@ export interface Settings {
   read(): Promise<UserSettings>;
   /** Keeps the user's choices and returns the settings now in effect. Only a value that differs is told. */
   update(changes: Partial<UserSettings>): Promise<UserSettings>;
+  /**
+   * Calls `listener` with the settings in effect after each write of a
+   * setting, whoever wrote it: this `update`, the onboarding's Statistics
+   * consent or a sync. Of two writes in a row, only the newer read is told.
+   * Returns the call that stops it.
+   */
+  subscribe(listener: (settings: UserSettings) => void): () => void;
 }
 
 /** Light or dark: how the app is drawn right now. */
@@ -121,6 +128,21 @@ export function createSettings({
     sounds: true,
     reduceMotion: false,
   };
+
+  const keys: ReadonlySet<string> = new Set(
+    [
+      userStateRecords.theme,
+      userStateRecords.textSize,
+      userStateRecords.vibration,
+      userStateRecords.sounds,
+      userStateRecords.noCounters,
+      userStateRecords.selfCheck,
+      userStateRecords.seasonalDecor,
+      userStateRecords.shareCounters,
+      userStateRecords.reduceMotion,
+      userStateRecords.narratorVoice,
+    ].map(({ key }) => key),
+  );
 
   async function read(): Promise<UserSettings> {
     return {
@@ -194,6 +216,19 @@ export function createSettings({
           await analytics?.track('settingChanged', { setting, value }).catch(() => undefined);
       }
       return read();
+    },
+    subscribe(listener) {
+      let reads = 0;
+      return userState.watch((written) => {
+        if (![...written].some((key) => keys.has(key))) return;
+        const mine = ++reads;
+        read().then(
+          (settings) => {
+            if (mine === reads) listener(settings);
+          },
+          () => undefined,
+        );
+      });
     },
   };
 }

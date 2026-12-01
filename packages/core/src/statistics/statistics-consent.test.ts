@@ -254,6 +254,20 @@ describe('Statistics consent', () => {
     expect(reader.sent().events).toContain('screenViewed');
   });
 
+  it('tells the settings of the choice at once, whichever way the reader chose', async () => {
+    for (const share of [true, false]) {
+      const reader = await run({ region: 'DE' });
+      const told: boolean[] = [];
+      reader.settings.subscribe(({ shareCounters }) => told.push(shareCounters));
+      await reader.app.onboarding.next();
+
+      await reader.app.onboarding.chooseStatistics(share);
+      await settle();
+
+      expect(told.at(-1)).toBe(share);
+    }
+  });
+
   it('does not ask a reader who chose again, whichever way they chose', async () => {
     for (const share of [true, false]) {
       const records = new Map<string, string>();
