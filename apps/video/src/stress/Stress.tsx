@@ -101,18 +101,34 @@ export function Stress() {
   );
 }
 
-/** The question, the word in tiles, the hopping mark, the guess prompt and the answer. */
+/** Рупор's width in layout units: he stands at the bottom of his band, the meaning right of him. */
+const ruporSize = 360;
+
+/** The question, the word in tiles, the hopping mark, the guess prompt and the answer; the meaning right of Рупор. */
 function Row() {
   const frame = useCurrentFrame();
   const { s, safe } = useSafe();
   const letters = [...lemma.toUpperCase()];
-  const gap = 0.08;
+  const gap = 0.06;
   // A little narrower than a row may be: the leaning mark over the last tile stays in the safe zone too.
-  const size = tileSizeFor(letters.length, safe.rowWidth - 20 * s, gap);
+  const size = tileSizeFor(letters.length, safe.rowWidth - 20 * s, gap, 150 * s);
+  // The row's width is bound by the safe zone, so a long word gets tall tiles with big letters instead.
+  const tall = Math.min(size * 1.4, 170 * s);
   const step = size * (1 + gap);
   const total = letters.length * size + (letters.length - 1) * size * gap;
-  const top = safe.top + 380 * s;
-  const under = top + size + 36 * s;
+  const titleFont = 100 * s;
+  // As big as the safe width lets the whole word be: Unbounded is about 0.83 em a letter.
+  const answerFont = Math.min(140 * s, (safe.width - 20 * s) / (0.83 * letters.length));
+  const wrongFont = 80 * s;
+  // Room over the tiles for the mark at its highest hover.
+  const markRoom = size * 2.1 + 30 * s;
+  const ruporHeight = (ruporSize * s * 112) / 150;
+  const ruporTop = safe.rupor.bottom - ruporHeight - 6 * s;
+  const block =
+    titleFont * 1.1 + markRoom + tall + 40 * s + answerFont * 1.15 + 10 * s + wrongFont * 1.2;
+  const titleTop = safe.top + Math.max(0, (ruporTop - 20 * s - safe.top - block) / 2);
+  const top = titleTop + titleFont * 1.1 + markRoom;
+  const under = top + tall + 40 * s;
   const guess =
     interpolate(frame, [beats.guess, beats.guess + 10], [0, 1], { ...clamp, easing: pop }) *
     interpolate(frame, [beats.shout, beats.shout + 6], [1, 0], clamp);
@@ -128,15 +144,16 @@ function Row() {
     width: safe.width,
     textAlign: 'center',
   } as const;
+  const besideRupor = safe.left + (ruporSize + 50) * s;
   return (
     <AbsoluteFill>
       <div
         style={{
           ...column,
-          top: safe.top + 20 * s,
+          top: titleTop,
           fontFamily: wordFont,
           fontWeight: 900,
-          fontSize: 100 * s,
+          fontSize: titleFont,
           lineHeight: 1.1,
           letterSpacing: '-0.02em',
           color: light.ink,
@@ -155,17 +172,17 @@ function Row() {
         }}
       >
         {letters.map((letter, i) => (
-          <LetterTile key={i} letter={letter} index={i} size={size} frame={frame} />
+          <LetterTile key={i} letter={letter} index={i} size={size} tall={tall} frame={frame} />
         ))}
         <Mark size={size} step={step} frame={frame} />
       </div>
       <div
         style={{
           ...column,
-          top: under + 14 * s,
+          top: under + 20 * s,
           fontFamily: uiFont,
           fontWeight: 600,
-          fontSize: 68 * s,
+          fontSize: 96 * s,
           lineHeight: 1.2,
           color: light.ink,
           scale: String(guess),
@@ -180,7 +197,7 @@ function Row() {
           top: under,
           fontFamily: wordFont,
           fontWeight: 900,
-          fontSize: 104 * s,
+          fontSize: answerFont,
           lineHeight: 1.15,
           letterSpacing: '-0.01em',
           color: light.ink,
@@ -193,10 +210,10 @@ function Row() {
       <div
         style={{
           ...column,
-          top: under + 104 * 1.15 * s + 10 * s,
+          top: under + answerFont * 1.15 + 10 * s,
           fontFamily: uiFont,
           fontWeight: 600,
-          fontSize: 58 * s,
+          fontSize: wrongFont,
           lineHeight: 1.2,
           color: light.muted,
           opacity: wrong,
@@ -207,15 +224,18 @@ function Row() {
       </div>
       <div
         style={{
-          ...column,
-          left: safe.left + 30 * s,
-          width: safe.width - 60 * s,
-          top: under + 104 * 1.15 * s + 10 * s + 58 * 1.2 * s + 20 * s,
+          position: 'absolute',
+          left: besideRupor,
+          width: safe.right - besideRupor,
+          top: ruporTop - 20 * s,
+          height: ruporHeight + 26 * s,
+          display: 'flex',
+          alignItems: 'center',
           whiteSpace: 'pre-line',
           fontFamily: uiFont,
           fontWeight: 600,
-          fontSize: 46 * s,
-          lineHeight: 1.22,
+          fontSize: 56 * s,
+          lineHeight: 1.18,
           color: light.ink,
           opacity: define,
           translate: `0px ${(1 - define) * 16 * s}px`,
@@ -262,11 +282,13 @@ function LetterTile({
   letter,
   index,
   size,
+  tall,
   frame,
 }: {
   letter: string;
   index: number;
   size: number;
+  tall: number;
   frame: number;
 }) {
   const { s } = useSafe();
@@ -307,7 +329,7 @@ function LetterTile({
         transformOrigin: 'center bottom',
       }}
     >
-      <Tile letter={letter} size={size} face={face} edge={edge} ink={light.background} />
+      <Tile letter={letter} size={size} height={tall} face={face} edge={edge} ink={light.background} />
     </div>
   );
 }
@@ -363,7 +385,7 @@ function Shouter() {
   const enter = interpolate(frame, [0, shoutAt], [-700 * s, 0], { ...clamp, easing: pop });
   const shake = frame > shoutAt && frame < shoutAt + 24 ? Math.sin(frame * 2.2) * 8 * s : 0;
   const calm = frame >= beats.answer - beats.ruporIn;
-  const ruporWidth = 360 * s;
+  const ruporWidth = ruporSize * s;
   const ruporHeight = (ruporWidth * 112) / 150;
   const left = safe.left + 20 * s;
   const top = safe.rupor.bottom - ruporHeight - 6 * s;

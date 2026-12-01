@@ -1,4 +1,4 @@
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
 
 import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
 import { light, uiFont, wordFont } from '../look';
@@ -84,34 +84,49 @@ function Scene({ item }: { item: GuessEpisode }) {
   const frame = useCurrentFrame();
   const { s, safe } = useSafe();
   const letters = [...item.lemma.toUpperCase()];
-  const gap = 0.08;
-  const size = Math.min(tileSizeFor(letters.length, safe.rowWidth, gap), 124 * s);
+  const gap = 0.06;
+  // The row's width is bound by the safe zone, so a long word gets tall tiles with big letters instead.
+  const size = tileSizeFor(letters.length, safe.rowWidth, gap, 150 * s);
+  const tall = Math.min(size * 1.45, 180 * s);
   const total = letters.length * size + (letters.length - 1) * size * gap;
   const grow = (start: number) =>
     interpolate(frame, [start, start + 10], [0, 1], { ...clamp, easing: pop });
   const fade = (start: number) => interpolate(frame, [start, start + 10], [0, 1], clamp);
   const answered = frame >= beats.answer;
-  const column = {
-    position: 'absolute',
-    left: safe.left,
-    width: safe.width,
-    textAlign: 'center',
-  } as const;
-  const optionTop = safe.top + 380 * s;
-  const optionHeight = 140 * s;
-  const optionStep = optionHeight + 22 * s;
-  const below = optionTop + 3 * optionStep + 10 * s;
+  // Once the meaning comes, the wrong options fold away and the right one rises to make room for it.
+  const fold = interpolate(frame, [beats.meaning, beats.meaning + 12], [0, 1], {
+    ...clamp,
+    easing: Easing.inOut(Easing.cubic),
+  });
+  const titleFont = 82 * s;
+  const optionHeight = 184 * s;
+  const optionGap = 20 * s;
+  const meaningFont = 70 * s;
+  const exampleFont = 56 * s;
+  // The tallest the part under the tiles gets: three options and the prompt, or one option, the meaning and the example.
+  const lower = Math.max(
+    3 * (optionHeight + optionGap) + 130 * s,
+    optionHeight + optionGap + (item.meaning.length + 1.5) * meaningFont * 1.18 + 24 * s +
+      (item.example.length + 0.5) * exampleFont * 1.25,
+  );
+  const block = titleFont * 1.1 + 40 * s + tall + 12 * s + 56 * s + lower;
+  const top = safe.top + Math.max(0, (safe.height - block) / 2);
+  const tilesTop = top + titleFont * 1.1 + 40 * s;
+  const optionTop = tilesTop + tall + 12 * s + 56 * s;
   const think =
     grow(beats.think) * interpolate(frame, [beats.answer - 6, beats.answer], [1, 0], clamp);
   return (
     <AbsoluteFill>
       <div
         style={{
-          ...column,
-          top: safe.top + 10 * s,
+          position: 'absolute',
+          left: safe.left,
+          width: safe.width,
+          textAlign: 'center',
+          top,
           fontFamily: wordFont,
           fontWeight: 900,
-          fontSize: 66 * s,
+          fontSize: titleFont,
           lineHeight: 1.1,
           whiteSpace: 'nowrap',
           letterSpacing: '-0.02em',
@@ -125,7 +140,7 @@ function Scene({ item }: { item: GuessEpisode }) {
         style={{
           position: 'absolute',
           left: safe.centerX - total / 2,
-          top: safe.top + 150 * s,
+          top: tilesTop,
           display: 'flex',
           gap: size * gap,
         }}
@@ -143,6 +158,7 @@ function Scene({ item }: { item: GuessEpisode }) {
               <Tile
                 letter={letter}
                 size={size}
+                height={tall}
                 face={hit ? light.ink : light.accent}
                 edge={hit ? '#1a0f0c' : light.accentEdge}
                 ink={light.background}
@@ -151,87 +167,102 @@ function Scene({ item }: { item: GuessEpisode }) {
           );
         })}
       </div>
-      {item.options.map((option, i) => {
-        const appear = grow(beats.options[i] ?? 0);
-        const isRight = i === item.correct;
-        const dim = answered && !isRight ? 0.28 : 1;
-        return (
+      <div
+        style={{
+          position: 'absolute',
+          left: safe.left,
+          width: safe.width,
+          top: optionTop,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}
+      >
+        {item.options.map((option, i) => {
+          const appear = grow(beats.options[i] ?? 0);
+          const isRight = i === item.correct;
+          const dim = answered && !isRight ? 0.28 * (1 - fold) : 1;
+          const keep = isRight ? 1 : 1 - fold;
+          return (
+            <div
+              key={option}
+              style={{
+                width: safe.width - 20 * s,
+                height: optionHeight * keep,
+                marginBottom: optionGap * keep,
+                boxSizing: 'border-box',
+                borderRadius: 30 * s,
+                border: `${6 * s}px solid ${light.ink}`,
+                background: answered && isRight ? light.accent : 'transparent',
+                color: answered && isRight ? light.background : light.ink,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 26 * s,
+                padding: `0 ${30 * s}px`,
+                overflow: 'hidden',
+                fontFamily: uiFont,
+                fontWeight: 600,
+                fontSize: 64 * s,
+                lineHeight: 1.08,
+                scale: String(appear),
+                opacity: appear > 0 && keep > 0 ? dim : 0,
+              }}
+            >
+              <span style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 88 * s }}>
+                {letterOf[i]}
+              </span>
+              <span>{option}</span>
+            </div>
+          );
+        })}
+        <div style={{ position: 'relative', width: '100%', textAlign: 'center' }}>
           <div
-            key={option}
             style={{
               position: 'absolute',
-              left: safe.left + 10 * s,
-              width: safe.width - 20 * s,
-              top: optionTop + i * optionStep,
-              height: optionHeight,
-              boxSizing: 'border-box',
-              borderRadius: 28 * s,
-              border: `${6 * s}px solid ${light.ink}`,
-              background: answered && isRight ? light.accent : 'transparent',
-              color: answered && isRight ? light.background : light.ink,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 24 * s,
-              padding: `0 ${28 * s}px`,
+              left: 0,
+              right: 0,
+              top: 24 * s,
               fontFamily: uiFont,
               fontWeight: 600,
-              fontSize: 46 * s,
+              fontSize: 96 * s,
               lineHeight: 1.1,
-              scale: String(appear),
-              opacity: appear > 0 ? dim : 0,
+              color: light.ink,
+              scale: String(think),
+              opacity: think > 0 ? 1 : 0,
             }}
           >
-            <span style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 62 * s }}>
-              {letterOf[i]}
-            </span>
-            <span>{option}</span>
+            Твій варіант?
           </div>
-        );
-      })}
-      <div
-        style={{
-          ...column,
-          top: below,
-          fontFamily: uiFont,
-          fontWeight: 600,
-          fontSize: 64 * s,
-          color: light.ink,
-          scale: String(think),
-          opacity: think > 0 ? 1 : 0,
-        }}
-      >
-        Твій варіант?
-      </div>
-      <div
-        style={{
-          ...column,
-          top: below,
-          whiteSpace: 'pre-line',
-          fontFamily: uiFont,
-          fontWeight: 600,
-          fontSize: 48 * s,
-          lineHeight: 1.2,
-          color: light.ink,
-          opacity: fade(beats.meaning),
-          translate: `0px ${(1 - fade(beats.meaning)) * 16 * s}px`,
-        }}
-      >
-        {`Правильно: ${letterOf[item.correct]}\n${item.meaning.join('\n')}`}
-      </div>
-      <div
-        style={{
-          ...column,
-          top: below + 215 * s,
-          whiteSpace: 'pre-line',
-          fontFamily: uiFont,
-          fontWeight: 500,
-          fontSize: 34 * s,
-          lineHeight: 1.25,
-          color: light.muted,
-          opacity: fade(beats.example),
-        }}
-      >
-        {item.example.join('\n')}
+          <div
+            style={{
+              marginTop: 10 * s,
+              whiteSpace: 'pre-line',
+              fontFamily: uiFont,
+              fontWeight: 600,
+              fontSize: meaningFont,
+              lineHeight: 1.18,
+              color: light.ink,
+              opacity: fade(beats.meaning),
+              translate: `0px ${(1 - fade(beats.meaning)) * 16 * s}px`,
+            }}
+          >
+            {`Правильно: ${letterOf[item.correct]}\n${item.meaning.join('\n')}`}
+          </div>
+          <div
+            style={{
+              marginTop: 24 * s,
+              whiteSpace: 'pre-line',
+              fontFamily: uiFont,
+              fontWeight: 500,
+              fontSize: exampleFont,
+              lineHeight: 1.25,
+              color: light.muted,
+              opacity: fade(beats.example),
+            }}
+          >
+            {item.example.join('\n')}
+          </div>
+        </div>
       </div>
     </AbsoluteFill>
   );
