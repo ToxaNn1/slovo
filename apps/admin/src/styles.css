@@ -189,7 +189,23 @@ body {
   scrollbar-color: var(--border-strong) transparent;
 }
 
-/* A list that scrolls inside its card: the thin bar keeps to the card's edge (WebKit draws it here). */
+/*
+ * A block that scrolls vertically. The bar gets its own gutter and never lies
+ * over the content: classic bars take a stable gutter, overlay bars (macOS)
+ * are drawn in the 12px right padding. The negative margin moves that gutter
+ * into the card's own padding, so the content keeps its width. A block that
+ * is itself the card (a dialog, a dropdown) resets the margin with a utility.
+ */
+@layer components {
+  .silk-scroll {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    margin-right: -0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+/* WebKit draws the thin bar of a .silk-scroll block here. */
 .silk-scroll::-webkit-scrollbar {
   width: 6px;
 }

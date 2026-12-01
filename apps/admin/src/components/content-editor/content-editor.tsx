@@ -171,7 +171,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               Додати
             </Button>
           </div>
-          <div className="silk-scroll -mr-2 min-h-[160px] flex-1 overflow-y-auto pr-2">
+          <div className="silk-scroll min-h-[160px] flex-1">
             <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr className="text-xs font-medium text-subtle [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:border-b-[6px] [&>th]:border-transparent [&>th]:bg-surface-solid [&>th]:bg-clip-padding [&>th:first-child]:rounded-l-[12px] [&>th:last-child]:rounded-r-[12px]">
