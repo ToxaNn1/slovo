@@ -11,14 +11,10 @@ import {
   type Render,
   type RenderCallback,
   type RenderJob,
-  type RenderRequest,
   type RenderState,
-  type Scenario,
   SIZES,
   type Size,
 } from '@slovo/contracts/studio';
-import { createHash } from 'node:crypto';
-
 import type { Clock } from '@slovo/server-core';
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
 
@@ -125,10 +121,6 @@ type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 const WORD_CHARACTERS = 60;
 
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
-
-/** The revision of a Scenario a Render is asked for: the hash of it as stored. */
-const scenarioRevision = (scenario: Scenario) =>
-  `scenario ${createHash('sha256').update(JSON.stringify(scenario)).digest('base64url')}`;
 
 /** The first moment of the clock's month, in UTC. */
 function monthStart(now: Date): Date {
@@ -658,68 +650,10 @@ export function createRenderQueue({
 
   return {
     /**
-     * Asks for a Render of a Scenario of a ready Generation in a size. The
-     * stored Scenario is rendered as it is, so another size calls no model.
-     * A Render of the same Scenario and size that has not failed is returned
-     * as it is.
-     */
-    async request(
-      generationId: string,
-      { scenario, size }: RenderRequest,
-    ): Promise<
-      { ok: true; created: boolean; render: Render } | { ok: false; refusal: RequestRefusal }
-    > {
-      const made = await locked(async (tx) => {
-        const [generation] = await tx
-          .select({ status: studioGenerations.status, scenarios: studioGenerations.scenarios })
-          .from(studioGenerations)
-          .where(eq(studioGenerations.id, generationId));
-        if (generation === undefined) return { ok: false, refusal: 'no-generation' } as const;
-        const stored = generation.scenarios[scenario];
-        if (generation.status !== 'ready' || stored === undefined)
-          return { ok: false, refusal: 'no-scenario' } as const;
-        const revision = scenarioRevision(stored);
-        const [kept] = await tx
-          .select({ id: studioRenders.id })
-          .from(studioRenders)
-          .where(
-            and(
-              eq(studioRenders.generationId, generationId),
-              eq(studioRenders.scenario, scenario),
-              eq(studioRenders.size, size),
-              eq(studioRenders.revision, revision),
-              ne(studioRenders.status, 'failed'),
-            ),
-          )
-          .limit(1);
-        if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
-        const [row] = await tx
-          .insert(studioRenders)
-          .values({
-            generationId,
-            scenario,
-            size,
-            revision,
-            createdAt: clock.now(),
-            status: 'queued',
-          })
-          .returning({ id: studioRenders.id });
-        if (row === undefined) throw new Error('the render was not made');
-        return { ok: true, created: true, id: row.id } as const;
-      });
-      if (!made.ok) return made;
-      await advance();
-      const row = await rowOf(made.id);
-      const render = row === undefined ? undefined : await renderOf(row);
-      if (render === undefined) throw new Error('the render is gone');
-      return { ok: true, created: made.created, render };
-    },
-
-    /**
-     * Asks for a Render of a ready free-style video (#2256) in a size, as
-     * `request` does for a Scenario: the stored module, no model call. A
-     * rewritten or repaired module, a version of its own, renders anew, and
-     * so does every module once a deploy changed the runtime build.
+     * Asks for a Render of a ready free-style video (#2256) in a size, from
+     * the stored module, no model call. A rewritten or repaired module, a
+     * version of its own, renders anew, and so does every module once a
+     * deploy changed the runtime build.
      */
     async requestFreestyle(
       freestyleId: string,
@@ -924,17 +858,10 @@ export function createRenderQueue({
     },
 
     /**
-     * Keeps the MP4 the browser made for a Render that is not done, as made
-     * in the browser. A server render still running for it is dropped.
+     * Keeps the MP4 the browser made for a free-style video's Render that is
+     * not done, as made in the browser. A server render still running for it
+     * is dropped.
      */
-    async browserVideo(id: string, bytes: Uint8Array): Promise<Render | undefined> {
-      const row = await rowOf(id);
-      if (row === undefined || ofRow(row).kind !== 'scenario') return undefined;
-      const kept = await keepBrowserVideo(row, bytes);
-      return kept === undefined ? undefined : renderOf(kept);
-    },
-
-    /** `browserVideo` for a free-style video's Render. */
     async browserFreestyleVideo(
       id: string,
       bytes: Uint8Array,

@@ -3,12 +3,10 @@ import { timingSafeEqual } from 'node:crypto';
 import {
   type GroupPostResult,
   RenderCallbackSchema,
-  RenderRequestSchema,
   STUDIO_RENDER_SECRET_HEADER,
   STUDIO_UPLOAD_BYTES,
 } from '@slovo/contracts/studio';
 import { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
 import type { RenderQueue } from './render-queue';
@@ -37,61 +35,27 @@ async function bodyOf<T>(request: Request, schema: z.ZodType<T>): Promise<T | un
 
 /**
  * The studio API's Renders (spec #2242): mounted under the studio's `/api`
- * behind its sign-in. Ask for a Render, follow it, upload the MP4 the
- * browser made when the server could not, and post a done Render of any
- * kind to the Telegram group again.
+ * behind its sign-in. Posts a done Render of any kind to the Telegram group
+ * again; each kind is asked for and followed under its own routes.
  */
 export function renderRoutes(queue: RenderQueue) {
-  return new Hono()
-    .post('/generations/:id/renders', async (c) => {
-      const generationId = Id.safeParse(c.req.param('id'));
-      if (!generationId.success) return c.json(NOT_FOUND, 404);
-      const request = await bodyOf(c.req.raw, RenderRequestSchema);
-      if (request === undefined) return c.json(BAD_REQUEST, 400);
-      const made = await queue.request(generationId.data, request);
-      if (!made.ok) return c.json(NOT_FOUND, 404);
-      return c.json(made.render, made.created ? 201 : 200);
-    })
-    .post('/renders/:id/group', async (c) => {
-      const id = Id.safeParse(c.req.param('id'));
-      if (!id.success) return c.json(NOT_FOUND, 404);
-      const posted = await queue.postAgain(id.data);
-      if (!posted.ok)
-        return posted.refusal === 'no-render'
-          ? c.json(NOT_FOUND, 404)
-          : c.json({ code: 'NOT_DONE' }, 409);
-      switch (posted.outcome) {
-        case 'sent':
-          return c.json({ group: 'sent' } satisfies GroupPostResult);
-        case 'off':
-          return c.json({ code: 'NO_GROUP' }, 409);
-        case 'failed':
-          return c.json({ code: 'GROUP_POST_FAILED' }, 502);
-      }
-    })
-    .get('/renders/:id', async (c) => {
-      const id = Id.safeParse(c.req.param('id'));
-      if (!id.success) return c.json(NOT_FOUND, 404);
-      const render = await queue.get(id.data);
-      return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
-    })
-    .put(
-      '/renders/:id/video',
-      bodyLimit({
-        maxSize: BROWSER_VIDEO_BYTES,
-        onError: (c) => c.json({ code: 'TOO_LARGE' }, 413),
-      }),
-      async (c) => {
-        const id = Id.safeParse(c.req.param('id'));
-        if (!id.success) return c.json(NOT_FOUND, 404);
-        if (c.req.header('content-type')?.split(';')[0]?.trim() !== 'video/mp4')
-          return c.json({ code: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
-        const bytes = new Uint8Array(await c.req.arrayBuffer());
-        if (bytes.byteLength === 0) return c.json(BAD_REQUEST, 400);
-        const render = await queue.browserVideo(id.data, bytes);
-        return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
-      },
-    );
+  return new Hono().post('/renders/:id/group', async (c) => {
+    const id = Id.safeParse(c.req.param('id'));
+    if (!id.success) return c.json(NOT_FOUND, 404);
+    const posted = await queue.postAgain(id.data);
+    if (!posted.ok)
+      return posted.refusal === 'no-render'
+        ? c.json(NOT_FOUND, 404)
+        : c.json({ code: 'NOT_DONE' }, 409);
+    switch (posted.outcome) {
+      case 'sent':
+        return c.json({ group: 'sent' } satisfies GroupPostResult);
+      case 'off':
+        return c.json({ code: 'NO_GROUP' }, 409);
+      case 'failed':
+        return c.json({ code: 'GROUP_POST_FAILED' }, 502);
+    }
+  });
 }
 
 /**

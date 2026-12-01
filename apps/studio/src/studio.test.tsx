@@ -6,19 +6,15 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { StudioUpdatedError } from './answer';
 import { fakeStudioApi } from './api';
+import { fakeFreestyleApi } from './features/freestyle/freestyle-api';
 import { fakeGenerationApi } from './features/generation/generation-api';
 import { sampleScenario } from './features/generation/sample-scenario';
 import { fakeHistoryApi } from './features/history/history-api';
 import { fakeMusicApi } from './features/music/music-api';
-import { fakeRenderApi } from './features/render/render-api';
-import type { BrowserRenderer } from './features/render/browser-render';
 import type { Preview } from './features/scenarios/scenarios-page';
 import { Studio } from './studio';
 
 const preview: Preview = ({ scenario }) => <p>Прев’ю: {scenario.title}</p>;
-const browserRenderer: BrowserRenderer = {
-  render: () => Promise.reject(new Error('no recorder in tests')),
-};
 
 const words = [
   {
@@ -30,17 +26,19 @@ const words = [
   { wordId: 'w2', lemma: 'бурштин', definition: 'Скам’яніла смола.', lastVideoAt: null },
 ];
 
-function studio(generation = fakeGenerationApi({ words, write: sampleScenario })) {
-  const api = fakeStudioApi({ password: 'рупор', signedIn: true, generation });
+function studio(
+  generation = fakeGenerationApi({ words, write: sampleScenario }),
+  freestyle = fakeFreestyleApi(),
+) {
+  const api = fakeStudioApi({ password: 'рупор', signedIn: true, generation, freestyle });
   render(
     <Studio
       api={api}
       preview={preview}
-      browserRenderer={browserRenderer}
       cutFrames={(video) => Promise.resolve([video, video, video])}
     />,
   );
-  return { user: userEvent.setup(), generation };
+  return { user: userEvent.setup(), generation, freestyle };
 }
 
 describe('sign-in', () => {
@@ -307,12 +305,24 @@ describe('Scenarios and the editor', () => {
     await user.clear(screen.getByLabelText('Хештеги'));
     await user.type(screen.getByLabelText('Хештеги'), 'кава рупор');
     await user.tab();
-    expect(screen.getByText('Збережи зміни, щоб рендерити нову версію.')).toBeTruthy();
+    expect(screen.getByText('Збережи зміни, щоб Claude зробив відео з нової версії.')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Зберегти' }));
     expect(await screen.findByRole('button', { name: 'Збережено' })).toBeTruthy();
-    expect(screen.queryByText('Збережи зміни, щоб рендерити нову версію.')).toBeNull();
+    expect(screen.queryByText('Збережи зміни, щоб Claude зробив відео з нової версії.')).toBeNull();
     expect(screen.getByText('Сценарій 1 · 13 с')).toBeTruthy();
+  });
+
+  test('«Зробити відео» draws the Scenario as an AI-відео and opens it there', async () => {
+    const { user, freestyle } = await generated();
+    await edit(user, 2);
+    await user.click(screen.getByRole('button', { name: 'Зробити відео' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI-відео' })).toBeTruthy();
+    expect(freestyle.scenarioVideos).toEqual([
+      { generationId: expect.any(String) as string, scenario: 1 },
+    ]);
+    expect(screen.getByTitle('Попередній перегляд')).toBeTruthy();
   });
 
   test('«Попросити Claude» rewrites the Scenario by the owner’s words', async () => {
@@ -372,7 +382,7 @@ test('a tile of an idea Generation in the history opens its Readings', async () 
     renders: [],
     ratings: [],
   };
-  const library = { ...fakeHistoryApi({ items: [idea] }), ...fakeRenderApi(), ...fakeMusicApi() };
+  const library = { ...fakeHistoryApi({ items: [idea] }), ...fakeMusicApi() };
   render(
     <Studio
       api={fakeStudioApi({ password: 'рупор', signedIn: true, library })}

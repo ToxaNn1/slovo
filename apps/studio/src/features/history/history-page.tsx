@@ -1,4 +1,5 @@
 import type {
+  FreestyleItem,
   HistoryItem,
   HistoryPage as Page,
   IdeaGeneration,
@@ -21,15 +22,12 @@ import {
   SoftButton,
 } from '../../components/kit';
 import { cn } from '../../lib/utils';
-import { type MusicApi } from '../music/music-api';
-import { MusicPicker } from '../music/music-page';
-import type { BrowserRenderer } from '../render/browser-render';
-import type { RenderApi } from '../render/render-api';
-import { RenderPanel } from '../render/render-panel';
+import type { FreestyleApi } from '../freestyle/freestyle-api';
+import { ScenarioVideo } from '../scenarios/scenario-video';
 import { type HistoryApi, subjectOf } from './history-api';
 
-/** What the history page talks to: history and ratings, renders, music. */
-export type HistoryPageApi = HistoryApi & RenderApi & MusicApi;
+/** What the history page talks to: history and ratings, a Scenario's video. */
+export type HistoryPageApi = HistoryApi & Pick<FreestyleApi, 'scenarioVideo'>;
 
 const HISTORY_KEY = ['studio', 'history'] as const;
 
@@ -119,23 +117,17 @@ function ScenarioView({
   api,
   item,
   scenarioIndex,
-  browserRenderer,
-  now,
-  pollMs,
+  onFreestyle,
   onBack,
 }: {
   api: HistoryPageApi;
   item: HistoryItem;
   scenarioIndex: number;
-  browserRenderer: BrowserRenderer | undefined;
-  now: (() => number) | undefined;
-  pollMs: number | undefined;
+  onFreestyle: (item: FreestyleItem) => void;
   onBack: () => void;
 }) {
   const { generation } = item;
   const scenario = generation.kind === 'word' ? generation.scenarios[scenarioIndex] : undefined;
-  const renders = item.renders.filter((render) => render.scenario === scenarioIndex);
-  const latest = renders.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (scenario === undefined) return null;
   return (
     <Screen
@@ -169,21 +161,11 @@ function ScenarioView({
             {scenario.caption}
           </p>
         )}
-        <RenderPanel
+        <ScenarioVideo
           api={api}
           generationId={generation.id}
-          scenarioIndex={scenarioIndex}
-          scenario={scenario}
-          {...(latest === undefined ? {} : { initial: latest })}
-          {...(browserRenderer === undefined ? {} : { browserRenderer })}
-          {...(now === undefined ? {} : { now })}
-          {...(pollMs === undefined ? {} : { pollMs })}
-        />
-        <MusicPicker
-          api={api}
-          generationId={generation.id}
-          scenarioIndex={scenarioIndex}
-          value={scenario.music}
+          scenario={scenarioIndex}
+          onFreestyle={onFreestyle}
         />
         <RatingControl
           api={api}
@@ -202,18 +184,15 @@ function ScenarioView({
  */
 export function HistoryPage({
   api,
-  browserRenderer,
-  now,
-  pollMs,
   onCreate,
   onOpenIdea,
+  onFreestyle,
 }: {
   api: HistoryPageApi;
   onCreate?: () => void;
   onOpenIdea?: (generation: IdeaGeneration) => void;
-  browserRenderer?: BrowserRenderer;
-  now?: () => number;
-  pollMs?: number;
+  /** A Scenario's free-style video is made: it opens in «AI-відео». */
+  onFreestyle: (item: FreestyleItem) => void;
 }) {
   const [search, setSearch] = useState('');
   const q = useDeferredValue(search.trim());
@@ -232,9 +211,7 @@ export function HistoryPage({
         api={api}
         item={open.item}
         scenarioIndex={open.scenario}
-        browserRenderer={browserRenderer}
-        now={now}
-        pollMs={pollMs}
+        onFreestyle={onFreestyle}
         onBack={() => {
           setOpen(null);
         }}

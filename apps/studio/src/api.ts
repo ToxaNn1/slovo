@@ -18,11 +18,9 @@ import {
   type FreestyleApi,
   httpFreestyleApi,
 } from './features/freestyle/freestyle-api';
-import { fakeHistoryApi, httpHistoryApi } from './features/history/history-api';
-import type { HistoryPageApi } from './features/history/history-page';
-import { fakeMusicApi, httpMusicApi } from './features/music/music-api';
+import { fakeHistoryApi, type HistoryApi, httpHistoryApi } from './features/history/history-api';
+import { fakeMusicApi, httpMusicApi, type MusicApi } from './features/music/music-api';
 import { fakeOverlayApi, httpOverlayApi, type OverlayApi } from './features/overlay/overlay-api';
-import { fakeRenderApi, httpRenderApi } from './features/render/render-api';
 
 /** The owner's session: who may use the studio. */
 export interface SessionApi {
@@ -33,7 +31,12 @@ export interface SessionApi {
 }
 
 /** The studio's one way to its backend (ADR 0219): screens take it, tests pass the fake. */
-export type StudioApi = SessionApi & GenerationApi & HistoryPageApi & OverlayApi & FreestyleApi;
+export type StudioApi = SessionApi &
+  GenerationApi &
+  HistoryApi &
+  MusicApi &
+  OverlayApi &
+  FreestyleApi;
 
 export type SignInResult =
   { kind: 'signed-in'; session: StudioSession } | { kind: 'wrong-password' };
@@ -44,7 +47,6 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
     ...httpSessionApi(fetcher),
     ...httpGenerationApi(fetcher),
     ...httpHistoryApi(fetcher),
-    ...httpRenderApi(fetcher),
     ...httpMusicApi(fetcher),
     ...httpOverlayApi(fetcher),
     ...httpFreestyleApi(fetcher),
@@ -85,7 +87,7 @@ export function fakeStudioApi({
   expiresAt = '2027-03-01T00:00:00.000Z',
   signedIn = false,
   generation = fakeGenerationApi({ write: sampleScenario }),
-  library = { ...fakeHistoryApi({ items: [] }), ...fakeRenderApi(), ...fakeMusicApi() },
+  library = { ...fakeHistoryApi({ items: [] }), ...fakeMusicApi() },
   overlay = fakeOverlayApi(),
   freestyle = fakeFreestyleApi(),
 }: {
@@ -93,7 +95,7 @@ export function fakeStudioApi({
   expiresAt?: string;
   signedIn?: boolean;
   generation?: GenerationApi;
-  library?: HistoryPageApi;
+  library?: HistoryApi & MusicApi;
   overlay?: OverlayApi;
   freestyle?: FreestyleApi;
 }): StudioApi {

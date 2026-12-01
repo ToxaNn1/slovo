@@ -1,7 +1,6 @@
 import {
   MUSIC_BYTES,
   MUSIC_MIMES,
-  type MusicChoice,
   type MusicTrack,
   MusicTrackSchema,
   STUDIO_WRITE_HEADER,
@@ -17,8 +16,6 @@ export interface MusicApi {
   tracks(): Promise<MusicTrack[]>;
   /** Uploads one file to the library. */
   uploadTrack(upload: MusicUpload): Promise<MusicTrack>;
-  /** Puts a track under one Scenario of a Generation, or takes it away with null. */
-  chooseMusic(generationId: string, scenario: number, music: MusicChoice | null): Promise<void>;
 }
 
 /** A file checked in the browser before it goes up. */
@@ -74,36 +71,18 @@ export function httpMusicApi(fetcher: typeof fetch = fetch): MusicApi {
       if (!response.ok) throw new Error(`POST /api/music: ${String(response.status)}`);
       return parseAnswer(MusicTrackSchema, await response.json(), 'POST /api/music');
     },
-    async chooseMusic(generationId, scenario, music) {
-      const path = `/api/generations/${encodeURIComponent(generationId)}/scenarios/${String(scenario)}/music`;
-      const response = await fetcher(path, {
-        ...write,
-        method: 'PUT',
-        headers: { ...write.headers, 'content-type': 'application/json' },
-        body: JSON.stringify({ music }),
-      });
-      if (!response.ok) throw new Error(`PUT ${path}: ${String(response.status)}`);
-    },
   };
 }
 
 /** An in-memory music library, for tests and a backend-less look. */
-export function fakeMusicApi({ tracks = [] }: { tracks?: MusicTrack[] } = {}): MusicApi & {
-  choices: { generationId: string; scenario: number; music: MusicChoice | null }[];
-} {
+export function fakeMusicApi({ tracks = [] }: { tracks?: MusicTrack[] } = {}): MusicApi {
   const library = [...tracks];
-  const choices: { generationId: string; scenario: number; music: MusicChoice | null }[] = [];
   return {
-    choices,
     tracks: () => Promise.resolve([...library]),
     uploadTrack({ file, name, mime, seconds }) {
       const track: MusicTrack = { id: crypto.randomUUID(), name, mime, bytes: file.size, seconds };
       library.unshift(track);
       return Promise.resolve(track);
-    },
-    chooseMusic(generationId, scenario, music) {
-      choices.push({ generationId, scenario, music });
-      return Promise.resolve();
     },
   };
 }

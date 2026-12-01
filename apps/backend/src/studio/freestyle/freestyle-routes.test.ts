@@ -4,6 +4,8 @@ import {
   STUDIO_WRITE_HEADER,
   type FreestyleItem,
   type GenerationRequest,
+  type Scenario,
+  type Scene,
 } from '@slovo/contracts/studio';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -570,7 +572,7 @@ describe('the group post of a free-style Render', () => {
 });
 
 describe("a Scenario's video", () => {
-  const scene = (text: string, dur: number) => ({
+  const scene = (text: string, dur: number): Scene => ({
     type: 'text',
     text,
     sub: '',
@@ -580,7 +582,7 @@ describe("a Scenario's video", () => {
     mascot: '',
     sounds: [],
   });
-  const scenarioOf = (title: string) => ({
+  const scenarioOf = (title: string): Scenario => ({
     title,
     format: 'guess',
     why: 'Гачок у першу секунду.',

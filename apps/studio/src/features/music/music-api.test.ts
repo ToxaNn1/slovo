@@ -101,24 +101,7 @@ test('an upload goes as a form write with the file under its mime and its length
   ).rejects.toThrow('POST /api/music: 413');
 });
 
-test('a choice of music is put on its Scenario as JSON, and null takes it away', async () => {
-  const { calls, fetcher } = server(200, {});
-  const api = httpMusicApi(fetcher);
-  await api.chooseMusic('g/1', 1, null);
-  const [call] = calls;
-  expect(call?.url).toBe('/api/generations/g%2F1/scenarios/1/music');
-  expect(call?.init?.method).toBe('PUT');
-  expect(call?.init?.body).toBe(JSON.stringify({ music: null }));
-  const headers = new Headers(call?.init?.headers);
-  expect(headers.get('content-type')).toBe('application/json');
-  expect(headers.get(STUDIO_WRITE_HEADER)).toBe('1');
-
-  await expect(httpMusicApi(server(404, {}).fetcher).chooseMusic('g', 0, null)).rejects.toThrow(
-    'PUT /api/generations/g/scenarios/0/music: 404',
-  );
-});
-
-test('the fake puts an upload first in its library and records choices', async () => {
+test('the fake puts an upload first in its library', async () => {
   const api = fakeMusicApi({ tracks: [track] });
   const added = await api.uploadTrack({
     file: new Blob(['12345']),
@@ -128,6 +111,4 @@ test('the fake puts an upload first in its library and records choices', async (
   });
   expect(added).toMatchObject({ name: 'Нова', mime: 'audio/wav', bytes: 5, seconds: 4 });
   expect((await api.tracks()).map((t) => t.name)).toEqual(['Нова', 'Ранок.mp3']);
-  await api.chooseMusic('g', 2, null);
-  expect(api.choices).toEqual([{ generationId: 'g', scenario: 2, music: null }]);
 });

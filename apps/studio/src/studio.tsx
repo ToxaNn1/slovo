@@ -51,7 +51,6 @@ import {
 } from './features/overlay/overlay-page';
 import { PlayerOverlayPreview } from './features/overlay/overlay-preview';
 import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
-import { type BrowserRenderer, canvasRecorder } from './features/render/browser-render';
 import { ReadingsPage } from './features/readings/readings-page';
 import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
 
@@ -60,7 +59,6 @@ interface StudioDeps {
   api: StudioApi;
   cutFrames: FrameCutter;
   preview: Preview;
-  browserRenderer: BrowserRenderer;
   openVideo: VideoOpener;
   overlayPreview: OverlayPreview;
   overlayRecorder: OverlayRecorder;
@@ -78,7 +76,7 @@ function useDeps(): StudioDeps {
 
 const SESSION_KEY = ['studio', 'session'] as const;
 const generationKey = (id: string) => ['studio', 'generation', id] as const;
-/** The AI-відео just made from a Reading, for «AI-відео» to open in its editor. */
+/** The AI-відео just made from a Reading or a Scenario, for «AI-відео» to open in its editor. */
 const OPENED_FREESTYLE_KEY = ['studio', 'freestyle', 'opened'] as const;
 
 function SignInForm() {
@@ -329,14 +327,25 @@ function idOf(params: unknown): string {
   return typeof params.id === 'string' ? params.id : '';
 }
 
+/** Opens a video just made from a Reading or a Scenario in «AI-відео»'s editor. */
+function useOpenFreestyle() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return (item: FreestyleItem) => {
+    queryClient.setQueryData(OPENED_FREESTYLE_KEY, item);
+    void navigate({ to: '/freestyle' });
+  };
+}
+
 function GenerationScreen() {
-  const { api, preview, browserRenderer } = useDeps();
+  const { api, preview } = useDeps();
   const params: unknown = generationRoute.useParams();
   const id = idOf(params);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const generation = queryClient.getQueryData<Generation>(generationKey(id));
   const [current, setCurrent] = useState(generation);
+  const onFreestyle = useOpenFreestyle();
   const back = () => {
     void navigate({ to: '/' });
   };
@@ -360,10 +369,7 @@ function GenerationScreen() {
         generation={current}
         sub={subjectText(current.request)}
         onBack={back}
-        onFreestyle={(item) => {
-          queryClient.setQueryData(OPENED_FREESTYLE_KEY, item);
-          void navigate({ to: '/freestyle' });
-        }}
+        onFreestyle={onFreestyle}
       />
     );
   }
@@ -374,8 +380,8 @@ function GenerationScreen() {
       sub={subjectText(current.request)}
       onBack={back}
       onGeneration={onGeneration}
+      onFreestyle={onFreestyle}
       preview={preview}
-      browserRenderer={browserRenderer}
     />
   );
 }
@@ -383,13 +389,14 @@ function GenerationScreen() {
 generationRoute.update({ component: GenerationScreen });
 
 function HistoryScreen() {
-  const { api, browserRenderer } = useDeps();
+  const { api } = useDeps();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const onFreestyle = useOpenFreestyle();
   return (
     <HistoryPage
       api={api}
-      browserRenderer={browserRenderer}
+      onFreestyle={onFreestyle}
       onOpenIdea={(generation) => {
         queryClient.setQueryData(generationKey(generation.id), generation);
         void navigate({ to: '/generations/$id', params: { id: generation.id } });
@@ -417,7 +424,7 @@ function OverlayScreen() {
 function FreestyleScreen() {
   const { api, freestylePreview, freestyleRecorder } = useDeps();
   const queryClient = useQueryClient();
-  // The video made from a Reading opens once; «AI-відео» from the tabs starts a new one.
+  // The video made from a Reading or a Scenario opens once; «AI-відео» from the tabs starts a new one.
   const [initial] = useState(() => {
     const opened = queryClient.getQueryData<FreestyleItem>(OPENED_FREESTYLE_KEY) ?? null;
     queryClient.removeQueries({ queryKey: OPENED_FREESTYLE_KEY });
@@ -467,7 +474,6 @@ export function Studio({
   queryClient = new QueryClient(),
   cutFrames = canvasFrameCutter,
   preview = PlayerPreview,
-  browserRenderer = canvasRecorder,
   openVideo = browserVideo,
   overlayPreview = PlayerOverlayPreview,
   overlayRecorder = canvasOverlayRecorder,
@@ -480,7 +486,6 @@ export function Studio({
   queryClient?: QueryClient;
   cutFrames?: FrameCutter;
   preview?: Preview;
-  browserRenderer?: BrowserRenderer;
   openVideo?: VideoOpener;
   overlayPreview?: OverlayPreview;
   overlayRecorder?: OverlayRecorder;
@@ -498,7 +503,6 @@ export function Studio({
         api,
         cutFrames,
         preview,
-        browserRenderer,
         openVideo,
         overlayPreview,
         overlayRecorder,
