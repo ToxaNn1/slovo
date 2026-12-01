@@ -54,7 +54,7 @@ export function ServiceWindow({
   return (
     <Dialog
       aria-labelledby={titleId}
-      className="service-window max-h-[calc(100dvh-2rem)] max-w-[1180px] gap-5 overflow-y-auto p-6"
+      className="service-window silk-scroll max-h-[calc(100dvh-2rem)] max-w-[1180px] gap-5 p-6"
       onClose={onClose}
     >
       <header className="flex items-start justify-between gap-4">

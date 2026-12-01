@@ -215,7 +215,7 @@ export function EntryPicker({
       <ul
         aria-label="Знайдені записи"
         aria-busy={found.isPending}
-        className="flex max-h-72 flex-col gap-1 overflow-y-auto"
+        className="silk-scroll flex max-h-72 flex-col gap-1"
       >
         {found.isPending &&
           [0, 1, 2, 3].map((index) => (

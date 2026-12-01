@@ -875,7 +875,7 @@ function ActionLog() {
           accent={(_, index) => index === actions.data.perDay.length - 1}
         />
       )}
-      <div className="max-h-[520px] overflow-auto">
+      <div className="silk-scroll max-h-[520px] overflow-x-auto">
         <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-y-1 text-left text-xs">
           <colgroup>
             <col className="w-[12%]" />

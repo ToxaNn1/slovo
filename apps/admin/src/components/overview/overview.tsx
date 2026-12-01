@@ -510,7 +510,7 @@ export function Overview() {
               {latest.length === 0 ? (
                 <Quiet>Сповіщень немає</Quiet>
               ) : (
-                <ul className="flex flex-col gap-2 overflow-y-auto">
+                <ul className="silk-scroll flex flex-col gap-2">
                   {latest.slice(0, 5).map((alert) => {
                     const { icon, tone } = alertIcon(alert.kind);
                     const { title, body } = alertLines(alert.text);

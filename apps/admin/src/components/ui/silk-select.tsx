@@ -192,7 +192,7 @@ export function SilkSelect<V extends string>({
         aria-label={label}
         hidden={!open}
         className={cn(
-          'silk-scroll absolute top-[calc(100%+6px)] z-30 flex max-h-72 min-w-full flex-col gap-0.5 overflow-y-auto rounded-[14px] border border-surface-line bg-surface-solid p-1.5 text-sm shadow-[0_20px_50px_rgb(106_69_232/0.18)]',
+          'silk-scroll absolute top-[calc(100%+6px)] z-30 mr-0 flex max-h-72 min-w-full flex-col gap-0.5 rounded-[14px] border border-surface-line bg-surface-solid py-1.5 pl-1.5 text-sm shadow-[0_20px_50px_rgb(106_69_232/0.18)]',
           align === 'right' ? 'right-0' : 'left-0',
         )}
       >

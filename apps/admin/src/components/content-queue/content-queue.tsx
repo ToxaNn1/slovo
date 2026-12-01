@@ -339,7 +339,7 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
         </Button>
       </div>
       {/* About six rows show; the rest scroll inside the card under its fixed head. */}
-      <ul aria-label="Пачки" className="max-h-[440px] min-h-0 overflow-y-auto">
+      <ul aria-label="Пачки" className="silk-scroll max-h-[440px] min-h-0">
         {batches.map((batch) => (
           <BatchRow
             key={batch.id}
@@ -463,7 +463,7 @@ function BatchRecords({ batch, name }: { batch: Batch; name: string }) {
       ) : records.data.records.length === 0 ? (
         <p className={cn(noticeClass, 'text-muted-foreground')}>Пачка не змінила жодного запису.</p>
       ) : (
-        <ul aria-label={`Записи пачки ${name}`} className="max-h-[280px] overflow-y-auto">
+        <ul aria-label={`Записи пачки ${name}`} className="silk-scroll max-h-[280px]">
           {records.data.records.map((record) => {
             const change = CHANGES[record.change];
             return (

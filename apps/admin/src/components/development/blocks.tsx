@@ -281,7 +281,7 @@ function PullRequests({ pulls }: { readonly pulls: GitHubRead['pullRequests'] })
           </span>
         ))}
       </p>
-      <ul className="flex max-h-[360px] flex-col gap-2 overflow-y-auto">
+      <ul className="silk-scroll flex max-h-[360px] flex-col gap-2">
         {pulls.map((pull) => (
           <li
             key={pull.number}

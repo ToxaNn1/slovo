@@ -297,7 +297,7 @@ function Coverage({ packages }: { readonly packages: readonly PackageCoverage[] 
             {lowest.map((item) => `${item.package} ${number(item.lines)}%`).join(' і ')}.
           </span>
         </div>
-        <ul className="silk-scroll -mr-3 flex min-h-0 flex-col gap-2.5 overflow-y-auto pr-4 [scrollbar-gutter:stable]">
+        <ul className="silk-scroll flex min-h-0 flex-col gap-2.5">
           {packages.map((item) => (
             <li key={item.package} aria-label={item.package} className="flex flex-col gap-1.5">
               <span className="flex justify-between gap-2 text-xs">
@@ -388,7 +388,7 @@ function Durations({ runs }: { readonly runs: readonly CiRun[] }) {
           series={[{ key: 'runners', name: 'Раннери', gradient: 'sky' }]}
           tooltip={(label, values) => `${label} · раннери ${number(values['runners'] ?? 0)} хв`}
         />
-        <ul className="flex max-h-[200px] flex-col overflow-y-auto">
+        <ul className="silk-scroll flex max-h-[200px] flex-col">
           {[...durations].reverse().map((run) => (
             <li
               key={`${run.sha}${run.at}`}
