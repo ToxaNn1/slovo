@@ -1,3 +1,4 @@
+import { createSubscribers } from '../in-turn';
 import type { UserStateChanges, UserStatePort } from '../ports';
 import type { UserStateMigration } from './user-state-migration';
 import type { UserStateRecord, UserStateRecords } from './user-state-record';
@@ -18,6 +19,12 @@ export interface UserState {
   list<T>(records: UserStateRecords<T>): Promise<ReadonlyMap<string, T>>;
   /** Applies every change at once, or none of them. */
   write(changes: UserStateChanges): Promise<void>;
+  /**
+   * Calls `listener` with the keys of each write once it is applied, whoever
+   * wrote it, so a reader of a record learns of a change made elsewhere.
+   * Returns the call that stops it.
+   */
+  watch(listener: (written: ReadonlySet<string>) => void): () => void;
 }
 
 /** Thrown when the user state was written by a newer Core than this one. */
@@ -59,6 +66,7 @@ export async function openUserState({
     const changes = await migration.migrate(port);
     await port.write(new Map([...changes, [SCHEMA_VERSION_KEY, String(migration.version)]]));
   }
+  const watchers = createSubscribers<ReadonlySet<string>>();
   return {
     read: async (record) => record.decode(await port.get(record.key)),
     async list<T>(records: UserStateRecords<T>) {
@@ -70,7 +78,11 @@ export async function openUserState({
       }
       return values;
     },
-    write: (changes) => port.write(changes),
+    async write(changes) {
+      await port.write(changes);
+      watchers.tell(new Set(changes.keys()));
+    },
+    watch: (listener) => watchers.subscribe(listener),
   };
 }
 
