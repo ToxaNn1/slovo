@@ -1,6 +1,6 @@
 import { EditionProvider, GesturesHintSheet, useGesturesDemo } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
@@ -105,6 +105,22 @@ describe('GesturesHintSheet', () => {
     expect(onDismiss).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('gestures-hint-dismiss'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  // At a large text size the rows scroll in the sheet and the dismiss button stays reachable below them.
+  it('scrolls the rows inside the sheet and keeps the dismiss button out of the scroll', async () => {
+    await draw({});
+    const rows = screen.getByTestId('gestures-hint-rows');
+    for (const gesture of ['known', 'unknown', 'next']) {
+      expect(within(rows).getByTestId(`gestures-hint-${gesture}`)).toBeOnTheScreen();
+    }
+    expect(within(rows).queryByTestId('gestures-hint-dismiss')).toBeNull();
+    expect(screen.getByTestId('gestures-hint-dismiss')).toBeOnTheScreen();
+  });
+
+  it('caps the text size of the row titles, so no word breaks inside', async () => {
+    await draw({});
+    expect(screen.getByText('Right')).toHaveProp('maxFontSizeMultiplier', 1.5);
   });
 
   it('calls onShown once it is drawn', async () => {

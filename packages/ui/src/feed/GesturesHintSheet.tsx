@@ -6,12 +6,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
-import { BottomSheet } from '../primitives/BottomSheet';
+import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { gesturesHint, space, typeStyle } from '../tokens';
+import { fontScaleCap, gesturesHint, space, typeStyle } from '../tokens';
 import { demoFinger, demoRow, type SwipeDemo } from '../entries/swipe-demo';
 
 /** A row of the sheet: what one gesture does. */
@@ -38,7 +38,8 @@ type Gesture = (typeof gestures)[number];
  * the swipe hint's `demo` plays (board XSwipeV) the card swings under a finger
  * and each row lights up in turn with its gesture; with no demo (switched off,
  * or Reduce Motion) it is a static frame: no finger and no light. `onShown` is
- * called once it is drawn, so the caller can keep that it was seen.
+ * called once it is drawn, so the caller can keep that it was seen. At a large
+ * text size the rows scroll inside the sheet and «ЗРОЗУМІЛО» stays pinned below.
  */
 export function GesturesHintSheet({
   visible,
@@ -66,7 +67,7 @@ export function GesturesHintSheet({
       {playing !== undefined && <Finger demo={playing} testID={`${testID}-finger`} />}
       <BottomSheet visible={visible} testID={testID}>
         <SheetTitle>{texts.title}</SheetTitle>
-        <View style={styles.rows}>
+        <SheetScrollView contentContainerStyle={styles.rows} testID={`${testID}-rows`}>
           {gestures.map((gesture) => (
             <Row
               key={gesture}
@@ -76,7 +77,7 @@ export function GesturesHintSheet({
               testID={`${testID}-${gesture}`}
             />
           ))}
-        </View>
+        </SheetScrollView>
         <Button
           variant="onAccent"
           label={texts.dismiss}
@@ -124,7 +125,13 @@ function Row({
       />
       <GestureKey gesture={gesture} />
       <View style={styles.rowText}>
-        <Text style={[typeStyle('hintRowTitle', tokens), { color: colors.ink }]}>{row.title}</Text>
+        {/* Capped, so the title's words fit beside the key and never break inside. */}
+        <Text
+          maxFontSizeMultiplier={fontScaleCap.text}
+          style={[typeStyle('hintRowTitle', tokens), { color: colors.ink }]}
+        >
+          {row.title}
+        </Text>
         <Text style={[typeStyle('meta', tokens), { color: colors.ink }]}>{row.body}</Text>
       </View>
     </View>
