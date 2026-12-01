@@ -5,17 +5,17 @@ import {
   type Service,
   type ServiceCosts,
 } from '@slovo/contracts/admin-api';
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 
 import { adminApi } from '../../api';
 import { refusalData } from '../../session';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { Input } from '../ui/input';
 import { CurrencyRate, CurrencySwitch, usd, useMoney } from './service-currency';
 import type { UsageAnswer } from './usage';
-
-const inputClass = 'silk-field';
 
 /** What the Власник reads of each kind of Service. */
 export const KIND_LABELS: Readonly<Record<Service['kind'], string>> = {
@@ -82,8 +82,7 @@ function MoneyInputs({
   const field = (key: keyof MoneyDraft, label: string, inputMode?: 'decimal' | 'numeric') => (
     <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
       {label}
-      <input
-        className={inputClass}
+      <Input
         inputMode={inputMode}
         value={draft[key]}
         onChange={(event) => {
@@ -366,7 +365,6 @@ export function AddService() {
 
 function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<MoneyDraft & { name: string; kind: Service['kind'] }>(
     EMPTY_SERVICE,
   );
@@ -374,10 +372,6 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
   const add = useAdminWrite(adminApi.services.add, onClose);
   const money = moneyOf(draft);
   const name = draft.name.trim();
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -390,24 +384,14 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[440px] flex-col gap-4 silk-sheet rounded-[24px] p-6 overscroll-contain open:flex"
-      onCancel={(event) => {
-        // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
-        event.preventDefault();
-        onClose();
-      }}
-    >
+    <Dialog aria-labelledby={titleId} className="max-w-[440px] gap-4 p-6" onClose={onClose}>
       <h2 id={titleId} className="font-display text-lg font-semibold">
         Додати сервіс
       </h2>
       <form aria-label="Новий сервіс" onSubmit={onSubmit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
           Назва
-          <input
-            className={inputClass}
+          <Input
             maxLength={80}
             value={draft.name}
             onChange={(event) => {
@@ -418,7 +402,7 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
         <label className="flex flex-col gap-1.5 text-[12.5px] text-muted-foreground">
           Вид
           <select
-            className={inputClass}
+            className="silk-field"
             value={draft.kind}
             onChange={(event) => {
               const kind = SERVICE_KINDS.find((each) => each === event.target.value);
@@ -455,6 +439,6 @@ function AddServiceDialog({ onClose }: { readonly onClose: () => void }) {
           }}
         />
       )}
-    </dialog>
+    </Dialog>
   );
 }

@@ -1,5 +1,7 @@
 import { RARITIES } from '@slovo/contracts';
 
+import { Button } from '../ui/button';
+import { Input, Textarea } from '../ui/input';
 import { EntryPicker } from './entry-picker';
 import {
   type CategoryOptions,
@@ -14,7 +16,8 @@ import {
   withFieldValue,
 } from './kinds';
 
-const INPUT = 'silk-field min-h-11 py-2.5 text-[15px]';
+/** The size of every field of a Record; `.silk-field` draws the rest. */
+const FIELD_SIZE = 'min-h-11 py-2.5 text-[15px]';
 const PILL =
   'rounded-full bg-sunk px-3.5 py-[7px] text-[13px] font-medium aria-pressed:bg-[linear-gradient(135deg,#b061ff,#6a45e8)] aria-pressed:font-semibold aria-pressed:text-white';
 const SMALL_BUTTON =
@@ -133,7 +136,7 @@ function Leaf({
     'aria-label': ariaLabel,
     'aria-invalid': invalid,
     'aria-describedby': describedBy,
-    className: INPUT,
+    className: FIELD_SIZE,
   };
   if (control.type === 'choice' || control.type === 'category' || control.type === 'pictogram') {
     const options =
@@ -146,6 +149,7 @@ function Leaf({
     return (
       <select
         {...common}
+        className={`silk-field ${FIELD_SIZE}`}
         onChange={(event) => {
           onChange(event.target.value);
         }}
@@ -161,9 +165,9 @@ function Leaf({
   }
   if (control.type === 'long-text') {
     return (
-      <textarea
+      <Textarea
         {...common}
-        className={`${INPUT} min-h-20`}
+        className={`${FIELD_SIZE} min-h-20`}
         onChange={(event) => {
           onChange(event.target.value);
         }}
@@ -171,7 +175,7 @@ function Leaf({
     );
   }
   return (
-    <input
+    <Input
       {...common}
       inputMode={control.type === 'number' ? 'numeric' : undefined}
       onChange={(event) => {
@@ -217,7 +221,8 @@ function Composite(props: ControlProps) {
             }
             const stressed = positions.includes(position);
             return (
-              <button
+              <Button
+                variant="bare"
                 key={position}
                 type="button"
                 aria-pressed={stressed}
@@ -231,7 +236,7 @@ function Composite(props: ControlProps) {
                 }}
               >
                 {letter}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -244,7 +249,8 @@ function Composite(props: ControlProps) {
           {control.options.map((option) => {
             const on = picked.includes(option.value);
             return (
-              <button
+              <Button
+                variant="bare"
                 key={option.value}
                 type="button"
                 aria-pressed={on}
@@ -258,7 +264,7 @@ function Composite(props: ControlProps) {
                 }}
               >
                 {option.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -268,7 +274,8 @@ function Composite(props: ControlProps) {
       return (
         <div className="flex flex-wrap gap-1.5">
           {RARITIES.map((rarity) => (
-            <button
+            <Button
+              variant="bare"
               key={rarity}
               type="button"
               aria-pressed={value === rarity}
@@ -279,7 +286,7 @@ function Composite(props: ControlProps) {
             >
               <span className="font-semibold">{rarity}</span>{' '}
               <span className="text-xs">{control.lines[rarity]}</span>
-            </button>
+            </Button>
           ))}
         </div>
       );
@@ -354,7 +361,8 @@ function Composite(props: ControlProps) {
                     )}
                   </div>
                 )}
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   aria-label={`Прибрати ${String(index + 1)}`}
                   className={SMALL_BUTTON}
@@ -363,11 +371,12 @@ function Composite(props: ControlProps) {
                   }}
                 >
                   ×
-                </button>
+                </Button>
               </div>
             );
           })}
-          <button
+          <Button
+            variant="bare"
             type="button"
             className={SMALL_BUTTON}
             onClick={() => {
@@ -375,7 +384,7 @@ function Composite(props: ControlProps) {
             }}
           >
             + Додати
-          </button>
+          </Button>
         </div>
       );
     }

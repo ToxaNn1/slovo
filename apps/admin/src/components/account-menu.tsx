@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { adminApi } from '../api';
 import { forgetSignedOut, type SignedInAdmin } from '../session';
 import type { Theme } from '../theme';
+import { Button } from './ui/button';
 
 const ROLE_LABEL = { owner: 'Власник', admin: 'Адмін' } as const;
 
@@ -56,7 +57,8 @@ export function AccountMenu({
 
   return (
     <div ref={root} className="relative flex-none">
-      <button
+      <Button
+        variant="bare"
         type="button"
         aria-expanded={open}
         aria-label={`${admin.email} ${ROLE_LABEL[admin.role]}`}
@@ -67,7 +69,7 @@ export function AccountMenu({
         className="grid size-10 place-items-center rounded-full bg-ink font-display text-sm font-semibold text-ink-foreground uppercase"
       >
         {admin.email.slice(0, 1)}
-      </button>
+      </Button>
       {open ? (
         <div className="silk-rise absolute top-[calc(100%+10px)] right-0 z-30 flex w-[280px] flex-col gap-3 rounded-[22px] border border-surface-line bg-surface-solid/95 p-4 text-foreground shadow-pop backdrop-blur-[24px] max-[760px]:w-[min(320px,calc(100vw-20px))]">
           <div className="flex items-center gap-3">
@@ -88,7 +90,8 @@ export function AccountMenu({
           </span>
           <div className="flex gap-1 rounded-[14px] bg-sunk p-1">
             {THEMES.map(([id, icon, label]) => (
-              <button
+              <Button
+                variant="bare"
                 key={id}
                 type="button"
                 aria-pressed={theme === id}
@@ -99,7 +102,7 @@ export function AccountMenu({
               >
                 <span aria-hidden>{icon} </span>
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="h-px bg-border" />
@@ -114,7 +117,8 @@ export function AccountMenu({
             >
               Мої сесії
             </Link>
-            <button
+            <Button
+              variant="bare"
               type="button"
               disabled={signOut.isPending}
               onClick={() => {
@@ -123,7 +127,7 @@ export function AccountMenu({
               className={`${itemClass} text-destructive`}
             >
               Вийти
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

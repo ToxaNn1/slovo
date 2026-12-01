@@ -21,6 +21,7 @@ import { GROUPED_FEATURES, SWITCH_GROUPS } from './switch-groups';
 import { useSwitches } from './switches-data';
 import { SWITCH_TEXTS } from './switch-texts';
 import { Skeleton } from '../components/ui/skeleton';
+import { Switch } from '../components/ui/switch';
 
 /**
  * Свічі: the matrix, the Rules of one feature and the Kill switch, as three
@@ -248,22 +249,13 @@ function CellView({
     <div className={CELL}>
       {/* Its own slot, empty without Rules, so every switch stands in one column. */}
       <span className={RULES_SLOT}>{targeted}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={cell.on}
+      <Switch
+        checked={cell.on}
         aria-label={`${feature} у ${edition.displayName}`}
-        className={`${switchClass(cell.on)} cursor-pointer focus-visible:outline-2 focus-visible:outline-ring`}
-        onClick={() => {
-          onToggle(!cell.on);
-        }}
+        onCheckedChange={onToggle}
       >
         {exact ? cellText(cell) : cell.on ? 'увімкнено' : 'вимкнено'}
-        <span
-          aria-hidden
-          className={`size-7 flex-none rounded-full bg-white ${cell.on ? 'shadow-[0_2px_6px_rgb(6_78_59/0.3)]' : 'border border-border'}`}
-        />
-      </button>
+      </Switch>
       {exact ? (
         <Button variant="ghost" size="sm" onClick={onRules}>
           Правила
@@ -288,14 +280,6 @@ function pillClass(tone: PillTone): string {
     unavailable: 'border-transparent bg-sunk text-subtle',
   }[tone];
   return `inline-flex min-h-[30px] items-center justify-center rounded-full border px-3 py-1 text-center text-xs font-semibold whitespace-nowrap ${look}`;
-}
-
-/** An Edition's switch: a pill with its knob, filled green while on. */
-function switchClass(on: boolean): string {
-  const look = on
-    ? 'border-transparent text-white shadow-[0_8px_18px_rgb(20_184_166/0.3)] [background:linear-gradient(90deg,#6EE7B7,#14B8A6)]'
-    : 'border-border-strong bg-surface-solid text-foreground';
-  return `inline-flex min-h-9 min-w-[7.5rem] items-center justify-between gap-2.5 rounded-full border py-1 pr-1 pl-3 text-xs font-semibold whitespace-nowrap ${look}`;
 }
 
 /** The state over every Edition: on when any Edition that has it has it on. */

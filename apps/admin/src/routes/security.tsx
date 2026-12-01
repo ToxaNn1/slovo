@@ -27,6 +27,7 @@ import { ConfirmDialog, type PendingWrite } from '../components/confirm-dialog';
 import { Pager } from '../components/pager';
 import { StudioBlock } from '../components/studio-block';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { Loading, Skeleton, SkeletonBody } from '../components/ui/skeleton';
 import { codeOf, refusalData, useSignedInAdmin } from '../session';
 import { formatMoment } from '../format';
@@ -389,9 +390,9 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
       <form onSubmit={onInvite} className="mt-auto flex flex-wrap items-end gap-2">
         <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
           Пошта
-          <input
+          <Input
             type="email"
-            className={inputClass}
+            className="h-11 min-w-0"
             value={email}
             onChange={(event) => {
               setEmail(event.target.value);
@@ -507,8 +508,8 @@ function AgentTokens({ confirm }: { confirm: Confirm }) {
       <form onSubmit={onIssue} className="mt-auto flex flex-wrap items-end gap-2">
         <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
           Назва Агента
-          <input
-            className={inputClass}
+          <Input
+            className="h-11 min-w-0"
             value={name}
             onChange={(event) => {
               setName(event.target.value);
@@ -598,9 +599,9 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
           <form onSubmit={onFind} className="flex flex-wrap items-end gap-2">
             <label className="flex min-w-48 grow flex-col gap-1 text-xs font-medium">
               Пошта читача
-              <input
+              <Input
                 type="search"
-                className={inputClass}
+                className="h-11 min-w-0"
                 value={draft}
                 onChange={(event) => {
                   setDraft(event.target.value);
@@ -814,10 +815,10 @@ function ThresholdForm({
         {number(shown)}
       </HalfGauge>
       <div className="flex gap-2">
-        <input
+        <Input
           id={field}
           inputMode="decimal"
-          className={`${inputClass} w-full font-mono`}
+          className="h-11 min-w-0 w-full font-mono"
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);

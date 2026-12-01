@@ -8,6 +8,7 @@ import { cn } from '../lib/utils';
 import { SilkBackdrop } from './silk-backdrop';
 import { Logo } from './top-bar';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 type Enrolment = Extract<AdminApiOutputs['verifyCode'], { next: 'enrol' }>;
 
@@ -21,8 +22,6 @@ type Step =
       readonly code: string;
       readonly enrolment?: Enrolment;
     };
-
-const FIELD = 'silk-field h-12 text-[15px] font-normal';
 
 /** The design's step bar; the TOTP set-up shows the recovery codes too, so it lights «Коди». */
 const STEPS = ['Email', 'Код з листа', 'TOTP', 'Коди'] as const;
@@ -272,7 +271,13 @@ function Field({
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
       {label}
-      <input className={FIELD} name={name} type={type} autoComplete={autoComplete} required />
+      <Input
+        className="h-12 text-[15px] font-normal"
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        required
+      />
     </label>
   );
 }

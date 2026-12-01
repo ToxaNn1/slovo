@@ -6,6 +6,7 @@ import { adminApi } from '../../api';
 import { refusalText } from '../../session';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { FieldRow } from './field-controls';
 import { RecordMeters, type Voiced } from './record-meters';
 import {
@@ -291,9 +292,9 @@ export function RecordForm({
         {record.at === 'edit' && (
           <div className="flex flex-col gap-1.5 text-[13px] font-medium">
             <label htmlFor="edit-reason">Причина (необовʼязково)</label>
-            <input
+            <Input
               id="edit-reason"
-              className="silk-field h-11 text-[15px] font-normal"
+              className="h-11 text-[15px] font-normal"
               value={reason}
               onChange={(event) => {
                 setReason(event.target.value);
@@ -335,27 +336,29 @@ export function RecordForm({
           </section>
         )}
         <div className="flex flex-wrap gap-2.5">
-          <button
+          <Button
+            variant="bare"
             type="submit"
             disabled={busy}
             className="silk-spectrum h-11 rounded-[14px] px-[22px] text-sm font-semibold text-white shadow-[0_8px_20px_#b061ff44] disabled:opacity-50"
           >
             Зберегти
-          </button>
+          </Button>
           {record.at === 'edit' && retired && (
             <Button type="button" variant="secondary" disabled={busy} onClick={bringBack}>
               Повернути в ужиток
             </Button>
           )}
           {record.at === 'edit' && !retired && (
-            <button
+            <Button
+              variant="bare"
               type="button"
               disabled={busy}
               onClick={retire}
               className="h-11 rounded-[14px] bg-destructive-soft px-[18px] text-sm font-semibold text-destructive disabled:opacity-50"
             >
               Вивести з ужитку
-            </button>
+            </Button>
           )}
         </div>
       </form>

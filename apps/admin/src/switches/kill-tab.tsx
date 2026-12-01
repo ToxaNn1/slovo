@@ -6,6 +6,7 @@ import { adminApi } from '../api';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { cellOf, summaryText, switchRefusalText } from './switch-state';
 import { FEATURES, useSwitches } from './switches-data';
+import { Button } from '../components/ui/button';
 
 // On a phone the places are chips: the picked one filled with the accent.
 const segmentClass =
@@ -36,7 +37,8 @@ export function KillTab() {
         <span className="text-[13px] text-muted-foreground">1 · Що вимкнути</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5 max-md:gap-3">
           {FEATURES.map((name) => (
-            <button
+            <Button
+              variant="bare"
               key={name}
               type="button"
               aria-pressed={feature === name}
@@ -55,12 +57,13 @@ export function KillTab() {
                 aria-hidden
                 className="mt-px size-[18px] flex-none rounded-full border-[1.5px] border-border-strong group-aria-pressed:border-[5px] group-aria-pressed:border-primary-foreground max-md:mt-0 max-md:size-5"
               />
-            </button>
+            </Button>
           ))}
         </div>
         <span className="mt-2 text-[13px] text-muted-foreground max-md:mt-1">2 · Де</span>
         <div className="flex flex-wrap gap-0.5 self-start rounded-[11px] bg-sunk p-[3px] max-md:gap-1.5 max-md:bg-transparent max-md:p-0">
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-pressed={picked === undefined}
             className={segmentClass}
@@ -69,9 +72,10 @@ export function KillTab() {
             }}
           >
             Усі Editions
-          </button>
+          </Button>
           {editions.map((edition) => (
-            <button
+            <Button
+              variant="bare"
               key={edition.id}
               type="button"
               aria-pressed={edition === picked}
@@ -81,7 +85,7 @@ export function KillTab() {
               }}
             >
               {edition.displayName}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -100,7 +104,8 @@ export function KillTab() {
         <p className="rounded-xl bg-sunk px-3.5 py-3 text-[13.5px] leading-normal max-md:rounded-[14px] max-md:text-[13px]">
           Вимкнеться «{feature}» · {where}
         </p>
-        <button
+        <Button
+          variant="bare"
           type="button"
           disabled={!editionsLoaded}
           onClick={() => {
@@ -109,7 +114,7 @@ export function KillTab() {
           className="h-14 rounded-[18px] bg-[linear-gradient(135deg,#FB7185,#E11D48)] text-[17px] font-bold text-white shadow-[0_14px_30px_rgb(225_29_72/0.33)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:opacity-50"
         >
           Вимкнути зараз
-        </button>
+        </Button>
         <span className="text-center text-xs text-subtle">Далі лише причина.</span>
       </section>
 
