@@ -808,8 +808,11 @@ export function adminProcedures({
         if (!rejected.ok) throw errors.NOT_FOUND();
         return { returned: rejected.returned };
       }),
-      editDraft: queue.editDraft.handler(async ({ input, errors }) => {
+      editDraft: queue.editDraft.handler(async ({ context, input, errors }) => {
+        // Only the owner edits a Draft (ADR 0220): personOf refuses an Агент token.
+        const { email } = personOf(context.caller);
         const edited = await contentWrites.editDraft(
+          email,
           input.batchId,
           input.kind,
           input.id,

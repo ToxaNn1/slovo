@@ -395,7 +395,7 @@ const LoggedSchema = z.object({
 });
 
 /** A record as JSON, for the Action log's columns: undefined fields are left out, as JSON leaves them. */
-function toJson(value: unknown): Json {
+export function toJson(value: unknown): Json {
   if (value === null || typeof value === 'string' || typeof value === 'number') return value;
   if (typeof value === 'boolean') return value;
   if (Array.isArray(value)) return value.map(toJson);
