@@ -70,7 +70,8 @@ export function ProfileHeader({
           <Text
             {...voice}
             testID={reader.kind === 'named' ? 'profile-name' : 'profile-invitation'}
-            numberOfLines={1}
+            // The invitation wraps whole words at every text size; a name stays on one line.
+            numberOfLines={reader.kind === 'named' ? 1 : undefined}
             style={[
               typeStyle('profileName', tokens),
               { color: reader.kind === 'named' ? colors.ink : colors.muted },
