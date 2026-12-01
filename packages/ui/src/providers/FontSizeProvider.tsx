@@ -2,13 +2,7 @@ import type { TextSize as LadderStep } from '@slovo/contracts';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import {
-  compactWidth,
-  textSizeSteps,
-  titleSize,
-  wordLineHeight,
-  type TypeRole,
-} from '../tokens';
+import { compactWidth, textSizeSteps, titleSize, wordLineHeight, type TypeRole } from '../tokens';
 
 /** The step on the three-step text size ladder a Word text starts from. */
 export type TextSizeStep = LadderStep;
