@@ -56,7 +56,7 @@ type MixSheet = 'rarity' | 'kinds' | 'correctionCategories' | 'quickQuestion';
  * foot, while the tab «Теми» is shown, «Приховане» opens the Hidden screen, whose Categories are the ones
  * out of the Mix (ADR 0019).
  */
-export function MixChoices() {
+export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
   // The sheet stays drawn while it slides away, so it leaves whole, and goes once it is gone.
   const [sheet, setSheet] = useState<{ open: boolean; showing: MixSheet }>();
   const model = useMixScreenModel();
@@ -71,7 +71,7 @@ export function MixChoices() {
   return (
     <>
       <SettingTiles model={model} open={open} />
-      <CategoryGroups model={model} />
+      <CategoryGroups model={model} categories={categories} />
       {mixTab && <HiddenRow />}
       <BottomSheet
         visible={sheet?.open === true}
@@ -141,14 +141,23 @@ function useChosenAtOnce<T>(actual: T): [T, (chosen: T, change: Promise<unknown>
   ];
 }
 
+/** The Categories of Words chosen on screen, by id, and how to choose more. */
+export interface CategoriesAtOnce {
+  readonly chosen: ReadonlyMap<string, boolean>;
+  readonly choose: (
+    categoryIds: readonly string[],
+    inMix: boolean,
+    change: Promise<unknown>,
+  ) => void;
+}
+
 /**
  * The Categories of Words chosen on screen, shown at once until their change
- * and every change chosen after it for the same Category are done.
+ * and every change chosen after it for the same Category are done. The
+ * screen holds it, so its covers and the count beside its title change in
+ * the same frame.
  */
-function useCategoriesAtOnce(): {
-  chosen: ReadonlyMap<string, boolean>;
-  choose: (categoryIds: readonly string[], inMix: boolean, change: Promise<unknown>) => void;
-} {
+export function useCategoriesAtOnce(): CategoriesAtOnce {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const turns = useRef(new Map<string, object>());
   const choose = useCallback(
@@ -167,10 +176,13 @@ function useCategoriesAtOnce(): {
   return { chosen, choose };
 }
 
-/** How many Categories of Words are in the Mix, «12 з 16», for beside the title. */
-export function useMixCount(): { readonly text: string; readonly label: string } {
+/** How many Categories of Words are in the Mix as chosen on screen, «12 з 16», for beside the title. */
+export function useMixCount(chosen: CategoriesAtOnce['chosen']): {
+  readonly text: string;
+  readonly label: string;
+} {
   const { chips } = useMixScreenModel();
-  const selected = String(chips.filter(({ on }) => on).length);
+  const selected = String(chips.filter(({ id, on }) => chosen.get(id) ?? on).length);
   return {
     text: fill(strings.count, { selected, total: String(chips.length) }),
     label: fill(pluralCount(edition.locale)(strings.countLabel, chips.length), { selected }),
@@ -573,12 +585,17 @@ function countOf(chips: readonly MixChipModel[]): { selected: string; total: str
  * Without groups the Categories are one list. A cover draws the board's
  * pictogram for its Category's place among the Edition's Categories.
  */
-function CategoryGroups({ model }: { model: MixScreenModel }) {
+function CategoryGroups({
+  model,
+  categories: { chosen, choose },
+}: {
+  model: MixScreenModel;
+  categories: CategoriesAtOnce;
+}) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const { toggleCategory, setCategories } = useMixChanges();
-  const { chosen, choose } = useCategoriesAtOnce();
   const onToggle = useCallback(
     (categoryId: string, inMix: boolean) => {
       choose([categoryId], inMix, toggleCategory(categoryId, inMix));
