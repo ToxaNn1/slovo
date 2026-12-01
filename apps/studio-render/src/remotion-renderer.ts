@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { bundle } from '@remotion/bundler';
-import { makeCancelSignal, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
+import {
+  makeCancelSignal,
+  openBrowser,
+  renderMedia,
+  renderStill,
+  selectComposition,
+} from '@remotion/renderer';
 import { overlaySeconds } from '@slovo/contracts/studio';
 // The asset-free entry: the package root reaches fonts and sounds that only
 // Remotion's webpack bundle can load, never this Node process.
@@ -72,29 +78,38 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
     async stills(video, frames) {
       const serveUrl = await served();
       const { id, inputProps } = freestyleInput(video);
-      const composition = await selectComposition({
-        serveUrl,
-        id,
-        inputProps,
-        browserExecutable: browserExecutable ?? null,
-      });
-      const drawn: Uint8Array[] = [];
-      for (const frame of frames) {
-        const { buffer } = await renderStill({
+      // One Chrome for the whole ask: Remotion opens one per call otherwise,
+      // and six of them made five stills outlast the backend's wait.
+      const browser = await openBrowser('chrome', { browserExecutable: browserExecutable ?? null });
+      try {
+        const composition = await selectComposition({
           serveUrl,
-          composition,
+          id,
           inputProps,
-          frame,
-          imageFormat: 'jpeg',
-          jpegQuality: 80,
-          scale: STILL_SCALE,
-          output: null,
           browserExecutable: browserExecutable ?? null,
+          puppeteerInstance: browser,
         });
-        if (buffer === null) throw new Error(`no still of frame ${String(frame)}`);
-        drawn.push(new Uint8Array(buffer));
+        const drawn: Uint8Array[] = [];
+        for (const frame of frames) {
+          const { buffer } = await renderStill({
+            serveUrl,
+            composition,
+            inputProps,
+            frame,
+            imageFormat: 'jpeg',
+            jpegQuality: 80,
+            scale: STILL_SCALE,
+            output: null,
+            browserExecutable: browserExecutable ?? null,
+            puppeteerInstance: browser,
+          });
+          if (buffer === null) throw new Error(`no still of frame ${String(frame)}`);
+          drawn.push(new Uint8Array(buffer));
+        }
+        return drawn;
+      } finally {
+        await browser.close({ silent: true }).catch(() => undefined);
       }
-      return drawn;
     },
 
     async render(piece, onProgress, signal) {

@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 
 import {
   FreestyleStillsAskSchema,
+  type FreestyleStillsAsk,
   RenderJobSchema,
   STILLS_PATH,
   STUDIO_RENDER_SECRET_HEADER,
@@ -73,6 +74,13 @@ function isSecret(given: string | undefined, secret: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+const seconds = (since: number) => ((Date.now() - since) / 1000).toFixed(1);
+
+/** A line in the service's log on Railway. */
+const log = (line: string) => {
+  process.stdout.write(`${line}\n`);
+};
+
 const messageOf = (cause: unknown) =>
   (cause instanceof Error ? cause.message : String(cause)).slice(0, 600);
 
@@ -89,6 +97,26 @@ export function createRenderApp({
   fetch: fetcher = fetch,
 }: RenderAppOptions) {
   let current: { controller: AbortController; done: Promise<void> } | undefined;
+  /** The ask of stills in hand: the next one waits for it, so Chromes never pile up. */
+  let drawing: Promise<unknown> = Promise.resolve();
+
+  /** Draws one ask of stills after those before it, and logs what it took. */
+  function drawStills(ask: FreestyleStillsAsk): Promise<Uint8Array[]> {
+    const turn = drawing.then(async () => {
+      if (stills === undefined) throw new Error('no stills');
+      const started = Date.now();
+      try {
+        const drawn = await stills.stills(ask.freestyle, ask.frames);
+        log(`stills: ${String(drawn.length)} drawn in ${seconds(started)} s`);
+        return drawn;
+      } catch (cause) {
+        log(`stills: failed after ${seconds(started)} s: ${messageOf(cause)}`);
+        throw cause;
+      }
+    });
+    drawing = turn.catch(() => undefined);
+    return turn;
+  }
 
   async function report(job: RenderJob, outcome: RenderCallback['outcome']) {
     if (secret === undefined) return;
@@ -146,7 +174,7 @@ export function createRenderApp({
       current = { controller, done: run(read.data, controller.signal) };
       return c.json({ renderId: read.data.renderId }, 202);
     })
-    // Stills are drawn at once, beside any job in hand, and answered: nothing is uploaded.
+    // Stills are drawn beside any job in hand, one ask at a time, and answered: nothing is uploaded.
     .post(STILLS_PATH, async (c) => {
       if (secret === undefined || stills === undefined)
         return c.json({ code: 'NOT_CONFIGURED' }, 503);
@@ -155,7 +183,7 @@ export function createRenderApp({
       const read = FreestyleStillsAskSchema.safeParse(await c.req.json().catch(() => undefined));
       if (!read.success) return c.json({ code: 'BAD_REQUEST' }, 400);
       try {
-        const drawn = await stills.stills(read.data.freestyle, read.data.frames);
+        const drawn = await drawStills(read.data);
         const answer: FreestyleStills = {
           stills: drawn.map((jpeg) => Buffer.from(jpeg).toString('base64')),
         };

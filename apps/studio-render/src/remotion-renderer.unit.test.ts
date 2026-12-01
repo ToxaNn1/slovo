@@ -16,6 +16,8 @@ const remotion = vi.hoisted(() => ({
   renderMedia: vi.fn<(options: Record<string, unknown>) => Promise<void>>(),
   renderStill: vi.fn<(options: Record<string, unknown>) => Promise<{ buffer: Buffer | null }>>(),
   cancel: vi.fn<() => void>(),
+  openBrowser: vi.fn<(browser: string, options: Record<string, unknown>) => Promise<unknown>>(),
+  closeBrowser: vi.fn<(options: { silent: boolean }) => Promise<void>>(),
 }));
 
 vi.mock('@remotion/bundler', () => ({ bundle: remotion.bundle }));
@@ -24,6 +26,7 @@ vi.mock('@remotion/renderer', () => ({
   selectComposition: remotion.selectComposition,
   renderMedia: remotion.renderMedia,
   renderStill: remotion.renderStill,
+  openBrowser: remotion.openBrowser,
 }));
 
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
@@ -51,6 +54,9 @@ const freestylePiece: RenderPiece = {
   },
 };
 
+/** The one Chrome the fake `openBrowser` hands out. */
+const theBrowser = { name: 'the-browser', close: remotion.closeBrowser };
+
 /** The options the last `renderMedia` call was given. */
 const renderOptions = () => remotion.renderMedia.mock.calls.at(-1)?.[0] ?? {};
 
@@ -63,6 +69,8 @@ const exists = (path: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   remotion.bundle.mockResolvedValue('file:///bundle');
+  remotion.closeBrowser.mockResolvedValue(undefined);
+  remotion.openBrowser.mockResolvedValue(theBrowser);
   remotion.selectComposition.mockImplementation(({ id }) => Promise.resolve({ id: String(id) }));
   remotion.renderMedia.mockImplementation(async (options) => {
     const onProgress = options['onProgress'] as (step: { progress: number }) => void;
@@ -224,12 +232,14 @@ describe('the Remotion stills', () => {
       [0xff, 0xd8, 15],
       [0xff, 0xd8, 60],
     ]);
-    expect(remotion.selectComposition).toHaveBeenCalledWith({
-      serveUrl: 'file:///bundle',
-      id: 'Freestyle',
-      inputProps: { video: freestylePiece.freestyle },
-      browserExecutable: '/opt/chrome',
-    });
+    expect(remotion.selectComposition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        serveUrl: 'file:///bundle',
+        id: 'Freestyle',
+        inputProps: { video: freestylePiece.freestyle },
+        browserExecutable: '/opt/chrome',
+      }),
+    );
     expect(remotion.renderStill.mock.calls[0]?.[0]).toMatchObject({
       serveUrl: 'file:///bundle',
       composition: { id: 'Freestyle' },
@@ -241,11 +251,36 @@ describe('the Remotion stills', () => {
     });
   });
 
-  it('fails when Remotion handed back no picture', async () => {
+  it('draws every frame of an ask in one browser, closed afterwards', async () => {
+    remotion.renderStill.mockResolvedValue({ buffer: Buffer.from([0xff, 0xd8]) });
+    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
+
+    await remotionRenderer({ browserExecutable: '/opt/chrome' }).stills(
+      freestylePiece.freestyle,
+      [0, 30, 60, 90, 120],
+    );
+
+    // A Chrome per frame made five stills take minutes on a cold service.
+    expect(remotion.openBrowser).toHaveBeenCalledTimes(1);
+    expect(remotion.openBrowser).toHaveBeenCalledWith('chrome', {
+      browserExecutable: '/opt/chrome',
+    });
+    expect(remotion.selectComposition.mock.calls[0]?.[0]).toMatchObject({
+      puppeteerInstance: theBrowser,
+    });
+    expect(remotion.renderStill).toHaveBeenCalledTimes(5);
+    for (const [options] of remotion.renderStill.mock.calls) {
+      expect(options['puppeteerInstance']).toBe(theBrowser);
+    }
+    expect(remotion.closeBrowser).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails when Remotion handed back no picture, and still closes its browser', async () => {
     remotion.renderStill.mockResolvedValueOnce({ buffer: null });
     if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
     await expect(remotionRenderer().stills(freestylePiece.freestyle, [0])).rejects.toThrow(
       'no still',
     );
+    expect(remotion.closeBrowser).toHaveBeenCalledTimes(1);
   });
 });
