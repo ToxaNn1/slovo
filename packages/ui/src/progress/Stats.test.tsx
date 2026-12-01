@@ -1,8 +1,10 @@
 import type { ProgressState } from '@slovo/core';
 import { EditionProvider, StatsPill, StatsSheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -335,5 +337,45 @@ describe('StatsSheet', () => {
 
     expect(screen.getByTestId('stats-streak')).toBeOnTheScreen();
     expect(screen.queryByTestId('stats-moods')).not.toBeOnTheScreen();
+  });
+});
+
+// On a small screen (iPhone SE) the sheet's body fills it: a swipe down there closes it too.
+describe('StatsSheet on a small screen', () => {
+  /** A swipe down on the sheet's body by 200 points. */
+  async function swipeDown() {
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('stats-sheet-scroll-pull'), [
+        { state: State.BEGAN, translationY: 0, velocityY: 0 },
+        { state: State.ACTIVE, translationY: 0, velocityY: 300 },
+        { state: State.ACTIVE, translationY: 200, velocityY: 300 },
+        { state: State.END, translationY: 200, velocityY: 300 },
+      ]);
+    });
+  }
+
+  it('closes on a swipe down on its body while its content is at the top', async () => {
+    const onClose = jest.fn();
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={onClose} />);
+
+    await swipeDown();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrolls its content up first, staying open, while its content is scrolled down', async () => {
+    const onClose = jest.fn();
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={onClose} />);
+    await fireEvent.scroll(screen.getByTestId('stats-sheet-scroll'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 120 },
+        contentSize: { width: 320, height: 900 },
+        layoutMeasurement: { width: 320, height: 500 },
+      },
+    });
+
+    await swipeDown();
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
