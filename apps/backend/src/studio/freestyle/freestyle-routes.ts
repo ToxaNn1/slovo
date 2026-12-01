@@ -99,6 +99,11 @@ async function writeModule(
   return { kind: 'refused', error, usage };
 }
 
+/** The owner's words for a module that did not come. */
+function failure(result: Exclude<Written, { kind: 'written' }>): string {
+  return result.kind === 'refused' ? REFUSED(result.error) : MODEL_FAILED;
+}
+
 function freestyleOf(row: FreestyleRow): Freestyle {
   return {
     id: row.id,
@@ -194,6 +199,38 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
 
   const refuse = (refused: SpendRefusal) => ({ code: refused, message: REFUSALS[refused] });
 
+  /**
+   * Marks a ready video as being rewritten, so a second call or a Render
+   * waits; undefined when another call took it first.
+   */
+  async function claim(found: FreestyleRow) {
+    const [row] = await db
+      .update(studioFreestyles)
+      .set({ status: 'generating', error: null })
+      .where(
+        and(
+          eq(studioFreestyles.id, found.id),
+          eq(studioFreestyles.status, 'ready'),
+          eq(studioFreestyles.version, found.version),
+        ),
+      )
+      .returning();
+    return row;
+  }
+
+  /**
+   * A model call goes on after the answer went out: writing a module takes
+   * longer than the 100 s Cloudflare holds a request open. The client polls
+   * `GET /freestyle/:id` until the video leaves `generating`; whatever goes
+   * wrong unexpectedly leaves it on `crashed`, never stuck.
+   */
+  function inBackground(id: string, crashed: FreestyleUpdate, work: () => Promise<void>) {
+    void work().catch(async (cause: unknown) => {
+      console.error(`freestyle ${id}: the model step failed`, cause);
+      await update(id, crashed).catch(() => undefined);
+    });
+  }
+
   return new Hono()
     .get('/freestyle', async (c) => {
       const rows = await db
@@ -229,30 +266,28 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
       const [created] = await db
         .insert(studioFreestyles)
         .values({ createdAt: now, request, status: 'generating' })
-        .returning({ id: studioFreestyles.id });
+        .returning();
       if (created === undefined) throw new Error('the free-style video was not stored');
 
-      const [shots, rated] = await Promise.all([screenshotKeys(database, request), examples()]);
-      const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
-      const result = await writeModule(ports, ask, 2);
-      const totals = await logCall(created.id, result.usage, now);
-      const row = await update(
-        created.id,
-        result.kind === 'written'
-          ? {
-              ...totals,
-              status: 'ready',
-              module: result.module,
-              version: 1,
-              repaired: result.repaired,
-            }
-          : {
-              ...totals,
-              status: 'failed',
-              error: result.kind === 'refused' ? REFUSED(result.error) : MODEL_FAILED,
-            },
-      );
-      return answer(c, result, row, 201);
+      inBackground(created.id, { status: 'failed', error: MODEL_FAILED }, async () => {
+        const [shots, rated] = await Promise.all([screenshotKeys(database, request), examples()]);
+        const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
+        const result = await writeModule(ports, ask, 2);
+        const totals = await logCall(created.id, result.usage, now);
+        await update(
+          created.id,
+          result.kind === 'written'
+            ? {
+                ...totals,
+                status: 'ready',
+                module: result.module,
+                version: 1,
+                repaired: result.repaired,
+              }
+            : { ...totals, status: 'failed', error: failure(result) },
+        );
+      });
+      return c.json(await itemOf(created), 201);
     })
 
     .post('/freestyle/:id/rewrite', async (c) => {
@@ -263,27 +298,37 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
       const now = clock.now();
       const { refused } = await guardSpend(database, ports.messenger, now);
       if (refused !== undefined) return c.json(refuse(refused), 429);
+      const claimed = await claim(found);
+      if (claimed === undefined) return c.json(NOT_FOUND, 404);
 
-      const [shots, rated] = await Promise.all([
-        screenshotKeys(database, found.request),
-        examples(),
-      ]);
-      const ask = freestyleRewriteAsk({
-        request: found.request,
-        screenshots: shots.length,
-        examples: rated.filter((example) => example.module !== found.module),
-        module: found.module,
-        note: parsed.data.note,
+      inBackground(found.id, { status: 'ready', error: MODEL_FAILED }, async () => {
+        const [shots, rated] = await Promise.all([
+          screenshotKeys(database, found.request),
+          examples(),
+        ]);
+        const ask = freestyleRewriteAsk({
+          request: found.request,
+          screenshots: shots.length,
+          examples: rated.filter((example) => example.module !== found.module),
+          module: found.module,
+          note: parsed.data.note,
+        });
+        const result = await writeModule(ports, ask, 2);
+        const totals = await logCall(found.id, result.usage, now);
+        await update(
+          found.id,
+          result.kind === 'written'
+            ? {
+                ...totals,
+                status: 'ready',
+                module: result.module,
+                version: found.version + 1,
+                repaired: false,
+              }
+            : { ...totals, status: 'ready', error: failure(result) },
+        );
       });
-      const result = await writeModule(ports, ask, 2);
-      const totals = await logCall(found.id, result.usage, now);
-      const row = await update(
-        found.id,
-        result.kind === 'written'
-          ? { ...totals, module: result.module, version: found.version + 1, repaired: false }
-          : totals,
-      );
-      return answer(c, result, row, 200);
+      return c.json(await itemOf(claimed), 202);
     })
 
     .post('/freestyle/:id/repair', async (c) => {
@@ -297,26 +342,36 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
       const now = clock.now();
       const { refused } = await guardSpend(database, ports.messenger, now);
       if (refused !== undefined) return c.json(refuse(refused), 429);
+      const claimed = await claim(found);
+      if (claimed === undefined) return c.json(NOT_FOUND, 404);
 
-      const [shots, rated] = await Promise.all([
-        screenshotKeys(database, found.request),
-        examples(),
-      ]);
-      const base = freestyleAsk({
-        request: found.request,
-        screenshots: shots.length,
-        examples: rated,
+      inBackground(found.id, { status: 'ready', repaired: true, error: MODEL_FAILED }, async () => {
+        const [shots, rated] = await Promise.all([
+          screenshotKeys(database, found.request),
+          examples(),
+        ]);
+        const base = freestyleAsk({
+          request: found.request,
+          screenshots: shots.length,
+          examples: rated,
+        });
+        const ask = freestyleRepairAsk(base, found.module, `at runtime: ${parsed.data.error}`);
+        const result = await writeModule(ports, ask, 1);
+        const totals = await logCall(found.id, result.usage, now);
+        await update(
+          found.id,
+          result.kind === 'written'
+            ? {
+                ...totals,
+                status: 'ready',
+                module: result.module,
+                version: found.version + 1,
+                repaired: true,
+              }
+            : { ...totals, status: 'ready', repaired: true, error: failure(result) },
+        );
       });
-      const ask = freestyleRepairAsk(base, found.module, `at runtime: ${parsed.data.error}`);
-      const result = await writeModule(ports, ask, 1);
-      const totals = await logCall(found.id, result.usage, now);
-      const row = await update(
-        found.id,
-        result.kind === 'written'
-          ? { ...totals, module: result.module, version: found.version + 1, repaired: true }
-          : { ...totals, repaired: true },
-      );
-      return answer(c, result, row, 200);
+      return c.json(await itemOf(claimed), 202);
     })
 
     .post('/freestyle/:id/rating', async (c) => {
@@ -366,22 +421,4 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
         return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
       },
     );
-
-  async function answer(
-    c: { json: (value: unknown, status: 200 | 201 | 502) => Response },
-    result: Written,
-    row: FreestyleRow,
-    ok: 200 | 201,
-  ) {
-    const item = await itemOf(row);
-    if (result.kind === 'written') return c.json(item, ok);
-    return c.json(
-      {
-        code: result.kind === 'refused' ? 'MODULE_REFUSED' : 'MODEL_FAILED',
-        message: result.kind === 'refused' ? REFUSED(result.error) : MODEL_FAILED,
-        item,
-      },
-      502,
-    );
-  }
 }
