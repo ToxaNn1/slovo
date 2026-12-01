@@ -9677,14 +9677,6 @@
                           ],
                           "type": "string"
                         },
-                        "gameEndToFeed": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -10117,7 +10109,6 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
-                        "gameEndToFeed",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",
@@ -11503,14 +11494,6 @@
                           ],
                           "type": "string"
                         },
-                        "gameEndToFeed": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -11943,7 +11926,6 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
-                        "gameEndToFeed",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",
@@ -13253,14 +13235,6 @@
                           ],
                           "type": "string"
                         },
-                        "gameEndToFeed": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -13693,7 +13667,6 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
-                        "gameEndToFeed",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",

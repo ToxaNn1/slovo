@@ -51,7 +51,6 @@ describe('the Game screen', () => {
       expect(screen.getByTestId('mascot-happy')).toBeTruthy();
       expect(screen.queryByTestId('game-end-time-up')).toBeNull();
       expect(screen.getByTestId('game-end-best')).toHaveTextContent('Рекорд15');
-      // Off `gameEndToFeed`, the two buttons stay.
       expect(screen.queryByTestId('game-to-feed')).toBeNull();
       expect(screen.getByRole('header', { name: 'Огляд раундів' })).toBeOnTheScreen();
 
@@ -76,8 +75,8 @@ describe('the Game screen', () => {
       expect(screen.queryByTestId('game-to-feed')).toBeNull();
     });
 
-    it('offers «Ще раз!» and «До ігор» one under the other and no «До стрічки», even with `gameEndToFeed` on (owner, 15.11)', async () => {
-      await open({ corrections: 15, switchedOn: ['gameEndToFeed'] });
+    it('offers «Ще раз!» and «До ігор» one under the other and no «До стрічки» (owner, 15.11)', async () => {
+      await open({ corrections: 15 });
       await renderScreen();
       await loseSurvival();
       expect(screen.getByTestId('game-again')).toHaveTextContent('Ще раз!');
