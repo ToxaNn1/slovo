@@ -23,6 +23,14 @@ describe('the static check of a free-style module', () => {
     expect(checkModule(module)).toEqual({ ok: true });
   });
 
+  it('passes a storyboard comment, whatever words it uses', () => {
+    const module = `/*\n  0–3 s: a phone in the window; fetch the word, the parent taps it\n*/\n${video(
+      "return h('svg', { width, height });",
+    )}`;
+
+    expect(checkModule(module)).toEqual({ ok: true });
+  });
+
   it.each([
     ['the constructor as a property', '(() => 0).constructor;'],
     ['the constructor taken apart', 'const { constructor: make } = () => 0;'],

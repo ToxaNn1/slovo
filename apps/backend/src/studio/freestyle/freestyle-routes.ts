@@ -8,6 +8,7 @@ import {
   type Freestyle,
   type FreestyleItem,
   type FreestyleRender,
+  type FreestyleRequest,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
@@ -23,14 +24,22 @@ import { guardSpend, type SpendRefusal } from '../generation/spend';
 import type { RenderQueue } from '../render/render-queue';
 import { BROWSER_VIDEO_BYTES } from '../render/render-routes';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from '../studio-ports';
-import { freestyleAsk, freestyleRepairAsk, freestyleRewriteAsk, type ModuleExample } from './ask';
+import {
+  FREESTYLE_FPS,
+  freestyleAsk,
+  freestyleRepairAsk,
+  freestyleReviewAsk,
+  freestyleRewriteAsk,
+  reviewSeconds,
+  type ModuleExample,
+} from './ask';
 import { checkModule, readModule } from './check';
 import { freestyleVideoOf, screenshotKeys, type FreestyleRow } from './video';
 
 export interface FreestyleDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'writer' | 'messenger' | 'files'>;
+  readonly ports: Pick<StudioPorts, 'writer' | 'messenger' | 'files' | 'renderer'>;
   readonly queue: Pick<
     RenderQueue,
     'requestFreestyle' | 'getFreestyle' | 'freestyleRenders' | 'browserFreestyleVideo'
@@ -50,6 +59,12 @@ const REFUSED = (error: string) =>
 const MODEL_FAILED = 'Claude не відповів. Спробуй ще раз за хвилину.';
 const REPAIR_SPENT =
   'Відео не відтворюється і після автоматичного виправлення. Опиши, що змінити, у «Попросити Claude».';
+
+/**
+ * A module that already cost this much to write is not reviewed: a review
+ * call costs about $0.2–0.35, and a video stays under about $1.
+ */
+export const REVIEW_SKIP_ABOVE_USD = 0.5;
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const Id = z.uuid();
@@ -104,6 +119,43 @@ function failure(result: Exclude<Written, { kind: 'written' }>): string {
   return result.kind === 'refused' ? REFUSED(result.error) : MODEL_FAILED;
 }
 
+/**
+ * The self-review of a module that passed the check: `studio-render` draws
+ * five stills of it, and the model, shown them, judges them against its own
+ * storyboard and answers the module again, fixed. The fixed module is kept
+ * only when it passes the check too; without stills there is no review.
+ */
+async function reviewModule(
+  { database, ports }: Pick<FreestyleDependencies, 'database' | 'ports'>,
+  ask: ScenarioAsk,
+  request: FreestyleRequest,
+  module: string,
+): Promise<{ readonly module: string; readonly usage: TokenUsage } | undefined> {
+  const { renderer } = ports;
+  if (renderer === undefined) return undefined;
+  const video = await freestyleVideoOf(database, ports.files, { module, request });
+  if (video === undefined) return undefined;
+  const seconds = reviewSeconds(request);
+  let stills: Uint8Array[];
+  try {
+    stills = await renderer.stills(
+      video,
+      seconds.map((second) => Math.round(second * FREESTYLE_FPS)),
+    );
+  } catch {
+    return undefined;
+  }
+  const shown = stills.map((jpeg, index) => ({ second: seconds[index] ?? 0, jpeg }));
+  let answer;
+  try {
+    answer = await ports.writer.write(freestyleReviewAsk(ask, module, shown));
+  } catch (cause) {
+    return { module, usage: paidUsage(cause) };
+  }
+  const fixed = readModule(answer.text);
+  return { module: checkModule(fixed).ok ? fixed : module, usage: answer.usage };
+}
+
 function freestyleOf(row: FreestyleRow): Freestyle {
   return {
     id: row.id,
@@ -153,19 +205,24 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
     }));
   }
 
-  async function logCall(freestyleId: string, usage: TokenUsage, now: Date) {
-    const cost = costUsd(usage);
-    await db.insert(studioModelCalls).values({
-      at: now,
-      freestyleId,
-      kind: 'freestyle',
-      inputTokens: usage.input,
-      outputTokens: usage.output,
-      cacheReadTokens: usage.cacheRead,
-      cacheWriteTokens: usage.cacheWrite,
-      costUsd: cost,
-    });
-    return { costUsd: sql`${studioFreestyles.costUsd} + ${cost}` };
+  /** Logs each step's model calls with their cost, a row per step; the video's cost grows by their sum. */
+  async function logCall(freestyleId: string, usages: readonly TokenUsage[], now: Date) {
+    let total = 0;
+    for (const usage of usages) {
+      const cost = costUsd(usage);
+      total += cost;
+      await db.insert(studioModelCalls).values({
+        at: now,
+        freestyleId,
+        kind: 'freestyle',
+        inputTokens: usage.input,
+        outputTokens: usage.output,
+        cacheReadTokens: usage.cacheRead,
+        cacheWriteTokens: usage.cacheWrite,
+        costUsd: cost,
+      });
+    }
+    return { costUsd: sql`${studioFreestyles.costUsd} + ${total}` };
   }
 
   async function itemOf(row: FreestyleRow, renders?: FreestyleRender[]): Promise<FreestyleItem> {
@@ -273,14 +330,22 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
         const [shots, rated] = await Promise.all([screenshotKeys(database, request), examples()]);
         const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
         const result = await writeModule(ports, ask, 2);
-        const totals = await logCall(created.id, result.usage, now);
+        const review =
+          result.kind === 'written' && costUsd(result.usage) <= REVIEW_SKIP_ABOVE_USD
+            ? await reviewModule({ database, ports }, ask, request, result.module)
+            : undefined;
+        const totals = await logCall(
+          created.id,
+          review === undefined ? [result.usage] : [result.usage, review.usage],
+          now,
+        );
         await update(
           created.id,
           result.kind === 'written'
             ? {
                 ...totals,
                 status: 'ready',
-                module: result.module,
+                module: review?.module ?? result.module,
                 version: 1,
                 repaired: result.repaired,
               }
@@ -314,7 +379,7 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
           note: parsed.data.note,
         });
         const result = await writeModule(ports, ask, 2);
-        const totals = await logCall(found.id, result.usage, now);
+        const totals = await logCall(found.id, [result.usage], now);
         await update(
           found.id,
           result.kind === 'written'
@@ -357,7 +422,7 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
         });
         const ask = freestyleRepairAsk(base, found.module, `at runtime: ${parsed.data.error}`);
         const result = await writeModule(ports, ask, 1);
-        const totals = await logCall(found.id, result.usage, now);
+        const totals = await logCall(found.id, [result.usage], now);
         await update(
           found.id,
           result.kind === 'written'

@@ -7,6 +7,9 @@ import {
 
 import type { ScenarioAsk } from '../studio-ports';
 
+/** The frame rate a module is drawn at, as the prompt tells it. */
+export const FREESTYLE_FPS = 30;
+
 const MOODS = MASCOT_MOODS.filter(Boolean)
   .map((mood) => `'${mood}'`)
   .join(', ');
@@ -20,6 +23,11 @@ export const FREESTYLE_SYSTEM = `You draw short 2D animated videos as code.
 
 Answer with ONE JavaScript module in one \`\`\`js fenced block and nothing else.
 
+The module opens with its storyboard, a block comment that plans the video
+by seconds before any code: one line per beat, \`0–2 s: …\`, saying what
+is on screen, where the key subject is, where the text goes and what moves.
+Then write the code that does exactly that storyboard.
+
 ## The module
 
 Plain JavaScript (ES2023), no JSX, no TypeScript. It declares one top-level
@@ -29,7 +37,7 @@ state, no timers, no randomness except \`props.random\`.
 
 \`props\` holds everything the module may use; there are no imports:
 
-- \`frame\` — the frame number, from 0; \`fps\` — 30; \`durationInFrames\`.
+- \`frame\` — the frame number, from 0; \`fps\` — ${String(FREESTYLE_FPS)}; \`durationInFrames\`.
 - \`seconds\` — the video's length; \`width\`, \`height\` — the frame in pixels.
 - \`h(type, props, ...children)\` — makes an element, as React.createElement:
   SVG tags ('svg', 'g', 'rect', 'circle', 'ellipse', 'path', 'line',
@@ -52,6 +60,19 @@ state, no timers, no randomness except \`props.random\`.
   \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;
   \`Easing\` — Remotion's easings; \`clamp(value, min, max)\`.
 - \`random(seed)\` — a stable number in [0, 1) for a string or number seed.
+- \`fitText(text, { width, height, maxLines, charWidth, lineHeight, min, max })\`
+  — the largest \`fontSize\` at which the text fits the box, and its \`lines\`
+  (broken at spaces, at most \`maxLines\`, 1 by default): draw each line as
+  its own \`text\` (or \`tspan\`) \`lineHeight\` (1.15 by default) apart.
+  \`charWidth\` is a glyph's mean width in em, 0.6 by default; never guess a
+  font size for a word or a phrase, fit it.
+- \`safe\` — the safe area of this size, clear of the feed's buttons and
+  captions: \`{ x, y, width, height, top, right, bottom, left }\` in pixels.
+  At 9:16 it keeps 12% clear on top and 20% at the bottom.
+- \`ease\` — easing presets for \`interpolate\`'s \`easing\`: \`ease.out\` (entrances,
+  most moves), \`ease.in\` (exits), \`ease.inOut\` (from one place to
+  another), \`ease.pop\` (overshoots: chips, badges, a word popping in),
+  \`ease.linear\` (slow drifts).
 - \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,
   \`accent\` #D9541E, \`soft\` #E9DFCC, \`sky\` #9BC1D9, \`leaf\` #7FA37A.
 - Only when the task asks for our style: \`Rupor\` — a component:
@@ -77,8 +98,17 @@ Return one root element covering the whole frame, usually
   with a string or text key. Name your own variables otherwise.
 - Draw everything yourself with shapes; the only pictures are \`Screenshot\`s.
 - Lay out by \`width\` and \`height\`: the same module renders at 9:16, 4:5, 1:1 and 16:9.
+  Keep every text and the key subject inside \`safe\`.
 - Ukrainian text only where text is drawn; keep it short and large enough to read on a phone.
-- Smooth motion: ease every move, no jumps; keep the video alive in every second.`;
+  Size every text with \`fitText\` in the box you gave it: no text runs off the frame or its box.
+- The key subject (a phone's screen with a screenshot, a face, the word the
+  video is about) is never covered: work out its box first, and put
+  captions, chips, labels and stickers beside it, above or below it, never
+  over it, in every frame of their motion. Two texts never overlap each other.
+- Smooth motion: ease every move, no jumps. Keep the video alive in every
+  second: every beat changes something visible at least every 2–3 seconds
+  (a new element, a cut, a move, a zoom), and nothing holds still for more
+  than 4 seconds; a held shot still drifts, breathes or zooms slowly.`;
 
 /** A вдале module the owner rated, as an example in the prompt. */
 export interface ModuleExample {
@@ -148,6 +178,38 @@ export function freestyleRewriteAsk(input: {
       `\n## The current module\n\n\`\`\`js\n${input.module}\n\`\`\`\n\n` +
       `## The task\n\nRewrite the module as the owner asks, keeping what the note does not touch:\n${input.note}\n`,
     images: [],
+  };
+}
+
+/** The seconds of the stills the self-review sees: five, spread over the story before any end card. */
+export function reviewSeconds(request: Pick<FreestyleRequest, 'seconds' | 'endCard'>): number[] {
+  const story = request.seconds - (request.endCard ? FREESTYLE_END_CARD_SECONDS : 0);
+  return [0.1, 0.3, 0.5, 0.7, 0.9].map((part) => Math.round(story * part * 10) / 10);
+}
+
+/**
+ * The self-review: the module's ask with five stills of its render, and the
+ * model told to judge them against its own storyboard and answer the module
+ * again, fixed where the pictures fall short.
+ */
+export function freestyleReviewAsk(
+  ask: ScenarioAsk,
+  module: string,
+  stills: readonly { readonly second: number; readonly jpeg: Uint8Array }[],
+): ScenarioAsk {
+  const seconds = stills.map((still) => `${String(still.second)} s`).join(', ');
+  return {
+    ...ask,
+    prompt:
+      `${ask.prompt}\n\n## Your module\n\n\`\`\`js\n${module.slice(0, 40_000)}\n\`\`\`\n\n` +
+      `## Review it\n\nThe images are stills of its render at ${seconds}, in order. ` +
+      'Judge them against your storyboard and the rules, one by one: is any text cut off, ' +
+      'too small or overlapping another text; does a caption, chip or label cover the key ' +
+      'subject (a phone screen, a face, the main word); does a scene sit still; is anything ' +
+      'outside the safe area or off the frame; does the picture match the storyboard?\n\n' +
+      'Then answer with the whole module again, fixed where the stills fall short, its ' +
+      'storyboard comment first. If nothing falls short, answer the module unchanged.',
+    images: stills.map((still) => ({ mime: 'image/jpeg', data: still.jpeg })),
   };
 }
 

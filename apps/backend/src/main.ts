@@ -29,6 +29,7 @@ import { createServiceStore } from './services/service-store';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
 import { createModelWriter } from './studio/generation/model-writer';
+import { readRuntimeBuild } from './studio/freestyle/runtime-build';
 import { httpRenderService } from './studio/render/http-render-service';
 import { r2StudioFiles } from './studio/r2-studio-files';
 import { memoryStudioFiles } from './studio/studio-fakes';
@@ -105,6 +106,7 @@ const app = createApp({
     dist: existsSync(join(studioDist, 'index.html')) ? studioDist : undefined,
     passwordHash: config.studio.passwordHash,
     renderSecret: config.studio.render?.secret,
+    freestyleRuntime: readRuntimeBuild(REPO_DIR),
     ports: {
       writer: createModelWriter(config.studio.anthropicKey),
       messenger: studioMessengerOf(config.studio.telegramGroupId),

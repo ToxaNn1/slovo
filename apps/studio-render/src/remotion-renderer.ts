@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { bundle } from '@remotion/bundler';
-import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer';
+import { makeCancelSignal, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { overlaySeconds } from '@slovo/contracts/studio';
 // The asset-free entry: the package root reaches fonts and sounds that only
 // Remotion's webpack bundle can load, never this Node process.
 import { durationInFrames, FPS } from '@slovo/studio-scenes/timeline';
 
 import { freestyleInput } from './freestyle/freestyle-piece';
-import type { RenderPiece, Renderer } from './render-app';
+import type { RenderPiece, Renderer, StillRenderer } from './render-app';
 import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './remotion/composition-id';
 
 /** The composition, its props and the video's seconds of a piece. */
@@ -50,19 +50,55 @@ export interface RemotionOptions {
   readonly browserExecutable?: string | undefined;
 }
 
+/** A still is drawn at half the frame's size: enough for the model to judge it, and cheap to send. */
+const STILL_SCALE = 0.5;
+
 /**
- * Renders a Scenario, an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4.
+ * Renders a Scenario, an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4,
+ * and stills of a free-style video as JPEGs.
  * The composition is bundled once, on the first job, and kept.
  */
-export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): Renderer {
+export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): Renderer &
+  StillRenderer {
   let bundled: Promise<string> | undefined;
+  const served = async () => {
+    bundled ??= bundle({ entryPoint: ENTRY });
+    return bundled.catch((cause: unknown) => {
+      bundled = undefined;
+      throw cause;
+    });
+  };
   return {
-    async render(piece, onProgress, signal) {
-      bundled ??= bundle({ entryPoint: ENTRY });
-      const serveUrl = await bundled.catch((cause: unknown) => {
-        bundled = undefined;
-        throw cause;
+    async stills(video, frames) {
+      const serveUrl = await served();
+      const { id, inputProps } = freestyleInput(video);
+      const composition = await selectComposition({
+        serveUrl,
+        id,
+        inputProps,
+        browserExecutable: browserExecutable ?? null,
       });
+      const drawn: Uint8Array[] = [];
+      for (const frame of frames) {
+        const { buffer } = await renderStill({
+          serveUrl,
+          composition,
+          inputProps,
+          frame,
+          imageFormat: 'jpeg',
+          jpegQuality: 80,
+          scale: STILL_SCALE,
+          output: null,
+          browserExecutable: browserExecutable ?? null,
+        });
+        if (buffer === null) throw new Error(`no still of frame ${String(frame)}`);
+        drawn.push(new Uint8Array(buffer));
+      }
+      return drawn;
+    },
+
+    async render(piece, onProgress, signal) {
+      const serveUrl = await served();
       const { id, inputProps, seconds } = inputOf(piece);
       const composition = await selectComposition({
         serveUrl,

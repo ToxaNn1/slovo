@@ -1,4 +1,4 @@
-import type { GroupPostState, RenderJob } from '@slovo/contracts/studio';
+import type { FreestyleVideo, GroupPostState, RenderJob } from '@slovo/contracts/studio';
 
 /**
  * The ports of Студія Рупора (spec #2242): the model that writes the
@@ -90,6 +90,8 @@ export interface StudioFiles {
 /** The `studio-render` service, woken over HTTP; it rejects when the service does not take the job. */
 export interface RenderService {
   start(job: RenderJob): Promise<void>;
+  /** Stills of a free-style video at the frames, JPEGs in order; it rejects when none were drawn. */
+  stills(video: FreestyleVideo, frames: readonly number[]): Promise<Uint8Array[]>;
 }
 
 /** Every outside port of the studio. */

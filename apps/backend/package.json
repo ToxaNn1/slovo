@@ -9,6 +9,7 @@
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "db:generate": "drizzle-kit generate",
     "studio:hash": "tsx src/studio/studio-hash-command.ts",
+    "studio:runtime-build": "tsx src/studio/freestyle/runtime-build-command.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/database/migrate-command.ts",
     "switches": "tsx --env-file-if-exists=.env src/edition/switches-command.ts",
     "import-content": "tsx --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/content/import-command.ts",
