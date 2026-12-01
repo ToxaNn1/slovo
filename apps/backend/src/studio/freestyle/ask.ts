@@ -40,7 +40,8 @@ state, no timers, no randomness except \`props.random\`.
   clipped to the box with rounded corners. Use it on a drawn phone's screen.
 - \`screenshots\` — the ids of the screenshots given, in order.
 - \`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
-  maps and clamps, as Remotion's; \`spring({ frame, fps, config })\` — 0 to 1;
+  Remotion's, but it clamps at both ends unless you pass \`extrapolateLeft\` or
+  \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;
   \`Easing\` — Remotion's easings; \`clamp(value, min, max)\`.
 - \`random(seed)\` — a stable number in [0, 1) for a string or number seed.
 - \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,

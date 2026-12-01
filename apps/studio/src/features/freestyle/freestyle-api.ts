@@ -73,28 +73,81 @@ async function readResult(response: Response, what: string): Promise<FreestyleRe
   throw new Error(`${what}: ${String(response.status)}`);
 }
 
+/** The owner's words when a video's model step ended without its own. */
+const NO_MODULE = 'Claude не відповів. Спробуй ще раз за хвилину.';
+
+/**
+ * How a call to Claude ended, from the video it started and the video once it
+ * left `generating`: a new version is the module, the same one kept the last.
+ */
+function endOf(started: FreestyleItem, item: FreestyleItem): FreestyleResult {
+  const { freestyle } = item;
+  const written =
+    started.freestyle.status !== 'generating' || freestyle.version > started.freestyle.version;
+  if (freestyle.status === 'ready' && written) return { kind: 'ready', item };
+  return { kind: 'failed', message: freestyle.error ?? NO_MODULE, item };
+}
+
+/** Polling of a video Claude is writing: how often, and when the page stops waiting. */
+export interface FreestylePolling {
+  readonly everyMs: number;
+  readonly patienceMs: number;
+  readonly wait: (ms: number) => Promise<void>;
+}
+
+const POLLING: FreestylePolling = {
+  everyMs: 3000,
+  // Two module attempts at Claude's slowest, with room to spare.
+  patienceMs: 10 * 60_000,
+  wait: (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+};
+
 async function readJson<T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
   return parseAnswer(schema, await response.json(), what);
 }
 
 /** The free-style calls over HTTP, under `/api` on the studio's own host. */
-export function httpFreestyleApi(fetcher: typeof fetch = fetch): FreestyleApi {
+export function httpFreestyleApi(
+  fetcher: typeof fetch = fetch,
+  polling: FreestylePolling = POLLING,
+): FreestyleApi {
   const post = (path: string, body: unknown) =>
     fetcher(path, { ...write, method: 'POST', headers: json, body: JSON.stringify(body) });
   const at = (id: string) => `/api/freestyle/${encodeURIComponent(id)}`;
   const renderAt = (id: string) => `/api/freestyle/renders/${encodeURIComponent(id)}`;
+  /**
+   * The server answers a call to Claude at once with the video `generating`
+   * (a module can take longer than Cloudflare's 100 s) and writes it after;
+   * this polls the video until Claude is done.
+   */
+  async function claude(path: string, body: unknown): Promise<FreestyleResult> {
+    const what = `POST ${path}`;
+    const result = await readResult(await post(path, body), what);
+    if (result.kind !== 'ready') return result;
+    const started = result.item;
+    let item = started;
+    for (let waited = 0; item.freestyle.status === 'generating'; waited += polling.everyMs) {
+      if (waited >= polling.patienceMs) throw new Error(`${what}: Claude is still writing`);
+      await polling.wait(polling.everyMs);
+      const itemAt = at(item.freestyle.id);
+      const response = await fetcher(itemAt, { credentials: 'same-origin' });
+      item = await readJson(response, `GET ${itemAt}`, FreestyleItemSchema);
+    }
+    return endOf(started, item);
+  }
   return {
-    async createFreestyle(request) {
-      return readResult(await post('/api/freestyle', request), 'POST /api/freestyle');
+    createFreestyle(request) {
+      return claude('/api/freestyle', request);
     },
-    async rewriteFreestyle(id, note) {
-      const path = `${at(id)}/rewrite`;
-      return readResult(await post(path, { note }), `POST ${path}`);
+    rewriteFreestyle(id, note) {
+      return claude(`${at(id)}/rewrite`, { note });
     },
-    async repairFreestyle(id, report) {
-      const path = `${at(id)}/repair`;
-      return readResult(await post(path, report), `POST ${path}`);
+    repairFreestyle(id, report) {
+      return claude(`${at(id)}/repair`, report);
     },
     async rateFreestyle(id, rating) {
       const path = `${at(id)}/rating`;
