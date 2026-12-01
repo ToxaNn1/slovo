@@ -126,6 +126,46 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
   });
 
+  it('counts the choice beside the title in the same frame as the cover, before the Mix keeps it', async () => {
+    await renderChoices();
+    const write = composition.mix.setCategory.bind(composition.mix);
+    let written: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      written = resolve;
+    });
+    jest
+      .spyOn(composition.mix, 'setCategory')
+      .mockImplementation((id, inMix, of) => held.then(() => write(id, inMix, of)));
+
+    await press('mix-chip-emotions-character');
+
+    expect(cover('emotions-character')).not.toBeSelected();
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+    expect(screen.getByTestId('mix-selected')).toHaveAccessibleName('Вибрано 1 з 2 тем');
+    written();
+    await settle();
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+  });
+
+  it('counts a group’s «зняти» beside the title before the Mix keeps it', async () => {
+    await renderChoices();
+    const write = composition.mix.setCategories.bind(composition.mix);
+    let written: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      written = resolve;
+    });
+    jest
+      .spyOn(composition.mix, 'setCategories')
+      .mockImplementation((ids, inMix, of) => held.then(() => write(ids, inMix, of)));
+
+    await press('mix-group-0');
+
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+    written();
+    await settle();
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+  });
+
   it('keeps the last Category in the Mix and says why', async () => {
     await renderChoices();
     await press('mix-chip-emotions-character');
