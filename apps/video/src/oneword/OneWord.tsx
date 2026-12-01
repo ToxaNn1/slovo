@@ -7,7 +7,7 @@ import {
   useCurrentFrame,
 } from 'remotion';
 
-import { EndCardAt, endCardFrom } from '../EndCard';
+import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
 import { light, uiFont, wordFont } from '../look';
 import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
@@ -93,7 +93,7 @@ const wordsOf = (count: number) =>
 const lettersOf = (count: number) =>
   `${count} ${count >= 2 && count <= 4 ? 'літери' : count === 1 ? 'літера' : 'літер'}`;
 
-/** The beats in frames at 30 fps, 15 s in all; the bed's beat falls on every 15th frame. */
+/** The beats in frames at 30 fps, 12 s in all (a 1.5 s end card); the bed's beat falls on every 15th frame. */
 export const beats = {
   /** The empty cells pulse: the viewer counts the letters. */
   pulses: [15, 30, 45],
@@ -122,10 +122,10 @@ export const beats = {
   exampleTyped: 208,
   /** «Знав(-ла) це слово?»: it stands for the last 2.5 s before the end card. */
   ask: 240,
-  length: 450,
+  length: 360,
 } as const;
 
-const end = endCardFrom(beats.length);
+const end = endCardFrom(beats.length, dailyEndCardLength);
 export const oneWordLength = beats.length;
 
 /** The frame cell `i` starts to turn over on; it shows its letter three frames later. */
@@ -139,12 +139,12 @@ const at = {
   brandTop: 250,
   titleTop: 312,
   /** The description's band, and after the shout the counter's and the word's. */
-  description: { top: 524, bottom: 984 },
+  description: { top: 510, bottom: 1005 },
   cellsTop: 1040,
   cell: 120,
   counterTop: 534,
-  wordTop: 742,
-  exampleTop: 938,
+  wordTop: 720,
+  exampleTop: 950,
   /** The question, right of Рупор in his band. */
   ask: { left: 396, top: 1200, bottom: 1392 },
 } as const;
@@ -178,12 +178,11 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
   const gap = 0.1;
   const rowGap = 16 * s;
   const band = (at.description.bottom - at.description.top) * s;
-  const tile = Math.min(
-    104 * s,
-    tileSizeFor(longest, safe.rowWidth, gap),
-    (band - rowGap * (rows.length - 1)) / rows.length / 1.08,
-  );
-  const rowStep = tile * 1.08 + rowGap;
+  const rowRoom = (band - rowGap * (rows.length - 1)) / rows.length / 1.08;
+  const tile = Math.min(110 * s, tileSizeFor(longest, safe.rowWidth, gap), rowRoom);
+  // The row's width is bound by the safe zone, so the tiles grow in height, as far as the band lets them.
+  const tall = Math.min(tile * 1.3, rowRoom);
+  const rowStep = tall * 1.08 + rowGap;
   const blockTop = at.description.top * s + (band - (rowStep * rows.length - rowGap)) / 2;
 
   // The cells, and the word once it has grown.
@@ -191,6 +190,7 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
   const cellStep = cell * (1 + gap);
   const wordTile = tileSizeFor(letters.length, safe.rowWidth, gap, 140 * s);
   const wordStep = wordTile * (1 + gap);
+  const wordTall = wordTile * 1.3;
 
   const total = rows.reduce((sum, row) => sum + row.length, 0);
   const flying: Flying[] = [];
@@ -207,7 +207,21 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
   );
 
   const hints = episode.hints ?? [0, letters.length - 1];
-  return { letters, stress, lemma, rows, tile, flying, cell, cellStep, wordTile, wordStep, hints };
+  return {
+    letters,
+    stress,
+    lemma,
+    rows,
+    tile,
+    tall,
+    flying,
+    cell,
+    cellStep,
+    wordTile,
+    wordStep,
+    wordTall,
+    hints,
+  };
 }
 
 export type OneWordProps = {
@@ -216,7 +230,7 @@ export type OneWordProps = {
 };
 
 /**
- * «Одним словом»: one 15 s 9:16 video per episode. A long description in
+ * «Одним словом»: one 12 s 9:16 video per episode. A long description in
  * black tiles and a row of empty cells stand from the first frame; two
  * letters are given; Рупор shouts the description into the cells and they
  * turn over into the one word; «4 слова → 1», a line to say it in,
@@ -379,6 +393,7 @@ function Scene({ episode }: { episode: Episode }) {
           easing: Easing.inOut(Easing.cubic),
         });
         const size = layout.cell + (layout.wordTile - layout.cell) * move;
+        const height = layout.cell + (layout.wordTall - layout.cell) * move;
         const left = cellLeft(i) + (safe.left + i * layout.wordStep - cellLeft(i)) * move;
         const top = cellsTop + (at.wordTop * s - cellsTop) * move;
         const stressed = i === layout.stress;
@@ -396,6 +411,7 @@ function Scene({ episode }: { episode: Episode }) {
             <Tile
               letter={letter}
               size={size}
+              height={height}
               face={stressed ? light.ink : light.accent}
               edge={stressed ? blackEdge : light.accentEdge}
               ink={light.background}
@@ -415,7 +431,7 @@ function Scene({ episode }: { episode: Episode }) {
         });
         const to = {
           x: cellLeft(item.cell) + (layout.cell - layout.tile) / 2,
-          y: cellsTop + (layout.cell - layout.tile) / 2,
+          y: cellsTop + (layout.cell - layout.tall) / 2,
         };
         // The tile stretches along its way down, as a blur would.
         const stretch = 1 + Math.sin(t * Math.PI) * 0.5;
@@ -436,6 +452,7 @@ function Scene({ episode }: { episode: Episode }) {
             <Tile
               letter={item.letter}
               size={layout.tile}
+              height={layout.tall}
               face={light.ink}
               edge={blackEdge}
               ink={light.background}
@@ -592,7 +609,7 @@ function Count({ text, left, top, s }: { text: string; left: number; top: number
         top,
         fontFamily: uiFont,
         fontWeight: 600,
-        fontSize: 60 * s,
+        fontSize: 80 * s,
         lineHeight: 1,
         whiteSpace: 'nowrap',
         color: light.ink,
@@ -612,14 +629,14 @@ function Counter({ words, safe, s }: { words: number; safe: Safe; s: number }) {
     ...clamp,
     easing: Easing.out(Easing.cubic),
   });
-  const arrow = 74 * s;
+  const arrow = 84 * s;
   return (
     <div
       style={{
         position: 'absolute',
         left: safe.left + 6 * s,
         top: at.counterTop * s,
-        height: 104 * s,
+        height: 118 * s,
         padding: `0 ${30 * s}px`,
         borderRadius: 20 * s,
         background: light.ink,
@@ -627,7 +644,7 @@ function Counter({ words, safe, s }: { words: number; safe: Safe; s: number }) {
         color: light.background,
         fontFamily: wordFont,
         fontWeight: 900,
-        fontSize: 58 * s,
+        fontSize: 66 * s,
         lineHeight: 1,
         whiteSpace: 'nowrap',
         display: 'flex',
@@ -651,7 +668,7 @@ function Counter({ words, safe, s }: { words: number; safe: Safe; s: number }) {
           strokeLinejoin="round"
         />
       </svg>
-      <span style={{ color: light.accent, fontSize: 76 * s }}>1</span>
+      <span style={{ color: light.accent, fontSize: 88 * s }}>1</span>
     </div>
   );
 }
@@ -673,6 +690,9 @@ function Example({
   const total = lines.reduce((sum, line) => sum + [...line].length, 0);
   const typed = interpolate(frame, [beats.example, beats.exampleTyped], [0, total], clamp);
   let before = 0;
+  // As big as the longest line lets it be inside the safe width: the UI font is about half an em a letter.
+  const longest = Math.max(...lines.map((line) => [...line].length));
+  const font = Math.min(84 * s, safe.width / (0.5 * longest));
   return (
     <div
       style={{
@@ -682,7 +702,7 @@ function Example({
         top: at.exampleTop * s,
         fontFamily: uiFont,
         fontWeight: 600,
-        fontSize: 62 * s,
+        fontSize: font,
         lineHeight: 1.2,
         whiteSpace: 'nowrap',
         color: light.ink,

@@ -18,6 +18,13 @@ export const descriptor = 'Рідкісні українські слова — 
  */
 export const endCardLength = 135;
 
+/**
+ * The daily word videos' end card (guess, stress, oneword, week): 1.5 s, as
+ * the 01.12 audit asks, so the answer, not the card, ends the video. Every
+ * part of the card is in by its 34th frame.
+ */
+export const dailyEndCardLength = 45;
+
 /** The frames the card's parts come in on, counted from the card's first frame. */
 export const endCardBeats = {
   line: 0,
