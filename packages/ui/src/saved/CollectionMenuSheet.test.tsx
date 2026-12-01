@@ -2,6 +2,7 @@ import { CollectionMenuSheet, EditionProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { watchModals } from '../test-modal';
 import { testStrings } from '../test-strings';
 
 const metrics = {
@@ -155,8 +156,9 @@ describe('CollectionMenuSheet dismissal', () => {
     );
   }
 
-  it('says it is dismissed only after it was open and slid away', async () => {
+  it('says it is dismissed only after it was open, slid away and its Modal is gone', async () => {
     jest.useFakeTimers();
+    const modals = watchModals();
     const onDismissed = jest.fn();
     const view = await render(menu(false, onDismissed));
     await jest.advanceTimersByTimeAsync(1000);
@@ -168,6 +170,9 @@ describe('CollectionMenuSheet dismissal', () => {
 
     await view.rerender(menu(false, onDismissed));
     await jest.advanceTimersByTimeAsync(1000);
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await modals.gone();
     expect(onDismissed).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });

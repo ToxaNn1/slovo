@@ -102,8 +102,10 @@ export type SheetTone = 'surface' | 'ink' | 'accent';
  * as the design draws ink on red. It belongs to the route it opened on
  * (`RouteProvider`): when another route comes on screen it asks `onClose`, and
  * without `onClose` it leaves until its route is back. The
- * `onDismissed` runs once the sheet has slid away, for what must wait until no
- * modal is on screen (another modal asked for earlier is not presented). The
+ * `onDismissed` runs once the sheet has slid away and its Modal is off the
+ * screen (on iOS once the Modal says so), for what must wait until no modal is
+ * on screen: another modal asked for earlier is not presented, or is dismissed
+ * with it. The
  * content is mounted only while the sheet is open, so its state starts fresh
  * each time. It rises above the keyboard and grows no taller than the screen
  * allows, so a long content should scroll.
@@ -138,7 +140,11 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const [mounted, setMounted] = useState(shown);
+  /**
+   * Whether the Modal is on screen: `'leaving'` once the sheet has slid away
+   * while iOS still takes its Modal off the screen.
+   */
+  const [mounted, setMounted] = useState<boolean | 'leaving'>(shown);
   /** 0 while away, 1 while open. */
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
@@ -174,10 +180,24 @@ export function BottomSheet({
           }),
         );
   }, [progress, height, reduceMotion]);
-  const unmount = () => {
+  /** The sheet has slid away: its Modal leaves, and `onDismissed` runs once it is gone. */
+  const slidAway = () => {
     laidOut.current = false;
     slidePending.current = false;
+    // iOS takes a Modal off the screen after React lets it go, and a modal it
+    // is asked to present meanwhile is dismissed with it (TestFlight 29.11:
+    // the system share sheet of a Collection flashed and died). Its
+    // `onDismiss` says when the Modal is gone; Android has none and needs none.
+    if (Platform.OS === 'ios') {
+      setMounted('leaving');
+      return;
+    }
     setMounted(false);
+    onDismissedRef.current?.();
+  };
+  const gone = () => {
+    // A sheet opened again while its Modal was leaving keeps it.
+    setMounted((was) => (was === 'leaving' ? false : was));
   };
 
   useEffect(() => {
@@ -203,8 +223,7 @@ export function BottomSheet({
       const gone = (finished?: boolean) => {
         'worklet';
         if (finished !== true) return;
-        scheduleOnRN(unmount);
-        scheduleOnRN(dismissed);
+        scheduleOnRN(slidAway);
       };
       // A drag that closed it carries on down from where the finger left it,
       // and leaves it away, so the next open slides up again.
@@ -320,7 +339,21 @@ export function BottomSheet({
     opacity: Math.min(progress.value, 1) * (1 - Math.min(drag.value / height.value, 1)),
   }));
 
-  if (!mounted) return null;
+  if (mounted === false) return null;
+  if (mounted === 'leaving') {
+    return (
+      <Modal
+        transparent
+        visible={false}
+        animationType="none"
+        onDismiss={() => {
+          gone();
+          dismissed();
+        }}
+        supportedOrientations={['portrait']}
+      />
+    );
+  }
   const panel = (
     <SheetPanel
       onClose={onClose}

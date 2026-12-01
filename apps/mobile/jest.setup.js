@@ -25,3 +25,20 @@ jest.mock('expo-sqlite/kv-store', () => {
     },
   };
 });
+
+// iOS takes a Modal off the screen after React lets it go and then says
+// `onDismiss`; a bottom sheet says `onDismissed` only then. The preset's Modal
+// never says it, so this one does, once it has turned invisible.
+jest.mock('react-native/Libraries/Modal/Modal', () => {
+  const PresetModal = jest.requireActual('@react-native/jest-preset/jest/mocks/Modal').default;
+  return {
+    __esModule: true,
+    default: class Modal extends PresetModal {
+      componentDidUpdate(previous) {
+        if (previous.visible !== false && this.props.visible === false) {
+          this.props.onDismiss?.();
+        }
+      }
+    },
+  };
+});

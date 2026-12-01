@@ -7,6 +7,7 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { watchModals } from '../test-modal';
 import { testStrings } from '../test-strings';
 
 const metrics = {
@@ -116,8 +117,12 @@ function reduceMotion(on: boolean) {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(on);
 }
 
+/** Says the sheet's Modal is off the screen, as iOS does once it has dismissed it. */
+let modalGone: () => Promise<void>;
+
 describe('BottomSheet', () => {
   beforeEach(() => {
+    modalGone = watchModals().gone;
     jest.useFakeTimers();
     reduceMotion(false);
   });
@@ -163,6 +168,10 @@ describe('BottomSheet', () => {
     await pass(450);
 
     expect(screen.queryByText('Content')).toBeNull();
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await modalGone();
+
     expect(onDismissed).toHaveBeenCalledTimes(1);
   });
 
@@ -194,6 +203,10 @@ describe('BottomSheet', () => {
     await pass(200);
 
     expect(screen.queryByText('Content')).toBeNull();
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await modalGone();
+
     expect(onDismissed).toHaveBeenCalledTimes(1);
   });
 
@@ -235,6 +248,10 @@ describe('BottomSheet', () => {
     await pass(400);
 
     expect(screen.queryByText('Content')).toBeNull();
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await modalGone();
+
     expect(onDismissed).toHaveBeenCalledTimes(1);
   });
 
@@ -290,6 +307,10 @@ describe('BottomSheet', () => {
     await pass(200);
 
     expect(screen.queryByText('Content')).toBeNull();
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await modalGone();
+
     expect(onDismissed).toHaveBeenCalledTimes(1);
   });
 
