@@ -71,6 +71,9 @@ export default defineRailway((ctx) => {
       NEON_API_KEY: preserve(),
       NEON_PROJECT_ID: preserve(),
       CLOUDFLARE_API_TOKEN: preserve(),
+      // The landing site's Web Analytics visits for the Аналітика's «Лендинг».
+      CLOUDFLARE_ANALYTICS_TOKEN: preserve(),
+      CLOUDFLARE_ACCOUNT_ID: preserve(),
       // Студія Рупора (ADR 0219), off while STUDIO_PASSWORD_HASH is unset.
       // STUDIO_RENDER_URL is studio-render's private address:
       // http://${{studio-render.RAILWAY_PRIVATE_DOMAIN}}:8790.
