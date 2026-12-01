@@ -3,7 +3,7 @@
  * a street, takes out a phone, and SLOVO is on its screen. The page's fake
  * API and the smoke render draw it; it is a string, run in a browser only.
  */
-export const SAMPLE_FREESTYLE_MODULE = String.raw`function Video({ frame, fps, durationInFrames, width, height, h, interpolate, Easing, random, colors, Screenshot, screenshots }) {
+export const SAMPLE_FREESTYLE_MODULE = String.raw`function Video({ frame, fps, durationInFrames, width, height, h, interpolate, Easing, random, colors, Screenshot, screenshots, Sound }) {
   const t = frame / fps;
   const unit = Math.min(width, height) / 100;
   const ground = height * 0.78;
@@ -47,6 +47,8 @@ export const SAMPLE_FREESTYLE_MODULE = String.raw`function Video({ frame, fps, d
 
   return h('svg', { width, height, viewBox: '0 0 ' + width + ' ' + height },
     h('rect', { width, height, fill: colors.paper }),
+    h(Sound, { id: 'pluck', at: Math.round(walkEnd), volume: 0.6 }),
+    h(Sound, { id: 'whoosh', at: Math.round(walkEnd + fps), volume: 0.8 }),
     h('g', { opacity: 1 - zoom * 0.7 }, houses,
       h('rect', { x: 0, y: ground, width, height: height - ground, fill: colors.leaf, opacity: 0.5 }),
       person),
