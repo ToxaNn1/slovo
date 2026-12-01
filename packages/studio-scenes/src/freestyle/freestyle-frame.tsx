@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { FRAME_SIZES, FPS } from '../timeline';
 import { freestyleDurationInFrames } from './freestyle-api';
 import { FreestyleComposition } from './freestyle-composition';
+import { FREESTYLE_AUDIO_TAGS } from './freestyle-sound';
 import { type FrameMessage, readPageMessage } from './frame-protocol';
 
 /*
@@ -58,6 +59,7 @@ function FreestyleFrame() {
       compositionWidth={size.width}
       compositionHeight={size.height}
       style={{ width: '100%', height: '100%' }}
+      numberOfSharedAudioTags={FREESTYLE_AUDIO_TAGS}
       controls
       loop
       autoPlay

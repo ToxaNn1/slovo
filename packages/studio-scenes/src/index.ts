@@ -38,6 +38,7 @@ export {
   type PageMessage,
   readFrameMessage,
 } from './freestyle/frame-protocol';
+export { FREESTYLE_AUDIO_TAGS } from './freestyle/freestyle-sound';
 export { SAMPLE_FREESTYLE_MODULE } from './freestyle/sample-module';
 export { type Mood, Rupor } from './rupor';
 export { SlovoWordmark, WORDMARK, wordmarkSizeFor, wordmarkWidth } from './wordmark';
