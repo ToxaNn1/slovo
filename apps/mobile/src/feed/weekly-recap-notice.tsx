@@ -1,6 +1,6 @@
 import { buildShareCardContent, type WeeklyRecapModel } from '@slovo/core';
 import { deviceClock } from '../device/device-clock';
-import { ShareSheet, UnderWeeklyRecap, useUndoToast, WeeklyRecapCard } from '@slovo/ui';
+import { ShareSheet, useUndoToast, WeeklyRecapCard } from '@slovo/ui';
 import { weeklyRecapPage } from '@slovo/ui/tokens';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -45,7 +45,7 @@ export function WeeklyRecapPage({
           }}
         />
       )}
-      {yesterday !== undefined && <UnderWeeklyRecap folded={folded}>{yesterday}</UnderWeeklyRecap>}
+      {yesterday !== undefined && <View style={styles.under}>{yesterday}</View>}
     </View>
   );
 }
@@ -126,4 +126,8 @@ function withoutCounters(recap: WeeklyRecapModel, xpShown: boolean): WeeklyRecap
 
 const styles = StyleSheet.create({
   page: { flex: 1, gap: weeklyRecapPage.pageGap },
+  // Yesterday takes the rest of the page and scrolls inside its card. The fold
+  // of «Твій тиждень» closes its room, which carries Yesterday up once; it has
+  // no rise of its own, which would replay as a jump once the card is gone.
+  under: { flex: 1 },
 });
