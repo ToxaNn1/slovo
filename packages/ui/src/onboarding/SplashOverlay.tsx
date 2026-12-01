@@ -24,6 +24,7 @@ import { Mascot } from '../primitives/Mascot';
 import { bezierFn } from '../primitives/timing';
 import {
   capitalMarkRoom,
+  fontScaleCap,
   roleAt,
   space,
   splashMotion,
@@ -202,7 +203,8 @@ export function SplashOverlay({
       <Animated.View style={[styles.row, { top: fit.y(taglineMotion.top) }, taglineStyle]}>
         <Text
           {...voice}
-          // One line at every text size: shrink, never cut.
+          // One line at every text size: sized to the frame like the wordmark, so it never grows past the screen.
+          maxFontSizeMultiplier={fontScaleCap.fixed}
           numberOfLines={1}
           adjustsFontSizeToFit
           style={[
@@ -352,6 +354,8 @@ function Letter({
   });
   return (
     <Animated.Text
+      // Sized to the frame, as the cut: the reader's text size would push it past the screen's edges.
+      maxFontSizeMultiplier={fontScaleCap.fixed}
       accessible={false}
       style={[
         typeStyle('splashLetter', tokens),

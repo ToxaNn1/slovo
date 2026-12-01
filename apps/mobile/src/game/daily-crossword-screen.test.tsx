@@ -405,6 +405,39 @@ describe('the crossing Daily Crossword', () => {
     expect(screen.queryByText('Веди пальцем по літерах, щоб скласти слово')).toBeNull();
   });
 
+  it('clears a missed trace’s letters and its line as the clue changes by «next», a tap and a solve', async () => {
+    await renderGame();
+    await openFromCard();
+    const { words } = await crossingPuzzle();
+    const [first, second] = words;
+    if (first === undefined || second === undefined) throw new Error('Expected two Words');
+    const miss = async (target: CrossingWord) => {
+      const right = tilesOf(target);
+      const decoy = target.wheel.findIndex((_, i) => !right.includes(i));
+      await trace([decoy, ...right.slice(1)]);
+      expect(screen.getByTestId('crossing-crossword-miss')).toBeOnTheScreen();
+      expect(screen.getByTestId('crossing-crossword-wheel-chip-0')).toBeOnTheScreen();
+    };
+    const cleared = () => {
+      expect(screen.queryByTestId('crossing-crossword-miss')).toBeNull();
+      expect(screen.queryByTestId('crossing-crossword-wheel-chip-0')).toBeNull();
+    };
+
+    await miss(first);
+    await settle(() => fireEvent.press(screen.getByLabelText('Наступне слово')));
+    expect(clueLabel()).toBe(`${wordName(second)}. ${second.clue}`);
+    cleared();
+
+    await miss(second);
+    await selectWord(first);
+    cleared();
+
+    await miss(first);
+    await trace(tilesOf(first));
+    expect(clueLabel()).not.toBe(`${wordName(first)}. ${first.clue}`);
+    cleared();
+  });
+
   it('keeps the grid’s cell and the room under it as the clue changes, the reader traces and a miss shows', async () => {
     await renderGame();
     await openFromCard();

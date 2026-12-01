@@ -47,6 +47,20 @@ function fakeRenderer(
   return { renderer, asked };
 }
 
+/** A promise the test opens by hand. */
+function gate() {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((open) => {
+    resolve = open;
+  });
+  return {
+    promise,
+    resolve: () => {
+      resolve();
+    },
+  };
+}
+
 /** The outside world of the service: the R2 upload URL and the backend's callback. */
 function fakeWorld(uploadStatus = 200) {
   const uploads: { url: string; type: string | null; bytes: Uint8Array }[] = [];
@@ -214,6 +228,123 @@ describe('studio-render over HTTP', () => {
         outcome: { status: 'done', seconds: 3, bytes: VIDEO.byteLength },
       },
     ]);
+  });
+
+  it('still renders and uploads when the backend callback is unreachable', async () => {
+    const world = fakeWorld();
+    const fetcher: typeof fetch = async (input, init) => {
+      if (new Request(input, init).method === 'POST') throw new TypeError('fetch failed');
+      return world.fetcher(input, init);
+    };
+    const service = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer().renderer,
+      fetch: fetcher,
+    });
+    expect((await post(service, job())).status).toBe(202);
+    await service.idle();
+    expect(world.uploads.map((upload) => upload.bytes)).toEqual([VIDEO]);
+  });
+
+  it('reports a thrown non-Error as text, and a long error cut to 600 characters', async () => {
+    const thrown = fakeWorld();
+    const odd: Renderer = {
+      // A dependency may throw a bare string; the service must still report it.
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      render: () => Promise.reject('chrome vanished'),
+    };
+    const oddService = createRenderApp({ secret: SECRET, renderer: odd, fetch: thrown.fetcher });
+    await post(oddService, job());
+    await oddService.idle();
+    expect(thrown.callbacks.map((callback) => callback.body.outcome)).toEqual([
+      { status: 'failed', error: 'chrome vanished' },
+    ]);
+
+    const long = fakeWorld();
+    const longService = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer(new Error('x'.repeat(2000)), []).renderer,
+      fetch: long.fetcher,
+    });
+    await post(longService, job());
+    await longService.idle();
+    expect(long.callbacks.map((callback) => callback.body.outcome)).toEqual([
+      { status: 'failed', error: 'x'.repeat(600) },
+    ]);
+  });
+
+  it('neither uploads nor reports a job stopped while its render was finishing', async () => {
+    const world = fakeWorld();
+    let finish: (() => void) | undefined;
+    let calls = 0;
+    const renderer: Renderer = {
+      render: () =>
+        calls++ === 0
+          ? new Promise((resolve) => {
+              finish = () => {
+                resolve({ bytes: VIDEO, seconds: 3 });
+              };
+            })
+          : new Promise<never>(() => undefined),
+    };
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
+    await post(service, job('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'));
+    const firstDone = service.idle();
+    await post(service, job('0b7d6c40-3f1e-4c8a-a2b9-6e5d4c3b2a10'));
+    finish?.();
+    await firstDone;
+    expect(world.uploads).toEqual([]);
+    expect(world.callbacks).toEqual([]);
+  });
+
+  it('neither reports nor fails a job stopped while its upload was running', async () => {
+    const world = fakeWorld();
+    const upload = gate();
+    const release = gate();
+    const fetcher: typeof fetch = async (input, init) => {
+      if (new Request(input, init).method === 'PUT') {
+        upload.resolve();
+        await release.promise;
+      }
+      return world.fetcher(input, init);
+    };
+    let calls = 0;
+    const renderer: Renderer = {
+      // The second job never ends, so only the first one can report.
+      render: () =>
+        calls++ === 0
+          ? Promise.resolve({ bytes: VIDEO, seconds: 3 })
+          : new Promise<never>(() => undefined),
+    };
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: fetcher });
+    await post(service, job('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'));
+    const firstDone = service.idle();
+    await upload.promise;
+    await post(service, job('0b7d6c40-3f1e-4c8a-a2b9-6e5d4c3b2a10'));
+    release.resolve();
+    await firstDone;
+    expect(world.uploads).toHaveLength(1);
+    expect(world.callbacks).toEqual([]);
+  });
+
+  it('refuses a job without the secret header or with a body that is not JSON', async () => {
+    const { renderer, asked } = fakeRenderer();
+    const service = createRenderApp({ secret: SECRET, renderer, fetch: fakeWorld().fetcher });
+    const missing = await service.app.request(JOBS_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(job()),
+    });
+    expect(missing.status).toBe(401);
+    expect(await missing.json()).toEqual({ code: 'UNAUTHORIZED' });
+    const garbled = await service.app.request(JOBS_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: SECRET },
+      body: '{not json',
+    });
+    expect(garbled.status).toBe(400);
+    expect(await garbled.json()).toEqual({ code: 'BAD_REQUEST' });
+    expect(asked).toEqual([]);
   });
 
   it('takes no job without the shared secret, nor a job it cannot read', async () => {

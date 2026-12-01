@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -16,7 +16,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { levelCard, motion, typeStyle } from '../tokens';
+import { fontScaleCap, levelCard, motion, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -60,6 +60,9 @@ export function LevelCard({
   const { colors } = tokens;
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
+  // At the largest text sizes the words take the card's whole width above the ring, which sits
+  // beside the red corner, so no word breaks and no line runs over the wedge.
+  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
   // The top Level has nothing left to reach, so its ring is full.
   const share = toNext > 0 ? Math.min(Math.max(0, progress / toNext), 1) : 1;
   const filled = useSharedValue(reduceMotion ? share : 0);
@@ -77,7 +80,10 @@ export function LevelCard({
   }));
 
   return (
-    <View testID={testID} style={[styles.card, { backgroundColor: colors.tile }]}>
+    <View
+      testID={testID}
+      style={[styles.card, stacked && styles.stackedCard, { backgroundColor: colors.tile }]}
+    >
       <Wedge
         points={levelCard.wedgeShape}
         color={colors.accent}
@@ -122,13 +128,14 @@ export function LevelCard({
           </Text>
         </View>
       </View>
-      <View style={styles.lines}>
+      <View style={[styles.lines, stacked && styles.stackedLines]}>
         <Text
           {...voice}
           testID={testID === undefined ? undefined : `${testID}-name`}
           // A Level name is one word: it shrinks to the line rather than break mid-word.
           numberOfLines={1}
           adjustsFontSizeToFit
+          maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('levelName', tokens), { color: colors.ink }]}
         >
           {name}
@@ -138,6 +145,7 @@ export function LevelCard({
             {...voice}
             key={line.testID}
             testID={line.testID}
+            maxFontSizeMultiplier={fontScaleCap.text}
             style={[
               index === 0 ? typeStyle('levelXp', tokens) : typeStyle('meta', tokens),
               { color: colors.ink },
@@ -168,9 +176,12 @@ const styles = StyleSheet.create({
     bottom: levelCard.wedge.bottom,
     opacity: levelCard.wedge.opacity,
   },
+  // Words first on the page, the ring under them: the ring's row clears the wedge's height.
+  stackedCard: { flexDirection: 'column-reverse', alignItems: 'flex-start' },
   ring: { width: ring.box, height: ring.box, flex: 0 },
   turned: { transform: [{ rotate: '-90deg' }] },
   centre: { alignItems: 'center', justifyContent: 'center' },
   lines: { flex: 1, minWidth: 0, gap: levelCard.linesGap },
+  stackedLines: { flex: 0, alignSelf: 'stretch' },
   quiet: { opacity: levelCard.quietOpacity },
 });

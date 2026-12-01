@@ -68,6 +68,23 @@ function definitionKey({ languageTraits }: EditionConfig, text: string): string 
 }
 
 /**
+ * Whether `text` holds `word` whole, by the Comparison Key of a Definition: a
+ * longer word that only begins or ends with it, a cognate, does not count.
+ */
+function holdsWord(config: EditionConfig, text: string, word: string): boolean {
+  const key = definitionKey(config, text);
+  const part = definitionKey(config, word);
+  const apostrophes = config.languageTraits.apostrophes ?? [];
+  const wordCharacter = (character: string | undefined) =>
+    character !== undefined &&
+    (/[\p{L}\p{M}\p{N}]/u.test(character) || apostrophes.includes(character));
+  for (let at = key.indexOf(part); at !== -1; at = key.indexOf(part, at + 1)) {
+    if (!wordCharacter(key[at - 1]) && !wordCharacter(key[at + part.length])) return true;
+  }
+  return false;
+}
+
+/**
  * The checks the schema can't make on one Entry alone: they need the Edition
  * config or the other Entries. The rules of one Entry alone run on the Entries
  * whose file `checksFile` takes, all by default; the rules across Entries run on all.
@@ -178,6 +195,15 @@ export function checkEntries(
         'word-origin',
         'origin',
         `Unknown origin language "${word.origin}": the Edition's originLanguages list no such code`,
+      );
+    }
+
+    if (holdsWord(config, word.primaryDefinition, word.lemma)) {
+      // A game asks the Word from its Definition, so the Definition never names it.
+      fail(
+        'definition-lemma',
+        'primaryDefinition',
+        `Holds the Lemma "${word.lemma}", which gives the answer away`,
       );
     }
 

@@ -1,6 +1,6 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
 
-import { EndCardAt, endCardFrom } from '../EndCard';
+import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
 import { light, uiFont, wordFont } from '../look';
 import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
@@ -71,7 +71,7 @@ export const texts = {
 } as const;
 
 /**
- * The beats in frames at 30 fps, 15 s in all. The bed's beat falls on every
+ * The beats in frames at 30 fps, 12 s in all (a 1.5 s end card). The bed's beat falls on every
  * 15th frame: a day of the whole week is two beats long, so every word lands
  * on a beat.
  */
@@ -93,10 +93,10 @@ export const beats = {
   stamp: 246,
   /** «Одне слово на день. Хвилина часу.» */
   promise: 282,
-  length: 450,
+  length: 360,
 } as const;
 
-const end = endCardFrom(beats.length);
+const end = endCardFrom(beats.length, dailyEndCardLength);
 export const weekLength = beats.length;
 
 /** The frame day `d` of `count` starts on. */
@@ -113,9 +113,9 @@ const at = {
   row: { hookTop: 790, top: 346 },
   theme: { top: 962 },
   /** The word of the day in red tiles, its meaning under it. */
-  stage: { tilesTop: 572, maxTile: 132 },
+  stage: { tilesTop: 540, maxTile: 140 },
   /** The list while the days go, and once they are done. */
-  list: { top: 852, bottom: 1400, finalTop: 510, finalHeight: 630, maxStep: 110, word: 362 },
+  list: { top: 880, bottom: 1400, finalTop: 510, finalHeight: 630, maxStep: 110, word: 362 },
 } as const;
 
 export type WeekProps = {
@@ -126,7 +126,7 @@ export type WeekProps = {
 };
 
 /**
- * «7 днів — 7 слів»: one 15 s 9:16 video per themed week. The headline, the
+ * «7 днів — 7 слів»: one 12 s 9:16 video per themed week. The headline, the
  * seven day tiles and the theme stand from the first frame; every day's tile
  * turns red with a tick and gives its word in red tiles with the meaning;
  * the words gather into a list; «N ДНІВ ПОСПІЛЬ» is stamped by it and Рупор
@@ -347,7 +347,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                   flexShrink: 0,
                   fontFamily: wordFont,
                   fontWeight: 800,
-                  fontSize: 44 * s,
+                  fontSize: 50 * s,
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
                   color: light.ink,
@@ -363,7 +363,9 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                 style={{
                   fontFamily: uiFont,
                   fontWeight: 600,
-                  fontSize: 38 * s,
+                  // As big as the room right of the word lets the line be: the UI font is about half an em a letter.
+                  fontSize:
+                    Math.min(42, (880 - at.list.word) / (0.52 * day.meaning.length)) * s,
                   lineHeight: 1,
                   color: light.ink,
                 }}
@@ -515,6 +517,10 @@ function WordOfDay({
   const units =
     letters.reduce((sum, letter) => sum + widthOf(letter), 0) + (letters.length - 1) * gap;
   const tile = Math.min(at.stage.maxTile * s, safe.rowWidth / units);
+  // The row's width is bound by the safe zone, so the tiles grow in height and their letters with them.
+  const tall = tile * 1.3;
+  // The meaning stays on one line: as big as the safe width lets it be (the UI font is about half an em a letter).
+  const meaningFont = Math.min(72 * s, safe.width / (0.5 * day.meaning.length));
   const total = units * tile;
   const lefts: number[] = [];
   let x = safe.centerX - total / 2;
@@ -528,7 +534,7 @@ function WordOfDay({
   // It shrinks first and travels as it fades, so it never lies big over the rows it passes.
   const gone = interpolate(frame, [until, until + beats.leave], [0, 1], clamp);
   const leave = Easing.out(Easing.cubic)(gone);
-  const center = { x: safe.centerX, y: top + tile * 0.9 };
+  const center = { x: safe.centerX, y: top + tall * 0.9 };
   const meaning = interpolate(frame, [from + 5, from + 11], [0, 1], {
     ...clamp,
     easing: Easing.out(Easing.cubic),
@@ -557,7 +563,7 @@ function WordOfDay({
         const squash = interpolate(frame, [land, land + 2, land + 6], [1, 0.86, 1], clamp);
         const width = widthOf(letter) * tile;
         const to = { x: lefts[i] ?? 0, y: top };
-        const start = { x: source.x - width / 2, y: source.y - tile / 2 };
+        const start = { x: source.x - width / 2, y: source.y - tall / 2 };
         const isStressed = i === stressed;
         return (
           <div
@@ -575,7 +581,7 @@ function WordOfDay({
               <div
                 style={{
                   width,
-                  height: tile,
+                  height: tall,
                   display: 'flex',
                   justifyContent: 'center',
                   fontFamily: wordFont,
@@ -591,6 +597,7 @@ function WordOfDay({
               <Tile
                 letter={letter}
                 size={tile}
+                height={tall}
                 face={isStressed ? light.ink : light.accent}
                 edge={isStressed ? softEdge : light.accentEdge}
                 ink={light.background}
@@ -620,12 +627,12 @@ function WordOfDay({
           position: 'absolute',
           left: safe.left,
           width: safe.width,
-          top: top + tile + 46 * s,
+          top: top + tall + 40 * s,
           textAlign: 'center',
           whiteSpace: 'nowrap',
           fontFamily: uiFont,
           fontWeight: 600,
-          fontSize: 58 * s,
+          fontSize: meaningFont,
           lineHeight: 1.1,
           color: light.ink,
           opacity: meaning,

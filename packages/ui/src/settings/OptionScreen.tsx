@@ -7,7 +7,13 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useLemmaSize, useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, optionScreenDrawing as drawing, space, typeStyle } from '../tokens';
+import {
+  fontScaleCap,
+  minTouchTarget,
+  optionScreenDrawing as drawing,
+  space,
+  typeStyle,
+} from '../tokens';
 import { SettingsGroup } from './SettingsRows';
 
 /** An option of an option screen: its value, the label its row shows, and the row's test id. */
@@ -99,7 +105,10 @@ export function OptionScreen<T extends string>({
 export function OptionSampleNumber({ value }: { value: string }) {
   const tokens = useTokens();
   return (
-    <Text style={[typeStyle('optionSample', tokens), { color: tokens.colors.accent }]}>
+    <Text
+      maxFontSizeMultiplier={fontScaleCap.number}
+      style={[typeStyle('optionSample', tokens), { color: tokens.colors.accent }]}
+    >
       {value}
     </Text>
   );

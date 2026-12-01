@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { space, tornThread, typeStyle } from '../tokens';
+import { fontScaleCap, space, tornThread, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 
@@ -41,7 +41,10 @@ export function FeedError({
         accessibilityLabel={`${title}. ${message}`}
         {...voice}
       >
-        <Text style={[typeStyle('errorTitle', tokens), styles.center, { color: colors.ink }]}>
+        <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
+          style={[typeStyle('errorTitle', tokens), styles.center, { color: colors.ink }]}
+        >
           {title}
         </Text>
         <Text

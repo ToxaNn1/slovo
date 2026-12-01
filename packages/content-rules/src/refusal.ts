@@ -23,6 +23,8 @@ export type RuleName =
   | 'short-definition'
   /** A live verb names its aspect. */
   | 'word-aspect'
+  /** A Word's primary Definition never holds its own Lemma. */
+  | 'definition-lemma'
   | 'synonym-row-word'
   | 'curated-collection-entry'
   | 'curated-collection-appeared'

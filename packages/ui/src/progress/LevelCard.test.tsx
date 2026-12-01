@@ -1,13 +1,14 @@
 import {
   coreTokens,
   EditionProvider,
+  fontScaleCap,
   LevelCard,
   TokensProvider,
   type ColorScheme,
 } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Dimensions } from 'react-native';
 import { testStrings } from '../test-strings';
 
 async function draw(reduceMotion: boolean, colorScheme: ColorScheme = 'light') {
@@ -32,7 +33,24 @@ async function draw(reduceMotion: boolean, colorScheme: ColorScheme = 'light') {
   );
 }
 
+const window = Dimensions.get('window');
+
+afterEach(() => {
+  Dimensions.set({ window });
+});
+
 describe('LevelCard', () => {
+  it('sets the ring beside the words, and the words above the ring at the largest text sizes', async () => {
+    Dimensions.set({ window: { ...window, fontScale: 1 } });
+    await draw(true);
+    expect(screen.getByTestId('level')).toHaveStyle({ flexDirection: 'row' });
+
+    Dimensions.set({ window: { ...window, fontScale: 2 } });
+    await draw(true);
+    expect(screen.getByTestId('level')).toHaveStyle({ flexDirection: 'column-reverse' });
+    expect(screen.getByTestId('level-xp')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.text);
+  });
+
   it.each([false, true])(
     'shows the Level and its label in its ring, its name and the lines beside it (Reduce Motion %s)',
     async (reduceMotion) => {
