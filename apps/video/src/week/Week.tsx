@@ -70,8 +70,11 @@ export const texts = {
   endLine: 'Почни свій тиждень сьогодні.',
 } as const;
 
+/** The finished list stands whole and undimmed this long before the promise: 3 s, six beats. */
+const listHold = 90;
+
 /**
- * The beats in frames at 30 fps, 12 s in all (a 1.5 s end card). The bed's beat falls on every
+ * The beats in frames at 30 fps, 15 s in all (a 1.5 s end card). The bed's beat falls on every
  * 15th frame: a day of the whole week is two beats long, so every word lands
  * on a beat.
  */
@@ -92,8 +95,8 @@ export const beats = {
   full: 240,
   stamp: 246,
   /** «Одне слово на день. Хвилина часу.» */
-  promise: 282,
-  length: 360,
+  promise: 282 + listHold,
+  length: 360 + listHold,
 } as const;
 
 const end = endCardFrom(beats.length, dailyEndCardLength);
@@ -138,7 +141,7 @@ export type WeekProps = {
 };
 
 /**
- * «7 днів — 7 слів»: one 12 s 9:16 video per themed week. The headline, the
+ * «7 днів — 7 слів»: one 15 s 9:16 video per themed week. The headline, the
  * seven day tiles and the theme stand from the first frame; every day's tile
  * turns red with a tick and gives its word in red tiles with the meaning;
  * the words gather into a list; «N ДНІВ ПОСПІЛЬ» is stamped by it and Рупор
