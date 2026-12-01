@@ -12,6 +12,7 @@ import {
   contentBatches,
   contentDrafts,
   mistakeReports,
+  type ContentAuthor,
 } from '../database/schema';
 import {
   ENTRY_KINDS,
@@ -201,18 +202,21 @@ export function createContentQueue({ database, clock }: { database: Database; cl
    * batch's Drafts, else from its Action log rows, added when its first write
    * created the record, retired when its last write left it retired, else
    * changed, beside its fields before the batch. The label and line are the
-   * record's after the batch's last write of it.
+   * record's after the batch's last write of it. With an `owner`, only a batch
+   * that owner wrote: an Агент reads its own batches alone.
    */
-  async function batchRecords(batchId: string) {
+  async function batchRecords(batchId: string, owner?: ContentAuthor) {
     const [batch] = await db
       .select({
         id: contentBatches.id,
         editionId: contentBatches.editionId,
         held: contentBatches.held,
+        changedBy: contentBatches.changedBy,
       })
       .from(contentBatches)
       .where(eq(contentBatches.id, batchId));
     if (batch === undefined) return undefined;
+    if (owner !== undefined && batch.changedBy !== owner) return undefined;
     if (batch.held) return draftRecords(batch.editionId, batchId);
     const rows = await db
       .select({ what: actionLog.what, before: actionLog.before, after: actionLog.after })

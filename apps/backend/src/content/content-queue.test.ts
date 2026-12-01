@@ -45,9 +45,15 @@ async function queueBackend() {
     adminCommandDeps(admin, database),
     io,
   );
-  await runAdminCommand(['agent', 'add', 'claude-content'], adminCommandDeps(admin, database), io);
-  const token = out.find((line) => line.startsWith('slovo_agent_'));
-  if (token === undefined) throw new Error('no Агент token');
+  /** A new Агент token by that name. */
+  const agentToken = async (name: string) => {
+    out.length = 0;
+    await runAdminCommand(['agent', 'add', name], adminCommandDeps(admin, database), io);
+    const added = out.find((line) => line.startsWith('slovo_agent_'));
+    if (added === undefined) throw new Error('no Агент token');
+    return added;
+  };
+  const token = await agentToken('claude-content');
   const owner = (await signedInAdmin(backend, 'owner')).client;
   const adminUser = (await signedInAdmin(backend, 'admin')).client;
   return {
@@ -55,6 +61,7 @@ async function queueBackend() {
     database,
     token,
     agent: backend.clientOf(token),
+    otherAgent: async (name: string) => backend.clientOf(await agentToken(name)),
     owner,
     adminUser,
     read: proxy.read,
@@ -541,6 +548,20 @@ describe('the Content queue', () => {
     expect(row?.before).toMatchObject({ entryId: 'w_009orq' });
     expect(row?.before).not.toHaveProperty('accountId');
     expect(JSON.stringify(row)).not.toContain(email);
+  });
+
+  it("shows a Batch's records to its own Агент and the Admin users, never to another Агент", async () => {
+    const { client, agent, owner, adminUser, otherAgent, database } = await queueBackend();
+    const { batchId } = await agentBatch(client, agent, database);
+    const stranger = await otherAgent('claude-other');
+
+    await expect(stranger.admin.contentQueue.batchRecords({ batchId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const own = (await agent.admin.contentQueue.batchRecords({ batchId })).records;
+    expect(own).toHaveLength(3);
+    expect((await owner.admin.contentQueue.batchRecords({ batchId })).records).toEqual(own);
+    expect((await adminUser.admin.contentQueue.batchRecords({ batchId })).records).toEqual(own);
   });
 
   it('lets an Адмін roll back, and refuses an Агент token, no session and no reason', async () => {

@@ -769,8 +769,11 @@ export function adminProcedures({
         const { batchRecords } = await alertSettings.thresholds();
         return { batches: await contentQueue.batches(input.editionId, batchRecords) };
       }),
-      batchRecords: queue.batchRecords.handler(async ({ input, errors }) => {
-        const records = await contentQueue.batchRecords(input.batchId);
+      batchRecords: queue.batchRecords.handler(async ({ context, input, errors }) => {
+        // An Агент reads its own batches alone; an Admin user reads every batch.
+        const { caller } = context;
+        const owner = caller.kind === 'agent' ? (`agent:${caller.name}` as const) : undefined;
+        const records = await contentQueue.batchRecords(input.batchId, owner);
         if (records === undefined) throw errors.NOT_FOUND();
         return { records };
       }),
