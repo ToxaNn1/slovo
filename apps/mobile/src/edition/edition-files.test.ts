@@ -1036,7 +1036,7 @@ describe('the board 11 strings', () => {
       codeSent: 'Код надіслано на {email}',
     });
     expect(parsed.account.sync.syncedToday).toBe('Синхронізовано сьогодні, {time}');
-    expect(parsed.account.delete.button).toBe('Видалити «{name}»');
+    expect(parsed.account.delete.button).toBe('Видалити акаунт');
   });
 
   it('the UA Edition names its Account «Акаунт», and the sign-in email names SLOVO', () => {
@@ -1703,8 +1703,8 @@ describe('the 0.7 account and email strings groups', () => {
   // Spec #1861: the UA Account is named «Акаунт», which reads «Видалити Акаунт» in the middle of a phrase.
   it('says «акаунт» in lower case in the words to delete it, not the Account’s name', () => {
     expect(account['delete']).toMatchObject({
-      button: 'Видалити «{name}»',
-      title: 'Видалити «{name}»?',
+      button: 'Видалити акаунт',
+      title: 'Видалити акаунт?',
     });
   });
 
