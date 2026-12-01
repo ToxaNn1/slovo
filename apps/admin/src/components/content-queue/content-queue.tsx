@@ -14,14 +14,25 @@ import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { formatMoment } from '../../format';
+import {
+  type Batch,
+  type BatchRecord,
+  CHANGES,
+  type Confirm,
+  type Filter,
+  kindName,
+  noticeClass,
+  RecordFilters,
+  recordName,
+  records,
+  RECORDS,
+} from './batch-parts';
+import { HeldBatches } from './held-batches';
 import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
 import { SkeletonCards } from '../ui/skeleton';
 
-type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
-type BatchRecord = AdminApiOutputs['contentQueue']['batchRecords']['records'][number];
 type Flag = AdminApiOutputs['contentQueue']['flags']['flags'][number];
 type Report = AdminApiOutputs['contentQueue']['reports']['reports'][number];
-type Confirm = (write: PendingWrite) => void;
 
 const MISTAKE_TYPES: Readonly<Record<Report['type'], string>> = {
   typo: 'одрук',
@@ -30,20 +41,8 @@ const MISTAKE_TYPES: Readonly<Record<Report['type'], string>> = {
   other: 'інше',
 };
 
-const RECORDS = new Intl.PluralRules('uk-UA');
-const RECORD_FORMS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'запис',
-  few: 'записи',
-};
-
-/** «1 запис», «2 записи», «5 записів». */
-const records = (count: number) =>
-  `${String(count)} ${RECORD_FORMS[RECORDS.select(count)] ?? 'записів'}`;
-
 const itemClass =
   'flex flex-wrap items-center gap-3 border-t border-foreground/5 px-1 py-3 text-[13px]';
-
-const noticeClass = 'px-1 py-2 text-[13px]';
 
 /** One glass card of the queue: its title, then its rows. */
 function Block({ title, children }: { title: string; children: ReactNode }) {
@@ -94,7 +93,7 @@ function AgentTag({ author }: { author: string }) {
   );
 }
 
-/** Черга контенту (ADR 0090): the Агент batches, the open flags and the Mistake Reports. */
+/** Черга контенту (ADR 0090, 0220): the Агент batches, the open flags and the Mistake Reports. */
 export function ContentQueue() {
   const [pending, setPending] = useState<PendingWrite | null>(null);
   const batches = useQueueBatches();
@@ -125,7 +124,16 @@ export function ContentQueue() {
           {batches.data !== undefined && batches.data.batches.length > 0 && (
             <QueueStats batches={batches.data.batches} />
           )}
-          <Batches batches={batches.data?.batches ?? []} confirm={setPending} />
+          <HeldBatches
+            batches={(batches.data?.batches ?? []).filter((batch) => batch.state === 'held')}
+            confirm={setPending}
+          />
+          <PublishedBatches
+            batches={(batches.data?.batches ?? []).filter(
+              (batch) => batch.state === 'published-unreviewed',
+            )}
+            confirm={setPending}
+          />
           <Flags flags={flags.data?.flags ?? []} confirm={setPending} />
           <Reports reports={reports.data?.reports ?? []} confirm={setPending} />
         </>
@@ -142,7 +150,11 @@ export function ContentQueue() {
             setPending(null);
           }}
           refusalText={(error) => (error instanceof PartlyDone ? error.message : String(error))}
-        />
+        >
+          {pending.text === undefined ? null : (
+            <p className="text-sm text-muted-foreground">{pending.text}</p>
+          )}
+        </ConfirmDialog>
       )}
     </section>
   );
@@ -247,6 +259,12 @@ function SelectAll({
       onChange={onChange}
     />
   );
+}
+
+/** The batches published before ADR 0220, reviewed or rolled back as ADR 0090 has it. */
+function PublishedBatches({ batches, confirm }: { batches: readonly Batch[]; confirm: Confirm }) {
+  if (batches.length === 0) return null;
+  return <Batches batches={batches} confirm={confirm} />;
 }
 
 function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Confirm }) {
@@ -464,21 +482,6 @@ function BatchRow({
   );
 }
 
-const CHANGES: Readonly<
-  Record<BatchRecord['change'], { label: string; filter: string; className: string }>
-> = {
-  added: { label: 'нове', filter: 'Нові', className: 'bg-primary-soft text-primary' },
-  changed: { label: 'зміна', filter: 'Зміни', className: 'bg-warn-soft text-warn' },
-  retired: { label: 'знято', filter: 'Зняті', className: 'bg-destructive-soft text-destructive' },
-};
-
-type Filter = 'all' | BatchRecord['change'];
-
-const kindName = (kind: BatchRecord['kind']) =>
-  CONTENT_KINDS.find((each) => each.kind === kind)?.name ?? kind;
-
-const recordName = (record: BatchRecord) => (record.label === '' ? record.id : record.label);
-
 /**
  * The batch window: the records one batch wrote, filtered by what it did to
  * them, and the one picked open in its editor right here, so a fix needs no
@@ -507,16 +510,6 @@ function BatchWindow({
   const shown = filter === 'all' ? all : all.filter((record) => record.change === filter);
   const current =
     all.find((record) => record.kind === picked?.kind && record.id === picked.id) ?? shown[0];
-  const filters: readonly { value: Filter; name: string; count: number }[] = [
-    { value: 'all', name: 'Усі', count: all.length },
-    ...(['added', 'changed', 'retired'] as const).flatMap((change) => {
-      const count = all.filter((record) => record.change === change).length;
-      // «Зняті» shows only when the batch retired something.
-      return change === 'retired' && count === 0
-        ? []
-        : [{ value: change, name: CHANGES[change].filter, count }];
-    }),
-  ];
   const name = `${batch.author} ${formatMoment(batch.createdAt)}`;
   return (
     <Dialog
@@ -543,32 +536,7 @@ function BatchWindow({
             Закрити
           </Button>
         </div>
-        <div
-          role="tablist"
-          aria-label="Які записи"
-          className="flex w-fit max-w-full flex-wrap rounded-[14px] bg-sunk p-1 text-[13px]"
-        >
-          {filters.map((each) => (
-            <Button
-              key={each.value}
-              variant="bare"
-              type="button"
-              role="tab"
-              aria-selected={filter === each.value}
-              className={cn(
-                'flex h-[34px] items-center gap-1.5 rounded-[11px] px-3.5 font-medium',
-                filter === each.value &&
-                  'bg-surface-solid font-semibold shadow-[0_2px_8px_#1b163014]',
-              )}
-              onClick={() => {
-                setFilter(each.value);
-              }}
-            >
-              {each.name}
-              <span className="font-mono text-[11px] font-medium text-subtle">{each.count}</span>
-            </Button>
-          ))}
-        </div>
+        <RecordFilters records={all} filter={filter} onChange={setFilter} />
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] max-[760px]:block max-[760px]:overflow-y-auto">
         <div className="silk-scroll min-h-0 overflow-y-auto border-r border-foreground/5 px-3 py-2.5 max-[760px]:max-h-[38dvh] max-[760px]:border-r-0 max-[760px]:border-b">
@@ -610,9 +578,7 @@ function BatchWindow({
                         >
                           {recordName(record)}
                         </span>
-                        <span className="truncate text-xs text-subtle">
-                          {kindName(record.kind)}
-                        </span>
+                        <span className="truncate text-xs text-subtle">{record.line}</span>
                       </span>
                       <span
                         className={cn(

@@ -9,6 +9,13 @@ import { Admin } from './router';
 
 const QUEUE = FIXTURES.contentQueue;
 
+/** The fixture batch as one published before ADR 0220: reviewed or rolled back. */
+const PUBLISHED = { ...BATCH, state: 'published-unreviewed' as const, description: null };
+
+function publishedBatch() {
+  server.use(override('contentQueue.batches', () => ({ batches: [PUBLISHED] })));
+}
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/admin/content/queue');
 });
@@ -55,7 +62,8 @@ async function confirmWith(reason: string, button: string) {
   await user.click(dialog.getByRole('button', { name: button }));
 }
 
-test('an Агент batch reads its author and counts; its rollback says how many records it skipped', async () => {
+test('a batch published before ADR 0220 reads its author and counts; its rollback says how many records it skipped', async () => {
+  publishedBatch();
   const received = writes();
   const user = userEvent.setup();
   render(<Admin />);
@@ -82,8 +90,9 @@ test('an Агент batch reads its author and counts; its rollback says how man
   ]);
 });
 
-/** Opens the window of the fixture batch from its row. */
+/** Opens the window of the fixture batch, published before ADR 0220, from its row. */
 async function openBatch() {
+  publishedBatch();
   const user = userEvent.setup();
   render(<Admin />);
   const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
@@ -94,6 +103,7 @@ async function openBatch() {
 }
 
 test('«Переглянути слова» opens the batch window: its records by what the batch did, loaded on open', async () => {
+  publishedBatch();
   const asked: string[] = [];
   server.use(
     override('contentQueue.batchRecords', ({ request }) => {
@@ -110,9 +120,9 @@ test('«Переглянути слова» opens the batch window: its records 
   const list = within(await window.findByRole('list', { name: /^Записи пачки claude-content/ }));
   const rows = list.getAllByRole('button');
   expect(rows.map((row) => row.textContent)).toEqual([
-    'обручикСлованове',
-    'бити байдикиІдіомизміна',
-    'кшталтСловазнято',
+    'обручикНевеликий обруч.нове',
+    'бити байдикиЛедарювати.зміна',
+    'кшталтФорма, вигляд.знято',
   ]);
   expect(asked).toEqual([`/v1/admin/content-queue/batches/${BATCH.id}/records`]);
   expect(window.getByRole('tab', { name: 'Зняті1' })).toBeDefined();
@@ -120,7 +130,7 @@ test('«Переглянути слова» opens the batch window: its records 
   const user = userEvent.setup();
   await user.click(window.getByRole('tab', { name: 'Зміни1' }));
   expect(list.getAllByRole('button').map((row) => row.textContent)).toEqual([
-    'бити байдикиІдіомизміна',
+    'бити байдикиЛедарювати.зміна',
   ]);
 
   await user.click(window.getByRole('button', { name: 'Закрити' }));
@@ -159,6 +169,7 @@ test('a batch record opens in its editor right in the window, and a save publish
 });
 
 test('a batch marked reviewed and an accepted flag are written with their reason', async () => {
+  publishedBatch();
   const received = writes();
   const user = userEvent.setup();
   render(<Admin />);
@@ -272,6 +283,7 @@ test('the Контент link counts the open batches of the Edition filter', as
 });
 
 test('a queue write keeps its confirmation open until it ends, and a refusal stays in it', async () => {
+  publishedBatch();
   let answer: (refused: Refusal) => void = () => undefined;
   const received: unknown[] = [];
   server.use(
@@ -319,7 +331,7 @@ test('a queue that fails to load says so', async () => {
 
 /** Three open batches, oldest first, as the queue lists them. */
 const THREE = ['a', 'b', 'c'].map((letter, index) => ({
-  ...BATCH,
+  ...PUBLISHED,
   id: `00000000-0000-4000-8000-00000000000${String(index + 1)}`,
   author: `wave-${letter}`,
   createdAt: `2026-11-1${String(index + 1)}T08:00:00.000Z`,
@@ -421,4 +433,211 @@ test('a second click on «Вибрати всі» clears the selection', async (
 
   expect(batches.getByRole('button', { name: 'Відкотити (0)' })).toHaveProperty('disabled', true);
   expect(batches.queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
+});
+
+/** The writes of a held Batch the backend received: their method, path and body. */
+function heldWrites() {
+  const received: { method: string; path: string; body: unknown }[] = [];
+  const receive = async (request: Request) => {
+    received.push({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      body: await request.json(),
+    });
+  };
+  server.use(
+    override('contentQueue.publishBatch', async ({ request }) => {
+      await receive(request);
+      return QUEUE.publishBatch;
+    }),
+    override('contentQueue.rejectBatch', async ({ request }) => {
+      await receive(request);
+      return QUEUE.rejectBatch;
+    }),
+    override('contentQueue.editDraft', async ({ request }) => {
+      await receive(request);
+      return QUEUE.editDraft;
+    }),
+    override('content.openBatch', async ({ request }) => {
+      await receive(request);
+      return FIXTURES.content.openBatch;
+    }),
+  );
+  return received;
+}
+
+/** The card of the fixture's held Batch. */
+async function heldCard() {
+  return within(await screen.findByRole('article', { name: `Пачка агент · ${BATCH.author}` }));
+}
+
+/** Opens the window of the fixture's held Batch from its card. */
+async function openHeld() {
+  const user = userEvent.setup();
+  render(<Admin />);
+  await user.click((await heldCard()).getByRole('button', { name: 'Переглянути слова' }));
+  const window = within(await screen.findByRole('dialog'));
+  await window.findByRole('list', { name: /^Записи пачки/ });
+  return { user, window };
+}
+
+test('a held Batch is its own card: its Агент, «готова», description, date and new and changed records', async () => {
+  render(<Admin />);
+  const card = await heldCard();
+
+  expect(card.getByText(`агент · ${BATCH.author}`)).toBeDefined();
+  expect(card.getByText('готова')).toBeDefined();
+  expect(card.queryByText('понад поріг')).toBeNull();
+  expect(card.getByText(BATCH.description)).toBeDefined();
+  expect(card.getByText('нові 3')).toBeDefined();
+  expect(card.getByText('зміни 2')).toBeDefined();
+  expect(card.getByRole('button', { name: 'Відхилити' })).toBeDefined();
+  expect(screen.queryByRole('region', { name: 'Пачки Агентів' })).toBeNull();
+});
+
+test('a held Batch over the alert limit reads «понад поріг»', async () => {
+  server.use(
+    override('contentQueue.batches', () => ({ batches: [{ ...BATCH, overLimit: true }] })),
+  );
+  render(<Admin />);
+  const card = await heldCard();
+
+  expect(card.getByText('понад поріг')).toBeDefined();
+  expect(card.queryByText('готова')).toBeNull();
+});
+
+test('«Відхилити» on a card returns the whole Batch to the Агент after «Відхилити пачку?»', async () => {
+  const received = heldWrites();
+  const user = userEvent.setup();
+  render(<Admin />);
+  await user.click((await heldCard()).getByRole('button', { name: 'Відхилити' }));
+
+  expect((await topDialog()).getByText('Відхилити пачку?')).toBeDefined();
+  await confirmWith('off topic', 'Відхилити');
+
+  await waitFor(() => {
+    expect(received).toEqual([
+      {
+        method: 'POST',
+        path: `/v1/admin/content-queue/batches/${BATCH.id}/reject`,
+        body: { reason: 'off topic' },
+      },
+    ]);
+  });
+});
+
+test('the Batch window lists every Draft ticked, with its short line and what it does', async () => {
+  const { user, window } = await openHeld();
+
+  expect(window.getByRole('heading', { level: 2 }).textContent).toBe(`агент · ${BATCH.author}`);
+  expect(window.getByText(new RegExp(BATCH.description))).toBeDefined();
+  const list = within(window.getByRole('list', { name: /^Записи пачки/ }));
+  expect(list.getAllByRole('button').map((row) => row.textContent)).toEqual([
+    'обручикНевеликий обруч.нове',
+    'бити байдикиЛедарювати.зміна',
+    'кшталтФорма, вигляд.знято',
+  ]);
+  expect(list.getAllByRole('checkbox', { checked: true })).toHaveLength(3);
+  expect(window.getByText('Вибрано 3 з 3')).toBeDefined();
+  expect(window.getByText('Показано 3 з 3 записів пачки')).toBeDefined();
+
+  await user.click(window.getByRole('button', { name: 'Зняти всі' }));
+  expect(window.getByText('Вибрано 0 з 3')).toBeDefined();
+  expect(window.getByRole('button', { name: 'Опублікувати вибрані · 0' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  await user.click(window.getByRole('button', { name: 'Вибрати всі' }));
+  expect(window.getByText('Вибрано 3 з 3')).toBeDefined();
+
+  await user.click(window.getByRole('tab', { name: 'Зміни1' }));
+  expect(window.getByText('Показано 1 з 3 записів пачки')).toBeDefined();
+});
+
+test('a Draft reads first: its stressed letter, grammar and, for a changed field, the old value struck out beside the new', async () => {
+  const { user, window } = await openHeld();
+
+  const heading = window.getByRole('heading', { level: 3 });
+  expect(heading.textContent).toBe('обручик');
+  expect(heading.querySelector('u')?.textContent).toBe('у');
+  expect(window.getByText('Наголос: обру́чик')).toBeDefined();
+  expect(window.getByText('іменник · чоловічий')).toBeDefined();
+  expect(window.getByText('Невеликий обруч.', { selector: 'dd' })).toBeDefined();
+  expect(window.queryByLabelText('Лема')).toBeNull();
+
+  await user.click(window.getByRole('button', { name: /^бити байдики/ }));
+  expect(window.getByText('Байдикувати.').tagName).toBe('DEL');
+  expect(window.getByText('Ледарювати.', { selector: 'ins' })).toBeDefined();
+});
+
+test('«Не публікувати цей запис» unticks a Draft; «Опублікувати вибрані» publishes the ticked ones and returns the rest', async () => {
+  const received = heldWrites();
+  const { user, window } = await openHeld();
+
+  await user.click(window.getByRole('button', { name: /^бити байдики/ }));
+  await user.click(window.getByRole('button', { name: 'Не публікувати цей запис' }));
+  expect(window.getByText('Вибрано 2 з 3')).toBeDefined();
+  expect(window.getByRole('button', { name: 'Включити в публікацію' })).toBeDefined();
+  await user.click(window.getByRole('button', { name: 'Опублікувати вибрані · 2' }));
+
+  const dialog = await topDialog();
+  expect(dialog.getByText('Опублікувати 2 записи?')).toBeDefined();
+  expect(
+    dialog.getByText('Вибрані записи зʼявляться в застосунку одразу. Невибрані повернуться Агенту.'),
+  ).toBeDefined();
+  await confirmWith('checked the wave', 'Опублікувати');
+
+  expect(await screen.findByText(/^Опубліковано 1 запис/)).toBeDefined();
+  expect(screen.getByText(/Пропущено: бити байдики/)).toBeDefined();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(received).toEqual([
+    {
+      method: 'POST',
+      path: `/v1/admin/content-queue/batches/${BATCH.id}/publish`,
+      body: {
+        records: [
+          { kind: 'word', id: 'w_a1' },
+          { kind: 'word', id: 'w_c3' },
+        ],
+        reason: 'checked the wave',
+      },
+    },
+  ]);
+});
+
+test('«Відхилити все» returns every Draft after a dangerous confirmation', async () => {
+  const received = heldWrites();
+  const { user, window } = await openHeld();
+
+  await user.click(window.getByRole('button', { name: 'Відхилити все' }));
+  await confirmWith('redo the wave', 'Відхилити все');
+
+  await waitFor(() => {
+    expect(received.map((write) => write.path)).toEqual([
+      `/v1/admin/content-queue/batches/${BATCH.id}/reject`,
+    ]);
+  });
+});
+
+test('«Редагувати» opens the Draft in the record form; a save changes the Draft and publishes nothing', async () => {
+  const received = heldWrites();
+  const { user, window } = await openHeld();
+
+  await user.click(window.getByRole('button', { name: 'Редагувати' }));
+  const lemma = await window.findByLabelText('Лема');
+  expect(lemma).toHaveProperty('value', 'обручик');
+  await user.click(window.getByRole('button', { name: 'Скасувати' }));
+  expect(window.queryByLabelText('Лема')).toBeNull();
+
+  await user.click(window.getByRole('button', { name: 'Редагувати' }));
+  await user.type(await window.findByLabelText('Основне тлумачення'), ' Іграшка.');
+  await user.click(window.getByRole('button', { name: 'Зберегти' }));
+
+  expect(await window.findByText('Чернетку збережено')).toBeDefined();
+  expect(received).toHaveLength(1);
+  expect(received[0]).toMatchObject({
+    method: 'PUT',
+    path: `/v1/admin/content-queue/batches/${BATCH.id}/drafts/word/w_a1`,
+    body: { fields: { lemma: 'обручик', primaryDefinition: 'Невеликий обруч. Іграшка.' } },
+  });
 });

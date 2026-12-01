@@ -46,6 +46,7 @@ const ANALYTICS_FETCHED_AT = '2026-11-08T11:58:00.000Z';
 
 const BATCH_ID = '00000000-0000-4000-8000-000000000000';
 const WRITTEN = {
+  status: 'published',
   id: 'w_a1',
   recordVersion: 2,
   contentVersion: 2,
@@ -84,14 +85,17 @@ export const LONG_WORD = {
 };
 
 /** What `pnpm dev:admin --mock` and the screen tests answer, one per procedure. */
-/** The Content queue's one batch. */
+/** The Content queue's one Batch: an Агент's, held for the owner (ADR 0220). */
 export const QUEUE_BATCH = {
   id: BATCH_ID,
   editionId: 'uk',
   author: 'claude-content',
   createdAt: '2026-11-08T08:00:00.000Z',
+  state: 'held',
+  description: 'Старі ремесла, хвиля 3',
   added: 3,
   changed: 2,
+  overLimit: false,
 } satisfies AdminApiOutputs['contentQueue']['batches']['batches'][number];
 
 /** The Content queue's one Mistake Report. */
@@ -554,13 +558,59 @@ export const FIXTURES: AdminApiOutputs = {
     },
     batchRecords: {
       records: [
-        { kind: 'word', id: 'w_a1', label: 'обручик', change: 'added' },
-        { kind: 'idiom', id: 'i_b2', label: 'бити байдики', change: 'changed' },
-        { kind: 'word', id: 'w_c3', label: 'кшталт', change: 'retired' },
+        {
+          kind: 'word',
+          id: 'w_a1',
+          label: 'обручик',
+          line: 'Невеликий обруч.',
+          fields: {
+            ...WORD_FIELDS,
+            lemma: 'обручик',
+            primaryDefinition: 'Невеликий обруч.',
+          },
+          outcome: 'held',
+          change: 'added',
+          before: null,
+        },
+        {
+          kind: 'idiom',
+          id: 'i_b2',
+          label: 'бити байдики',
+          line: 'Ледарювати.',
+          fields: {
+            expression: 'бити байдики',
+            idiomType: 'idiom',
+            primaryDefinition: 'Ледарювати.',
+            examples: [],
+            rarity: 2,
+          },
+          outcome: 'held',
+          change: 'changed',
+          before: {
+            expression: 'бити байдики',
+            idiomType: 'idiom',
+            primaryDefinition: 'Байдикувати.',
+            examples: [],
+            rarity: 2,
+          },
+        },
+        {
+          kind: 'word',
+          id: 'w_c3',
+          label: 'кшталт',
+          line: 'Форма, вигляд.',
+          fields: { ...WORD_FIELDS, lemma: 'кшталт', retired: true },
+          outcome: 'held',
+          change: 'retired',
+          before: { ...WORD_FIELDS, lemma: 'кшталт' },
+        },
       ],
     },
     review: { reviewed: true },
     rollback: { contentVersion: 3, retired: ['w_a1'], restored: ['w_b2'], skipped: ['w_c3'] },
+    publishBatch: { contentVersion: 3, published: ['w_a1'], skipped: ['i_b2'], returned: ['w_c3'] },
+    rejectBatch: { returned: ['w_a1', 'i_b2', 'w_c3'] },
+    editDraft: { id: 'w_a1' },
     flags: {
       flags: [
         {
