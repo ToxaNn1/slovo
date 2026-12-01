@@ -74,6 +74,41 @@ test('an Агент batch reads its author and counts; its rollback says how man
   ]);
 });
 
+test('a batch row opens into the records it wrote, each linking to the record in Записи, loaded on open', async () => {
+  const asked: string[] = [];
+  server.use(
+    override('contentQueue.batchRecords', ({ request }) => {
+      asked.push(new URL(request.url).pathname);
+      return QUEUE.batchRecords;
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
+  const toggle = await batches.findByRole('button', {
+    name: /^Показати записи пачки claude-content/,
+  });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(asked).toEqual([]);
+
+  await user.click(toggle);
+
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  const list = within(await batches.findByRole('list', { name: /^Записи пачки claude-content/ }));
+  const added = list.getByRole('link', { name: /обручик/ });
+  expect(added.getAttribute('href')).toBe('/admin/content?edition=uk&kind=word&record=w_a1');
+  expect(within(added.closest('li') ?? added).getByText('додано')).toBeDefined();
+  const changed = list.getByRole('link', { name: /бити байдики/ });
+  expect(within(changed.closest('li') ?? changed).getByText('змінено')).toBeDefined();
+  expect(within(changed.closest('li') ?? changed).getByText('Ідіоми')).toBeDefined();
+  const retired = list.getByRole('link', { name: /кшталт/ });
+  expect(within(retired.closest('li') ?? retired).getByText('знято')).toBeDefined();
+  expect(asked).toEqual([`/v1/admin/content-queue/batches/${BATCH.id}/records`]);
+
+  await user.click(batches.getByRole('button', { name: /^Сховати записи пачки claude-content/ }));
+  expect(batches.queryByRole('list', { name: /^Записи пачки/ })).toBeNull();
+});
+
 test('a batch marked reviewed and an accepted flag are written with their reason', async () => {
   const received = writes();
   const user = userEvent.setup();

@@ -1,5 +1,6 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 
 import { adminApi } from '../../api';
@@ -15,6 +16,7 @@ import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
 import { SkeletonCards } from '../ui/skeleton';
 
 type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
+type BatchRecord = AdminApiOutputs['contentQueue']['batchRecords']['records'][number];
 type Flag = AdminApiOutputs['contentQueue']['flags']['flags'][number];
 type Report = AdminApiOutputs['contentQueue']['reports']['reports'][number];
 type Confirm = (write: PendingWrite) => void;
@@ -336,69 +338,157 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
           Відкотити ({chosen.length})
         </Button>
       </div>
-      <ul aria-label="Пачки">
+      {/* About six rows show; the rest scroll inside the card under its fixed head. */}
+      <ul aria-label="Пачки" className="max-h-[440px] min-h-0 overflow-y-auto">
         {batches.map((batch) => (
-          <li
+          <BatchRow
             key={batch.id}
-            className="grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 border-t border-foreground/5 px-1 py-4 text-[13px] max-[760px]:grid-cols-1 max-[760px]:gap-3"
-          >
-            <label className="flex min-w-0 flex-wrap items-center gap-2 text-[12.5px] text-subtle">
-              <input
-                type="checkbox"
-                aria-label={`Вибрати пачку ${batch.author} ${formatMoment(batch.createdAt)}`}
-                className="size-4 accent-primary"
-                checked={ticked.has(batch.id)}
-                onChange={() => {
-                  tick(batch.id);
-                }}
-              />
-              <AgentTag author={batch.author} />
-              <span className="font-mono text-[11px]">{formatMoment(batch.createdAt)}</span>
-            </label>
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-medium text-muted-foreground">
-                <span>+{batch.added} нових</span>
-                <span>{batch.changed} змінено</span>
-              </div>
-              <Stack
-                parts={[
-                  { label: 'нові', value: batch.added, gradient: 'violet' },
-                  { label: 'зміни', value: batch.changed, gradient: 'peach' },
-                ]}
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => {
-                  confirm({
-                    title: `Позначити пачку ${batch.author} перевіреною?`,
-                    confirm: 'Позначити перевіреним',
-                    run: (reason) => review.mutateAsync({ batchId: batch.id, reason }),
-                  });
-                }}
-              >
-                Позначити перевіреним
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  confirm({
-                    title: `Відкотити пачку ${batch.author}? Записи, змінені після неї, буде пропущено.`,
-                    confirm: 'Відкотити пачку',
-                    danger: true,
-                    run: (reason) => rollback.mutateAsync({ batchId: batch.id, reason }),
-                  });
-                }}
-              >
-                Відкотити пачку
-              </Button>
-            </div>
-          </li>
+            batch={batch}
+            ticked={ticked.has(batch.id)}
+            onTick={() => {
+              tick(batch.id);
+            }}
+            onReview={() => {
+              confirm({
+                title: `Позначити пачку ${batch.author} перевіреною?`,
+                confirm: 'Позначити перевіреним',
+                run: (reason) => review.mutateAsync({ batchId: batch.id, reason }),
+              });
+            }}
+            onRollback={() => {
+              confirm({
+                title: `Відкотити пачку ${batch.author}? Записи, змінені після неї, буде пропущено.`,
+                confirm: 'Відкотити пачку',
+                danger: true,
+                run: (reason) => rollback.mutateAsync({ batchId: batch.id, reason }),
+              });
+            }}
+          />
         ))}
       </ul>
     </Block>
+  );
+}
+
+/**
+ * One Агент batch: its author, time and counts, its writes and, opened, the
+ * records it created, edited or retired, read when it opens.
+ */
+function BatchRow({
+  batch,
+  ticked,
+  onTick,
+  onReview,
+  onRollback,
+}: {
+  batch: Batch;
+  ticked: boolean;
+  onTick: () => void;
+  onReview: () => void;
+  onRollback: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const name = `${batch.author} ${formatMoment(batch.createdAt)}`;
+  return (
+    <li className="grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 border-t border-foreground/5 px-1 py-4 text-[13px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
+      <label className="flex min-w-0 flex-wrap items-center gap-2 text-[12.5px] text-subtle">
+        <input
+          type="checkbox"
+          aria-label={`Вибрати пачку ${name}`}
+          className="size-4 accent-primary"
+          checked={ticked}
+          onChange={onTick}
+        />
+        <AgentTag author={batch.author} />
+        <span className="font-mono text-[11px]">{formatMoment(batch.createdAt)}</span>
+      </label>
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-medium text-muted-foreground">
+          <span>+{batch.added} нових</span>
+          <span>{batch.changed} змінено</span>
+        </div>
+        <Stack
+          parts={[
+            { label: 'нові', value: batch.added, gradient: 'violet' },
+            { label: 'зміни', value: batch.changed, gradient: 'peach' },
+          ]}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="min-w-[132px]"
+          aria-expanded={open}
+          aria-label={`${open ? 'Сховати' : 'Показати'} записи пачки ${name}`}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {open ? 'Сховати записи' : 'Показати записи'}
+        </Button>
+        <Button size="sm" onClick={onReview}>
+          Позначити перевіреним
+        </Button>
+        <Button size="sm" variant="danger" onClick={onRollback}>
+          Відкотити пачку
+        </Button>
+      </div>
+      {open ? <BatchRecords batch={batch} name={name} /> : null}
+    </li>
+  );
+}
+
+const CHANGES: Readonly<Record<BatchRecord['change'], { label: string; className: string }>> = {
+  added: { label: 'додано', className: 'text-agent' },
+  changed: { label: 'змінено', className: 'text-muted-foreground' },
+  retired: { label: 'знято', className: 'text-destructive' },
+};
+
+/** The records one batch wrote, each a link to it in Записи; a long list scrolls inside. */
+function BatchRecords({ batch, name }: { batch: Batch; name: string }) {
+  const records = useQuery({
+    queryKey: ['contentQueue', 'batchRecords', batch.id],
+    queryFn: () => adminApi.contentQueue.batchRecords({ batchId: batch.id }),
+    retry: false,
+  });
+  return (
+    <div className="col-span-full rounded-xl bg-sunk p-2">
+      {records.isError ? (
+        <p role="alert" className={cn(noticeClass, 'text-destructive')}>
+          Не вдалося завантажити записи пачки.
+        </p>
+      ) : records.data === undefined ? (
+        <p className={cn(noticeClass, 'text-muted-foreground')}>Завантаження…</p>
+      ) : records.data.records.length === 0 ? (
+        <p className={cn(noticeClass, 'text-muted-foreground')}>Пачка не змінила жодного запису.</p>
+      ) : (
+        <ul aria-label={`Записи пачки ${name}`} className="max-h-[280px] overflow-y-auto">
+          {records.data.records.map((record) => {
+            const change = CHANGES[record.change];
+            return (
+              <li key={`${record.kind} ${record.id}`}>
+                <Link
+                  to="/content"
+                  search={{ edition: batch.editionId, kind: record.kind, record: record.id }}
+                  className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-[13px] hover:bg-foreground/5"
+                >
+                  <span className="min-w-0 grow truncate font-medium">
+                    {record.label === '' ? record.id : record.label}
+                  </span>
+                  <span className="text-xs text-subtle">
+                    {CONTENT_KINDS.find((each) => each.kind === record.kind)?.name ?? record.kind}
+                  </span>
+                  <span className={cn('w-16 text-right text-xs font-medium', change.className)}>
+                    {change.label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -1,12 +1,21 @@
+import { CONTENT_RECORD_KINDS } from '@slovo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
+import { z } from 'zod';
 
 import { editionsQuery } from '../queries';
 import { Loading, Skeleton } from '../components/ui/skeleton';
 import { ContentEditor } from '../components/content-editor/content-editor';
 import { sectionAt } from '../sections';
 
+/** The record a link opens, as the Content queue's batch records link to it; a value the URL can't hold opens none. */
+const RecordSearchSchema = z.object({
+  kind: z.enum(CONTENT_RECORD_KINDS).optional().catch(undefined),
+  record: z.string().min(1).optional().catch(undefined),
+});
+
 export const Route = createFileRoute('/content/')({
+  validateSearch: (search) => RecordSearchSchema.parse(search),
   component: Records,
 });
 
@@ -15,9 +24,17 @@ function Records() {
   const search = useSearch({ from: '__root__' });
   const editions = useQuery(editionsQuery);
   const editionId = search.edition ?? editions.data?.editions[0]?.id;
+  const { kind, record } = Route.useSearch();
+  const opened = kind === undefined || record === undefined ? undefined : { kind, id: record };
   return (
     <section aria-label={sectionAt('/content').title} className="flex flex-col gap-6">
-      {editionId !== undefined && <ContentEditor key={editionId} editionId={editionId} />}
+      {editionId !== undefined && (
+        <ContentEditor
+          key={`${editionId} ${kind ?? ''} ${record ?? ''}`}
+          editionId={editionId}
+          opened={opened}
+        />
+      )}
       {editionId === undefined && editions.isPending && (
         // The records list as ContentEditor draws it while its records load.
         <Loading className="flex flex-col gap-[18px]">

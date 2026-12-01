@@ -74,6 +74,25 @@ test('lists the records of a kind as a table of label, version and state', async
   ]);
 });
 
+test('a link naming a kind and a record opens Записи on that kind with the record in its editor', async () => {
+  const asked: string[] = [];
+  server.use(
+    override('content.record', ({ request }) => {
+      asked.push(new URL(request.url).pathname);
+      return FIXTURES.content.record;
+    }),
+  );
+  window.history.replaceState(null, '', '/admin/content?edition=uk&kind=idiom&record=i_b2');
+  render(<Admin />);
+
+  expect((await screen.findByRole('tab', { name: 'Ідіоми' })).getAttribute('aria-selected')).toBe(
+    'true',
+  );
+  await waitFor(() => {
+    expect(asked).toEqual(['/v1/admin/content/uk/records/idiom/i_b2']);
+  });
+});
+
 test('lists 50 records a page, moves between pages, and a search starts again on the first', async () => {
   const asked: URL[] = [];
   server.use(
