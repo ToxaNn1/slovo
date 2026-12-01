@@ -33,21 +33,25 @@ const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
  * The open hero's Lemma flying in letter by letter as the hero opens:
  * each letter from below, small and turned, `stagger` ms after
  * the one before, and the row drawn small enough to fit its line, as the
- * Lemma under it is. Under Reduce Motion the letters only fade in. It is
- * drawn for the eye alone: VoiceOver reads the Lemma under it.
+ * Lemma under it is. The row's width is measured on the whole Lemma at full
+ * size in a room of its own: the last letter's end in the row, which is no
+ * wider than its line, left a long Lemma at full size, under the card
+ * (sim 01.12, «ПРИГЛАДЖУВАТИСЯ»). Under Reduce Motion the letters only fade
+ * in. It is drawn for the eye alone: VoiceOver reads the Lemma under it.
  */
 export function FlyingLemma({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
   const { scale = 1, onRoomLayout, measured } = useFitToRoom();
   const letters = Array.from(text);
   return (
     <View
+      testID="dashboard-hero-flying"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={styles.over}
       onLayout={onRoomLayout}
     >
-      <View style={[styles.row, { transform: [{ scale }] }]}>
+      <View testID="dashboard-hero-flying-row" style={[styles.row, { transform: [{ scale }] }]}>
         {letters.map((letter, index) => (
           <FlyingLetter
             // The letters of one Lemma never move.
@@ -55,9 +59,20 @@ export function FlyingLemma({ text, style }: { text: string; style: StyleProp<Te
             letter={letter}
             index={index}
             style={style}
-            {...(index === letters.length - 1 ? { onEnd: measured } : {})}
           />
         ))}
+      </View>
+      <View style={styles.measure}>
+        <Text
+          testID="dashboard-hero-flying-measure"
+          maxFontSizeMultiplier={fontScaleCap.fixed}
+          onTextLayout={(event) => {
+            measured(Math.max(...event.nativeEvent.lines.map((line) => line.width)));
+          }}
+          style={style}
+        >
+          {text}
+        </Text>
       </View>
     </View>
   );
@@ -67,13 +82,10 @@ function FlyingLetter({
   letter,
   index,
   style,
-  onEnd,
 }: {
   letter: string;
   index: number;
   style: StyleProp<TextStyle>;
-  /** Told where the last letter ends: the row's width at full size. */
-  onEnd?: (end: number) => void;
 }) {
   const reduceMotion = useReduceMotion();
   // 0 away and unseen, 1 in place.
@@ -100,17 +112,7 @@ function FlyingLetter({
     reduceMotion ? { opacity: landed.value } : flyInStyle(landed.value, from),
   );
   return (
-    <Animated.View
-      style={fly}
-      onLayout={
-        onEnd === undefined
-          ? undefined
-          : (event) => {
-              const { x, width } = event.nativeEvent.layout;
-              onEnd(x + width);
-            }
-      }
-    >
+    <Animated.View style={[styles.letter, fly]}>
       <Text
         testID="dashboard-hero-flying-letter"
         // The Lemma it flies in over keeps the board's size at every text size.
@@ -140,4 +142,8 @@ export function RisesIn({
 const styles = StyleSheet.create({
   over: StyleSheet.absoluteFill,
   row: { flexDirection: 'row', alignSelf: 'flex-start', transformOrigin: 'left top' },
+  // A letter keeps its width in a row wider than its line; the row is drawn smaller to fit.
+  letter: { flexShrink: 0 },
+  // Wide enough that the measured Lemma never wraps.
+  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
 });
