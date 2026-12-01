@@ -99,6 +99,9 @@ function RowsLoading({ rows = 3 }: { readonly rows?: number }) {
 }
 const headClass = 'px-3 py-[9px] font-normal';
 const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]';
+/** A row of the Action log: one line of 12px text, cut where its fixed column ends. */
+const logCellClass =
+  'truncate bg-row px-3 py-2.5 text-xs first:rounded-l-[14px] last:rounded-r-[14px]';
 const words = new Intl.PluralRules('uk-UA');
 const count = (value: number, forms: Readonly<Record<'one' | 'few' | 'many', string>>) => {
   const form = words.select(value);
@@ -834,13 +837,11 @@ function ThresholdForm({
   );
 }
 
-/** A cell of the log held to two lines; the whole text shows on hover. */
-function ClampedCell({ text }: { readonly text: string }) {
+/** A cell of the log on one line, cut with an ellipsis; the whole text shows on hover. */
+function LogCell({ text, className = '' }: { readonly text: string; readonly className?: string }) {
   return (
-    <td className={cellClass}>
-      <span title={text} className="line-clamp-2 max-w-[280px] break-words">
-        {text}
-      </span>
+    <td title={text} className={`${logCellClass} ${className}`}>
+      {text}
     </td>
   );
 }
@@ -874,7 +875,15 @@ function ActionLog() {
         />
       )}
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
+        <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-y-1 text-left text-xs">
+          <colgroup>
+            <col className="w-[12%]" />
+            <col className="w-[13%]" />
+            <col className="w-[15%]" />
+            <col className="w-[20%]" />
+            <col className="w-[20%]" />
+            <col className="w-[20%]" />
+          </colgroup>
           <thead className="text-xs text-subtle">
             <tr>
               <th className={headClass}>Хто</th>
@@ -890,12 +899,12 @@ function ActionLog() {
               const change = changeOf(row.what, row.before, row.after);
               return (
                 <tr key={`${row.at}-${String(index)}`}>
-                  <td className={cellClass}>{authorOf(row.who)}</td>
-                  <td className={`${cellClass} whitespace-nowrap`}>{formatMoment(row.at)}</td>
-                  <td className={cellClass}>{whatOf(row.what)}</td>
-                  <ClampedCell text={change.before} />
-                  <ClampedCell text={change.after} />
-                  <ClampedCell text={row.reason ?? '—'} />
+                  <LogCell text={authorOf(row.who)} />
+                  <LogCell text={formatMoment(row.at)} className="tabular-nums" />
+                  <LogCell text={whatOf(row.what)} />
+                  <LogCell text={change.before} />
+                  <LogCell text={change.after} />
+                  <LogCell text={row.reason ?? '—'} />
                 </tr>
               );
             })}

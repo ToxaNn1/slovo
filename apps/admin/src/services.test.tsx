@@ -209,6 +209,13 @@ test('the panel shows the usage numbers and the read time, and «Оновити�
   expect(panel.getByText('1 200 з 5 000 подій')).toBeDefined();
   expect(panel.getByText(/Оновлено 17 листопада, 09:30/)).toBeDefined();
 
+  await user.hover(panel.getByRole('meter', { name: 'Помилки' }));
+  expect(panel.getByRole('tooltip').textContent.replace(/\s/g, ' ')).toBe(
+    'Помилки1 200 з 5 000 подій24 %',
+  );
+  await user.unhover(panel.getByRole('meter', { name: 'Помилки' }));
+  expect(panel.queryByRole('tooltip')).toBeNull();
+
   await user.click(panel.getByRole('button', { name: 'Оновити' }));
 
   expect(refreshed).toEqual({ serviceId: SERVICE_IDS.Sentry });

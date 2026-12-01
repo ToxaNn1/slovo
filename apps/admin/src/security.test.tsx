@@ -172,6 +172,10 @@ test('the Action log names its author, with the same texts in both Themes', asyn
 
   expect(await log.findByText('команда switches off')).toBeDefined();
   expect(log.getByText('the Game loses scores')).toBeDefined();
+  // Each cell sits on one line; its whole text stays in its title.
+  expect(log.getByText('the Game loses scores').getAttribute('title')).toBe(
+    'the Game loses scores',
+  );
   const section = screen.getByRole('region', { name: 'Безпека' });
   const light = section.textContent;
   await user.click(screen.getByRole('button', { name: /^owner@example\.com\s*Власник$/ }));

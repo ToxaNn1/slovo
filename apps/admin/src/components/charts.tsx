@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   Area,
   AreaChart,
@@ -79,6 +79,62 @@ function TooltipBox({ children }: { readonly children: ReactNode }) {
     <div className="flex flex-col gap-0.5 rounded-[14px] bg-[#1b1630] px-3 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-[0_10px_24px_#1b163040]">
       {children}
     </div>
+  );
+}
+
+/**
+ * The design's dark tooltip on a bar drawn in HTML: it shows above the bar
+ * while the pointer is on it or it has focus, and Escape hides it.
+ */
+export function ChartTip({
+  head,
+  lines,
+  className = '',
+  children,
+}: {
+  /** The muted first line, e.g. the bar's name. */
+  readonly head?: string | undefined;
+  readonly lines: readonly string[];
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const show = () => {
+    setOpen(true);
+  };
+  const hide = () => {
+    setOpen(false);
+  };
+  return (
+    <span
+      tabIndex={0}
+      {...(open ? { 'aria-describedby': id } : {})}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') hide();
+      }}
+      className={`relative block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${className}`}
+    >
+      {children}
+      {open ? (
+        <span
+          id={id}
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2"
+        >
+          <TooltipBox>
+            {head === undefined ? null : <span className="text-white/70">{head}</span>}
+            {lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </TooltipBox>
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -468,26 +524,32 @@ export function Donut({
   );
 }
 
-/** A thin bar filled to `percent` in a gradient, the design's meter. */
+/** A thin bar filled to `percent` in a gradient, the design's meter; its tooltip tells the share. */
 export function Meter({
   percent,
   gradient = 'violet',
+  label,
   className = '',
 }: {
   readonly percent: number;
   readonly gradient?: Gradient;
+  /** What the bar measures, the tooltip's first line. */
+  readonly label?: string;
   readonly className?: string;
 }) {
+  const shown = Math.max(0, Math.min(100, percent));
   return (
-    <div className={`h-2 overflow-hidden rounded-full bg-grid-line ${className}`}>
-      <div
-        className="usage-fill h-full rounded-full"
-        style={{
-          width: `${String(Math.max(0, Math.min(100, percent)))}%`,
-          background: cssGradient(gradient),
-        }}
-      />
-    </div>
+    <ChartTip head={label} lines={[`${numberText(Math.round(percent))} %`]}>
+      <span
+        aria-hidden
+        className={`block h-2 overflow-hidden rounded-full bg-grid-line ${className}`}
+      >
+        <span
+          className="usage-fill block h-full rounded-full"
+          style={{ width: `${String(shown)}%`, background: cssGradient(gradient) }}
+        />
+      </span>
+    </ChartTip>
   );
 }
 
@@ -496,21 +558,30 @@ export function Segments({
   on,
   of,
   gradient = 'violet',
+  label,
 }: {
   readonly on: number;
   readonly of: number;
   readonly gradient?: Gradient;
+  /** What the segments count, the tooltip's first line. */
+  readonly label?: string;
 }) {
   return (
-    <span aria-hidden className="flex h-2 gap-[3px]">
-      {Array.from({ length: of }, (_, index) => (
-        <span
-          key={index}
-          className="flex-1 rounded-[3px]"
-          style={{ background: index < on ? cssGradient(gradient) : 'var(--grid-line)' }}
-        />
-      ))}
-    </span>
+    <ChartTip
+      head={label}
+      lines={[`${numberText(on)} з ${numberText(of)}`]}
+      className="rounded-[3px]"
+    >
+      <span aria-hidden className="flex h-2 gap-[3px]">
+        {Array.from({ length: of }, (_, index) => (
+          <span
+            key={index}
+            className="flex-1 rounded-[3px]"
+            style={{ background: index < on ? cssGradient(gradient) : 'var(--grid-line)' }}
+          />
+        ))}
+      </span>
+    </ChartTip>
   );
 }
 
@@ -520,25 +591,34 @@ export interface StackPart {
   readonly gradient: Gradient;
 }
 
-/** One bar split into parts by their values, the design's stack. */
-export function Stack({ parts }: { readonly parts: readonly StackPart[] }) {
+/** One bar split into parts by their values, the design's stack; its tooltip tells each part. */
+export function Stack({
+  parts,
+  label,
+}: {
+  readonly parts: readonly StackPart[];
+  /** What the stack splits, the tooltip's first line. */
+  readonly label?: string;
+}) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   return (
-    <span aria-hidden className="flex h-3 gap-[3px] overflow-hidden rounded-full bg-grid-line">
-      {total > 0 &&
-        parts
-          .filter((part) => part.value > 0)
-          .map((part) => (
-            <span
-              key={part.label}
-              className="h-full rounded-full"
-              style={{
-                width: `${String((part.value / total) * 100)}%`,
-                background: cssGradient(part.gradient),
-              }}
-            />
-          ))}
-    </span>
+    <ChartTip head={label} lines={parts.map((part) => `${part.label}: ${numberText(part.value)}`)}>
+      <span aria-hidden className="flex h-3 gap-[3px] overflow-hidden rounded-full bg-grid-line">
+        {total > 0 &&
+          parts
+            .filter((part) => part.value > 0)
+            .map((part) => (
+              <span
+                key={part.label}
+                className="h-full rounded-full"
+                style={{
+                  width: `${String((part.value / total) * 100)}%`,
+                  background: cssGradient(part.gradient),
+                }}
+              />
+            ))}
+      </span>
+    </ChartTip>
   );
 }
 
