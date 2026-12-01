@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from 'remotion';
 
-import { EndCardAt, endCardFrom } from '../EndCard';
+import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
 import { light, uiFont, wordFont } from '../look';
 import { tileSizeFor, useSafe } from '../safe';
 import { Bed, Knock, Sfx, sfx } from '../sound';
@@ -42,20 +42,21 @@ export const guessEpisodes: readonly GuessEpisode[] = [
   },
 ];
 
+/** The beats in frames at 30 fps, 12.5 s in all: the hook from frame 0, the answer at 5.5 s, a 1.5 s end card. */
 const beats = {
-  title: 4,
-  options: [96, 116, 136],
+  options: [30, 45, 60],
   /** «Твій варіант?» holds until the answer. */
-  think: 160,
-  /** The answer, 8 s in. */
-  answer: 240,
-  meaning: 256,
-  example: 312,
-  length: 600,
+  think: 80,
+  /** The answer, 5.5 s in. */
+  answer: 165,
+  meaning: 175,
+  example: 215,
+  length: 375,
 } as const;
-const end = endCardFrom(beats.length);
+const end = endCardFrom(beats.length, dailyEndCardLength);
 export const guessLength = beats.length;
-const landAt = (i: number) => 14 + i * 5;
+/** The frame the i-th tile knocks on: the tiles stand from frame 0 and only bounce. */
+const knockAt = (i: number) => 2 + i * 4;
 const letterOf = ['А', 'Б', 'В'] as const;
 
 export function Guess({ episode = 0 }: { episode?: number }) {
@@ -68,9 +69,8 @@ export function Guess({ episode = 0 }: { episode?: number }) {
       </Sequence>
       <EndCardAt from={end} line="Який твій варіант?" />
       <Bed beatFrom={beats.options[0]} />
-      <Sfx src={sfx.pop} at={beats.title} volume={0.5} />
       {[...item.lemma].map((_, i) => (
-        <Knock key={i} index={i} at={landAt(i)} />
+        <Knock key={i} index={i} at={knockAt(i)} />
       ))}
       {beats.options.map((at) => (
         <Sfx key={at} src={sfx.pop} at={at} volume={0.4} />
@@ -98,7 +98,7 @@ function Scene({ item }: { item: GuessEpisode }) {
     textAlign: 'center',
   } as const;
   const optionTop = safe.top + 380 * s;
-  const optionHeight = 128 * s;
+  const optionHeight = 140 * s;
   const optionStep = optionHeight + 22 * s;
   const below = optionTop + 3 * optionStep + 10 * s;
   const think =
@@ -117,7 +117,6 @@ function Scene({ item }: { item: GuessEpisode }) {
           letterSpacing: '-0.02em',
           color: light.ink,
           rotate: '-3deg',
-          scale: String(grow(beats.title)),
         }}
       >
         Вгадай значення
@@ -132,16 +131,15 @@ function Scene({ item }: { item: GuessEpisode }) {
         }}
       >
         {letters.map((letter, i) => {
-          const land = interpolate(frame, [landAt(i) - 8, landAt(i)], [0, 1], {
-            ...clamp,
-            easing: pop,
-          });
+          const squash = interpolate(
+            frame,
+            [knockAt(i), knockAt(i) + 3, knockAt(i) + 8],
+            [1, 0.88, 1],
+            clamp,
+          );
           const hit = answered && i === item.stress;
           return (
-            <div
-              key={i}
-              style={{ translate: `0px ${(1 - land) * -500 * s}px`, opacity: land > 0 ? 1 : 0 }}
-            >
+            <div key={i} style={{ scale: `1 ${squash}`, transformOrigin: 'center bottom' }}>
               <Tile
                 letter={letter}
                 size={size}
@@ -177,13 +175,13 @@ function Scene({ item }: { item: GuessEpisode }) {
               padding: `0 ${28 * s}px`,
               fontFamily: uiFont,
               fontWeight: 600,
-              fontSize: 40 * s,
+              fontSize: 46 * s,
               lineHeight: 1.1,
               scale: String(appear),
               opacity: appear > 0 ? dim : 0,
             }}
           >
-            <span style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 56 * s }}>
+            <span style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 62 * s }}>
               {letterOf[i]}
             </span>
             <span>{option}</span>
@@ -223,7 +221,7 @@ function Scene({ item }: { item: GuessEpisode }) {
       <div
         style={{
           ...column,
-          top: below + 230 * s,
+          top: below + 215 * s,
           whiteSpace: 'pre-line',
           fontFamily: uiFont,
           fontWeight: 500,

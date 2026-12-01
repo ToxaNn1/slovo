@@ -7,7 +7,7 @@ import {
   useCurrentFrame,
 } from 'remotion';
 
-import { EndCardAt, endCardFrom } from '../EndCard';
+import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
 import { light, uiFont, wordFont } from '../look';
 import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
@@ -93,7 +93,7 @@ const wordsOf = (count: number) =>
 const lettersOf = (count: number) =>
   `${count} ${count >= 2 && count <= 4 ? 'літери' : count === 1 ? 'літера' : 'літер'}`;
 
-/** The beats in frames at 30 fps, 15 s in all; the bed's beat falls on every 15th frame. */
+/** The beats in frames at 30 fps, 12 s in all (a 1.5 s end card); the bed's beat falls on every 15th frame. */
 export const beats = {
   /** The empty cells pulse: the viewer counts the letters. */
   pulses: [15, 30, 45],
@@ -122,10 +122,10 @@ export const beats = {
   exampleTyped: 208,
   /** «Знав(-ла) це слово?»: it stands for the last 2.5 s before the end card. */
   ask: 240,
-  length: 450,
+  length: 360,
 } as const;
 
-const end = endCardFrom(beats.length);
+const end = endCardFrom(beats.length, dailyEndCardLength);
 export const oneWordLength = beats.length;
 
 /** The frame cell `i` starts to turn over on; it shows its letter three frames later. */
@@ -216,7 +216,7 @@ export type OneWordProps = {
 };
 
 /**
- * «Одним словом»: one 15 s 9:16 video per episode. A long description in
+ * «Одним словом»: one 12 s 9:16 video per episode. A long description in
  * black tiles and a row of empty cells stand from the first frame; two
  * letters are given; Рупор shouts the description into the cells and they
  * turn over into the one word; «4 слова → 1», a line to say it in,

@@ -7,7 +7,7 @@ import {
   useCurrentFrame,
 } from 'remotion';
 
-import { EndCardAt } from '../EndCard';
+import { dailyEndCardLength, EndCardAt } from '../EndCard';
 import { dark, light, uiFont, wordFont } from '../look';
 import { Rupor } from '../Rupor';
 import { tileSizeFor, useSafe } from '../safe';
@@ -18,29 +18,27 @@ import { word as snapshotWord } from '../words';
 
 const word = snapshotWord('w_lu00tl');
 
-/** The beats of «Де наголос?» in frames at 30 fps, 15 s in all. */
+/** The beats of «Де наголос?» in frames at 30 fps, 10.5 s in all: the question and the word from frame 0, the answer at 5.4 s, a 1.5 s end card. */
 const beats = {
-  /** «Де наголос?» pops in. */
-  ask: 4,
   /** The Stress mark appears over the word and waits. */
-  markIn: 54,
+  markIn: 12,
   /** «Твій варіант?»: a second for the viewer's own guess before the first hit. */
-  guess: 58,
+  guess: 16,
   /** The mark hits the wrong vowels. */
-  misses: [100, 130],
+  misses: [58, 88],
   /** Рупор bursts in from the left. */
-  ruporIn: 150,
+  ruporIn: 108,
   /** Рупор shouts. The bed's beat starts here. */
-  shout: 165,
+  shout: 123,
   /** The mark slams onto the stressed vowel: two beats after the shout, clear of the horn. */
-  slam: 195,
+  slam: 153,
   /** The answer: «цимба́ли», then «не ци́мбали», then the meaning. */
-  answer: 203,
-  wrong: 211,
-  define: 221,
-  /** The end card: 4.6 s of it. */
-  end: 312,
-  length: 450,
+  answer: 161,
+  wrong: 169,
+  define: 179,
+  /** The end card: 1.5 s of it, after 3 s for the meaning. */
+  end: 270,
+  length: 270 + dailyEndCardLength,
 } as const;
 
 /** The tile the mark hits at each miss, then the stressed one. */
@@ -55,21 +53,21 @@ const lemma = word.lemma;
 const wrongStress = missed[0];
 const meaning = 'Струнний інструмент,\nна якому грають молоточками.';
 
-/** The frame the i-th tile lands on. */
-const landAt = (i: number) => 20 + i * 5;
+/** The frame the i-th tile knocks on: the tiles stand from frame 0 and only bounce. */
+const knockAt = (i: number) => 2 + i * 4;
 
 /**
  * The mark's path over the row: frames, then the tile it is over (fractional
  * between tiles) and its lift above a tile's top in tile sizes (0 touches).
  */
 const path = {
-  frames: [54, 88, 94, 100, 107, 114, 122, 130, 137, 146, 170, 186, 191, 195, 201],
+  frames: [12, 46, 52, 58, 65, 72, 80, 88, 95, 104, 128, 144, 149, 153, 159],
   over: [3, 3, 2, 1, 1, 2.2, 4.6, 6, 6, 5.4, 4.7, 4.3, 4, 4, 4],
   lift: [-0.8, -0.8, -0.85, 0, -0.6, -0.8, -0.85, 0, -0.6, -0.8, -0.8, -0.8, -0.85, 0.04, -0.1],
 };
 
 /**
- * «Де наголос?»: one 15 s 9:16 video. ЦИМБАЛИ lands in red tiles; the big
+ * «Де наголос?»: one 10.5 s 9:16 video. ЦИМБАЛИ stands in red tiles from the first frame; the big
  * Stress mark waits a second over them («Твій варіант?»), hops like a
  * dulcimer hammer, hits И twice and misses, Рупор shouts, the mark slams
  * onto А; «цимба́ли», «не ци́мбали» and the meaning; the shared end card.
@@ -86,9 +84,8 @@ export function Stress() {
       </Sequence>
       <EndCardAt from={beats.end} line="А як кажеш ти?" />
       <Bed beatFrom={beats.shout} />
-      <Sfx src={sfx.pop} at={beats.ask} volume={0.5} />
       {[...lemma].map((_, i) => (
-        <Knock key={i} index={i} at={landAt(i)} />
+        <Knock key={i} index={i} at={knockAt(i)} />
       ))}
       <Sfx src={sfx.pop} at={beats.guess} volume={0.35} />
       {beats.misses.map((at) => (
@@ -116,7 +113,6 @@ function Row() {
   const total = letters.length * size + (letters.length - 1) * size * gap;
   const top = safe.top + 380 * s;
   const under = top + size + 36 * s;
-  const ask = interpolate(frame, [beats.ask, beats.ask + 10], [0, 1], { ...clamp, easing: pop });
   const guess =
     interpolate(frame, [beats.guess, beats.guess + 10], [0, 1], { ...clamp, easing: pop }) *
     interpolate(frame, [beats.shout, beats.shout + 6], [1, 0], clamp);
@@ -145,7 +141,6 @@ function Row() {
           letterSpacing: '-0.02em',
           color: light.ink,
           rotate: '-3deg',
-          scale: String(ask),
         }}
       >
         Де наголос?
@@ -275,17 +270,18 @@ function LetterTile({
   frame: number;
 }) {
   const { s } = useSafe();
-  const land = interpolate(frame, [landAt(index) - 8, landAt(index)], [0, 1], {
-    ...clamp,
-    easing: pop,
-  });
   const missAt = beats.misses[missed.findIndex((tile) => tile === index)];
   const shakeFor = (since: number) =>
     since >= 0 && since < 14 ? Math.sin(since * 2.5) * 12 * s * (1 - since / 14) : 0;
   let face = light.accent;
   let edge = light.accentEdge;
   let shake = 0;
-  let squash = 1;
+  let squash = interpolate(
+    frame,
+    [knockAt(index), knockAt(index) + 3, knockAt(index) + 8],
+    [1, 0.88, 1],
+    clamp,
+  );
   if (missAt !== undefined) {
     const grey = interpolate(
       frame,
@@ -306,8 +302,7 @@ function LetterTile({
   return (
     <div
       style={{
-        translate: `${shake}px ${(1 - land) * -500 * s}px`,
-        opacity: land > 0 ? 1 : 0,
+        translate: `${shake}px 0px`,
         scale: `1 ${squash}`,
         transformOrigin: 'center bottom',
       }}
@@ -330,7 +325,7 @@ function Mark({ size, step, frame }: { size: number; step: number; frame: number
     ...clamp,
     easing: Easing.inOut(Easing.quad),
   });
-  const hovering = frame < 88 || (frame > 146 && frame < 186);
+  const hovering = frame < 46 || (frame > 104 && frame < 144);
   const bob = hovering ? Math.sin(frame / 5) * 0.05 : 0;
   const swing = hovering ? Math.sin(frame / 6) * 10 : 0;
   const appear = interpolate(frame, [beats.markIn, beats.markIn + 8], [0, 1], {
