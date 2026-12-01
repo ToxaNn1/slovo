@@ -1,0 +1,217 @@
+{
+  "scope": {
+    "snapshot": 26232,
+    "slice": "live Words with at least one Example, sorted by id, positions 4501-6000",
+    "firstId": "w_hnis89",
+    "lastId": "w_nqbpom",
+    "words": 1500,
+    "examples": 3312
+  },
+  "written": {
+    "contentVersions": "26297-26316",
+    "refusals": 0,
+    "checkedSnapshot": 26316
+  },
+  "changed": [
+    {
+      "id": "w_ho0fu8",
+      "lemma": "зарікатися",
+      "index": 0,
+      "action": "replace",
+      "before": "Зайця поховали, а весь його рід зарікся від того часу не бігати з їжаками об заклад.",
+      "author": "І. Франко",
+      "after": "Після кожної безсонної ночі над конспектами студент зарікається відкладати навчання на останній день.",
+      "reason": "«зарікся» is the past of the perfective заректися, not the Word"
+    },
+    {
+      "id": "w_i01eq3",
+      "lemma": "вишахровувати",
+      "index": 0,
+      "action": "replace",
+      "before": "Ви, Маврикію Павловичу, здержуйте її загонистість, бо вона вишахрує на ті витребеньки багацько грошей.",
+      "author": "І. Нечуй-Левицький",
+      "after": "Він уміє так солодко говорити, що вишахровує в бабусь останні заощадження.",
+      "reason": "«вишахрує» is the perfective вишахрувати, not the Word"
+    },
+    {
+      "id": "w_i03pvf",
+      "lemma": "завій",
+      "index": 1,
+      "action": "replace",
+      "before": "За ніч завії замели стежку до криниці, і зранку довелося братися за лопату.",
+      "author": null,
+      "after": "Рвучкий завій підхопив сніг на подвірʼї й закрутив його стовпом аж до самого даху.",
+      "reason": "form: «завії» is the plural of завія (blizzard), a different lemma; завій pluralizes as завої"
+    },
+    {
+      "id": "w_i7pwq4",
+      "lemma": "назнаменувати",
+      "index": 0,
+      "action": "replace",
+      "before": "Шевченко, воздвигши із упадку голосну мову українську, назнаменав широкі границі нашому духу народному.",
+      "author": "П. Куліш",
+      "after": "Ще юнаком він назнаменував собі шлях, з якого вже ніколи не звертав.",
+      "reason": "«назнаменав» is another form (назнаменати), not the Word"
+    },
+    {
+      "id": "w_ic412t",
+      "lemma": "хадіс",
+      "index": 1,
+      "action": "replace",
+      "before": "Збірки хадисів упорядковували ще в перші століття ісламу.",
+      "author": null,
+      "after": "Проповідник завершив слово хадісом про те, як пророк поділився хлібом із голодним чужинцем.",
+      "reason": "form: spelled «хадисів», not the Word «хадіс»"
+    },
+    {
+      "id": "w_im7zho",
+      "lemma": "скрипиця",
+      "index": 0,
+      "action": "replace",
+      "before": "Забили в скрепицю [вдовиченка], Та й повезли до прийому.",
+      "author": "Т. Шевченко",
+      "after": "Наглядач замкнув ноги бранця у важку дубову скрипицю, і той ледве міг поворухнутися.",
+      "reason": "form: quote has the variant «скрепицю», not the Word «скрипиця»"
+    },
+    {
+      "id": "w_isy4e1",
+      "lemma": "охлявати",
+      "index": 0,
+      "action": "drop",
+      "before": "Кілька вже день харчувались старі вареною та печеною картоплею, аж охляли без хліба.",
+      "author": "М. Коцюбинський",
+      "after": null,
+      "reason": "«охляли» is the perfective охляти, not the Word; x1 and the own x2 stay"
+    },
+    {
+      "id": "w_iusqhy",
+      "lemma": "хтивий",
+      "index": 1,
+      "action": "replace",
+      "before": "Старий лихвар хтиво стежив, як на стіл лягають монети.",
+      "author": null,
+      "after": "Хтивий до грошей лихвар не пропускав жодної нагоди нажитися на чужій біді.",
+      "reason": "form: uses the adverb хтиво, a different lemma, not the adjective"
+    },
+    {
+      "id": "w_j4wpab",
+      "lemma": "розсідлувати",
+      "index": 0,
+      "action": "replace",
+      "before": "Опинившись на поляні, вершник спритно розсідлав коня.",
+      "author": "Я. Галан",
+      "after": "Щовечора конюх розсідлував коней, витирав їм спини й засипав у ясла вівса.",
+      "reason": "form: perfective розсідлати, a different lemma from imperfective розсідлувати"
+    },
+    {
+      "id": "w_jdrort",
+      "lemma": "тьохкати",
+      "index": 2,
+      "action": "drop",
+      "before": "У неї аж серце тьохнуло від тієї звістки.",
+      "author": null,
+      "after": null,
+      "reason": "form: semelfactive тьохнути, a different lemma from тьохкати"
+    },
+    {
+      "id": "w_jz4clk",
+      "lemma": "тарахкотілка",
+      "index": 1,
+      "action": "drop",
+      "before": "Якусь дзиґу, якусь крутилку, голосну, як дзвін, крикуху, тарахкотілку.",
+      "author": "І. Нечуй-Левицький",
+      "after": null,
+      "reason": "used as a noisy toy/rattle; P is a rattling old cart, E1 a chattering woman"
+    },
+    {
+      "id": "w_kbgt8v",
+      "lemma": "виєднувати",
+      "index": 0,
+      "action": "replace",
+      "before": "Голова громади таки виєднав для школи нові парти.",
+      "author": null,
+      "after": "Голова громади роками виєднував для школи нові парти, аж поки район таки виділив гроші.",
+      "reason": "«виєднав» is the perfective виєднати, not the Word"
+    },
+    {
+      "id": "w_kflkwe",
+      "lemma": "веретка",
+      "index": 1,
+      "action": "drop",
+      "before": "Ноги його були накриті старою веріткою.",
+      "author": "Л. Мартович",
+      "after": null,
+      "reason": "form: dialect spelling «верітка», not the Word «веретка»"
+    },
+    {
+      "id": "w_kniboo",
+      "lemma": "ламатися",
+      "index": 1,
+      "action": "replace",
+      "before": "Дівчина трохи поламалася для годиться, а тоді таки пішла танцювати.",
+      "author": null,
+      "after": "Він завжди трохи ламається, коли просять заспівати, а потім співає до півночі.",
+      "reason": "«поламалася» is another lemma, поламатися"
+    },
+    {
+      "id": "w_lw37ss",
+      "lemma": "реквізит",
+      "index": 0,
+      "action": "drop",
+      "before": "До комфорту курильні належить також ціла низка зелених столиків з потрібним для них реквізитом.",
+      "author": "І. Франко",
+      "after": null,
+      "reason": "used as general accessories for card tables; P/E define stage props, document details, book imprint"
+    },
+    {
+      "id": "w_modse2",
+      "lemma": "ладнати",
+      "index": 1,
+      "action": "replace",
+      "before": "Нова вчителька швидко поладнала з класом.",
+      "author": null,
+      "after": "Нова вчителька ладнала з класом так добре, що діти чекали її уроків.",
+      "reason": "form: holds perfective поладнати, a different lemma, not ладнати"
+    },
+    {
+      "id": "w_mp92rs",
+      "lemma": "покрик",
+      "index": 2,
+      "action": "replace",
+      "before": "Покрик сови в нічному лісі змусив нас здригнутися.",
+      "author": null,
+      "after": "Раптовий покрик вартового розбудив увесь табір серед ночі.",
+      "reason": "meaning: an owl's call, while P defines a sudden cry of a person and E1 a call to action"
+    },
+    {
+      "id": "w_ncq0wg",
+      "lemma": "коронувати",
+      "index": 0,
+      "action": "drop",
+      "before": "От і спочинок настав за бенкетом. Столи відсувають, Чаші великі становлять і квітами їх коронують.",
+      "author": "М. Зеров",
+      "after": null,
+      "reason": "Used as 'wreathe/adorn cups with flowers', not P 'crown as monarch'; x1 (author) and x2 (no author) remain"
+    },
+    {
+      "id": "w_nfc3fo",
+      "lemma": "наминати",
+      "index": 0,
+      "action": "replace",
+      "before": "Гончар намняв глини на цілий тиждень роботи.",
+      "author": null,
+      "after": "Щоранку гончар наминав глину, поки вона не ставала мʼякою й слухняною.",
+      "reason": "«намняв» is the perfective намняти, not the Word"
+    },
+    {
+      "id": "w_njv4aw",
+      "lemma": "переварювати",
+      "index": 0,
+      "action": "replace",
+      "before": "Знає вона, що робити. Молоко ще раз переварить.",
+      "author": "І. Франко",
+      "after": "Кухар нарікав, що новий помічник постійно переварює макарони, і вони злипаються в грудку.",
+      "reason": "«переварить» is the perfective переварити, not the Word"
+    }
+  ]
+}
