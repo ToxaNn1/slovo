@@ -323,8 +323,11 @@ describe('the Cron service', () => {
             editionId: 'uk',
             author: 'agent-a',
             createdAt: '2026-11-01T00:00:00.000Z',
+            state: 'held',
+            description: null,
             added: 150,
             changed: 51,
+            overLimit: true,
           },
         ]),
     });

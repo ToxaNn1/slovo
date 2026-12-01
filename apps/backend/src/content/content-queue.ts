@@ -1,11 +1,18 @@
 import { ID_PREFIX } from '@slovo/contracts';
+import { ALERT_THRESHOLD_DEFAULTS } from '@slovo/server-core';
 import { parseRecord, recordFileOf, type RecordKind } from '@slovo/content-rules';
 import type { Actor, Clock } from '@slovo/server-core';
 import { and, asc, eq, getTableColumns, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Database } from '../database/database';
-import { accounts, actionLog, contentBatches, mistakeReports } from '../database/schema';
+import {
+  accounts,
+  actionLog,
+  contentBatches,
+  contentDrafts,
+  mistakeReports,
+} from '../database/schema';
 import {
   ENTRY_KINDS,
   holdContentVersion,
@@ -18,7 +25,7 @@ import {
   type EntryKind,
   type WriteOp,
 } from './content-records';
-import { labelOf } from './content-writes';
+import { labelOf, lineOf } from './content-writes';
 
 // A Crossword day takes no flag.
 const FlagKindSchema = RecordKindSchema.exclude(['crosswordDay']);
@@ -26,7 +33,7 @@ const FlagWhatSchema = z.templateLiteral(['content.', FlagKindSchema, '.flag']);
 const FlagAfterSchema = z.object({ id: z.string() });
 const ResolvedSchema = z.object({ flagId: z.number().int() });
 
-/** The Агент batches «не перевірено»: an Агент's, not reviewed yet. */
+/** The Агент batches in the queue: an Агент's, held or not reviewed yet (ADR 0090, 0220). */
 const openBatch = and(like(contentBatches.changedBy, 'agent:%'), isNull(contentBatches.reviewedAt));
 
 type LoggedFields = Readonly<Record<string, unknown>>;
@@ -95,8 +102,27 @@ export function createContentQueue({ database, clock }: { database: Database; cl
     );
   }
 
-  /** The open batches, oldest first, with the records each added and changed. */
-  async function batches(editionId?: string) {
+  /** By held batch, its Drafts still held and those of them that create a record. */
+  async function draftCountsOf(batchIds: readonly string[]) {
+    if (batchIds.length === 0) return new Map<string, { records: number; added: number }>();
+    const rows = await db
+      .select({
+        batchId: contentDrafts.batchId,
+        records: sql<number>`count(*)::int`,
+        added: sql<number>`(count(*) filter (where ${contentDrafts.op} = 'create'))::int`,
+      })
+      .from(contentDrafts)
+      .where(and(inArray(contentDrafts.batchId, [...batchIds]), isNull(contentDrafts.outcome)))
+      .groupBy(contentDrafts.batchId);
+    return new Map(rows.map(({ batchId, records, added }) => [batchId, { records, added }]));
+  }
+
+  /**
+   * The open batches, oldest first, with the records each added and changed:
+   * a held batch's Drafts (ADR 0220), a batch published before it by its
+   * Action log rows. One whose records exceed `limit` is over the alert limit.
+   */
+  async function batches(editionId?: string, limit = ALERT_THRESHOLD_DEFAULTS.batchRecords) {
     const open = await db
       .select()
       .from(contentBatches)
@@ -106,32 +132,88 @@ export function createContentQueue({ database, clock }: { database: Database; cl
           : and(openBatch, eq(contentBatches.editionId, editionId)),
       )
       .orderBy(asc(contentBatches.createdAt));
-    const counts = await countsOf(open.map(({ id }) => id));
+    const drafts = await draftCountsOf(open.filter(({ held }) => held).map(({ id }) => id));
+    const counts = await countsOf(open.filter(({ held }) => !held).map(({ id }) => id));
     return open.map((batch) => {
-      const { records, added } = counts.get(batch.id) ?? { records: 0, added: 0 };
+      const { records, added } = (batch.held ? drafts : counts).get(batch.id) ?? {
+        records: 0,
+        added: 0,
+      };
       return {
         id: batch.id,
         editionId: batch.editionId,
         author: batch.changedBy.replace(/^agent:/, ''),
         createdAt: batch.createdAt.toISOString(),
+        state: batch.held ? ('held' as const) : ('published-unreviewed' as const),
+        description: batch.description,
         added,
         changed: records - added,
+        overLimit: records > limit,
+      };
+    });
+  }
+
+  /** What the batch did to a record: by its first write's op and its fields after the batch. */
+  const changeOf = (created: boolean, last: WriteOp, fields: LoggedFields) =>
+    created
+      ? ('added' as const)
+      : last === 'retire' || fields['retired'] === true
+        ? ('retired' as const)
+        : ('changed' as const);
+
+  /**
+   * A held batch's Drafts in its order, kept once it closes, each beside its
+   * record's live fields; none for a record the batch creates.
+   */
+  async function draftRecords(editionId: string, batchId: string) {
+    const drafts = await db
+      .select()
+      .from(contentDrafts)
+      .where(eq(contentDrafts.batchId, batchId))
+      .orderBy(asc(contentDrafts.position));
+    const live = new Map<string, LoggedFields>();
+    for (const kind of kindsOf(drafts)) {
+      const table = TABLES[kind];
+      const ids = drafts.filter((draft) => draft.kind === kind).map(({ id }) => id);
+      const rows = await db
+        .select({ id: table.id, fields: table.fields })
+        .from(table)
+        .where(and(eq(table.editionId, editionId), inArray(table.id, ids)));
+      for (const row of rows) live.set(`${kind} ${row.id}`, { ...row.fields });
+    }
+    return drafts.map((draft) => {
+      const created = draft.op === 'create';
+      return {
+        kind: draft.kind,
+        id: draft.id,
+        label: labelOf(draft.kind, draft.fields),
+        line: lineOf(draft.kind, draft.fields),
+        fields: draft.fields,
+        outcome: draft.outcome ?? ('held' as const),
+        change: changeOf(created, draft.op, draft.fields),
+        before: created ? null : (live.get(`${draft.kind} ${draft.id}`) ?? null),
       };
     });
   }
 
   /**
-   * The records a batch wrote, in the order it first wrote them, from its
-   * Action log rows: added when its first write created the record, retired
-   * when its last write left it retired, else changed. The label is the
+   * The records a batch wrote, in the order it first wrote them: a held
+   * batch's Drafts, else from its Action log rows, added when its first write
+   * created the record, retired when its last write left it retired, else
+   * changed, beside its fields before the batch. The label and line are the
    * record's after the batch's last write of it.
    */
   async function batchRecords(batchId: string) {
     const [batch] = await db
-      .select({ id: contentBatches.id })
+      .select({
+        id: contentBatches.id,
+        editionId: contentBatches.editionId,
+        held: contentBatches.held,
+      })
       .from(contentBatches)
       .where(eq(contentBatches.id, batchId));
     if (batch === undefined) return undefined;
+    if (batch.held) return draftRecords(batch.editionId, batchId);
     const rows = await db
       .select({ what: actionLog.what, before: actionLog.before, after: actionLog.after })
       .from(actionLog)
@@ -139,31 +221,38 @@ export function createContentQueue({ database, clock }: { database: Database; cl
       .orderBy(asc(actionLog.id));
     const records = new Map<
       string,
-      { kind: RecordKind; id: string; created: boolean; last: WriteOp; fields: LoggedFields }
+      {
+        kind: RecordKind;
+        id: string;
+        created: boolean;
+        last: WriteOp;
+        fields: LoggedFields;
+        before: LoggedFields | undefined;
+      }
     >();
     for (const row of rows) {
       const write = loggedWrite(row);
       if (write === undefined) continue;
       const key = `${write.kind} ${write.id}`;
-      const { fields } = write;
       const known = records.get(key);
       records.set(key, {
         kind: write.kind,
         id: write.id,
         created: known === undefined ? write.op === 'create' : known.created,
         last: write.op,
-        fields,
+        fields: write.fields,
+        before: known === undefined ? write.fieldsBefore() : known.before,
       });
     }
-    return [...records.values()].map(({ kind, id, created, last, fields }) => ({
+    return [...records.values()].map(({ kind, id, created, last, fields, before }) => ({
       kind,
       id,
       label: labelOf(kind, fields),
-      change: created
-        ? ('added' as const)
-        : last === 'retire' || fields['retired'] === true
-          ? ('retired' as const)
-          : ('changed' as const),
+      line: lineOf(kind, fields),
+      fields: { ...fields },
+      outcome: 'published' as const,
+      change: changeOf(created, last, fields),
+      before: created || before === undefined ? null : { ...before },
     }));
   }
 
@@ -180,7 +269,8 @@ export function createContentQueue({ database, clock }: { database: Database; cl
     const [batch] = await tx
       .select()
       .from(contentBatches)
-      .where(and(openBatch, eq(contentBatches.id, batchId)))
+      // A held batch is published or rejected, never reviewed or rolled back (ADR 0220).
+      .where(and(openBatch, eq(contentBatches.held, false), eq(contentBatches.id, batchId)))
       .for('update');
     return batch;
   }
@@ -481,6 +571,11 @@ export function createContentQueue({ database, clock }: { database: Database; cl
     resolveReport,
     entriesOf,
   };
+}
+
+/** The kinds the Drafts are of, each once. */
+function kindsOf(drafts: readonly { readonly kind: RecordKind }[]) {
+  return [...new Set(drafts.map(({ kind }) => kind))];
 }
 
 /** The name an Action log row's author is shown by. */

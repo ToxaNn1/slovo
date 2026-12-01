@@ -43,7 +43,10 @@ async function heldBackend() {
 const snapshotOf = (client: ApiClient) => client.content.snapshot({ editionId: 'uk' });
 
 async function liveWords(client: ApiClient) {
-  const words = (await snapshotOf(client)).words.filter((word) => !word.retired);
+  const snapshot = await snapshotOf(client);
+  // Words no Curated Collection names, which a retire would leave naming a Retired Entry.
+  const named = new Set(snapshot.curatedCollections.flatMap(({ entryIds }) => entryIds));
+  const words = snapshot.words.filter((word) => !word.retired && !named.has(word.id));
   const [first, second, third] = words;
   if (first === undefined || second === undefined || third === undefined) {
     throw new Error('too few Words');
