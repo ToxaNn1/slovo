@@ -128,10 +128,12 @@ export function CollectionShareButton({
   const { colors } = useTokens();
   const gradient = useId();
   return (
-    <View style={[styles.footer, { backgroundColor: colors.background }]}>
+    // The footer reaches `fade` up over the list and draws the fade inside its own box:
+    // an Svg placed outside its parent's bounds never showed on iOS (01.12).
+    <View pointerEvents="box-none" style={styles.footer}>
       {/* The list above fades into the button's ground, so a row cut at its edge reads
       as going on, not as hidden under it (app pass 29.11). */}
-      <Svg pointerEvents="none" width="100%" height={collectionScreen.fade} style={styles.fade}>
+      <Svg pointerEvents="none" width="100%" height={collectionScreen.fade}>
         <Defs>
           <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
@@ -140,22 +142,24 @@ export function CollectionShareButton({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
       </Svg>
-      <Button
-        testID={testID}
-        variant="inverse"
-        label={label}
-        mark={
-          <Wedge
-            points={wedges.wedge}
-            color={colors.accent}
-            width={collectionScreen.mark.width}
-            height={collectionScreen.mark.height}
-          />
-        }
-        onPress={onPress}
-        busy={busy}
-        oneLine
-      />
+      <View style={[styles.button, { backgroundColor: colors.background }]}>
+        <Button
+          testID={testID}
+          variant="inverse"
+          label={label}
+          mark={
+            <Wedge
+              points={wedges.wedge}
+              color={colors.accent}
+              width={collectionScreen.mark.width}
+              height={collectionScreen.mark.height}
+            />
+          }
+          onPress={onPress}
+          busy={busy}
+          oneLine
+        />
+      </View>
     </View>
   );
 }
@@ -164,6 +168,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[3] },
   tiles: { flexDirection: 'row', justifyContent: 'space-between' },
   title: { marginTop: collectionScreen.titleTop, marginBottom: collectionScreen.countGap },
-  footer: { paddingHorizontal: space[5], paddingVertical: collectionScreen.footerPadding },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: '100%' },
+  footer: { marginTop: -collectionScreen.fade },
+  button: { paddingHorizontal: space[5], paddingVertical: collectionScreen.footerPadding },
 });
