@@ -6,8 +6,8 @@ import {
   type LevelMilestone,
 } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
@@ -84,6 +84,8 @@ export function FeedNoticeCard({
     sunken: { backgroundColor: colors.surfaceSunken },
     accent: { backgroundColor: colors.accent },
   }[tone];
+  const border = 'borderWidth' in ground ? ground.borderWidth : 0;
+  const [frameHeight, setFrameHeight] = useState(0);
   const titleText = title !== undefined && (
     <Text
       style={[
@@ -154,10 +156,22 @@ export function FeedNoticeCard({
     );
   // A card that fills its page is a fixed frame: what runs longer scrolls inside it, never the page (owner, 16.11).
   return (
-    <View testID={`feed-notice-${notice}`} style={[styles.card, styles.frame, ground]}>
+    <View
+      testID={`feed-notice-${notice}`}
+      style={[styles.card, styles.frame, ground]}
+      onLayout={(event: LayoutChangeEvent) => {
+        setFrameHeight(event.nativeEvent.layout.height);
+      }}
+    >
       <PagerScrollView
         testID={`feed-notice-${notice}-scroll`}
-        contentContainerStyle={[styles.padded, styles.filled, { gap }]}
+        contentContainerStyle={[
+          styles.padded,
+          styles.filled,
+          // The content is at least the frame's inside, measured: a page's scroll view on the
+          // device does not stretch it by flexGrow alone, and the parts would stay at its top.
+          { gap, minHeight: Math.max(frameHeight - 2 * border, 0) },
+        ]}
       >
         {parts}
       </PagerScrollView>
