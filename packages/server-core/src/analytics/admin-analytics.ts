@@ -11,6 +11,7 @@ import type {
   TopWords,
   UserRecords,
 } from '../ports';
+import { lastKyivDays } from '../kyiv-days';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
 
@@ -218,12 +219,12 @@ export function createAdminAnalytics({
         ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
-          activeByDay,
-          visitsByDay,
+          activeByDay: everyDayOf(period, activeByDay),
+          visitsByDay: everyDayOf(period, visitsByDay),
           medianVisitSeconds: Math.round(median),
           devices,
           appVersions,
-          minutesByDay: secondsByDay.map(({ key, count }) => ({
+          minutesByDay: everyDayOf(period, secondsByDay).map(({ key, count }) => ({
             key,
             count: Math.round(count / 60),
           })),
@@ -250,11 +251,13 @@ export function createAdminAnalytics({
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([
         accounts.accountCount(),
-        // The same query as the overview's, so the cache answers it. The
-        // period's newest day is its `to`; a day with no row had no one active.
+        // Yesterday, the last full Kyiv day, whatever the period: today has
+        // only begun. A day with no row had no one active.
         guarded(async (rows) => {
-          const days = await rows({ kind: 'activeByDay', editionIds, period });
-          return days.find(({ key }) => key === period.to)?.count ?? 0;
+          const [yesterday = ''] = lastKyivDays(clock.now(), 2);
+          const day = { from: yesterday, to: yesterday };
+          const days = await rows({ kind: 'activeByDay', editionIds, period: day });
+          return days.find(({ key }) => key === yesterday)?.count ?? 0;
         }),
         counters.statisticsOffs(editionIds, period),
         records.accountsWithRecords(editionIds),
@@ -267,6 +270,23 @@ export function createAdminAnalytics({
       };
     },
   };
+}
+
+/**
+ * A chart by day over every day of the period, oldest first, a day without a
+ * row as 0: PostHog answers only the days with events. No day while it
+ * answers none, which the admin shows as «Немає даних».
+ */
+function everyDayOf(period: AnalyticsPeriod, rows: readonly AnalyticsRow[]): AnalyticsRow[] {
+  if (rows.length === 0) return [];
+  const counts = new Map(rows.map(({ key, count }) => [key, count]));
+  const days: AnalyticsRow[] = [];
+  const day = new Date(`${period.from}T00:00:00Z`);
+  for (let key = period.from; key <= period.to; key = day.toISOString().slice(0, 10)) {
+    days.push({ key, count: counts.get(key) ?? 0 });
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return days;
 }
 
 const sumOf = (rows: readonly AnalyticsRow[]) => rows.reduce((sum, { count }) => sum + count, 0);

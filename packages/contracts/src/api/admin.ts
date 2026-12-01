@@ -62,6 +62,8 @@ const QualityKpiSchema = z.discriminatedUnion('state', [
     atLeast: z.boolean(),
     /** When the backend read it of Sentry: its freshness. */
     fetchedAt: z.iso.datetime(),
+    /** The latest read of Sentry failed and this is the last good number. */
+    stale: z.boolean(),
   }),
   z.object({ state: z.literal('unavailable') }),
 ]);
@@ -1066,6 +1068,8 @@ const GitHubBlockSchema = z.discriminatedUnion('state', [
   z.object({
     state: z.literal('ok'),
     fetchedAt: z.iso.datetime(),
+    /** The latest read of GitHub failed and this is the last good answer. */
+    stale: z.boolean(),
     pullRequests: z.array(PullRequestSchema),
     mainCi: MainCiSchema,
     /** The last 20 CI runs on `main`, newest first. */
@@ -1081,6 +1085,8 @@ const EasBlockSchema = z.discriminatedUnion('state', [
   z.object({
     state: z.literal('ok'),
     fetchedAt: z.iso.datetime(),
+    /** The latest read of EAS failed and this is the last good answer. */
+    stale: z.boolean(),
     builds: z.array(EasBuildSchema),
     /** How many builds started on each of the last 6 Kyiv days, oldest first, today last. */
     buildsPerDay: z.array(DayCountSchema),
@@ -1711,7 +1717,7 @@ export const adminContract = {
       path: '/admin/quality/ci',
       summary: 'Якість: the CI runs on main of a period, oldest first',
       description:
-        'Each run with its coverage per package, job durations and its flaky tests: failed in it and passed in another run of the same commit in the period.',
+        "Each run with its coverage per package, job durations and its flaky tests: failed in it and passed in another run of the same commit in the period; and each package's coverage from the newest run that measured it.",
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
@@ -1719,6 +1725,19 @@ export const adminContract = {
     .output(
       z.object({
         runs: z.array(CiRunSchema.extend({ flakyTests: z.array(z.string()) })),
+        /**
+         * Each package's coverage from the newest run that measured it, whatever
+         * the period, by package name: CI measures only the packages a change touches.
+         */
+        coverage: z.array(
+          z.object({
+            package: z.string(),
+            lines: z.number(),
+            branches: z.number(),
+            /** When the run that measured it ran. */
+            at: z.iso.datetime(),
+          }),
+        ),
       }),
     ),
 

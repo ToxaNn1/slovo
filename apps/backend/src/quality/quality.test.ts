@@ -92,6 +92,35 @@ describe('the CI history', () => {
     expect(runs[2]).toMatchObject({ flakyTests: [], jobs: [{ name: 'checks', seconds: 302 }] });
   });
 
+  it("answers each package's coverage from its newest run that measured it, whatever the period", async () => {
+    const backend = await backendWithOwner();
+    const measured = (runId: number, daysAgo: number, coverage: object[]) => ({
+      ...runOf(runId, daysAgo, []),
+      coverage,
+    });
+    await push(backend, measured(1, 40, [{ package: '@slovo/ui', lines: 70, branches: 60 }]), ci);
+    await push(backend, measured(2, 3, [{ package: '@slovo/core', lines: 88, branches: 77 }]), ci);
+    await push(
+      backend,
+      measured(3, 2, [
+        { package: '@slovo/core', lines: 91, branches: 80 },
+        { package: '@slovo/admin', lines: 85, branches: 70 },
+      ]),
+      ci,
+    );
+    // The newest run touched only the docs: it measured no package.
+    await push(backend, measured(4, 0.5, []), ci);
+
+    const { coverage } = await backend.owner.client.admin.ciHistory({ period: '1d' });
+
+    const at = (daysAgo: number) => new Date(Date.now() - daysAgo * DAY_MS).toISOString();
+    expect(coverage).toEqual([
+      { package: '@slovo/admin', lines: 85, branches: 70, at: at(2) },
+      { package: '@slovo/core', lines: 91, branches: 80, at: at(2) },
+      { package: '@slovo/ui', lines: 70, branches: 60, at: at(40) },
+    ]);
+  });
+
   it('refuses a push without the CI token, with an Агент token or an admin session', async () => {
     const backend = await backendWithOwner();
     const admin = createAdminAccess({
@@ -143,6 +172,7 @@ describe('the Sentry numbers of Якість', () => {
       yesterday: 98,
       atLeast: false,
       fetchedAt: now.toISOString(),
+      stale: false,
     });
     expect(answer.kpis.crashFreeUsers).toMatchObject({ state: 'ok', value: 99.8 });
     expect(answer.kpis.newIssues).toMatchObject({ state: 'ok', value: 0 });
@@ -175,7 +205,7 @@ describe('the Sentry numbers of Якість', () => {
     expect(Date.now() - oldest).toBe(31 * DAY_MS);
   });
 
-  it('serves the kept numbers while Sentry limits the reads and asks again only once it allows', async () => {
+  it('serves the kept numbers, marked stale, while Sentry limits the reads and asks again only once it allows', async () => {
     const backend = await backendWithOwner();
     backend.sentry.set('crashes', 4);
     const read = () => backend.owner.client.admin.quality({ period: '1d' });
@@ -183,10 +213,11 @@ describe('the Sentry numbers of Якість', () => {
     passTime(6 * MINUTE_MS);
     backend.sentry.limit(new Date(Date.now() + 10 * MINUTE_MS));
 
-    expect((await read()).kpis.crashes).toEqual(first.kpis.crashes);
+    const kept = { ...first.kpis.crashes, stale: true };
+    expect((await read()).kpis.crashes).toEqual(kept);
     const asked = backend.sentry.asked.length;
     passTime(5 * MINUTE_MS);
-    expect((await read()).kpis.crashes).toEqual(first.kpis.crashes);
+    expect((await read()).kpis.crashes).toEqual(kept);
     expect(backend.sentry.asked).toHaveLength(asked);
 
     passTime(6 * MINUTE_MS);
@@ -198,6 +229,7 @@ describe('the Sentry numbers of Якість', () => {
       yesterday: null,
       atLeast: false,
       fetchedAt: new Date().toISOString(),
+      stale: false,
     });
   });
 

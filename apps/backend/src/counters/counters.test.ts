@@ -1003,15 +1003,16 @@ async function switchOffsOf({ db }: Database, editionId: string) {
 }
 
 describe('counters.statisticsOff', () => {
-  it('adds one to the switch-offs of the Edition on the day (UTC) it arrives, and answers 202 with no body', async () => {
+  it('adds one to the switch-offs of the Edition on the Kyiv day it arrives, and answers 202 with no body', async () => {
     const { request, client, database } = testApp({
       editions: testEditions(['sa', 'sb']).read(),
     });
 
-    vi.setSystemTime(new Date('2026-11-16T23:59:59Z'));
+    // Kyiv is UTC+2 in November: its day turns at 22:00 UTC.
+    vi.setSystemTime(new Date('2026-11-16T21:59:59Z'));
     const response = await request('/v1/counters/statistics-off', post({ editionId: 'sa' }));
     await client.counters.statisticsOff({ editionId: 'sa' });
-    vi.setSystemTime(new Date('2026-11-17T00:00:00Z'));
+    vi.setSystemTime(new Date('2026-11-16T22:00:00Z'));
     await client.counters.statisticsOff({ editionId: 'sa' });
     await client.counters.statisticsOff({ editionId: 'sb' });
 

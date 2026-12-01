@@ -29,19 +29,57 @@ test('Якість shows each Sentry number with its change against yesterday an
   expect(
     within(screen.getByRole('listitem', { name: 'Запуск застосунку' })).getByText('Немає даних'),
   ).toBeDefined();
-  // 10:00 UTC is 12:00 in Kyiv.
-  expect(await screen.findByText(/^Останні дані за 8 лист\. 2026 р\., 12:00/)).toBeDefined();
+  // 10:00 UTC is 12:00 in Kyiv; a read of another day names its day.
+  expect(await screen.findByText(/^Останні дані за 8 листопада, 12:00 · Якість/)).toBeDefined();
+  expect(screen.queryByText('застаріло')).toBeNull();
+  // No Edition tag reaches Sentry, so the Edition filter can't narrow its numbers.
+  expect(screen.getByText('Фільтр Edition на числа Sentry не діє')).toBeDefined();
+});
+
+test('Якість marks a number Sentry failed to read again as «застаріло»', async () => {
+  server.use(
+    override('quality', () => ({
+      ...FIXTURES.quality,
+      kpis: {
+        ...FIXTURES.quality.kpis,
+        crashes: { ...FIXTURES.quality.kpis.crashes, stale: true },
+      },
+    })),
+  );
+  window.history.replaceState(null, '', '/admin/quality');
+  render(<Admin />);
+
+  const crashes = within(await screen.findByRole('listitem', { name: 'Збої' }));
+  expect(crashes.getByText('застаріло')).toBeDefined();
+  expect(
+    within(screen.getByRole('listitem', { name: 'Помилки' })).queryByText('застаріло'),
+  ).toBeNull();
+  expect(
+    await screen.findByText(/^Останні дані за 8 листопада, 12:00 · застаріло · Якість/),
+  ).toBeDefined();
+});
+
+test('on Якість the shortest period reads «24 год»: Sentry counts the last 24 hours', async () => {
+  window.history.replaceState(null, '', '/admin/quality?period=1d');
+  render(<Admin />);
+
+  await screen.findByRole('listitem', { name: 'Сесії без збоїв' });
+  const period = within(screen.getByRole('group', { name: 'Період' }));
+  expect(period.getByRole('button', { name: '24 год' }).getAttribute('aria-pressed')).toBe('true');
+  expect(period.queryByRole('button', { name: 'Сьогодні' })).toBeNull();
 });
 
 test('Якість charts the coverage, the flaky tests and the CI durations of the period', async () => {
   window.history.replaceState(null, '', '/admin/quality');
   render(<Admin />);
 
+  // Each package's coverage comes from its newest run that measured it.
   const coverage = within(await screen.findByRole('figure', { name: 'Покриття' }));
   expect(within(coverage.getByRole('listitem', { name: 'core' })).getByText('92,5%')).toBeDefined();
   expect(
     within(coverage.getByRole('listitem', { name: 'backend' })).getByText('78%'),
   ).toBeDefined();
+  expect(within(coverage.getByRole('listitem', { name: 'ui' })).getByText('88%')).toBeDefined();
   const flaky = within(screen.getByRole('figure', { name: 'Нестабільні тести' }));
   const lostWrite = within(flaky.getByRole('listitem', { name: 'sync › retries a lost write' }));
   expect(lostWrite.getByText('× 1')).toBeDefined();
@@ -65,6 +103,7 @@ test('Якість shows a count of new issues Sentry has more of as «N+»', as
           yesterday: 40,
           atLeast: true,
           fetchedAt: '2026-11-08T10:00:00.000Z',
+          stale: false,
         },
       },
     })),
@@ -78,7 +117,7 @@ test('Якість shows a count of new issues Sentry has more of as «N+»', as
   expect(newIssues.queryByText(/проти вчора/)).toBeNull();
 });
 
-test('Якість says which source is down: Sentry per number, GitHub for the CI history', async () => {
+test('Якість says which source is down: Sentry per number, and the CI history', async () => {
   server.use(
     override('quality', () => ({
       ...FIXTURES.quality,
@@ -94,12 +133,13 @@ test('Якість says which source is down: Sentry per number, GitHub for the 
       'Sentry недоступний',
     ),
   ).toBeDefined();
-  expect(await screen.findByText('GitHub недоступний')).toBeDefined();
+  expect(await screen.findByText('Історія CI недоступна')).toBeDefined();
+  expect(screen.queryByText('GitHub недоступний')).toBeNull();
   expect(screen.queryByRole('figure', { name: 'Покриття' })).toBeNull();
 });
 
 test('Якість with no CI run yet shows «Немає даних» in each chart', async () => {
-  server.use(override('ciHistory', () => ({ runs: [] })));
+  server.use(override('ciHistory', () => ({ runs: [], coverage: [] })));
   window.history.replaceState(null, '', '/admin/quality');
   render(<Admin />);
 

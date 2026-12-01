@@ -16,6 +16,30 @@ function monthStart(clock: Clock): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
+/** The billing day a Service charges on, set in «Сервіси», or none set. */
+export type BillingDay = () => Promise<number | null>;
+
+/** No billing day set: the calendar month. */
+export const CALENDAR_MONTH: BillingDay = () => Promise.resolve(null);
+
+/**
+ * The first moment, in UTC, of the billing cycle `now` is in: the latest
+ * billing day on or before it, a month's last day when it has fewer days. The
+ * providers' own cycle dates are not in the APIs their tokens read, so the
+ * Власник's billing day stands in; with none set, the calendar month.
+ */
+export async function billingCycleStart(clock: Clock, billingDay: BillingDay): Promise<Date> {
+  const day = await billingDay();
+  if (day === null) return monthStart(clock);
+  const now = clock.now();
+  const chargeIn = (year: number, month: number) =>
+    new Date(
+      Date.UTC(year, month, Math.min(day, new Date(Date.UTC(year, month + 1, 0)).getUTCDate())),
+    );
+  const thisMonth = chargeIn(now.getUTCFullYear(), now.getUTCMonth());
+  return thisMonth <= now ? thisMonth : chargeIn(now.getUTCFullYear(), now.getUTCMonth() - 1);
+}
+
 /** A metered reading of one limit. */
 function metered(
   name: string,
@@ -32,7 +56,7 @@ const SentryStatsSchema = z.object({
 });
 
 /**
- * Sentry's usage: the errors the organization accepted this month,
+ * Sentry's usage: the errors the organization accepted this billing cycle,
  * from its stats API, with Якість's token (`org:read`). One request a read.
  */
 export function createSentryUsage({
@@ -42,6 +66,7 @@ export function createSentryUsage({
   logger,
   fetch = globalThis.fetch,
   baseUrl = 'https://sentry.io',
+  billingDay = CALENDAR_MONTH,
 }: {
   readonly token: string | undefined;
   readonly org: string | undefined;
@@ -49,6 +74,7 @@ export function createSentryUsage({
   readonly logger: Logger;
   readonly fetch?: typeof globalThis.fetch;
   readonly baseUrl?: string;
+  readonly billingDay?: BillingDay;
 }): UsagePort {
   if (token === undefined || org === undefined) return { read: unavailableRead };
   return {
@@ -59,7 +85,7 @@ export function createSentryUsage({
         category: 'error',
         outcome: 'accepted',
         interval: '1d',
-        start: monthStart(clock).toISOString(),
+        start: (await billingCycleStart(clock, billingDay)).toISOString(),
         end: clock.now().toISOString(),
       };
       for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);

@@ -9,6 +9,7 @@ import {
   PERIOD_LABELS,
   PERIODS,
   QUALITY_CAP_HINT,
+  QUALITY_DAY_LABEL,
   qualityPeriod,
 } from '../filters';
 import { editionsQuery } from '../queries';
@@ -156,7 +157,7 @@ export function PeriodSegment() {
               }}
               className={`flex h-[38px] items-center rounded-[14px] px-3.5 whitespace-nowrap text-muted-foreground aria-pressed:bg-[linear-gradient(135deg,#ff8a65,#b061ff_60%,#4fa8ff)] aria-pressed:px-4 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-[0_8px_20px_#b061ff55] ${capped ? 'opacity-35' : ''}`}
             >
-              {PERIOD_LABELS[option]}
+              {onQuality && option === '1d' ? QUALITY_DAY_LABEL : PERIOD_LABELS[option]}
             </button>
           );
         })}

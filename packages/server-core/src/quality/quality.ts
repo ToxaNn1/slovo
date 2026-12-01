@@ -1,4 +1,12 @@
-import type { CiRun, CiRunStore, Clock, SentryRead, SentryReader, SourceRead } from '../ports';
+import type {
+  CiRun,
+  CiRunStore,
+  Clock,
+  MeasuredCoverage,
+  SentryRead,
+  SentryReader,
+  SourceRead,
+} from '../ports';
 import { cachedRead, type FreshRead } from '../sources/cached-source';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,6 +33,8 @@ export type QualityKpi =
       readonly yesterday: number | null;
       readonly atLeast: boolean;
       readonly fetchedAt: Date;
+      /** The latest read of Sentry failed and this is the last good number. */
+      readonly stale: boolean;
     }
   | { readonly state: 'unavailable' };
 
@@ -52,6 +62,8 @@ export interface Quality {
   pushCiRun(run: CiRun): Promise<void>;
   /** The CI runs of the last `days`, oldest first. */
   ciHistory(days: number): Promise<readonly CiHistoryRun[]>;
+  /** Each package's coverage from the newest run that measured it, by package name. */
+  latestCoverage(): Promise<readonly MeasuredCoverage[]>;
 }
 
 /**
@@ -107,6 +119,7 @@ export function createQuality({
       yesterday: yesterday.ok ? yesterday.value.value : null,
       atLeast: value.value.atLeast,
       fetchedAt: value.fetchedAt,
+      stale: value.stale,
     } as const;
   }
 
@@ -139,6 +152,8 @@ export function createQuality({
     },
 
     pushCiRun: (run) => ciRuns.add(run),
+
+    latestCoverage: () => ciRuns.latestCoverage(),
 
     async ciHistory(days) {
       const to = clock.now();

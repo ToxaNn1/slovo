@@ -31857,6 +31857,9 @@
                               "type": "string",
                               "format": "date-time"
                             },
+                            "stale": {
+                              "type": "boolean"
+                            },
                             "pullRequests": {
                               "type": "array",
                               "items": {
@@ -32063,6 +32066,7 @@
                           "required": [
                             "state",
                             "fetchedAt",
+                            "stale",
                             "pullRequests",
                             "mainCi",
                             "recentCi",
@@ -32094,6 +32098,9 @@
                             "fetchedAt": {
                               "type": "string",
                               "format": "date-time"
+                            },
+                            "stale": {
+                              "type": "boolean"
                             },
                             "builds": {
                               "type": "array",
@@ -32187,6 +32194,7 @@
                           "required": [
                             "state",
                             "fetchedAt",
+                            "stale",
                             "builds",
                             "buildsPerDay"
                           ]
@@ -33577,6 +33585,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33584,7 +33595,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33634,6 +33646,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33641,7 +33656,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33691,6 +33707,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33698,7 +33717,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33748,6 +33768,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33755,7 +33778,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33805,6 +33829,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33812,7 +33839,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33862,6 +33890,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33869,7 +33900,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -33919,6 +33951,9 @@
                                 "fetchedAt": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "stale": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -33926,7 +33961,8 @@
                                 "value",
                                 "yesterday",
                                 "atLeast",
-                                "fetchedAt"
+                                "fetchedAt",
+                                "stale"
                               ]
                             },
                             {
@@ -34211,7 +34247,7 @@
       "get": {
         "operationId": "admin.ciHistory",
         "summary": "Якість: the CI runs on main of a period, oldest first",
-        "description": "Each run with its coverage per package, job durations and its flaky tests: failed in it and passed in another run of the same commit in the period.",
+        "description": "Each run with its coverage per package, job durations and its flaky tests: failed in it and passed in another run of the same commit in the period; and each package's coverage from the newest run that measured it.",
         "tags": [
           "admin"
         ],
@@ -34360,10 +34396,38 @@
                           "flakyTests"
                         ]
                       }
+                    },
+                    "coverage": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "package": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "number"
+                          },
+                          "branches": {
+                            "type": "number"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "package",
+                          "lines",
+                          "branches",
+                          "at"
+                        ]
+                      }
                     }
                   },
                   "required": [
-                    "runs"
+                    "runs",
+                    "coverage"
                   ]
                 }
               }
@@ -41248,7 +41312,7 @@
       "post": {
         "operationId": "counters.statisticsOff",
         "summary": "Count one switch-off of anonymous statistics",
-        "description": "Adds one to the switch-offs of «Ділитися анонімною статистикою» of the Edition on the current day (UTC), sent once when the reader turns it off. The backend keeps the count per Edition and day only: no Account, no device id, no IP address (ADR 0163).",
+        "description": "Adds one to the switch-offs of «Ділитися анонімною статистикою» of the Edition on the current Kyiv day, sent once when the reader turns it off. The backend keeps the count per Edition and day only: no Account, no device id, no IP address (ADR 0163).",
         "tags": [
           "counters"
         ],

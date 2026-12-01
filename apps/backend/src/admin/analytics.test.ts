@@ -30,6 +30,10 @@ async function analyticsBackend() {
   return { app, client, ids };
 }
 
+/** The rows of each day of `PERIOD`, the day of the month to its count, 0 for any other. */
+const periodRows = (counts: Readonly<Record<number, number>>) =>
+  [1, 2, 3, 4, 5, 6, 7].map((day) => ({ key: `2026-11-0${String(day)}`, count: counts[day] ?? 0 }));
+
 /** Lets the queries waiting in the queue start. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -48,8 +52,8 @@ describe('the Аналітика reads', () => {
     const overview = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
 
     expect(overview).toEqual({
-      activeByDay: [{ key: '2026-11-01', count: 12 }],
-      visitsByDay: [{ key: '2026-11-01', count: 30 }],
+      activeByDay: periodRows({ 1: 12 }),
+      visitsByDay: periodRows({ 1: 30 }),
       medianVisitSeconds: 184,
       devices: [
         { key: 'ios', count: 8 },
@@ -87,12 +91,24 @@ describe('the Аналітика reads', () => {
       ...PERIOD,
     });
 
-    expect(minutesByDay).toEqual([
-      { key: '2026-11-01', count: 13 },
-      { key: '2026-11-02', count: 5 },
-    ]);
+    expect(minutesByDay).toEqual(periodRows({ 1: 13, 2: 5 }));
     // 1040 seconds over 4 reader-days: 4.33 minutes.
     expect(minutesPerReader).toBe(4.3);
+  });
+
+  it('answer every day of the period on a chart by day, a day PostHog has no row for as 0, and no day while it has none', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('activeByDay', [
+      { key: '2026-11-06', count: 4 },
+      { key: '2026-11-02', count: 9 },
+    ]);
+    app.posthog.answer('secondsByDay', [{ key: '2026-11-03', count: 120 }]);
+
+    const overview = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+
+    expect(overview.activeByDay).toEqual(periodRows({ 2: 9, 6: 4 }));
+    expect(overview.minutesByDay).toEqual(periodRows({ 3: 2 }));
+    expect(overview.visitsByDay).toEqual([]);
   });
 
   it('answer the Games of each mode, the most started first, and no share or median for a mode none finished', async () => {
@@ -427,22 +443,28 @@ async function readersBackend() {
 }
 
 describe('the reader counts', () => {
-  it('count the Accounts, whatever the Edition filter, and the people active on the newest day beyond them', async () => {
+  it('count the Accounts, whatever the Edition filter, and the people active yesterday, the last full Kyiv day, beyond them', async () => {
+    // 01:30 on 8 November in Kyiv: today has barely begun, yesterday is 7 November.
+    vi.setSystemTime(new Date('2026-11-07T23:30:00Z'));
     const { app, client, ids, register } = await readersBackend();
     await register('anna@example.com');
     await register('boris@example.com');
     app.posthog.answer('activeByDay', [
-      { key: '2026-11-06', count: 40 },
       { key: '2026-11-07', count: 7 },
+      { key: '2026-11-08', count: 3 },
     ]);
 
-    const counts = await client.admin.readerCounts({ editionId: ids[1], ...PERIOD });
+    const counts = await client.admin.readerCounts({
+      editionId: ids[1],
+      from: '2026-11-01',
+      to: '2026-11-08',
+    });
 
     expect(counts).toEqual({ registered: 2, unregisteredAtLeast: 5, statisticsOff: 0, syncing: 0 });
     expect(app.posthog.asked).toContainEqual({
       kind: 'activeByDay',
       editionIds: [ids[1]],
-      period: PERIOD,
+      period: { from: '2026-11-07', to: '2026-11-07' },
     });
     await expect(client.admin.readerCounts({ editionId: 'all', ...PERIOD })).resolves.toMatchObject(
       { registered: 2 },
@@ -450,6 +472,7 @@ describe('the reader counts', () => {
   });
 
   it('never estimate fewer than 0 unregistered readers', async () => {
+    vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
     const { app, client, ids, register } = await readersBackend();
     await register('anna@example.com');
     await register('boris@example.com');
@@ -496,7 +519,8 @@ describe('the reader counts', () => {
     await expect(switchOffs('all')).resolves.toBe(4);
   });
 
-  it("estimate the unregistered readers from the period's newest day, a day with no row as none active", async () => {
+  it('estimate the unregistered readers from yesterday, a day with no row as none active', async () => {
+    vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
     const { app, client, ids, register } = await readersBackend();
     await register('anna@example.com');
     const unregistered = async () =>
