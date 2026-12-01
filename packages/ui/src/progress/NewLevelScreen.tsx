@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect, type ReactNode } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -11,13 +11,14 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { capitalMarkRoom, fontScaleCap, newLevelStamp, typeStyle } from '../tokens';
+import { capitalMarkRoom, fontScaleCap, newLevelStamp, typeRoles, typeStyle } from '../tokens';
 import { StampHalftone } from './StampHalftone';
 import { bezierFn, REDUCED_FADE } from '../primitives/timing';
 
@@ -34,6 +35,9 @@ const LAND = { duration: land.duration, easing: Easing.linear, reduceMotion: Red
  * `kicker` turned in the top corner, the giant `level` stamped under it,
  * `title` and `line` under the number, the `mascot` drawn at the width it is
  * given and a button labelled `doneLabel` that closes it. Under Reduce Motion the number fades in at rest.
+ * On a phone shorter than the board its gaps, number and Mascot are drawn
+ * smaller; the button stays pinned above the home indicator and anything still
+ * taller (large text) scrolls above it.
  */
 export function NewLevelScreen({
   level,
@@ -60,6 +64,10 @@ export function NewLevelScreen({
   // Every red face carries the light Theme's ink and cream, in both Themes.
   const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
+  const { height } = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const fit = Math.min(1, height / newLevelStamp.boardHeight);
+  const gap = (board: number) => Math.round(board * fit);
   const landed = useSharedValue(0);
   useEffect(() => {
     landed.value = reduceMotion
@@ -91,43 +99,81 @@ export function NewLevelScreen({
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <View testID={testID} style={[styles.ground, { backgroundColor: tokens.colors.accent }]}>
+      <View
+        testID={testID}
+        style={[
+          styles.ground,
+          {
+            backgroundColor: tokens.colors.accent,
+            paddingTop: Math.max(insets.top, gap(newLevelStamp.padding.top)),
+            paddingBottom: Math.max(insets.bottom, gap(newLevelStamp.padding.bottom)),
+          },
+        ]}
+      >
         <StampHalftone id={`${testID}-halftone`} />
         <Text
           maxFontSizeMultiplier={fontScaleCap.number}
           {...voice}
           numberOfLines={1}
-          style={[typeStyle('newLevelKicker', tokens), styles.kicker, { color: key.background }]}
+          style={[
+            typeStyle('newLevelKicker', tokens),
+            styles.kicker,
+            { top: gap(newLevelStamp.kicker.top), color: key.background },
+          ]}
         >
           {kicker}
         </Text>
-        <Animated.View testID={`${testID}-number`} style={[styles.number, numberStyle]}>
-          <Text
-            maxFontSizeMultiplier={fontScaleCap.fixed}
-            style={[typeStyle('newLevelNumber', tokens), { color: key.ink }]}
+        <ScrollView
+          testID={`${testID}-content`}
+          style={styles.content}
+          contentContainerStyle={styles.contentInner}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <Animated.View
+            testID={`${testID}-number`}
+            style={[{ marginTop: gap(newLevelStamp.numberTop) }, numberStyle]}
           >
-            {String(level)}
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.fixed}
+              style={[typeStyle('newLevelNumber', tokens), numberSize(fit), { color: key.ink }]}
+            >
+              {String(level)}
+            </Text>
+          </Animated.View>
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
+            {...voice}
+            accessibilityRole="header"
+            style={[
+              typeStyle('newLevelTitle', tokens),
+              styles.title,
+              {
+                marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle'),
+                color: key.ink,
+              },
+            ]}
+          >
+            {title}
           </Text>
-        </Animated.View>
-        <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
-          {...voice}
-          accessibilityRole="header"
-          style={[typeStyle('newLevelTitle', tokens), styles.title, { color: key.ink }]}
-        >
-          {title}
-        </Text>
-        <Text
-          {...voice}
-          testID={`${testID}-line`}
-          style={[typeStyle('newLevelLine', tokens), styles.line, { color: key.ink }]}
-        >
-          {line}
-        </Text>
-        <View style={styles.spring} />
-        {mascotShown && mascot !== undefined && (
-          <View style={styles.mascot}>{mascot(newLevelStamp.mascotWidth)}</View>
-        )}
+          <Text
+            {...voice}
+            testID={`${testID}-line`}
+            style={[
+              typeStyle('newLevelLine', tokens),
+              styles.line,
+              { marginTop: gap(newLevelStamp.lineTop), color: key.ink },
+            ]}
+          >
+            {line}
+          </Text>
+          <View style={styles.spring} />
+          {mascotShown && mascot !== undefined && (
+            <View style={[styles.mascot, { marginBottom: gap(newLevelStamp.mascotBottom) }]}>
+              {mascot(gap(newLevelStamp.mascotWidth))}
+            </View>
+          )}
+        </ScrollView>
         <View style={styles.done}>
           <Button
             variant="onAccent"
@@ -141,29 +187,36 @@ export function NewLevelScreen({
   );
 }
 
+/** The number's type role drawn `fit` of its size, its capital mark kept in room. */
+function numberSize(fit: number) {
+  const { size, lineHeight, letterSpacing } = typeRoles.newLevelNumber;
+  const drawn = { fontSize: Math.round(size * fit), lineHeight: Math.round(lineHeight * fit) };
+  const room = capitalMarkRoom('newLevelNumber', drawn);
+  return {
+    ...drawn,
+    letterSpacing: letterSpacing * fit,
+    paddingTop: room,
+    marginTop: -room,
+  };
+}
+
 const styles = StyleSheet.create({
   ground: {
     flex: 1,
-    alignItems: 'center',
-    paddingTop: newLevelStamp.padding.top,
     paddingHorizontal: newLevelStamp.padding.horizontal,
-    paddingBottom: newLevelStamp.padding.bottom,
     overflow: 'hidden',
   },
   kicker: {
     position: 'absolute',
     left: newLevelStamp.kicker.left,
-    top: newLevelStamp.kicker.top,
     transformOrigin: 'left center',
     transform: [{ rotate: `${String(newLevelStamp.turn)}deg` }],
   },
-  number: { marginTop: newLevelStamp.numberTop },
-  title: {
-    marginTop: newLevelStamp.titleTop - capitalMarkRoom('newLevelTitle'),
-    textAlign: 'center',
-  },
-  line: { marginTop: newLevelStamp.lineTop, textAlign: 'center' },
+  content: { flex: 1, overflow: 'visible' },
+  contentInner: { flexGrow: 1, alignItems: 'center' },
+  title: { textAlign: 'center' },
+  line: { textAlign: 'center' },
   spring: { flex: 1 },
-  mascot: { alignSelf: 'flex-start', marginBottom: newLevelStamp.mascotBottom },
+  mascot: { alignSelf: 'flex-start' },
   done: { alignSelf: 'stretch' },
 });

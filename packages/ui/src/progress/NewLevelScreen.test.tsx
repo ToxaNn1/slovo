@@ -1,27 +1,45 @@
 import { coreTokens, EditionProvider, NewLevelScreen, TokensProvider } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 
 import { testStrings } from '../test-strings';
 
-async function renderScreen(onClose = jest.fn(), mascot?: (width: number) => ReactNode) {
+/** The phone the board is drawn on, with its notch and home indicator. */
+const board: Metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 59, left: 0, right: 0, bottom: 34 },
+};
+/** The smallest phone: iPhone SE (3rd generation). */
+const small: Metrics = {
+  frame: { x: 0, y: 0, width: 375, height: 667 },
+  insets: { top: 20, left: 0, right: 0, bottom: 0 },
+};
+
+async function renderScreen(
+  onClose = jest.fn(),
+  mascot?: (width: number) => ReactNode,
+  on: Metrics = board,
+) {
   await render(
-    <TokensProvider tokens={coreTokens} colorScheme="light">
-      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
-        <NewLevelScreen
-          level={4}
-          kicker="LEVEL"
-          title="Level 4 — Bookworm"
-          line="A new Level! Keep it up."
-          doneLabel="DONE"
-          onClose={onClose}
-          {...(mascot === undefined ? {} : { mascot })}
-        />
-      </EditionProvider>
-    </TokensProvider>,
+    <SafeAreaProvider initialMetrics={on}>
+      <TokensProvider tokens={coreTokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <NewLevelScreen
+            level={4}
+            kicker="LEVEL"
+            title="Level 4 — Bookworm"
+            line="A new Level! Keep it up."
+            doneLabel="DONE"
+            onClose={onClose}
+            {...(mascot === undefined ? {} : { mascot })}
+          />
+        </EditionProvider>
+      </TokensProvider>
+    </SafeAreaProvider>,
   );
   return onClose;
 }
@@ -112,5 +130,60 @@ describe('NewLevelScreen (board 10, the new Level)', () => {
     await renderScreen(jest.fn(), (width) => <View testID="figure" style={{ width }} />);
 
     expect(screen.getByTestId('figure')).toHaveStyle({ width: 120 });
+  });
+
+  /** A style value of the view or text with `testID`, flattened. */
+  function styleOf(testID: string): Record<string, unknown> {
+    const flat: unknown = StyleSheet.flatten(screen.getByTestId(testID).props['style']);
+    return typeof flat === 'object' && flat !== null ? { ...flat } : {};
+  }
+
+  it("keeps the board's gaps, number and Mascot on the board's phone", async () => {
+    await renderScreen(jest.fn(), (width) => <View testID="figure" style={{ width }} />);
+
+    expect(styleOf('new-level')).toMatchObject({ paddingTop: 120, paddingBottom: 40 });
+    expect(screen.getByText('4')).toHaveStyle({ fontSize: 220, lineHeight: 198 });
+    expect(screen.getByTestId('figure')).toHaveStyle({ width: 120 });
+  });
+
+  // Owner check §7 (iPhone SE, 375 × 667): «ГОТОВО» ran under the bottom edge
+  // and the Modal had no other way out.
+  describe('on a phone shorter than the board', () => {
+    it('pins its button under the content, which scrolls, so the button is never pushed off', async () => {
+      await renderScreen(jest.fn(), (width) => <View testID="figure" style={{ width }} />, small);
+
+      const content = screen.getByTestId('new-level-content');
+      expect(within(content).getByText('4')).toBeOnTheScreen();
+      expect(within(content).getByTestId('figure')).toBeOnTheScreen();
+      expect(within(content).queryByTestId('new-level-done')).toBeNull();
+      expect(
+        within(screen.getByTestId('new-level')).getByTestId('new-level-done'),
+      ).toBeOnTheScreen();
+    });
+
+    it('draws its gaps, number and Mascot smaller by the ratio of the heights', async () => {
+      await renderScreen(jest.fn(), (width) => <View testID="figure" style={{ width }} />, small);
+      const fit = 667 / 844;
+
+      expect(styleOf('new-level')).toMatchObject({
+        paddingTop: Math.round(120 * fit),
+        paddingBottom: Math.round(40 * fit),
+      });
+      expect(styleOf('new-level-number')['marginTop']).toBe(Math.round(96 * fit));
+      expect(screen.getByText('4')).toHaveStyle({
+        fontSize: Math.round(220 * fit),
+        lineHeight: Math.round(198 * fit),
+      });
+      expect(screen.getByTestId('figure')).toHaveStyle({ width: Math.round(120 * fit) });
+    });
+
+    it('keeps its button above a home indicator taller than its bottom gap', async () => {
+      await renderScreen(jest.fn(), undefined, {
+        ...small,
+        insets: { ...small.insets, bottom: 48 },
+      });
+
+      expect(styleOf('new-level')['paddingBottom']).toBe(48);
+    });
   });
 });
