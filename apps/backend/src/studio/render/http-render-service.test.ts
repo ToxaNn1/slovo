@@ -1,4 +1,9 @@
-import { normScenario, STUDIO_RENDER_SECRET_HEADER, type RenderJob } from '@slovo/contracts/studio';
+import {
+  normScenario,
+  STUDIO_RENDER_SECRET_HEADER,
+  type FreestyleVideo,
+  type RenderJob,
+} from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
 import { httpRenderService } from './http-render-service';
@@ -32,5 +37,44 @@ describe('studio-render over HTTP', () => {
       Promise.resolve(new Response(null, { status: 401 })),
     );
     await expect(service.start(job)).rejects.toThrow('studio-render answered 401');
+  });
+});
+
+describe('stills from studio-render', () => {
+  const video: FreestyleVideo = {
+    module: 'function Video({ h }) { return h("svg"); }',
+    seconds: 8,
+    size: '9:16',
+    screenshots: [],
+    endCard: false,
+    look: 'clean',
+  };
+
+  it('asks for the frames with the shared secret and decodes the JPEGs', async () => {
+    const asked: Request[] = [];
+    const service = httpRenderService('https://render.slovo.test', 'the-secret', (input, init) => {
+      asked.push(new Request(input, init));
+      const stills = [Buffer.from([0xff, 0xd8, 1]), Buffer.from([0xff, 0xd8, 2])];
+      return Promise.resolve(
+        Response.json({ stills: stills.map((still) => still.toString('base64')) }),
+      );
+    });
+
+    const stills = await service.stills(video, [3, 9]);
+
+    expect(stills.map((still) => [...still])).toEqual([
+      [0xff, 0xd8, 1],
+      [0xff, 0xd8, 2],
+    ]);
+    expect(asked[0]?.url).toBe('https://render.slovo.test/stills');
+    expect(asked[0]?.headers.get(STUDIO_RENDER_SECRET_HEADER)).toBe('the-secret');
+    expect(await asked[0]?.json()).toEqual({ freestyle: video, frames: [3, 9] });
+  });
+
+  it('rejects when the service could not draw them', async () => {
+    const service = httpRenderService('https://render.slovo.test', 'the-secret', () =>
+      Promise.resolve(Response.json({ code: 'STILLS_FAILED' }, { status: 502 })),
+    );
+    await expect(service.stills(video, [3])).rejects.toThrow('studio-render answered 502');
   });
 });

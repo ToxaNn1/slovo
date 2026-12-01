@@ -18,6 +18,7 @@ import { testApp } from '../../test-support';
 import { studio as studioDoor } from '../auth/studio-test-support';
 import { costUsd } from '../generation/pricing';
 import type { TokenUsage } from '../studio-ports';
+import { fakeStill } from '../studio-fakes';
 import { FREESTYLE_SYSTEM } from './ask';
 
 const STUDIO = 'https://studio.slovoapp.org';
@@ -35,7 +36,11 @@ const reply = (source: string) => ({
   usage: USAGE,
 });
 
-async function studio() {
+/**
+ * The studio with free-style videos. The self-review is off unless a test
+ * turns it on: studio-render draws no stills, so one answer makes one video.
+ */
+async function studio({ review = false } = {}) {
   vi.setSystemTime(NOON);
   const backend = testApp({ studio: {} });
   const { db } = backend.database;
@@ -46,6 +51,7 @@ async function studio() {
   await db.delete(studioOwnerAlerts);
   await db.delete(studioSettings);
   const { writer, renderer, files } = backend.studioPorts;
+  if (!review) renderer.failStills();
   const cookie = await studioDoor(backend).device();
   const call = (path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST') =>
     backend.send(
@@ -97,6 +103,72 @@ describe('a free-style video', () => {
     expect(spend.generationsToday).toBe(1);
     const listed = (await (await call('/freestyle')).json()) as { items: FreestyleItem[] };
     expect(listed.items.map((entry) => entry.freestyle.id)).toEqual([made.freestyle.id]);
+  });
+
+  it('reviews the module on five stills of its render and keeps the fixed one', async () => {
+    const { db, writer, renderer, settle, create } = await studio({ review: true });
+    writer.answer(reply(moduleOf('Перший')));
+    writer.answer(reply(moduleOf('Виправлений')));
+
+    const made = await settle(await create());
+
+    // 12 seconds with the 2-second end card: the story's 10 seconds, at 30 fps.
+    expect(renderer.stillAsks).toHaveLength(1);
+    expect(renderer.stillAsks[0]?.frames).toEqual([30, 90, 150, 210, 270]);
+    expect(renderer.stillAsks[0]?.video).toMatchObject({
+      module: moduleOf('Перший'),
+      size: '9:16',
+      seconds: 12,
+    });
+    expect(writer.asks).toHaveLength(2);
+    const review = writer.asks[1];
+    expect(review?.system).toBe(FREESTYLE_SYSTEM);
+    expect(review?.prompt).toContain(moduleOf('Перший'));
+    expect(review?.prompt).toContain('storyboard');
+    expect(review?.prompt).toContain('1 s, 3 s, 5 s, 7 s, 9 s');
+    expect(review?.images).toEqual(
+      [30, 90, 150, 210, 270].map((frame) => ({ mime: 'image/jpeg', data: fakeStill(frame) })),
+    );
+    expect(made.freestyle.module).toBe(moduleOf('Виправлений'));
+    expect(made.freestyle.version).toBe(1);
+    expect(made.freestyle.costUsd).toBeCloseTo(costUsd(USAGE) * 2, 6);
+    const calls = await db.select().from(studioModelCalls);
+    expect(calls.map((call) => call.costUsd)).toEqual([costUsd(USAGE), costUsd(USAGE)]);
+  });
+
+  it('keeps the first module when the reviewed one fails the check', async () => {
+    const { writer, settle, create } = await studio({ review: true });
+    writer.answer(reply(moduleOf('Перший')));
+    writer.answer(reply(`function Video({ h }) { fetch('x'); return h('svg', {}); }`));
+
+    const made = await settle(await create());
+
+    expect(made.freestyle.status).toBe('ready');
+    expect(made.freestyle.module).toBe(moduleOf('Перший'));
+    expect(made.freestyle.costUsd).toBeCloseTo(costUsd(USAGE) * 2, 6);
+  });
+
+  it('keeps the first module, with no second call, when studio-render draws no stills', async () => {
+    const { writer, renderer, settle, create } = await studio({ review: true });
+    renderer.failStills();
+    writer.answer(reply(moduleOf('Перший')));
+
+    const made = await settle(await create());
+
+    expect(made.freestyle.module).toBe(moduleOf('Перший'));
+    expect(writer.asks).toHaveLength(1);
+  });
+
+  it('skips the review when writing the module already cost most of the dollar', async () => {
+    const { writer, renderer, settle, create } = await studio({ review: true });
+    const dear: TokenUsage = { input: 20_000, output: 30_000, cacheRead: 0, cacheWrite: 0 };
+    writer.answer({ ...reply(moduleOf('Дорогий')), usage: dear });
+
+    const made = await settle(await create());
+
+    expect(made.freestyle.module).toBe(moduleOf('Дорогий'));
+    expect(renderer.stillAsks).toEqual([]);
+    expect(writer.asks).toHaveLength(1);
   });
 
   it('places the uploaded app screenshots with URLs the browser may read', async () => {

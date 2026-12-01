@@ -1,4 +1,4 @@
-import type { RenderJob } from '@slovo/contracts/studio';
+import type { FreestyleVideo, RenderJob } from '@slovo/contracts/studio';
 
 import type {
   GroupPost,
@@ -88,17 +88,35 @@ export function memoryStudioFiles(): StudioFiles & { readonly keys: () => string
 /** A `studio-render` that takes every job and keeps it; a test answers with the callback. */
 export interface FakeRenderService extends RenderService {
   readonly jobs: RenderJob[];
+  /** Every ask for stills, as its video and frames. */
+  readonly stillAsks: { readonly video: FreestyleVideo; readonly frames: readonly number[] }[];
   /** Makes the next start reject, as a service that does not answer. */
   failNext(): void;
+  /** Makes every later ask for stills reject, as a service that draws none. */
+  failStills(): void;
 }
+
+/** The fake's still of a frame: a JPEG's first bytes and the frame. */
+export const fakeStill = (frame: number) => new Uint8Array([0xff, 0xd8, 0xff, frame % 256]);
 
 export function createFakeRenderService(): FakeRenderService {
   const jobs: RenderJob[] = [];
+  const stillAsks: FakeRenderService['stillAsks'] = [];
   let failing = false;
+  let failingStills = false;
   return {
     jobs,
+    stillAsks,
     failNext: () => {
       failing = true;
+    },
+    failStills: () => {
+      failingStills = true;
+    },
+    stills(video, frames) {
+      if (failingStills) return Promise.reject(new Error('studio-render drew no stills'));
+      stillAsks.push({ video, frames });
+      return Promise.resolve(frames.map(fakeStill));
     },
     start(job) {
       if (failing) {

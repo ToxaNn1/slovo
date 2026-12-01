@@ -828,6 +828,7 @@ export function testApp({
       passwordHash: studioOption.passwordHash ?? TEST_STUDIO_PASSWORD_HASH,
       renderSecret: TEST_STUDIO_RENDER_SECRET,
       ports: studioPorts,
+      freestyleRuntime: 'test-runtime',
     },
   });
   const ip = newIp();

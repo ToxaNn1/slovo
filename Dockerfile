@@ -28,6 +28,9 @@ RUN pnpm install --frozen-lockfile --prod \
 # Content lives in Postgres (ADR 0090): the image keeps none of an Edition's
 # content folder.
 RUN find editions -path '*/content/*' -type f -delete
+# The free-style runtime's build, baked into apps/backend: the image keeps no
+# packages/studio-scenes, and a new build renders free-style videos anew.
+RUN cd apps/backend && node --import tsx src/studio/freestyle/runtime-build-command.ts
 
 # The owner admin (ADR 0088), built by Vite with the development dependencies
 # it needs; the image keeps its dist alone, which the backend serves at /admin.

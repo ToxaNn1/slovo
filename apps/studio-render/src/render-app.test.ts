@@ -1,16 +1,25 @@
 import {
+  FreestyleStillsSchema,
   normScenario,
+  STILLS_PATH,
   RenderCallbackSchema,
   STUDIO_RENDER_SECRET_HEADER,
   DEFAULT_OVERLAY,
   type FreestyleJob,
+  type FreestyleVideo,
   type OverlayJob,
   type RenderCallback,
   type ScenarioJob,
 } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
-import { createRenderApp, HEALTH_PATH, JOBS_PATH, type Renderer } from './render-app';
+import {
+  createRenderApp,
+  HEALTH_PATH,
+  JOBS_PATH,
+  type Renderer,
+  type StillRenderer,
+} from './render-app';
 
 const SECRET = 'a-test-studio-render-secret';
 const VIDEO = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
@@ -356,5 +365,73 @@ describe('studio-render over HTTP', () => {
     const unset = createRenderApp({ secret: undefined, renderer });
     expect((await post(unset, job())).status).toBe(503);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('stills of a free-style video', () => {
+  const freestyle: FreestyleVideo = {
+    module: 'function Video({ h }) { return h("svg"); }',
+    seconds: 8,
+    size: '9:16',
+    screenshots: [],
+    endCard: true,
+    look: 'clean',
+  };
+
+  function fakeStills(outcome: Error | 'stills' = 'stills') {
+    const asked: { video: FreestyleVideo; frames: readonly number[] }[] = [];
+    const stills: StillRenderer = {
+      stills(video, frames) {
+        asked.push({ video, frames });
+        if (outcome instanceof Error) return Promise.reject(outcome);
+        return Promise.resolve(frames.map((frame) => new Uint8Array([0xff, 0xd8, frame])));
+      },
+    };
+    return { stills, asked };
+  }
+
+  const ask = (service: ReturnType<typeof createRenderApp>, body: unknown, secret = SECRET) =>
+    service.app.request(STILLS_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
+      body: JSON.stringify(body),
+    });
+
+  it('draws the frames asked for and answers them as JPEGs, in order', async () => {
+    const { stills, asked } = fakeStills();
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });
+
+    const response = await ask(service, { freestyle, frames: [30, 90, 150] });
+
+    expect(response.status).toBe(200);
+    const answer = FreestyleStillsSchema.parse(await response.json());
+    expect(answer.stills.map((still) => [...Buffer.from(still, 'base64')])).toEqual([
+      [0xff, 0xd8, 30],
+      [0xff, 0xd8, 90],
+      [0xff, 0xd8, 150],
+    ]);
+    expect(asked).toEqual([{ video: freestyle, frames: [30, 90, 150] }]);
+  });
+
+  it('refuses a wrong secret, a bad ask and a service without stills', async () => {
+    const { stills, asked } = fakeStills();
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });
+    expect((await ask(service, { freestyle, frames: [1] }, 'wrong')).status).toBe(401);
+    expect((await ask(service, { freestyle, frames: [] })).status).toBe(400);
+    expect((await ask(service, { frames: [1] })).status).toBe(400);
+    expect(asked).toEqual([]);
+
+    const none = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer });
+    expect((await ask(none, { freestyle, frames: [1] })).status).toBe(503);
+  });
+
+  it('answers 502 with the error when the stills fail', async () => {
+    const { stills } = fakeStills(new Error('the module threw'));
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });
+
+    const response = await ask(service, { freestyle, frames: [1] });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ code: 'STILLS_FAILED', message: 'the module threw' });
   });
 });

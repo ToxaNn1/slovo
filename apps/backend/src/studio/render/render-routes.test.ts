@@ -1,4 +1,5 @@
 import {
+  FreestyleRequestSchema,
   GenerationRequestSchema,
   GroupPostResultSchema,
   normScenario,
@@ -14,6 +15,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { createDatabase } from '../../database/database';
 import {
+  studioFreestyles,
   studioGenerations,
   studioOwnerAlerts,
   studioRenders,
@@ -41,7 +43,10 @@ const scenario = (title: string) =>
   });
 
 /** The studio API's Renders over a database and fake ports, as the studio mounts them. */
-function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () => ({})) {
+function studio(
+  change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () => ({}),
+  freestyleRuntime = 'runtime-a',
+) {
   const database = createDatabase(testDatabaseUrl(), silentLogger);
   onTestFinished(() => database.close());
   const fakes = createFakeStudioPorts();
@@ -57,6 +62,7 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
     }),
     callbackUrl: CALLBACK_URL,
     studioUrl: (path) => `https://studio.slovo.test${path}`,
+    freestyleRuntime,
   });
   const api = new Hono()
     .route('/', renderRoutes(queue))
@@ -128,7 +134,9 @@ function studio(change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () =>
 
 beforeEach(async () => {
   const database = createDatabase(testDatabaseUrl(), silentLogger);
+  await database.db.delete(studioRenders);
   await database.db.delete(studioGenerations);
+  await database.db.delete(studioFreestyles);
   await database.db.delete(studioSettings);
   await database.db.delete(studioOwnerAlerts);
   await database.close();
@@ -668,5 +676,52 @@ describe('the group post of a finished Render', () => {
     expect(none.status).toBe(404);
     expect((await s.api.request('/renders/nope/group', { method: 'POST' })).status).toBe(404);
     expect(s.fakes.messenger.posts).toEqual([]);
+  });
+});
+
+describe('a free-style Render', () => {
+  async function freestyle(s: ReturnType<typeof studio>, version = 1): Promise<string> {
+    const [row] = await s.database.db
+      .insert(studioFreestyles)
+      .values({
+        createdAt: new Date(),
+        request: FreestyleRequestSchema.parse({ prompt: 'коло котиться', seconds: 8 }),
+        status: 'ready',
+        module: 'function Video({ h }) { return h("svg", {}); }',
+        version,
+      })
+      .returning({ id: studioFreestyles.id });
+    if (row === undefined) throw new Error('no free-style video');
+    return row.id;
+  }
+
+  async function doneRender(s: ReturnType<typeof studio>, freestyleId: string) {
+    const made = await s.queue.requestFreestyle(freestyleId, '9:16');
+    if (!made.ok) throw new Error('refused');
+    await s.done(made.render.id);
+    return made.render.id;
+  }
+
+  it('hands back the done render of the same version on the same runtime build', async () => {
+    const s = studio();
+    const id = await freestyle(s);
+    const first = await doneRender(s, id);
+
+    const again = await s.queue.requestFreestyle(id, '9:16');
+
+    expect(again).toMatchObject({ ok: true, created: false, render: { id: first } });
+  });
+
+  it('renders anew once a deploy changed the runtime build', async () => {
+    const before = studio(() => ({}), 'runtime-a');
+    const id = await freestyle(before);
+    const old = await doneRender(before, id);
+
+    const after = studio(() => ({}), 'runtime-b');
+    const fresh = await after.queue.requestFreestyle(id, '9:16');
+
+    expect(fresh).toMatchObject({ ok: true, created: true });
+    if (fresh.ok) expect(fresh.render.id).not.toBe(old);
+    expect(after.fakes.renderer.jobs).toHaveLength(1);
   });
 });

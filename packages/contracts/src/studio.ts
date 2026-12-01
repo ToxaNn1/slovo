@@ -792,6 +792,25 @@ export const FreestyleJobSchema = z.strictObject({
 });
 export type FreestyleJob = z.infer<typeof FreestyleJobSchema>;
 
+/** The path of `studio-render` that draws stills of a free-style video for its self-review. */
+export const STILLS_PATH = '/stills';
+
+/** The most stills one ask may take. */
+export const FREESTYLE_STILLS_MAX = 8;
+
+/** An ask for stills of a free-style video: drawn at once and answered, nothing uploaded. */
+export const FreestyleStillsAskSchema = z.strictObject({
+  freestyle: FreestyleVideoSchema,
+  frames: z.array(z.int().min(0)).min(1).max(FREESTYLE_STILLS_MAX),
+});
+export type FreestyleStillsAsk = z.infer<typeof FreestyleStillsAskSchema>;
+
+/** The stills, a base64 JPEG each, in the order of the frames asked for. */
+export const FreestyleStillsSchema = z.strictObject({
+  stills: z.array(z.base64()).max(FREESTYLE_STILLS_MAX),
+});
+export type FreestyleStills = z.infer<typeof FreestyleStillsSchema>;
+
 /** Every job `studio-render` takes; the strict shapes tell them apart (`'overlay' in job`, `'freestyle' in job`). */
 export const RenderJobSchema = z.union([ScenarioJobSchema, OverlayJobSchema, FreestyleJobSchema]);
 export type RenderJob = z.infer<typeof RenderJobSchema>;

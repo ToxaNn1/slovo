@@ -14,6 +14,7 @@ const remotion = vi.hoisted(() => ({
   bundle: vi.fn<(options: { entryPoint: string }) => Promise<string>>(),
   selectComposition: vi.fn<(options: Record<string, unknown>) => Promise<{ id: string }>>(),
   renderMedia: vi.fn<(options: Record<string, unknown>) => Promise<void>>(),
+  renderStill: vi.fn<(options: Record<string, unknown>) => Promise<{ buffer: Buffer | null }>>(),
   cancel: vi.fn<() => void>(),
 }));
 
@@ -22,6 +23,7 @@ vi.mock('@remotion/renderer', () => ({
   makeCancelSignal: () => ({ cancelSignal: 'the-cancel-signal', cancel: remotion.cancel }),
   selectComposition: remotion.selectComposition,
   renderMedia: remotion.renderMedia,
+  renderStill: remotion.renderStill,
 }));
 
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
@@ -203,5 +205,47 @@ describe('the Remotion renderer', () => {
     await expect(
       remotionRenderer().render(scenarioPiece, () => undefined, new AbortController().signal),
     ).rejects.toThrow(/ENOENT/);
+  });
+});
+
+describe('the Remotion stills', () => {
+  it('draws each frame of the free-style composition as a half-size JPEG, in order', async () => {
+    remotion.renderStill.mockImplementation((options) =>
+      Promise.resolve({ buffer: Buffer.from([0xff, 0xd8, Number(options['frame'])]) }),
+    );
+    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
+
+    const stills = await remotionRenderer({ browserExecutable: '/opt/chrome' }).stills(
+      freestylePiece.freestyle,
+      [15, 60],
+    );
+
+    expect(stills.map((still) => [...still])).toEqual([
+      [0xff, 0xd8, 15],
+      [0xff, 0xd8, 60],
+    ]);
+    expect(remotion.selectComposition).toHaveBeenCalledWith({
+      serveUrl: 'file:///bundle',
+      id: 'Freestyle',
+      inputProps: { video: freestylePiece.freestyle },
+      browserExecutable: '/opt/chrome',
+    });
+    expect(remotion.renderStill.mock.calls[0]?.[0]).toMatchObject({
+      serveUrl: 'file:///bundle',
+      composition: { id: 'Freestyle' },
+      frame: 15,
+      imageFormat: 'jpeg',
+      scale: 0.5,
+      output: null,
+      browserExecutable: '/opt/chrome',
+    });
+  });
+
+  it('fails when Remotion handed back no picture', async () => {
+    remotion.renderStill.mockResolvedValueOnce({ buffer: null });
+    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
+    await expect(remotionRenderer().stills(freestylePiece.freestyle, [0])).rejects.toThrow(
+      'no still',
+    );
   });
 });

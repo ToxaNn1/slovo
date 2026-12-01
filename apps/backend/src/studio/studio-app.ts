@@ -36,6 +36,8 @@ export interface StudioDependencies {
    */
   readonly renderSecret: string | undefined;
   readonly ports: StudioPorts;
+  /** The free-style runtime's build (`readRuntimeBuild`): a new one renders free-style videos anew. */
+  readonly freestyleRuntime: string;
 }
 
 /** Where `studio-render` reports to, under the studio's `/api`. */
@@ -83,7 +85,8 @@ export function studioApp({
   auth,
   rateLimits,
   clock,
-}: Pick<StudioDependencies, 'host' | 'dist' | 'renderSecret' | 'ports'> & {
+  freestyleRuntime,
+}: Pick<StudioDependencies, 'host' | 'dist' | 'renderSecret' | 'ports' | 'freestyleRuntime'> & {
   readonly database: Database;
   readonly auth: StudioAuth;
   readonly rateLimits: RateLimits;
@@ -105,6 +108,7 @@ export function studioApp({
     }),
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
     studioUrl: (path) => `https://${host}${path}`,
+    freestyleRuntime,
   });
 
   const api = new Hono<StudioEnv>().use('/*', async (c, next) => {

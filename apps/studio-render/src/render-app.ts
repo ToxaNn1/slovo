@@ -1,10 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
 
 import {
+  FreestyleStillsAskSchema,
   RenderJobSchema,
+  STILLS_PATH,
   STUDIO_RENDER_SECRET_HEADER,
   type RenderCallback,
   type FreestyleJob,
+  type FreestyleStills,
+  type FreestyleVideo,
   type OverlayJob,
   type RenderJob,
   type ScenarioJob,
@@ -45,10 +49,17 @@ export interface Renderer {
   ): Promise<RenderedVideo>;
 }
 
+/** What draws single frames of a free-style video, for the backend's self-review: JPEGs, in order. */
+export interface StillRenderer {
+  stills(video: FreestyleVideo, frames: readonly number[]): Promise<Uint8Array[]>;
+}
+
 export interface RenderAppOptions {
   /** The shared secret of `STUDIO_RENDER_SECRET`; without it no job is taken. */
   readonly secret: string | undefined;
   readonly renderer: Renderer;
+  /** Without it the service draws no stills. */
+  readonly stills?: StillRenderer | undefined;
   readonly fetch?: typeof fetch;
 }
 
@@ -71,7 +82,12 @@ const messageOf = (cause: unknown) =>
  * goes to the upload URL and the outcome to the callback URL. A new job
  * stops the one before, which the backend gave up on.
  */
-export function createRenderApp({ secret, renderer, fetch: fetcher = fetch }: RenderAppOptions) {
+export function createRenderApp({
+  secret,
+  renderer,
+  stills,
+  fetch: fetcher = fetch,
+}: RenderAppOptions) {
   let current: { controller: AbortController; done: Promise<void> } | undefined;
 
   async function report(job: RenderJob, outcome: RenderCallback['outcome']) {
@@ -129,6 +145,24 @@ export function createRenderApp({ secret, renderer, fetch: fetcher = fetch }: Re
       const controller = new AbortController();
       current = { controller, done: run(read.data, controller.signal) };
       return c.json({ renderId: read.data.renderId }, 202);
+    })
+    // Stills are drawn at once, beside any job in hand, and answered: nothing is uploaded.
+    .post(STILLS_PATH, async (c) => {
+      if (secret === undefined || stills === undefined)
+        return c.json({ code: 'NOT_CONFIGURED' }, 503);
+      if (!isSecret(c.req.header(STUDIO_RENDER_SECRET_HEADER), secret))
+        return c.json({ code: 'UNAUTHORIZED' }, 401);
+      const read = FreestyleStillsAskSchema.safeParse(await c.req.json().catch(() => undefined));
+      if (!read.success) return c.json({ code: 'BAD_REQUEST' }, 400);
+      try {
+        const drawn = await stills.stills(read.data.freestyle, read.data.frames);
+        const answer: FreestyleStills = {
+          stills: drawn.map((jpeg) => Buffer.from(jpeg).toString('base64')),
+        };
+        return c.json(answer);
+      } catch (cause) {
+        return c.json({ code: 'STILLS_FAILED', message: messageOf(cause) }, 502);
+      }
     })
     .notFound((c) => c.json({ code: 'NOT_FOUND' }, 404));
 

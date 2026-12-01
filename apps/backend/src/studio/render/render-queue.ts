@@ -67,6 +67,12 @@ export interface RenderQueueDependencies {
   readonly callbackUrl: string;
   /** A page of the studio by its path, `/generations/<id>` say, for the group post's link. */
   readonly studioUrl: (path: string) => string;
+  /**
+   * The build of the free-style runtime this deploy renders with
+   * (`readRuntimeBuild`): part of a free-style Render's revision, so a
+   * runtime fix renders anew instead of handing back an old video.
+   */
+  readonly freestyleRuntime: string;
 }
 
 /** Why a done Render could not be posted to the group again. */
@@ -143,6 +149,7 @@ export function createRenderQueue({
   alerts,
   callbackUrl,
   studioUrl,
+  freestyleRuntime,
 }: RenderQueueDependencies) {
   const { db } = database;
 
@@ -711,7 +718,8 @@ export function createRenderQueue({
     /**
      * Asks for a Render of a ready free-style video (#2256) in a size, as
      * `request` does for a Scenario: the stored module, no model call. A
-     * rewritten or repaired module, a version of its own, renders anew.
+     * rewritten or repaired module, a version of its own, renders anew, and
+     * so does every module once a deploy changed the runtime build.
      */
     async requestFreestyle(
       freestyleId: string,
@@ -726,7 +734,7 @@ export function createRenderQueue({
           .from(studioFreestyles)
           .where(eq(studioFreestyles.id, freestyleId));
         if (freestyle?.status !== 'ready') return { ok: false, refusal: 'no-freestyle' } as const;
-        const revision = `version ${String(freestyle.version)}`;
+        const revision = `version ${String(freestyle.version)} runtime ${freestyleRuntime}`;
         const [kept] = await tx
           .select({ id: studioRenders.id })
           .from(studioRenders)

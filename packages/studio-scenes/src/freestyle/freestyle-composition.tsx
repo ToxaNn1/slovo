@@ -33,6 +33,7 @@ import {
   interpolate,
   random,
 } from './freestyle-api';
+import { EASE, fitText, safeArea } from './freestyle-craft';
 import {
   freestyleBedFrames,
   freestyleBedVolume,
@@ -202,6 +203,9 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
       clamp: (value: number, min: number, max: number) => Math.min(max, Math.max(min, value)),
       random,
       colors: COLORS,
+      fitText,
+      safe: safeArea(width, height),
+      ease: EASE,
       ...lookParts(video.look),
     }),
     [video, width, height],
