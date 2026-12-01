@@ -84,7 +84,7 @@ function Layout() {
           account={<AccountMenu admin={admin} theme={theme} setTheme={setTheme} />}
         />
         <PageHero info={heroInfo} />
-        <main className="flex flex-col gap-[18px]">
+        <main className="flex flex-col gap-[18px] [view-transition-name:admin-page]">
           <HeroInfoContext value={setHeroInfo}>
             <Outlet />
           </HeroInfoContext>
