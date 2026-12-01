@@ -5,7 +5,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useTokens } from '../providers/TokensProvider';
-import { quietScreen as place, space, typeStyle } from '../tokens';
+import { fontScaleCap, quietScreen as place, space, typeStyle } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
 
 /**
@@ -68,6 +68,7 @@ export function QuietScreenHero({
         {label}
       </Text>
       <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('quietTitle', tokens), styles.title, { color: colors.ink }]}

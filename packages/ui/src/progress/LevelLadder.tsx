@@ -1,9 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { levelLadder, typeStyle } from '../tokens';
+import { fontScaleCap, levelLadder, typeStyle } from '../tokens';
 
 /** Where the reader stands on a rung of the ladder. */
 export type LadderState = 'passed' | 'current' | 'ahead';
@@ -101,16 +102,27 @@ export function LevelLadder({
               {...voice}
               numberOfLines={1}
               adjustsFontSizeToFit
+              maxFontSizeMultiplier={fontScaleCap.number}
               style={[typeStyle('ladderName', tokens), { color: text }]}
             >
               {rung.name}
             </Text>
-            <Text {...voice} style={[typeStyle('ladderCaption', tokens), { color: text }]}>
-              {rung.caption}
-            </Text>
-            <Text {...voice} style={[typeStyle('soonTag', tokens), { color: text }]}>
-              {tags[rung.state]}
-            </Text>
+            {/* The card keeps its width: at a large text size these stop growing, and a word
+                still too wide for the card shrinks rather than break. */}
+            <WholeWordsText
+              {...voice}
+              maxFontSizeMultiplier={fontScaleCap.number}
+              text={rung.caption}
+              typeRole="ladderCaption"
+              style={[typeStyle('ladderCaption', tokens), { color: text }]}
+            />
+            <WholeWordsText
+              {...voice}
+              maxFontSizeMultiplier={fontScaleCap.number}
+              text={tags[rung.state]}
+              typeRole="soonTag"
+              style={[typeStyle('soonTag', tokens), { color: text }]}
+            />
           </View>
         );
       })}

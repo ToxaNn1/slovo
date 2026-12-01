@@ -19,7 +19,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { badgeStamp, capitalMarkRoom, motion, typeStyle } from '../tokens';
+import { badgeStamp, capitalMarkRoom, fontScaleCap, motion, typeStyle } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { StampHalftone } from './StampHalftone';
 import { bezier, REDUCED_FADE } from '../primitives/timing';
@@ -153,6 +153,7 @@ export function BadgeStamp({
     <>
       {kicker !== undefined && (
         <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
           {...voice}
           adjustsFontSizeToFit
           numberOfLines={1}
@@ -182,6 +183,7 @@ export function BadgeStamp({
         </Animated.View>
       </View>
       <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('screenTitle', tokens), styles.name, { color: key.ink }]}

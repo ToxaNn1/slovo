@@ -1,8 +1,15 @@
 import { coreTokens, CrosswordDayCard, EditionProvider, TokensProvider } from '@slovo/ui';
 import type { CrosswordDayCardState } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { testStrings } from '../test-strings';
+
+const window = Dimensions.get('window');
+
+afterEach(() => {
+  Dimensions.set({ window });
+});
 
 function card(state: CrosswordDayCardState, onPress: () => void = jest.fn()) {
   return (
@@ -20,6 +27,17 @@ function card(state: CrosswordDayCardState, onPress: () => void = jest.fn()) {
 }
 
 describe('CrosswordDayCard', () => {
+  it('keeps its button beside the name, and drops it under the name at the largest text sizes', async () => {
+    const start = { kind: 'start', line: '7 × 7, 9 words', action: 'Start' } as const;
+    Dimensions.set({ window: { ...window, fontScale: 1 } });
+    await render(card(start));
+    expect(screen.getByTestId('crossword-row')).toHaveStyle({ flexDirection: 'row' });
+
+    Dimensions.set({ window: { ...window, fontScale: 2 } });
+    await render(card(start));
+    expect(screen.getByTestId('crossword-row')).toHaveStyle({ flexDirection: 'column' });
+  });
+
   it('reads a crossword not started as one button: its name, size line and action', async () => {
     const onPress = jest.fn();
     await render(card({ kind: 'start', line: '7 × 7, 9 words', action: 'Start' }, onPress));

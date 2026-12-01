@@ -13,7 +13,13 @@ import { useTokens } from '../providers/TokensProvider';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { useCascade } from '../primitives/useCascade';
 import { usePageTurnActions } from '../primitives/VerticalPager';
-import { entryCardFrame, swipeStampLayout, typeStyle, yesterdayCard } from '../tokens';
+import {
+  entryCardFrame,
+  fontScaleCap,
+  swipeStampLayout,
+  typeStyle,
+  yesterdayCard,
+} from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
 
 /**
@@ -120,6 +126,7 @@ export function YesterdayCard({
             {title}
           </Text>
           <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
             {...voice}
             accessibilityLabel={stressLabel(strings.wordCard, word.lemma, word.stressedVowels)}
             style={[typeStyle('yesterdayLemma', tokens), { color: colors.accent }]}

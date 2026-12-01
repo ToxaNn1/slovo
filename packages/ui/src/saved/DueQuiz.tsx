@@ -192,6 +192,7 @@ export function DueQuizSheet({
             </View>
           </View>
           <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
             {...voice}
             accessibilityRole="header"
             testID="due-quiz-lemma"

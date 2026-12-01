@@ -17,7 +17,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { capitalMarkRoom, newLevelStamp, typeStyle } from '../tokens';
+import { capitalMarkRoom, fontScaleCap, newLevelStamp, typeStyle } from '../tokens';
 import { StampHalftone } from './StampHalftone';
 import { bezierFn, REDUCED_FADE } from '../primitives/timing';
 
@@ -94,6 +94,7 @@ export function NewLevelScreen({
       <View testID={testID} style={[styles.ground, { backgroundColor: tokens.colors.accent }]}>
         <StampHalftone id={`${testID}-halftone`} />
         <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
           {...voice}
           numberOfLines={1}
           style={[typeStyle('newLevelKicker', tokens), styles.kicker, { color: key.background }]}
@@ -101,11 +102,15 @@ export function NewLevelScreen({
           {kicker}
         </Text>
         <Animated.View testID={`${testID}-number`} style={[styles.number, numberStyle]}>
-          <Text style={[typeStyle('newLevelNumber', tokens), { color: key.ink }]}>
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.fixed}
+            style={[typeStyle('newLevelNumber', tokens), { color: key.ink }]}
+          >
             {String(level)}
           </Text>
         </Animated.View>
         <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
           {...voice}
           accessibilityRole="header"
           style={[typeStyle('newLevelTitle', tokens), styles.title, { color: key.ink }]}
