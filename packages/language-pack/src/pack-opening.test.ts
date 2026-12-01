@@ -168,6 +168,17 @@ describe('openPack', () => {
     });
   });
 
+  it("refuses a pack built before a verb's aspect, whose Words have no column for it", async () => {
+    const file = builtPack();
+    editMetadata(file, 'ALTER TABLE words DROP COLUMN aspect');
+
+    expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+      ok: false,
+      reason:
+        "The Language Pack was built before a verb's aspect: its Words have no aspect column. Rebuild the Language Pack.",
+    });
+  });
+
   it.each(['corrections', 'idioms', 'synonym_rows', 'tips'])(
     'refuses a pack built before every kind had a rarity, whose %s have no column for it',
     async (table) => {

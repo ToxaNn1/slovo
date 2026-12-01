@@ -323,7 +323,7 @@ export const guessWord: GameMode = {
         (entry) => entry.id !== answer.id && definitionOf(entry) === definition,
       );
       if (round >= FIRST_TYPED_ROUND && !sharesDefinition) return typedRound(answer);
-      const order = distractorOrder(answer, others, random);
+      const order = distractorOrder(answer, others, random, comparison);
       return roundOf(answer, order, wordOptions, random, gapIn(answer, round, comparison));
     }
     if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);

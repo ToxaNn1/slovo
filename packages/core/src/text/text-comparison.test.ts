@@ -227,3 +227,23 @@ describe('a text found in another', () => {
     expect(ua.find('İstanbul', 'i̇stanbul')).toEqual({ start: 0, end: 8 });
   });
 });
+
+describe('a reflexive Lemma', () => {
+  const uk = createTextComparison({
+    languageTraits: { sortLocale: 'uk', reflexiveEndings: ['ся', 'сь'] },
+    searchLetters: {},
+  });
+
+  it("ends in one of the Edition's reflexive endings, whatever its case and Stress marks", () => {
+    expect(uk.isReflexive('сміятися')).toBe(true);
+    expect(uk.isReflexive('журитись')).toBe(true);
+    expect(uk.isReflexive('БОЯТИСЯ')).toBe(true);
+    expect(uk.isReflexive('боя́тися́')).toBe(true);
+    expect(uk.isReflexive('сидіти')).toBe(false);
+    expect(uk.isReflexive('ся')).toBe(false);
+  });
+
+  it('is never one in an Edition that names no reflexive endings', () => {
+    expect(ua.isReflexive('сміятися')).toBe(false);
+  });
+});

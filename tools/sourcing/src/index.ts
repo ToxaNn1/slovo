@@ -22,7 +22,7 @@ export {
   type SourcingKind,
   type SourcingResult,
 } from './pipeline';
-export { defaultCacheDir, fetchPage, systemClock } from './node-ports';
+export { defaultCacheDir, fetchBytes, fetchPage, systemClock } from './node-ports';
 export {
   POLITE_INTERVAL_MS,
   PoliteClient,
@@ -46,3 +46,5 @@ export { sourceWords, type SourcingOptions } from './source-words';
 export { matchKey, withoutHomonymIndexes } from './text';
 export type { SumAccess } from './sum';
 export { contentSnapshot, type SnapshotResult } from './snapshot';
+export { formSuggester, type FormSuggestion } from './word-forms';
+export { loadHeadwords } from './lemma-sources';

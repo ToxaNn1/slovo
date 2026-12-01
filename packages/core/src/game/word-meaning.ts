@@ -56,7 +56,7 @@ export function wordMeaningRound({
       !areSynonyms(comparison, answer, word),
   );
   const distractors: string[] = [];
-  for (const other of distractorOrder(answer, others, random)) {
+  for (const other of distractorOrder(answer, others, random, comparison)) {
     if (distractors.length === ROUND_OPTIONS - 1) break;
     const shown = definitionAmongSeveral(other);
     const key = keyOf(shown);

@@ -36,14 +36,14 @@ export function meaningQuiz(
   word: Word,
   others: readonly Word[],
   random: Random,
-  comparison: Pick<TextComparison, 'key'>,
+  comparison: Pick<TextComparison, 'key' | 'isReflexive' | 'lowerCase'>,
 ): MeaningQuiz | undefined {
   const keyOf = (meaning: string) => comparison.key(meaning, 'definition');
   const right = definitionAmongSeveral(word);
   const meanings = [right];
   const keys = new Set([keyOf(right), keyOf(word.primaryDefinition)]);
   const candidates = others.filter((other) => other.lemma !== word.lemma);
-  for (const other of distractorOrder(word, candidates, random)) {
+  for (const other of distractorOrder(word, candidates, random, comparison)) {
     if (meanings.length === QUIZ_MEANINGS) break;
     const shown = definitionAmongSeveral(other);
     const key = keyOf(shown);
