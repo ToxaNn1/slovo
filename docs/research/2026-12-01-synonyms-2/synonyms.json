@@ -1,0 +1,1510 @@
+[
+  {
+    "id": "w_5e85ns",
+    "lemma": "сластьон",
+    "before": ["пампушка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пампушка",
+        "reason": "hypernym: сластьон is a kind of пампушка"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5eqs3p",
+    "lemma": "бурчливий",
+    "before": ["буркотливий", "сварливий", "вередливий"],
+    "after": ["буркотливий", "сварливий"],
+    "removed": [
+      {
+        "synonym": "вередливий",
+        "reason": "capricious, not grumbling"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5f9rri",
+    "lemma": "негідь",
+    "before": ["негода", "сльота", "мряка"],
+    "after": ["негода", "сльота"],
+    "removed": [
+      {
+        "synonym": "мряка",
+        "reason": "drizzle is a part of bad weather, not the same notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5htns7",
+    "lemma": "скинія",
+    "before": ["святилище", "намет"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "святилище",
+        "reason": "broader notion"
+      },
+      {
+        "synonym": "намет",
+        "reason": "broader notion: any tent"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5lqy6j",
+    "lemma": "гільйотинувати",
+    "before": ["страчувати"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "страчувати",
+        "reason": "broader: any execution"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5mxjhe",
+    "lemma": "забобон",
+    "before": ["марновірство", "упередження", "повірʼя"],
+    "after": ["марновірство", "повірʼя"],
+    "removed": [
+      {
+        "synonym": "упередження",
+        "reason": "prejudice, not superstition"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5plpzn",
+    "lemma": "фуляр",
+    "before": ["хустка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "хустка",
+        "reason": "broader: any kerchief"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5qscgq",
+    "lemma": "міжусобний",
+    "before": ["усобний", "братовбивчий"],
+    "after": ["усобний"],
+    "removed": [
+      {
+        "synonym": "братовбивчий",
+        "reason": "fratricidal, a different notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5r5b9w",
+    "lemma": "колун",
+    "before": ["сокира"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "сокира",
+        "reason": "broader: any axe"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5rkmpj",
+    "lemma": "сухокостий",
+    "before": ["кістлявий", "кощавий", "худорлявий", "сухоребрий"],
+    "after": ["кістлявий", "кощавий", "сухоребрий"],
+    "removed": [
+      {
+        "synonym": "худорлявий",
+        "reason": "only slightly thin; ours is very thin"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5rkq1p",
+    "lemma": "заобрійний",
+    "before": ["далекий", "дальній", "недосяжний"],
+    "after": ["далекий", "дальній"],
+    "removed": [
+      {
+        "synonym": "недосяжний",
+        "reason": "unreachable, a different notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5rvbpb",
+    "lemma": "кибитка",
+    "before": ["халабуда", "намет"],
+    "after": ["халабуда"],
+    "removed": [
+      {
+        "synonym": "намет",
+        "reason": "tent, not a covered cart"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5seyqz",
+    "lemma": "животіння",
+    "before": ["нидіння", "скніння", "існування"],
+    "after": ["нидіння", "скніння"],
+    "removed": [
+      {
+        "synonym": "існування",
+        "reason": "neutral broader notion; only the phrase злиденне існування fits"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5svyug",
+    "lemma": "кромішній",
+    "before": ["непроглядний", "темний", "чорний"],
+    "after": ["непроглядний"],
+    "removed": [
+      {
+        "synonym": "темний",
+        "reason": "broader, weaker notion"
+      },
+      {
+        "synonym": "чорний",
+        "reason": "colour, broader notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5tjn1n",
+    "lemma": "присок",
+    "before": ["жар", "приск", "попіл"],
+    "after": ["жар", "приск"],
+    "removed": [
+      {
+        "synonym": "попіл",
+        "reason": "broader: any ash, not hot embers"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5v5bz7",
+    "lemma": "паланкін",
+    "before": ["ноші"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "ноші",
+        "reason": "broader: any stretcher"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5va1wb",
+    "lemma": "бригантина",
+    "before": ["бриг", "вітрильник"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "бриг",
+        "reason": "a different ship type"
+      },
+      {
+        "synonym": "вітрильник",
+        "reason": "broader: any sailing ship"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_5x5w42",
+    "lemma": "безземельник",
+    "before": ["наймит", "бідняк"],
+    "after": ["халупник"],
+    "removed": [
+      {
+        "synonym": "наймит",
+        "reason": "a hired labourer, not a landless peasant; different notion"
+      },
+      {
+        "synonym": "бідняк",
+        "reason": "any poor person; broader notion"
+      }
+    ],
+    "added": ["халупник"]
+  },
+  {
+    "id": "w_6092nr",
+    "lemma": "урема",
+    "before": ["плавні", "заплавний ліс", "лозняк"],
+    "after": ["заплавний ліс", "лозняк"],
+    "removed": [
+      {
+        "synonym": "плавні",
+        "reason": "reedy flooded lowlands, not a floodplain forest or thicket"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_65wpbg",
+    "lemma": "рапсод",
+    "before": ["співець", "аед"],
+    "after": ["співець"],
+    "removed": [
+      {
+        "synonym": "аед",
+        "reason": "a distinct earlier Greek singer-composer; neighbouring notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_65ynyj",
+    "lemma": "неоціненний",
+    "before": ["безцінний", "дорогоцінний", "незамінний"],
+    "after": ["безцінний", "дорогоцінний"],
+    "removed": [
+      {
+        "synonym": "незамінний",
+        "reason": "means irreplaceable, not priceless"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6711jx",
+    "lemma": "палінодія",
+    "before": ["зречення"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "зречення",
+        "reason": "the act of renouncing, not a poem of retraction"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_69eixh",
+    "lemma": "письмак",
+    "before": ["писака", "щелкопер"],
+    "after": ["писака"],
+    "removed": [
+      {
+        "synonym": "щелкопер",
+        "reason": "Russian word, not in Ukrainian dictionaries"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6ap56z",
+    "lemma": "капітуляція",
+    "before": ["здача", "поразка"],
+    "after": ["здача"],
+    "removed": [
+      {
+        "synonym": "поразка",
+        "reason": "defeat, a broader/neighbouring notion, not surrender"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6c6ei3",
+    "lemma": "частокіл",
+    "before": ["паркан", "огорожа", "тин", "палісад"],
+    "after": ["паркан", "огорожа", "палісад"],
+    "removed": [
+      {
+        "synonym": "тин",
+        "reason": "a wattle fence woven from twigs, not a fence of stakes"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6cctcx",
+    "lemma": "імпульсивність",
+    "before": ["поривчастість", "запальність"],
+    "after": ["поривчастість"],
+    "removed": [
+      {
+        "synonym": "запальність",
+        "reason": "hot temper, a different trait"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6dgs5v",
+    "lemma": "знетерпеливитися",
+    "before": ["знервуватися", "розхвилюватися"],
+    "after": ["знервуватися"],
+    "removed": [
+      {
+        "synonym": "розхвилюватися",
+        "reason": "to become worried, not to lose patience"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6hyk7a",
+    "lemma": "байбарак",
+    "before": ["кожушок", "кожух", "свита"],
+    "after": ["кожушок", "кожух"],
+    "removed": [
+      {
+        "synonym": "свита",
+        "reason": "a different garment (homespun cloth coat), not a covered sheepskin coat"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6jvk1t",
+    "lemma": "аколада",
+    "before": ["посвята"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "посвята",
+        "reason": "broader notion (any initiation/dedication), not the knighting rite itself"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6k3z81",
+    "lemma": "гаубиця",
+    "before": ["гармата"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "гармата",
+        "reason": "hypernym: a howitzer is one kind of gun"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6kkq81",
+    "lemma": "забороло",
+    "before": ["щит", "оплот"],
+    "after": ["щит"],
+    "removed": [
+      {
+        "synonym": "оплот",
+        "reason": "figurative 'bulwark/stronghold'; neither a visor nor a parapet"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6kqfsx",
+    "lemma": "пижмо",
+    "before": ["пижма"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пижма",
+        "reason": "variant form of the lemma itself"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6rng0u",
+    "lemma": "мінувати",
+    "before": ["замінувати"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "замінувати",
+        "reason": "perfective aspect pair of the lemma, not a separate synonym"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6v6aee",
+    "lemma": "зумер",
+    "before": ["дзвоник", "сигналізатор"],
+    "after": ["дзвоник"],
+    "removed": [
+      {
+        "synonym": "сигналізатор",
+        "reason": "hypernym: any signalling device"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6vrqus",
+    "lemma": "підзор",
+    "before": ["облямівка", "різьблення"],
+    "after": ["облямівка"],
+    "removed": [
+      {
+        "synonym": "різьблення",
+        "reason": "the craft/carving in general, not the decorative trim"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6wjeaz",
+    "lemma": "ерозія",
+    "before": ["вивітрювання", "розмивання"],
+    "after": ["розмивання"],
+    "removed": [
+      {
+        "synonym": "вивітрювання",
+        "reason": "weathering is a distinct neighbouring process, not erosion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6wndlw",
+    "lemma": "вимпел",
+    "before": ["прапорець", "стяг"],
+    "after": ["прапорець"],
+    "removed": [
+      {
+        "synonym": "стяг",
+        "reason": "large banner, not a narrow pennant"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6wp829",
+    "lemma": "піхви",
+    "before": ["футляр"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "футляр",
+        "reason": "broader notion (any case), not a scabbard"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_6ztb8m",
+    "lemma": "фанфарон",
+    "before": ["хвалько", "самохвал", "базіка", "пустодзвін"],
+    "after": ["хвалько", "самохвал"],
+    "removed": [
+      {
+        "synonym": "базіка",
+        "reason": "chatterbox, not a boaster"
+      },
+      {
+        "synonym": "пустодзвін",
+        "reason": "idle talker, not a boaster"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_71isqw",
+    "lemma": "спотикач",
+    "before": ["настоянка", "наливка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "настоянка",
+        "reason": "broader notion (hypernym)"
+      },
+      {
+        "synonym": "наливка",
+        "reason": "different drink (fruit liqueur)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_723630",
+    "lemma": "ажур",
+    "before": ["мереживо"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "мереживо",
+        "reason": "lace is a fabric; ажур is an openwork pattern or 'in order'"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7ajxxc",
+    "lemma": "нерпа",
+    "before": ["тюлень"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "тюлень",
+        "reason": "hypernym: нерпа is one kind of seal"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7bfge9",
+    "lemma": "рекрутчина",
+    "before": ["рекрутство", "набір"],
+    "after": ["рекрутство"],
+    "removed": [
+      {
+        "synonym": "набір",
+        "reason": "broader notion (any recruitment/set)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7c9hc0",
+    "lemma": "авангард",
+    "before": ["передовий загін", "передня лінія"],
+    "after": ["передовий загін"],
+    "removed": [
+      {
+        "synonym": "передня лінія",
+        "reason": "front line, a different notion from vanguard"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7cbfu6",
+    "lemma": "безтарка",
+    "before": ["гарба"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "гарба",
+        "reason": "different vehicle: a large hay/ox cart"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7dclop",
+    "lemma": "безсмак",
+    "before": ["несмак", "кіч"],
+    "after": ["несмак"],
+    "removed": [
+      {
+        "synonym": "кіч",
+        "reason": "kitsch is a tasteless style/object, not lack of taste"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7eez2d",
+    "lemma": "хрия",
+    "before": ["промова", "декламація"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "промова",
+        "reason": "broader notion: any speech, not a set-plan rhetorical exercise"
+      },
+      {
+        "synonym": "декламація",
+        "reason": "recitation, a different notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7fb006",
+    "lemma": "портшез",
+    "before": ["ноші"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "ноші",
+        "reason": "broader/neighbouring: stretcher, not a closed sedan chair"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7fhtwa",
+    "lemma": "упильнувати",
+    "before": ["устежити", "догледіти", "вберегти", "підстерегти"],
+    "after": ["устежити", "догледіти", "вберегти"],
+    "removed": [
+      {
+        "synonym": "підстерегти",
+        "reason": "means lie in wait to catch, not guard/keep safe"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7haugl",
+    "lemma": "траверс",
+    "before": ["насип", "укриття"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "насип",
+        "reason": "broader notion: any embankment"
+      },
+      {
+        "synonym": "укриття",
+        "reason": "neighbouring notion: shelter, not a traverse"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7jz96b",
+    "lemma": "боязкий",
+    "before": ["несміливий", "лякливий", "полохливий", "соромʼязливий"],
+    "after": ["несміливий", "лякливий", "полохливий"],
+    "removed": [
+      {
+        "synonym": "соромʼязливий",
+        "reason": "bashful, a different notion from fearful"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7mc7oi",
+    "lemma": "злословити",
+    "before": ["лихословити", "обмовляти", "пліткувати"],
+    "after": ["лихословити", "обмовляти"],
+    "removed": [
+      {
+        "synonym": "пліткувати",
+        "reason": "gossip, neighbouring notion, not speaking ill"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7qg26t",
+    "lemma": "дубняк",
+    "before": ["діброва", "дубина", "гай"],
+    "after": ["діброва", "дубина"],
+    "removed": [
+      {
+        "synonym": "гай",
+        "reason": "broader: any grove, not an oak wood"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7qhvmh",
+    "lemma": "верхоглядство",
+    "before": ["поверховість", "легковажність"],
+    "after": ["поверховість"],
+    "removed": [
+      {
+        "synonym": "легковажність",
+        "reason": "frivolity, a different notion from superficiality"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7tqqlf",
+    "lemma": "плотолюбець",
+    "before": ["розпусник", "ласолюб"],
+    "after": ["розпусник"],
+    "removed": [
+      {
+        "synonym": "ласолюб",
+        "reason": "means lover of sweets"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7v2pf1",
+    "lemma": "аполог",
+    "before": ["байка", "притча", "алегорія"],
+    "after": ["байка", "притча"],
+    "removed": [
+      {
+        "synonym": "алегорія",
+        "reason": "a literary device, not a fable genre"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7vc3gw",
+    "lemma": "цвяхар",
+    "before": ["коваль"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "коваль",
+        "reason": "broader notion: any smith"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_7z12p9",
+    "lemma": "іржавець",
+    "before": ["болото", "трясовина"],
+    "after": ["болото"],
+    "removed": [
+      {
+        "synonym": "трясовина",
+        "reason": "quaking bog, neighbouring notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_805q0r",
+    "lemma": "вельбот",
+    "before": ["шлюпка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "шлюпка",
+        "reason": "hypernym: a whaleboat is a type of ship's boat"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_80s676",
+    "lemma": "веселини",
+    "before": ["гулянка", "забава", "розвага"],
+    "after": ["гулянка", "забава"],
+    "removed": [
+      {
+        "synonym": "розвага",
+        "reason": "broader notion 'amusement', not a festive party"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_80yabu",
+    "lemma": "камка",
+    "before": ["шовк", "адамашок"],
+    "after": ["адамашок"],
+    "removed": [
+      {
+        "synonym": "шовк",
+        "reason": "broader notion: silk in general, not this patterned fabric"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_84eeiz",
+    "lemma": "багатель",
+    "before": ["пʼєса"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пʼєса",
+        "reason": "hypernym: any piece of music"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_86nrug",
+    "lemma": "ажитація",
+    "before": ["збудження", "хвилювання", "збентеження"],
+    "after": ["збудження", "хвилювання"],
+    "removed": [
+      {
+        "synonym": "збентеження",
+        "reason": "means embarrassment/confusion, not agitated excitement"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_87tllw",
+    "lemma": "лобань",
+    "before": ["головань"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "головань",
+        "reason": "means a big-headed person, not big-foreheaded or stubborn"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8ak8zu",
+    "lemma": "мальованка",
+    "before": ["спідниця"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "спідниця",
+        "reason": "hypernym: any skirt"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8d64iw",
+    "lemma": "ламбрекен",
+    "before": ["підзор", "фалбана"],
+    "after": ["підзор"],
+    "removed": [
+      {
+        "synonym": "фалбана",
+        "reason": "a ruffle/flounce on clothing, not a pelmet over a window"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8dge3q",
+    "lemma": "сибарит",
+    "before": ["гедоніст", "ласолюб"],
+    "after": ["гедоніст"],
+    "removed": [
+      {
+        "synonym": "ласолюб",
+        "reason": "means a lover of sweets, a different notion"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8ejkch",
+    "lemma": "перфекціоніст",
+    "before": ["максималіст"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "максималіст",
+        "reason": "different notion: extreme demands, not striving for flawlessness"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8hk6dj",
+    "lemma": "ясак",
+    "before": ["данина", "податок"],
+    "after": ["данина"],
+    "removed": [
+      {
+        "synonym": "податок",
+        "reason": "broader notion: any tax, not tribute in furs"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8j68g2",
+    "lemma": "батир",
+    "before": ["богатир", "герой", "воїн"],
+    "after": ["богатир", "герой"],
+    "removed": [
+      {
+        "synonym": "воїн",
+        "reason": "broader notion: any warrior, not a hero"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8k0zz9",
+    "lemma": "упривечір",
+    "before": ["надвечір", "увечері", "присмерком"],
+    "after": ["надвечір", "присмерком"],
+    "removed": [
+      {
+        "synonym": "увечері",
+        "reason": "different time: in the evening, not toward evening"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8o3jlr",
+    "lemma": "здоба",
+    "before": ["випічка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "випічка",
+        "reason": "broader notion: any baked goods"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8qiahe",
+    "lemma": "сестринець",
+    "before": ["племінник", "небіж", "сестрич"],
+    "after": ["сестрич"],
+    "removed": [
+      {
+        "synonym": "племінник",
+        "reason": "broader: son of brother or sister"
+      },
+      {
+        "synonym": "небіж",
+        "reason": "broader: son of brother or sister"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8qjcbm",
+    "lemma": "кюре",
+    "before": ["священник", "парох"],
+    "after": ["парох"],
+    "removed": [
+      {
+        "synonym": "священник",
+        "reason": "broader notion: any priest"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8u8shf",
+    "lemma": "загірний",
+    "before": ["далекий"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "далекий",
+        "reason": "broader notion: far, not beyond the mountains"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8wqlq9",
+    "lemma": "рогозоплетіння",
+    "before": ["плетіння"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "плетіння",
+        "reason": "broader notion: any weaving"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8xpchl",
+    "lemma": "рівчак",
+    "before": ["канава", "рів", "борозна"],
+    "after": ["канава", "рів"],
+    "removed": [
+      {
+        "synonym": "борозна",
+        "reason": "different notion: furrow/groove, not a ditch"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8xxrjd",
+    "lemma": "клейстер",
+    "before": ["клей"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "клей",
+        "reason": "broader notion: any glue"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_8y0oa9",
+    "lemma": "кочувати",
+    "before": ["мандрувати", "блукати", "вештатися"],
+    "after": ["мандрувати", "блукати"],
+    "removed": [
+      {
+        "synonym": "вештатися",
+        "reason": "different notion: loiter aimlessly"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_90gk5w",
+    "lemma": "кендюх",
+    "before": ["сальтисон", "шлунок", "незграба", "рубець"],
+    "after": ["сальтисон", "незграба", "рубець"],
+    "removed": [
+      {
+        "synonym": "шлунок",
+        "reason": "broader notion: the whole stomach"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_91pd3i",
+    "lemma": "ходики",
+    "before": ["годинник"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "годинник",
+        "reason": "broader notion: any clock"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_93ducw",
+    "lemma": "панок",
+    "before": ["панисько", "шляхтич"],
+    "after": ["панисько"],
+    "removed": [
+      {
+        "synonym": "шляхтич",
+        "reason": "any nobleman; not specifically a petty or pretentious landowner"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_95fy23",
+    "lemma": "ножівка",
+    "before": ["пилка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пилка",
+        "reason": "broader notion (any saw)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_95rst9",
+    "lemma": "литка",
+    "before": ["литковий мʼяз"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "литковий мʼяз",
+        "reason": "part of the calf, not the calf itself"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_972t21",
+    "lemma": "ігрище",
+    "before": ["гулянка", "вечорниці", "забава"],
+    "after": ["гулянка", "забава"],
+    "removed": [
+      {
+        "synonym": "вечорниці",
+        "reason": "different custom: indoor evening gatherings, not an outdoor ground/festivity"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_98mld9",
+    "lemma": "рейсшина",
+    "before": ["лінійка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "лінійка",
+        "reason": "broader notion (any ruler)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9a8im0",
+    "lemma": "мазниця",
+    "before": ["шапка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "шапка",
+        "reason": "broader notion (any hat)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9b0sz1",
+    "lemma": "дукатик",
+    "before": ["монетка"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "монетка",
+        "reason": "broader notion (any small coin)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9bnz3b",
+    "lemma": "куліш",
+    "before": ["пшоняна каша"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пшоняна каша",
+        "reason": "broader notion / description, not a synonym"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9c8jfe",
+    "lemma": "куман",
+    "before": ["глечик", "збанок"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "глечик",
+        "reason": "broader notion (any jug)"
+      },
+      {
+        "synonym": "збанок",
+        "reason": "broader notion (any jug)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9d46ls",
+    "lemma": "серенада",
+    "before": ["пісня", "романс"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "пісня",
+        "reason": "broader notion"
+      },
+      {
+        "synonym": "романс",
+        "reason": "different genre"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9epg90",
+    "lemma": "шарварок",
+    "before": ["повинність", "метушня", "розгардіяш"],
+    "after": ["метушня", "розгардіяш"],
+    "removed": [
+      {
+        "synonym": "повинність",
+        "reason": "broader notion (any duty/corvée)"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9evnl0",
+    "lemma": "маячення",
+    "before": ["марення", "нісенітниця"],
+    "after": ["марення"],
+    "removed": [
+      {
+        "synonym": "нісенітниця",
+        "reason": "nonsense in general, not feverish delirium"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9hjjdx",
+    "lemma": "попівна",
+    "before": ["поповна"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "поповна",
+        "reason": "variant/misspelling of the lemma itself"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9hs2fs",
+    "lemma": "невінчаний",
+    "before": ["неодружений"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "неодружений",
+        "reason": "means single/unmarried, not living as a couple without church wedding"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9ig1qc",
+    "lemma": "лемішка",
+    "before": ["каша", "розмазня", "тюхтій"],
+    "after": ["розмазня", "тюхтій"],
+    "removed": [
+      {
+        "synonym": "каша",
+        "reason": "broader notion; goroh lists it only for 'каша в голові'"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9kpl3g",
+    "lemma": "хормейстер",
+    "before": ["диригент", "регент"],
+    "after": ["регент"],
+    "removed": [
+      {
+        "synonym": "диригент",
+        "reason": "broader: any conductor, not specifically of a choir"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9ora77",
+    "lemma": "шахиншах",
+    "before": ["шах", "монарх"],
+    "after": ["шах"],
+    "removed": [
+      {
+        "synonym": "монарх",
+        "reason": "broader notion: any monarch"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9v8bqn",
+    "lemma": "ладан",
+    "before": ["фіміам", "пахощі"],
+    "after": ["фіміам"],
+    "removed": [
+      {
+        "synonym": "пахощі",
+        "reason": "broader: any fragrance, not the resin"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9vewcv",
+    "lemma": "хворостяний",
+    "before": ["плетений", "лозовий"],
+    "after": ["плетений"],
+    "removed": [
+      {
+        "synonym": "лозовий",
+        "reason": "different material: made of willow vine, not brushwood"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9vn7gz",
+    "lemma": "фляки",
+    "before": ["рубці", "тельбухи"],
+    "after": ["рубці"],
+    "removed": [
+      {
+        "synonym": "тельбухи",
+        "reason": "offal/guts generally, not the dish"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_9zf846",
+    "lemma": "чубити",
+    "before": ["скубти", "бити"],
+    "after": ["скубти"],
+    "removed": [
+      {
+        "synonym": "бити",
+        "reason": "broader: to beat in general, not by the forelock"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_a08n6o",
+    "lemma": "пригонич",
+    "before": ["наглядач", "посіпака"],
+    "after": ["наглядач"],
+    "removed": [
+      {
+        "synonym": "посіпака",
+        "reason": "associated notion: henchman, not an overseer"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_a1dzr2",
+    "lemma": "ретязь",
+    "before": ["ланцюг", "кайдани", "пута"],
+    "after": ["ланцюг"],
+    "removed": [
+      {
+        "synonym": "кайдани",
+        "reason": "neighbouring notion: shackles, not a chain"
+      },
+      {
+        "synonym": "пута",
+        "reason": "neighbouring notion: fetters, not a chain"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_a1eumw",
+    "lemma": "незглибимість",
+    "before": ["бездонність", "глибина"],
+    "after": ["бездонність"],
+    "removed": [
+      {
+        "synonym": "глибина",
+        "reason": "broader: plain depth, not unfathomable depth"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_a599kf",
+    "lemma": "охочекомонний",
+    "before": ["кінний", "найманий"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "кінний",
+        "reason": "only one component (mounted), broader"
+      },
+      {
+        "synonym": "найманий",
+        "reason": "only one component (hired), broader"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_a9um9j",
+    "lemma": "пахоля",
+    "before": ["хлопʼя", "хлопчик", "підліток"],
+    "after": ["хлопʼя", "хлопчик"],
+    "removed": [
+      {
+        "synonym": "підліток",
+        "reason": "teenager 12-16, not a small boy"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_agwur3",
+    "lemma": "компендіум",
+    "before": ["конспект", "посібник", "виклад"],
+    "after": ["конспект", "посібник"],
+    "removed": [
+      {
+        "synonym": "виклад",
+        "reason": "broader notion: any exposition"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_aj1utt",
+    "lemma": "наріччя",
+    "before": ["діалект", "говір"],
+    "after": ["діалект"],
+    "removed": [
+      {
+        "synonym": "говір",
+        "reason": "narrower unit: a dialect group consists of govory"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_akzbi7",
+    "lemma": "інвектива",
+    "before": ["звинувачення", "викриття", "нападки"],
+    "after": ["звинувачення", "нападки"],
+    "removed": [
+      {
+        "synonym": "викриття",
+        "reason": "different notion: exposure/disclosure, not an attack"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_al334w",
+    "lemma": "єктенія",
+    "before": ["молитва"],
+    "after": [],
+    "removed": [
+      {
+        "synonym": "молитва",
+        "reason": "broader notion: prayer in general"
+      }
+    ],
+    "added": []
+  },
+  {
+    "id": "w_ang2c3",
+    "lemma": "розчулення",
+    "before": ["зворушення", "хвилювання"],
+    "after": ["зворушення"],
+    "removed": [
+      {
+        "synonym": "хвилювання",
+        "reason": "broader/different: agitation, not tender emotion"
+      }
+    ],
+    "added": []
+  }
+]
