@@ -35,6 +35,27 @@ def label(e):
     return e.get("title", e["id"])
 
 
+SEVERITIES = ("broken", "giveaway", "note")
+print("## Зведена таблиця по режимах\n")
+print("| Режим | увімк. | придатних (1–5) | можна запитати (1–5) | діапазонів з відмовою | ігор | раундів зіграно | різних раундів | зламаних | видають відповідь | зауваг | частка зіграних раундів з вадою |")
+print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+for m in MODES:
+    full = summary.get(f"{m}|1-5", {})
+    stats = [summary[f"{m}|{r}"] for r in RANGES if f"{m}|{r}" in summary]
+    refused = sum(1 for s in stats if "eligible" not in s or (s.get("games", 0) == 0))
+    games = sum(s.get("games", 0) for s in stats)
+    mine = [i for i in issues if i["mode"] == m]
+    sev = {v: len({(i["answerId"], i["prompt"], tuple(i["options"] or ())) for i in mine if i["severity"] == v}) for v in SEVERITIES}
+    flawed = {}
+    for i in mine:
+        flawed[(i["answerId"], i["prompt"], tuple(i["options"] or ()))] = i["count"]
+    played = checks["rounds"].get(m, 0)
+    share = f"{100 * sum(flawed.values()) / played:.1f} %" if played else "—"
+    elig = full.get("eligible", "—")
+    ask = elig - len(full["notAskable"]) if "notAskable" in full else "—"
+    print(f"| {m} | {'так' if full.get('on') else 'ні'} | {elig} | {ask} | {refused} з {len(RANGES)} | {games} | {played} | {checks['distinct'].get(m, 0)} | {sev['broken']} | {sev['giveaway']} | {sev['note']} | {share} |")
+print()
+
 print("## Таблиці по режимах\n")
 for m in MODES:
     print(f"### {m}\n")

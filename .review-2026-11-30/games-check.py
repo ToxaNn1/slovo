@@ -59,6 +59,7 @@ def parses(word):
                     "anim": "anim" in grams,
                     "known": p.is_known,
                     "normal": p.normal_form,
+                    "grams": grams,
                 }
             )
         _cache[word] = out
@@ -262,6 +263,106 @@ def lev(a, b):
     return prev[-1]
 
 
+def first_word(text):
+    ws = [w for _, _, w in tokens(clean(text))]
+    return ws[0] if ws else None
+
+
+def verb_shape(word):
+    """(aspects, reflexive) of an infinitive reading, or None."""
+    ps = [p for p in parses(word) if p["pos"] == "INFN" or ("infn" in p["grams"] and p["pos"] == "VERB")]
+    if not ps:
+        return None
+    aspects = {a for p in ps for a in ("perf", "impf") if a in p["grams"]}
+    refl = clean(word).lower().endswith(("ся", "сь"))
+    return aspects, refl
+
+
+def noun_numbers(word):
+    """Numbers of the nominative noun readings, or None."""
+    ps = [p for p in parses(word) if p["pos"] == "NOUN" and p["case"] == "nomn"]
+    if not ps:
+        return None
+    return {("plur" if p["number"] == "plur" else "sing") for p in ps}
+
+
+SAME_AS = re.compile(r"^\s*(те саме|те ж саме|так само)", re.I)
+
+
+def definition_head(definition):
+    """The shape the Definition promises: ('verb', aspects, refl) | ('noun', numbers) | None."""
+    if SAME_AS.match(clean(definition)):
+        return None
+    w = first_word(definition)
+    if w is None:
+        return None
+    v = verb_shape(w)
+    if v:
+        return ("verb",) + v
+    n = noun_numbers(w)
+    if n and all(p["pos"] == "NOUN" for p in parses(w)):
+        return ("noun", n)
+    return None
+
+
+def shape_clash(head, lemma):
+    """Why a Lemma doesn't match the shape its Definition promises, or None."""
+    if head is None or " " in lemma.strip():
+        return None
+    if head[0] == "verb":
+        v = verb_shape(lemma)
+        if v is None:
+            return None
+        _, aspects, refl = head
+        if len(aspects) == 1 and v[0] and not (aspects & v[0]):
+            return f"вид: визначення {'/'.join(aspects)}, «{clean(lemma)}» {'/'.join(sorted(v[0]))}"
+        if refl != v[1]:
+            return f"зворотність: визначення {'з -ся' if refl else 'без -ся'}, «{clean(lemma)}» {'з -ся' if v[1] else 'без -ся'}"
+        return None
+    n = noun_numbers(lemma)
+    if n is None or len(head[1]) != 1:
+        return None
+    if not (head[1] & n):
+        return f"число: визначення {'/'.join(head[1])}, «{clean(lemma)}» {'/'.join(sorted(n))}"
+    return None
+
+
+def text_class(text, expression=False):
+    """A coarse grammatical class of a Definition or an expression."""
+    ws = [w for _, _, w in tokens(clean(text))]
+    if not ws:
+        return None
+    if expression:
+        return "verb" if any(any(p["pos"] in ("VERB", "INFN") for p in parses(w)) and all(p["pos"] in ("VERB", "INFN") for p in parses(w)) for w in ws) else "other"
+    if SAME_AS.match(clean(text)):
+        return None
+    w = ws[0]
+    ps = parses(w)
+    if verb_shape(w):
+        return "verb"
+    if ps and all(p["pos"] == "ADVB" for p in ps):
+        return "adv"
+    if ps and all(p["pos"] == "NOUN" for p in ps):
+        return "noun"
+    return None
+
+
+def definition_shape_round(r, definition, lemma_texts, right_index):
+    """A pick whose prompt is a Definition: options whose shape the Definition rules out."""
+    head = definition_head(definition)
+    right = clean(lemma_texts[right_index])
+    clash_right = shape_clash(head, right)
+    if clash_right:
+        issue(r, "визначення-не-у-формі-леми", f"«{right}»: {clash_right}", "note")
+        return
+    for i, t in enumerate(lemma_texts):
+        if i == right_index:
+            continue
+        c = shape_clash(head, clean(t))
+        if c:
+            issue(r, "форма-визначення-видає", f"«{clean(t)}» — {c}", "giveaway")
+
+
 issues = []
 distractor_use = collections.defaultdict(collections.Counter)
 round_counts = collections.Counter()
@@ -364,6 +465,9 @@ def guess_word_round(r):
             l = leaks(c["prompt"], e["lemma"])
             if l:
                 issue(r, "визначення-підказує", f"«{l}» у визначенні слова «{e['lemma']}»", "giveaway")
+            sc = shape_clash(definition_head(c["prompt"]), e["lemma"])
+            if sc:
+                issue(r, "визначення-не-у-формі-леми", f"«{e['lemma']}»: {sc}", "note")
             return
         right = clean(c["options"][c["correct"]]["text"])
         gap = c.get("gap")
@@ -381,6 +485,7 @@ def guess_word_round(r):
             l = leaks(c["prompt"], e["lemma"])
             if l:
                 issue(r, "визначення-підказує", f"«{l}» у визначенні слова «{e['lemma']}»", "giveaway")
+            definition_shape_round(r, c["prompt"], [o["text"] for o in c["options"]], c["correct"])
         pos = e["partOfSpeech"]
         for i, o in enumerate(c["options"]):
             if i == c["correct"]:
@@ -396,6 +501,10 @@ def guess_word_round(r):
             if l:
                 issue(r, "визначення-підказує", f"«{l}» у визначенні звороту «{e['expression']}»", "giveaway")
                 break
+        rc = text_class(c["options"][c["correct"]]["text"], expression=True)
+        for i, o in enumerate(c["options"]):
+            if i != c["correct"] and text_class(o["text"], expression=True) != rc:
+                issue(r, "форма-звороту-видає", f"«{o['text']}» ({text_class(o['text'], True)}) при «{e['expression']}» ({rc})", "giveaway")
     elif kind == "synonymRow":
         dom = clean(c["prompt"])
         right = clean(c["options"][c["correct"]]["text"])
@@ -453,6 +562,9 @@ def chips_round(r):
         l = leaks(c["prompt"], e["lemma"])
         if l:
             issue(r, "визначення-підказує", f"«{l}» у визначенні слова «{e['lemma']}»", "giveaway")
+        sc = shape_clash(definition_head(c["prompt"]), e["lemma"])
+        if sc:
+            issue(r, "визначення-не-у-формі-леми", f"«{e['lemma']}»: {sc}", "note")
 
 
 def typed_round(r):
@@ -462,6 +574,9 @@ def typed_round(r):
         l = leaks(c["prompt"], e["lemma"])
         if l:
             issue(r, "визначення-підказує", f"«{l}» у визначенні слова «{e['lemma']}»", "giveaway")
+        sc = shape_clash(definition_head(c["prompt"]), e["lemma"])
+        if sc:
+            issue(r, "визначення-не-у-формі-леми", f"«{e['lemma']}»: {sc}", "note")
         return
     # type-word: a Correction
     if c.get("highlight") is None:
@@ -487,6 +602,9 @@ def pairs_round(r):
             if l:
                 own = p is q
                 issue(r, "визначення-підказує" if own else "чуже-визначення-з-коренем", f"«{l}» у визначенні «{clean(q['word'])}» ↔ «{clean(p['word'])}»", "giveaway")
+        sc = shape_clash(definition_head(p["definition"]), p["word"])
+        if sc:
+            issue(r, "визначення-не-у-формі-леми", f"«{clean(p['word'])}»: {sc}", "note")
 
 
 def origin_round(r):
@@ -506,6 +624,11 @@ def idiom_meaning_round(r):
         if l:
             issue(r, "визначення-підказує", f"«{l}» у правильному тлумаченні «{e['expression']}»", "giveaway")
             break
+    rc = text_class(right)
+    for i, o in enumerate(c["options"]):
+        oc = text_class(o["text"])
+        if i != c["correct"] and rc and oc and oc != rc:
+            issue(r, "форма-тлумачення-видає", f"«{o['text'][:60]}» ({oc}) при правильному ({rc}) «{right[:60]}»", "giveaway")
 
 
 rounds_by_mode = collections.Counter()
