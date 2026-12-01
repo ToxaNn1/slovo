@@ -2,7 +2,8 @@
  * The commands that write through the content write API, one batch per run
  * (ADR 0090), and `check`, which runs the shared content rules on the input
  * locally and sends nothing. Each prints the API's answer: the id, the record
- * version, the content version and the batch, or what refused the write.
+ * version, the content version and the batch, or, for an Агент's write held
+ * until the owner publishes it (ADR 0220), that it waits; or what refused it.
  */
 import type { ApiClient } from '@slovo/contracts/api';
 import { ID_PREFIX, checkWrites, contentSetOf, recordFileOf } from '@slovo/content-rules';
@@ -18,6 +19,7 @@ export interface Io {
 }
 
 interface Written {
+  readonly status: 'published' | 'held';
   readonly id: string;
   readonly recordVersion: number;
   readonly contentVersion: number;
@@ -25,9 +27,18 @@ interface Written {
   readonly needsNewRecording?: boolean | undefined;
 }
 
-const writtenLine = ({ id, recordVersion, contentVersion, batchId, needsNewRecording }: Written) =>
-  `${id} v${String(recordVersion)} content v${String(contentVersion)} batch ${batchId}` +
-  (needsNewRecording === true ? ' needs new Recording' : '');
+const writtenLine = ({
+  status,
+  id,
+  recordVersion,
+  contentVersion,
+  batchId,
+  needsNewRecording,
+}: Written) =>
+  status === 'held'
+    ? `${id} v${String(recordVersion)} held batch ${batchId}: waits for the owner in the Content queue`
+    : `${id} v${String(recordVersion)} content v${String(contentVersion)} batch ${batchId}` +
+      (needsNewRecording === true ? ' needs new Recording' : '');
 
 /** Runs a write, printing its answer or its refusal; false when it was refused. */
 async function attempt<T>(
@@ -47,9 +58,18 @@ async function attempt<T>(
 }
 
 /** Opens the run's one batch; undefined, with the refusal printed, when the API refuses it. */
-async function openBatch(api: ApiClient, editionId: string, io: Io): Promise<string | undefined> {
+async function openBatch(
+  api: ApiClient,
+  { editionId, description }: { editionId: string; description?: string | undefined },
+  io: Io,
+): Promise<string | undefined> {
   try {
-    return (await api.admin.content.openBatch({ editionId })).batchId;
+    return (
+      await api.admin.content.openBatch({
+        editionId,
+        ...(description === undefined ? {} : { description }),
+      })
+    ).batchId;
   } catch (error) {
     for (const line of refusalLines('batch', error)) io.problem(line);
     return undefined;
@@ -73,7 +93,12 @@ async function currentVersion(
 /** Creates each record of an array file or a drafts folder; the backend issues the ids. */
 export async function add(
   api: ApiClient,
-  { editionId, kind, path }: { editionId: string; kind: RecordKind; path: string },
+  {
+    editionId,
+    kind,
+    path,
+    description,
+  }: { editionId: string; kind: RecordKind; path: string; description?: string | undefined },
   io: Io,
 ): Promise<number> {
   const incoming = readIncoming(path);
@@ -85,7 +110,7 @@ export async function add(
     io.problem(`${path}: no records to add`);
     return 1;
   }
-  const batchId = await openBatch(api, editionId, io);
+  const batchId = await openBatch(api, { editionId, description }, io);
   if (batchId === undefined) return 1;
   let refused = false;
   for (const { fields, origin } of incoming.records) {
@@ -107,7 +132,19 @@ export async function add(
  */
 export async function edit(
   api: ApiClient,
-  { editionId, kind, id, file }: { editionId: string; kind: RecordKind; id: string; file: string },
+  {
+    editionId,
+    kind,
+    id,
+    file,
+    description,
+  }: {
+    editionId: string;
+    kind: RecordKind;
+    id: string;
+    file: string;
+    description?: string | undefined;
+  },
   io: Io,
 ): Promise<number> {
   const read = readObject(file);
@@ -123,7 +160,7 @@ export async function edit(
   const recordVersion =
     typeof named === 'number' ? named : await currentVersion(api, { editionId, kind, id }, io);
   if (recordVersion === undefined) return 1;
-  const batchId = await openBatch(api, editionId, io);
+  const batchId = await openBatch(api, { editionId, description }, io);
   if (batchId === undefined) return 1;
   const written = await attempt(
     id,
@@ -153,12 +190,19 @@ export async function retire(
     kind,
     id,
     replacedBy,
-  }: { editionId: string; kind: RecordKind; id: string; replacedBy?: string | undefined },
+    description,
+  }: {
+    editionId: string;
+    kind: RecordKind;
+    id: string;
+    replacedBy?: string | undefined;
+    description?: string | undefined;
+  },
   io: Io,
 ): Promise<number> {
   const recordVersion = await currentVersion(api, { editionId, kind, id }, io);
   if (recordVersion === undefined) return 1;
-  const batchId = await openBatch(api, editionId, io);
+  const batchId = await openBatch(api, { editionId, description }, io);
   if (batchId === undefined) return 1;
   const written = await attempt(
     id,
@@ -180,7 +224,7 @@ export async function flag(
   }: { editionId: string; kind: RecordKind; id: string; reason: string },
   io: Io,
 ): Promise<number> {
-  const batchId = await openBatch(api, editionId, io);
+  const batchId = await openBatch(api, { editionId }, io);
   if (batchId === undefined) return 1;
   const flagged = await attempt(
     id,

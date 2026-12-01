@@ -1,6 +1,6 @@
 # Content waves
 
-How the coordinator runs a content wave: new Entries from the sourcing tool (rewritten in the Edition's own words, ADR 0146), landing in Postgres through the content write API with the Агент token, without a version bump or a PR (ADR 0090, 0095). A wave is a CLI run per implementer: its batch lands «не перевірено» in the Черга контенту. A content wave is a spec wave ([waves.md](waves.md)) whose tickets are batches of Entries; what this page does not say, `waves.md` says.
+How the coordinator runs a content wave: new Entries from the sourcing tool (rewritten in the Edition's own words, ADR 0146), landing in Postgres through the content write API with the Агент token, without a version bump or a PR (ADR 0090, 0095). A wave is a CLI run per implementer: its batch is held in the Черга контенту, its writes Drafts that reach readers only once the owner publishes them (ADR 0220). A content wave is a spec wave ([waves.md](waves.md)) whose tickets are batches of Entries; what this page does not say, `waves.md` says.
 
 ## Plan
 
@@ -40,7 +40,7 @@ What the brief points at; the brief itself carries the grant, the branch and the
 - Before `add`, `pnpm content verify tools/sourcing/review/<kind>/drafts --edition uk` must print no `miss`, `llm` or `fetch-failed`: a name that is a file or folder is read as drafts, each verified as the Entry its id prefix names, and drafts alone need no snapshot; `pnpm content check <kind> <drafts> --edition uk` runs the shared content rules locally and sends nothing.
 - For Words, `pnpm content forms tools/sourcing/review/word/drafts --edition uk` suggests each verb's `aspect` and marks plural-only nouns (gender `plural-only`): set what it says, confirm a disagreement by the Definition and check a doubtful one on goroh.pp.ua before `add`.
 - Right before `add`, `pnpm content have --edition uk --kind <kind>` lists the live Entries: a draft whose Lemma is live there with the same sense is dropped and reported «вже є: <id>», a homonym may be added and is named in the report. The sourcing check reads the snapshot of sourcing time, so this is what keeps a rerun over a session that already wrote its Entries from writing them twice.
-- `pnpm content add <kind> <drafts> --edition uk` writes the drafts through the write API in one batch, with `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` from the cloud environment, and prints each id, record version and content version, or the rule that refused it.
+- `pnpm content add <kind> <drafts> --edition uk` writes the drafts through the write API in one held batch, with `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` from the cloud environment, and prints each id and record version as held, or the rule that refused it; `--description <text>` names the batch on its card in the Черга контенту.
 - A Word's Definitions and Word History are written in the Edition's own words from the draft, Examples by public-domain authors plus one own sentence, `sources` «Власна лексикографічна редакція» (ADR 0146); the other kinds follow their rules in ADR 0146; no article goroh marks «Велика мовна модель». The CLI never writes the Edition folder; no content commit, no version bump, no PR.
 - Pages only through the sourcing tool, which keeps one request per host every two seconds through the shared cache. For a page by hand, the helpers: `scripts/content-wave/fetch-article.mjs <url> [filter] [skip]` prints an article's text, at most 2 KB, with language-model blocks hidden; `scripts/content-wave/fetch-osvita.mjs <book url> <last page> <out.txt>` writes an osvita book one paragraph per line with its page, the file `verify --book` reads.
 - Context: at most 10 mapping lookups (`grep -n`, `sed -n`), every output through `tail -20`, never print the Content snapshot whole; commit and push after each step; at ~200k end with `STUCK`.
@@ -48,7 +48,7 @@ What the brief points at; the brief itself carries the grant, the branch and the
 
 ## After the wave
 
-The coordinator only launches the implementers and reads their reports: nothing is merged, recorded or opened as a PR. Each run's batch waits «не перевірено» in the Черга контенту. `FAILED`, `STUCK` or `STALE`: relaunch from the report on the same branch with a one-line plan, or drop the line; a draft `add` refused is fixed and added again in a new run.
+The coordinator only launches the implementers and reads their reports: nothing is merged, recorded or opened as a PR. Each run's batch waits held in the Черга контенту, where the owner publishes the ticked Drafts and returns the rest; a returned Draft is redone in a new run. `FAILED`, `STUCK` or `STALE`: relaunch from the report on the same branch with a one-line plan, or drop the line; a draft `add` refused is fixed and added again in a new run.
 
 ## Lessons of the 06.11 wave
 

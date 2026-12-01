@@ -2,8 +2,8 @@
  * The Content CLI: a thin client of the content write API (ADR 0090), with
  * the Агент token of `$SLOVO_AGENT_TOKEN` and the backend at `$SLOVO_API_URL`:
  *
- *   pnpm content add <kind> <array.json | drafts folder> --edition <id>
- *   pnpm content edit <kind> <id> <file.json> --edition <id>
+ *   pnpm content add <kind> <array.json | drafts folder> --edition <id> [--description <text>]
+ *   pnpm content edit <kind> <id> <file.json> --edition <id> [--description <text>]
  *   pnpm content retire <kind> <id> --edition <id>
  *   pnpm content retire word <id> --replaced-by <id> --edition <id>
  *   pnpm content flag <kind> <id> --reason <text> --edition <id>
@@ -14,7 +14,8 @@
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *
- * `add`, `edit`, `retire` and `flag` open one batch per run and print the
+ * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
+ * saying what it is about on its card in the Content queue, and print the
  * API's answer for each record (./writes.ts). `have` and `counts` print the
  * content snapshot and the content report (./have.ts). `check` runs the
  * shared content rules on the input locally and sends nothing. `forms`
@@ -62,9 +63,9 @@ import { add, check, edit, flag, retire, type Io } from './writes';
 const KINDS = RECORD_KINDS.join('|');
 
 const USAGE = [
-  `Usage: pnpm content add ${KINDS} <array.json | drafts folder> --edition <id>`,
-  `       pnpm content edit ${KINDS} <id> <file.json> --edition <id>`,
-  `       pnpm content retire ${KINDS} <id> --edition <id>`,
+  `Usage: pnpm content add ${KINDS} <array.json | drafts folder> --edition <id> [--description <text>]`,
+  `       pnpm content edit ${KINDS} <id> <file.json> --edition <id> [--description <text>]`,
+  `       pnpm content retire ${KINDS} <id> --edition <id> [--description <text>]`,
   `       pnpm content retire word <id> --replaced-by <id> --edition <id>`,
   `       pnpm content flag ${KINDS} <id> --reason <text> --edition <id>`,
   `       pnpm content have --edition <id> [--kind ${KINDS}]`,
@@ -110,6 +111,7 @@ async function main(): Promise<number> {
       kind: { type: 'string' },
       reason: { type: 'string' },
       'replaced-by': { type: 'string' },
+      description: { type: 'string' },
       changed: { type: 'string' },
       book: { type: 'string' },
       cache: { type: 'string' },
@@ -200,12 +202,18 @@ async function main(): Promise<number> {
   if (kind === undefined) return usage();
   const [first, second] = args;
   if (command === 'add' && args.length === 1 && first !== undefined) {
-    return api === undefined ? 1 : add(api, { editionId, kind, path: here(first) }, terminal);
+    return api === undefined
+      ? 1
+      : add(api, { editionId, kind, path: here(first), description: values.description }, terminal);
   }
   if (command === 'edit' && args.length === 2 && first !== undefined && second !== undefined) {
     return api === undefined
       ? 1
-      : edit(api, { editionId, kind, id: first, file: here(second) }, terminal);
+      : edit(
+          api,
+          { editionId, kind, id: first, file: here(second), description: values.description },
+          terminal,
+        );
   }
   const replacedBy = values['replaced-by'];
   // Only the retire of a Word names the Word that replaces it (ADR 0214).
@@ -213,7 +221,11 @@ async function main(): Promise<number> {
   if (command === 'retire' && args.length === 1 && first !== undefined) {
     return api === undefined
       ? 1
-      : retire(api, { editionId, kind, id: first, replacedBy }, terminal);
+      : retire(
+          api,
+          { editionId, kind, id: first, replacedBy, description: values.description },
+          terminal,
+        );
   }
   if (
     command === 'flag' &&

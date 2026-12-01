@@ -74,6 +74,7 @@ describe('edit', () => {
 
 /** What the backend answers a write of the record. */
 const written = (id: string, recordVersion = 1) => ({
+  status: 'published' as const,
   id,
   recordVersion,
   contentVersion: 42,
@@ -112,6 +113,31 @@ describe('add, against the write API', () => {
     expect(printed).toEqual([
       `w_new001 v1 content v42 batch ${BATCH}`,
       `w_new002 v1 content v42 batch ${BATCH} needs new Recording`,
+    ]);
+  });
+
+  it('reports a held write as waiting for the owner, and names the batch by its description (ADR 0220)', async () => {
+    const file = jsonFile([{ lemma: 'перше' }]);
+    const { api, calls } = backend({
+      openBatch: () => ({ batchId: BATCH }),
+      create: () => ({ ...written('w_new001'), status: 'held', contentVersion: 41 }),
+    });
+    const { io, printed, problems } = fakeIo();
+
+    const code = await add(
+      api,
+      { editionId: 'uk', kind: 'word', path: file, description: 'Слова про ремесла' },
+      io,
+    );
+
+    expect(problems).toEqual([]);
+    expect(code).toBe(0);
+    expect(calls[0]).toEqual({
+      procedure: 'openBatch',
+      input: { editionId: 'uk', description: 'Слова про ремесла' },
+    });
+    expect(printed).toEqual([
+      `w_new001 v1 held batch ${BATCH}: waits for the owner in the Content queue`,
     ]);
   });
 

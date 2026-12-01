@@ -21,6 +21,8 @@ import {
   silentLogger,
   testApp,
   testDatabaseUrl,
+  publishedAtOnce,
+  signedInAdmin,
 } from '../test-support';
 
 /** A scratch folder of the file's own: a copy of the UA Edition folder and the CLI's input files. */
@@ -45,7 +47,7 @@ function folderHash(): string {
   return hash.digest('hex');
 }
 
-/** The backend over HTTP on a database of the test's own, the UA Edition imported, and an Агент token. */
+/** The backend over HTTP on a database of the test's own, the UA Edition imported, an Агент token and a signed-in Власник. */
 async function servedBackend() {
   const own = await createTestDatabase(testDatabaseUrl());
   onTestFinished(() => own.drop());
@@ -69,7 +71,30 @@ async function servedBackend() {
   const server = await startServer({ app: backend.app, database, port: 0 });
   onTestFinished(() => server.stop());
   const url = `http://localhost:${String(server.port)}/v1`;
-  return { ...backend, admin, commandDeps, token, url, agent: backend.clientOf(token) };
+  const owner = (await signedInAdmin(backend, 'owner')).client;
+  return {
+    ...backend,
+    database,
+    admin,
+    commandDeps,
+    token,
+    url,
+    owner,
+    agent: backend.clientOf(token),
+  };
+}
+
+/** The batch a held write's line names: `<id> v<n> held batch <batch>: …`. */
+const heldBatchOf = (stdout: string) => /held batch (\S+):/.exec(stdout)?.[1] ?? '';
+
+/** The owner publishes every Draft of the held batch (ADR 0220). */
+async function publishAll(backend: Backend, batchId: string) {
+  const { records } = await backend.owner.admin.contentQueue.batchRecords({ batchId });
+  return backend.owner.admin.contentQueue.publishBatch({
+    batchId,
+    records: records.map(({ kind, id }) => ({ kind, id })),
+    reason: 'Опубліковано',
+  });
 }
 
 /** Runs `pnpm content` from the repo root, as an agent does, against the API at `url`. */
@@ -122,7 +147,7 @@ async function draftOf(backend: Backend, changes: Record<string, unknown>) {
 }
 
 describe('pnpm content against the content write API', () => {
-  it('adds the drafts in one batch and prints each id and the new content version', async () => {
+  it('adds the drafts as Drafts of one held batch with its description, which the owner then publishes (ADR 0220)', async () => {
     const backend = await servedBackend();
     const before = await snapshotOf(backend);
     const hash = folderHash();
@@ -139,30 +164,42 @@ describe('pnpm content against the content write API', () => {
       drafts,
       '--edition',
       'uk',
+      '--description',
+      'Слова про бондарство',
     );
 
     expect(stderr).not.toMatch(/REFUSED|UNAUTHORIZED/);
     expect(code).toBe(0);
     const lines = stdout.trim().split('\n');
-    expect(lines).toEqual([
-      expect.stringMatching(
-        new RegExp(`^w_[a-z0-9]{6} v1 content v${String(before.contentVersion + 1)} batch \\S+$`),
-      ),
-      expect.stringMatching(
-        new RegExp(`^w_[a-z0-9]{6} v1 content v${String(before.contentVersion + 2)} batch \\S+$`),
-      ),
+    const held = /^w_[a-z0-9]{6} v1 held batch \S+: waits for the owner in the Content queue$/;
+    expect(lines).toEqual([expect.stringMatching(held), expect.stringMatching(held)]);
+    const batchId = heldBatchOf(stdout);
+    expect(new Set(lines.map(heldBatchOf))).toEqual(new Set([batchId]));
+    // Nothing reaches the app before the owner publishes.
+    expect(await snapshotOf(backend)).toEqual(before);
+    const { batches } = await backend.owner.admin.contentQueue.batches({ editionId: 'uk' });
+    expect(batches).toEqual([
+      expect.objectContaining({
+        id: batchId,
+        state: 'held',
+        description: 'Слова про бондарство',
+        added: 2,
+        changed: 0,
+      }),
     ]);
+
+    await publishAll(backend, batchId);
+
     const ids = lines.map((line) => line.split(' ')[0]);
     const after = await snapshotOf(backend);
+    expect(after.contentVersion).toBe(before.contentVersion + 1);
     expect(after.words.filter(({ id }) => ids.includes(id)).map(({ lemma }) => lemma)).toEqual(
       expect.arrayContaining(['обручик', 'обручок']),
     );
-    const batches = new Set(lines.map((line) => line.split(' ').at(-1)));
-    expect(batches.size).toBe(1);
     const actions = (await backend.admin.actions('uk')).filter(({ what }) =>
       what.startsWith('content.word.'),
     );
-    expect(actions.map(({ batchId }) => batchId)).toEqual([...batches, ...batches]);
+    expect(actions.map(({ batchId: of }) => of)).toEqual([batchId, batchId]);
     expect(folderHash()).toBe(hash);
   });
 
@@ -193,13 +230,16 @@ describe('pnpm content against the content write API', () => {
     const added = await content(backend, 'add', 'word', drafts, '--edition', 'uk');
     expect(added.stderr).not.toMatch(/REFUSED|UNAUTHORIZED/);
     expect(added.code).toBe(0);
+    await publishAll(backend, heldBatchOf(added.stdout));
     const [addedId] = added.stdout.trim().split(' ');
     const edit = input('short-edit.json', {
       ...(await draftOf(backend, {})),
       primaryDefinition: long,
       shortDefinition: short,
     });
-    expect((await content(backend, 'edit', 'word', WORD_ID, edit, '--edition', 'uk')).code).toBe(0);
+    const edited = await content(backend, 'edit', 'word', WORD_ID, edit, '--edition', 'uk');
+    expect(edited.code).toBe(0);
+    await publishAll(backend, heldBatchOf(edited.stdout));
 
     const shortOf = (words: readonly { id: string; shortDefinition?: string | undefined }[]) =>
       words
@@ -216,7 +256,9 @@ describe('pnpm content against the content write API', () => {
     // An edit file without the field takes it off the Word.
     const { shortDefinition: _short, ...withoutShort } = await draftOf(backend, {});
     const off = input('short-off.json', withoutShort);
-    expect((await content(backend, 'edit', 'word', WORD_ID, off, '--edition', 'uk')).code).toBe(0);
+    const offEdited = await content(backend, 'edit', 'word', WORD_ID, off, '--edition', 'uk');
+    expect(offEdited.code).toBe(0);
+    await publishAll(backend, heldBatchOf(offEdited.stdout));
     const after = (await snapshotOf(backend)).words.find(({ id }) => id === WORD_ID);
     expect(after).toMatchObject({ primaryDefinition: long });
     expect(after).not.toHaveProperty('shortDefinition');
@@ -224,7 +266,10 @@ describe('pnpm content against the content write API', () => {
 
   it('prints the refusal with the current version when an edit saw a stale one', async () => {
     const backend = await servedBackend();
-    const { batchId } = await backend.agent.admin.content.openBatch({ editionId: 'uk' });
+    const { batchId } = await publishedAtOnce(
+      backend.database,
+      backend.agent.admin.content.openBatch({ editionId: 'uk' }),
+    );
     const fields = await draftOf(backend, {});
     await backend.agent.admin.content.edit({
       editionId: 'uk',
@@ -257,7 +302,6 @@ describe('pnpm content against the content write API', () => {
 
   it('edits from the current record version when the edit file names none', async () => {
     const backend = await servedBackend();
-    const before = await snapshotOf(backend);
     const edit = input('edit-current.json', {
       ...(await draftOf(backend, {})),
       primaryDefinition: 'Кільце з металу чи дерева.',
@@ -274,9 +318,7 @@ describe('pnpm content against the content write API', () => {
     );
 
     expect(code).toBe(0);
-    expect(stdout).toMatch(
-      new RegExp(`^${WORD_ID} v2 content v${String(before.contentVersion + 1)} batch \\S+\\n$`),
-    );
+    expect(stdout).toMatch(new RegExp(`^${WORD_ID} v2 held batch \\S+: waits for the owner`));
   });
 
   it('flags a record with its explanation, which the Action log keeps', async () => {

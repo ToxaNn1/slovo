@@ -1,25 +1,38 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
 import { Stack } from '../charts';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
+import { recordQuery } from '../content-editor/content-editor';
 import { CONTENT_KINDS, categoryOptionsOf } from '../content-editor/kinds';
+import { RecordForm, type Written } from '../content-editor/record-form';
 import { readableField } from '../content-review/readable';
 import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
 import { formatMoment } from '../../format';
+import {
+  type Batch,
+  type BatchRecord,
+  CHANGES,
+  type Confirm,
+  type Filter,
+  kindName,
+  noticeClass,
+  RecordFilters,
+  recordName,
+  records,
+  RECORDS,
+} from './batch-parts';
+import { HeldBatches } from './held-batches';
 import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
 import { SkeletonCards } from '../ui/skeleton';
 
-type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
-type BatchRecord = AdminApiOutputs['contentQueue']['batchRecords']['records'][number];
 type Flag = AdminApiOutputs['contentQueue']['flags']['flags'][number];
 type Report = AdminApiOutputs['contentQueue']['reports']['reports'][number];
-type Confirm = (write: PendingWrite) => void;
 
 const MISTAKE_TYPES: Readonly<Record<Report['type'], string>> = {
   typo: 'одрук',
@@ -28,20 +41,8 @@ const MISTAKE_TYPES: Readonly<Record<Report['type'], string>> = {
   other: 'інше',
 };
 
-const RECORDS = new Intl.PluralRules('uk-UA');
-const RECORD_FORMS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'запис',
-  few: 'записи',
-};
-
-/** «1 запис», «2 записи», «5 записів». */
-const records = (count: number) =>
-  `${String(count)} ${RECORD_FORMS[RECORDS.select(count)] ?? 'записів'}`;
-
 const itemClass =
   'flex flex-wrap items-center gap-3 border-t border-foreground/5 px-1 py-3 text-[13px]';
-
-const noticeClass = 'px-1 py-2 text-[13px]';
 
 /** One glass card of the queue: its title, then its rows. */
 function Block({ title, children }: { title: string; children: ReactNode }) {
@@ -92,7 +93,7 @@ function AgentTag({ author }: { author: string }) {
   );
 }
 
-/** Черга контенту (ADR 0090): the Агент batches, the open flags and the Mistake Reports. */
+/** Черга контенту (ADR 0090, 0220): the Агент batches, the open flags and the Mistake Reports. */
 export function ContentQueue() {
   const [pending, setPending] = useState<PendingWrite | null>(null);
   const batches = useQueueBatches();
@@ -123,7 +124,16 @@ export function ContentQueue() {
           {batches.data !== undefined && batches.data.batches.length > 0 && (
             <QueueStats batches={batches.data.batches} />
           )}
-          <Batches batches={batches.data?.batches ?? []} confirm={setPending} />
+          <HeldBatches
+            batches={(batches.data?.batches ?? []).filter((batch) => batch.state === 'held')}
+            confirm={setPending}
+          />
+          <PublishedBatches
+            batches={(batches.data?.batches ?? []).filter(
+              (batch) => batch.state === 'published-unreviewed',
+            )}
+            confirm={setPending}
+          />
           <Flags flags={flags.data?.flags ?? []} confirm={setPending} />
           <Reports reports={reports.data?.reports ?? []} confirm={setPending} />
         </>
@@ -140,7 +150,11 @@ export function ContentQueue() {
             setPending(null);
           }}
           refusalText={(error) => (error instanceof PartlyDone ? error.message : String(error))}
-        />
+        >
+          {pending.text === undefined ? null : (
+            <p className="text-sm text-muted-foreground">{pending.text}</p>
+          )}
+        </ConfirmDialog>
       )}
     </section>
   );
@@ -247,11 +261,42 @@ function SelectAll({
   );
 }
 
+/** The batches published before ADR 0220, reviewed or rolled back as ADR 0090 has it. */
+function PublishedBatches({ batches, confirm }: { batches: readonly Batch[]; confirm: Confirm }) {
+  if (batches.length === 0) return null;
+  return <Batches batches={batches} confirm={confirm} />;
+}
+
 function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Confirm }) {
   const review = useAdminWrite(adminApi.contentQueue.review);
   const rollback = useAdminWrite(adminApi.contentQueue.rollback);
   const bulk = useBulkWrite();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  // The batch whose window is open: its records, each editable right in the queue.
+  const [opened, setOpened] = useState<string>();
+  const openBatch = batches.find((batch) => batch.id === opened);
+  const name = (batch: Batch) => `${batch.author} ${formatMoment(batch.createdAt)}`;
+  const reviewOf = (batch: Batch) => () => {
+    confirm({
+      title: `Позначити пачку ${name(batch)} перевіреною?`,
+      confirm: 'Позначити перевіреною',
+      run: async (reason) => {
+        await review.mutateAsync({ batchId: batch.id, reason });
+        setOpened(undefined);
+      },
+    });
+  };
+  const rollbackOf = (batch: Batch) => () => {
+    confirm({
+      title: `Відкотити пачку ${name(batch)}? Записи, змінені після неї, буде пропущено.`,
+      confirm: 'Відкотити пачку',
+      danger: true,
+      run: async (reason) => {
+        await rollback.mutateAsync({ batchId: batch.id, reason });
+        setOpened(undefined);
+      },
+    });
+  };
   const chosen = batches.filter((batch) => ticked.has(batch.id));
   const skipped = rollback.data?.skipped.length ?? 0;
   const tick = (id: string) => {
@@ -348,64 +393,64 @@ function Batches({ batches, confirm }: { batches: readonly Batch[]; confirm: Con
             onTick={() => {
               tick(batch.id);
             }}
-            onReview={() => {
-              confirm({
-                title: `Позначити пачку ${batch.author} перевіреною?`,
-                confirm: 'Позначити перевіреним',
-                run: (reason) => review.mutateAsync({ batchId: batch.id, reason }),
-              });
+            onOpen={() => {
+              setOpened(batch.id);
             }}
-            onRollback={() => {
-              confirm({
-                title: `Відкотити пачку ${batch.author}? Записи, змінені після неї, буде пропущено.`,
-                confirm: 'Відкотити пачку',
-                danger: true,
-                run: (reason) => rollback.mutateAsync({ batchId: batch.id, reason }),
-              });
-            }}
+            onRollback={rollbackOf(batch)}
           />
         ))}
       </ul>
+      {openBatch === undefined ? null : (
+        <BatchWindow
+          batch={openBatch}
+          onClose={() => {
+            setOpened(undefined);
+          }}
+          onReview={reviewOf(openBatch)}
+          onRollback={rollbackOf(openBatch)}
+        />
+      )}
     </Block>
   );
 }
 
 /**
- * One Агент batch: its author, time and counts, its writes and, opened, the
- * records it created, edited or retired, read when it opens.
+ * One Агент batch as the design draws it: its Агент and time, its new and
+ * changed records, and «Переглянути слова» opening the batch window.
  */
 function BatchRow({
   batch,
   ticked,
   onTick,
-  onReview,
+  onOpen,
   onRollback,
 }: {
   batch: Batch;
   ticked: boolean;
   onTick: () => void;
-  onReview: () => void;
+  onOpen: () => void;
   onRollback: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const name = `${batch.author} ${formatMoment(batch.createdAt)}`;
   return (
-    <li className="grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 border-t border-foreground/5 px-1 py-4 text-[13px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-      <label className="flex min-w-0 flex-wrap items-center gap-2 text-[12.5px] text-subtle">
+    <li className="grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 border-t border-foreground/5 px-1 py-4 max-[760px]:grid-cols-1 max-[760px]:gap-3">
+      <label className="flex min-w-0 items-center gap-3">
         <input
           type="checkbox"
           aria-label={`Вибрати пачку ${name}`}
-          className="size-4 accent-primary"
+          className="size-4 shrink-0 accent-primary"
           checked={ticked}
           onChange={onTick}
         />
-        <AgentTag author={batch.author} />
-        <span className="font-mono text-[11px]">{formatMoment(batch.createdAt)}</span>
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span className="truncate font-mono text-base font-semibold">агент · {batch.author}</span>
+          <span className="font-mono text-[11px] text-subtle">{formatMoment(batch.createdAt)}</span>
+        </span>
       </label>
       <div className="flex flex-col gap-2">
         <div className="flex justify-between text-xs font-medium text-muted-foreground">
-          <span>+{batch.added} нових</span>
-          <span>{batch.changed} змінено</span>
+          <span>нові {batch.added}</span>
+          <span>зміни {batch.changed}</span>
         </div>
         <Stack
           parts={[
@@ -417,78 +462,219 @@ function BatchRow({
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          variant="ghost"
-          className="min-w-[132px]"
-          aria-expanded={open}
-          aria-label={`${open ? 'Сховати' : 'Показати'} записи пачки ${name}`}
-          onClick={() => {
-            setOpen(!open);
-          }}
+          variant="danger"
+          className="h-10 rounded-[13px]"
+          aria-label={`Відкотити пачку ${name}`}
+          onClick={onRollback}
         >
-          {open ? 'Сховати записи' : 'Показати записи'}
+          Відкотити
         </Button>
-        <Button size="sm" onClick={onReview}>
-          Позначити перевіреним
-        </Button>
-        <Button size="sm" variant="danger" onClick={onRollback}>
-          Відкотити пачку
+        <Button
+          size="sm"
+          className="h-10 rounded-[13px] px-4"
+          aria-label={`Переглянути слова пачки ${name}`}
+          onClick={onOpen}
+        >
+          Переглянути слова
         </Button>
       </div>
-      {open ? <BatchRecords batch={batch} name={name} /> : null}
     </li>
   );
 }
 
-const CHANGES: Readonly<Record<BatchRecord['change'], { label: string; className: string }>> = {
-  added: { label: 'додано', className: 'text-agent' },
-  changed: { label: 'змінено', className: 'text-muted-foreground' },
-  retired: { label: 'знято', className: 'text-destructive' },
-};
-
-/** The records one batch wrote, each a link to it in Записи; a long list scrolls inside. */
-function BatchRecords({ batch, name }: { batch: Batch; name: string }) {
-  const records = useQuery({
+/**
+ * The batch window: the records one batch wrote, filtered by what it did to
+ * them, and the one picked open in its editor right here, so a fix needs no
+ * trip to Записи. Its foot rolls the batch back or marks it reviewed.
+ */
+function BatchWindow({
+  batch,
+  onClose,
+  onReview,
+  onRollback,
+}: {
+  batch: Batch;
+  onClose: () => void;
+  onReview: () => void;
+  onRollback: () => void;
+}) {
+  const titleId = useId();
+  const written = useQuery({
     queryKey: ['contentQueue', 'batchRecords', batch.id],
     queryFn: () => adminApi.contentQueue.batchRecords({ batchId: batch.id }),
     retry: false,
   });
+  const [filter, setFilter] = useState<Filter>('all');
+  const [picked, setPicked] = useState<{ kind: BatchRecord['kind']; id: string }>();
+  const all = written.data?.records ?? [];
+  const shown = filter === 'all' ? all : all.filter((record) => record.change === filter);
+  const current =
+    all.find((record) => record.kind === picked?.kind && record.id === picked.id) ?? shown[0];
+  const name = `${batch.author} ${formatMoment(batch.createdAt)}`;
   return (
-    <div className="col-span-full rounded-xl bg-sunk p-2">
-      {records.isError ? (
-        <p role="alert" className={cn(noticeClass, 'text-destructive')}>
-          Не вдалося завантажити записи пачки.
-        </p>
-      ) : records.data === undefined ? (
-        <p className={cn(noticeClass, 'text-muted-foreground')}>Завантаження…</p>
-      ) : records.data.records.length === 0 ? (
-        <p className={cn(noticeClass, 'text-muted-foreground')}>Пачка не змінила жодного запису.</p>
-      ) : (
-        <ul aria-label={`Записи пачки ${name}`} className="silk-scroll max-h-[280px]">
-          {records.data.records.map((record) => {
-            const change = CHANGES[record.change];
-            return (
-              <li key={`${record.kind} ${record.id}`}>
-                <Link
-                  to="/content"
-                  search={{ edition: batch.editionId, kind: record.kind, record: record.id }}
-                  className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-[13px] hover:bg-foreground/5"
-                >
-                  <span className="min-w-0 grow truncate font-medium">
-                    {record.label === '' ? record.id : record.label}
-                  </span>
-                  <span className="text-xs text-subtle">
-                    {CONTENT_KINDS.find((each) => each.kind === record.kind)?.name ?? record.kind}
-                  </span>
-                  <span className={cn('w-16 text-right text-xs font-medium', change.className)}>
-                    {change.label}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+    <Dialog
+      aria-labelledby={titleId}
+      className="h-[min(760px,calc(100dvh-2rem))] max-w-[1100px] overflow-hidden p-0"
+      onClose={onClose}
+    >
+      <header className="flex flex-col gap-3.5 border-b border-foreground/5 px-6 pt-[22px] pb-3.5 max-[760px]:px-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id={titleId} className="truncate font-mono text-[22px] font-bold">
+              агент · {batch.author}
+            </h2>
+            <span className="text-[13px] text-muted-foreground">
+              {formatMoment(batch.createdAt)} · нові {batch.added} · зміни {batch.changed}
+            </span>
+          </div>
+          <Button
+            variant="bare"
+            type="button"
+            className="h-10 shrink-0 rounded-[14px] bg-sunk px-[18px] text-sm font-semibold hover:bg-row"
+            onClick={onClose}
+          >
+            Закрити
+          </Button>
+        </div>
+        <RecordFilters records={all} filter={filter} onChange={setFilter} />
+      </header>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] max-[760px]:block max-[760px]:overflow-y-auto">
+        <div className="silk-scroll min-h-0 overflow-y-auto border-r border-foreground/5 px-3 py-2.5 max-[760px]:max-h-[38dvh] max-[760px]:border-r-0 max-[760px]:border-b">
+          {written.isError ? (
+            <p role="alert" className={cn(noticeClass, 'text-destructive')}>
+              Не вдалося завантажити записи пачки.
+            </p>
+          ) : written.data === undefined ? (
+            <p className={cn(noticeClass, 'text-muted-foreground')}>Завантаження…</p>
+          ) : all.length === 0 ? (
+            <p className={cn(noticeClass, 'text-muted-foreground')}>
+              Пачка не змінила жодного запису.
+            </p>
+          ) : (
+            <ul aria-label={`Записи пачки ${name}`} className="flex flex-col gap-1">
+              {shown.map((record) => {
+                const change = CHANGES[record.change];
+                const open = record === current;
+                return (
+                  <li key={`${record.kind} ${record.id}`}>
+                    <Button
+                      variant="bare"
+                      type="button"
+                      aria-current={open}
+                      className={cn(
+                        'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-left hover:bg-row',
+                        open && 'bg-primary-soft hover:bg-primary-soft',
+                      )}
+                      onClick={() => {
+                        setPicked({ kind: record.kind, id: record.id });
+                      }}
+                    >
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span
+                          className={cn(
+                            'truncate text-sm font-semibold',
+                            record.change === 'retired' && 'line-through',
+                          )}
+                        >
+                          {recordName(record)}
+                        </span>
+                        <span className="truncate text-xs text-subtle">{record.line}</span>
+                      </span>
+                      <span
+                        className={cn(
+                          'rounded-full px-[9px] py-[3px] text-[11px] font-semibold',
+                          change.className,
+                        )}
+                      >
+                        {change.label}
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        <div className="silk-scroll flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 py-[22px] max-[760px]:overflow-visible max-[760px]:px-4">
+          {current === undefined ? (
+            written.data === undefined || all.length === 0 ? null : (
+              <p className="text-sm text-muted-foreground">Оберіть запис у списку.</p>
+            )
+          ) : (
+            <BatchRecordEditor
+              key={`${current.kind} ${current.id}`}
+              editionId={batch.editionId}
+              record={current}
+            />
+          )}
+        </div>
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-foreground/5 px-6 py-3.5 max-[760px]:px-4">
+        <span className="text-xs text-subtle max-[760px]:hidden">
+          {written.data === undefined ? '' : `${records(all.length)} у пачці`}
+        </span>
+        <div className="flex flex-wrap gap-2 max-[760px]:grid max-[760px]:w-full">
+          <Button variant="danger" className="h-[42px] rounded-[14px] px-4" onClick={onRollback}>
+            Відкотити пачку
+          </Button>
+          <Button className="h-[42px] rounded-[14px] px-[18px]" onClick={onReview}>
+            Позначити перевіреною
+          </Button>
+        </div>
+      </footer>
+    </Dialog>
+  );
+}
+
+/** One record of a batch open in the record editor of Записи; a save publishes as there. */
+function BatchRecordEditor({ editionId, record }: { editionId: string; record: BatchRecord }) {
+  const queryClient = useQueryClient();
+  const editor = CONTENT_KINDS.find((each) => each.kind === record.kind);
+  const read = useQuery({ ...recordQuery(editionId, record.kind, record.id), retry: false });
+  const [written, setWritten] = useState<Written>();
+  const change = CHANGES[record.change];
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h3 className="font-display text-[28px] font-bold break-words">{recordName(record)}</h3>
+        <span className={cn('rounded-full px-[11px] py-1 text-xs font-semibold', change.className)}>
+          {change.label}
+        </span>
+      </div>
+      {read.data !== undefined && (
+        <span className="text-[13px] text-muted-foreground">
+          {kindName(record.kind)} ·{' '}
+          {read.data.retired
+            ? 'виведено з ужитку'
+            : `опубліковано, версія ${String(read.data.recordVersion)}`}
+        </span>
       )}
-    </div>
+      {written !== undefined && (
+        <p role="status" className="text-sm">
+          {`Опубліковано, версія контенту ${String(written.contentVersion)}`}
+        </p>
+      )}
+      {read.isError || editor === undefined ? (
+        <p role="alert" className="text-sm text-destructive">
+          Не вдалося відкрити запис.
+        </p>
+      ) : read.data === undefined ? (
+        <p className="text-sm text-muted-foreground">Завантаження…</p>
+      ) : (
+        <RecordForm
+          editionId={editionId}
+          editor={editor}
+          fields={read.data.fields}
+          record={{ at: 'edit', id: record.id, recordVersion: read.data.recordVersion }}
+          appeared={read.data.appeared}
+          onWritten={(next) => {
+            setWritten(next);
+            void queryClient.invalidateQueries({ queryKey: ['content'] });
+            void queryClient.invalidateQueries({ queryKey: ['contentQueue'] });
+          }}
+        />
+      )}
+    </>
   );
 }
 

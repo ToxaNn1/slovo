@@ -330,6 +330,13 @@
       "when": 1796061693969,
       "tag": "0049_studio_generation_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796131990932,
+      "tag": "0050_content_drafts",
+      "breakpoints": true
     }
   ]
 }

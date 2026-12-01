@@ -275,6 +275,19 @@ const NAMED_TEXTS: { readonly [Key in NamedActionKey]: NamedText<Key> } = {
         ? `виведено: ${String(rollback.retired.length)} · повернуто: ${String(rollback.restored.length)} · пропущено: ${String(rollback.skipped.length)}`
         : '—',
   },
+  'content.batch.publish': {
+    what: 'Пачку опубліковано',
+    // The batch published: its id says nothing to the Власник.
+    side: (publish) =>
+      'published' in publish
+        ? `опубліковано: ${String(publish.published.length)} · пропущено: ${String(publish.skipped.length)} · повернуто Агенту: ${String(publish.returned.length)}`
+        : '—',
+  },
+  'content.batch.reject': {
+    what: 'Пачку відхилено',
+    side: (reject) =>
+      'returned' in reject ? `повернуто Агенту: ${String(reject.returned.length)}` : '—',
+  },
   'content.flag.accept': { what: 'Позначку прийнято', side: flagText },
   'content.flag.reject': { what: 'Позначку відхилено', side: flagText },
   'report.resolve': {

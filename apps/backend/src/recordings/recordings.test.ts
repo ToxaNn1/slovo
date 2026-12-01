@@ -17,6 +17,7 @@ import {
   signedInAdmin,
   silentLogger,
   testApp,
+  publishedAtOnce,
 } from '../test-support';
 import type { RecordingGenerator, RecordingRequest } from './generator';
 import { createRecordings, RECORDING_LEASE_MS, RETIRED_FILE_KEPT_MS } from './recordings';
@@ -152,7 +153,10 @@ async function recordingsBackend(store = keptStore()) {
   const token = out.find((line) => line.startsWith('slovo_agent_'));
   if (token === undefined) throw new Error('no Агент token');
   const agent = backend.clientOf(token);
-  const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+  const { batchId } = await publishedAtOnce(
+    database,
+    agent.admin.content.openBatch({ editionId: 'uk' }),
+  );
   const { client: adminUser, email: adminEmail } = await signedInAdmin(backend, 'admin');
   const alerts = keptAlerts();
   const run = (generator: RecordingGenerator, batch = 50, deployment = 'first') =>

@@ -15,6 +15,7 @@ import {
   silentLogger,
   testApp,
   testDatabaseUrl,
+  publishedAtOnce,
 } from '../test-support';
 import { sourcingCache } from '../database/schema';
 import {
@@ -71,7 +72,10 @@ async function quoteCheckBackend() {
   const imported = await backend.importSnapshot('uk', ukrainianFolder.dir, ukrainianSnapshot());
   if (!imported.ok) throw new Error('the UA Edition did not import');
   const agent = backend.clientOf(token);
-  const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+  const { batchId } = await publishedAtOnce(
+    database,
+    agent.admin.content.openBatch({ editionId: 'uk' }),
+  );
   const job = (pages: SourcePages) =>
     createQuoteCheck({ database, clock: systemClock, pages }).run();
   return { ...backend, admin, agent, batchId, job, database };

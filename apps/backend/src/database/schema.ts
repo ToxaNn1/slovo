@@ -6,6 +6,7 @@
  */
 import type {
   ActionKey,
+  ContentRecordKind,
   Correction,
   CrosswordDay,
   CuratedCollection,
@@ -398,9 +399,49 @@ export const contentBatches = pgTable('content_batches', {
   editionId: text('edition_id').notNull(),
   changedBy: text('changed_by').$type<ContentAuthor>().notNull(),
   createdAt: time('created_at'),
-  /** When the Content queue reviewed the batch; none while it is «не перевірено». */
+  /**
+   * When the Content queue closed the batch: reviewed or rolled back, or a held
+   * one published or rejected; none while it is open.
+   */
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  /**
+   * Whether its writes are held as Drafts until the owner publishes them
+   * (ADR 0220): an Агент's batch opened since; one before published at once.
+   */
+  held: boolean('held').notNull().default(false),
+  /** What the Агент said the batch is about; none when it said nothing. */
+  description: text('description'),
 });
+
+/** What became of a Draft once its Batch closed: none while it is held. */
+export type DraftOutcome = 'published' | 'skipped' | 'returned';
+
+/**
+ * The Drafts of the held batches (ADR 0220): one per record a batch wrote,
+ * its latest write, checked but not published. A Draft stays once its batch
+ * closes, with what became of it, for the Агент to redo a returned one.
+ */
+export const contentDrafts = pgTable(
+  'content_drafts',
+  {
+    batchId: uuid('batch_id')
+      .notNull()
+      .references(() => contentBatches.id),
+    kind: text('kind').$type<ContentRecordKind>().notNull(),
+    /** The record's id, issued by the first write of a record the batch creates. */
+    id: text('id').notNull(),
+    /** The order the batch first wrote its records in, which the publish keeps. */
+    position: integer('position').notNull(),
+    /** `create` for a record the batch creates, else its latest write's. */
+    op: text('op').$type<'create' | 'edit' | 'retire'>().notNull(),
+    fields: jsonb('fields').$type<Record<string, unknown>>().notNull(),
+    /** The live record version the Draft was written from; none for a record the batch creates. */
+    baseVersion: integer('base_version'),
+    outcome: text('outcome').$type<DraftOutcome>(),
+    changedAt: time('changed_at'),
+  },
+  (table) => [primaryKey({ columns: [table.batchId, table.kind, table.id] })],
+);
 
 /** The columns every content table has, with the record's fields typed by its contract. */
 function contentColumns<Fields>() {

@@ -661,7 +661,7 @@ export function adminProcedures({
     content: {
       openBatch: content.openBatch.handler(async ({ context, input, errors }) => {
         const writer = actorOf(context.caller);
-        const opened = await contentWrites.openBatch(writer, input.editionId);
+        const opened = await contentWrites.openBatch(writer, input.editionId, input.description);
         if (!opened.ok) throw refusalOf(opened, errors);
         return { batchId: opened.batchId };
       }),
@@ -765,10 +765,15 @@ export function adminProcedures({
     },
     contentQueue: {
       batches: queue.batches.handler(async ({ input }) => {
-        return { batches: await contentQueue.batches(input.editionId) };
+        // «понад поріг» by the owner's alert limit, as the alert counts it (ADR 0220).
+        const { batchRecords } = await alertSettings.thresholds();
+        return { batches: await contentQueue.batches(input.editionId, batchRecords) };
       }),
-      batchRecords: queue.batchRecords.handler(async ({ input, errors }) => {
-        const records = await contentQueue.batchRecords(input.batchId);
+      batchRecords: queue.batchRecords.handler(async ({ context, input, errors }) => {
+        // An Агент reads its own batches alone; an Admin user reads every batch.
+        const { caller } = context;
+        const owner = caller.kind === 'agent' ? (`agent:${caller.name}` as const) : undefined;
+        const records = await contentQueue.batchRecords(input.batchId, owner);
         if (records === undefined) throw errors.NOT_FOUND();
         return { records };
       }),
@@ -784,6 +789,36 @@ export function adminProcedures({
         if (!rolledBack.ok) throw errors.NOT_FOUND();
         const { ok: _ok, ...answer } = rolledBack;
         return answer;
+      }),
+      publishBatch: queue.publishBatch.handler(async ({ context, input, errors }) => {
+        const { email } = personOf(context.caller);
+        const published = await contentWrites.publishBatch(
+          email,
+          input.batchId,
+          input.records,
+          input.reason,
+        );
+        if (!published.ok) throw errors.NOT_FOUND();
+        const { ok: _ok, ...answer } = published;
+        return answer;
+      }),
+      rejectBatch: queue.rejectBatch.handler(async ({ context, input, errors }) => {
+        const { email } = personOf(context.caller);
+        const rejected = await contentWrites.rejectBatch(email, input.batchId, input.reason);
+        if (!rejected.ok) throw errors.NOT_FOUND();
+        return { returned: rejected.returned };
+      }),
+      editDraft: queue.editDraft.handler(async ({ input, errors }) => {
+        const edited = await contentWrites.editDraft(
+          input.batchId,
+          input.kind,
+          input.id,
+          input.fields,
+        );
+        if (edited.ok) return { id: input.id };
+        if (edited.reason === 'refused')
+          throw refusalOf(edited, { ...errors, NOT_IMPORTED: errors.NOT_FOUND });
+        throw errors.NOT_FOUND();
       }),
       flags: queue.flags.handler(async ({ input }) => {
         return { flags: await contentQueue.flags(input.editionId) };

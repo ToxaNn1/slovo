@@ -35,6 +35,23 @@ export type FormRecord =
   | { readonly at: 'create' }
   | { readonly at: 'edit'; readonly id: string; readonly recordVersion: number };
 
+/**
+ * A held Batch's Draft (ADR 0220): a save changes the Draft, checked as a
+ * write, and publishes nothing; «Скасувати» leaves it as it was.
+ */
+export interface DraftRecord {
+  readonly at: 'draft';
+  readonly batchId: string;
+  readonly id: string;
+  readonly onSaved: () => void;
+  readonly onCancel: () => void;
+}
+
+/** What a save writes and who hears of it: a published record, or a Draft, which says so itself. */
+type Saves =
+  | { readonly record: FormRecord; readonly onWritten: (written: Written) => void }
+  | { readonly record: DraftRecord; readonly onWritten?: never };
+
 export const RefusedSchema = z.object({
   code: z.literal('REFUSED'),
   data: z.object({
@@ -55,7 +72,8 @@ interface Stale {
 }
 
 /**
- * The fields of one record of a kind. A save opens a batch and writes it;
+ * The fields of one record of a kind. A save opens a batch and writes it
+ * (a Draft's changes the Draft);
  * an edit's reason is optional, while adding and retiring ask for one in the
  * confirmation. A refused rule shows at its field; a STALE answer shows the
  * diff against the current version, which the save then writes over.
@@ -68,16 +86,14 @@ export function RecordForm({
   appeared = false,
   voiced,
   onWritten,
-}: {
+}: Saves & {
   readonly editionId: string;
   readonly editor: KindEditor;
   readonly fields: Fields;
-  readonly record: FormRecord;
   /** Whether the Curated Collection appeared on the rail, so its publish date stays. */
   readonly appeared?: boolean;
   /** A Word's Recordings, shown above its fields. */
   readonly voiced?: Voiced | undefined;
-  readonly onWritten: (written: Written) => void;
 }) {
   const [values, setValues] = useState<Readonly<Record<string, FormValue>>>(() =>
     Object.fromEntries(
@@ -136,7 +152,7 @@ export function RecordForm({
       setStale(undefined);
       setFieldErrors({});
       setBase({ fields, recordVersion: written.recordVersion });
-      onWritten(written);
+      onWritten?.(written);
       return written;
     } catch (error) {
       await refused(error);
@@ -177,9 +193,33 @@ export function RecordForm({
 
   const withReason = (text: string) => (text.trim() === '' ? {} : { reason: text.trim() });
 
+  /** Changes the held Draft; nothing is published. */
+  const saveDraft = async (draft: DraftRecord, next: Fields) => {
+    setBusy(true);
+    setErrors([]);
+    try {
+      await adminApi.contentQueue.editDraft({
+        batchId: draft.batchId,
+        kind,
+        id: draft.id,
+        fields: next,
+      });
+      setFieldErrors({});
+      draft.onSaved();
+    } catch (error) {
+      await refused(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = (over: { fields: Fields; recordVersion: number }) => {
     const next = read(over.fields);
     if (next === undefined) return;
+    if (record.at === 'draft') {
+      void saveDraft(record, next);
+      return;
+    }
     if (record.at === 'create') {
       setPending({
         title: 'Додати запис',
@@ -344,6 +384,11 @@ export function RecordForm({
           >
             Зберегти
           </Button>
+          {record.at === 'draft' && (
+            <Button type="button" variant="secondary" disabled={busy} onClick={record.onCancel}>
+              Скасувати
+            </Button>
+          )}
           {record.at === 'edit' && retired && (
             <Button type="button" variant="secondary" disabled={busy} onClick={bringBack}>
               Повернути в ужиток

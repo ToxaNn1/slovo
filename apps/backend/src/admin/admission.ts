@@ -118,12 +118,16 @@ const ADMISSION = {
     addOtherVoices: write(PEOPLE),
   },
 
-  // The Content queue is the Admin users' own (ADR 0088).
+  // The Content queue is the Admin users' own (ADR 0088), but for reading a batch's records.
   contentQueue: {
     batches: read(PEOPLE),
-    batchRecords: read(PEOPLE),
+    // A returned Draft stays readable for the Агент to redo (ADR 0220).
+    batchRecords: read(WRITERS),
     review: write(PEOPLE),
     rollback: write(PEOPLE),
+    publishBatch: write(PEOPLE),
+    rejectBatch: write(PEOPLE),
+    editDraft: write(PEOPLE),
     flags: read(PEOPLE),
     resolveFlag: write(PEOPLE),
     reports: read(PEOPLE),

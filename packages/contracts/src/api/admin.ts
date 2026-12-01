@@ -508,18 +508,28 @@ const EditionCardSchema = z.object({
   gameModes: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 
-/** What a write answers: the record's new version and the Edition's content version it published. */
+/**
+ * What a write answers (ADR 0090, 0220): `published` at once, an Admin
+ * user's write, with the content version it published; or `held` as a Draft
+ * of its Batch, an Агент's, with the record version it will publish at and
+ * the Edition's content version, which it left unchanged. One object with a
+ * status, not a union: the description of `/v1` (ADR 0031) keeps every field.
+ */
 const WrittenSchema = z.object({
+  status: z.enum(['published', 'held']),
   id: z.string(),
   recordVersion: z.number().int().positive(),
   contentVersion: z.number().int().positive(),
   batchId: z.string(),
-  /** Words only: whether the Word's Recordings no longer read its text. */
+  /** Words only, published only: whether the Word's Recordings no longer read its text. */
   needsNewRecording: z.boolean().optional(),
 });
 
 /** Every batch's writes name it: one CLI run, or one admin save. */
 const BatchIdSchema = z.uuid();
+
+/** A Batch's short description, which the Content queue shows on its card. */
+const BatchDescriptionSchema = z.string().trim().min(1).max(200);
 
 /** The content report: counts of the live records per kind and Category. */
 const ContentReportSchema = z.object({
@@ -559,8 +569,9 @@ const ContentReportSchema = z.object({
 });
 
 /**
- * The content write API (ADR 0090): every write is checked by the shared
- * content rules and published at once as a new content version.
+ * The content write API (ADR 0090, 0220): every write is checked by the
+ * shared content rules; an Admin user's is published at once as a new content
+ * version, an Агент's is held as a Draft of its Batch.
  */
 const contentWriteContract = {
   openBatch: contentProcedure
@@ -568,10 +579,17 @@ const contentWriteContract = {
       method: 'POST',
       path: '/admin/content/{editionId}/batches',
       summary: 'Open a batch of content writes',
-      description: 'A new batch is «не перевірено» until the Content queue reviews it.',
+      description:
+        "An Агент's Batch is held: its writes are Drafts until the owner publishes or rejects it in the Content queue (ADR 0220).",
       tags: ['admin'],
     })
-    .input(z.strictObject({ editionId: EditionIdSchema }))
+    .input(
+      z.strictObject({
+        editionId: EditionIdSchema,
+        /** What the Batch is about, shown on its card in the Content queue. */
+        description: BatchDescriptionSchema.optional(),
+      }),
+    )
     .output(z.object({ batchId: BatchIdSchema })),
   create: contentProcedure
     .route({
@@ -869,20 +887,53 @@ const QueueBatchSchema = z.object({
   /** The Агент token's name the batch came from. */
   author: z.string(),
   createdAt: z.string(),
+  /**
+   * `held`: its writes are Drafts the owner publishes or rejects (ADR 0220);
+   * `published-unreviewed`: a batch published before ADR 0220, which is
+   * reviewed or rolled back (ADR 0090).
+   */
+  state: z.enum(['held', 'published-unreviewed']),
+  /** What the Агент said the Batch is about; none when it said nothing. */
+  description: z.string().nullable(),
   /** Records the batch created. */
   added: z.number().int().nonnegative(),
   /** Records the batch edited or retired. */
   changed: z.number().int().nonnegative(),
+  /** Whether its records exceed the alert limit (ADR 0090): «понад поріг», else «готова». */
+  overLimit: z.boolean(),
 });
 
-/** A record a batch wrote: what the batch did to it, by its first and last write. */
-const QueueBatchRecordSchema = z.object({
+/** A record's fields, as a Draft or the live content keeps them. */
+const RecordFieldsSchema = z.record(z.string(), z.unknown());
+
+/** What every record a batch wrote shows in the Batch window. */
+const queueBatchRecordBase = {
   kind: ContentRecordKindSchema,
   id: z.string(),
   /** The lemma, expression, form, title, name or date the record is known by after the batch. */
   label: z.string(),
+  /** A short line: the Definition, meaning, Correction or the like. */
+  line: z.string(),
+  /** The record's fields after the batch: its Draft's, or what the batch published. */
+  fields: RecordFieldsSchema,
+  /**
+   * A held Batch's Draft: `held` until the owner decides, then `published`,
+   * `skipped` (stale or refused when published) or `returned` to the Агент.
+   * A batch published before ADR 0220 has its records `published`.
+   */
+  outcome: z.enum(['held', 'published', 'skipped', 'returned']),
+};
+
+/** A record a batch wrote: what the batch did to it, by its first and last write. */
+const QueueBatchRecordSchema = z.object({
+  ...queueBatchRecordBase,
   /** `added`: the batch created it; `retired`: the batch retired it; `changed`: it edited it. */
   change: z.enum(['added', 'changed', 'retired']),
+  /**
+   * For a changed or retired record, its live fields beside the Draft's (for a
+   * batch published before ADR 0220, its fields before the batch); none for an added one.
+   */
+  before: RecordFieldsSchema.nullable(),
 });
 
 /** An open flag: an Агент's or the quote check's note on a record. */
@@ -917,8 +968,9 @@ const QueueReportSchema = z.object({
 const queuePath = '/admin/content-queue';
 
 /**
- * The Content queue (ADR 0090): the Агент batches «не перевірено», their
- * rollback, the open flags and the Mistake Reports. Every write takes the
+ * The Content queue (ADR 0090, 0220): the Агент Batches held for the owner
+ * and those published before ADR 0220 «не перевірено» with their rollback,
+ * the open flags and the Mistake Reports. Every write takes the
  * admin header and a reason; an Агент token is refused.
  */
 const contentQueueContract = {
@@ -926,7 +978,7 @@ const contentQueueContract = {
     .route({
       method: 'GET',
       path: `${queuePath}/batches`,
-      summary: 'The Агент batches not reviewed yet, oldest first',
+      summary: 'The Агент batches held or not reviewed yet, oldest first',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
@@ -937,7 +989,8 @@ const contentQueueContract = {
       method: 'GET',
       path: `${queuePath}/batches/{batchId}/records`,
       summary: 'The records a batch created, edited or retired, in the order it first wrote them',
-      description: "Read from the batch's Action log rows. An unknown batch is NOT_FOUND.",
+      description:
+        "A held Batch's Drafts, kept after it is published or rejected; a batch published before ADR 0220 is read from its Action log rows. An unknown batch is NOT_FOUND.",
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
@@ -972,6 +1025,62 @@ const contentQueueContract = {
         skipped: z.array(z.string()),
       }),
     ),
+  publishBatch: procedure
+    .route({
+      method: 'POST',
+      path: `${queuePath}/batches/{batchId}/publish`,
+      summary: "Publishes a held Batch's ticked Drafts as one content version and returns the rest",
+      description:
+        'Each ticked Draft, in the Batch order, goes through the ordinary save; one whose record changed since or which the checks now refuse is skipped. The unticked Drafts return to the Агент and the Batch closes (ADR 0220). A Batch not held or closed is NOT_FOUND.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(
+      z.strictObject({
+        batchId: BatchIdSchema,
+        /** The ticked Drafts, by record. */
+        records: z
+          .array(z.strictObject({ kind: ContentRecordKindSchema, id: z.string().min(1).max(200) }))
+          .max(10_000),
+        reason: ReasonSchema,
+      }),
+    )
+    .output(
+      z.object({
+        /** The Edition's content version after the publish; unchanged when nothing was published. */
+        contentVersion: z.number().int().positive(),
+        published: z.array(z.string()),
+        skipped: z.array(z.string()),
+        returned: z.array(z.string()),
+      }),
+    ),
+  rejectBatch: procedure
+    .route({
+      method: 'POST',
+      path: `${queuePath}/batches/{batchId}/reject`,
+      summary: 'Returns every Draft of a held Batch to the Агент and closes it',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ batchId: BatchIdSchema, reason: ReasonSchema }))
+    .output(z.object({ returned: z.array(z.string()) })),
+  editDraft: procedure
+    .route({
+      method: 'PUT',
+      path: `${queuePath}/batches/{batchId}/drafts/{kind}/{id}`,
+      summary: "Replaces a held Draft's fields, checked as a write; it stays unpublished",
+      tags: ['admin'],
+    })
+    .errors({ ...ADMIN_ERRORS, REFUSED: writeErrors.REFUSED })
+    .input(
+      z.strictObject({
+        batchId: BatchIdSchema,
+        kind: ContentRecordKindSchema,
+        id: z.string().min(1).max(200),
+        fields: RecordFieldsSchema,
+      }),
+    )
+    .output(z.object({ id: z.string() })),
   flags: procedure
     .route({
       method: 'GET',

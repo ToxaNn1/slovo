@@ -14,6 +14,7 @@ import {
   testApp,
   testDatabaseUrl,
   testEditions,
+  publishedAtOnce,
 } from '../test-support';
 
 const HTML = { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
@@ -123,7 +124,10 @@ describe('the web page of a Collection Link', () => {
     const token = out.find((line) => line.startsWith('slovo_agent_'));
     if (token === undefined) throw new Error('no Агент token');
     const agent = backend.clientOf(token);
-    const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const { batchId } = await publishedAtOnce(
+      database,
+      agent.admin.content.openBatch({ editionId: 'uk' }),
+    );
     const { id } = await backend.client.collectionLinks.create({
       edition: 'uk',
       name: newName(),

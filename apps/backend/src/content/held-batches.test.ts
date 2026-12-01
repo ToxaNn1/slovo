@@ -1,0 +1,352 @@
+import type { ApiClient } from '@slovo/contracts/api';
+import { createAdminAccess, systemClock } from '@slovo/server-core';
+import { describe, expect, it, onTestFinished } from 'vitest';
+
+import { runAdminCommand } from '../admin/admin-command';
+import { createAdminStore, hashToken } from '../admin/admin-store';
+import { createDatabase } from '../database/database';
+import { systemRandom } from '../random';
+import {
+  adminCommandDeps,
+  importedDatabases,
+  signedInAdmin,
+  silentLogger,
+  testApp,
+} from '../test-support';
+
+const importedDatabase = importedDatabases();
+
+/** The backend with the UA Edition imported, an Агент's client and a signed-in Власник. */
+async function heldBackend() {
+  const own = await importedDatabase();
+  onTestFinished(() => own.drop());
+  const database = createDatabase(own.url, silentLogger);
+  onTestFinished(() => database.close());
+  const backend = testApp({ database });
+  const admin = createAdminAccess({
+    store: createAdminStore(database),
+    clock: systemClock,
+    random: systemRandom,
+    hash: hashToken,
+  });
+  const out: string[] = [];
+  const io = { out: (line: string) => out.push(line), err: () => undefined };
+  const deps = adminCommandDeps(admin, database);
+  await runAdminCommand(['owner', 'add', 'first-owner@example.com'], deps, io);
+  await runAdminCommand(['agent', 'add', 'claude-content'], deps, io);
+  const token = out.find((line) => line.startsWith('slovo_agent_'));
+  if (token === undefined) throw new Error('no Агент token');
+  const owner = (await signedInAdmin(backend, 'owner')).client;
+  return { ...backend, agent: backend.clientOf(token), owner };
+}
+
+const snapshotOf = (client: ApiClient) => client.content.snapshot({ editionId: 'uk' });
+
+async function liveWords(client: ApiClient) {
+  const snapshot = await snapshotOf(client);
+  // Words no Curated Collection names, which a retire would leave naming a Retired Entry.
+  const named = new Set(snapshot.curatedCollections.flatMap(({ entryIds }) => entryIds));
+  const words = snapshot.words.filter((word) => !word.retired && !named.has(word.id));
+  const [first, second, third] = words;
+  if (first === undefined || second === undefined || third === undefined) {
+    throw new Error('too few Words');
+  }
+  return { first, second, third };
+}
+
+/** An Агент Batch that creates one Word and edits two live ones. */
+async function heldBatch(client: ApiClient, agent: ApiClient) {
+  const { first, second, third } = await liveWords(client);
+  const { batchId } = await agent.admin.content.openBatch({
+    editionId: 'uk',
+    description: 'Нові слова про ремесла',
+  });
+  const { id: _id, ...fields } = first;
+  const created = await agent.admin.content.create({
+    editionId: 'uk',
+    kind: 'word',
+    batchId,
+    fields: { ...fields, lemma: 'обручик', stress: [3] },
+  });
+  const edits = [];
+  for (const word of [first, second]) {
+    edits.push(
+      await agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: word.id,
+        batchId,
+        recordVersion: 1,
+        fields: { ...word, primaryDefinition: `Змінено: ${word.primaryDefinition}` },
+      }),
+    );
+  }
+  return { batchId, created, edits, first, second, third };
+}
+
+describe('an Агент Batch held for the owner (ADR 0220)', () => {
+  it('holds an Агент write as a Draft: the content version and the live record stay', async () => {
+    const { client, agent } = await heldBackend();
+    const before = await snapshotOf(client);
+
+    const { created, edits, first } = await heldBatch(client, agent);
+
+    expect(created).toMatchObject({
+      status: 'held',
+      recordVersion: 1,
+      contentVersion: before.contentVersion,
+    });
+    expect(edits[0]).toMatchObject({ status: 'held', recordVersion: 2 });
+    const after = await snapshotOf(client);
+    expect(after.contentVersion).toBe(before.contentVersion);
+    expect(after.words.find(({ id }) => id === first.id)).toEqual(first);
+    expect(after.words.some(({ id }) => id === created.id)).toBe(false);
+  });
+
+  it('checks a write against the live content with the Batch’s earlier Drafts applied', async () => {
+    const { client, agent } = await heldBackend();
+    const { batchId, created, first } = await heldBatch(client, agent);
+    const { id: _id, ...fields } = first;
+
+    // A second Word with the Lemma the Batch's Draft took is refused.
+    await expect(
+      agent.admin.content.create({
+        editionId: 'uk',
+        kind: 'word',
+        batchId,
+        fields: { ...fields, lemma: 'обручик', stress: [3] },
+      }),
+    ).rejects.toMatchObject({ code: 'REFUSED' });
+    // A Draft's new record is edited again from the version it will publish at.
+    const again = await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: created.id,
+      batchId,
+      recordVersion: 1,
+      fields: { ...fields, lemma: 'обручик', stress: [3], primaryDefinition: 'Кружечок.' },
+    });
+    expect(again).toMatchObject({ status: 'held', id: created.id });
+  });
+
+  it('lists a held Batch with its state, description, counts and limit, and its Drafts with the live fields', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, created, first } = await heldBatch(client, agent);
+
+    const { batches } = await owner.admin.contentQueue.batches({ editionId: 'uk' });
+    expect(batches).toEqual([
+      expect.objectContaining({
+        id: batchId,
+        author: 'claude-content',
+        state: 'held',
+        description: 'Нові слова про ремесла',
+        added: 1,
+        changed: 2,
+        overLimit: false,
+      }),
+    ]);
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.map(({ id, change, outcome }) => [id, change, outcome])).toEqual([
+      [created.id, 'added', 'held'],
+      [first.id, 'changed', 'held'],
+      [expect.any(String), 'changed', 'held'],
+    ]);
+    expect(records[0]).toMatchObject({ label: 'обручик', before: null });
+    expect(records[1]).toMatchObject({
+      label: first.lemma,
+      line: `Змінено: ${first.primaryDefinition}`,
+      before: { primaryDefinition: first.primaryDefinition },
+      fields: { primaryDefinition: `Змінено: ${first.primaryDefinition}` },
+    });
+  });
+
+  it('publishes only the ticked Drafts as one content version, skips a stale one and returns the rest', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, created, first, second } = await heldBatch(client, agent);
+    // The owner changes the second Word after the Агент's Draft of it.
+    const own = await owner.admin.content.openBatch({ editionId: 'uk' });
+    const saved = await owner.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: own.batchId,
+      recordVersion: 1,
+      fields: { ...second, primaryDefinition: 'Правка власника.' },
+    });
+    expect(saved).toMatchObject({ status: 'published', recordVersion: 2 });
+    const before = await snapshotOf(client);
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [
+        { kind: 'word', id: first.id },
+        { kind: 'word', id: second.id },
+      ],
+      reason: 'Добрі правки',
+    });
+
+    expect(answer).toEqual({
+      contentVersion: before.contentVersion + 1,
+      published: [first.id],
+      skipped: [second.id],
+      returned: [created.id],
+    });
+    const after = await snapshotOf(client);
+    expect(after.contentVersion).toBe(before.contentVersion + 1);
+    expect(after.words.find(({ id }) => id === first.id)?.primaryDefinition).toBe(
+      `Змінено: ${first.primaryDefinition}`,
+    );
+    expect(after.words.find(({ id }) => id === second.id)?.primaryDefinition).toBe(
+      'Правка власника.',
+    );
+    expect(after.words.some(({ id }) => id === created.id)).toBe(false);
+    const { actions } = await owner.admin.actions({ editionId: 'uk' });
+    const publishes = actions.filter(({ what }) => what === 'content.batch.publish');
+    expect(publishes).toHaveLength(1);
+    expect(publishes[0]?.reason).toBe('Добрі правки');
+    expect((await owner.admin.contentQueue.batches({ editionId: 'uk' })).batches).toEqual([]);
+    // A returned Draft stays readable for the Агент to redo.
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.map(({ id, outcome }) => [id, outcome])).toEqual([
+      [created.id, 'returned'],
+      [first.id, 'published'],
+      [second.id, 'skipped'],
+    ]);
+    // A closed Batch takes no more writes, and is not published twice.
+    await expect(
+      owner.admin.contentQueue.publishBatch({ batchId, records: [], reason: 'Ще раз' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('skips a Draft the checks now refuse: a retire naming a new Word left unticked', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, created, third } = await heldBatch(client, agent);
+    const retired = await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: third.id,
+      batchId,
+      recordVersion: 1,
+      replacedBy: created.id,
+    });
+    expect(retired).toMatchObject({ status: 'held' });
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [{ kind: 'word', id: third.id }],
+      reason: 'Лише виведення',
+    });
+
+    expect(answer.published).toEqual([]);
+    expect(answer.skipped).toEqual([third.id]);
+    expect((await snapshotOf(client)).words.find(({ id }) => id === third.id)?.retired).not.toBe(
+      true,
+    );
+  });
+
+  it('publishes a new Word and the retire that names it when both are ticked', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, created, third } = await heldBatch(client, agent);
+    await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: third.id,
+      batchId,
+      recordVersion: 1,
+      replacedBy: created.id,
+    });
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [
+        { kind: 'word', id: third.id },
+        { kind: 'word', id: created.id },
+      ],
+      reason: 'Заміна',
+    });
+
+    expect(answer.published).toEqual([created.id, third.id]);
+    const words = (await snapshotOf(client)).words;
+    expect(words.find(({ id }) => id === created.id)?.lemma).toBe('обручик');
+    expect(words.find(({ id }) => id === third.id)).toMatchObject({
+      retired: true,
+      replacedBy: created.id,
+    });
+  });
+
+  it('rejects a Batch: every Draft returns, nothing is published', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId } = await heldBatch(client, agent);
+    const before = await snapshotOf(client);
+
+    const answer = await owner.admin.contentQueue.rejectBatch({ batchId, reason: 'Не те' });
+
+    expect(answer.returned).toHaveLength(3);
+    expect((await snapshotOf(client)).contentVersion).toBe(before.contentVersion);
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.every(({ outcome }) => outcome === 'returned')).toBe(true);
+    const { actions } = await owner.admin.actions({ editionId: 'uk' });
+    expect(actions.filter(({ what }) => what === 'content.batch.reject')).toHaveLength(1);
+    await expect(
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: records[1]?.id ?? '',
+        batchId,
+        recordVersion: 1,
+        fields: records[1]?.fields ?? {},
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('edits a Draft, checked as a write, and it stays unpublished', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, first } = await heldBatch(client, agent);
+    const before = await snapshotOf(client);
+
+    await expect(
+      owner.admin.contentQueue.editDraft({
+        batchId,
+        kind: 'word',
+        id: first.id,
+        fields: { ...first, categoryId: 'no-such-category' },
+      }),
+    ).rejects.toMatchObject({ code: 'REFUSED' });
+    await owner.admin.contentQueue.editDraft({
+      batchId,
+      kind: 'word',
+      id: first.id,
+      fields: { ...first, primaryDefinition: 'Правка чернетки.' },
+    });
+
+    expect((await snapshotOf(client)).contentVersion).toBe(before.contentVersion);
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.find(({ id }) => id === first.id)?.fields['primaryDefinition']).toBe(
+      'Правка чернетки.',
+    );
+    await expect(
+      owner.admin.contentQueue.editDraft({
+        batchId,
+        kind: 'word',
+        id: 'w_nosuch',
+        fields: first,
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('refuses the Агент the publish, the reject and the edit of a Draft', async () => {
+    const { client, agent } = await heldBackend();
+    const { batchId, first } = await heldBatch(client, agent);
+    const forbidden = { code: 'FORBIDDEN' };
+
+    await expect(
+      agent.admin.contentQueue.publishBatch({ batchId, records: [], reason: 'Сам' }),
+    ).rejects.toMatchObject(forbidden);
+    await expect(
+      agent.admin.contentQueue.rejectBatch({ batchId, reason: 'Сам' }),
+    ).rejects.toMatchObject(forbidden);
+    await expect(
+      agent.admin.contentQueue.editDraft({ batchId, kind: 'word', id: first.id, fields: first }),
+    ).rejects.toMatchObject(forbidden);
+  });
+});

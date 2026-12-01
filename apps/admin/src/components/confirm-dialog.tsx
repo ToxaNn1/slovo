@@ -11,6 +11,8 @@ export interface PendingWrite {
   readonly confirm: string;
   /** A write that takes something away or rolls it back: the dialog reads «небезпечна дія». */
   readonly danger?: boolean;
+  /** What the write changes, said under the title. */
+  readonly text?: string;
   readonly run: (reason: string) => Promise<unknown>;
 }
 
