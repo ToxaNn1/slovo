@@ -83,9 +83,9 @@ export const AccountStringsSchema = z.strictObject({
   sync: SyncStatusStringsSchema,
   /** Deleting the Account: its button and the system alert behind it. */
   delete: z.strictObject({
-    /** The destructive button. May take `{name}`. */
+    /** The destructive button. */
     button: TextSchema,
-    /** The alert's title. May take `{name}`. */
+    /** The alert's title. */
     title: TextSchema,
     message: TextSchema,
     /** The alert's destructive button. */

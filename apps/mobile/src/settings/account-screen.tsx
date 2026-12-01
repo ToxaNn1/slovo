@@ -399,8 +399,8 @@ function SignedIn({
         <DeleteAccountButton
           testID="account-delete"
           copy={{
-            button: fill(deletion.button, { name: edition.accountName }),
-            title: fill(deletion.title, { name: edition.accountName }),
+            button: deletion.button,
+            title: deletion.title,
             message: deletion.message,
             confirm: deletion.confirm,
             cancel: deletion.cancel,
