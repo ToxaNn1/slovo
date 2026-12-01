@@ -9,7 +9,7 @@ import {
   type CurrentGame,
   type Round,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { createMemoryContentPort, originMode } from '../testing';
 import { seededRandom, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -317,5 +317,17 @@ describe('a Round of «Звідки слово»', () => {
 
     expect(places.every((place) => place >= 0 && place < 15)).toBe(true);
     expect(places.some((place) => place >= weak.length)).toBe(true);
+  });
+});
+
+describe('the Words «Звідки слово» asks about', () => {
+  const edition = testEdition({ originLanguages: languages });
+
+  it('asks about a Word whose origin is one of the Edition’s languages, and never tries the others', () => {
+    const asks = originMode.asks;
+
+    expect(asks?.(word(idOf('кобза'), { origin: 'trk' }), edition)).toBe(true);
+    expect(asks?.(word(idOf('вирій')), edition)).toBe(false);
+    expect(asks?.(word(idOf('бекеш'), { origin: 'hu' }), edition)).toBe(false);
   });
 });

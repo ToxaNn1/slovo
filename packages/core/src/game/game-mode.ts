@@ -171,6 +171,12 @@ export interface GameMode {
   /** Whether the Edition turns the mode on; a mode that is off is never on offer. */
   isOn(edition: GameEdition): boolean;
   /**
+   * Whether the mode can ask about the eligible Entry at all, such as a Word
+   * with an origin in «Звідки слово»: one it can't is never planned, though
+   * it stays among the Distractors. Every eligible Entry when left out.
+   */
+  asks?(entry: AskableEntry, edition: GameEdition): boolean;
+  /**
    * The Round that asks about the answer, its options shuffled by the random
    * source; nothing when no fair Round can be made of the eligible Entries.
    */
