@@ -47,6 +47,20 @@ const PHONE = '(max-width: 760px)';
 const matches = (query: string, otherwise: boolean) =>
   typeof window.matchMedia !== 'function' ? otherwise : window.matchMedia(query).matches;
 
+/** One record of an Edition as its form edits it; Записи and the Content queue share it. */
+export const recordQuery = (editionId: string, kind: ContentKind, id: string) => ({
+  queryKey: ['content', 'record', editionId, kind, id],
+  queryFn: async () => {
+    const read = await adminApi.content.record({ editionId, kind, id });
+    // A Curated Collection that appeared by the time it is read keeps its date.
+    const { appearedAt } = read;
+    return {
+      ...read,
+      appeared: appearedAt !== undefined && Date.parse(appearedAt) <= Date.now(),
+    };
+  },
+});
+
 /**
  * The content editor of one Edition: its card read-only, then per kind the
  * records by a text query, and the open record's fields. Every save publishes
@@ -89,16 +103,7 @@ export function ContentEditor({
   });
   const openId = open.at === 'edit' ? open.id : undefined;
   const record = useQuery({
-    queryKey: ['content', 'record', editionId, kind, openId],
-    queryFn: async () => {
-      const read = await adminApi.content.record({ editionId, kind, id: openId ?? '' });
-      // A Curated Collection that appeared by the time it is read keeps its date.
-      const { appearedAt } = read;
-      return {
-        ...read,
-        appeared: appearedAt !== undefined && Date.parse(appearedAt) <= Date.now(),
-      };
-    },
+    ...recordQuery(editionId, kind, openId ?? ''),
     enabled: openId !== undefined,
   });
 

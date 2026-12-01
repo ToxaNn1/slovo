@@ -40,9 +40,17 @@ function writes() {
   return received;
 }
 
+/** The dialog on top: a confirmation opened over the batch window. */
+async function topDialog() {
+  const dialogs = await screen.findAllByRole('dialog');
+  const top = dialogs[dialogs.length - 1];
+  if (top === undefined) throw new Error('No dialog is open');
+  return within(top);
+}
+
 async function confirmWith(reason: string, button: string) {
   const user = userEvent.setup();
-  const dialog = within(await screen.findByRole('dialog'));
+  const dialog = await topDialog();
   await user.type(dialog.getByLabelText('Причина'), reason);
   await user.click(dialog.getByRole('button', { name: button }));
 }
@@ -54,15 +62,15 @@ test('an Агент batch reads its author and counts; its rollback says how man
   const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
 
   expect(await batches.findByText(new RegExp(BATCH.author))).toBeDefined();
-  expect(batches.getByText('+3 нових')).toBeDefined();
-  expect(batches.getByText('2 змінено')).toBeDefined();
+  expect(batches.getByText('нові 3')).toBeDefined();
+  expect(batches.getByText('зміни 2')).toBeDefined();
   const stats = screen.getByRole('list', { name: 'Черга коротко' });
   expect(
     within(stats)
       .getAllByRole('listitem')
       .map((stat) => stat.textContent),
   ).toEqual(['Пачок у черзі1', 'Нових записів3', 'Змін2']);
-  await user.click(batches.getByRole('button', { name: 'Відкотити пачку' }));
+  await user.click(batches.getByRole('button', { name: /^Відкотити пачку claude-content/ }));
   await confirmWith('wrong stress', 'Відкотити пачку');
 
   expect(await batches.findByText('1 запис пропущено')).toBeDefined();
@@ -74,7 +82,18 @@ test('an Агент batch reads its author and counts; its rollback says how man
   ]);
 });
 
-test('a batch row opens into the records it wrote, each linking to the record in Записи, loaded on open', async () => {
+/** Opens the window of the fixture batch from its row. */
+async function openBatch() {
+  const user = userEvent.setup();
+  render(<Admin />);
+  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
+  await user.click(
+    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
+  );
+  return { user, window: within(await screen.findByRole('dialog')) };
+}
+
+test('«Переглянути слова» opens the batch window: its records by what the batch did, loaded on open', async () => {
   const asked: string[] = [];
   server.use(
     override('contentQueue.batchRecords', ({ request }) => {
@@ -82,31 +101,61 @@ test('a batch row opens into the records it wrote, each linking to the record in
       return QUEUE.batchRecords;
     }),
   );
-  const user = userEvent.setup();
   render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  const toggle = await batches.findByRole('button', {
-    name: /^Показати записи пачки claude-content/,
-  });
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await screen.findByRole('region', { name: 'Пачки Агентів' });
   expect(asked).toEqual([]);
+  screen.getByRole('button', { name: /^Переглянути слова пачки claude-content/ }).click();
 
-  await user.click(toggle);
-
-  expect(toggle.getAttribute('aria-expanded')).toBe('true');
-  const list = within(await batches.findByRole('list', { name: /^Записи пачки claude-content/ }));
-  const added = list.getByRole('link', { name: /обручик/ });
-  expect(added.getAttribute('href')).toBe('/admin/content?edition=uk&kind=word&record=w_a1');
-  expect(within(added.closest('li') ?? added).getByText('додано')).toBeDefined();
-  const changed = list.getByRole('link', { name: /бити байдики/ });
-  expect(within(changed.closest('li') ?? changed).getByText('змінено')).toBeDefined();
-  expect(within(changed.closest('li') ?? changed).getByText('Ідіоми')).toBeDefined();
-  const retired = list.getByRole('link', { name: /кшталт/ });
-  expect(within(retired.closest('li') ?? retired).getByText('знято')).toBeDefined();
+  const window = within(await screen.findByRole('dialog'));
+  const list = within(await window.findByRole('list', { name: /^Записи пачки claude-content/ }));
+  const rows = list.getAllByRole('button');
+  expect(rows.map((row) => row.textContent)).toEqual([
+    'обручикСлованове',
+    'бити байдикиІдіомизміна',
+    'кшталтСловазнято',
+  ]);
   expect(asked).toEqual([`/v1/admin/content-queue/batches/${BATCH.id}/records`]);
+  expect(window.getByRole('tab', { name: 'Зняті1' })).toBeDefined();
 
-  await user.click(batches.getByRole('button', { name: /^Сховати записи пачки claude-content/ }));
-  expect(batches.queryByRole('list', { name: /^Записи пачки/ })).toBeNull();
+  const user = userEvent.setup();
+  await user.click(window.getByRole('tab', { name: 'Зміни1' }));
+  expect(list.getAllByRole('button').map((row) => row.textContent)).toEqual([
+    'бити байдикиІдіомизміна',
+  ]);
+
+  await user.click(window.getByRole('button', { name: 'Закрити' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('a batch record opens in its editor right in the window, and a save publishes it', async () => {
+  const asked: string[] = [];
+  const saved: string[] = [];
+  server.use(
+    override('content.record', ({ request }) => {
+      asked.push(new URL(request.url).pathname);
+      return FIXTURES.content.record;
+    }),
+    override('content.edit', ({ request }) => {
+      saved.push(new URL(request.url).pathname);
+      return FIXTURES.content.edit;
+    }),
+  );
+  const { user, window } = await openBatch();
+
+  await window.findByLabelText('Лема');
+  expect(asked).toEqual(['/v1/admin/content/uk/records/word/w_a1']);
+  expect(window.getByRole('heading', { level: 3 }).textContent).toBe('обручик');
+
+  await user.click(window.getByRole('button', { name: /бити байдики/ }));
+  await waitFor(() => {
+    expect(asked).toContain('/v1/admin/content/uk/records/idiom/i_b2');
+  });
+  expect(window.getByRole('heading', { level: 3 }).textContent).toBe('бити байдики');
+
+  await user.click(window.getByRole('button', { name: /обручик/ }));
+  await user.click(await window.findByRole('button', { name: 'Зберегти' }));
+  expect(await window.findByText(/^Опубліковано, версія контенту/)).toBeDefined();
+  expect(saved).toEqual(['/v1/admin/content/uk/records/word/w_a1']);
 });
 
 test('a batch marked reviewed and an accepted flag are written with their reason', async () => {
@@ -114,8 +163,14 @@ test('a batch marked reviewed and an accepted flag are written with their reason
   const user = userEvent.setup();
   render(<Admin />);
   const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  await user.click(await batches.findByRole('button', { name: 'Позначити перевіреним' }));
-  await confirmWith('checked', 'Позначити перевіреним');
+  await user.click(
+    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Позначити перевіреною' }));
+  await confirmWith('checked', 'Позначити перевіреною');
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 
   const flags = within(screen.getByRole('region', { name: 'Прапорці' }));
   expect(await flags.findByText(/Цитату не знайдено/)).toBeDefined();
@@ -231,21 +286,24 @@ test('a queue write keeps its confirmation open until it ends, and a refusal sta
   render(<Admin />);
   const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
 
-  await user.click(await batches.findByRole('button', { name: 'Позначити перевіреним' }));
-  await confirmWith('checked', 'Позначити перевіреним');
+  await user.click(
+    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Позначити перевіреною' }));
+  await confirmWith('checked', 'Позначити перевіреною');
 
-  const dialog = within(screen.getByRole('dialog'));
+  const dialog = await topDialog();
   await waitFor(() => {
     expect(received).toHaveLength(1);
   });
-  expect(dialog.getByRole('button', { name: 'Позначити перевіреним' })).toHaveProperty(
+  expect(dialog.getByRole('button', { name: 'Позначити перевіреною' })).toHaveProperty(
     'disabled',
     true,
   );
   answer(refusal(500, { code: 'INTERNAL_SERVER_ERROR', status: 500 }));
 
   expect(await dialog.findByRole('alert')).toBeDefined();
-  expect(screen.getByRole('dialog')).toBeDefined();
+  expect(screen.getAllByRole('dialog')).toHaveLength(2);
 });
 
 test('a queue that fails to load says so', async () => {
