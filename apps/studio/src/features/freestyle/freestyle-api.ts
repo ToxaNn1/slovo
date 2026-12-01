@@ -11,6 +11,8 @@ import {
   type Size,
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
+
+import { type AnswerSchema, parseAnswer } from '../../answer';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 
 import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
@@ -58,7 +60,7 @@ function field(body: unknown, name: 'message' | 'item'): unknown {
 
 async function readResult(response: Response, what: string): Promise<FreestyleResult> {
   if (response.ok) {
-    return { kind: 'ready', item: FreestyleItemSchema.parse(await response.json()) };
+    return { kind: 'ready', item: parseAnswer(FreestyleItemSchema, await response.json(), what) };
   }
   const body: unknown = await response.json().catch(() => undefined);
   const said = field(body, 'message');
@@ -71,13 +73,9 @@ async function readResult(response: Response, what: string): Promise<FreestyleRe
   throw new Error(`${what}: ${String(response.status)}`);
 }
 
-async function readJson<T>(
-  response: Response,
-  what: string,
-  schema: { parse(value: unknown): T },
-): Promise<T> {
+async function readJson<T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-  return schema.parse(await response.json());
+  return parseAnswer(schema, await response.json(), what);
 }
 
 /** The free-style calls over HTTP, under `/api` on the studio's own host. */

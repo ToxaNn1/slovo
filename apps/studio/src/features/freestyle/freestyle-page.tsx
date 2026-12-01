@@ -190,8 +190,9 @@ function NewFreestyle({
         look: slovoLook ? 'slovo' : 'clean',
         post: null,
       }),
+    // Claude is paid even when the answer fails to arrive or to read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
       if (result.kind === 'ready') onItem(result.item);
     },
   });
@@ -517,12 +518,14 @@ function FreestyleEditor({
   const noteId = useId();
   const { freestyle } = item;
 
+  // Claude is paid even when the answer fails to arrive or to read.
+  const spent = () => queryClient.invalidateQueries({ queryKey: SPEND_KEY });
   const afterClaude = (result: FreestyleResult) => {
-    void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
     if (result.kind !== 'refused' && result.item !== null) onItem(result.item);
   };
   const rewrite = useMutation({
     mutationFn: () => api.rewriteFreestyle(freestyle.id, note.trim()),
+    onSettled: spent,
     onSuccess: (result) => {
       afterClaude(result);
       if (result.kind === 'ready') {
@@ -534,6 +537,7 @@ function FreestyleEditor({
   const repair = useMutation({
     mutationFn: (error: string) =>
       api.repairFreestyle(freestyle.id, { version: freestyle.version, error }),
+    onSettled: spent,
     onSuccess: (result) => {
       afterClaude(result);
       setRepairedNow(result.kind === 'ready');

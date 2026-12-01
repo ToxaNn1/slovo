@@ -46,10 +46,11 @@ state, no timers, no randomness except \`props.random\`.
 - \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,
   \`accent\` #D9541E, \`soft\` #E9DFCC, \`sky\` #9BC1D9, \`leaf\` #7FA37A.
 - Only when the task asks for our style: \`Rupor\` — a component:
-  \`h(Rupor, { x, y, width, mood, ground, wobble, pulse })\` draws Рупор, SLOVO's
+  \`h(Rupor, { x, y, width, mood, wobble, pulse })\` draws Рупор, SLOVO's
   loudspeaker mascot, inside an SVG with his top-left corner at x, y; \`mood\`
-  is one of ${MOODS}; \`ground\` is 'cream', 'red' or 'dark' (what he stands
-  on); \`wobble\` rocks him (radians); \`pulse\` swells his rays when he shouts.
+  is one of ${MOODS}; \`wobble\` rocks him (radians); \`pulse\` swells his
+  rays when he shouts. He is always red with a dark handle, rim and hat:
+  put him on a light background (\`colors.paper\`, \`soft\` or \`sky\`).
   And \`fonts\` — \`fonts.word\` (heavy, for headlines) and \`fonts.ui\` (for
   text), CSS font families for \`fontFamily\`.
 

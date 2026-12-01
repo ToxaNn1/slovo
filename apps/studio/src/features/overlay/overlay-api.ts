@@ -11,6 +11,8 @@ import {
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
+import { parseAnswer } from '../../answer';
+
 import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
 
 /** A video file the owner picked, with what the browser read of it. */
@@ -41,7 +43,7 @@ const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1
 
 async function readRender(response: Response, what: string): Promise<OverlayRender> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-  return OverlayRenderSchema.parse(await response.json());
+  return parseAnswer(OverlayRenderSchema, await response.json(), what);
 }
 
 /** The overlay calls over HTTP, under `/api` on the studio's own host. */
@@ -61,7 +63,7 @@ export function httpOverlayApi(fetcher: typeof fetch = fetch): OverlayApi {
         body: file,
       });
       if (!response.ok) throw new Error(`PUT /api/overlays/sources: ${String(response.status)}`);
-      return SourceSchema.parse(await response.json());
+      return parseAnswer(SourceSchema, await response.json(), 'PUT /api/overlays/sources');
     },
     async requestOverlayRender(request) {
       const response = await fetcher('/api/overlays/renders', {

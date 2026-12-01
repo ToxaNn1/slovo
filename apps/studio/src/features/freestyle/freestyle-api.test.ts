@@ -6,6 +6,7 @@ import {
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 import { expect, test } from 'vitest';
 
+import { StudioUpdatedError } from '../../answer';
 import { fakeFreestyleApi, httpFreestyleApi } from './freestyle-api';
 
 const ID = '5b0c7e2a-1d3f-4b8e-9a61-2f4c8d9e0a12';
@@ -72,6 +73,15 @@ test('a new video posts its request as a write and reads the item back', async (
   expect(call?.init?.method).toBe('POST');
   expect(header(call?.init, STUDIO_WRITE_HEADER)).toBe('1');
   expect(sent(call?.init?.body)).toEqual(item.freestyle.request);
+});
+
+test('a made video whose answer this bundle cannot read asks for a reload', async () => {
+  // 01.12: the server added `look`; a tab with the previous bundle refused the item.
+  const later = { ...item, freestyle: { ...item.freestyle, laterField: 'new' } };
+  const { fetcher } = recorder(later, 201);
+  await expect(httpFreestyleApi(fetcher).createFreestyle(item.freestyle.request)).rejects.toThrow(
+    StudioUpdatedError,
+  );
 });
 
 test('a cap refuses with its words, and a refused module fails with the item kept', async () => {

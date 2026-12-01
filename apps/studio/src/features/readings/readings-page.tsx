@@ -78,8 +78,9 @@ export function ReadingsPage({
   const queryClient = useQueryClient();
   const make = useMutation({
     mutationFn: (reading: Reading) => api.createFreestyle(readingFreestyle(reading)),
+    // Claude is paid even when the answer fails to arrive or to read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
       if (result.kind === 'ready') onFreestyle(result.item);
     },
   });

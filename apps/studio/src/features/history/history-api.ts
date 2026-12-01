@@ -6,6 +6,8 @@ import {
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
+import { parseAnswer } from '../../answer';
+
 /** The studio's history calls (ADR 0219): screens take it, tests pass the fake. */
 export interface HistoryApi {
   /** One page of the shared history, newest first; `q` searches by word. */
@@ -24,7 +26,7 @@ export function httpHistoryApi(fetcher: typeof fetch = fetch): HistoryApi {
       const query = params.size > 0 ? `?${params.toString()}` : '';
       const response = await fetcher(`/api/history${query}`, { credentials: 'same-origin' });
       if (!response.ok) throw new Error(`GET /api/history: ${String(response.status)}`);
-      return HistoryPageSchema.parse(await response.json());
+      return parseAnswer(HistoryPageSchema, await response.json(), 'GET /api/history');
     },
     async rate(generationId, scenario, rating) {
       const path = `/api/generations/${encodeURIComponent(generationId)}/ratings/${String(scenario)}`;

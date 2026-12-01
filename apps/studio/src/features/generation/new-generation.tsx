@@ -556,8 +556,9 @@ export function NewGeneration({
 
   const generate = useMutation({
     mutationFn: (request: GenerationRequest) => api.generate(request),
+    // Claude is paid even when the answer fails to arrive or to read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
       if (result.kind === 'ready') onReady(result.generation);
     },
   });
