@@ -21,6 +21,7 @@ import {
   passTime,
   signedInAdmin,
   testDatabaseUrl,
+  publishedAtOnce,
 } from '../test-support';
 
 const importedDatabase = importedDatabases();
@@ -55,7 +56,7 @@ async function contentBackend({ imported = true }: { imported?: boolean } = {}) 
   if (token === undefined) throw new Error('no Агент token');
   const agent = backend.clientOf(token);
   const { batchId } = imported
-    ? await agent.admin.content.openBatch({ editionId: 'uk' })
+    ? await publishedAtOnce(database, agent.admin.content.openBatch({ editionId: 'uk' }))
     : { batchId: '00000000-0000-4000-8000-000000000000' };
   return { ...backend, database, admin, agent, batchId, read: proxy.read };
 }
@@ -749,7 +750,10 @@ describe("a Curated Collection's publish date", () => {
     const { agent, save, record } = backend;
     vi.setSystemTime(new Date('2026-11-18T10:00:00.000Z'));
     const { id } = await save('2026-12-01');
-    const later = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const later = await publishedAtOnce(
+      backend.database,
+      agent.admin.content.openBatch({ editionId: 'uk' }),
+    );
     const { fields, recordVersion } = await record(id);
     await agent.admin.content.edit({
       editionId: 'uk',
@@ -837,7 +841,10 @@ describe("a Curated Collection's publish date", () => {
           .from(contentCuratedCollections)
           .where(eq(contentCuratedCollections.id, of))
       ).map(({ retired }) => retired);
-    const later = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const later = await publishedAtOnce(
+      backend.database,
+      agent.admin.content.openBatch({ editionId: 'uk' }),
+    );
     await agent.admin.content.retire({
       editionId: 'uk',
       kind: 'curatedCollection',
@@ -852,7 +859,10 @@ describe("a Curated Collection's publish date", () => {
     expect(await retiredColumn(id)).toEqual([false]);
 
     // The first batch's collection changed since, so a create rolls back in a batch of its own.
-    const added = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const added = await publishedAtOnce(
+      backend.database,
+      agent.admin.content.openBatch({ editionId: 'uk' }),
+    );
     const { id: _id, ...fields } = (await record(id)).fields;
     const created = await agent.admin.content.create({
       editionId: 'uk',

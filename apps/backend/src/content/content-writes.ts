@@ -668,7 +668,8 @@ export function createContentWrites({
         current = { id: draft.id, fields: draft.fields, recordVersion: 0 };
       } else {
         if (live === undefined) throw new Refused({ ok: false, reason: 'not-found' });
-        if (live.recordVersion !== change.recordVersion) throw new Refused(staleAt(live.recordVersion));
+        if (live.recordVersion !== change.recordVersion)
+          throw new Refused(staleAt(live.recordVersion));
         current = draft === undefined ? live : { ...live, fields: draft.fields };
       }
     }
@@ -865,7 +866,11 @@ export function createContentWrites({
       const published = contentVersion + 1;
       const agent = { kind: 'agent' as const, name: batch.changedBy.replace(/^agent:/, '') };
       let records = await recordsAt(tx, editionId, contentVersion);
-      const outcome = { published: [] as string[], skipped: [] as string[], returned: [] as string[] };
+      const outcome = {
+        published: [] as string[],
+        skipped: [] as string[],
+        returned: [] as string[],
+      };
       for (const draft of await heldDrafts(tx, batchId)) {
         const { kind, id } = draft;
         if (!chosen.has(`${kind} ${id}`)) {
@@ -968,10 +973,7 @@ export function createContentWrites({
           ),
         );
     }
-    await tx
-      .update(contentBatches)
-      .set({ reviewedAt: now })
-      .where(eq(contentBatches.id, batchId));
+    await tx.update(contentBatches).set({ reviewedAt: now }).where(eq(contentBatches.id, batchId));
   }
 
   /** Returns every Draft of a held batch to the Агент and closes it. */

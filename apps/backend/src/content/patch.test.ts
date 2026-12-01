@@ -14,6 +14,7 @@ import {
   testApp,
   testDatabaseUrl,
   TEST_MEDIA_BASE,
+  publishedAtOnce,
 } from '../test-support';
 
 /**
@@ -45,7 +46,7 @@ async function contentBackend({ imported = true }: { imported?: boolean } = {}) 
   }
   const agent = backend.clientOf(token);
   const { batchId } = imported
-    ? await agent.admin.content.openBatch({ editionId: 'uk' })
+    ? await publishedAtOnce(database, agent.admin.content.openBatch({ editionId: 'uk' }))
     : { batchId: '00000000-0000-4000-8000-000000000000' };
   return { ...backend, admin, agent, batchId };
 }

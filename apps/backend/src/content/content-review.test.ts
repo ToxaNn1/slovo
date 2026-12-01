@@ -13,6 +13,7 @@ import {
   silentLogger,
   testApp,
   testDatabaseUrl,
+  publishedAtOnce,
 } from '../test-support';
 
 /** The backend with a Власник, an Агент, an Адмін session and the UA Edition imported. */
@@ -93,7 +94,10 @@ describe('«Перегляд»: the records not checked yet', () => {
     await backend.admin.check({ editionId: 'uk', kind: 'word', id: last.id, recordVersion });
     const { total } = await next(backend);
 
-    const { batchId } = await backend.agent.openBatch({ editionId: 'uk' });
+    const { batchId } = await publishedAtOnce(
+      backend.database,
+      backend.agent.openBatch({ editionId: 'uk' }),
+    );
     await backend.agent.edit({
       editionId: 'uk',
       kind: 'word',

@@ -1102,3 +1102,17 @@ export function png(width: number, height: number, length = 2_000, seed = 0): Bu
   bytes.writeUInt32BE(height, 20);
   return bytes;
 }
+
+/**
+ * The batch an Агент opened, made one opened before ADR 0220, whose writes
+ * publish at once: for the tests of the write checks, of what a publish does
+ * and of the review and rollback of such a batch.
+ */
+export async function publishedAtOnce(
+  { db }: Database,
+  opened: Promise<{ readonly batchId: string }>,
+): Promise<{ batchId: string }> {
+  const { batchId } = await opened;
+  await db.update(contentBatches).set({ held: false }).where(eq(contentBatches.id, batchId));
+  return { batchId };
+}
