@@ -1,7 +1,7 @@
 import { withoutStress, type EntryRowModel } from '@slovo/core';
 import type { ReactNode } from 'react';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lowercased } from './capitalised';
 import { entryRowSubtitle } from './entry-row-text';
@@ -14,6 +14,7 @@ import {
   STACK_AT_FONT_SCALE,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { rowActionProps, SwipeableRow, type RowAction } from '../primitives/SwipeableRow';
 import { useTokens } from '../providers/TokensProvider';
 
@@ -67,7 +68,7 @@ export function EntryRow({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const subtitle = ownSubtitle ?? entryRowSubtitle(strings.correctionCard, row);
   // The voices break a word at the Stress mark, so VoiceOver reads the row without it.
   const accessibilityLabel = withoutStress(

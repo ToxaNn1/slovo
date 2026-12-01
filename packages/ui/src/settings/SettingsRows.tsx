@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -16,6 +16,7 @@ import {
   STACK_AT_FONT_SCALE,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
 
@@ -238,7 +239,7 @@ function PressRow({
 }) {
   const look = useRowLook();
   // At the largest text sizes the value drops under the label instead of squeezing it.
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   return (
     <Pressable
       testID={testID}
@@ -347,7 +348,7 @@ export function SwitchRow({
 }) {
   const look = useRowLook();
   // At the largest text sizes the switch drops under the label instead of squeezing it.
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   return (
     <View style={[styles.row, stacked && styles.stackedRow]}>
       <View

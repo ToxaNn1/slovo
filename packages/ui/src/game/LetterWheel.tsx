@@ -1,6 +1,6 @@
 'use no memo';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -19,6 +19,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
 import { crossingCrosswordLayout, fontScaleCap, roleSize, typeStyle } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { ease } from './round-motion';
 import { useTraceDrag, type TraceHit } from './useTraceDrag';
 
@@ -160,8 +161,8 @@ export function LetterWheel({
   // The slot keeps the room of its tallest state, a missed trace's chips over the help, so
   // what is over the wheel keeps its size as the reader traces and misses. The help keeps one
   // capped line: a text that shrinks to fit still measures at its unshrunk height.
-  const { fontScale } = useWindowDimensions();
-  const helpLine = roleSize('hint').lineHeight * Math.min(fontScale, fontScaleCap.text);
+  const fontScale = useTextScale();
+  const helpLine = roleSize('hint').lineHeight * fontScale;
   const slot = Math.max(
     crossingCrosswordLayout.slot,
     chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,

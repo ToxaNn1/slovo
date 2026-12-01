@@ -8,7 +8,7 @@ import {
   type PreviousWordsBlock,
   type WordOfTheDayArchiveDay,
 } from '@slovo/core';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useCascade } from '../primitives/useCascade';
@@ -23,6 +23,7 @@ import {
   STACK_AT_FONT_SCALE,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { BlockTitle } from './BlockTitle';
 
 /**
@@ -70,7 +71,7 @@ function PreviousWordRow({
   const [first = '', ...rest] = Array.from(row.title);
   const lemma = first.toLocaleUpperCase(voice.accessibilityLanguage) + rest.join('');
   const rise = useCascade(index, { variant: 'rise', ...previousWordRow.cascade });
-  const stacked = useWindowDimensions().fontScale >= STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() >= STACK_AT_FONT_SCALE;
   const day = (
     <Text
       {...voice}

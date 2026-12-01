@@ -11,7 +11,8 @@
     "./known-line": "./src/progress/known-line.ts",
     "./tip-tabs": "./src/entries/tip-tabs.ts",
     "./word-tabs": "./src/entries/word-tabs.ts",
-    "./tokens": "./src/tokens/index.ts"
+    "./tokens": "./src/tokens/index.ts",
+    "./text-scale": "./src/text-scale.ts"
   },
   "scripts": {
     "lint": "eslint .",

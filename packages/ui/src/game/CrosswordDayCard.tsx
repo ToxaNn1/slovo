@@ -1,5 +1,5 @@
 import { sentences } from '@slovo/core';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -10,6 +10,7 @@ import {
   STACK_AT_FONT_SCALE,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { DigitText } from '../primitives/DigitText';
 
 /** A place of a Daily Crossword's small grid: dark where no word reads through, else a cell with the letter in it, if any. */
@@ -68,7 +69,7 @@ export function CrosswordDayCard({
   const solved = state.kind === 'solved';
   // At the largest text sizes the button drops under the name, so the name keeps the card's
   // whole width and no word of it breaks.
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const label =
     state.kind === 'start'
       ? sentences([title, state.line, state.action])

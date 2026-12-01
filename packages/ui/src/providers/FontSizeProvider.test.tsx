@@ -60,9 +60,10 @@ describe('FontSizeProvider', () => {
       expect(sizeOf('lemma')).toBe(44);
       expect(sizeOf('idiom')).toBe(idiom);
       expect(sizeOf('tip')).toBe(tip);
-      // iOS multiplies the reading text by the OS text size when it draws it.
-      expect(sizeOf('definition') * fontScale).toBeCloseTo(textSizeSteps.system.definition * 1.5);
-      expect(sizeOf('example') * fontScale).toBeCloseTo(textSizeSteps.system.example * 1.5);
+      // The reading text keeps the step: iOS grows it when it draws it, by at most
+      // `fontScaleCap.text` like every text of the app, so it is not shrunk a second time.
+      expect(sizeOf('definition')).toBe(textSizeSteps.system.definition);
+      expect(sizeOf('example')).toBe(textSizeSteps.system.example);
     },
   );
 
