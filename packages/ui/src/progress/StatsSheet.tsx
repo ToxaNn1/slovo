@@ -1,8 +1,8 @@
 import type { EntryKind } from '@slovo/contracts';
 import { GAME_ROUNDS, type ProgressState } from '@slovo/core';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { BottomSheet } from '../primitives/BottomSheet';
+import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { knownLine } from './known-line';
 import { moodLine, type MoodDays } from './mood-line';
@@ -64,7 +64,10 @@ function Count({
  * by Mood once a Mood was chosen: the Known counts two by two under «ЗНАЮ»
  * on a card of their own, the due and Mood lines on the next; the Active Days
  * calendar lives on the profile alone (owner, 17.11). No scroll bar shows. It
- * closes with a swipe down, a tap outside or VoiceOver's escape gesture, and
+ * closes with a swipe down, on its top or, while its content is scrolled to
+ * the top, on its body, as on a small screen the body fills it (a swipe
+ * down on content scrolled lower scrolls it up first), a tap outside or
+ * VoiceOver's escape gesture, and
  * with Reduce Motion it appears without sliding. While the reader hides the
  * Streak, the Streak with its Best Streak is left out. Needs a
  * `SafeAreaProvider` above it.
@@ -97,12 +100,7 @@ export function StatsSheet({
   const moods = moodLine(words, moodDays, count);
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="stats-sheet">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-      >
+      <SheetScrollView testID="stats-sheet-scroll" contentContainerStyle={styles.content}>
         {/* VoiceOver reads the sheet's name first, then the texts in the order they show, as it reads a group. */}
         {!hideStreak && (
           <View
@@ -230,7 +228,7 @@ export function StatsSheet({
             )}
           </View>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
@@ -238,7 +236,6 @@ export function StatsSheet({
 const card = statsSheetLayout;
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, flexShrink: 1 },
   content: {
     paddingHorizontal: space[1],
     paddingTop: space[4],
