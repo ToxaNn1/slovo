@@ -875,6 +875,16 @@ const QueueBatchSchema = z.object({
   changed: z.number().int().nonnegative(),
 });
 
+/** A record a batch wrote: what the batch did to it, by its first and last write. */
+const QueueBatchRecordSchema = z.object({
+  kind: ContentRecordKindSchema,
+  id: z.string(),
+  /** The lemma, expression, form, title, name or date the record is known by after the batch. */
+  label: z.string(),
+  /** `added`: the batch created it; `retired`: the batch retired it; `changed`: it edited it. */
+  change: z.enum(['added', 'changed', 'retired']),
+});
+
 /** An open flag: an Агент's or the quote check's note on a record. */
 const QueueFlagSchema = z.object({
   /** The flag's Action log row. */
@@ -922,6 +932,17 @@ const contentQueueContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: EditionIdSchema.optional() }))
     .output(z.object({ batches: z.array(QueueBatchSchema) })),
+  batchRecords: procedure
+    .route({
+      method: 'GET',
+      path: `${queuePath}/batches/{batchId}/records`,
+      summary: 'The records a batch created, edited or retired, in the order it first wrote them',
+      description: "Read from the batch's Action log rows. An unknown batch is NOT_FOUND.",
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ batchId: BatchIdSchema }))
+    .output(z.object({ records: z.array(QueueBatchRecordSchema) })),
   review: procedure
     .route({
       method: 'POST',

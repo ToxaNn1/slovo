@@ -11,7 +11,7 @@ import { KindTabs } from './kind-tabs';
 import { formatMoment } from '../../format';
 import { cn } from '../../lib/utils';
 import { IllustrationUpload } from './illustration';
-import { CONTENT_KINDS, type KindEditor } from './kinds';
+import { CONTENT_KINDS, type ContentKind, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { RecordingsCell } from './recordings-cell';
@@ -50,17 +50,27 @@ const matches = (query: string, otherwise: boolean) =>
 /**
  * The content editor of one Edition: its card read-only, then per kind the
  * records by a text query, and the open record's fields. Every save publishes
- * a new content version (ADR 0090).
+ * a new content version (ADR 0090). A link may name the record it opens with.
  */
-export function ContentEditor({ editionId }: { readonly editionId: string }) {
+export function ContentEditor({
+  editionId,
+  opened,
+}: {
+  readonly editionId: string;
+  readonly opened?: { readonly kind: ContentKind; readonly id: string } | undefined;
+}) {
   const queryClient = useQueryClient();
-  const [editor, setEditor] = useState<KindEditor>(CONTENT_KINDS[0] ?? never());
+  const [editor, setEditor] = useState<KindEditor>(
+    CONTENT_KINDS.find((each) => each.kind === opened?.kind) ?? CONTENT_KINDS[0] ?? never(),
+  );
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   // Words only: the filter by Recordings (ADR 0195).
   const [voiced, setVoiced] = useState<RecordingsFilter>();
-  const [open, setOpen] = useState<Open>(NONE);
+  const [open, setOpen] = useState<Open>(
+    opened === undefined ? NONE : { at: 'edit', id: opened.id },
+  );
   const [written, setWritten] = useState<Written>();
   const kind = editor.kind;
   const recordings = kind === 'word' ? voiced : undefined;

@@ -552,6 +552,13 @@ export const FIXTURES: AdminApiOutputs = {
     batches: {
       batches: [QUEUE_BATCH],
     },
+    batchRecords: {
+      records: [
+        { kind: 'word', id: 'w_a1', label: 'обручик', change: 'added' },
+        { kind: 'idiom', id: 'i_b2', label: 'бити байдики', change: 'changed' },
+        { kind: 'word', id: 'w_c3', label: 'кшталт', change: 'retired' },
+      ],
+    },
     review: { reviewed: true },
     rollback: { contentVersion: 3, retired: ['w_a1'], restored: ['w_b2'], skipped: ['w_c3'] },
     flags: {

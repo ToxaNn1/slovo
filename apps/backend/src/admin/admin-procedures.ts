@@ -767,6 +767,11 @@ export function adminProcedures({
       batches: queue.batches.handler(async ({ input }) => {
         return { batches: await contentQueue.batches(input.editionId) };
       }),
+      batchRecords: queue.batchRecords.handler(async ({ input, errors }) => {
+        const records = await contentQueue.batchRecords(input.batchId);
+        if (records === undefined) throw errors.NOT_FOUND();
+        return { records };
+      }),
       review: queue.review.handler(async ({ context, input, errors }) => {
         const { email } = personOf(context.caller);
         const reviewed = await contentQueue.review(email, input.batchId, input.reason);
