@@ -40,20 +40,62 @@ export function byFit<T>(items: readonly T[], tierOf: (item: T) => number, rando
 export const ENDING_LETTERS = 3;
 
 /**
+ * What the Edition's text comparison tells of a Lemma's form, declared here so
+ * `entries` never imports `text`, which reads the Stress mark from `entries`.
+ */
+interface FormTraits {
+  /** Whether the Lemma ends in one of the Edition's reflexive endings. */
+  isReflexive(lemma: string): boolean;
+  /** The text in lower case by the Edition's locale. */
+  lowerCase(text: string): string;
+}
+
+/**
+ * How many of the answer's number, aspect and reflexivity the other Word
+ * misses: a plural-only noun meets plural-only ones; a verb meets one of its
+ * aspect, a verb of both aspects or of none named meeting either; a verb
+ * meets one as reflexive as itself, by the Edition's reflexive endings.
+ */
+function formMisses(answer: Word, other: Word, traits: FormTraits): number {
+  const pluralOnly = (word: Word) => word.gender === 'plural-only';
+  const aspectFits =
+    answer.aspect === undefined ||
+    other.aspect === undefined ||
+    answer.aspect === 'both' ||
+    other.aspect === 'both' ||
+    answer.aspect === other.aspect;
+  const isVerb = answer.partOfSpeech === 'verb';
+  return (
+    Number(pluralOnly(answer) !== pluralOnly(other)) +
+    Number(!aspectFits) +
+    Number(isVerb && traits.isReflexive(answer.lemma) !== traits.isReflexive(other.lemma))
+  );
+}
+
+/**
  * The Words a Distractor may be, best first, so a reader can't reject one by
  * its form: only the Words of the answer's part of speech, never another;
- * among them those of the answer's `gender` first (nouns; a plural-only noun
- * meets plural-only ones), then those whose Lemma shares more of the answer's
- * last three letters (in lower case), random within a tier.
+ * among them those that miss fewer of its number, aspect and reflexivity
+ * first (`formMisses`), then those of its `gender` (nouns), then those whose
+ * Lemma shares more of its last three letters (in lower case), random within
+ * a tier.
  */
-export const distractorOrder = (answer: Word, others: readonly Word[], random: Random): Word[] => {
-  const ending = answer.lemma.toLowerCase();
+export const distractorOrder = (
+  answer: Word,
+  others: readonly Word[],
+  random: Random,
+  traits: FormTraits,
+): Word[] => {
+  const ending = traits.lowerCase(answer.lemma);
+  /** The tiers one form missed spans: every gender and ending tier below it. */
+  const formTier = 2 * (ENDING_LETTERS + 1);
   return byFit(
     others.filter((word) => word.partOfSpeech === answer.partOfSpeech),
     (word) =>
+      formMisses(answer, word, traits) * formTier +
       (word.gender === answer.gender ? 0 : ENDING_LETTERS + 1) +
       ENDING_LETTERS -
-      sharedEnding(ending, word.lemma.toLowerCase(), ENDING_LETTERS),
+      sharedEnding(ending, traits.lowerCase(word.lemma), ENDING_LETTERS),
     random,
   );
 };

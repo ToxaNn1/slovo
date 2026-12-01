@@ -29,10 +29,11 @@ import {
   useTokens,
   type MixCoverTone,
   type MixSettingBar,
+  useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
 import { memo, useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -55,7 +56,7 @@ type MixSheet = 'rarity' | 'kinds' | 'correctionCategories' | 'quickQuestion';
  * foot, while the tab «Теми» is shown, «Приховане» opens the Hidden screen, whose Categories are the ones
  * out of the Mix (ADR 0019).
  */
-export function MixChoices() {
+export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
   // The sheet stays drawn while it slides away, so it leaves whole, and goes once it is gone.
   const [sheet, setSheet] = useState<{ open: boolean; showing: MixSheet }>();
   const model = useMixScreenModel();
@@ -70,7 +71,7 @@ export function MixChoices() {
   return (
     <>
       <SettingTiles model={model} open={open} />
-      <CategoryGroups model={model} />
+      <CategoryGroups model={model} categories={categories} />
       {mixTab && <HiddenRow />}
       <BottomSheet
         visible={sheet?.open === true}
@@ -140,14 +141,23 @@ function useChosenAtOnce<T>(actual: T): [T, (chosen: T, change: Promise<unknown>
   ];
 }
 
+/** The Categories of Words chosen on screen, by id, and how to choose more. */
+export interface CategoriesAtOnce {
+  readonly chosen: ReadonlyMap<string, boolean>;
+  readonly choose: (
+    categoryIds: readonly string[],
+    inMix: boolean,
+    change: Promise<unknown>,
+  ) => void;
+}
+
 /**
  * The Categories of Words chosen on screen, shown at once until their change
- * and every change chosen after it for the same Category are done.
+ * and every change chosen after it for the same Category are done. The
+ * screen holds it, so its covers and the count beside its title change in
+ * the same frame.
  */
-function useCategoriesAtOnce(): {
-  chosen: ReadonlyMap<string, boolean>;
-  choose: (categoryIds: readonly string[], inMix: boolean, change: Promise<unknown>) => void;
-} {
+export function useCategoriesAtOnce(): CategoriesAtOnce {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const turns = useRef(new Map<string, object>());
   const choose = useCallback(
@@ -166,10 +176,13 @@ function useCategoriesAtOnce(): {
   return { chosen, choose };
 }
 
-/** How many Categories of Words are in the Mix, «12 з 16», for beside the title. */
-export function useMixCount(): { readonly text: string; readonly label: string } {
+/** How many Categories of Words are in the Mix as chosen on screen, «12 з 16», for beside the title. */
+export function useMixCount(chosen: CategoriesAtOnce['chosen']): {
+  readonly text: string;
+  readonly label: string;
+} {
   const { chips } = useMixScreenModel();
-  const selected = String(chips.filter(({ on }) => on).length);
+  const selected = String(chips.filter(({ id, on }) => chosen.get(id) ?? on).length);
   return {
     text: fill(strings.count, { selected, total: String(chips.length) }),
     label: fill(pluralCount(edition.locale)(strings.countLabel, chips.length), { selected }),
@@ -371,7 +384,7 @@ function KindRow({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { setKind, setKindWeight } = useMixChanges();
+  const { setKind } = useMixChanges();
   const [selected, choose] = useChosenAtOnce<'off' | 'on' | MixKindWeight>(
     !on ? 'off' : (weight ?? 'on'),
   );
@@ -405,17 +418,14 @@ function KindRow({
         segments={segments}
         selected={selected}
         onSelect={(chosen) => {
+          // Each choice is the kind's whole state, in the Mix and at the weight chosen, so the
+          // Mix ends on the last tap: a quick tap can run this handler of an earlier render,
+          // whose `selected` no longer shows what was chosen (owner check 1.12).
           choose(
             chosen,
-            chosen === 'off'
-              ? setKind(kind, false)
-              : chosen === 'on'
-                ? setKind(kind, true)
-                : // From the choice shown, which runs ahead of the Mix while a change lands:
-                  // a kind shown out of the Mix comes in at the weight chosen, in one change.
-                  selected === 'off'
-                  ? setKind(kind, true, chosen)
-                  : setKindWeight(kind, chosen),
+            chosen === 'off' || chosen === 'on'
+              ? setKind(kind, chosen === 'on')
+              : setKind(kind, true, chosen),
           );
         }}
       />
@@ -572,12 +582,17 @@ function countOf(chips: readonly MixChipModel[]): { selected: string; total: str
  * Without groups the Categories are one list. A cover draws the board's
  * pictogram for its Category's place among the Edition's Categories.
  */
-function CategoryGroups({ model }: { model: MixScreenModel }) {
+function CategoryGroups({
+  model,
+  categories: { chosen, choose },
+}: {
+  model: MixScreenModel;
+  categories: CategoriesAtOnce;
+}) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const { toggleCategory, setCategories } = useMixChanges();
-  const { chosen, choose } = useCategoriesAtOnce();
   const onToggle = useCallback(
     (categoryId: string, inMix: boolean) => {
       choose([categoryId], inMix, toggleCategory(categoryId, inMix));
@@ -607,7 +622,7 @@ function CategoryGroups({ model }: { model: MixScreenModel }) {
   const groups = [...named, rest].filter(({ members }) => members.length > 0);
   // At a large text size a group's toggle stands under its name, and both stop growing at
   // 1.3×: on one 343 pt line «2 з 2 · зняти» at 3.1× took the whole width (#2257).
-  const stacked = useWindowDimensions().fontScale >= STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() >= STACK_AT_FONT_SCALE;
   return (
     <View style={styles.groups}>
       {groups.map(({ name, members }, group) => {

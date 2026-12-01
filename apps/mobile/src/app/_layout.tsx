@@ -1,3 +1,6 @@
+// First, before any screen or animated text is built: text grows with the OS text size at most
+// up to `fontScaleCap.text`.
+import '@/shell/text-scale-cap';
 // Before anything that counts in the Edition's language.
 import '@/shell/intl-polyfill';
 import { MascotCelebrations } from '@/mascot/mascot';

@@ -21,6 +21,8 @@ export type RuleName =
   /** A Retired Word is replaced by a Word of the content (ADR 0214). */
   | 'replaced-by'
   | 'short-definition'
+  /** A live verb names its aspect. */
+  | 'word-aspect'
   /** A Word's primary Definition never holds its own Lemma. */
   | 'definition-lemma'
   | 'synonym-row-word'

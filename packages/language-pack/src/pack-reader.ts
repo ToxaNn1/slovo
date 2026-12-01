@@ -76,6 +76,7 @@ interface WordRow {
   illustration: string | null;
   retired: number;
   short_definition: string | null;
+  aspect: string | null;
   replaced_by: string | null;
 }
 
@@ -350,6 +351,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         stress: (stress.get(row.id) ?? []).map((r) => r.position),
         partOfSpeech: row.part_of_speech,
         ...(row.gender === null ? {} : { gender: row.gender }),
+        ...(row.aspect === null ? {} : { aspect: row.aspect }),
         primaryDefinition,
         ...(row.short_definition === null ? {} : { shortDefinition: row.short_definition }),
         ...(row.replaced_by === null ? {} : { replacedBy: row.replaced_by }),
@@ -658,7 +660,7 @@ export type PackOpening =
  * Opens a compiled Language Pack for the running app, with the metadata it
  * read. It refuses a pack of another pack format than the one this app reads,
  * a pack of that format built before the Word's Short Definition column, which
- * a Patch could not be applied to (ADR 0211),
+ * a Patch could not be applied to (ADR 0211), or before its aspect column,
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
  * serves another to. It throws when the pack's metadata is broken.
@@ -693,6 +695,17 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       ok: false,
       reason:
         'The Language Pack was built before a Retired Word named the Word that replaces it: its Words have no replaced_by column. Rebuild the Language Pack.',
+    };
+  }
+  const aspect = await db.getAllAsync<{ name: string }>(
+    "SELECT name FROM pragma_table_info('words') WHERE name = 'aspect'",
+    [],
+  );
+  if (aspect.length === 0) {
+    return {
+      ok: false,
+      reason:
+        "The Language Pack was built before a verb's aspect: its Words have no aspect column. Rebuild the Language Pack.",
     };
   }
   for (const table of ['corrections', 'idioms', 'synonym_rows', 'tips']) {

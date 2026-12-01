@@ -2,8 +2,9 @@ import { useState } from 'react';
 
 import { isVowel, stressGame, verdict, type StressRound } from '../stress-game';
 
+/** A tile's hit area is at least 44 px square on phones, past the tile's own edges; a pickable vowel's lies on top. */
 const tile =
-  'grid aspect-[1/1.1] place-items-center rounded-[14px] border-0 p-0 font-word text-[clamp(16px,2.2vw,26px)] font-black transition-[transform,background-color] duration-[250ms,150ms] ease-[cubic-bezier(.3,1.4,.5,1)]';
+  'relative grid before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-11 before:min-w-11 before:-translate-1/2 before:content-[""] aspect-[1/1.1] place-items-center rounded-[14px] border-0 p-0 font-word text-[clamp(16px,2.2vw,26px)] font-black transition-[transform,background-color] duration-[250ms,150ms] ease-[cubic-bezier(.3,1.4,.5,1)]';
 
 /** The landing's playable Наголос: tap the stressed vowel, then go on to the next word. */
 export function StressGame() {
@@ -47,7 +48,7 @@ export function StressGame() {
                 setPick(i);
                 if (i === round.stress) setScore((s) => s + 1);
               }}
-              className={`${tile} ${look} ${vowel && pick === null ? 'cursor-pointer' : 'cursor-default'}`}
+              className={`${tile} ${look} ${vowel && pick === null ? 'z-10 cursor-pointer' : 'cursor-default'}`}
             >
               {right ? `${letter.toUpperCase()}́` : letter.toUpperCase()}
             </button>

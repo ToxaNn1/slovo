@@ -385,6 +385,31 @@ describe('checkWrite', () => {
     });
   });
 
+  describe("a verb's aspect", () => {
+    const verb = (changes: Json) =>
+      record('w_fx0002', {
+        lemma: 'балакати',
+        stress: [3],
+        partOfSpeech: 'verb',
+        gender: undefined,
+        ...changes,
+      });
+    const messagesOf = (changes: Json) =>
+      save(verb(changes)).map(({ rule, field, message }) => [rule, field, message]);
+
+    it('passes a verb of either aspect, or of both', () => {
+      for (const aspect of ['perfective', 'imperfective', 'both'])
+        expect(messagesOf({ aspect })).toEqual([]);
+    });
+
+    it('refuses a live verb without one, and not a Retired one', () => {
+      expect(messagesOf({})).toEqual([
+        ['word-aspect', 'aspect', 'Required for a verb: perfective, imperfective or both'],
+      ]);
+      expect(messagesOf({ retired: true })).toEqual([]);
+    });
+  });
+
   describe('a primary Definition', () => {
     const messagesOf = (primaryDefinition: string) =>
       save(record('w_fx0002', { primaryDefinition })).map(({ rule, field, message }) => [

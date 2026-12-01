@@ -9,9 +9,10 @@ import {
   useEdition,
   useListScroll,
   useTokens,
+  useTextScale,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
@@ -130,7 +131,7 @@ function HiddenRow({
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice } = useEdition();
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   return (
     <View
       testID={testID}

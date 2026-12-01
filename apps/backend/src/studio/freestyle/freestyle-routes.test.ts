@@ -56,20 +56,34 @@ async function studio() {
       }),
     );
   const item = async (response: Response) => FreestyleItemSchema.parse(await response.json());
+  /** The video once its model call in the background is over, read as the client polls it. */
+  const settle = async (response: Response) => {
+    let made = await item(response);
+    for (let poll = 0; made.freestyle.status === 'generating'; poll += 1) {
+      if (poll > 200) throw new Error('the free-style video stayed generating');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      made = await item(await call(`/freestyle/${made.freestyle.id}`));
+    }
+    return made;
+  };
   const create = (prompt = 'людина йде вулицею, дістає телефон, на екрані SLOVO', extra = {}) =>
     call('/freestyle', { prompt, seconds: 12, ...extra });
-  return { backend, cookie, db, writer, renderer, files, call, item, create };
+  return { backend, cookie, db, writer, renderer, files, call, item, settle, create };
 }
 
 describe('a free-style video', () => {
   it('stores the module the model wrote, logs its cost and counts against the day', async () => {
-    const { writer, call, item, create } = await studio();
+    const { writer, call, item, settle, create } = await studio();
     writer.answer(reply(moduleOf('Перший')));
 
     const response = await create();
 
+    // Answered at once: the module is written after the answer, past Cloudflare's 100 s.
     expect(response.status).toBe(201);
-    const made = await item(response);
+    const pending = await item(response.clone());
+    expect(pending.freestyle.status).toBe('generating');
+    expect(pending.video).toBeNull();
+    const made = await settle(response);
     expect(made.freestyle.status).toBe('ready');
     expect(made.freestyle.version).toBe(1);
     expect(made.freestyle.module).toBe(moduleOf('Перший'));
@@ -86,7 +100,7 @@ describe('a free-style video', () => {
   });
 
   it('places the uploaded app screenshots with URLs the browser may read', async () => {
-    const { db, writer, item, create } = await studio();
+    const { db, writer, settle, create } = await studio();
     const [shot] = await db
       .insert(studioReferences)
       .values({
@@ -100,7 +114,7 @@ describe('a free-style video', () => {
     if (shot === undefined) throw new Error('no screenshot');
     writer.answer(reply(moduleOf('Телефон')));
 
-    const made = await item(await create('телефон у руці', { screenshots: [shot.id] }));
+    const made = await settle(await create('телефон у руці', { screenshots: [shot.id] }));
 
     expect(made.video?.screenshots).toEqual([
       { id: shot.id, url: 'https://r2.studio.test/get/studio/references/s' },
@@ -109,11 +123,11 @@ describe('a free-style video', () => {
   });
 
   it('asks once more when the module does not compile, then keeps the repaired one', async () => {
-    const { writer, item, create } = await studio();
+    const { writer, settle, create } = await studio();
     writer.answer(reply('function Video( { return 1 }'));
     writer.answer(reply(moduleOf('Полагоджений')));
 
-    const made = await item(await create());
+    const made = await settle(await create());
 
     expect(made.freestyle.status).toBe('ready');
     expect(made.freestyle.module).toBe(moduleOf('Полагоджений'));
@@ -141,29 +155,24 @@ describe('a free-style video', () => {
   ])(
     'refuses a module that uses %s, after its one repair, with a clear error',
     async (_, source) => {
-      const { db, writer, call, create } = await studio();
+      const { db, writer, call, settle, create } = await studio();
       writer.answer(reply(source));
       writer.answer(reply(source));
 
       const response = await create();
 
-      expect(response.status).toBe(502);
-      const body = (await response.json()) as {
-        code: string;
-        message: string;
-        item: FreestyleItem;
-      };
-      expect(body.code).toBe('MODULE_REFUSED');
-      expect(body.message).toMatch(/Claude/);
-      expect(body.item.freestyle.status).toBe('failed');
-      expect(body.item.freestyle.module).toBe('');
-      expect(body.item.video).toBeNull();
+      expect(response.status).toBe(201);
+      const failed = await settle(response);
+      expect(failed.freestyle.status).toBe('failed');
+      expect(failed.freestyle.error).toMatch(/Claude двічі/);
+      expect(failed.freestyle.module).toBe('');
+      expect(failed.video).toBeNull();
       expect(writer.asks).toHaveLength(2);
       const [row] = await db.select().from(studioFreestyles);
       expect(row?.module).toBe('');
       // A refused module is never rendered.
       expect(
-        (await call(`/freestyle/${body.item.freestyle.id}/renders`, { size: '9:16' })).status,
+        (await call(`/freestyle/${failed.freestyle.id}/renders`, { size: '9:16' })).status,
       ).toBe(404);
     },
   );
@@ -180,12 +189,12 @@ describe('a free-style video', () => {
   });
 
   it('draws a clean canvas unless asked for our style, then gives Рупор and our fonts', async () => {
-    const { writer, item, create } = await studio();
+    const { writer, settle, create } = await studio();
     writer.answer(reply(moduleOf('Чисто')));
     writer.answer(reply(moduleOf('Наше')));
 
-    const clean = await item(await create('дощ над містом'));
-    const ours = await item(await create('Рупор кричить слово', { look: 'slovo' }));
+    const clean = await settle(await create('дощ над містом'));
+    const ours = await settle(await create('Рупор кричить слово', { look: 'slovo' }));
 
     expect(clean.video).toMatchObject({ look: 'clean' });
     expect(ours.video).toMatchObject({ look: 'slovo' });
@@ -204,23 +213,24 @@ describe('a free-style video', () => {
 
 describe('«Попросити Claude» and the repair', () => {
   it('rewrites the module from a note, with the last вдале modules as examples', async () => {
-    const { writer, call, item, create } = await studio();
+    const { writer, call, item, settle, create } = await studio();
     writer.answer(reply(moduleOf('Улюблений')));
-    const liked = await item(await create('кіт на даху'));
+    const liked = await settle(await create('кіт на даху'));
     expect(
       (await call(`/freestyle/${liked.freestyle.id}/rating`, { verdict: 'good', reason: 'плавно' }))
         .status,
     ).toBe(200);
     writer.answer(reply(moduleOf('Другий')));
-    const second = await item(await create('дощ у місті'));
+    const second = await settle(await create('дощ у місті'));
     writer.answer(reply(moduleOf('Переписаний')));
 
     const response = await call(`/freestyle/${second.freestyle.id}/rewrite`, {
       note: 'зроби дощ сильнішим',
     });
 
-    expect(response.status).toBe(200);
-    const rewritten = await item(response);
+    expect(response.status).toBe(202);
+    expect((await item(response.clone())).freestyle.status).toBe('generating');
+    const rewritten = await settle(response);
     expect(rewritten.freestyle.module).toBe(moduleOf('Переписаний'));
     expect(rewritten.freestyle.version).toBe(2);
     expect(rewritten.freestyle.repaired).toBe(false);
@@ -234,25 +244,27 @@ describe('«Попросити Claude» and the repair', () => {
   });
 
   it('keeps the old module when the rewrite is refused twice', async () => {
-    const { writer, call, item, create } = await studio();
+    const { writer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Старий')));
-    const made = await item(await create());
+    const made = await settle(await create());
     const bad = `function Video({ h }) { fetch('x'); return h('svg', {}); }`;
     writer.answer(reply(bad));
     writer.answer(reply(bad));
 
     const response = await call(`/freestyle/${made.freestyle.id}/rewrite`, { note: 'інакше' });
 
-    expect(response.status).toBe(502);
-    const body = (await response.json()) as { item: FreestyleItem };
-    expect(body.item.freestyle.module).toBe(moduleOf('Старий'));
-    expect(body.item.freestyle.status).toBe('ready');
+    expect(response.status).toBe(202);
+    const kept = await settle(response);
+    expect(kept.freestyle.module).toBe(moduleOf('Старий'));
+    expect(kept.freestyle.version).toBe(1);
+    expect(kept.freestyle.status).toBe('ready');
+    expect(kept.freestyle.error).toMatch(/Claude двічі/);
   });
 
   it('repairs a runtime error the Player met once, then gives a clear error', async () => {
-    const { writer, call, item, create } = await studio();
+    const { writer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Падає')));
-    const made = await item(await create());
+    const made = await settle(await create());
     writer.answer(reply(moduleOf('Не падає')));
 
     const repaired = await call(`/freestyle/${made.freestyle.id}/repair`, {
@@ -260,8 +272,8 @@ describe('«Попросити Claude» and the repair', () => {
       error: 'TypeError: points.map is not a function',
     });
 
-    expect(repaired.status).toBe(200);
-    const fixed = await item(repaired);
+    expect(repaired.status).toBe(202);
+    const fixed = await settle(repaired);
     expect(fixed.freestyle.version).toBe(2);
     expect(fixed.freestyle.module).toBe(moduleOf('Не падає'));
     expect(writer.asks.at(-1)?.prompt).toContain('points.map is not a function');
@@ -283,9 +295,9 @@ describe('«Попросити Claude» and the repair', () => {
 
 describe('a free-style Render', () => {
   it('goes through the render queue as a free-style job, and the browser may upload it', async () => {
-    const { backend, cookie, writer, renderer, call, item, create } = await studio();
+    const { backend, cookie, writer, renderer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Рендер')));
-    const made = await item(await create());
+    const made = await settle(await create());
 
     const response = await call(`/freestyle/${made.freestyle.id}/renders`, { size: '1:1' });
 
@@ -321,9 +333,9 @@ describe('a free-style Render', () => {
   });
 
   it('renders a rewritten module anew, not the video of its last version', async () => {
-    const { backend, cookie, writer, renderer, call, item, create } = await studio();
+    const { backend, cookie, writer, renderer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Перший')));
-    const made = await item(await create());
+    const made = await settle(await create());
     const first = FreestyleRenderSchema.parse(
       await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' })).json(),
     );
@@ -336,9 +348,9 @@ describe('a free-style Render', () => {
     );
     expect(uploaded.status).toBe(200);
     writer.answer(reply(moduleOf('Другий')));
-    expect((await call(`/freestyle/${made.freestyle.id}/rewrite`, { note: 'інакше' })).status).toBe(
-      200,
-    );
+    const rewrite = await call(`/freestyle/${made.freestyle.id}/rewrite`, { note: 'інакше' });
+    expect(rewrite.status).toBe(202);
+    await settle(rewrite);
 
     const response = await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' });
 
@@ -351,9 +363,9 @@ describe('a free-style Render', () => {
   });
 
   it('is a Render of exactly one subject: a free-style video never also names a Scenario', async () => {
-    const { db, writer, create, item } = await studio();
+    const { db, writer, settle, create } = await studio();
     writer.answer(reply(moduleOf('Один')));
-    const made = await item(await create());
+    const made = await settle(await create());
     const row = { size: '1:1', createdAt: NOON, status: 'queued' } as const;
 
     await expect(
@@ -364,9 +376,9 @@ describe('a free-style Render', () => {
   });
 
   it('stores the rating', async () => {
-    const { writer, call, item, create } = await studio();
+    const { writer, call, item, settle, create } = await studio();
     writer.answer(reply(moduleOf('Оцінка')));
-    const made = await item(await create());
+    const made = await settle(await create());
 
     const rated = await call(`/freestyle/${made.freestyle.id}/rating`, {
       verdict: 'bad',
@@ -380,9 +392,9 @@ describe('a free-style Render', () => {
 
 describe('the group post of a free-style Render', () => {
   it('posts the finished video once, with the prompt, the size and the history link', async () => {
-    const { backend, cookie, writer, call, item, create } = await studio();
+    const { backend, cookie, writer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Група')));
-    const made = await item(await create('кіт читає словник під лампою'));
+    const made = await settle(await create('кіт читає словник під лампою'));
     const render = FreestyleRenderSchema.parse(
       await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '4:5' })).json(),
     );
@@ -409,10 +421,10 @@ describe('the group post of a free-style Render', () => {
   });
 
   it('posts the caption of the Reading the video was made from', async () => {
-    const { backend, cookie, writer, call, item, create } = await studio();
+    const { backend, cookie, writer, call, settle, create } = await studio();
     writer.answer(reply(moduleOf('Прочитання')));
     const post = { caption: 'А ти так умієш?', hashtags: ['#кіт'], emoji: ['🐈'] };
-    const made = await item(await create('Кіт і гітара\n\nКіт грає.', { post }));
+    const made = await settle(await create('Кіт і гітара\n\nКіт грає.', { post }));
     expect(made.freestyle.request.post).toEqual(post);
     const render = FreestyleRenderSchema.parse(
       await (await call(`/freestyle/${made.freestyle.id}/renders`, { size: '9:16' })).json(),

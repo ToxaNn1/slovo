@@ -1,8 +1,9 @@
 import { GenerationRequestSchema, normReading, type Scenario } from '@slovo/contracts/studio';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { StudioUpdatedError } from './answer';
 import { fakeStudioApi } from './api';
 import { fakeGenerationApi } from './features/generation/generation-api';
 import { sampleScenario } from './features/generation/sample-scenario';
@@ -66,6 +67,67 @@ describe('sign-in', () => {
     studio();
     expect(await screen.findByRole('button', { name: 'Обери слово з бази' })).toBeTruthy();
     expect(screen.queryByLabelText('Пароль')).toBeNull();
+  });
+});
+
+describe('after a deploy', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('an answer the tab cannot read asks for a reload, and the paid spend still shows', async () => {
+    const generation = fakeGenerationApi({ words, write: sampleScenario });
+    // The server made and charged the Generation; this tab's schema refuses its answer.
+    const outdated = {
+      ...generation,
+      generate: async (request: Parameters<typeof generation.generate>[0]) => {
+        await generation.generate(request);
+        throw new StudioUpdatedError('POST /api/generations', 'a field this bundle lacks');
+      },
+    };
+    const reload = vi.fn();
+    // A desktop window: the sidebar's spend stays on screen through the call.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    render(
+      <Studio
+        api={fakeStudioApi({ password: 'рупор', signedIn: true, generation: outdated })}
+        preview={preview}
+        reload={reload}
+      />,
+    );
+    const user = userEvent.setup();
+    expect(await screen.findByText('$0,00')).toBeTruthy();
+    await user.type(await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' }), 'бу');
+    await user.click(await screen.findByRole('option', { name: /бундючний/ }));
+    await user.click(screen.getByRole('button', { name: 'Згенерувати сценарії' }));
+
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Студію оновлено — перезавантаж сторінку',
+    });
+    expect(await screen.findByText('$0,12')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Перезавантажити' }));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  test('a read the tab cannot parse asks for a reload too', async () => {
+    const generation = fakeGenerationApi({ words, write: sampleScenario });
+    const api = fakeStudioApi({
+      password: 'рупор',
+      signedIn: true,
+      generation: {
+        ...generation,
+        spend: () => Promise.reject(new StudioUpdatedError('GET /api/spend', 'a new field')),
+      },
+    });
+    render(<Studio api={api} preview={preview} reload={() => undefined} />);
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Студію оновлено — перезавантаж сторінку' }),
+    ).toBeTruthy();
   });
 });
 

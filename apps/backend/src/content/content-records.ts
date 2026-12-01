@@ -436,6 +436,8 @@ export function loggedWrite(row: {
       readonly op: WriteOp;
       /** Reads the record's fields before the write: only the write a rollback restores needs them. */
       readonly fieldsBefore: () => Readonly<Record<string, unknown>> | undefined;
+      /** The record's fields after the write. */
+      readonly fields: Readonly<Record<string, unknown>>;
     }
   | undefined {
   const what = WhatSchema.safeParse(row.what);
@@ -447,6 +449,7 @@ export function loggedWrite(row: {
     id: fields.id ?? fields.date ?? '',
     op: WriteOpSchema.parse(op),
     fieldsBefore: () => (row.before === null ? undefined : LoggedSchema.parse(row.before).fields),
+    fields,
   };
 }
 

@@ -195,6 +195,27 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([first.id])).toEqual([first]);
   });
 
+  it('brings a verb its aspect and takes it away again', async () => {
+    const pack = writablePack();
+    const { gender: _gender, ...noun } = first;
+    const verb: Word = { ...noun, partOfSpeech: 'verb', aspect: 'perfective' };
+
+    await applyPatch(pack.writer, patchOf({ words: [verb] }), '"next"');
+    expect(await pack.getEntries([first.id])).toEqual([verb]);
+
+    const { aspect: _aspect, ...withoutAspect } = verb;
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        words: [withoutAspect],
+      }),
+      '"after"',
+    );
+    expect(await pack.getEntries([first.id])).toEqual([withoutAspect]);
+  });
+
   it('keeps a pack with a Short Definition in the shape the build before it reads', async () => {
     const pack = writablePack();
     const file = join(dir, `pack-${String(copies)}.db`);

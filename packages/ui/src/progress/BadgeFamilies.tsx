@@ -1,10 +1,11 @@
 import type { BadgeFamily } from '@slovo/contracts';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { badgeFamilies, fontScaleCap, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
+import { useTextScale } from '../text-scale';
 import type { BadgeGridItem } from './BadgeGrid';
 import { BadgeMark } from './BadgeMark';
 
@@ -35,7 +36,7 @@ export function BadgeFamilies({
   const words = strings.settings.badges.families;
   // At a large text size the name stands under the mark, on the card's whole width, and the
   // texts stop growing, so no word of a card breaks (#2257).
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const stacked = fontScale >= STACK_AT_FONT_SCALE;
   const cards = families.flatMap((family) => {
     const members = badges.filter((badge) => badge.family === family.id);

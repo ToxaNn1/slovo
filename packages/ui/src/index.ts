@@ -220,6 +220,7 @@ export {
   type DesignTokens,
   type ShareCardFormat,
 } from './tokens';
+export { textScale, useTextScale } from './text-scale';
 export { TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';

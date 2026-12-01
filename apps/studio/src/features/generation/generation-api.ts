@@ -16,6 +16,8 @@ import {
   WordHitSchema,
 } from '@slovo/contracts/studio';
 
+import { type AnswerSchema, parseAnswer } from '../../answer';
+
 import { sampleReading } from './sample-scenario';
 
 /** A reference file the browser sends before the Generation: an image, or a video's frames. */
@@ -57,7 +59,10 @@ function messageOf(body: unknown): string | null {
 
 async function readResult(response: Response, what: string): Promise<GenerationResult> {
   if (response.ok) {
-    return { kind: 'ready', generation: GenerationSchema.parse(await response.json()) };
+    return {
+      kind: 'ready',
+      generation: parseAnswer(GenerationSchema, await response.json(), what),
+    };
   }
   const body: unknown = await response.json().catch(() => undefined);
   const message = messageOf(body) ?? `${what}: ${String(response.status)}`;
@@ -66,13 +71,9 @@ async function readResult(response: Response, what: string): Promise<GenerationR
   throw new Error(`${what}: ${String(response.status)}`);
 }
 
-async function readJson<T>(
-  response: Response,
-  what: string,
-  schema: { parse(value: unknown): T },
-): Promise<T> {
+async function readJson<T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-  return schema.parse(await response.json());
+  return parseAnswer(schema, await response.json(), what);
 }
 
 /** The Generation calls over HTTP, under `/api` on the studio's own host. */

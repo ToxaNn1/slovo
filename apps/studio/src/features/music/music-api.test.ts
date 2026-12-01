@@ -1,6 +1,8 @@
 import { MUSIC_BYTES, type MusicTrack, STUDIO_WRITE_HEADER } from '@slovo/contracts/studio';
 import { expect, test } from 'vitest';
 
+import { StudioUpdatedError } from '../../answer';
+
 import { checkMusicFile, fakeMusicApi, httpMusicApi } from './music-api';
 
 function server(status: number, body: unknown) {
@@ -59,11 +61,11 @@ test('a failed library call, a non-list or a bad track is an error', async () =>
     'GET /api/music: 500',
   );
   await expect(httpMusicApi(server(200, { tracks: [] }).fetcher).tracks()).rejects.toThrow(
-    'not a list',
+    StudioUpdatedError,
   );
-  await expect(
-    httpMusicApi(server(200, [{ ...track, id: 'x' }]).fetcher).tracks(),
-  ).rejects.toThrow();
+  await expect(httpMusicApi(server(200, [{ ...track, id: 'x' }]).fetcher).tracks()).rejects.toThrow(
+    StudioUpdatedError,
+  );
 });
 
 test('an upload goes as a form write with the file under its mime and its length', async () => {

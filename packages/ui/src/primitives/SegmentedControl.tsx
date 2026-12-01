@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -18,7 +19,8 @@ export interface Segment<Value extends string> {
 
 /**
  * Picks one of a few values (Theme, font size): a sunken track with the
- * selected segment filled in ink.
+ * selected segment filled in ink. A press on the segment shown selected asks
+ * nothing.
  */
 export function SegmentedControl<Value extends string>({
   segments,
@@ -34,6 +36,14 @@ export function SegmentedControl<Value extends string>({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  // The segment shown selected, as of the last frame drawn. A Pressable takes its new press
+  // handler only after the frame, so while the JS thread is busy a quick tap runs a handler
+  // of an earlier render and its `selected`: it would ask for the segment already shown, or
+  // drop the tap on one that looked selected then (owner check 1.12).
+  const shown = useRef(selected);
+  useLayoutEffect(() => {
+    shown.current = selected;
+  });
   return (
     <View
       accessibilityLabel={accessibilityLabel}
@@ -53,7 +63,7 @@ export function SegmentedControl<Value extends string>({
             {...voice}
             hitSlop={HIT_SLOP}
             onPress={() => {
-              if (!isSelected) onSelect(value);
+              if (value !== shown.current) onSelect(value);
             }}
             style={[styles.segment, isSelected && { backgroundColor: colors.ink }]}
           >

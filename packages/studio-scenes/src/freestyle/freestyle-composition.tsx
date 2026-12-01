@@ -13,7 +13,6 @@ import {
   continueRender,
   delayRender,
   Easing,
-  interpolate,
   Sequence,
   spring,
   useCurrentFrame,
@@ -29,6 +28,7 @@ import {
   endCardFrom,
   freestyleDurationInFrames,
   guardedElement,
+  interpolate,
   random,
 } from './freestyle-api';
 import { lookParts } from './look-parts';

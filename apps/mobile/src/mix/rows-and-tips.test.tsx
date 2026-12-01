@@ -11,7 +11,7 @@ import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 import { useHide } from './hiding';
-import { MixChoices } from './mix-choices';
+import { MyMixScreen } from './my-mix-screen';
 
 const { config } = activeEditionFiles;
 
@@ -172,7 +172,7 @@ async function choose(id: string) {
 
 describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
   it('have a choice on the kinds sheet of the Мій Мікс screen that takes them out of the Mix and puts them back', async () => {
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
     expect(screen.getByText(title)).toBeOnTheScreen();
     expect(screen.getByText(subtitle)).toBeOnTheScreen();
@@ -186,7 +186,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
   });
 
   it('have a Mix kind weight that sets how often they come in the Feed', async () => {
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
     const normal = screen.getByTestId(`mix-${feature}-normal`);
     expect(normal).toHaveAccessibleName(`${title} у Стрічці: Помірно`);
@@ -202,7 +202,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
 
   it('come back in at the weight chosen while they are out of the Mix', async () => {
     await composition.mix.setKind(kind, false);
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
 
     await choose(`mix-${feature}-more`);
@@ -212,7 +212,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
   });
 
   it('keep the last of two quick taps, «Вимк» then «Більше», before the first lands', async () => {
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
 
     let land: () => void = () => undefined;
@@ -232,7 +232,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
 
   it('have only «Вимк» and «Увімк» while the Edition turns the weights off', async () => {
     await open(true, false);
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
     expect(screen.getByTestId(`mix-${feature}-on`)).toBeSelected();
     expect(screen.queryByTestId(`mix-${feature}-normal`)).toBeNull();
@@ -281,7 +281,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
     await composition.hide({ kind: 'entry', entryId: entry.id });
     await composition.mix.setKind(kind, false);
 
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('kinds');
     expect(screen.queryByTestId(`mix-${feature}-off`)).toBeNull();
 
@@ -294,7 +294,7 @@ describe.each(kinds)('$name', ({ kind, feature, entry, title, subtitle }) => {
 // Spec #1358, ticket #1374: how often the Feed asks a Quick Question.
 describe('the Quick Question frequency on the Мій Мікс screen', () => {
   it('starts at every 10th card and keeps the frequency chosen', async () => {
-    await renderInApp(<MixChoices />);
+    await renderInApp(<MyMixScreen />);
     await openSheet('quickQuestion');
     expect(screen.getByText(editionStrings.mix.sheets.quickQuestion)).toBeOnTheScreen();
     expect(composition.mix.state.quickQuestionEvery).toBe(10);

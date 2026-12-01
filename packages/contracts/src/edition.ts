@@ -156,6 +156,12 @@ export const LanguageTraitsSchema = z
      * the first. None when left out.
      */
     apostrophes: LetterListSchema.optional(),
+    /**
+     * The endings that mark a verb's Lemma reflexive, such as «ся» and «сь»;
+     * the Core reads a verb's reflexivity from them, so no Word carries it.
+     * None when left out.
+     */
+    reflexiveEndings: LetterListSchema.optional(),
     /** The language tag used to sort text and fold its case in the Edition's language. */
     sortLocale: LanguageTagSchema,
     /**

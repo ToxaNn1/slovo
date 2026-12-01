@@ -6,6 +6,7 @@ import {
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 import { expect, test } from 'vitest';
 
+import { StudioUpdatedError } from '../../answer';
 import { fakeFreestyleApi, httpFreestyleApi } from './freestyle-api';
 
 const ID = '5b0c7e2a-1d3f-4b8e-9a61-2f4c8d9e0a12';
@@ -72,6 +73,91 @@ test('a new video posts its request as a write and reads the item back', async (
   expect(call?.init?.method).toBe('POST');
   expect(header(call?.init, STUDIO_WRITE_HEADER)).toBe('1');
   expect(sent(call?.init?.body)).toEqual(item.freestyle.request);
+});
+
+/** A server that answers each call with the next of `replies`, and stays on the last. */
+function server(replies: { body: unknown; status: number }[]) {
+  const calls: { url: string; method: string }[] = [];
+  const fetcher: typeof fetch = (input, init) => {
+    calls.push({ url: typeof input === 'string' ? input : '', method: init?.method ?? 'GET' });
+    const reply = replies[Math.min(calls.length, replies.length) - 1];
+    return Promise.resolve(Response.json(reply?.body, { status: reply?.status ?? 500 }));
+  };
+  return { calls, fetcher };
+}
+
+const at = (
+  status: 'generating' | 'ready' | 'failed',
+  version: number,
+  error: string | null = null,
+) =>
+  ({ ...item, freestyle: { ...item.freestyle, status, version, error } }) satisfies FreestyleItem;
+const instant = { everyMs: 3000, patienceMs: 9000, wait: () => Promise.resolve() };
+
+test('a new video answered as generating is polled until Claude has written it', async () => {
+  const { calls, fetcher } = server([
+    { body: { ...at('generating', 0), video: null }, status: 201 },
+    { body: { ...at('generating', 0), video: null }, status: 200 },
+    { body: at('ready', 1), status: 200 },
+  ]);
+  const result = await httpFreestyleApi(fetcher, instant).createFreestyle(item.freestyle.request);
+  expect(result).toEqual({ kind: 'ready', item: at('ready', 1) });
+  expect(calls).toEqual([
+    { url: '/api/freestyle', method: 'POST' },
+    { url: `/api/freestyle/${ID}`, method: 'GET' },
+    { url: `/api/freestyle/${ID}`, method: 'GET' },
+  ]);
+});
+
+test('a new video Claude could not write fails with the server words', async () => {
+  const { fetcher } = server([
+    { body: { ...at('generating', 0), video: null }, status: 201 },
+    { body: { ...at('failed', 0, 'Claude двічі…'), video: null }, status: 200 },
+  ]);
+  expect(await httpFreestyleApi(fetcher, instant).createFreestyle(item.freestyle.request)).toEqual({
+    kind: 'failed',
+    message: 'Claude двічі…',
+    item: { ...at('failed', 0, 'Claude двічі…'), video: null },
+  });
+});
+
+test('a rewrite that came back on the same version kept the old module and says why', async () => {
+  const { calls, fetcher } = server([
+    { body: at('generating', 1), status: 202 },
+    { body: at('ready', 1, 'Claude не відповів.'), status: 200 },
+  ]);
+  expect(await httpFreestyleApi(fetcher, instant).rewriteFreestyle(ID, 'швидше')).toEqual({
+    kind: 'failed',
+    message: 'Claude не відповів.',
+    item: at('ready', 1, 'Claude не відповів.'),
+  });
+  expect(calls[0]).toEqual({ url: `/api/freestyle/${ID}/rewrite`, method: 'POST' });
+});
+
+test('a repair polled to a new version is the repaired video', async () => {
+  const { fetcher } = server([
+    { body: at('generating', 1), status: 202 },
+    { body: at('ready', 2), status: 200 },
+  ]);
+  expect(
+    await httpFreestyleApi(fetcher, instant).repairFreestyle(ID, { version: 1, error: 'x' }),
+  ).toEqual({ kind: 'ready', item: at('ready', 2) });
+});
+
+test('the page stops waiting for a video that never leaves generating', async () => {
+  const { fetcher } = server([{ body: { ...at('generating', 0), video: null }, status: 201 }]);
+  await expect(
+    httpFreestyleApi(fetcher, instant).createFreestyle(item.freestyle.request),
+  ).rejects.toThrow(/still writing/);
+});
+
+test('a made video whose answer this bundle cannot read asks for a reload', async () => {
+  // 01.12: the server added `look`; a tab with the previous bundle refused the item.
+  const later = { ...item, freestyle: { ...item.freestyle, laterField: 'new' } };
+  const { fetcher } = recorder(later, 201);
+  await expect(httpFreestyleApi(fetcher).createFreestyle(item.freestyle.request)).rejects.toThrow(
+    StudioUpdatedError,
+  );
 });
 
 test('a cap refuses with its words, and a refused module fails with the item kept', async () => {

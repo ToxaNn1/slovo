@@ -22,7 +22,7 @@ const example = word.examples[0];
         Слово дня українською — щоранку нове, з академічних словників.
       </p>
     </div>
-    <article class="mt-[clamp(48px,6vw,88px)] flex flex-col gap-[clamp(20px,2.4vw,32px)]">
+    <article class="@container mt-[clamp(48px,6vw,88px)] flex flex-col gap-[clamp(20px,2.4vw,32px)]">
       <div class="flex items-center gap-4">
         <span class="-skew-x-10 bg-red px-2.5 py-[5px] text-[11px] font-bold tracking-[0.1em] whitespace-nowrap text-coal">
           СЛОВО ДНЯ
@@ -33,7 +33,11 @@ const example = word.examples[0];
           ))}
         </span>
       </div>
-      <div class="font-word text-[calc(8vw_+_20px)] leading-none font-black tracking-[-0.045em]">
+      {/* A letter of the word font is about 0.85em wide, so a long word shrinks to fit a narrow screen. */}
+      <div
+        style={`--letters:${[...word.lemma].length}`}
+        class="font-word text-[min(8vw_+_20px,100cqi/(var(--letters)*0.85))] leading-none font-black tracking-[-0.045em] [overflow-wrap:anywhere]"
+      >
         {lemmaParts(word).map((part) =>
           part.stressed ? <span class="text-red">{part.text}</span> : part.text,
         )}

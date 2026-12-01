@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
 
@@ -28,6 +27,7 @@ import {
   typeRoles,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 
 /** The types of mistake in the order the sheet offers them. */
 const TYPES: readonly MistakeType[] = ['typo', 'stress', 'definition', 'other'];
@@ -71,7 +71,7 @@ export function MistakeReportSheet({
   testID?: string;
 }) {
   const tokens = useTokens();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
   const sheet = strings.mistakeReport;

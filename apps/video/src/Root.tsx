@@ -10,6 +10,7 @@ import { HeroLoop, heroLoopLength } from './hero/HeroLoop';
 import './look';
 import { SayNicerCompositions } from './nicer/SayNicerRoot';
 import { OneWordCompositions } from './oneword/OneWordRoot';
+import { WordPost } from './post/WordPost';
 import { Promo, promoLength } from './promo/Promo';
 import { PromoSocial, promoSocialLength } from './promo/PromoSocial';
 import { Bundiuchnyi } from './series/Bundiuchnyi';
@@ -137,6 +138,26 @@ export function Root() {
         defaultProps={{ kicker: 'Слово дня', foot: 'Тримай слово.' }}
         width={1080}
         height={1080}
+      />
+      {/* The main post design for our words: a 1080×1350 carousel, one slide per render, props from --props. */}
+      <Still
+        id="WordPost"
+        component={WordPost}
+        defaultProps={{
+          slide: 'word',
+          band: 'Слово 1 / 3',
+          fitTo: 'пустослівʼя',
+          entry: {
+            word: 'нехлюй',
+            stress: 4,
+            pos: 'іменник, чоловічий рід',
+            meaning: 'Незібрана, недбала у своїх справах людина; недбайло.',
+            example: '«А ти, Підгайко? Ти ледар, нехлюй і сачок».',
+            author: 'Всеволод Нестайко',
+          },
+        }}
+        width={1080}
+        height={1350}
       />
       {/* Day 0: the intro carousel (6 slides, 1080×1350) and the story. */}
       <Still

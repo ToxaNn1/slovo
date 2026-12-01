@@ -89,7 +89,7 @@ const LABEL_FIELD: Readonly<Record<RecordKind, string>> = {
 };
 
 /** The text a record is listed and searched by. */
-function labelOf(kind: RecordKind, fields: Readonly<Record<string, unknown>>): string {
+export function labelOf(kind: RecordKind, fields: Readonly<Record<string, unknown>>): string {
   const value = fields[LABEL_FIELD[kind]];
   if (typeof value === 'string') return value;
   if (typeof value === 'object' && value !== null) {

@@ -2,14 +2,7 @@ import type { TextSize as LadderStep } from '@slovo/contracts';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import {
-  compactWidth,
-  fontScaleCap,
-  textSizeSteps,
-  titleSize,
-  wordLineHeight,
-  type TypeRole,
-} from '../tokens';
+import { compactWidth, textSizeSteps, titleSize, wordLineHeight, type TypeRole } from '../tokens';
 
 /** The step on the three-step text size ladder a Word text starts from. */
 export type TextSizeStep = LadderStep;
@@ -35,32 +28,27 @@ export interface WordTextSizes {
 }
 
 /**
- * The type sizes of a step from `textSizeSteps`, the OS text size
- * (`fontScale`) taken only up to `fontScaleCap.text`, so a very large system
- * size does not break the card frame. iOS multiplies every size by
- * `fontScale` when it draws, so a capped size is given divided by the excess.
- * The Lemma takes the step alone: it is drawn without the OS text size.
+ * The type sizes of a step from `textSizeSteps`. iOS grows the reading text
+ * with the OS text size when it draws it, at most up to `fontScaleCap.text`
+ * like every text of the app (`capTextScaling`), so a very large system size
+ * does not break the card frame. The Lemma takes the step alone: it is drawn
+ * without the OS text size.
  */
-function wordTextSizes(size: TextSizeStep, fontScale: number): WordTextSizes {
+function wordTextSizes(size: TextSizeStep): WordTextSizes {
   const { lemma, definition, example } = textSizeSteps[size];
-  const scale = fontScale <= 0 ? 1 : Math.min(fontScale, fontScaleCap.text) / fontScale;
   return {
     size,
     lemma: { fontSize: lemma, lineHeight: lemma * wordLineHeight.lemma },
-    definition: {
-      fontSize: definition * scale,
-      lineHeight: definition * scale * wordLineHeight.body,
-    },
-    example: { fontSize: example * scale, lineHeight: example * scale * wordLineHeight.body },
+    definition: { fontSize: definition, lineHeight: definition * wordLineHeight.body },
+    example: { fontSize: example, lineHeight: example * wordLineHeight.body },
   };
 }
 
-const FontSizeContext = createContext<WordTextSizes>(wordTextSizes('system', 1));
+const FontSizeContext = createContext<WordTextSizes>(wordTextSizes('system'));
 
 /** Gives every Word card below the type sizes of the user's text size. */
 export function FontSizeProvider({ size, children }: { size: TextSizeStep; children: ReactNode }) {
-  const { fontScale } = useWindowDimensions();
-  const value = useMemo(() => wordTextSizes(size, fontScale), [size, fontScale]);
+  const value = useMemo(() => wordTextSizes(size), [size]);
   return <FontSizeContext value={value}>{children}</FontSizeContext>;
 }
 

@@ -184,6 +184,18 @@ _Avoid_: Title, headword
 The stressed vowel position(s) of a Lemma; a Lemma may have more than one valid Stress. Only exists in Editions whose language marks stress. A wrong-stress Correction's forms carry Stress too, written into their text as the combining acute mark after the stressed vowel.
 _Avoid_: Accent
 
+**Aspect**:
+Whether a verb Word names an action as complete (perfective), as ongoing (imperfective) or both: `aspect` on the Word, carried by verbs only and only in Editions whose language has verb aspect, where the content rules refuse a verb without one. `pnpm content forms` suggests it from the dictionary.
+_Avoid_: Verb type, verb form
+
+**Reflexive verb**:
+A verb whose Lemma ends in one of the Edition's reflexive endings (Language Traits `reflexiveEndings`, uk «ся сь»). The Core tells one by its Lemma; nothing on the Word marks it.
+_Avoid_: Reflexive flag
+
+**Plural-only noun**:
+A noun used only in the plural, marked by the gender `plural-only`; there is no separate field for it.
+_Avoid_: Pluralia tantum flag, plural noun
+
 **Definition**:
 The explanation of one meaning of a Word or an Idiom, written in the Edition's language. A Word or an Idiom has one primary Definition and may have more.
 _Avoid_: Description, meaning, explanation
@@ -582,7 +594,7 @@ One allowed mistake in a Game Mode with Lives; a wrong answer costs a Life, losi
 _Avoid_: Heart, attempt
 
 **Distractor**:
-A wrong option in a Round.
+A wrong option in a Round. Among Word Distractors the Core first offers those that share the answer's form: a Plural-only noun for a Plural-only noun, a verb of the same Aspect and as reflexive as the answer for a verb; then the same gender; then the same ending.
 
 **Best result**:
 The highest result of one finished Game in a Game Mode: its right answers, in every Game Mode; one per Game Mode per Edition. Stored, since finished Games are not kept, and written only when a finished Game beats it; a Game left before its end never counts.

@@ -4,6 +4,7 @@ import {
   type FreestyleVideo,
 } from '@slovo/contracts/studio';
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { interpolate as remotionInterpolate } from 'remotion';
 
 import { FPS } from '../timeline';
 
@@ -46,6 +47,24 @@ export function random(seed: string | number): number {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/**
+ * Remotion's `interpolate` clamped at both ends unless the module says
+ * otherwise: Remotion extends past the input range by default, and modules
+ * written to the prompt's "maps and clamps" leave `extrapolate` out.
+ */
+export function interpolate(
+  input: number,
+  inputRange: readonly number[],
+  outputRange: readonly number[],
+  options?: Parameters<typeof remotionInterpolate>[3],
+): number {
+  return remotionInterpolate(input, inputRange, outputRange, {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    ...options,
+  });
 }
 
 /** SLOVO's palette as the prompt names it. */

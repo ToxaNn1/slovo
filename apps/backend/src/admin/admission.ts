@@ -121,6 +121,7 @@ const ADMISSION = {
   // The Content queue is the Admin users' own (ADR 0088).
   contentQueue: {
     batches: read(PEOPLE),
+    batchRecords: read(PEOPLE),
     review: write(PEOPLE),
     rollback: write(PEOPLE),
     flags: read(PEOPLE),

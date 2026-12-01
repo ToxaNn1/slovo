@@ -1,5 +1,5 @@
 import { ID_PREFIX } from '@slovo/contracts';
-import { parseRecord, recordFileOf } from '@slovo/content-rules';
+import { parseRecord, recordFileOf, type RecordKind } from '@slovo/content-rules';
 import type { Actor, Clock } from '@slovo/server-core';
 import { and, asc, eq, getTableColumns, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -16,7 +16,9 @@ import {
   saveRecord,
   TABLES,
   type EntryKind,
+  type WriteOp,
 } from './content-records';
+import { labelOf } from './content-writes';
 
 // A Crossword day takes no flag.
 const FlagKindSchema = RecordKindSchema.exclude(['crosswordDay']);
@@ -26,6 +28,8 @@ const ResolvedSchema = z.object({ flagId: z.number().int() });
 
 /** The Агент batches «не перевірено»: an Агент's, not reviewed yet. */
 const openBatch = and(like(contentBatches.changedBy, 'agent:%'), isNull(contentBatches.reviewedAt));
+
+type LoggedFields = Readonly<Record<string, unknown>>;
 
 /** Who the Action log names for an Admin user of the Content queue. */
 const adminActor = (email: string): Actor => ({ kind: 'admin-user', email });
@@ -114,6 +118,53 @@ export function createContentQueue({ database, clock }: { database: Database; cl
         changed: records - added,
       };
     });
+  }
+
+  /**
+   * The records a batch wrote, in the order it first wrote them, from its
+   * Action log rows: added when its first write created the record, retired
+   * when its last write left it retired, else changed. The label is the
+   * record's after the batch's last write of it.
+   */
+  async function batchRecords(batchId: string) {
+    const [batch] = await db
+      .select({ id: contentBatches.id })
+      .from(contentBatches)
+      .where(eq(contentBatches.id, batchId));
+    if (batch === undefined) return undefined;
+    const rows = await db
+      .select({ what: actionLog.what, before: actionLog.before, after: actionLog.after })
+      .from(actionLog)
+      .where(and(eq(actionLog.batchId, batchId), logged.isWrite))
+      .orderBy(asc(actionLog.id));
+    const records = new Map<
+      string,
+      { kind: RecordKind; id: string; created: boolean; last: WriteOp; fields: LoggedFields }
+    >();
+    for (const row of rows) {
+      const write = loggedWrite(row);
+      if (write === undefined) continue;
+      const key = `${write.kind} ${write.id}`;
+      const { fields } = write;
+      const known = records.get(key);
+      records.set(key, {
+        kind: write.kind,
+        id: write.id,
+        created: known === undefined ? write.op === 'create' : known.created,
+        last: write.op,
+        fields,
+      });
+    }
+    return [...records.values()].map(({ kind, id, created, last, fields }) => ({
+      kind,
+      id,
+      label: labelOf(kind, fields),
+      change: created
+        ? ('added' as const)
+        : last === 'retire' || fields['retired'] === true
+          ? ('retired' as const)
+          : ('changed' as const),
+    }));
   }
 
   /** The open batch by id, locked, with its Edition's writes held. */
@@ -419,7 +470,17 @@ export function createContentQueue({ database, clock }: { database: Database; cl
     });
   }
 
-  return { batches, review, rollback, flags, resolveFlag, reports, resolveReport, entriesOf };
+  return {
+    batches,
+    batchRecords,
+    review,
+    rollback,
+    flags,
+    resolveFlag,
+    reports,
+    resolveReport,
+    entriesOf,
+  };
 }
 
 /** The name an Action log row's author is shown by. */

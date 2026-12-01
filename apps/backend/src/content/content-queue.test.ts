@@ -239,6 +239,54 @@ describe('the Content queue', () => {
     expect((await adminUser.admin.contentQueue.batches({})).batches).toEqual([]);
   });
 
+  it("lists the records a batch added, changed and retired, from the batch's Action log rows", async () => {
+    const { client, agent, adminUser } = await queueBackend();
+    const { batchId, createdId, first, second } = await agentBatch(client, agent);
+    // The batch edited the first Word, then retired it: it reads as retired.
+    await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: first.id,
+      batchId,
+      recordVersion: 2,
+    });
+    // A later edit of the new Word in the same batch leaves it added, under its latest Lemma.
+    const created = await wordOf(client, createdId);
+    await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: createdId,
+      batchId,
+      recordVersion: 1,
+      fields: { ...created, lemma: 'обручок', stress: [3] },
+    });
+    // Another batch's write of the second Word is not this batch's.
+    const later = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const changed = await wordOf(client, second.id);
+    await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: later.batchId,
+      recordVersion: 2,
+      fields: { ...changed, primaryDefinition: 'Пізніша зміна.' },
+    });
+
+    const { records } = await adminUser.admin.contentQueue.batchRecords({ batchId });
+
+    expect(records).toEqual([
+      { kind: 'word', id: createdId, label: 'обручок', change: 'added' },
+      { kind: 'word', id: first.id, label: first.lemma, change: 'retired' },
+      { kind: 'word', id: second.id, label: second.lemma, change: 'changed' },
+    ]);
+    expect(
+      (await adminUser.admin.contentQueue.batchRecords({ batchId: later.batchId })).records,
+    ).toEqual([{ kind: 'word', id: second.id, label: second.lemma, change: 'changed' }]);
+    await expect(
+      adminUser.admin.contentQueue.batchRecords({ batchId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('refuses an Агент write or flag into its batch once the batch is reviewed or rolled back', async () => {
     const { client, agent, owner } = await queueBackend();
     const reviewed = await agentBatch(client, agent);
@@ -477,6 +525,9 @@ describe('the Content queue', () => {
     const reason = 'Причина';
 
     await expect(agent.admin.contentQueue.batches({})).rejects.toMatchObject(forbidden);
+    await expect(agent.admin.contentQueue.batchRecords({ batchId })).rejects.toMatchObject(
+      forbidden,
+    );
     await expect(agent.admin.contentQueue.flags({})).rejects.toMatchObject(forbidden);
     await expect(agent.admin.contentQueue.reports({})).rejects.toMatchObject(forbidden);
     await expect(agent.admin.contentQueue.review({ batchId, reason })).rejects.toMatchObject(

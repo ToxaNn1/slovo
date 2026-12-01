@@ -1,6 +1,6 @@
 import type { EntryKind } from '@slovo/contracts';
 import { GAME_ROUNDS, type ProgressState } from '@slovo/core';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '../primitives/BottomSheet';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -8,6 +8,7 @@ import { knownLine } from './known-line';
 import { moodLine, type MoodDays } from './mood-line';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { fontScaleCap, space, STACK_AT_FONT_SCALE, statsSheetLayout, typeStyle } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { useTokens } from '../providers/TokensProvider';
 
 /** One count of the sheet's grid: the number over the words that name it. */
@@ -88,7 +89,7 @@ export function StatsSheet({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice, count, form } = useEdition();
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const words = strings.stats;
   const streak = count(words.streak, stats.streak);
   const bestStreak = fill(words.bestStreak, { count: String(stats.bestStreak) });

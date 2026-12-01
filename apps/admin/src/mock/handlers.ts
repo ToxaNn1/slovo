@@ -123,6 +123,7 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
   const queue = fixtures.contentQueue;
   const queueHandlers: Record<QueueName, HttpHandler> = {
     batches: queueHandlerOf('batches', queue.batches),
+    batchRecords: queueHandlerOf('batchRecords', queue.batchRecords),
     review: queueHandlerOf('review', queue.review),
     rollback: queueHandlerOf('rollback', queue.rollback),
     flags: queueHandlerOf('flags', queue.flags),
