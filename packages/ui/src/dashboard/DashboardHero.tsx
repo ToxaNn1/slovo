@@ -44,6 +44,8 @@ import { useFitToRoom } from './useFitToRoom';
 const { hero: place } = dashboard;
 const { card } = place;
 const RARITY_BARS = [1, 2, 3, 4, 5] as const;
+/** The board's room between the Lemma's line and the card's top. */
+const LEMMA_GAP = card.top - place.lemma.top - roleSize('dashboardLemma').lineHeight;
 
 /**
  * The Word of the Day hero of the Dashboard, on the red ground
@@ -165,8 +167,9 @@ function HeroOfTheDay({
 /**
  * The open hero's Lemma, and under it the cream card: its Stress and part of
  * speech beside the rarity bars, the short Definition and «Рідкість N/5»,
- * which VoiceOver reads as «Рідкість N з 5».
- * While `plays`, the Lemma flies in over itself and the card rises in.
+ * which VoiceOver reads as «Рідкість N з 5». The card stands under the
+ * Lemma's line as it is drawn, so a line taller than the board's never runs
+ * under the cream (sim 01.12, «ПРИГЛАДЖУВАТИСЯ»). While `plays`, the Lemma flies in over itself and the card rises in.
  */
 function RevealedWord({
   hero,
@@ -181,6 +184,8 @@ function RevealedWord({
   // Measured, not '100%': Yoga sizes an absolute child's percent width by the
   // card's content box, so the cream ended `paddingHorizontal` short on the right.
   const [cardSize, setCardSize] = useState<{ width: number; height: number }>();
+  const [lemmaHeight, setLemmaHeight] = useState<number>();
+  const cardTop = Math.max(card.top, place.lemma.top + (lemmaHeight ?? 0) + LEMMA_GAP);
   const rarity = fill(strings.dashboard.rarity, { rarity: String(hero.rarity) });
   const rarityLabel = fill(strings.dashboard.rarityLabel, { rarity: String(hero.rarity) });
   const lemma = withoutStress(hero.lemmaWithStress);
@@ -193,7 +198,7 @@ function RevealedWord({
         const { width, height } = event.nativeEvent.layout;
         setCardSize({ width, height });
       }}
-      style={styles.card}
+      style={[styles.card, { top: cardTop }]}
     >
       {cardSize === undefined ? null : (
         <Wedge
@@ -264,7 +269,13 @@ function RevealedWord({
   return (
     <>
       {/* Measured to fit the line: `adjustsFontSizeToFit` alone let a long Lemma such as «ВЕРБОЛІЗ» run past the edge on iOS. */}
-      <View style={styles.lemma}>
+      <View
+        testID="dashboard-hero-lemma-line"
+        style={styles.lemma}
+        onLayout={(event) => {
+          setLemmaHeight(event.nativeEvent.layout.height);
+        }}
+      >
         <View style={plays && styles.clear}>
           <WholeWordsText
             testID="dashboard-hero-lemma"
@@ -452,7 +463,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: card.left,
     right: card.right,
-    top: card.top,
     paddingTop: card.paddingTop,
     paddingHorizontal: card.paddingHorizontal,
     paddingBottom: card.paddingBottom,

@@ -299,6 +299,40 @@ describe('DashboardHero', () => {
     expect(lemma).toHaveStyle({ fontSize: typeRoles.dashboardLemma.size / 2 });
     expect(lemma).not.toHaveStyle({ opacity: 0 });
   });
+  // Sim 01.12: «ПРИГЛАДЖУВАТИСЯ» flew in at full size, and the card hid all but the top of its letters.
+  it('flies a long Lemma in drawn smaller, by its whole width measured at full size', async () => {
+    const long = { ...revealed, lemmaWithStress: 'antidisestablishméntarianism' };
+    const { show } = await renderHero(unrevealed);
+    await show(long);
+    const room = screen.getByTestId('dashboard-hero-flying', { includeHiddenElements: true });
+    await fireEvent(room, 'layout', { nativeEvent: { layout: { width: 151 } } });
+    const measure = screen.getByTestId('dashboard-hero-flying-measure', {
+      includeHiddenElements: true,
+    });
+    expect(measure).toHaveTextContent('ANTIDISESTABLISHMENTARIANISM');
+    await fireEvent(measure, 'textLayout', { nativeEvent: { lines: [{ width: 600 }] } });
+
+    const row = screen.getByTestId('dashboard-hero-flying-row', { includeHiddenElements: true });
+    expect(row).toHaveStyle({ transform: [{ scale: 150 / 600 }] });
+  });
+
+  it("puts the card's top under the Lemma's line as it is drawn, never over it", async () => {
+    await renderHero(revealed);
+    const line = screen.getByTestId('dashboard-hero-lemma-line');
+    const { lemma, card } = dashboard.hero;
+    const gap = card.top - lemma.top - typeRoles.dashboardLemma.lineHeight;
+
+    await fireEvent(line, 'layout', {
+      nativeEvent: { layout: { width: 340, height: typeRoles.dashboardLemma.lineHeight } },
+    });
+    expect(screen.getByTestId('dashboard-hero-card')).toHaveStyle({ top: card.top });
+
+    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 340, height: 100 } } });
+    expect(screen.getByTestId('dashboard-hero-card')).toHaveStyle({
+      top: lemma.top + 100 + gap,
+    });
+  });
+
   // Owner test pass 12.11: «високопревосходи́тельство · ім., ч. р.» wrapped beside the rarity bars and pushed the card onto the button.
   it('draws a word line wider than its room smaller, on one line beside the rarity bars', async () => {
     await renderHero(revealed);
