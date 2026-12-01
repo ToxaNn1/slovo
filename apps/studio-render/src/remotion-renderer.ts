@@ -80,6 +80,8 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
           composition,
           inputProps,
           codec: 'h264',
+          // The sound (a free-style video's bed and cues, a Scenario's sounds) as AAC in the MP4.
+          audioCodec: 'aac',
           outputLocation,
           cancelSignal,
           timeoutInMilliseconds: RENDER_TIMEOUT_MS,
