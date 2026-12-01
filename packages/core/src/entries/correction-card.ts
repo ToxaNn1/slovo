@@ -1,4 +1,5 @@
 import {
+  parseNonStandardExample,
   parseStandardExample,
   type Correction,
   type CorrectionType,
@@ -68,8 +69,12 @@ function cardExamplePair({ nonStandard, standard }: ExamplePair): CorrectionCard
   const parsed = parseStandardExample(standard);
   const standardSegments: readonly ExampleSegment[] =
     parsed.kind === 'marked' ? parsed.segments : [{ kind: 'text', text: standard }];
+  const nonStandardParsed = parseNonStandardExample(nonStandard);
   return {
-    nonStandard,
+    nonStandard:
+      nonStandardParsed.kind === 'marked'
+        ? nonStandardParsed.segments.map(({ text }) => text).join('')
+        : nonStandard,
     standard: standardSegments.map(({ text }) => text).join(''),
     standardSegments,
   };

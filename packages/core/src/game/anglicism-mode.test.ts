@@ -471,3 +471,46 @@ describe('the Distractors a Round of «Англіцизми» puts in its senten
         ]).toContain(replacement);
   });
 });
+
+describe('the sentences a Round of «Англіцизми» offers', () => {
+  const workout = ukrainian('c_workout', 'воркаут', 'тренування', [
+    '**Ранковий воркаут** триває годину.',
+    '**Ранкове тренування** триває годину.',
+  ]);
+
+  const roundAbout = (answer: Correction) => {
+    const round = anglicismMode.buildRound({
+      answer,
+      eligible: [answer, ...unfitting],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(1),
+      edition: testEdition(),
+      comparison: testComparison,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round;
+  };
+
+  it("offers the editor's standard sentence as the right one, so no neighbour of the form is left unagreed", () => {
+    const round = roundAbout(workout);
+
+    expect(round.prompt).toBe('Ранковий воркаут триває годину.');
+    expect(round.highlight).toEqual({ start: 0, end: 16 });
+    expect(round.options[round.correct]).toEqual({
+      text: 'Ранкове тренування триває годину.',
+      stressedVowels: [],
+      highlight: { start: 0, end: 18 },
+    });
+  });
+
+  it("puts each Distractor in the standard sentence's frame in place of its marked form", () => {
+    const round = roundAbout(workout);
+
+    for (const option of round.options)
+      expect(option.text.endsWith(' триває годину.')).toBe(true);
+    expect(round.options.map(replacementOf)).toContain('Ранкове тренування');
+  });
+});

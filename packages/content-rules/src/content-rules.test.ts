@@ -726,6 +726,21 @@ describe('the Entry rules', () => {
     );
   });
 
+  it('takes a non-standard sentence that marks its non-standard form and refuses one whose mark is unclosed', () => {
+    const json = record('c_fx0001') as Json & { examplePair: Record<string, string> };
+    const withNonStandard = (nonStandard: string) =>
+      parseRecord('correction', 'c_fx0001.json', {
+        ...json,
+        examplePair: { ...json.examplePair, nonStandard },
+      });
+
+    expect(withNonStandard('Ми **приймаємо участь**.').ok).toBe(true);
+    const refused = withNonStandard('Ми **приймаємо участь.');
+    expect(refused.ok ? [] : refused.refusals).toEqual([
+      expect.objectContaining({ rule: 'schema', field: 'examplePair.nonStandard' }),
+    ]);
+  });
+
   it('passes a stress trap whose explanation and example pair carry no Stress mark', () => {
     const set = fixtureSet({
       c_fx0005: {

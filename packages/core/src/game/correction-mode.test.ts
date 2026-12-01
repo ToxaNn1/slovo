@@ -613,3 +613,76 @@ describe('the standard form a Round of «Обери правильне» offers'
     ]);
   });
 });
+
+describe('the non-standard form a Round of «Обери правильне» highlights', () => {
+  it('is the part the non-standard sentence marks, inflected as the sentence holds it, the marks left out of the prompt', () => {
+    const round = roundOf(
+      marked('c_understand', 'surzhyk', {
+        nonStandardForm: 'понімати',
+        standardEquivalents: ['розуміти'],
+        nonStandard: 'Я тебе **понімаю**.',
+        standard: 'Я тебе **розумію**.',
+      }),
+    );
+
+    expect(round).toMatchObject({ prompt: 'Я тебе понімаю.', highlight: { start: 7, end: 14 } });
+  });
+
+  it('spans a form marked in parts from its first part to its last', () => {
+    const round = roundOf(
+      marked('c_account', 'calque', {
+        nonStandardForm: 'прийняти до уваги',
+        standardEquivalents: ['взяти до уваги'],
+        nonStandard: '**Прийняти** це **до уваги**.',
+        standard: '**Взяти** це **до уваги**.',
+      }),
+    );
+
+    expect(round).toMatchObject({
+      prompt: 'Прийняти це до уваги.',
+      highlight: { start: 0, end: 20 },
+    });
+  });
+
+  it('is found by the non-standard form as written when the sentence marks nothing', () => {
+    expect(roundOf(toKyiv)).toMatchObject({
+      prompt: 'Ми їдемо в Київ.',
+      highlight: { start: 9, end: 15 },
+    });
+  });
+});
+
+describe('the Distractors a Round of «Обери правильне» offers', () => {
+  const asWritten = (id: string, main: string) =>
+    marked(id, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Say **${main}**.`,
+    });
+
+  it('end like the right form over their last three letters, not two', () => {
+    const answer = asWritten('c_dress', 'вбрання');
+    const fitting = ['оновлення', 'тренування', 'вподобання'].map((main, index) =>
+      asWritten(`c_fit${index}`, main),
+    );
+    const near = ['пісня', 'вишня', 'кухня'].map((main, index) => asWritten(`c_near${index}`, main));
+    for (const seed of [1, 2, 3, 4]) {
+      const round = correctionMode.buildRound({
+        answer,
+        eligible: [answer, ...near, ...fitting],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: testComparison,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+      expect(round.options.map(({ text }) => text).sort()).toEqual(
+        ['вбрання', 'оновлення', 'тренування', 'вподобання'].sort(),
+      );
+    }
+  });
+});
