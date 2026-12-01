@@ -8,7 +8,7 @@ import {
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
 import { entryCardFrame, quizOption, swipeStampLayout, yesterdayCard } from '../tokens';
@@ -152,6 +152,28 @@ describe('the Yesterday card', () => {
       paddingBottom: swipeStampLayout.room + entryCardFrame.shadow,
     });
     expect(screen.getByTestId('yesterday-answers')).toHaveStyle({ marginTop: 'auto' });
+  });
+
+  it('filled, stretches its content to the card’s inside, so the answers reach the card’s bottom before and after a pick', async () => {
+    await renderFeed({ fill: true });
+    const card = screen.getByTestId('feed-notice-yesterday');
+    const content = () =>
+      StyleSheet.flatten(
+        (
+          screen.getByTestId('feed-notice-yesterday-scroll').props as {
+            contentContainerStyle: StyleProp<ViewStyle>;
+          }
+        ).contentContainerStyle,
+      );
+
+    await fireEvent(card, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 502 } },
+    });
+
+    // The frame's hairline border on both sides is outside the content.
+    expect(content()).toMatchObject({ minHeight: 500, flexGrow: 1 });
+    await fireEvent.press(option('Quiet and gentle.'));
+    expect(content()).toMatchObject({ minHeight: 500, flexGrow: 1 });
   });
 
   it('sets its options apart by a clear gap below each one’s edge, and a long meaning clear of the tile’s edges (owner, 16.11)', async () => {
