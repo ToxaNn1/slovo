@@ -80,6 +80,18 @@ const SHAPES = {
     }),
     z.object({ batchId: z.string() }),
   ]),
+  'content.batch.publish': z.union([
+    z.object({
+      published: z.array(z.string()),
+      skipped: z.array(z.string()),
+      returned: z.array(z.string()),
+    }),
+    z.object({ batchId: z.string() }),
+  ]),
+  'content.batch.reject': z.union([
+    z.object({ returned: z.array(z.string()) }),
+    z.object({ batchId: z.string() }),
+  ]),
   'content.flag.accept': FlagRef,
   'content.flag.reject': FlagRef,
   'report.resolve': z.object({
