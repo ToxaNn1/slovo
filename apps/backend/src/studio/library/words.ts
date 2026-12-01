@@ -2,7 +2,12 @@ import type { WordHit } from '@slovo/contracts/studio';
 import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
-import { contentWords, studioGenerations, studioRenders } from '../../database/schema';
+import {
+  contentWords,
+  studioFreestyles,
+  studioGenerations,
+  studioRenders,
+} from '../../database/schema';
 
 /** Рупор speaks Ukrainian: the studio's Words are the UA Edition's. */
 export const STUDIO_EDITION_ID = 'uk';
@@ -21,13 +26,15 @@ const SIMILARITY = 0.25;
  * lemma starts with it first, then those that hold it, then the closest by
  * trigrams, so a typo still finds the Word. An empty query suggests Words that
  * had no video yet, the newest first. Each Word carries the last finished
- * Render of a Generation about it, so the studio flags «вже було у відео».
+ * Render of a Generation about it (or of a Scenario's free-style video), so the studio flags «вже було у відео».
  */
 export async function searchWords({ db }: Database, q: string): Promise<WordHit[]> {
   const lemma = sql<string>`lower(${contentWords.fields}->>'lemma')`;
+  // A Scenario's video is a Render of the Scenario, or of the free-style video made from it.
   const lastVideoAt = sql<Date | string | null>`(
     select max(r.created_at) from ${studioRenders} r
-    join ${studioGenerations} g on g.id = r.generation_id
+    left join ${studioFreestyles} f on f.id = r.freestyle_id
+    join ${studioGenerations} g on g.id = coalesce(r.generation_id, f.generation_id)
     where g.word_id = ${contentWords}.id and r.status = 'done')`;
   const live = and(eq(contentWords.editionId, STUDIO_EDITION_ID), eq(contentWords.retired, false));
   const columns = { wordId: contentWords.id, fields: contentWords.fields, lastVideoAt };

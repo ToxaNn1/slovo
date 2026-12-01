@@ -3,18 +3,20 @@ import {
   FreestyleRenderSchema,
   STUDIO_WRITE_HEADER,
   type FreestyleItem,
+  type GenerationRequest,
 } from '@slovo/contracts/studio';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   studioFreestyles,
+  studioGenerations,
   studioModelCalls,
   studioOwnerAlerts,
   studioReferences,
   studioRenders,
   studioSettings,
 } from '../../database/schema';
-import { testApp } from '../../test-support';
+import { contentWordsOf, testApp } from '../../test-support';
 import { studio as studioDoor } from '../auth/studio-test-support';
 import { costUsd } from '../generation/pricing';
 import type { TokenUsage } from '../studio-ports';
@@ -53,6 +55,7 @@ async function studio({ review = false } = {}) {
   await db.delete(studioRenders);
   await db.delete(studioModelCalls);
   await db.delete(studioFreestyles);
+  await db.delete(studioGenerations);
   await db.delete(studioReferences);
   await db.delete(studioOwnerAlerts);
   await db.delete(studioSettings);
@@ -563,5 +566,133 @@ describe('the group post of a free-style Render', () => {
 
     expect(backend.studioPorts.messenger.posts[0]?.text).toContain('А ти так умієш? 🐈');
     expect(backend.studioPorts.messenger.posts[0]?.text).toContain('#кіт');
+  });
+});
+
+describe("a Scenario's video", () => {
+  const scene = (text: string, dur: number) => ({
+    type: 'text',
+    text,
+    sub: '',
+    options: [],
+    correct: 0,
+    dur,
+    mascot: '',
+    sounds: [],
+  });
+  const scenarioOf = (title: string) => ({
+    title,
+    format: 'guess',
+    why: 'Гачок у першу секунду.',
+    check: 'Наголос.',
+    theme: 'light',
+    bed: 'pad',
+    scenes: [scene('Що означає «листопад»?', 4), scene('11-й місяць року', 5), scene('SLOVO', 3)],
+    caption: 'А ти знав це слово?',
+    hashtags: ['#слово'],
+    emoji: ['📣'],
+    music: null,
+  });
+
+  /** A ready word Generation of a real UA Word, funny, a quiz, with the owner's Побажання. */
+  async function generation(
+    { backend, db }: Awaited<ReturnType<typeof studio>>,
+    subject: GenerationRequest['subject'] | 'word' = 'word',
+  ) {
+    // A Word whose Entry is only its lemma; the Entry goes into the prompt as it is.
+    const word = { id: 'листопад-тест' };
+    await contentWordsOf(backend.database, 'uk', [word.id]);
+    const request: GenerationRequest = {
+      subject: subject === 'word' ? { kind: 'word', wordId: word.id, lemma: 'листопад' } : subject,
+      tone: 'funny',
+      length: 'medium',
+      format: 'guess',
+      mascot: 'lots',
+      notes: 'Покажи календар',
+      references: [],
+    };
+    const [row] = await db
+      .insert(studioGenerations)
+      .values({
+        createdAt: NOON,
+        request,
+        wordId: request.subject.kind === 'word' ? word.id : null,
+        status: 'ready',
+        scenarios: [scenarioOf('Перший'), scenarioOf('Другий')],
+      })
+      .returning({ id: studioGenerations.id });
+    if (row === undefined) throw new Error('no Generation');
+    return { id: row.id, word };
+  }
+
+  it('goes through the free-style pipeline, its word, Entry, tone, format and Побажання the prompt', async () => {
+    const opened = await studio({ review: true });
+    const { db, writer, renderer, call, settle } = opened;
+    const { id } = await generation(opened);
+    writer.answer(reply(moduleOf('Перший')));
+    writer.answer(reply(moduleOf('Переглянутий')));
+
+    const response = await call(`/generations/${id}/scenarios/1/video`, {});
+
+    expect(response.status).toBe(201);
+    const made = await settle(response);
+    expect(made.freestyle.status).toBe('ready');
+    // The self-review on five stills ran, as for every free-style video.
+    expect(renderer.stillAsks).toHaveLength(1);
+    expect(made.freestyle.module).toBe(moduleOf('Переглянутий'));
+    expect(made.freestyle.request).toMatchObject({
+      seconds: 12,
+      size: '9:16',
+      look: 'slovo',
+      endCard: true,
+      post: { caption: 'А ти знав це слово?', hashtags: ['#слово'], emoji: ['📣'] },
+    });
+    const { prompt } = made.freestyle.request;
+    expect(prompt.split('\n')[0]).toBe('листопад');
+    expect(prompt).toContain('Другий');
+    expect(prompt).toContain('11-й місяць року');
+    expect(prompt).toContain('funny');
+    expect(prompt).toContain('Вгадай значення');
+    expect(prompt).toContain('Покажи календар');
+    expect(prompt).toContain('"lemma":"листопад-тест"');
+    expect(prompt.length).toBeLessThanOrEqual(2000);
+    expect(writer.asks[0]?.system).toBe(FREESTYLE_SYSTEM);
+    expect(writer.asks[0]?.prompt).toContain(prompt);
+    const [stored] = await db.select().from(studioFreestyles);
+    expect(stored).toMatchObject({ generationId: id, scenario: 1 });
+    const spend = (await (await call('/spend')).json()) as { generationsToday: number };
+    // Its two model calls, the module and its review, count against the day.
+    expect(spend.generationsToday).toBe(2);
+  });
+
+  it('is refused past the day cap without a model call', async () => {
+    const opened = await studio();
+    const { db, writer, call } = opened;
+    const { id } = await generation(opened);
+    await db.insert(studioSettings).values({ id: 1, dailyGenerations: 0 });
+
+    const response = await call(`/generations/${id}/scenarios/0/video`, {});
+
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { code: string }).code).toBe('DAILY_LIMIT');
+    expect(writer.asks).toHaveLength(0);
+    expect(await db.select().from(studioFreestyles)).toEqual([]);
+  });
+
+  it('is not found for a Scenario that is not there', async () => {
+    const opened = await studio();
+    const { writer, call } = opened;
+    const { id } = await generation(opened);
+    const idea = await generation(opened, { kind: 'idea', text: 'кіт і гітара' });
+
+    for (const path of [
+      `/generations/${id}/scenarios/2/video`,
+      `/generations/${id}/scenarios/x/video`,
+      `/generations/${idea.id}/scenarios/0/video`,
+      '/generations/00000000-0000-4000-8000-000000000000/scenarios/0/video',
+      '/generations/nope/scenarios/0/video',
+    ])
+      expect((await call(path, {})).status).toBe(404);
+    expect(writer.asks).toHaveLength(0);
   });
 });

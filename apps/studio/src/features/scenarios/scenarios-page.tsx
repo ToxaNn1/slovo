@@ -1,4 +1,5 @@
 import {
+  type FreestyleItem,
   type Generation,
   MASCOT_MOODS,
   type MascotMood,
@@ -22,12 +23,9 @@ import { Banner, BigButton, Screen, Sheet, SoftButton } from '../../components/k
 import { cn } from '../../lib/utils';
 import { fieldClass, problemOf, Writing } from '../generation/new-generation';
 import type { GenerationApi } from '../generation/generation-api';
-import { type MusicApi } from '../music/music-api';
-import { MusicPicker } from '../music/music-page';
-import type { BrowserRenderer } from '../render/browser-render';
-import type { RenderApi } from '../render/render-api';
-import { RenderPanel } from '../render/render-panel';
+import type { FreestyleApi } from '../freestyle/freestyle-api';
 import { SPEND_KEY } from '../spend/spend-line';
+import { ScenarioVideo } from './scenario-video';
 import {
   editScene,
   moveScene,
@@ -38,7 +36,7 @@ import {
 } from './scenario-edit';
 
 /** What the Scenarios and their editor talk to. */
-export type ScenariosApi = GenerationApi & RenderApi & MusicApi;
+export type ScenariosApi = GenerationApi & Pick<FreestyleApi, 'scenarioVideo'>;
 
 export const MOOD_NAMES: Record<MascotMood, string> = {
   '': 'Без Рупора',
@@ -316,16 +314,16 @@ function ScenarioEditor({
   generation,
   index,
   preview: Show,
-  browserRenderer,
   onGeneration,
+  onFreestyle,
   onClose,
 }: {
   api: ScenariosApi;
   generation: WordGeneration;
   index: number;
   preview: Preview;
-  browserRenderer: BrowserRenderer;
   onGeneration: (generation: Generation) => void;
+  onFreestyle: (item: FreestyleItem) => void;
   onClose: () => void;
 }) {
   const saved = generation.scenarios[index];
@@ -391,21 +389,14 @@ function ScenarioEditor({
             }}
           />
         </label>
-        <MusicPicker
-          api={api}
-          generationId={generation.id}
-          scenarioIndex={index}
-          value={saved.music}
-        />
         {dirty ? (
-          <Banner tone="warn" title="Збережи зміни, щоб рендерити нову версію." />
+          <Banner tone="warn" title="Збережи зміни, щоб Claude зробив відео з нової версії." />
         ) : (
-          <RenderPanel
+          <ScenarioVideo
             api={api}
             generationId={generation.id}
-            scenarioIndex={index}
-            scenario={saved}
-            browserRenderer={browserRenderer}
+            scenario={index}
+            onFreestyle={onFreestyle}
           />
         )}
       </section>
@@ -462,16 +453,16 @@ export function ScenariosPage({
   sub,
   onBack,
   onGeneration,
+  onFreestyle,
   preview = PlayerPreview,
-  browserRenderer,
 }: {
   api: ScenariosApi;
   generation: WordGeneration;
   sub: string;
   onBack: () => void;
   onGeneration: (generation: Generation) => void;
+  onFreestyle: (item: FreestyleItem) => void;
   preview?: Preview;
-  browserRenderer: BrowserRenderer;
 }) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState(0);
@@ -507,8 +498,8 @@ export function ScenariosPage({
         generation={generation}
         index={editing}
         preview={preview}
-        browserRenderer={browserRenderer}
         onGeneration={onGeneration}
+        onFreestyle={onFreestyle}
         onClose={() => {
           setEditing(null);
         }}
