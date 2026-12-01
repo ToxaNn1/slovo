@@ -1,0 +1,345 @@
+{
+  "scope": {
+    "snapshot": 26232,
+    "positions": "1501-3000",
+    "firstId": "w_5seyqz",
+    "lastId": "w_bw68nu",
+    "words": 1500,
+    "examples": 3364
+  },
+  "changed": [
+    {
+      "id": "w_62wrvn",
+      "lemma": "гомілка",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Мама купила на ринку курячі гомілки для супу."
+      },
+      "after": {
+        "text": "Після падіння з велосипеда в хлопця на гомілці лишився великий синець."
+      },
+      "reason": "Culinary sense: chicken drumstick as a cut of meat, not the part of a human leg we define."
+    },
+    {
+      "id": "w_6e2qa1",
+      "lemma": "лелія",
+      "index": 2,
+      "action": "replace",
+      "before": {
+        "text": "У ставку біля старого маєтку щоліта цвіли білі лелії."
+      },
+      "after": {
+        "text": "У старому саду біля ганку щоліта цвіли високі білі лелії й пахли на весь двір."
+      },
+      "reason": "Lilies growing in a pond means water lily, not the garden plant in our def."
+    },
+    {
+      "id": "w_6f9buz",
+      "lemma": "встрявати",
+      "index": 0,
+      "action": "replace",
+      "before": {
+        "text": "— А вже сей Колісник. Куди не ткнися, всюди він устряне.",
+        "author": "Панас Мирний"
+      },
+      "after": {
+        "text": "Сусід вічно встряває в чужі сварки, хоч його ніхто про це не просить."
+      },
+      "reason": "Holds the perfective lemma устрянути (future устряне), not встрявати."
+    },
+    {
+      "id": "w_6nuh2q",
+      "lemma": "осягати",
+      "index": 0,
+      "action": "replace",
+      "before": {
+        "text": "Ідем лісом; нас ліс, Мов намет, осяга.",
+        "author": "П. Грабовський"
+      },
+      "after": {
+        "text": "З роками людина поволі осягає, скільки важили для неї мамині поради."
+      },
+      "reason": "Used in the sense 'to cover, envelop' (the forest enfolds us like a tent), not 'comprehend' or 'achieve'"
+    },
+    {
+      "id": "w_6pyghy",
+      "lemma": "кирея",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "Сива шапка набакир, керея наопашку, в одній руці сукуватий ціпок, у другій — в синіх палітурках книжка.",
+        "author": "С. Васильченко"
+      },
+      "after": null,
+      "reason": "Spelled 'керея', a variant spelling, not the Lemma 'кирея'"
+    },
+    {
+      "id": "w_6rcjzu",
+      "lemma": "замишляти",
+      "index": 0,
+      "action": "replace",
+      "before": {
+        "text": "Замислив я схитрувати вередуху.",
+        "author": "Марко Вовчок"
+      },
+      "after": {
+        "text": "Змовники замишляли переворот, збираючись уночі в підвалі старої корчми."
+      },
+      "reason": "Holds the perfective 'замислити', a different Lemma, not 'замишляти'"
+    },
+    {
+      "id": "w_6utk0m",
+      "lemma": "коїти",
+      "index": 2,
+      "action": "drop",
+      "before": {
+        "text": "Ніхто не розумів, що коїться в його душі."
+      },
+      "after": null,
+      "reason": "Uses reflexive 'коїтися' (to happen), a different Lemma and meaning"
+    },
+    {
+      "id": "w_721a28",
+      "lemma": "ткати",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "Павук тче павутину між гілками."
+      },
+      "after": null,
+      "reason": "Figurative sense (a spider spinning a web), not weaving fabric on a loom as the def says."
+    },
+    {
+      "id": "w_7mluig",
+      "lemma": "чирва",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Бабуся виклала на стіл чирвового туза й переможно усміхнулася."
+      },
+      "after": {
+        "text": "Бабуся зайшла з чирви, і дідові довелося віддати свого останнього козиря."
+      },
+      "reason": "Holds the adjective чирвовий, not the noun чирва."
+    },
+    {
+      "id": "w_7uq4fn",
+      "lemma": "хоромина",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "Треба дощок добувати, хоромину будувати, без віконець, без дверець, там спить козак-молодець.",
+        "author": "П. Чубинський"
+      },
+      "after": null,
+      "reason": "Figurative: a house without windows or doors where the Cossack sleeps is a coffin/grave, not a building in our defs"
+    },
+    {
+      "id": "w_89q2yd",
+      "lemma": "трубити",
+      "index": 0,
+      "action": "replace",
+      "before": {
+        "text": "Гу-гу! — трубить над ним вітер, бляхою гримить...",
+        "author": "С. Васильченко"
+      },
+      "after": {
+        "text": "Удосвіта сурмач трубив у мідну трубу, і козаки сідлали коней."
+      },
+      "reason": "Used of the wind howling/roaring, not blowing a brass instrument or horn"
+    },
+    {
+      "id": "w_8sb0c0",
+      "lemma": "горлань",
+      "index": 0,
+      "action": "drop",
+      "before": {
+        "text": "Ох, якби була я злюча, та на те ще й волю мала, я б сьому горланю-півню, певно, голову зірвала!",
+        "author": "Я. Щоголів"
+      },
+      "after": null,
+      "reason": "Applied to a crowing rooster, while the def names a loud-shouting person"
+    },
+    {
+      "id": "w_902soe",
+      "lemma": "шкулкий",
+      "index": 0,
+      "action": "drop",
+      "before": {
+        "text": "Я ж думала, да що нагайка не шкулька. Де ударить, то розсядеться й шкурка.",
+        "author": "П. Чубинський"
+      },
+      "after": null,
+      "reason": "Dialectal variant spelling 'шкулька' (from шкулький), not the lemma шкулкий as written"
+    },
+    {
+      "id": "w_96b7ys",
+      "lemma": "зарання",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Хто жив в Аркадії хоч мить, хто весело прожив зарання, той в темну осінь не тремтить.",
+        "author": "Уляна Кравченко"
+      },
+      "after": {
+        "text": "Рибалки вирушили на озеро в зарання, коли над водою ще стелився туман."
+      },
+      "reason": "Figurative sense 'youth, early years of life', not the early hours of the day"
+    },
+    {
+      "id": "w_98djwm",
+      "lemma": "голубити",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Він голубив у серці мрію про власний дім."
+      },
+      "after": {
+        "text": "Бабуся голубила онука, гладила його по голівці й шепотіла лагідні слова."
+      },
+      "reason": "Figurative sense 'to cherish (a dream)', not tender caressing or care"
+    },
+    {
+      "id": "w_9eiit9",
+      "lemma": "нівечити",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Град за кілька хвилин понівечив увесь урожай."
+      },
+      "after": {
+        "text": "Важкі вантажівки щодня нівечать нову дорогу, і вона вже вкрилася ямами."
+      },
+      "reason": "Uses the perfective lemma понівечити, not нівечити"
+    },
+    {
+      "id": "w_9x9nph",
+      "lemma": "обморочувати",
+      "index": 2,
+      "action": "replace",
+      "before": {
+        "text": "Спритний перекупник так обморочив діда, що той віддав корову за півціни."
+      },
+      "after": {
+        "text": "Шахраї по телефону обморочують літніх людей, вигадуючи історії про хворих родичів."
+      },
+      "reason": "Uses the perfective lemma обморочити, not обморочувати"
+    },
+    {
+      "id": "w_a0fvdw",
+      "lemma": "мелопея",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Протяжна мелопея пастуха лунала над долиною."
+      },
+      "after": {
+        "text": "На лекції професор пояснював, як давні греки розуміли мелопею — мистецтво будувати наспів."
+      },
+      "reason": "Used as 'a melody/chant', a sense none of the defs gives (art or theory of melody)"
+    },
+    {
+      "id": "w_a4h42u",
+      "lemma": "калиновий",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "Молодий чоловік притиснув до себе тремтячу, зворушену дівчину, поцілував її гарячі, калинові уста.",
+        "author": "І. Франко"
+      },
+      "after": null,
+      "reason": "Figurative 'red as viburnum berries' (lips), not 'of/from the viburnum bush' as defined"
+    },
+    {
+      "id": "w_aha5i3",
+      "lemma": "вовнистий",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Над полем пливли вовнисті хмари."
+      },
+      "after": {
+        "text": "Вовнистий пес так заріс, що з-під шерсті ледве виднілися очі."
+      },
+      "reason": "Figurative 'wool-like' (clouds), not 'covered with thick long wool'"
+    },
+    {
+      "id": "w_aqbm9e",
+      "lemma": "пичка",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Не крив свою хитру пичку, я все бачу!"
+      },
+      "after": {
+        "text": "Онук скорчив хитру пичку й попросив ще одну цукерку."
+      },
+      "reason": "Ungrammatical sentence: 'крив' is not a valid imperative (криви/крий)"
+    },
+    {
+      "id": "w_ar3dum",
+      "lemma": "дротик",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "У грі в дартс дротики кидають у круглу мішень."
+      },
+      "after": {
+        "text": "Мисливець підкрався до кабана й метнув дротик йому в бік."
+      },
+      "reason": "Darts game projectile, not a short throwing spear"
+    },
+    {
+      "id": "w_bavldt",
+      "lemma": "говір",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "І скот, і травиця, і навіть каміння — все те мало свій говір, свою мову.",
+        "author": "Панас Мирний"
+      },
+      "after": null,
+      "reason": "Figurative 'own voice/language' of nature, none of the defs (hum of voices, dialect, rumours)."
+    },
+    {
+      "id": "w_bhujc8",
+      "lemma": "зарубка",
+      "index": 1,
+      "action": "replace",
+      "before": {
+        "text": "Той день лишив у моїй памʼяті глибоку зарубку."
+      },
+      "after": {
+        "text": "Лісник зробив сокирою зарубку на стовбурі, щоб не збитися з дороги назад."
+      },
+      "reason": "Figurative 'mark in memory'; defs give only a physical notch cut on a surface."
+    },
+    {
+      "id": "w_bihlje",
+      "lemma": "обшахровувати",
+      "index": 1,
+      "action": "drop",
+      "before": {
+        "text": "То ж він на мої гроші гуляє... Обдурив мене, обшахраїв!",
+        "author": "Панас Мирний"
+      },
+      "after": null,
+      "reason": "Holds the perfective обшахраїти, not this Lemma."
+    },
+    {
+      "id": "w_btc31b",
+      "lemma": "вмішуватися",
+      "index": 0,
+      "action": "replace",
+      "before": {
+        "text": "Еней, ввійшовши в сю кошару, Побачив там багацько душ, Вмішавшися між сю отару, Як між гадюки чорний уж.",
+        "author": "І. Котляревський"
+      },
+      "after": {
+        "text": "Сусідка постійно вмішувалася в наші сімейні суперечки, хоч її ніхто не кликав."
+      },
+      "reason": "Perfective вмішатися in the sense 'mingle among a crowd', not 'intervene uninvited'."
+    }
+  ]
+}
