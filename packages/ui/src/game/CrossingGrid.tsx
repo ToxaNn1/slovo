@@ -165,23 +165,28 @@ function scaledRole(role: TypeRole, side: number) {
 
 /**
  * Where a white cell of `side` draws its number and how far its letter moves
- * down: the number keeps the board's corner, scaled with the cell, and the
- * letter keeps the middle unless the number, larger with the text size, would
- * reach its capital's top; then the letter moves down under the number, never
- * past the cell's foot.
+ * down: the number keeps the board's corner, scaled with the cell and never
+ * under the selected cell's ring, and the letter keeps the middle unless the
+ * number, larger with the text size, would reach its capital's top; then the
+ * letter moves down under the number, never past the cell's foot. The number
+ * sits inside the face's `border`, so a cell with the ring (`border` wide)
+ * draws it that much further up and left to keep it where every other state
+ * has it.
  */
-function cellInk(side: number, fontScale: number, numbered: boolean) {
+function cellInk(side: number, fontScale: number, numbered: boolean, border: number) {
   const ratio = side / crossingCrosswordLayout.cell;
-  const numberLeft = crosswordLayout.cellNumberLeft * ratio;
-  const numberTop = crosswordLayout.cellNumberTop * ratio;
+  const left = Math.max(crosswordLayout.cellNumberLeft * ratio, crosswordLayout.ring);
+  const top = Math.max(crosswordLayout.cellNumberTop * ratio, crosswordLayout.ring);
+  const numberLeft = left - border;
+  const numberTop = top - border;
   if (!numbered) return { numberLeft, numberTop, letterDrop: 0 };
   const scale = Math.min(fontScale, fontScaleCap.number);
-  const numberBottom = numberTop + roleSize('crosswordCellNumber').lineHeight * ratio * scale;
+  const numberBottom = top + roleSize('crosswordCellNumber').lineHeight * ratio * scale;
   const capital =
     crossingCrosswordLayout.capHeight * roleSize('crosswordLetter').fontSize * ratio * scale;
   const capitalTop = (side - capital) / 2;
   const drop = Math.max(0, numberBottom + crossingCrosswordLayout.numberGap - capitalTop);
-  return { numberLeft, numberTop, letterDrop: Math.min(drop, capitalTop - numberTop) };
+  return { numberLeft, numberTop, letterDrop: Math.min(drop, capitalTop - top) };
 }
 
 /** A white cell: a tile that pops once as its Word is solved; drawn again only when its props change. */
@@ -223,7 +228,8 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const ink = cell.solved ? colors.onAccent : colors.ink;
   const { fontScale } = useWindowDimensions();
-  const cellLayout = cellInk(side, fontScale, cell.number !== undefined);
+  const border = cell.current ? crosswordLayout.ring : 0;
+  const cellLayout = cellInk(side, fontScale, cell.number !== undefined, border);
 
   return (
     <Animated.View style={popStyle}>
@@ -241,9 +247,22 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
           { width: side, height: side },
           cell.solved && { backgroundColor: colors.correct },
           !cell.solved && cell.current && { backgroundColor: colors.highlight },
-          cell.current && { borderWidth: crosswordLayout.ring, borderColor: colors.ink },
+          cell.current && { borderWidth: border, borderColor: colors.ink },
         ]}
       >
+        {/* The number goes last, over the letter, so nothing covers it. */}
+        <Text
+          {...voice}
+          maxFontSizeMultiplier={fontScaleCap.number}
+          style={[
+            typeStyle('crosswordLetter', tokens),
+            scaledRole('crosswordLetter', side),
+            { color: ink },
+            cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
+          ]}
+        >
+          {cell.letter ?? ''}
+        </Text>
         {cell.number !== undefined && (
           <Text
             maxFontSizeMultiplier={fontScaleCap.number}
@@ -257,18 +276,6 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
             {String(cell.number)}
           </Text>
         )}
-        <Text
-          {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
-          style={[
-            typeStyle('crosswordLetter', tokens),
-            scaledRole('crosswordLetter', side),
-            { color: ink },
-            cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
-          ]}
-        >
-          {cell.letter ?? ''}
-        </Text>
       </PressedTile>
     </Animated.View>
   );

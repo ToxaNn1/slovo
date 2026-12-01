@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import {
@@ -15,7 +15,7 @@ import {
   type WheelMiss,
 } from '@slovo/ui';
 import { testStrings } from '../test-strings';
-import { crossingCrosswordLayout, minTouchTarget, offsetShadow } from '../tokens';
+import { crossingCrosswordLayout, crosswordLayout, minTouchTarget, offsetShadow } from '../tokens';
 
 /** How many times each tile drew, by its testID: a cell draws one tile. */
 const mockTileRenders = new Map<string, number>();
@@ -292,6 +292,50 @@ describe('CrossingGrid and CrossingClueBar', () => {
       nativeEvent: { layout: { width: 600, height: 600 } },
     });
     expect(blockCell()).toHaveStyle({ width: side });
+  });
+
+  it('keeps a cell’s number in its corner and over its letter, selected or not, on a short screen too', async () => {
+    await renderIn(
+      <CrossingGrid
+        cells={[
+          [
+            cell({ number: 4, letter: 'W', current: true }),
+            cell({ number: 5, letter: 'W', solved: true }),
+          ],
+        ]}
+        onSelect={jest.fn()}
+        testID="grid"
+      />,
+    );
+    /** Where a number's box starts from the cell's outer edge, and whether it draws after the letter. */
+    const corner = (number: string, testID: string) => {
+      const style = StyleSheet.flatten(screen.getByText(number).props['style']) as {
+        left: number;
+        top: number;
+      };
+      const face = StyleSheet.flatten(screen.getByTestId(`${testID}-face`).props['style']) as {
+        borderWidth?: number;
+      };
+      const border = face.borderWidth ?? 0;
+      const texts = within(screen.getByTestId(`${testID}-face`)).getAllByText(/./);
+      return {
+        left: style.left + border,
+        top: style.top + border,
+        last: texts.at(-1) === screen.getByText(number),
+        clearOfRing: style.left + border >= crosswordLayout.ring,
+      };
+    };
+    const same = () => {
+      const selected = corner('4', 'grid-0-0');
+      expect(selected).toEqual(corner('5', 'grid-0-1'));
+      expect(selected).toMatchObject({ last: true, clearOfRing: true });
+    };
+    same();
+    // The SE leaves the grid little room: its cells shrink to the least.
+    await fireEvent(screen.getByTestId('grid-room'), 'layout', {
+      nativeEvent: { layout: { width: 40, height: 40 } },
+    });
+    same();
   });
 
   it('never draws a cell below the smallest legible side, and keeps the room for it', async () => {
