@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Dimensions, Pressable, StyleSheet, Text } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import {
@@ -15,7 +15,13 @@ import {
   type WheelMiss,
 } from '@slovo/ui';
 import { testStrings } from '../test-strings';
-import { crossingCrosswordLayout, crosswordLayout, minTouchTarget, offsetShadow } from '../tokens';
+import {
+  crossingCrosswordLayout,
+  crosswordLayout,
+  fontScaleCap,
+  minTouchTarget,
+  offsetShadow,
+} from '../tokens';
 
 /** How many times each tile drew, by its testID: a cell draws one tile. */
 const mockTileRenders = new Map<string, number>();
@@ -294,41 +300,27 @@ describe('CrossingGrid and CrossingClueBar', () => {
     expect(blockCell()).toHaveStyle({ width: side });
   });
 
-  it('keeps a cell’s number in its corner and over its letter, selected or not, on a short screen too', async () => {
+  it('keeps an unselected cell’s number in its corner and over its letter, on a short screen too', async () => {
     await renderIn(
       <CrossingGrid
-        cells={[
-          [
-            cell({ number: 4, letter: 'W', current: true }),
-            cell({ number: 5, letter: 'W', solved: true }),
-          ],
-        ]}
+        cells={[[cell({ number: 5, letter: 'W' }), cell({ number: 6, letter: 'W', solved: true })]]}
         onSelect={jest.fn()}
         testID="grid"
       />,
     );
-    /** Where a number's box starts from the cell's outer edge, and whether it draws after the letter. */
     const corner = (number: string, testID: string) => {
       const style = StyleSheet.flatten(screen.getByText(number).props['style']) as {
         left: number;
         top: number;
       };
-      const face = StyleSheet.flatten(screen.getByTestId(`${testID}-face`).props['style']) as {
-        borderWidth?: number;
-      };
-      const border = face.borderWidth ?? 0;
       const texts = within(screen.getByTestId(`${testID}-face`)).getAllByText(/./);
-      return {
-        left: style.left + border,
-        top: style.top + border,
-        last: texts.at(-1) === screen.getByText(number),
-        clearOfRing: style.left + border >= crosswordLayout.ring,
-      };
+      return { left: style.left, top: style.top, last: texts.at(-1) === screen.getByText(number) };
     };
     const same = () => {
-      const selected = corner('4', 'grid-0-0');
-      expect(selected).toEqual(corner('5', 'grid-0-1'));
-      expect(selected).toMatchObject({ last: true, clearOfRing: true });
+      const plain = corner('5', 'grid-0-0');
+      expect(plain).toEqual(corner('6', 'grid-0-1'));
+      expect(plain).toMatchObject({ last: true });
+      expect(plain.left).toBeGreaterThanOrEqual(crosswordLayout.ring);
     };
     same();
     // The SE leaves the grid little room: its cells shrink to the least.
@@ -337,6 +329,100 @@ describe('CrossingGrid and CrossingClueBar', () => {
     });
     same();
   });
+
+  it.each([1, 1.3])(
+    'draws the selected cell’s number inside its ring and above its letter at every cell size (text size %s)',
+    async (fontScale) => {
+      const window = Dimensions.get('window');
+      Dimensions.set({ window: { ...window, fontScale } });
+      try {
+        await renderIn(
+          <CrossingGrid
+            cells={[
+              [
+                cell({ number: 1, letter: 'W', current: true }),
+                cell({ number: 12, letter: 'W', current: true, solved: true }),
+              ],
+            ]}
+            onSelect={jest.fn()}
+            testID="grid"
+          />,
+        );
+        const scale = Math.min(fontScale, fontScaleCap.number);
+        const { ring } = crosswordLayout;
+        const radius = coreTokens.radii.tile;
+        /** Whether a point of a face of `side` lies inside its ring, where its round corners leave room. */
+        const insideRing = (side: number, x: number, y: number) => {
+          const centre = Math.max(Math.min(radius, side / 2), ring);
+          const dx = Math.max(0, centre - x, x - (side - centre));
+          const dy = Math.max(0, centre - y, y - (side - centre));
+          return Math.hypot(dx, dy) <= centre - ring + 0.001;
+        };
+        const check = (number: string, testID: string) => {
+          const face = StyleSheet.flatten(screen.getByTestId(`${testID}-face`).props['style']) as {
+            width: number;
+            borderWidth: number;
+          };
+          const side = face.width;
+          expect(face.borderWidth).toBe(ring);
+          const numberStyle = StyleSheet.flatten(screen.getByText(number).props['style']) as {
+            left?: number;
+            right?: number;
+            top: number;
+            fontSize: number;
+            lineHeight: number;
+            textAlign?: string;
+          };
+          const width =
+            number.length * crossingCrosswordLayout.digitWidth * numberStyle.fontSize * scale;
+          const x0 =
+            numberStyle.textAlign === 'center'
+              ? (side - width) / 2
+              : (numberStyle.left ?? 0) + ring;
+          const y0 = numberStyle.top + ring;
+          const y1 = y0 + numberStyle.lineHeight * scale;
+          for (const [x, y] of [
+            [x0, y0],
+            [x0 + width, y0],
+            [x0, y1],
+            [x0 + width, y1],
+          ] as const) {
+            expect(insideRing(side, x, y)).toBe(true);
+          }
+          // The letter's capitals start below the number, past the room kept between them.
+          const letters = within(screen.getByTestId(`${testID}-face`)).getAllByText(/./);
+          const letter = StyleSheet.flatten(letters[0]?.props['style']) as {
+            fontSize: number;
+            transform?: { translateY: number }[];
+          };
+          const capital = crossingCrosswordLayout.capHeight * letter.fontSize * scale;
+          const drop = letter.transform?.[0]?.translateY ?? 0;
+          if (scale === 1) {
+            expect((side - capital) / 2 + drop).toBeGreaterThanOrEqual(
+              y1 + crossingCrosswordLayout.numberGap - 0.001,
+            );
+          }
+          // The capitals never pass the ring at the cell's foot.
+          expect((side + capital) / 2 + drop).toBeLessThanOrEqual(side - ring);
+          expect(letters.at(-1)).toBe(screen.getByText(number));
+        };
+        check('1', 'grid-0-0');
+        check('12', 'grid-0-1');
+        // The SE leaves the grid little room: its cells shrink to the least, round under the ring.
+        await fireEvent(screen.getByTestId('grid-room'), 'layout', {
+          nativeEvent: { layout: { width: 40, height: 40 } },
+        });
+        expect(screen.getByTestId('grid-0-0-face')).toHaveStyle({
+          width: crossingCrosswordLayout.minCell,
+        });
+        check('1', 'grid-0-0');
+        check('12', 'grid-0-1');
+      } finally {
+        await screen.unmount();
+        Dimensions.set({ window });
+      }
+    },
+  );
 
   it('never draws a cell below the smallest legible side, and keeps the room for it', async () => {
     const { minCell, cellGap } = crossingCrosswordLayout;

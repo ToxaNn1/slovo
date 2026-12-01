@@ -200,6 +200,8 @@ export const crossingCrosswordLayout = {
   capHeight: 0.75,
   /** The least room between a cell's number and its letter's capitals. */
   numberGap: 1,
+  /** How wide a digit of a cell's number stands, as a share of its size, a little over the ui face's. */
+  digitWidth: 0.6,
   pop: 1.12,
   clueGap: 14,
   /** The least scale a clue draws at to fit whole in a short clue bar room. */

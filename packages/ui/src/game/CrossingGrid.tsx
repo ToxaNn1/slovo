@@ -164,29 +164,88 @@ function scaledRole(role: TypeRole, side: number) {
 }
 
 /**
- * Where a white cell of `side` draws its number and how far its letter moves
- * down: the number keeps the board's corner, scaled with the cell and never
- * under the selected cell's ring, and the letter keeps the middle unless the
- * number, larger with the text size, would reach its capital's top; then the
- * letter moves down under the number, never past the cell's foot. The number
- * sits inside the face's `border`, so a cell with the ring (`border` wide)
- * draws it that much further up and left to keep it where every other state
- * has it.
+ * How far from the top edge of a face of `side`, with corners of `radius` and
+ * a ring `ring` wide, a point `x` from its left edge first lies inside the
+ * ring: on a shrunk cell the corners round it into a circle, so its corner is
+ * all ring.
  */
-function cellInk(side: number, fontScale: number, numbered: boolean, border: number) {
+function insideRing(side: number, radius: number, ring: number, x: number) {
+  const { centre, inner } = ringCurve(side, radius, ring);
+  if (x >= centre) return ring;
+  const across = Math.min(centre - x, inner);
+  return centre - Math.sqrt(inner * inner - across * across);
+}
+
+/** How far from both edges the ring's inner curve crosses the corner's diagonal. */
+function ringCorner(side: number, radius: number, ring: number) {
+  const { centre, inner } = ringCurve(side, radius, ring);
+  return centre - inner / Math.SQRT2;
+}
+
+/** The ring's inner corner curve: its centre's distance from both edges, and its radius. */
+function ringCurve(side: number, radius: number, ring: number) {
+  const centre = Math.max(Math.min(radius, side / 2), ring);
+  return { centre, inner: centre - ring };
+}
+
+/** Where a cell's number box starts, inside the face's border: a corner, or the top's middle. */
+type NumberPlace =
+  | { readonly kind: 'corner'; readonly left: number; readonly top: number }
+  | { readonly kind: 'middle'; readonly top: number };
+
+/**
+ * Where a white cell of `side` draws its number of `digits` (0 for none) and
+ * how far its letter moves down. The number keeps the board's corner, scaled
+ * with the cell, and the letter keeps the middle unless the number, larger
+ * with the text size, would reach its capital's top; then the letter moves
+ * down under the number, never past the cell's foot. On the selected cell
+ * (`ring` wide, its face's corners of `radius`) the number stays inside the
+ * ring: in the corner when the letter still clears it there, else in the
+ * middle of the top, where a shrunk, round cell has the most room above its
+ * letter. The place is inside the face's border, so the ring is taken off.
+ */
+function cellInk(
+  side: number,
+  fontScale: number,
+  digits: number,
+  ring: number,
+  radius: number,
+): { number: NumberPlace; letterDrop: number } {
   const ratio = side / crossingCrosswordLayout.cell;
-  const left = Math.max(crosswordLayout.cellNumberLeft * ratio, crosswordLayout.ring);
-  const top = Math.max(crosswordLayout.cellNumberTop * ratio, crosswordLayout.ring);
-  const numberLeft = left - border;
-  const numberTop = top - border;
-  if (!numbered) return { numberLeft, numberTop, letterDrop: 0 };
+  const baseLeft = Math.max(crosswordLayout.cellNumberLeft * ratio, crosswordLayout.ring);
+  const baseTop = Math.max(crosswordLayout.cellNumberTop * ratio, crosswordLayout.ring);
   const scale = Math.min(fontScale, fontScaleCap.number);
-  const numberBottom = top + roleSize('crosswordCellNumber').lineHeight * ratio * scale;
+  const numberRole = roleSize('crosswordCellNumber');
   const capital =
     crossingCrosswordLayout.capHeight * roleSize('crosswordLetter').fontSize * ratio * scale;
   const capitalTop = (side - capital) / 2;
-  const drop = Math.max(0, numberBottom + crossingCrosswordLayout.numberGap - capitalTop);
-  return { numberLeft, numberTop, letterDrop: Math.min(drop, capitalTop - top) };
+  /** How far the letter moves down under a number whose box starts `top` down, and whether it clears it. */
+  const under = (top: number) => {
+    const numberBottom = top + numberRole.lineHeight * ratio * scale;
+    const drop = Math.max(0, numberBottom + crossingCrosswordLayout.numberGap - capitalTop);
+    const most = capitalTop - top;
+    return { clears: drop <= most, letterDrop: Math.min(drop, most) };
+  };
+  const corner = (left: number, top: number): NumberPlace => ({
+    kind: 'corner',
+    left: left - ring,
+    top: top - ring,
+  });
+  if (digits === 0) return { number: corner(baseLeft, baseTop), letterDrop: 0 };
+  if (ring === 0)
+    return { number: corner(baseLeft, baseTop), letterDrop: under(baseTop).letterDrop };
+  // The corner's nearest point inside the ring: where its inner curve crosses the diagonal.
+  const left = Math.max(baseLeft, ringCorner(side, radius, ring));
+  const top = Math.max(baseTop, insideRing(side, radius, ring, left));
+  const inCorner = under(top);
+  if (inCorner.clears) return { number: corner(left, top), letterDrop: inCorner.letterDrop };
+  const halfWidth =
+    (digits * crossingCrosswordLayout.digitWidth * numberRole.fontSize * ratio * scale) / 2;
+  const middleTop = insideRing(side, radius, ring, side / 2 - halfWidth);
+  return {
+    number: { kind: 'middle', top: middleTop - ring },
+    letterDrop: under(middleTop).letterDrop,
+  };
 }
 
 /** A white cell: a tile that pops once as its Word is solved; drawn again only when its props change. */
@@ -229,7 +288,12 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
   const ink = cell.solved ? colors.onAccent : colors.ink;
   const { fontScale } = useWindowDimensions();
   const border = cell.current ? crosswordLayout.ring : 0;
-  const cellLayout = cellInk(side, fontScale, cell.number !== undefined, border);
+  const digits = cell.number === undefined ? 0 : String(cell.number).length;
+  const cellLayout = cellInk(side, fontScale, digits, border, tokens.radii.tile);
+  const numberPlace =
+    cellLayout.number.kind === 'corner'
+      ? { left: cellLayout.number.left, top: cellLayout.number.top }
+      : [styles.cellNumberMiddle, { top: cellLayout.number.top }];
 
   return (
     <Animated.View style={popStyle}>
@@ -270,7 +334,8 @@ const Cell = memo(function Cell({ testID, cell, side, row, column, onSelect }: C
               typeStyle('crosswordCellNumber', tokens),
               scaledRole('crosswordCellNumber', side),
               styles.cellNumber,
-              { left: cellLayout.numberLeft, top: cellLayout.numberTop, color: ink },
+              numberPlace,
+              { color: ink },
             ]}
           >
             {String(cell.number)}
@@ -520,6 +585,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cellNumber: { position: 'absolute' },
+  cellNumberMiddle: { left: 0, right: 0, textAlign: 'center' },
   // Gives up the height kept for a longer clue before the Letter Wheel gives up any.
   clueRoom: {
     flexShrink: 1,
