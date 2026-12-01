@@ -81,7 +81,7 @@ export const episodes: readonly Episode[] = [
 export const texts = {
   brand: 'SLOVO',
   title: ['Скажи одним', 'словом'],
-  ask: ['Знав(-ла)', 'це слово?'],
+  ask: ['Чув таке', 'слово?'],
   // The no-break spaces keep the dash off the start of a line and «у» off the end of one.
   endLine: 'Такі слова — щодня у\u00A0застосунку SLOVO',
 } as const;
@@ -120,7 +120,7 @@ export const beats = {
   /** The example types in. */
   example: 184,
   exampleTyped: 208,
-  /** «Знав(-ла) це слово?»: it stands for the last 2.5 s before the end card. */
+  /** «Чув таке слово?»: it stands for the last 2.5 s before the end card. */
   ask: 240,
   length: 360,
 } as const;
@@ -234,7 +234,7 @@ export type OneWordProps = {
  * black tiles and a row of empty cells stand from the first frame; two
  * letters are given; Рупор shouts the description into the cells and they
  * turn over into the one word; «4 слова → 1», a line to say it in,
- * «Знав(-ла) це слово?»; the end card.
+ * «Чув таке слово?»; the end card.
  */
 export function OneWord({ episode = 0 }: OneWordProps) {
   const item = episodes[episode] ?? episodes[0];
@@ -735,7 +735,7 @@ function Example({
   );
 }
 
-/** «Знав(-ла) це слово?»: the call to the comments, right of Рупор. */
+/** «Чув таке слово?»: the call to the comments, right of Рупор. */
 function Ask({ safe, s }: { safe: Safe; s: number }) {
   const frame = useCurrentFrame();
   if (frame < beats.ask) return null;

@@ -108,15 +108,30 @@ const lemmaOf = (entry: Day['entry']) => entry.lemma.replace(/['ʼ]/g, '’');
 /** Where everything stands, in units of the 1080×1920 frame. */
 const at = {
   title: { top: 324, maxFont: 210, perLetter: 0.63 },
-  header: { top: 252, font: 50 },
+  header: { top: 252, font: 50, gap: 24, theme: 36 },
   /** The row of day tiles: under the headline first, then under the top line. */
   row: { hookTop: 790, top: 346 },
   theme: { top: 962 },
   /** The word of the day in red tiles, its meaning under it. */
   stage: { tilesTop: 540, maxTile: 140 },
   /** The list while the days go, and once they are done. */
-  list: { top: 880, bottom: 1400, finalTop: 510, finalHeight: 630, maxStep: 110, word: 362 },
+  list: { top: 880, bottom: 1400, finalTop: 486, finalHeight: 665, maxStep: 110 },
+  /** The list's row: the word, the gap before its meaning, the meaning's largest size. */
+  listRow: { word: 54, gap: 36, meaning: 46 },
 } as const;
+
+/** About how wide a letter of the word font is, in em: Unbounded ExtraBold, with room to spare. */
+const wordLetter = 0.8;
+const wordWidthOf = (lemma: string) =>
+  [...lemma].reduce((sum, letter) => sum + (letter === '’' ? 0.34 : wordLetter), 0);
+
+/** The list's word column fits the longest word of every episode, so every week looks the same. */
+const wordColumn =
+  at.listRow.word *
+  Math.max(...episodes.flatMap((e) => e.days.map((day) => wordWidthOf(lemmaOf(day.entry)))));
+
+/** The room right of the word column for the meaning, which wraps on two lines at most. */
+const meaningRoom = 880 - wordColumn - at.listRow.gap;
 
 export type WeekProps = {
   /** Which of `episodes` to play, counted from 0. */
@@ -187,6 +202,14 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
     880 / (at.title.perLetter * Math.max(title[0].length, title[1].length)),
   );
 
+  // The theme takes the top line's room right of the headline (about 0.6 em a character of the
+  // word font, half an em of the UI font), so «5 буднів. 5 слів.» never runs into it.
+  const headerWidth = 0.6 * at.header.font * `${title[0]} ${title[1]}`.length;
+  const themeFont = Math.min(
+    at.header.theme,
+    (880 - headerWidth - at.header.gap) / (0.52 * theme.length),
+  );
+
   // The headline shrinks into the top line; the day tiles go up under it.
   const up = interpolate(frame, [beats.shrink, beats.shrink + 10], [0, 1], {
     ...clamp,
@@ -211,6 +234,14 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
     ...clamp,
     easing: Easing.inOut(Easing.cubic),
   });
+  // One size for every meaning of the week: two lines fill the row, and the longest
+  // meaning fits two lines of the room (the UI font is about half an em a letter).
+  const longest = Math.max(...days.map((day) => day.meaning.length));
+  const meaningFont = Math.min(
+    at.listRow.meaning,
+    (finalStep - 10) / 2,
+    meaningRoom / (0.52 * (longest / 2 + 3)),
+  );
   const listScale = interpolate(grown, [0, 1], [daysStep / finalStep, 1]);
   const rowY = (d: number, t: number) =>
     interpolate(t, [0, 1], [at.list.top + d * daysStep, at.list.finalTop + d * finalStep]) * s;
@@ -273,6 +304,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: at.header.gap * s,
             whiteSpace: 'nowrap',
             opacity: small,
           }}
@@ -293,7 +325,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             style={{
               fontFamily: uiFont,
               fontWeight: 600,
-              fontSize: 36 * s,
+              fontSize: themeFont * s,
               lineHeight: 1,
               color: light.muted,
             }}
@@ -343,11 +375,12 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             >
               <div
                 style={{
-                  width: at.list.word * s,
+                  width: wordColumn * s,
+                  marginRight: at.listRow.gap * s,
                   flexShrink: 0,
                   fontFamily: wordFont,
                   fontWeight: 800,
-                  fontSize: 50 * s,
+                  fontSize: at.listRow.word * s,
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
                   color: light.ink,
@@ -363,10 +396,11 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                 style={{
                   fontFamily: uiFont,
                   fontWeight: 600,
-                  // As big as the room right of the word lets the line be: the UI font is about half an em a letter.
-                  fontSize:
-                    Math.min(42, (880 - at.list.word) / (0.52 * day.meaning.length)) * s,
+                  fontSize: meaningFont * s,
                   lineHeight: 1,
+                  width: meaningRoom * s,
+                  whiteSpace: 'normal',
+                  textWrap: 'balance',
                   color: light.ink,
                 }}
               >
@@ -390,7 +424,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             until={until}
             source={dayCenter(d)}
             rowAt={{
-              x: safe.left + (at.list.word / 2) * s * listScale,
+              x: safe.left + (wordColumn / 2) * s * listScale,
               y: rowY(d, 0) + (daysStep / 2) * s,
             }}
             safe={safe}
