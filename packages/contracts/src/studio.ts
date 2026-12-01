@@ -520,15 +520,6 @@ export const RenderStateSchema = z.discriminatedUnion('status', [
 ]);
 export type RenderState = z.infer<typeof RenderStateSchema>;
 
-export const RenderRequestSchema = z.strictObject({
-  scenario: z
-    .int()
-    .min(0)
-    .max(SCENARIOS_PER_GENERATION - 1),
-  size: z.enum(SIZES).default('9:16'),
-});
-export type RenderRequest = z.infer<typeof RenderRequestSchema>;
-
 export const RenderSchema = z.strictObject({
   id: z.uuid(),
   generationId: z.uuid(),

@@ -995,6 +995,11 @@ export const studioFreestyles = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     createdAt: time('created_at'),
     request: jsonb('request').$type<FreestyleRequest>().notNull(),
+    /** The Generation and Scenario a Scenario's video was made from; null for a prompt's or a Reading's. */
+    generationId: uuid('generation_id').references(() => studioGenerations.id, {
+      onDelete: 'cascade',
+    }),
+    scenario: integer('scenario'),
     /** `generating`, `ready` or `failed`. */
     status: text('status').notNull(),
     error: text('error'),
@@ -1012,6 +1017,11 @@ export const studioFreestyles = pgTable(
   (table) => [
     index('studio_freestyles_created_at_idx').on(table.createdAt),
     index('studio_freestyles_rated_at_idx').on(table.ratedAt),
+    index('studio_freestyles_generation_id_idx').on(table.generationId),
+    check(
+      'studio_freestyles_scenario',
+      sql`(${table.generationId} is null) = (${table.scenario} is null)`,
+    ),
     check('studio_freestyles_status', sql`${table.status} in ('generating', 'ready', 'failed')`),
     check(
       'studio_freestyles_verdict',

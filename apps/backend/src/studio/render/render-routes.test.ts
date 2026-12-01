@@ -1,16 +1,13 @@
 import {
   FreestyleRequestSchema,
-  GenerationRequestSchema,
   GroupPostResultSchema,
-  normScenario,
-  RenderSchema,
   STUDIO_RENDER_SECRET_HEADER,
-  type Render,
+  type FreestyleRender,
   type RenderCallback,
+  type Size,
 } from '@slovo/contracts/studio';
 import { systemClock } from '@slovo/server-core';
 import { Hono } from 'hono';
-import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { createDatabase } from '../../database/database';
@@ -30,19 +27,12 @@ import { renderCallbackRoute, renderRoutes } from './render-routes';
 
 const SECRET = 'a-test-studio-render-secret';
 const CALLBACK_URL = 'https://studio.slovo.test/api/render-callback';
-const HISTORY = 'https://studio.slovo.test/generations/';
+const HISTORY = 'https://studio.slovo.test/history';
 const MINUTE = 60_000;
+const PROMPT = 'коло котиться';
+const MODULE = 'function Video({ h }) { return h("svg", {}); }';
 
-const scenario = (title: string) =>
-  normScenario({
-    title,
-    scenes: [
-      { type: 'shout', text: 'ЛАБАРДАН', dur: 2.5 },
-      { type: 'end', dur: 3 },
-    ],
-  });
-
-/** The studio API's Renders over a database and fake ports, as the studio mounts them. */
+/** The studio's Render queue and routes over a database and fake ports, as the studio mounts them. */
 function studio(
   change: (ports: FakeStudioPorts) => Partial<StudioPorts> = () => ({}),
   freestyleRuntime = 'runtime-a',
@@ -67,36 +57,33 @@ function studio(
   const api = new Hono()
     .route('/', renderRoutes(queue))
     .route('/', renderCallbackRoute(queue, SECRET));
-  const json = (method: string, path: string, body?: unknown) =>
-    api.request(path, {
-      method,
-      headers: { 'content-type': 'application/json' },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
 
-  async function generation(status = 'ready', count = 3): Promise<string> {
+  /** A ready free-style video to render. */
+  async function freestyle(version = 1): Promise<string> {
     const [row] = await database.db
-      .insert(studioGenerations)
+      .insert(studioFreestyles)
       .values({
         createdAt: new Date(),
-        request: GenerationRequestSchema.parse({ subject: { kind: 'idea', text: 'лабардан' } }),
-        status,
-        scenarios: Array.from({ length: count }, (_, i) => scenario(`Сценарій ${String(i)}`)),
+        request: FreestyleRequestSchema.parse({ prompt: PROMPT, seconds: 8 }),
+        status: 'ready',
+        module: MODULE,
+        version,
       })
-      .returning({ id: studioGenerations.id });
-    if (row === undefined) throw new Error('no generation');
+      .returning({ id: studioFreestyles.id });
+    if (row === undefined) throw new Error('no free-style video');
     return row.id;
   }
 
-  async function ask(generationId: string, body: unknown = { scenario: 0 }) {
-    const response = await json('POST', `/generations/${generationId}/renders`, body);
-    return { status: response.status, render: RenderSchema.parse(await response.json()) };
+  async function ask(freestyleId: string, size: Size = '9:16') {
+    const made = await queue.requestFreestyle(freestyleId, size);
+    if (!made.ok) throw new Error(`refused: ${made.refusal}`);
+    return { created: made.created, render: made.render };
   }
 
-  async function render(id: string): Promise<Render> {
-    const response = await api.request(`/renders/${id}`);
-    expect(response.status).toBe(200);
-    return RenderSchema.parse(await response.json());
+  async function render(id: string): Promise<FreestyleRender> {
+    const found = await queue.getFreestyle(id);
+    if (found === undefined) throw new Error(`no Render ${id}`);
+    return found;
   }
 
   const report = (callback: RenderCallback, secret = SECRET) =>
@@ -111,25 +98,7 @@ function studio(
   const failed = (renderId: string) =>
     report({ renderId, outcome: { status: 'failed', error: 'chrome crashed' } });
 
-  async function settings() {
-    const [row] = await database.db.select().from(studioSettings);
-    return row;
-  }
-
-  return {
-    api,
-    json,
-    queue,
-    fakes,
-    database,
-    generation,
-    ask,
-    render,
-    report,
-    done,
-    failed,
-    settings,
-  };
+  return { api, queue, fakes, database, freestyle, ask, render, report, done, failed };
 }
 
 beforeEach(async () => {
@@ -145,21 +114,19 @@ beforeEach(async () => {
 describe('asking for a Render', () => {
   it('starts it on studio-render at once when the queue is empty', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { status, render } = await s.ask(generationId, { scenario: 1 });
-    expect(status).toBe(201);
-    expect(render).toMatchObject({ generationId, scenario: 1, size: '9:16' });
+    const freestyleId = await s.freestyle();
+    const { created, render } = await s.ask(freestyleId, '1:1');
+    expect(created).toBe(true);
+    expect(render).toMatchObject({ freestyleId, size: '1:1' });
     expect(render.state).toEqual({
       status: 'rendering',
       progress: 0,
       etaSeconds: DEFAULT_RENDER_SECONDS,
     });
-    expect(s.fakes.renderer.jobs).toEqual([
+    expect(s.fakes.renderer.jobs).toMatchObject([
       {
         renderId: render.id,
-        scenario: scenario('Сценарій 1'),
-        size: '9:16',
-        music: null,
+        freestyle: { module: MODULE, seconds: 8, size: '1:1' },
         uploadUrl: `https://r2.studio.test/put/studio/renders/${render.id}.mp4`,
         callbackUrl: CALLBACK_URL,
       },
@@ -168,12 +135,11 @@ describe('asking for a Render', () => {
 
   it('renders one at a time and tells each queued Render its place', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const first = await s.ask(generationId, { scenario: 0 });
+    const first = await s.ask(await s.freestyle());
     passTime(1);
-    const second = await s.ask(generationId, { scenario: 1 });
+    const second = await s.ask(await s.freestyle());
     passTime(1);
-    const third = await s.ask(generationId, { scenario: 2 });
+    const third = await s.ask(await s.freestyle());
     expect(s.fakes.renderer.jobs.map((job) => job.renderId)).toEqual([first.render.id]);
     expect(second.render.state).toMatchObject({ status: 'queued', position: 1 });
     expect(third.render.state).toMatchObject({ status: 'queued', position: 2 });
@@ -191,14 +157,13 @@ describe('asking for a Render', () => {
 
   it('counts the ETA from the logged durations', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const first = await s.ask(generationId, { scenario: 0 });
+    const first = await s.ask(await s.freestyle());
     passTime(2 * MINUTE);
     await s.done(first.render.id);
 
-    const second = await s.ask(generationId, { scenario: 1 });
+    const second = await s.ask(await s.freestyle());
     passTime(1);
-    const third = await s.ask(generationId, { scenario: 2 });
+    const third = await s.ask(await s.freestyle());
     passTime(30_000 - 1);
     expect((await s.render(second.render.id)).state).toEqual({
       status: 'rendering',
@@ -214,8 +179,7 @@ describe('asking for a Render', () => {
 
   it('shows the progress studio-render reports, and the video once done', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.report({ renderId: render.id, outcome: { status: 'progress', progress: 0.4 } });
     expect((await s.render(render.id)).state).toMatchObject({ status: 'rendering', progress: 0.4 });
     passTime(MINUTE);
@@ -235,8 +199,7 @@ describe('asking for a Render', () => {
 
   it('logs every Render with its duration and result', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     passTime(3 * MINUTE);
     await s.done(render.id);
     const [row] = await s.database.db.select().from(studioRenders);
@@ -250,78 +213,12 @@ describe('asking for a Render', () => {
     });
     expect(await s.queue.serverMinutesMonth()).toBe(3);
   });
-
-  it('renders the stored Scenario in another size without calling the model', async () => {
-    const s = studio();
-    const generationId = await s.generation();
-    const square = await s.ask(generationId, { scenario: 2, size: '1:1' });
-    await s.done(square.render.id);
-    const wide = await s.ask(generationId, { scenario: 2, size: '16:9' });
-    expect(wide.status).toBe(201);
-    expect(s.fakes.renderer.jobs[1]).toMatchObject({
-      size: '16:9',
-      scenario: scenario('Сценарій 2'),
-    });
-    expect(s.fakes.writer.asks).toEqual([]);
-  });
-
-  it('answers the Render already asked for in the same size', async () => {
-    const s = studio();
-    const generationId = await s.generation();
-    const first = await s.ask(generationId, { scenario: 0, size: '4:5' });
-    const again = await s.ask(generationId, { scenario: 0, size: '4:5' });
-    expect(again.status).toBe(200);
-    expect(again.render.id).toBe(first.render.id);
-    expect(s.fakes.renderer.jobs).toHaveLength(1);
-  });
-
-  it('renders a Scenario anew once the owner changed it, not the video of the old one', async () => {
-    const s = studio();
-    const generationId = await s.generation();
-    const first = await s.ask(generationId, { scenario: 0, size: '9:16' });
-    await s.done(first.render.id);
-    const edited = scenario('Сценарій 0, змінений');
-    await s.database.db
-      .update(studioGenerations)
-      .set({ scenarios: [edited, scenario('Сценарій 1'), scenario('Сценарій 2')] })
-      .where(eq(studioGenerations.id, generationId));
-
-    const again = await s.ask(generationId, { scenario: 0, size: '9:16' });
-
-    expect(again.status).toBe(201);
-    expect(again.render.id).not.toBe(first.render.id);
-    expect(s.fakes.renderer.jobs.at(-1)).toMatchObject({ scenario: edited });
-    // The same Scenario again is the new Render.
-    expect((await s.ask(generationId, { scenario: 0, size: '9:16' })).render.id).toBe(
-      again.render.id,
-    );
-  });
-
-  it('refuses a Generation that is not there or not ready, and a Scenario it does not have', async () => {
-    const s = studio();
-    const ready = await s.generation('ready', 2);
-    const generating = await s.generation('generating', 0);
-    for (const [id, body] of [
-      ['5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11', { scenario: 0 }],
-      [generating, { scenario: 0 }],
-      [ready, { scenario: 2 }],
-    ] as const) {
-      const response = await s.json('POST', `/generations/${id}/renders`, body);
-      expect(response.status, id).toBe(404);
-    }
-    expect(
-      (await s.json('POST', `/generations/${ready}/renders`, { scenario: 0, size: '2:1' })).status,
-    ).toBe(400);
-    expect((await s.api.request('/renders/not-an-id')).status).toBe(404);
-    expect(s.fakes.renderer.jobs).toEqual([]);
-  });
 });
 
 describe('the guards of the server render', () => {
   it('tries a render past 10 minutes once more, then fails it to the browser and tells the owner', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     passTime(10 * MINUTE + 1);
     expect((await s.render(render.id)).state).toMatchObject({ status: 'rendering' });
     expect(s.fakes.renderer.jobs).toHaveLength(2);
@@ -338,8 +235,7 @@ describe('the guards of the server render', () => {
 
   it('retries once when studio-render reports a failure or does not take the job', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.failed(render.id);
     expect(s.fakes.renderer.jobs).toHaveLength(2);
     await s.failed(render.id);
@@ -347,7 +243,7 @@ describe('the guards of the server render', () => {
 
     // The failure left queued is the next job's: the service does not take it, so it is tried again.
     s.fakes.renderer.failNext();
-    const next = await s.ask(generationId, { scenario: 1 });
+    const next = await s.ask(await s.freestyle());
     expect(next.render.state).toMatchObject({ status: 'rendering' });
     expect(s.fakes.renderer.jobs.map((job) => job.renderId)).toEqual([
       render.id,
@@ -363,9 +259,9 @@ describe('the guards of the server render', () => {
 
   it('turns the server render off after 3 failed Renders in a row, until the admin turns it on', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    for (const scenarioIndex of [0, 1, 2]) {
-      const { render } = await s.ask(generationId, { scenario: scenarioIndex });
+    const freestyleId = await s.freestyle();
+    for (const size of ['9:16', '4:5', '16:9'] as const) {
+      const { render } = await s.ask(freestyleId, size);
       await s.failed(render.id);
       await s.failed(render.id);
     }
@@ -376,73 +272,70 @@ describe('the guards of the server render', () => {
     expect(s.fakes.messenger.ownerMessages[1]).toContain('вимкнено');
 
     const jobs = s.fakes.renderer.jobs.length;
-    const refused = await s.ask(generationId, { scenario: 0, size: '1:1' });
+    const refused = await s.ask(freestyleId, '1:1');
     expect(refused.render.state).toEqual({ status: 'failed', error: RENDER_ERRORS.off });
     expect(s.fakes.renderer.jobs).toHaveLength(jobs);
 
     await s.queue.enableServerRender();
     expect(await s.queue.serverRender()).toEqual({ serverRender: true, failuresInRow: 0 });
-    const again = await s.ask(generationId, { scenario: 0, size: '1:1' });
+    const again = await s.ask(freestyleId, '1:1');
     expect(again.render.state).toMatchObject({ status: 'rendering' });
   });
 
   it('counts only failures in a row', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    for (const scenarioIndex of [0, 1]) {
-      const { render } = await s.ask(generationId, { scenario: scenarioIndex });
+    for (let i = 0; i < 2; i += 1) {
+      const { render } = await s.ask(await s.freestyle());
       await s.failed(render.id);
       await s.failed(render.id);
     }
-    const { render } = await s.ask(generationId, { scenario: 2 });
+    const { render } = await s.ask(await s.freestyle());
     await s.done(render.id);
     expect(await s.queue.serverRender()).toEqual({ serverRender: true, failuresInRow: 0 });
   });
 
   it('sends every Render to the browser once 300 server minutes of the month are spent', async () => {
     const s = studio();
-    const generationId = await s.generation();
+    const spentOn = await s.freestyle();
     const lastMonth = new Date(Date.now() - 40 * 24 * 60 * MINUTE);
     await s.database.db.insert(studioRenders).values([
       {
-        generationId,
-        scenario: 0,
+        freestyleId: spentOn,
         size: '1:1',
+        revision: 'version 1 runtime runtime-a',
         createdAt: lastMonth,
         status: 'done',
         durationMs: 300 * MINUTE,
       },
       {
-        generationId,
-        scenario: 0,
+        freestyleId: spentOn,
         size: '4:5',
+        revision: 'version 1 runtime runtime-a',
         createdAt: new Date(),
         status: 'done',
         durationMs: 299 * MINUTE,
       },
     ]);
-    const { render } = await s.ask(generationId, { scenario: 1 });
+    const { render } = await s.ask(await s.freestyle());
     expect(render.state).toMatchObject({ status: 'rendering' });
     passTime(MINUTE);
     await s.done(render.id);
     expect(s.fakes.messenger.ownerMessages).toEqual([expect.stringContaining('300 з 300 хв')]);
 
-    const capped = await s.ask(generationId, { scenario: 2 });
+    const capped = await s.ask(await s.freestyle());
     expect(capped.render.state).toEqual({ status: 'failed', error: RENDER_ERRORS.cap });
     expect(s.fakes.renderer.jobs).toHaveLength(1);
   });
 
   it('sends every Render to the browser while no studio-render is set', async () => {
     const s = studio(() => ({ renderer: undefined }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     expect(render.state).toEqual({ status: 'failed', error: RENDER_ERRORS.off });
   });
 
   it('takes no report without the shared secret, nor a report it cannot read', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     const forged = await s.report(
       { renderId: render.id, outcome: { status: 'done', seconds: 1, bytes: 1 } },
       'a-wrong-secret-of-the-same-length',
@@ -459,8 +352,7 @@ describe('the guards of the server render', () => {
 
   it('drops a late report on a Render that already ended', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.done(render.id, 5.5);
     expect((await s.failed(render.id)).status).toBe(204);
     expect((await s.render(render.id)).state).toMatchObject({ status: 'done', by: 'server' });
@@ -472,19 +364,13 @@ describe('the browser fallback', () => {
 
   it('keeps the MP4 the browser made, labelled as made in the browser', async () => {
     const s = studio(() => ({ renderer: undefined }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
-    const response = await s.api.request(`/renders/${render.id}/video`, {
-      method: 'PUT',
-      headers: { 'content-type': 'video/mp4' },
-      body: mp4,
-    });
-    expect(response.status).toBe(200);
-    expect(RenderSchema.parse(await response.json()).state).toEqual({
+    const { render } = await s.ask(await s.freestyle());
+    const kept = await s.queue.browserFreestyleVideo(render.id, mp4);
+    expect(kept?.state).toEqual({
       status: 'done',
       by: 'browser',
       url: `https://r2.studio.test/get/studio/renders/${render.id}.mp4`,
-      seconds: 5.5,
+      seconds: 8,
       group: 'sent',
     });
     expect(await s.fakes.files.get(`studio/renders/${render.id}.mp4`)).toEqual({
@@ -496,46 +382,32 @@ describe('the browser fallback', () => {
 
   it('takes the browser video over a server render that runs too long, and moves the queue on', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const slow = await s.ask(generationId, { scenario: 0 });
-    const next = await s.ask(generationId, { scenario: 1 });
+    const slow = await s.ask(await s.freestyle());
+    const next = await s.ask(await s.freestyle());
     passTime(5 * MINUTE);
-    await s.api.request(`/renders/${slow.render.id}/video`, {
-      method: 'PUT',
-      headers: { 'content-type': 'video/mp4' },
-      body: mp4,
-    });
+    await s.queue.browserFreestyleVideo(slow.render.id, mp4);
     expect((await s.render(next.render.id)).state).toMatchObject({ status: 'rendering' });
     await s.done(slow.render.id);
     expect((await s.render(slow.render.id)).state).toMatchObject({ status: 'done', by: 'browser' });
   });
 
-  it('takes only an MP4, for a Render that is there', async () => {
+  it('takes a video only for a Render that is there', async () => {
     const s = studio(() => ({ renderer: undefined }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
-    const gif = await s.api.request(`/renders/${render.id}/video`, {
-      method: 'PUT',
-      headers: { 'content-type': 'image/gif' },
-      body: mp4,
-    });
-    expect(gif.status).toBe(415);
-    const none = await s.api.request('/renders/5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11/video', {
-      method: 'PUT',
-      headers: { 'content-type': 'video/mp4' },
-      body: mp4,
-    });
-    expect(none.status).toBe(404);
+    expect(
+      await s.queue.browserFreestyleVideo('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11', mp4),
+    ).toBeUndefined();
+    expect(
+      await s.fakes.files.get('studio/renders/5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11.mp4'),
+    ).toBeUndefined();
   });
 });
 
 describe('the group post of a finished Render', () => {
   const mp4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 
-  it('posts the video studio-render made to the group once, with the word, size and history link', async () => {
+  it('posts the video studio-render made to the group once, with the title, size and history link', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId, { scenario: 1, size: '1:1' });
+    const { render } = await s.ask(await s.freestyle(), '1:1');
     // studio-render uploads the MP4 to its URL before it reports done.
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
 
@@ -545,26 +417,18 @@ describe('the group post of a finished Render', () => {
     expect(s.fakes.messenger.posts).toHaveLength(1);
     const [post] = s.fakes.messenger.posts;
     expect(post?.video).toEqual({ bytes: mp4, mime: 'video/mp4' });
-    expect(post?.fileName).toBe('лабардан-1x1.mp4');
-    expect(post?.text).toContain('🎬 лабардан');
-    expect(post?.text).toContain('Формат: 1:1');
-    expect(post?.text).toContain(`Історія: ${HISTORY}${generationId}`);
+    expect(post?.fileName).toBe('коло-котиться-1x1.mp4');
+    expect(post?.text).toBe(`🎬 ${PROMPT}\n\nФормат: 1:1\n\nІсторія: ${HISTORY}`);
   });
 
   it('posts the MP4 the browser made too, and never a failed Render', async () => {
     const s = studio(() => ({ renderer: undefined }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
-    await s.api.request(`/renders/${render.id}/video`, {
-      method: 'PUT',
-      headers: { 'content-type': 'video/mp4' },
-      body: mp4,
-    });
+    const { render } = await s.ask(await s.freestyle());
+    await s.queue.browserFreestyleVideo(render.id, mp4);
     expect(s.fakes.messenger.posts.map((post) => post.video.bytes)).toEqual([mp4]);
 
     const failing = studio();
-    const other = await failing.generation();
-    const { render: broken } = await failing.ask(other);
+    const { render: broken } = await failing.ask(await failing.freestyle());
     await failing.failed(broken.id);
     expect(failing.fakes.messenger.posts).toEqual([]);
   });
@@ -576,8 +440,7 @@ describe('the group post of a finished Render', () => {
         postToGroup: () => Promise.reject(new Error('Telegram is down')),
       },
     }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
     expect((await s.done(render.id)).status).toBe(204);
     expect((await s.render(render.id)).state).toMatchObject({
@@ -587,10 +450,9 @@ describe('the group post of a finished Render', () => {
     });
   });
 
-  /** A done Render of a Scenario whose MP4 is in R2. */
+  /** A done Render of a free-style video whose MP4 is in R2. */
   async function finished(s: ReturnType<typeof studio>) {
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
     await s.done(render.id);
     return render.id;
@@ -622,8 +484,7 @@ describe('the group post of a finished Render', () => {
           }),
       },
     }));
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
     const reported = s.done(render.id);
     await expect
@@ -664,8 +525,7 @@ describe('the group post of a finished Render', () => {
 
   it('refuses a Render that is not done with 409, and one that is not there with 404', async () => {
     const s = studio();
-    const generationId = await s.generation();
-    const { render } = await s.ask(generationId);
+    const { render } = await s.ask(await s.freestyle());
     const early = await s.api.request(`/renders/${render.id}/group`, { method: 'POST' });
     expect(early.status).toBe(409);
     expect(await early.json()).toEqual({ code: 'NOT_DONE' });
@@ -680,31 +540,15 @@ describe('the group post of a finished Render', () => {
 });
 
 describe('a free-style Render', () => {
-  async function freestyle(s: ReturnType<typeof studio>, version = 1): Promise<string> {
-    const [row] = await s.database.db
-      .insert(studioFreestyles)
-      .values({
-        createdAt: new Date(),
-        request: FreestyleRequestSchema.parse({ prompt: 'коло котиться', seconds: 8 }),
-        status: 'ready',
-        module: 'function Video({ h }) { return h("svg", {}); }',
-        version,
-      })
-      .returning({ id: studioFreestyles.id });
-    if (row === undefined) throw new Error('no free-style video');
-    return row.id;
-  }
-
   async function doneRender(s: ReturnType<typeof studio>, freestyleId: string) {
-    const made = await s.queue.requestFreestyle(freestyleId, '9:16');
-    if (!made.ok) throw new Error('refused');
-    await s.done(made.render.id);
-    return made.render.id;
+    const { render } = await s.ask(freestyleId);
+    await s.done(render.id);
+    return render.id;
   }
 
   it('hands back the done render of the same version on the same runtime build', async () => {
     const s = studio();
-    const id = await freestyle(s);
+    const id = await s.freestyle();
     const first = await doneRender(s, id);
 
     const again = await s.queue.requestFreestyle(id, '9:16');
@@ -714,7 +558,7 @@ describe('a free-style Render', () => {
 
   it('renders anew once a deploy changed the runtime build', async () => {
     const before = studio(() => ({}), 'runtime-a');
-    const id = await freestyle(before);
+    const id = await before.freestyle();
     const old = await doneRender(before, id);
 
     const after = studio(() => ({}), 'runtime-b');

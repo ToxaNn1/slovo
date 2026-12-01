@@ -11,13 +11,12 @@ import {
   type Scenario,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { z } from 'zod';
 
 import type { Database } from '../../database/database';
 import {
-  contentWords,
   studioGenerations,
   studioModelCalls,
   studioRatings,
@@ -37,6 +36,7 @@ import {
 import { generationOf, type GenerationRow } from './generation-row';
 import { referenceFrameKey } from './references';
 import { NO_USAGE, addUsage, costUsd, paidUsage } from './pricing';
+import { entryOf } from './scenario-video';
 import { guardSpend, readSpend, type SpendRefusal } from './spend';
 
 export interface GenerationDependencies {
@@ -44,11 +44,6 @@ export interface GenerationDependencies {
   readonly clock: Clock;
   readonly ports: Pick<StudioPorts, 'writer' | 'messenger' | 'files'>;
 }
-
-/** The Edition whose Words the studio reads. */
-const EDITION_ID = 'uk';
-/** The longest Entry data put in a prompt. */
-const ENTRY_CHARACTERS = 6000;
 
 export { referenceFrameKey } from './references';
 
@@ -105,20 +100,6 @@ async function writeList<T>(
  */
 export function generationRoutes({ database, clock, ports }: GenerationDependencies) {
   const { db } = database;
-
-  async function entryOf(wordId: string): Promise<string | undefined> {
-    const [row] = await db
-      .select({ fields: contentWords.fields })
-      .from(contentWords)
-      .where(
-        and(
-          eq(contentWords.editionId, EDITION_ID),
-          eq(contentWords.id, wordId),
-          eq(contentWords.retired, false),
-        ),
-      );
-    return row === undefined ? undefined : JSON.stringify(row.fields).slice(0, ENTRY_CHARACTERS);
-  }
 
   async function lessons(): Promise<RatingLesson[]> {
     const rows = await db
@@ -207,7 +188,7 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
         : result;
     }
     const [entry, ratings, references] = await Promise.all([
-      entryOf(subject.wordId),
+      entryOf(database, subject.wordId),
       lessons(),
       images(request),
     ]);
@@ -332,7 +313,7 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
         const { refused } = await guardSpend(database, ports.messenger, now);
         if (refused !== undefined) return c.json(refuse(refused), 429);
 
-        const [entry, ratings] = await Promise.all([entryOf(subject.wordId), lessons()]);
+        const [entry, ratings] = await Promise.all([entryOf(database, subject.wordId), lessons()]);
         const ask = rewriteAsk({
           lemma: subject.lemma,
           entry,

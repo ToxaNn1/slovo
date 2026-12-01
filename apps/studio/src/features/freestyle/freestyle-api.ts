@@ -31,6 +31,8 @@ export type FreestyleResult =
 export interface FreestyleApi {
   /** Asks Claude for the video's module. */
   createFreestyle(request: FreestyleRequest): Promise<FreestyleResult>;
+  /** «Зробити відео» of a Scenario: the server makes its prompt from the word, Entry and Побажання. */
+  scenarioVideo(generationId: string, scenario: number): Promise<FreestyleResult>;
   /** «Попросити Claude»: rewrites the module by the owner's note. */
   rewriteFreestyle(id: string, note: string): Promise<FreestyleResult>;
   /** The one automatic repair of a version the Player could not draw. */
@@ -143,6 +145,10 @@ export function httpFreestyleApi(
     createFreestyle(request) {
       return claude('/api/freestyle', request);
     },
+    scenarioVideo(generationId, scenario) {
+      const path = `/api/generations/${encodeURIComponent(generationId)}/scenarios/${String(scenario)}/video`;
+      return claude(path, {});
+    },
     rewriteFreestyle(id, note) {
       return claude(`${at(id)}/rewrite`, { note });
     },
@@ -185,6 +191,7 @@ type FakeAnswer =
 /** What the fake did, for tests to read. */
 export interface FakeFreestyleLog {
   requests: FreestyleRequest[];
+  scenarioVideos: { generationId: string; scenario: number }[];
   notes: string[];
   repairs: FreestyleErrorReport[];
   uploads: { renderId: string; video: Blob }[];
@@ -227,6 +234,7 @@ export function fakeFreestyleApi({
   const group = fakeGroupPost();
   const log: FakeFreestyleLog = {
     requests: [],
+    scenarioVideos: [],
     notes: [],
     repairs: [],
     uploads: [],
@@ -321,6 +329,18 @@ export function fakeFreestyleApi({
       };
       videos.set(ready.id, ready);
       return Promise.resolve({ kind: 'ready', item: itemOf(ready) });
+    },
+    scenarioVideo(generationId, scenario) {
+      log.scenarioVideos.push({ generationId, scenario });
+      return this.createFreestyle({
+        prompt: `Сценарій ${String(scenario + 1)}`,
+        seconds: 12,
+        size: '9:16',
+        screenshots: [],
+        endCard: true,
+        look: 'slovo',
+        post: null,
+      });
     },
     rewriteFreestyle(id, note) {
       log.notes.push(note);

@@ -64,6 +64,16 @@ const sent = (body: unknown): unknown => JSON.parse(typeof body === 'string' ? b
 const header = (init: RequestInit | undefined, name: string) =>
   new Headers(init?.headers).get(name);
 
+test("a Scenario's video posts to the Scenario as a write and reads the item back", async () => {
+  const { calls, fetcher } = recorder(item, 201);
+  const result = await httpFreestyleApi(fetcher).scenarioVideo('g-1', 2);
+  expect(result).toEqual({ kind: 'ready', item });
+  const [call] = calls;
+  expect(call?.url).toBe('/api/generations/g-1/scenarios/2/video');
+  expect(call?.init?.method).toBe('POST');
+  expect(header(call?.init, STUDIO_WRITE_HEADER)).toBe('1');
+});
+
 test('a new video posts its request as a write and reads the item back', async () => {
   const { calls, fetcher } = recorder(item, 201);
   const result = await httpFreestyleApi(fetcher).createFreestyle(item.freestyle.request);

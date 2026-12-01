@@ -22,7 +22,7 @@ export const LESSONS = 20;
 
 export type ReferenceImage = ScenarioAsk['images'][number];
 
-const TONE: Record<GenerationRequest['tone'], string> = {
+export const TONE: Record<GenerationRequest['tone'], string> = {
   auto: 'pick the tone that suits the subject',
   funny: 'funny',
   warm: 'warm',

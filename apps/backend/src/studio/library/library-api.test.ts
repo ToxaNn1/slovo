@@ -1,4 +1,5 @@
 import {
+  FreestyleRequestSchema,
   HistoryPageSchema,
   MUSIC_BYTES,
   MusicTrackSchema,
@@ -8,7 +9,7 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { contentWords } from '../../database/schema';
+import { contentWords, studioFreestyles, studioRenders } from '../../database/schema';
 import { libraryBackend, scenario } from './library-test-support';
 import { recentRatings } from './ratings';
 
@@ -64,6 +65,41 @@ describe('Word search', () => {
     await backend.seed.render({ generationId, at: '2026-10-02T09:05:00.000Z', status: 'failed' });
     const hits = await hitsOf(await backend.get(`/words?q=${encodeURIComponent(word.lemma)}`));
     expect(hits[0]).toMatchObject({ wordId: word.id, lastVideoAt: '2026-10-01T09:05:00.000Z' });
+  });
+
+  it("flags «вже було відео» when a Scenario's free-style video was rendered", async () => {
+    const backend = await libraryBackend();
+    const word = await aWord(backend);
+    const generationId = await backend.seed.generation({
+      subject: { kind: 'word', wordId: word.id, lemma: word.lemma },
+      at: '2026-10-01T09:00:00.000Z',
+    });
+    const { db } = backend.database;
+    const [video] = await db
+      .insert(studioFreestyles)
+      .values({
+        createdAt: new Date('2026-10-01T09:01:00.000Z'),
+        request: FreestyleRequestSchema.parse({ prompt: word.lemma }),
+        status: 'ready',
+        generationId,
+        scenario: 0,
+      })
+      .returning({ id: studioFreestyles.id });
+    if (video === undefined) throw new Error('no free-style video');
+    const render = (at: string, status: string) => ({
+      freestyleId: video.id,
+      size: '9:16',
+      createdAt: new Date(at),
+      status,
+    });
+    await db
+      .insert(studioRenders)
+      .values([
+        render('2026-10-03T09:05:00.000Z', 'done'),
+        render('2026-10-04T09:05:00.000Z', 'failed'),
+      ]);
+    const hits = await hitsOf(await backend.get(`/words?q=${encodeURIComponent(word.lemma)}`));
+    expect(hits[0]).toMatchObject({ wordId: word.id, lastVideoAt: '2026-10-03T09:05:00.000Z' });
   });
 
   it('never writes the Word database', async () => {

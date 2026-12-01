@@ -6,9 +6,8 @@ import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 
 import { fakeMusicApi } from './music-api';
-import { MusicLibrary, MusicPicker } from './music-page';
+import { MusicLibrary } from './music-page';
 
-const GENERATION = '7d1c2c52-3f5e-4c3b-9a43-0f4a3b7a9c11';
 const track: MusicTrack = {
   id: '0b0f4b8e-5d55-4a51-8f43-2b3c1d9e7a10',
   name: 'Ранок.mp3',
@@ -48,45 +47,4 @@ test('the library takes an m4a, lists it with its length and refuses a big or a 
   expect(await within(list).findByText('Вечір.m4a')).toBeTruthy();
   expect(within(list).getByText('1:01 · 0,0 МБ')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
-});
-
-test('a Scenario takes a track trimmed from–to with its volume, or goes without music', async () => {
-  const user = userEvent.setup();
-  const api = fakeMusicApi({ tracks: [track] });
-  render(
-    withQuery(<MusicPicker api={api} generationId={GENERATION} scenarioIndex={2} value={null} />),
-  );
-
-  await screen.findByRole('option', { name: 'Ранок.mp3' });
-  await user.selectOptions(screen.getByLabelText('Трек'), 'Ранок.mp3');
-  await user.clear(screen.getByLabelText('Від, с'));
-  await user.type(screen.getByLabelText('Від, с'), '30');
-  await user.clear(screen.getByLabelText('До, с'));
-  await user.type(screen.getByLabelText('До, с'), '20');
-  expect(screen.getByRole('alert')).toHaveProperty(
-    'textContent',
-    '«До» має бути пізніше за «Від».',
-  );
-  expect(screen.getByRole('button', { name: 'Зберегти музику' })).toHaveProperty('disabled', true);
-
-  await user.clear(screen.getByLabelText('До, с'));
-  await user.type(screen.getByLabelText('До, с'), '120');
-  expect(screen.getByRole('alert')).toHaveProperty('textContent', 'Трек довгий лише 95 с.');
-
-  await user.clear(screen.getByLabelText('До, с'));
-  await user.type(screen.getByLabelText('До, с'), '50');
-  expect(screen.getByRole('slider', { name: 'Гучність' })).toHaveProperty('value', '60');
-  await user.click(screen.getByRole('button', { name: 'Зберегти музику' }));
-  expect(await screen.findByText('Музику збережено.')).toBeTruthy();
-
-  await user.selectOptions(screen.getByLabelText('Трек'), 'Без музики');
-  await user.click(screen.getByRole('button', { name: 'Зберегти музику' }));
-  expect(api.choices).toEqual([
-    {
-      generationId: GENERATION,
-      scenario: 2,
-      music: { trackId: track.id, from: 30, to: 50, volume: 0.6 },
-    },
-    { generationId: GENERATION, scenario: 2, music: null },
-  ]);
 });
