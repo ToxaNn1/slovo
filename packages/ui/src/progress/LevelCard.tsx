@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -17,6 +17,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { fontScaleCap, levelCard, motion, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
+import { useTextScale } from '../text-scale';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -62,7 +63,7 @@ export function LevelCard({
   const reduceMotion = useReduceMotion();
   // At the largest text sizes the words take the card's whole width above the ring, which sits
   // beside the red corner, so no word breaks and no line runs over the wedge.
-  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   // The top Level has nothing left to reach, so its ring is full.
   const share = toNext > 0 ? Math.min(Math.max(0, progress / toNext), 1) : 1;
   const filled = useSharedValue(reduceMotion ? share : 0);

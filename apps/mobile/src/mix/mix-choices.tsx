@@ -29,10 +29,11 @@ import {
   useTokens,
   type MixCoverTone,
   type MixSettingBar,
+  useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
 import { memo, useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -607,7 +608,7 @@ function CategoryGroups({ model }: { model: MixScreenModel }) {
   const groups = [...named, rest].filter(({ members }) => members.length > 0);
   // At a large text size a group's toggle stands under its name, and both stop growing at
   // 1.3×: on one 343 pt line «2 з 2 · зняти» at 3.1× took the whole width (#2257).
-  const stacked = useWindowDimensions().fontScale >= STACK_AT_FONT_SCALE;
+  const stacked = useTextScale() >= STACK_AT_FONT_SCALE;
   return (
     <View style={styles.groups}>
       {groups.map(({ name, members }, group) => {

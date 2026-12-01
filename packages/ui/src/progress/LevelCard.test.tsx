@@ -51,6 +51,12 @@ describe('LevelCard', () => {
     expect(screen.getByTestId('level-xp')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.text);
   });
 
+  it('stacks by the scale the words are drawn at, capped at 1.5, up to the largest size of an iPhone SE', async () => {
+    Dimensions.set({ window: { ...window, fontScale: 3.571 } });
+    await draw(true);
+    expect(screen.getByTestId('level')).toHaveStyle({ flexDirection: 'column-reverse' });
+  });
+
   it.each([false, true])(
     'shows the Level and its label in its ring, its name and the lines beside it (Reduce Motion %s)',
     async (reduceMotion) => {

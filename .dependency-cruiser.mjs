@@ -258,7 +258,7 @@ export default {
           '^packages/$2/',
           SHARED_CONFIG,
           '^packages/[^/]+/package\\.json$',
-          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|progress/derivations|pack-reader|edition-folder|api|admin-api|studio|api-description|api/test-support)\\.ts$',
+          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|text-scale|progress/derivations|pack-reader|edition-folder|api|admin-api|studio|api-description|api/test-support)\\.ts$',
           // The studio's free-style frame entry: the sandboxed frame loads it alone, not the whole package.
           '^packages/studio-scenes/src/freestyle/freestyle-frame\\.tsx$',
           // The studio's asset-free timeline entry: studio-render's plain Node process cannot load the scenes' fonts and sounds.
