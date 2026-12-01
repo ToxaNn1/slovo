@@ -75,8 +75,8 @@ export const noticeCard = {
  * `pop.duration`, the first `pop.delay` in, each next `pop.stagger` after).
  * «Готово» folds it (`wkOut`): in the first `fold.share` of `fold.duration`
  * it fades, rises by `fold.rise`, turns by `fold.turn` degrees and shrinks to
- * `fold.scale`, then its room closes; once it is folded away, the Yesterday
- * under it slides up from `below.rise` lower (`ywUp`).
+ * `fold.scale`, then its room closes, which carries the Yesterday under it
+ * up into its place.
  */
 export const weeklyRecapPage = {
   gap: 8,
@@ -95,11 +95,6 @@ export const weeklyRecapPage = {
     rise: -30,
     turn: -2,
     scale: 0.96,
-  },
-  below: {
-    rise: 60,
-    riseDuration: 450,
-    easing: [0.2, 0.9, 0.3, 1],
   },
 } as const;
 

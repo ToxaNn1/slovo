@@ -31,7 +31,7 @@ export {
   LevelMilestoneCard,
   SaveProgressCard,
 } from './feed/FeedNoticeCard';
-export { UnderWeeklyRecap, WeeklyRecapCard } from './feed/WeeklyRecapCard';
+export { WeeklyRecapCard } from './feed/WeeklyRecapCard';
 export { CommunityWordCard } from './feed/CommunityWordCard';
 export { YesterdayCard } from './feed/YesterdayCard';
 export { EntryCard, type EntryCardSlots } from './entries/EntryCard';

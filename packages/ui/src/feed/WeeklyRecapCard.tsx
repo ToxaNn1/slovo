@@ -3,7 +3,7 @@
 
 import { dateParts, type DatesStrings, type Plural } from '@slovo/contracts';
 import { sentences, type WeeklyRecapModel } from '@slovo/core';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -35,10 +35,9 @@ import {
 import { FeedNoticeCard } from './FeedNoticeCard';
 import { DigitText } from '../primitives/DigitText';
 
-const { enter, pop, fold, below } = weeklyRecapPage;
+const { enter, pop, fold } = weeklyRecapPage;
 const popEasing = bezier(motion.pop.easing);
 const foldEasing = bezier(fold.easing);
-const belowEasing = bezier(below.easing);
 
 /**
  * The Weekly Recap card «Твій тиждень» (board f5): its title with the week's
@@ -194,29 +193,6 @@ export function WeeklyRecapCard({
       </Animated.View>
     </Animated.View>
   );
-}
-
-/**
- * What sits under «Твій тиждень» on its page, Yesterday, which enters on its
- * own: once the card is `folded` away it slides up into its place (the
- * board's `ywUp`). Under Reduce Motion it stays.
- */
-export function UnderWeeklyRecap({ folded, children }: { folded: boolean; children: ReactNode }) {
-  const reduceMotion = useReduceMotion();
-  const lift = useSharedValue(0);
-  useEffect(() => {
-    if (!folded || reduceMotion) return;
-    lift.value = withSequence(
-      withTiming(below.rise, { duration: 0, reduceMotion: ReduceMotion.Never }),
-      withTiming(0, {
-        duration: below.riseDuration,
-        easing: belowEasing,
-        reduceMotion: ReduceMotion.Never,
-      }),
-    );
-  }, [folded, reduceMotion, lift]);
-  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
-  return <Animated.View style={[styles.under, lifted]}>{children}</Animated.View>;
 }
 
 /** The week's dates, «26.10–01.11»: tight dates, in digits, as the card has little room. */
@@ -391,8 +367,6 @@ function usePop(index: number) {
 
 const styles = StyleSheet.create({
   folding: { transformOrigin: 'top' },
-  // Yesterday under the week takes the rest of the page and scrolls inside its card.
-  under: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: weeklyRecapPage.titleGap },
   // The dates under the title, and «Готово» beside them, leave the Yesterday under the
   // card room for all its options (owner, 30.11).
