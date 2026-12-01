@@ -227,9 +227,12 @@ export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';
 export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';
 export {
+  ClearOfToasts,
   OverCardToasts,
   UndoToastProvider,
   useCloseUndoToast,
+  useOverCardContentRef,
+  useOverCardFrameRef,
   useUndoToast,
   type PlateToastContent,
   type ToastContent,

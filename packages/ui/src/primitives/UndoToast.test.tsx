@@ -1,7 +1,21 @@
-import { EditionProvider, OverCardToasts, UndoToastProvider, useUndoToast } from '@slovo/ui';
+import type { Haptics } from '@slovo/core';
+import {
+  EditionProvider,
+  HapticsProvider,
+  OverCardToasts,
+  UndoToastProvider,
+  useOverCardContentRef,
+  useOverCardFrameRef,
+  useUndoToast,
+  VerticalPager,
+  type ToastContent,
+  type VerticalPagerHandle,
+} from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Pressable, Text } from 'react-native';
+import { createRef, useEffect, type ComponentRef } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
 import { entryCardFrame, space } from '../tokens';
@@ -106,6 +120,89 @@ describe('UndoToast', () => {
       left: space[3] + 2,
       right: space[3] + 2,
       bottom: space[8] + space[2],
+    });
+  });
+
+  it("raised by an Entry card's side swipe that lands on a Quick Question stays clear of its options", async () => {
+    // Jest measures no view, and its views share one measureLayout: the question's card
+    // sits 12 in and 100 down its screen, its question and options 120 down and 300 high.
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
+        if (this.props?.testID === 'question-card') done(12, 100, 366, 600);
+        if (this.props?.testID === 'question-content') done(0, 120, 342, 300);
+      });
+    const haptics: Haptics = {
+      selection: jest.fn(),
+      impactLight: jest.fn(),
+      impactMedium: jest.fn(),
+      success: jest.fn(),
+      warning: jest.fn(),
+    };
+    const pager = createRef<VerticalPagerHandle>();
+    /** The Entry card's own way to raise a toast, kept for the test to call once the pager has turned. */
+    const entry: { show?: (toast: ToastContent) => void } = {};
+    /** A card without a tab bar, as the Quick Question's: its options run down to where a tab bar would be. */
+    function QuestionCard() {
+      return (
+        <View ref={useOverCardFrameRef()} testID="question-card">
+          <View
+            ref={useOverCardContentRef()}
+            testID="question-content"
+            style={StyleSheet.absoluteFill}
+          />
+          <Text>Remember yesterday?</Text>
+        </View>
+      );
+    }
+    function EntryPage() {
+      const show = useUndoToast();
+      useEffect(() => {
+        entry.show = show;
+      }, [show]);
+      return <Text>Entry</Text>;
+    }
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <UndoToastProvider>
+              <VerticalPager
+                ref={pager}
+                testID="pager"
+                items={['entry', 'question']}
+                initialIndex={0}
+                onIndexChange={jest.fn()}
+                renderPage={(page) => (
+                  <OverCardToasts>
+                    {page === 'entry' ? <EntryPage /> : <QuestionCard />}
+                  </OverCardToasts>
+                )}
+              />
+            </UndoToastProvider>
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } };
+    await fireEvent(screen.getByTestId('undo-toast-screen'), 'layout', layout);
+    await fireEvent(screen.getByTestId('pager'), 'layout', layout);
+
+    // The swiped card's toast comes once the pager stands on the Quick Question.
+    await act(async () => {
+      pager.current?.showPage(1);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entry.show?.({ message: 'Marked', undoLabel: 'Undo', onUndo: jest.fn() });
+      await Promise.resolve();
+    });
+
+    // The card's width, its top just below the question and its options.
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({
+      left: 12,
+      width: 366,
+      top: 120 + 300 + space[2],
     });
   });
 

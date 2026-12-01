@@ -166,6 +166,8 @@ const PageIndexContext = createContext(0);
  * moving off screen; true outside a pager.
  */
 const PageOnScreenContext = createContext(true);
+/** Whether the page is the one the pager stands on; true outside a pager. */
+const PageCurrentContext = createContext(true);
 /**
  * The VoiceOver actions of the page, which turn it as a swipe would; none
  * on a page that isn't current. Each page has its own, so a turn re-renders
@@ -540,13 +542,15 @@ function Page({
     >
       <PageIndexContext value={index}>
         <PageOnScreenContext value={onScreen}>
-          <PageTurnActionsContext value={turnActions}>
-            <TurnToNextPageContext value={turnToNext}>
-              <TurnToNextPageOnUIContext value={turnToNextOnUI}>
-                {children}
-              </TurnToNextPageOnUIContext>
-            </TurnToNextPageContext>
-          </PageTurnActionsContext>
+          <PageCurrentContext value={current}>
+            <PageTurnActionsContext value={turnActions}>
+              <TurnToNextPageContext value={turnToNext}>
+                <TurnToNextPageOnUIContext value={turnToNextOnUI}>
+                  {children}
+                </TurnToNextPageOnUIContext>
+              </TurnToNextPageContext>
+            </PageTurnActionsContext>
+          </PageCurrentContext>
         </PageOnScreenContext>
       </PageIndexContext>
     </Animated.View>
@@ -643,6 +647,14 @@ export function useTurnToThisPage(): (() => void) | undefined {
  */
 export function useIsPageOnScreen(): boolean {
   return useContext(PageOnScreenContext);
+}
+
+/**
+ * Whether the page is the one the pager stands on, the one a turn goes to
+ * from its start. Always true outside a `VerticalPager`.
+ */
+export function useIsPageCurrent(): boolean {
+  return useContext(PageCurrentContext);
 }
 
 /**
