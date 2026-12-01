@@ -55,8 +55,6 @@
   --side-active: var(--primary-soft);
   --side-border: var(--border);
   --side-pop: var(--surface-solid);
-  /* The sign-in sits on the same deep backdrop in both Themes. */
-  --backdrop: #0c0918;
   --ring: var(--primary);
   --muted: var(--sunk);
   --blob-dim: 1;
@@ -152,7 +150,6 @@
   --color-side-active: var(--side-active);
   --color-side-border: var(--side-border);
   --color-side-pop: var(--side-pop);
-  --color-backdrop: var(--backdrop);
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-pop: var(--pop-shadow);

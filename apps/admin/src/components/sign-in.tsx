@@ -5,6 +5,7 @@ import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { adminApi } from '../api';
 import { ME_KEY, refusalText } from '../session';
 import { cn } from '../lib/utils';
+import { SilkBackdrop } from './silk-backdrop';
 import { Logo } from './top-bar';
 import { Button } from './ui/button';
 
@@ -185,48 +186,46 @@ export function SignIn() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-[18px] bg-backdrop p-6 font-sans text-foreground">
-      <div className="flex w-full max-w-[400px] items-center gap-2.5 text-[#f2f0fb]">
-        <Logo link={false} />
-        <span className="font-display text-[15px] font-medium">адмінка</span>
-      </div>
-      <ol aria-label="Кроки входу" className="flex w-full max-w-[400px] gap-1.5">
-        {STEPS.map((label, index) => (
-          <li
-            key={label}
-            aria-current={index === reached ? 'step' : undefined}
-            className={cn(
-              'flex flex-1 flex-col gap-1.5 text-[11px]',
-              index <= reached ? 'text-[#f2f0fb]' : 'text-[#6e6a88]',
-            )}
-          >
-            <span
-              aria-hidden
+    <main className="admin-page relative min-h-screen font-sans text-foreground">
+      <SilkBackdrop />
+      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-[18px] p-6">
+        <div className="flex w-full max-w-[400px] items-center gap-2.5 text-foreground">
+          <Logo link={false} />
+          <span className="font-display text-[15px] font-medium">адмінка</span>
+        </div>
+        <ol aria-label="Кроки входу" className="flex w-full max-w-[400px] gap-1.5">
+          {STEPS.map((label, index) => (
+            <li
+              key={label}
+              aria-current={index === reached ? 'step' : undefined}
               className={cn(
-                'h-[3px] rounded-[2px]',
-                index <= reached ? 'bg-primary' : 'bg-[#2a2554]',
+                'flex flex-1 flex-col gap-1.5 text-[11px]',
+                index <= reached ? 'font-medium text-foreground' : 'text-muted-foreground',
               )}
-            />
-            {label}
-          </li>
-        ))}
-      </ol>
-      {/* The card stays light in both Themes, as in the design. */}
-      <section
-        data-theme="light"
-        aria-labelledby="sign-in-title"
-        className="flex w-full max-w-[400px] flex-col gap-3.5 rounded-[18px] bg-surface p-6 text-foreground"
-      >
-        <h1 id="sign-in-title" className="font-display text-lg font-medium">
-          {title}
-        </h1>
-        {body}
-        {error === undefined ? null : (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-      </section>
+            >
+              <span
+                aria-hidden
+                className={cn('h-[3px] rounded-[2px]', index <= reached ? 'bg-primary' : 'bg-bar')}
+              />
+              {label}
+            </li>
+          ))}
+        </ol>
+        <section
+          aria-labelledby="sign-in-title"
+          className="flex w-full max-w-[400px] flex-col gap-3.5 rounded-[24px] border border-surface-line bg-surface p-6 text-foreground shadow-card backdrop-blur-[26px] backdrop-saturate-[160%]"
+        >
+          <h1 id="sign-in-title" className="font-display text-lg font-medium">
+            {title}
+          </h1>
+          {body}
+          {error === undefined ? null : (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
