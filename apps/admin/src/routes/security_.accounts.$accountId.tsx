@@ -27,6 +27,10 @@ function refusalOf(error: unknown): string {
     : 'Не вдалося. Спробуйте ще раз.';
 }
 
+/** A glass card of the design «Шовк», as Безпека draws its blocks. */
+const CARD =
+  'silk-card silk-rise flex min-w-0 flex-col gap-3.5 rounded-[28px] p-[22px] max-[760px]:rounded-[22px] max-[760px]:p-4';
+
 /** One reader Account on its own page, read only, and deleted with a reason; a Власник only. */
 function AccountPage() {
   const admin = useSignedInAdmin();
@@ -47,7 +51,7 @@ function OwnerAccountPage() {
     <div className="flex flex-col gap-6">
       <Link
         to="/security"
-        className="self-start rounded-lg bg-sunk px-3 py-1.5 text-[12.5px] text-foreground no-underline hover:bg-border"
+        className="silk-card self-start rounded-[16px] px-4 py-2.5 text-[13px] font-semibold text-foreground no-underline hover:brightness-105"
       >
         ← Безпека
       </Link>
@@ -79,8 +83,8 @@ function ReaderAccount({ account }: { account: AccountDetail }) {
   const [deleting, setDeleting] = useState(false);
   const remove = useAdminWrite(adminApi.deleteAccount);
   return (
-    <section aria-label="Акаунт читача" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section aria-label="Акаунт читача" className="flex flex-col gap-4">
+      <div className={`${CARD} flex-row flex-wrap items-start justify-between gap-4`}>
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-lg font-semibold">{account.email}</h2>
           <p className="text-[13px] text-muted-foreground">
@@ -101,7 +105,7 @@ function ReaderAccount({ account }: { account: AccountDetail }) {
         </Button>
       </div>
       {account.editions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Немає даних синхронізації.</p>
+        <p className={`${CARD} text-sm text-muted-foreground`}>Немає даних синхронізації.</p>
       ) : (
         account.editions.map((edition) => (
           <EditionRecords key={edition.editionId} edition={edition} />
@@ -134,7 +138,7 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
     queryFn: () => adminApi.editionCard({ editionId }),
   });
   return (
-    <section aria-label={`Видання ${editionId}`} className="flex flex-col gap-4">
+    <section aria-label={`Видання ${editionId}`} className={CARD}>
       <h3 className="font-display text-base font-semibold">Видання {editionId}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         {recordsBlocks(records, { entries, card: card.data }, kyivToday()).map(
@@ -142,9 +146,9 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
             <section
               key={title}
               aria-label={title}
-              className="flex flex-col gap-1 rounded-lg border border-border p-3"
+              className="flex min-w-0 flex-col gap-2 rounded-[22px] bg-row p-[18px]"
             >
-              <h4 className="text-[13px] font-semibold">{title}</h4>
+              <h4 className="text-sm font-semibold">{title}</h4>
               <ul className="flex flex-col gap-0.5 text-[13px]">
                 {lines.map((line, index) => (
                   <li key={index} className="break-words">

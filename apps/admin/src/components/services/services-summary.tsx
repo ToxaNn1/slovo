@@ -58,7 +58,7 @@ export function CostShares({
                   />
                   <span className="truncate">{name}</span>
                 </span>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="font-mono text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                   {shown(cents)}
                 </span>
               </li>
