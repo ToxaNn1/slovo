@@ -1,6 +1,13 @@
 import { renderStress, stressedVowelsOf } from '../entries/stress';
-import { ROUND_OPTIONS, type GameMode } from './game-mode';
+import type { AskableEntry } from '../entries/entries';
+import { ROUND_OPTIONS, type GameEdition, type GameMode } from './game-mode';
 import { shuffled } from '../shuffled';
+
+/** The Edition's origin language the Entry comes from: none for a Word without an `origin` of its list, or another kind. */
+const originOf = (entry: AskableEntry, edition: GameEdition) =>
+  entry.kind === 'word'
+    ? (edition.originLanguages ?? []).find(({ code }) => code === entry.origin)
+    : undefined;
 
 /**
  * «Звідки слово», the Core's origin mode: a Round shows a Word's
@@ -18,10 +25,11 @@ export const originMode: GameMode = {
   entryKind: 'word',
   roundLimit: 8,
   isOn: (edition) => edition.isFeatureEnabled('gameOrigin'),
+  asks: (entry, edition) => originOf(entry, edition) !== undefined,
   buildRound({ answer, random, edition }) {
     if (answer.kind !== 'word') return undefined;
     const languages = edition.originLanguages ?? [];
-    const origin = languages.find(({ code }) => code === answer.origin);
+    const origin = originOf(answer, edition);
     if (origin === undefined || languages.length < ROUND_OPTIONS) return undefined;
     const distractors = shuffled(
       languages.filter((language) => language !== origin),

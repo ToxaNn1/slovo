@@ -15,26 +15,14 @@ import {
   type RoundOption,
   type TextRange,
 } from './game-mode';
+import { byFit, distractorOrder, ENDING_LETTERS, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { AskableEntry } from '../entries/entries';
 import type { Random } from '../ports';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
 import type { TextComparison } from '../text/text-comparison';
 
-/**
- * The Words a Distractor may be, best first: the Words of the answer's part
- * of speech in a random order, then the others in a random order.
- */
-export const distractorOrder = (answer: Word, others: readonly Word[], random: Random): Word[] => [
-  ...shuffled(
-    others.filter((word) => word.partOfSpeech === answer.partOfSpeech),
-    random,
-  ),
-  ...shuffled(
-    others.filter((word) => word.partOfSpeech !== answer.partOfSpeech),
-    random,
-  ),
-];
+export { distractorOrder } from '../entries/form-fit';
 
 /**
  * A Comparison Key of an Entry, worked out once for the comparison and the
@@ -215,8 +203,12 @@ const rowTextOf = (comparison: TextComparison, { text }: SynonymRowDominant) =>
  * The Round that asks for a synonym of the row's dominant: one of its
  * members, drawn at random, is right, and the three Distractors are members
  * of three other rows, one of each, whose text is not in the row asked, nor
- * another option's. Nothing with fewer than `ROWS_TO_PLAY` eligible rows, or
- * fewer than three such members.
+ * another option's. Rows carry no part of speech, so a reader can't reject a
+ * Distractor by its form: from each row it offers the member whose text
+ * shares the most of the right member's last three letters (in lower case),
+ * and the rows whose best member fits best first, random within a tier.
+ * Nothing with fewer than `ROWS_TO_PLAY` eligible rows, or fewer than three
+ * such members.
  */
 function synonymRound(
   answer: SynonymRow,
@@ -229,20 +221,36 @@ function synonymRound(
     (entry): entry is SynonymRow => entry.kind === 'synonymRow' && entry.id !== answer.id,
   );
   if (others.length + 1 < ROWS_TO_PLAY) return undefined;
+  const [right] = shuffled(answer.members, random);
+  if (right === undefined) return undefined;
+  const ending = right.text.toLowerCase();
+  const fitOf = (member: SynonymRowDominant) =>
+    sharedEnding(ending, member.text.toLowerCase(), ENDING_LETTERS);
   const taken = new Set([answer.dominant, ...answer.members].map(textOf));
-  const distractors: SynonymRowDominant[] = [];
-  for (const row of shuffled(others, random)) {
-    if (distractors.length === ROUND_OPTIONS - 1) break;
-    const [member] = shuffled(
+  /** The row's members not yet taken, the best fit first, random within a tier. */
+  const freeOf = (row: SynonymRow) =>
+    byFit(
       row.members.filter((each) => !taken.has(textOf(each))),
+      (member) => ENDING_LETTERS - fitOf(member),
       random,
     );
+  const rows = byFit(
+    others,
+    (row) => {
+      const [best] = freeOf(row);
+      return best === undefined ? ENDING_LETTERS + 1 : ENDING_LETTERS - fitOf(best);
+    },
+    random,
+  );
+  const distractors: SynonymRowDominant[] = [];
+  for (const row of rows) {
+    if (distractors.length === ROUND_OPTIONS - 1) break;
+    const [member] = freeOf(row);
     if (member === undefined) continue;
     taken.add(textOf(member));
     distractors.push(member);
   }
-  const [right] = shuffled(answer.members, random);
-  if (right === undefined || distractors.length < ROUND_OPTIONS - 1) return undefined;
+  if (distractors.length < ROUND_OPTIONS - 1) return undefined;
   const options = shuffled([right, ...distractors], random);
   return {
     form: 'pick',
@@ -287,13 +295,14 @@ function tipRound({ gameQuestion, example }: Tip, random: Random): RoundContent 
  * Word whose Definition another eligible Word shares is asked by a pick
  * instead, so the Round keeps one right answer. A pick of a Word offers four
  * Lemmas with their Stress, the three Distractors of the answer's part of
- * speech first, no two with the same Lemma, so homonyms never share a Round. An idiom's Round offers four idioms, the
+ * speech only, its gender first, then those that end most like it (see
+ * `distractorOrder`), no two with the same Lemma, so homonyms never share a Round. An idiom's Round offers four idioms, the
  * three Distractors drawn at random from the other idioms; a place name is
  * never asked or offered. Its sheet shows the answer and its first Example,
  * if it has one. It asks about Synonym Rows too, with no quota, only while at
  * least 4 are eligible: a row's Round shows its dominant with its Stress, for
  * the screen to ask «Що є синонімом до „{домінанта}“?», and offers one member
- * of the row and three members of other rows (see `synonymRound`); its sheet
+ * of the row and three members of other rows that end most like it (see `synonymRound`); its sheet
  * shows that member and the row's Example, if it has one. It asks about Tips
  * too, with no quota: a Tip's Round is its own question (see `tipRound`); its
  * sheet shows the right answer and the Tip's Example, if it has one.

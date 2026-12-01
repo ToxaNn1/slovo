@@ -414,22 +414,15 @@ describe('the Word Meaning question', () => {
     }
   });
 
-  it('fills the options from other parts of speech when its own has too few', async () => {
+  it('asks no Word whose part of speech has too few, never filling the options from another', async () => {
     const nouns = [meant(0), meant(1)];
-    // The verbs are never asked, their Definitions holding their Lemmas, and still offered.
+    // The verbs are never asked, their Definitions holding their Lemmas, and could only be offered.
     const verbs = Array.from({ length: 12 }, (_, index) =>
       selfNamed(index + 2, { partOfSpeech: 'verb' }),
     );
     const { app } = await run({ on: WORD_MEANING_ONLY, of: [...nouns, ...verbs] });
 
-    const { card } = await firstQuestion(app);
-
-    const offered = textsOf(card);
-    expect(offered).toHaveLength(4);
-    expect(offered).toEqual(expect.arrayContaining(nouns.map((noun) => noun.primaryDefinition)));
-    expect(
-      offered.filter((text) => verbs.some((verb) => verb.primaryDefinition === text)),
-    ).toHaveLength(2);
+    expect(await questionsOf(app, 48)).toEqual([]);
   });
 
   it('never offers two Definitions alike', async () => {
@@ -537,13 +530,14 @@ describe('the Word Meaning question', () => {
 
   it("never offers a Short Definition worded as one of the asked Word's own Definitions, nor the Short Definition of a Word whose primary Definition is one", async () => {
     const own = 'What number 0 stands for.';
+    // The others without a Short Definition are never asked, their Definitions holding their Lemmas, and still offered.
     const others = Array.from({ length: 13 }, (_, index) =>
-      meant(index + 1, index < 5 ? { shortDefinition: own.toUpperCase() } : {}),
+      index < 5 ? meant(index + 1, { shortDefinition: own.toUpperCase() }) : selfNamed(index + 1),
     );
     const twin = meant(20, { primaryDefinition: own, shortDefinition: 'A twin, in short.' });
     const { app } = await run({ on: WORD_MEANING_ONLY, of: [meant(0), twin, ...others] });
 
-    const questions = (await questionsOf(app, 120)).filter(({ entry }) => entry.id === 'w_m00');
+    const questions = (await questionsOf(app, 240)).filter(({ entry }) => entry.id === 'w_m00');
 
     expect(questions.length).toBeGreaterThan(0);
     for (const card of questions) {

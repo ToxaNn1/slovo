@@ -1,11 +1,11 @@
-import { plays, standardFormOf } from './correction-mode';
+import { nonStandardSentenceOf, plays, standardFormOf } from './correction-mode';
 import type { GameMode } from './game-mode';
 
 /**
  * «Впиши слово», the Core's typed Correction mode, on while the
  * Edition turns Corrections on: a Round shows a Correction's «people often
- * say» sentence, its non-standard form marked where the sentence holds it as
- * written, and the reader types the Correction's standard form, compared by
+ * say» sentence, its non-standard form highlighted as «Обери правильне»
+ * highlights it, and the reader types the Correction's standard form, compared by
  * its Comparison Key as a typed answer: the standard form as the standard
  * example sentence marks it, in the form the sentence needs, is right and
  * shown as the answer, and so is any of its standard equivalents. It asks
@@ -20,8 +20,7 @@ export const typeWordMode: GameMode = {
   isOn: (edition) => edition.isFeatureEnabled('gameTypeWord'),
   buildRound({ answer, comparison }) {
     if (answer.kind !== 'correction' || !plays(answer)) return undefined;
-    const prompt = answer.examplePair.nonStandard;
-    const highlight = comparison.find(prompt, answer.nonStandardForm);
+    const { text: prompt, range: highlight } = nonStandardSentenceOf(answer, comparison);
     const right = standardFormOf(answer, comparison);
     const alsoRight = answer.standardEquivalents.filter(
       (equivalent) => !comparison.same(equivalent, right, 'typedAnswer'),

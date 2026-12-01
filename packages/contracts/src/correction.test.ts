@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ExamplePairSchema, parseStandardExample } from './correction';
+import { ExamplePairSchema, parseNonStandardExample, parseStandardExample } from './correction';
 
 const pair = (standard: string) => ({ nonStandard: 'Ми приймаємо участь у конкурсі.', standard });
 
@@ -90,5 +90,51 @@ describe('parsing a standard example sentence', () => {
     expect(problemOf('Ми **беремо****участь**.')).toBe(
       'Join two ** marks with nothing between them into one',
     );
+  });
+});
+
+describe("a Correction's non-standard example sentence", () => {
+  const withNonStandard = (nonStandard: string) => ({
+    nonStandard,
+    standard: 'Ми **беремо участь** у конкурсі.',
+  });
+
+  it('accepts one whose non-standard form is marked', () => {
+    expect(
+      ExamplePairSchema.safeParse(withNonStandard('Ми **приймаємо участь** у конкурсі.')).success,
+    ).toBe(true);
+  });
+
+  it('accepts one with no mark yet, for content written before the marks', () => {
+    expect(ExamplePairSchema.safeParse(withNonStandard('Ми приймаємо участь.')).success).toBe(true);
+  });
+
+  it.each([
+    ['an unclosed mark', 'Ми **приймаємо участь у конкурсі.'],
+    ['a stray asterisk', 'Ми **приймаємо** участь*.'],
+    ['a space inside a mark', 'Ми ** приймаємо** участь.'],
+  ])('refuses one with %s, naming the field', (_, nonStandard) => {
+    const result = ExamplePairSchema.safeParse(withNonStandard(nonStandard));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['nonStandard']);
+    expect(result.error?.issues[0]?.message).toMatch(/\*\*/);
+  });
+
+  it('reads the marked non-standard form in parts', () => {
+    expect(parseNonStandardExample('**Прийняти** це **до уваги**.')).toEqual({
+      kind: 'marked',
+      segments: [
+        { kind: 'nonStandardForm', text: 'Прийняти' },
+        { kind: 'text', text: ' це ' },
+        { kind: 'nonStandardForm', text: 'до уваги' },
+        { kind: 'text', text: '.' },
+      ],
+    });
+  });
+
+  it('tells a sentence with no mark apart from a broken one', () => {
+    expect(parseNonStandardExample('Ми приймаємо участь.')).toEqual({ kind: 'unmarked' });
+    expect(parseNonStandardExample('Ми **приймаємо участь.').kind).toBe('broken');
   });
 });

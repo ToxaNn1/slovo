@@ -1,0 +1,2777 @@
+[
+  {
+    "id": "c_0bppof",
+    "nonStandardForm": "співставляти",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Співставте ці два поняття.",
+      "after": "**Співставте** ці два поняття."
+    }
+  },
+  {
+    "id": "c_0ci49m",
+    "nonStandardForm": "черго́вий",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Сьогодні черго́вий по класу Андрій.",
+      "after": "Сьогодні **черго́вий** по класу Андрій."
+    }
+  },
+  {
+    "id": "c_0e8bau",
+    "nonStandardForm": "виключення",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Це правило без виключень.",
+      "after": "Це правило без **виключень**."
+    }
+  },
+  {
+    "id": "c_0m3qfz",
+    "nonStandardForm": "вилка",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Поклади вилку ліворуч від тарілки.",
+      "after": "Поклади **вилку** ліворуч від тарілки."
+    }
+  },
+  {
+    "id": "c_0mq9le",
+    "nonStandardForm": "відмінити",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Через негоду довелося відмінити концерт.",
+      "after": "Через негоду довелося **відмінити** концерт."
+    }
+  },
+  {
+    "id": "c_0mu8du",
+    "nonStandardForm": "кастинг",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "На кастинг прийшло сто акторів.",
+      "after": "На **кастинг** прийшло сто акторів."
+    }
+  },
+  {
+    "id": "c_0tyl5n",
+    "nonStandardForm": "повістка дня",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Голова зачитав повістку дня.",
+      "after": "Голова зачитав **повістку дня**."
+    }
+  },
+  {
+    "id": "c_0wk57t",
+    "nonStandardForm": "мультитаскінг",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Мультитаскінг мене дуже виснажує.",
+      "after": "**Мультитаскінг** мене дуже виснажує."
+    }
+  },
+  {
+    "id": "c_10cagp",
+    "nonStandardForm": "на сьогоднішній день",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "На сьогоднішній день у нас десять клієнтів.",
+      "after": "**На сьогоднішній день** у нас десять клієнтів."
+    }
+  },
+  {
+    "id": "c_10qq4v",
+    "nonStandardForm": "хайп",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Навколо фільму здійнявся хайп.",
+      "after": "Навколо фільму здійнявся **хайп**."
+    }
+  },
+  {
+    "id": "c_11l4az",
+    "nonStandardForm": "гуглити",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Я довго гуглив цей рецепт.",
+      "after": "Я довго **гуглив** цей рецепт."
+    }
+  },
+  {
+    "id": "c_13wkhj",
+    "nonStandardForm": "більше всього",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Більше всього він не хотів іти до школи.",
+      "after": "**Більше всього** він не хотів іти до школи."
+    }
+  },
+  {
+    "id": "c_1k1grm",
+    "nonStandardForm": "ви́мога",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Це обовʼязкова ви́мога для всіх.",
+      "after": "Це обовʼязкова **ви́мога** для всіх."
+    }
+  },
+  {
+    "id": "c_1lpkuu",
+    "nonStandardForm": "лайфхак",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Ось проста **хитрість** для кухні.",
+      "after": "Поділюся з тобою **хитрістю** для кухні."
+    },
+    "nonStandard": {
+      "before": "Ось простий лайфхак для кухні.",
+      "after": "Поділюся з тобою **лайфхаком** для кухні."
+    }
+  },
+  {
+    "id": "c_1sfoav",
+    "nonStandardForm": "позвонити",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Я тобі позвоню ввечері, добре?",
+      "after": "Я тобі **позвоню** ввечері, добре?"
+    }
+  },
+  {
+    "id": "c_20m0ih",
+    "nonStandardForm": "апдейт",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Вийшло нове **оновлення** програми.",
+      "after": "Я встановив **оновлення** програми."
+    },
+    "nonStandard": {
+      "before": "Вийшов новий апдейт програми.",
+      "after": "Я встановив **апдейт** програми."
+    }
+  },
+  {
+    "id": "c_2kgoef",
+    "nonStandardForm": "справка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Мені потрібна від вас медична справка.",
+      "after": "Мені потрібна від вас медична **справка**."
+    }
+  },
+  {
+    "id": "c_2smtfv",
+    "nonStandardForm": "в даний час",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "В даний час він працює вчителем.",
+      "after": "**В даний час** він працює вчителем."
+    }
+  },
+  {
+    "id": "c_2vzp1h",
+    "nonStandardForm": "вікенд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Цей вікенд ми проведемо в горах.",
+      "after": "Цей **вікенд** ми проведемо в горах."
+    }
+  },
+  {
+    "id": "c_2zrmow",
+    "nonStandardForm": "кавер",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Гурт записав **переспів** старої пісні.",
+      "after": "Гурт виконав **переспів** наприкінці концерту."
+    },
+    "nonStandard": {
+      "before": "Гурт записав кавер на стару пісню.",
+      "after": "Гурт виконав **кавер** наприкінці концерту."
+    }
+  },
+  {
+    "id": "c_30kwr4",
+    "nonStandardForm": "девайс",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Новий девайс швидко заряджається.",
+      "after": "Новий **девайс** швидко заряджається."
+    }
+  },
+  {
+    "id": "c_31zb8j",
+    "nonStandardForm": "зручни́й",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Це дуже зручни́й диван.",
+      "after": "Це дуже **зручни́й** диван."
+    }
+  },
+  {
+    "id": "c_34rj4m",
+    "nonStandardForm": "впереді",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Впереді нас чекає довга дорога.",
+      "after": "**Впереді** нас чекає довга дорога."
+    }
+  },
+  {
+    "id": "c_364u8s",
+    "nonStandardForm": "кровать",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Я поставив кровать біля вікна.",
+      "after": "Я поставив **кровать** біля вікна."
+    }
+  },
+  {
+    "id": "c_38cop3",
+    "nonStandardForm": "скоріше всього",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Скоріше всього, завтра буде дощ.",
+      "after": "**Скоріше всього**, завтра буде дощ."
+    }
+  },
+  {
+    "id": "c_38omea",
+    "nonStandardForm": "тормоз",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Водій різко натиснув на тормоз.",
+      "after": "Водій різко натиснув на **тормоз**."
+    }
+  },
+  {
+    "id": "c_3obp0z",
+    "nonStandardForm": "виходячи з",
+    "correctionType": "russianism",
+    "standard": {
+      "before": "**Зважаючи на** бюджет, ми відклали ремонт.",
+      "after": "**Зважаючи на бюджет**, ми відклали ремонт."
+    },
+    "nonStandard": {
+      "before": "Виходячи з бюджету, ми відклали ремонт.",
+      "after": "**Виходячи з бюджету**, ми відклали ремонт."
+    }
+  },
+  {
+    "id": "c_3t5mee",
+    "nonStandardForm": "лучше",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Лучше вийти раніше, щоб не запізнитися.",
+      "after": "**Лучше** вийти раніше, щоб не запізнитися."
+    }
+  },
+  {
+    "id": "c_3uobzh",
+    "nonStandardForm": "вкусний",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "У цій пекарні дуже вкусний хліб.",
+      "after": "У цій пекарні дуже **вкусний** хліб."
+    }
+  },
+  {
+    "id": "c_47v1oc",
+    "nonStandardForm": "фолловер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У неї вже тисяча фолловерів.",
+      "after": "У неї вже тисяча **фолловерів**."
+    }
+  },
+  {
+    "id": "c_4dpxpq",
+    "nonStandardForm": "заставляти",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Чому дітей не можна заставляти їсти.",
+      "after": "Чому дітей не можна **заставляти** їсти."
+    }
+  },
+  {
+    "id": "c_4fgzev",
+    "nonStandardForm": "плейлист",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Я склав плейлист для поїздки.",
+      "after": "Я склав **плейлист** для поїздки."
+    }
+  },
+  {
+    "id": "c_4q3riq",
+    "nonStandardForm": "невірний",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Учень дав невірну відповідь.",
+      "after": "Учень дав **невірну** відповідь."
+    }
+  },
+  {
+    "id": "c_4toyhe",
+    "nonStandardForm": "ретейл",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ретейл цього року помітно зріс.",
+      "after": "**Ретейл** цього року помітно зріс."
+    }
+  },
+  {
+    "id": "c_4zm1s8",
+    "nonStandardForm": "посадочний",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Покажіть свій посадочний талон.",
+      "after": "Покажіть свій **посадочний** талон."
+    }
+  },
+  {
+    "id": "c_5agig9",
+    "nonStandardForm": "кастрюля",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Постав кастрюлю з водою на плиту.",
+      "after": "Постав **кастрюлю** з водою на плиту."
+    }
+  },
+  {
+    "id": "c_5ic35k",
+    "nonStandardForm": "рядом",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Хлопець стояв рядом.",
+      "after": "Хлопець стояв **рядом**."
+    }
+  },
+  {
+    "id": "c_5ij43m",
+    "nonStandardForm": "фейк",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ця новина — фейк.",
+      "after": "Ця новина — **фейк**."
+    }
+  },
+  {
+    "id": "c_5u7eun",
+    "nonStandardForm": "захоплюючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ми подивилися захоплюючий детектив.",
+      "after": "Ми подивилися **захоплюючий** детектив."
+    }
+  },
+  {
+    "id": "c_60qcti",
+    "nonStandardForm": "миючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Купи миючий засіб для посуду.",
+      "after": "Купи **миючий** засіб для посуду."
+    }
+  },
+  {
+    "id": "c_658mm5",
+    "nonStandardForm": "пруф",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Покажи пруф, що це правда.",
+      "after": "Покажи **пруф**, що це правда."
+    }
+  },
+  {
+    "id": "c_6cct5e",
+    "nonStandardForm": "поступати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Я не знаю, як треба поступати в такій ситуації.",
+      "after": "Я не знаю, як треба **поступати** в такій ситуації."
+    }
+  },
+  {
+    "id": "c_6eqdmj",
+    "nonStandardForm": "пранк",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Друзі влаштували мені пранк на день народження.",
+      "after": "Друзі влаштували мені **пранк** на день народження."
+    }
+  },
+  {
+    "id": "c_6hef5h",
+    "nonStandardForm": "вірніше",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Так буде вірніше.",
+      "after": "Так буде **вірніше**."
+    }
+  },
+  {
+    "id": "c_6kcukf",
+    "nonStandardForm": "тайм-менеджмент",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Мені бракує тайм-менеджменту.",
+      "after": "Мені бракує **тайм-менеджменту**."
+    }
+  },
+  {
+    "id": "c_72ukyz",
+    "nonStandardForm": "завтрак",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "На завтрак у нас сирники.",
+      "after": "На **завтрак** у нас сирники."
+    }
+  },
+  {
+    "id": "c_77szl9",
+    "nonStandardForm": "приймати до уваги",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Просимо прийняти наші рекомендації до уваги.",
+      "after": "Просимо **прийняти** наші рекомендації **до уваги**."
+    }
+  },
+  {
+    "id": "c_7nren9",
+    "nonStandardForm": "доку́мент",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Підпишіть цей доку́мент до пʼятниці.",
+      "after": "Підпишіть цей **доку́мент** до пʼятниці."
+    }
+  },
+  {
+    "id": "c_7p4yk1",
+    "nonStandardForm": "лишній",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Не бери лишній одяг у дорогу.",
+      "after": "Не бери **лишній** одяг у дорогу."
+    }
+  },
+  {
+    "id": "c_7urdx9",
+    "nonStandardForm": "стейкхолдер",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Проєкт треба погодити з кожною **зацікавленою стороною**.",
+      "after": "Проєкт треба погодити, зважаючи на **зацікавлені сторони**."
+    },
+    "nonStandard": {
+      "before": "Проєкт треба погодити з кожним стейкхолдером.",
+      "after": "Проєкт треба погодити, зважаючи на **стейкхолдерів**."
+    }
+  },
+  {
+    "id": "c_8821ya",
+    "nonStandardForm": "мітап",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Увечері в нас мітап розробників.",
+      "after": "Увечері в нас **мітап** розробників."
+    }
+  },
+  {
+    "id": "c_8dmdx7",
+    "nonStandardForm": "ладно",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Ладно, зустрінемося біля входу.",
+      "after": "**Ладно**, зустрінемося біля входу."
+    }
+  },
+  {
+    "id": "c_8wjkgx",
+    "nonStandardForm": "кидатися в очі",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Одразу кидається в очі безлад на столі.",
+      "after": "Одразу **кидається в очі** безлад на столі."
+    }
+  },
+  {
+    "id": "c_8zr27c",
+    "nonStandardForm": "фрілансер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Він працює як фрілансер.",
+      "after": "Він працює як **фрілансер**."
+    }
+  },
+  {
+    "id": "c_9nxd9t",
+    "nonStandardForm": "інформативний бюлетень",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Щотижня ми випускаємо інформативний бюлетень.",
+      "after": "Щотижня ми випускаємо **інформативний бюлетень**."
+    }
+  },
+  {
+    "id": "c_9tqe6f",
+    "nonStandardForm": "хобі",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Моє хобі — фотографія.",
+      "after": "Моє **хобі** — фотографія."
+    }
+  },
+  {
+    "id": "c_a18llr",
+    "nonStandardForm": "аутфіт",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Сьогодні в неї гарне **вбрання**.",
+      "after": "Вона довго обирала **вбрання** на свято."
+    },
+    "nonStandard": {
+      "before": "Сьогодні в неї гарний аутфіт.",
+      "after": "Вона довго обирала **аутфіт** на свято."
+    }
+  },
+  {
+    "id": "c_a24fve",
+    "nonStandardForm": "трабл",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У мене з машиною знову трабл.",
+      "after": "У мене з машиною знову **трабл**."
+    }
+  },
+  {
+    "id": "c_a9vrdv",
+    "nonStandardForm": "рідкий",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "У магазині продають рідкий сорт чаю.",
+      "after": "У магазині продають **рідкий** сорт чаю."
+    }
+  },
+  {
+    "id": "c_aajlei",
+    "nonStandardForm": "всігда",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Вона всігда приходить вчасно.",
+      "after": "Вона **всігда** приходить вчасно."
+    }
+  },
+  {
+    "id": "c_afklpn",
+    "nonStandardForm": "імплементувати",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Уряд обіцяє імплементувати нові правила.",
+      "after": "Уряд обіцяє **імплементувати** нові правила."
+    }
+  },
+  {
+    "id": "c_apq2ge",
+    "nonStandardForm": "ефективна сукня",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "На випускний вона вдягла ефективну сукню.",
+      "after": "На випускний вона вдягла **ефективну сукню**."
+    }
+  },
+  {
+    "id": "c_aq3gb4",
+    "nonStandardForm": "сторітелінг",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Сторітелінг допомагає продавати.",
+      "after": "**Сторітелінг** допомагає продавати."
+    }
+  },
+  {
+    "id": "c_askqbm",
+    "nonStandardForm": "офер",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "**Пропозиція** від нової компанії прийшла вчора.",
+      "after": "Вона отримала **пропозицію** від нової компанії."
+    },
+    "nonStandard": {
+      "before": "Офер від нової компанії прийшов учора.",
+      "after": "Вона отримала **офер** від нової компанії."
+    }
+  },
+  {
+    "id": "c_athcrw",
+    "nonStandardForm": "запчасті",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Для цієї машини легко знайти запчасті.",
+      "after": "Для цієї машини легко знайти **запчасті**."
+    }
+  },
+  {
+    "id": "c_azh0ju",
+    "nonStandardForm": "до сих пір",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Він до сих пір не відповів на мій лист.",
+      "after": "Він **до сих пір** не відповів на мій лист."
+    }
+  },
+  {
+    "id": "c_b556f9",
+    "nonStandardForm": "всьо",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Всьо, я вже готовий іти.",
+      "after": "**Всьо**, я вже готовий іти."
+    }
+  },
+  {
+    "id": "c_b8ywlt",
+    "nonStandardForm": "приємного апетиту",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Він побажав нам приємного апетиту.",
+      "after": "Він побажав нам **приємного апетиту**."
+    }
+  },
+  {
+    "id": "c_bfabqk",
+    "nonStandardForm": "ейчар",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ейчар запросив мене на співбесіду.",
+      "after": "**Ейчар** запросив мене на співбесіду."
+    }
+  },
+  {
+    "id": "c_bj039t",
+    "nonStandardForm": "фіча",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У програмі є нова фіча.",
+      "after": "У програмі є нова **фіча**."
+    }
+  },
+  {
+    "id": "c_bkkjrf",
+    "nonStandardForm": "приймати участь",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Усі учні прийняли участь у змаганнях.",
+      "after": "Усі учні **прийняли участь** у змаганнях."
+    }
+  },
+  {
+    "id": "c_bnz881",
+    "nonStandardForm": "заспокоюючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Перед сном я пʼю заспокоюючий чай.",
+      "after": "Перед сном я пʼю **заспокоюючий** чай."
+    }
+  },
+  {
+    "id": "c_bqlh9o",
+    "nonStandardForm": "пробка",
+    "correctionType": "russianism",
+    "standard": {
+      "before": "Через аварію на мосту **утворився затор**.",
+      "after": "Через аварію на мосту ми стояли **в заторі**."
+    },
+    "nonStandard": {
+      "before": "Через аварію на мосту утворилася пробка.",
+      "after": "Через аварію на мосту ми стояли **в пробці**."
+    }
+  },
+  {
+    "id": "c_bqxfre",
+    "nonStandardForm": "тактична людина",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Він тактична людина і ніколи не перебиває.",
+      "after": "Він **тактична людина** і ніколи не перебиває."
+    }
+  },
+  {
+    "id": "c_bufaki",
+    "nonStandardForm": "оди́надцять",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "У класі оди́надцять учнів.",
+      "after": "У класі **оди́надцять** учнів."
+    }
+  },
+  {
+    "id": "c_bx7wi4",
+    "nonStandardForm": "накінець",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Накінець ми дочекалися літа.",
+      "after": "**Накінець** ми дочекалися літа."
+    }
+  },
+  {
+    "id": "c_c616zn",
+    "nonStandardForm": "керуючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Керуюча рада ухвалила нові правила.",
+      "after": "**Керуюча** рада ухвалила нові правила."
+    }
+  },
+  {
+    "id": "c_cgzatb",
+    "nonStandardForm": "чисельні помилки",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "У звіті знайшли чисельні помилки.",
+      "after": "У звіті знайшли **чисельні помилки**."
+    }
+  },
+  {
+    "id": "c_cj7k8z",
+    "nonStandardForm": "трейдер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Трейдер купив акції зранку.",
+      "after": "**Трейдер** купив акції зранку."
+    }
+  },
+  {
+    "id": "c_cmkalb",
+    "nonStandardForm": "смотрити",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Ми вечорами смотримо фільми.",
+      "after": "Ми вечорами **смотримо** фільми."
+    }
+  },
+  {
+    "id": "c_cngywr",
+    "nonStandardForm": "мусорнік",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Викинь це у мусорнік.",
+      "after": "Викинь це **у мусорнік**."
+    }
+  },
+  {
+    "id": "c_crjbnp",
+    "nonStandardForm": "фейл",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Ця спроба — повна **невдача**.",
+      "after": "Ця спроба закінчилася **невдачею**."
+    },
+    "nonStandard": {
+      "before": "Ця спроба — повний фейл.",
+      "after": "Ця спроба закінчилася **фейлом**."
+    }
+  },
+  {
+    "id": "c_cxwkro",
+    "nonStandardForm": "одним словом",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Одним словом, свято вдалося.",
+      "after": "**Одним словом**, свято вдалося."
+    }
+  },
+  {
+    "id": "c_cybff4",
+    "nonStandardForm": "індустрі́я",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Ігрова індустрі́я швидко росте.",
+      "after": "Ігрова **індустрі́я** швидко росте."
+    }
+  },
+  {
+    "id": "c_d6haqk",
+    "nonStandardForm": "тіпа",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Купи щось тіпа печива до чаю.",
+      "after": "Купи щось **тіпа** печива до чаю."
+    }
+  },
+  {
+    "id": "c_d98f2k",
+    "nonStandardForm": "бекап",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Бекап файлів зберігається на диску.",
+      "after": "**Бекап** файлів зберігається на диску."
+    }
+  },
+  {
+    "id": "c_dl6nld",
+    "nonStandardForm": "з ціллю",
+    "correctionType": "calque",
+    "standard": {
+      "before": "Ми зібралися, **щоб** привітати ювіляра.",
+      "after": "Ми зібралися, **щоб** привітати ювіляра."
+    },
+    "nonStandard": {
+      "before": "Ми зібралися з ціллю привітати ювіляра.",
+      "after": "Ми зібралися **з ціллю** привітати ювіляра."
+    }
+  },
+  {
+    "id": "c_dm46i6",
+    "nonStandardForm": "інвойс",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Надішліть, будь ласка, інвойс до пʼятниці.",
+      "after": "Надішліть, будь ласка, **інвойс** до пʼятниці."
+    }
+  },
+  {
+    "id": "c_dnxcpr",
+    "nonStandardForm": "приймати міри",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Місто прийме міри для очищення річки.",
+      "after": "Місто **прийме міри** для очищення річки."
+    }
+  },
+  {
+    "id": "c_doh04x",
+    "nonStandardForm": "ужин",
+    "correctionType": "surzhyk",
+    "standard": {
+      "before": "**Вечеря** буде готова о сьомій.",
+      "after": "Чекаємо тебе на **вечерю** о сьомій."
+    },
+    "nonStandard": {
+      "before": "Ужин буде готовий о сьомій.",
+      "after": "Чекаємо тебе на **ужин** о сьомій."
+    }
+  },
+  {
+    "id": "c_dr17b4",
+    "nonStandardForm": "олі́вець",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Дай мені, будь ласка, олі́вець.",
+      "after": "Дай мені, будь ласка, **олі́вець**."
+    }
+  },
+  {
+    "id": "c_dri89p",
+    "nonStandardForm": "краш",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Він — моя **симпатія**.",
+      "after": "Він — **симпатія** усього класу."
+    },
+    "nonStandard": {
+      "before": "Він — мій краш.",
+      "after": "Він — **краш** усього класу."
+    }
+  },
+  {
+    "id": "c_dzr70y",
+    "nonStandardForm": "івент",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У суботу в парку великий івент.",
+      "after": "У суботу в парку великий **івент**."
+    }
+  },
+  {
+    "id": "c_e3c3v6",
+    "nonStandardForm": "головуючий",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Головуючий оголосив перерву на десять хвилин.",
+      "after": "**Головуючий** оголосив перерву на десять хвилин."
+    }
+  },
+  {
+    "id": "c_efeym7",
+    "nonStandardForm": "не дивлячись на",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Ми вирушили в дорогу, не дивлячись на дощ.",
+      "after": "Ми вирушили в дорогу, **не дивлячись на** дощ."
+    }
+  },
+  {
+    "id": "c_eftnsx",
+    "nonStandardForm": "получати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Щомісяця вона получає пенсію на картку.",
+      "after": "Щомісяця вона **получає** пенсію на картку."
+    }
+  },
+  {
+    "id": "c_egfilf",
+    "nonStandardForm": "економічна господиня",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Моя бабуся — дуже економічна господиня.",
+      "after": "Моя бабуся — дуже **економічна господиня**."
+    }
+  },
+  {
+    "id": "c_egidyz",
+    "nonStandardForm": "корзина",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Я поклала яблука в корзину.",
+      "after": "Я поклала яблука **в корзину**."
+    }
+  },
+  {
+    "id": "c_ehpom4",
+    "nonStandardForm": "лайфстайл",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Вона веде блог про лайфстайл.",
+      "after": "Вона веде блог про **лайфстайл**."
+    }
+  },
+  {
+    "id": "c_eos3bj",
+    "nonStandardForm": "прайс-лист",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Надішліть, будь ласка, ваш прайс-лист.",
+      "after": "Надішліть, будь ласка, ваш **прайс-лист**."
+    }
+  },
+  {
+    "id": "c_f14n47",
+    "nonStandardForm": "фідбек",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Дякую за фідбек щодо мого звіту.",
+      "after": "Дякую за **фідбек** щодо мого звіту."
+    }
+  },
+  {
+    "id": "c_f3ie46",
+    "nonStandardForm": "крафтовий",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ми купили крафтовий сир на ярмарку.",
+      "after": "Ми купили **крафтовий** сир на ярмарку."
+    }
+  },
+  {
+    "id": "c_f4g99x",
+    "nonStandardForm": "хватати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Мені завжди не хватає часу.",
+      "after": "Мені завжди не **хватає** часу."
+    }
+  },
+  {
+    "id": "c_f5mo0a",
+    "nonStandardForm": "юзати",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Я давно юзаю цей застосунок.",
+      "after": "Я давно **юзаю** цей застосунок."
+    }
+  },
+  {
+    "id": "c_fahufz",
+    "nonStandardForm": "виписувати газети",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Мій дідусь виписує газети ще з минулого століття.",
+      "after": "Мій дідусь **виписує газети** ще з минулого століття."
+    }
+  },
+  {
+    "id": "c_fmemrc",
+    "nonStandardForm": "лінк",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ось лінк на статтю.",
+      "after": "Ось **лінк** на статтю."
+    }
+  },
+  {
+    "id": "c_fwhoii",
+    "nonStandardForm": "громадянський транспорт",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "До роботи я їжджу громадянським транспортом.",
+      "after": "До роботи я їжджу **громадянським транспортом**."
+    }
+  },
+  {
+    "id": "c_g6z4k6",
+    "nonStandardForm": "вражаючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "У фільмі вражаючий фінал.",
+      "after": "У фільмі **вражаючий** фінал."
+    }
+  },
+  {
+    "id": "c_gdh8zq",
+    "nonStandardForm": "прівєт",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Прівєт, як твої справи?",
+      "after": "**Прівєт**, як твої справи?"
+    }
+  },
+  {
+    "id": "c_gdkq23",
+    "nonStandardForm": "в кінці кінців",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Ми довго сперечалися, але в кінці кінців погодилися.",
+      "after": "Ми довго сперечалися, але **в кінці кінців** погодилися."
+    }
+  },
+  {
+    "id": "c_gehabp",
+    "nonStandardForm": "провайдер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Наш провайдер знову підняв ціни.",
+      "after": "Наш **провайдер** знову підняв ціни."
+    }
+  },
+  {
+    "id": "c_gezzqh",
+    "nonStandardForm": "слідуючий",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Слідуюча зупинка — Площа Ринок.",
+      "after": "**Слідуюча** зупинка — Площа Ринок."
+    }
+  },
+  {
+    "id": "c_ggwmkb",
+    "nonStandardForm": "той же самий",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Це був той же самий хлопець, що й учора.",
+      "after": "Це був **той же самий** хлопець, що й учора."
+    }
+  },
+  {
+    "id": "c_gijtsk",
+    "nonStandardForm": "згідно наказу",
+    "correctionType": "officialese",
+    "standard": {
+      "before": "**Згідно з наказом** усі працівники мають прийти до девʼятої.",
+      "after": "**Згідно з наказом** всі працівники мають прийти до девʼятої."
+    },
+    "nonStandard": {
+      "before": "Згідно наказу всі працівники мають прийти до девʼятої.",
+      "after": "**Згідно наказу** всі працівники мають прийти до девʼятої."
+    }
+  },
+  {
+    "id": "c_gnvoip",
+    "nonStandardForm": "мішати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Не мішайте мені вести заняття.",
+      "after": "Не **мішайте** мені вести заняття."
+    }
+  },
+  {
+    "id": "c_gp0weh",
+    "nonStandardForm": "скам",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Цей сайт — відверте **шахрайство**.",
+      "after": "Цей сайт виявився **шахрайством**."
+    },
+    "nonStandard": {
+      "before": "Цей сайт — відвертий скам.",
+      "after": "Цей сайт виявився **скамом**."
+    }
+  },
+  {
+    "id": "c_gpzden",
+    "nonStandardForm": "фаст-фуд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ми перекусили фаст-фудом у дорозі.",
+      "after": "Ми перекусили **фаст-фудом** у дорозі."
+    }
+  },
+  {
+    "id": "c_gvwyrg",
+    "nonStandardForm": "адресант листа",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Лист повернувся, бо адресанта листа не знайшли.",
+      "after": "Лист повернувся, бо **адресанта листа** не знайшли."
+    }
+  },
+  {
+    "id": "c_gxgxon",
+    "nonStandardForm": "на протязі року",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "На протязі року ми двічі їздили до Львова.",
+      "after": "**На протязі року** ми двічі їздили до Львова."
+    }
+  },
+  {
+    "id": "c_gxspwa",
+    "nonStandardForm": "здача",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Візьміть, будь ласка, здачу.",
+      "after": "Візьміть, будь ласка, **здачу**."
+    }
+  },
+  {
+    "id": "c_h1dulx",
+    "nonStandardForm": "загрожуючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ситуація на річці стала загрожуючою.",
+      "after": "Ситуація на річці стала **загрожуючою**."
+    }
+  },
+  {
+    "id": "c_h27v87",
+    "nonStandardForm": "існуючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Існуючий план нам не підходить.",
+      "after": "**Існуючий** план нам не підходить."
+    }
+  },
+  {
+    "id": "c_h86ibm",
+    "nonStandardForm": "ланч",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Зустріньмося на ланч біля офісу.",
+      "after": "Зустріньмося на **ланч** біля офісу."
+    }
+  },
+  {
+    "id": "c_hg1r8z",
+    "nonStandardForm": "скіл",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Це корисна **навичка** для роботи.",
+      "after": "Вона здобула **навичку** на курсах."
+    },
+    "nonStandard": {
+      "before": "Це корисний скіл для роботи.",
+      "after": "Вона здобула **скіл** на курсах."
+    }
+  },
+  {
+    "id": "c_howv3r",
+    "nonStandardForm": "скріншот",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Надішли мені скріншот.",
+      "after": "Надішли мені **скріншот**."
+    }
+  },
+  {
+    "id": "c_hwvkls",
+    "nonStandardForm": "чо́рнило",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "На сорочці пляма від чо́рнила.",
+      "after": "На сорочці пляма від **чо́рнила**."
+    }
+  },
+  {
+    "id": "c_hxcznv",
+    "nonStandardForm": "сейл",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У магазині почався сейл.",
+      "after": "У магазині почався **сейл**."
+    }
+  },
+  {
+    "id": "c_hxi810",
+    "nonStandardForm": "ру́копис",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Автор надіслав ру́копис до видавництва.",
+      "after": "Автор надіслав **ру́копис** до видавництва."
+    }
+  },
+  {
+    "id": "c_hyyyma",
+    "nonStandardForm": "абонент у басейн",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Я купила абонент у басейн на місяць.",
+      "after": "Я купила **абонент у басейн** на місяць."
+    }
+  },
+  {
+    "id": "c_iajxki",
+    "nonStandardForm": "у двох словах",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Поясни мені у двох словах, що сталося.",
+      "after": "Поясни мені **у двох словах**, що сталося."
+    }
+  },
+  {
+    "id": "c_ierqhc",
+    "nonStandardForm": "зря",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ми зря гаяли час.",
+      "after": "Ми **зря** гаяли час."
+    }
+  },
+  {
+    "id": "c_ifzpis",
+    "nonStandardForm": "остановка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Зустрінемося на остановці біля школи.",
+      "after": "Зустрінемося на **остановці** біля школи."
+    }
+  },
+  {
+    "id": "c_ihy5e4",
+    "nonStandardForm": "у найкоротші строки",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Ремонт даху обіцяли завершити у найкоротші строки.",
+      "after": "Ремонт даху обіцяли завершити **у найкоротші строки**."
+    }
+  },
+  {
+    "id": "c_imik3n",
+    "nonStandardForm": "людяний",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Вранці ця зупинка дуже людяна.",
+      "after": "Вранці ця зупинка дуже **людяна**."
+    }
+  },
+  {
+    "id": "c_ipyqap",
+    "nonStandardForm": "дякуючи",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Дякуючи твоїй пораді, я склав іспит.",
+      "after": "**Дякуючи** твоїй пораді, я склав іспит."
+    }
+  },
+  {
+    "id": "c_iqabqw",
+    "nonStandardForm": "нада",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Нада купити хліба.",
+      "after": "**Нада** купити хліба."
+    }
+  },
+  {
+    "id": "c_j7er4c",
+    "nonStandardForm": "френд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Це мій давній френд зі школи.",
+      "after": "Це мій давній **френд** зі школи."
+    }
+  },
+  {
+    "id": "c_jjliso",
+    "nonStandardForm": "річний вокзал",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Теплохід до Канева відходить від річного вокзалу.",
+      "after": "Теплохід до Канева відходить від **річного вокзалу**."
+    }
+  },
+  {
+    "id": "c_jlvaqz",
+    "nonStandardForm": "тінейджер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Цю книжку написано для тінейджерів.",
+      "after": "Цю книжку написано для **тінейджерів**."
+    }
+  },
+  {
+    "id": "c_jqaprz",
+    "nonStandardForm": "в першу чергу",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "В першу чергу потрібно перевірити документи.",
+      "after": "**В першу чергу** потрібно перевірити документи."
+    }
+  },
+  {
+    "id": "c_jsrcjz",
+    "nonStandardForm": "пробка на дорозі",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Через пробку на проспекті ми спізнилися на зустріч.",
+      "after": "Через **пробку** на проспекті ми спізнилися на зустріч."
+    }
+  },
+  {
+    "id": "c_jumrxm",
+    "nonStandardForm": "співпадати",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Наші думки співпадають.",
+      "after": "Наші думки **співпадають**."
+    }
+  },
+  {
+    "id": "c_jvt54p",
+    "nonStandardForm": "бувший",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Бувший чиновник став підприємцем.",
+      "after": "**Бувший** чиновник став підприємцем."
+    }
+  },
+  {
+    "id": "c_jw7edk",
+    "nonStandardForm": "юзер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Кожен юзер може змінити пароль.",
+      "after": "Кожен **юзер** може змінити пароль."
+    }
+  },
+  {
+    "id": "c_jxpknp",
+    "nonStandardForm": "випа́док",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Це був рідкісний випа́док.",
+      "after": "Це був рідкісний **випа́док**."
+    }
+  },
+  {
+    "id": "c_jyeajr",
+    "nonStandardForm": "військовий стан",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Через військовий стан концерт перенесли.",
+      "after": "Через **військовий стан** концерт перенесли."
+    }
+  },
+  {
+    "id": "c_kajsvp",
+    "nonStandardForm": "гружчик",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Гружчики швидко розвантажили машину.",
+      "after": "**Гружчики** швидко розвантажили машину."
+    }
+  },
+  {
+    "id": "c_kqaoga",
+    "nonStandardForm": "требувати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Клієнт требує повернути гроші.",
+      "after": "Клієнт **требує** повернути гроші."
+    }
+  },
+  {
+    "id": "c_ktid5y",
+    "nonStandardForm": "прийти в себе",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Після такої новини я довго не міг прийти в себе.",
+      "after": "Після такої новини я довго не міг **прийти в себе**."
+    }
+  },
+  {
+    "id": "c_kweu2e",
+    "nonStandardForm": "бажаючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Кожен бажаючий може записатися на гурток.",
+      "after": "Кожен **бажаючий** може записатися на гурток."
+    }
+  },
+  {
+    "id": "c_kwmatr",
+    "nonStandardForm": "скидка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "У магазині діє скидка на всі товари.",
+      "after": "У магазині діє **скидка** на всі товари."
+    }
+  },
+  {
+    "id": "c_ky1q9w",
+    "nonStandardForm": "офтоп",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Вибачте за офтоп, але скоро обід.",
+      "after": "Вибачте за **офтоп**, але скоро обід."
+    }
+  },
+  {
+    "id": "c_kzsyeg",
+    "nonStandardForm": "жорстоке мʼясо",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Ти пересмажила відбивні, і мʼясо вийшло жорстоке.",
+      "after": "Ти пересмажила відбивні, і мʼясо вийшло **жорстоке**."
+    }
+  },
+  {
+    "id": "c_kzugpr",
+    "nonStandardForm": "в силу обставин",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "В силу обставин зустріч довелося перенести.",
+      "after": "**В силу обставин** зустріч довелося перенести."
+    }
+  },
+  {
+    "id": "c_kzzalb",
+    "nonStandardForm": "вобще",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Він вобще не їсть мʼяса.",
+      "after": "Він **вобще** не їсть мʼяса."
+    }
+  },
+  {
+    "id": "c_l3na5g",
+    "nonStandardForm": "вираз",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Цей крилатий вираз знає кожен школяр.",
+      "after": "Цей крилатий **вираз** знає кожен школяр."
+    }
+  },
+  {
+    "id": "c_l3rw8e",
+    "nonStandardForm": "любимий",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Це мій любимий учитель.",
+      "after": "Це мій **любимий** учитель."
+    }
+  },
+  {
+    "id": "c_l4p1tk",
+    "nonStandardForm": "виборча ділянка",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Виборча ділянка відкривається о сьомій ранку.",
+      "after": "**Виборча ділянка** відкривається о сьомій ранку."
+    }
+  },
+  {
+    "id": "c_l5tg25",
+    "nonStandardForm": "завідуючий",
+    "correctionType": "officialese",
+    "standard": {
+      "before": "**Завідувач складу** прийняв нові мішки.",
+      "after": "Нові мішки прийняв **завідувач**."
+    },
+    "nonStandard": {
+      "before": "Завідуючий складом прийняв нові мішки.",
+      "after": "Нові мішки прийняв **завідуючий**."
+    }
+  },
+  {
+    "id": "c_ln1vf1",
+    "nonStandardForm": "репост",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Репост допоможе знайти собаку.",
+      "after": "**Репост** допоможе знайти собаку."
+    }
+  },
+  {
+    "id": "c_lqxmy7",
+    "nonStandardForm": "дружній",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Зал вибухнув дружнім сміхом.",
+      "after": "Зал вибухнув **дружнім** сміхом."
+    }
+  },
+  {
+    "id": "c_lxqicq",
+    "nonStandardForm": "маркетплейс",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Я продаю старі книжки на маркетплейсі.",
+      "after": "Я продаю старі книжки на **маркетплейсі**."
+    }
+  },
+  {
+    "id": "c_lzxzns",
+    "nonStandardForm": "закупка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Відділ відповідає за закупку сировини.",
+      "after": "Відділ відповідає за **закупку** сировини."
+    }
+  },
+  {
+    "id": "c_mdfl8y",
+    "nonStandardForm": "воркшоп",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У суботу буде воркшоп з малювання.",
+      "after": "У суботу буде **воркшоп** з малювання."
+    }
+  },
+  {
+    "id": "c_mkcthj",
+    "nonStandardForm": "приносити вибачення",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Директор приніс вибачення за запізнення.",
+      "after": "Директор **приніс вибачення** за запізнення."
+    }
+  },
+  {
+    "id": "c_mlfads",
+    "nonStandardForm": "паті",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У суботу буде паті.",
+      "after": "У суботу буде **паті**."
+    }
+  },
+  {
+    "id": "c_mmtewe",
+    "nonStandardForm": "потерпіти поразку",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Наша команда потерпіла поразку у фіналі.",
+      "after": "Наша команда **потерпіла поразку** у фіналі."
+    }
+  },
+  {
+    "id": "c_mrdzdt",
+    "nonStandardForm": "посадка",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Посадка помідорів почнеться в травні.",
+      "after": "**Посадка** помідорів почнеться в травні."
+    }
+  },
+  {
+    "id": "c_mvmx9t",
+    "nonStandardForm": "полотенце",
+    "correctionType": "surzhyk",
+    "standard": {
+      "before": "Візьми чистий **рушник** у шафі.",
+      "after": "**Рушник** висить у шафі."
+    },
+    "nonStandard": {
+      "before": "Візьми чисте полотенце в шафі.",
+      "after": "**Полотенце** висить у шафі."
+    }
+  },
+  {
+    "id": "c_mzvdhn",
+    "nonStandardForm": "в залежності від",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Ціна квитка змінюється в залежності від сезону.",
+      "after": "Ціна квитка змінюється **в залежності від** сезону."
+    }
+  },
+  {
+    "id": "c_n0qcc3",
+    "nonStandardForm": "менеджмент",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "**Керування** проєктом забирає багато часу.",
+      "after": "Вона відповідає за **керування**."
+    },
+    "nonStandard": {
+      "before": "Менеджмент проєкту забирає багато часу.",
+      "after": "Вона відповідає за **менеджмент**."
+    }
+  },
+  {
+    "id": "c_n8x6n8",
+    "nonStandardForm": "вайб",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "У цьому кафе приємна **атмосфера**.",
+      "after": "Мені подобається **атмосфера** цього кафе."
+    },
+    "nonStandard": {
+      "before": "У цьому кафе приємний вайб.",
+      "after": "Мені подобається **вайб** цього кафе."
+    }
+  },
+  {
+    "id": "c_ng7xl9",
+    "nonStandardForm": "шопінг",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "**Ходіння по крамницях** забрало в неї цілу суботу.",
+      "after": "Ми плануємо **ходіння по крамницях** на суботу."
+    },
+    "nonStandard": {
+      "before": "Шопінг забрав у неї цілу суботу.",
+      "after": "Ми плануємо **шопінг** на суботу."
+    }
+  },
+  {
+    "id": "c_nquffr",
+    "nonStandardForm": "імідж",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Співачка вирішила змінити імідж.",
+      "after": "Співачка вирішила змінити **імідж**."
+    }
+  },
+  {
+    "id": "c_nqzqg4",
+    "nonStandardForm": "кошельок",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Здається, я забув кошельок удома.",
+      "after": "Здається, я забув **кошельок** удома."
+    }
+  },
+  {
+    "id": "c_nrklgx",
+    "nonStandardForm": "кілер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Поліція затримала кілера.",
+      "after": "Поліція затримала **кілера**."
+    }
+  },
+  {
+    "id": "c_nrumdo",
+    "nonStandardForm": "понімати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Я добре понімаю, що ви відчуваєте.",
+      "after": "Я добре **понімаю**, що ви відчуваєте."
+    }
+  },
+  {
+    "id": "c_nv6dlr",
+    "nonStandardForm": "чекліст",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Чекліст справ на тиждень лежить на столі.",
+      "after": "**Чекліст** справ на тиждень лежить на столі."
+    }
+  },
+  {
+    "id": "c_nxfkbq",
+    "nonStandardForm": "сільодка",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Купи до вечері сільодку.",
+      "after": "Купи до вечері **сільодку**."
+    }
+  },
+  {
+    "id": "c_nzefei",
+    "nonStandardForm": "командировка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Він поїхав у командировку до Харкова.",
+      "after": "Він поїхав **у командировку** до Харкова."
+    }
+  },
+  {
+    "id": "c_o0yka1",
+    "nonStandardForm": "кешбек",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Кешбек за покупку надійде на картку завтра.",
+      "after": "**Кешбек** за покупку надійде на картку завтра."
+    }
+  },
+  {
+    "id": "c_o5cw98",
+    "nonStandardForm": "уява",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Я не маю жодної уяви, де він живе.",
+      "after": "Я не маю жодної **уяви**, де він живе."
+    }
+  },
+  {
+    "id": "c_o8nrzc",
+    "nonStandardForm": "хендмейд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ця сумка — хендмейд.",
+      "after": "Ця сумка — **хендмейд**."
+    }
+  },
+  {
+    "id": "c_ofknwe",
+    "nonStandardForm": "андеграунд",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Гурт починав **у підпіллі**.",
+      "after": "Гурт довго лишався частиною **підпілля**."
+    },
+    "nonStandard": {
+      "before": "Гурт починав в андеграунді.",
+      "after": "Гурт довго лишався частиною **андеграунду**."
+    }
+  },
+  {
+    "id": "c_ogaemq",
+    "nonStandardForm": "канєшно",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Канєшно, я прийду на твоє свято.",
+      "after": "**Канєшно**, я прийду на твоє свято."
+    }
+  },
+  {
+    "id": "c_ogbmjc",
+    "nonStandardForm": "лузер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Не почувайся лузером через одну помилку.",
+      "after": "Не почувайся **лузером** через одну помилку."
+    }
+  },
+  {
+    "id": "c_olkgbj",
+    "nonStandardForm": "голкіпер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Голкіпер відбив пенальті.",
+      "after": "**Голкіпер** відбив пенальті."
+    }
+  },
+  {
+    "id": "c_ornzqs",
+    "nonStandardForm": "воркаут",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Ранкове **тренування** триває годину.",
+      "after": "Щоранку я починаю **з тренування**."
+    },
+    "nonStandard": {
+      "before": "Ранковий воркаут триває годину.",
+      "after": "Щоранку я починаю **з воркауту**."
+    }
+  },
+  {
+    "id": "c_osn8n4",
+    "nonStandardForm": "гривна",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "У гаманці лишилася одна гривна.",
+      "after": "У гаманці лишилася одна **гривна**."
+    }
+  },
+  {
+    "id": "c_ostd5g",
+    "nonStandardForm": "кейтеринг",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Кейтеринг на весілля замовили заздалегідь.",
+      "after": "**Кейтеринг** на весілля замовили заздалегідь."
+    }
+  },
+  {
+    "id": "c_oxiuga",
+    "nonStandardForm": "ступінь числа",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "На уроці ми підносили число до ступеня.",
+      "after": "На уроці ми підносили число до **ступеня**."
+    }
+  },
+  {
+    "id": "c_oxl0ix",
+    "nonStandardForm": "секюриті",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "На вході нас зупинила секюриті.",
+      "after": "На вході нас зупинила **секюриті**."
+    }
+  },
+  {
+    "id": "c_p10zt1",
+    "nonStandardForm": "апгрейд",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Компʼютерові потрібне **вдосконалення**.",
+      "after": "Компʼютер чекає на **вдосконалення**."
+    },
+    "nonStandard": {
+      "before": "Компʼютерові потрібен апгрейд.",
+      "after": "Компʼютер чекає на **апгрейд**."
+    }
+  },
+  {
+    "id": "c_p5jzmr",
+    "nonStandardForm": "оцінка",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Було проведено оцінку стійкості банків.",
+      "after": "Було проведено **оцінку** стійкості банків."
+    }
+  },
+  {
+    "id": "c_phus4n",
+    "nonStandardForm": "відмітити",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Автор відмітив, що дослідження ще не завершено.",
+      "after": "Автор **відмітив**, що дослідження ще не завершено."
+    }
+  },
+  {
+    "id": "c_pjy1j0",
+    "nonStandardForm": "овертайм",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Цього місяця в мене знову овертайм.",
+      "after": "Цього місяця в мене знову **овертайм**."
+    }
+  },
+  {
+    "id": "c_pon5nh",
+    "nonStandardForm": "відпочиваючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Кожен відпочиваючий отримав рушник.",
+      "after": "Кожен **відпочиваючий** отримав рушник."
+    }
+  },
+  {
+    "id": "c_pteao2",
+    "nonStandardForm": "мерч",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Після концерту я купив мерч гурту.",
+      "after": "Після концерту я купив **мерч** гурту."
+    }
+  },
+  {
+    "id": "c_pthwmo",
+    "nonStandardForm": "я рахую, що",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Я рахую, що ми встигнемо до вечора.",
+      "after": "**Я рахую**, **що** ми встигнемо до вечора."
+    }
+  },
+  {
+    "id": "c_puc94q",
+    "nonStandardForm": "передача",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Уряд готує передачу повноважень громадам.",
+      "after": "Уряд готує **передачу** повноважень громадам."
+    }
+  },
+  {
+    "id": "c_purzet",
+    "nonStandardForm": "дефективний товар",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Магазин повинен обміняти дефективний товар.",
+      "after": "Магазин повинен обміняти **дефективний товар**."
+    }
+  },
+  {
+    "id": "c_pvwaka",
+    "nonStandardForm": "у випадку необхідності",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "У випадку необхідності ми додамо ще один автобус.",
+      "after": "**У випадку необхідності** ми додамо ще один автобус."
+    }
+  },
+  {
+    "id": "c_pxmdss",
+    "nonStandardForm": "ужасно",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Сьогодні на вулиці ужасно холодно.",
+      "after": "Сьогодні на вулиці **ужасно** холодно."
+    }
+  },
+  {
+    "id": "c_py01ib",
+    "nonStandardForm": "на протязі",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "На протязі року я шукала роботу і нарешті знайшла.",
+      "after": "**На протязі** року я шукала роботу і нарешті знайшла."
+    }
+  },
+  {
+    "id": "c_pzqviw",
+    "nonStandardForm": "задавати питання",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Студенти задавали лекторові питання.",
+      "after": "Студенти **задавали** лекторові **питання**."
+    }
+  },
+  {
+    "id": "c_q0v216",
+    "nonStandardForm": "відзив",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Учитель написав відзив на мій твір.",
+      "after": "Учитель написав **відзив** на мій твір."
+    }
+  },
+  {
+    "id": "c_q12nyg",
+    "nonStandardForm": "геймер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Мій брат — затятий геймер.",
+      "after": "Мій брат — затятий **геймер**."
+    }
+  },
+  {
+    "id": "c_qafgjb",
+    "nonStandardForm": "на днях",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Я на днях зустрів товариша.",
+      "after": "Я **на днях** зустрів товариша."
+    }
+  },
+  {
+    "id": "c_qcrbjn",
+    "nonStandardForm": "по понеділкам",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "По понеділкам у нас репетиція.",
+      "after": "**По понеділкам** у нас репетиція."
+    }
+  },
+  {
+    "id": "c_qjurok",
+    "nonStandardForm": "творог",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "На базарі купили бринзу, творог і козяче молоко.",
+      "after": "На базарі купили бринзу, **творог** і козяче молоко."
+    }
+  },
+  {
+    "id": "c_qm5p64",
+    "nonStandardForm": "даний",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Даний крок має зарадити корупції.",
+      "after": "**Даний** крок має зарадити корупції."
+    }
+  },
+  {
+    "id": "c_qniilo",
+    "nonStandardForm": "по відношенню до",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Яка ваша позиція по відношенню до цього проєкту?",
+      "after": "Яка ваша позиція **по відношенню до** цього проєкту?"
+    }
+  },
+  {
+    "id": "c_qo9uik",
+    "nonStandardForm": "переписка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ми досі зберігаємо переписку з бабусею.",
+      "after": "Ми досі зберігаємо **переписку** з бабусею."
+    }
+  },
+  {
+    "id": "c_qs3p3c",
+    "nonStandardForm": "вау",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Вау, яке гарне місто!",
+      "after": "**Вау**, яке гарне місто!"
+    }
+  },
+  {
+    "id": "c_qvwzyq",
+    "nonStandardForm": "являтися",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Він являвся головою комісії.",
+      "after": "Він **являвся** головою комісії."
+    }
+  },
+  {
+    "id": "c_r07qof",
+    "nonStandardForm": "так як",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Ми повернулися раніше, так як почався дощ.",
+      "after": "Ми повернулися раніше, **так як** почався дощ."
+    }
+  },
+  {
+    "id": "c_r7kcjl",
+    "nonStandardForm": "з тих пір",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "З тих пір його ніхто не бачив.",
+      "after": "**З тих пір** його ніхто не бачив."
+    }
+  },
+  {
+    "id": "c_rop9o9",
+    "nonStandardForm": "підписка",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Підписка договору відбудеться в понеділок.",
+      "after": "**Підписка** договору відбудеться в понеділок."
+    }
+  },
+  {
+    "id": "c_ruqwcz",
+    "nonStandardForm": "самий кращий",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Це самий кращий фільм року.",
+      "after": "Це **самий кращий** фільм року."
+    }
+  },
+  {
+    "id": "c_rvlejq",
+    "nonStandardForm": "мати місце",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Така ситуація має місце і в інших містах.",
+      "after": "Така ситуація **має місце** і в інших містах."
+    }
+  },
+  {
+    "id": "c_s0gt2b",
+    "nonStandardForm": "наступаючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Вітаю з наступаючим Новим роком!",
+      "after": "Вітаю **з наступаючим** Новим роком!"
+    }
+  },
+  {
+    "id": "c_s4pkfw",
+    "nonStandardForm": "приводити приклад",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Учитель любить приводити приклад із життя.",
+      "after": "Учитель любить **приводити приклад** із життя."
+    }
+  },
+  {
+    "id": "c_s8q0bt",
+    "nonStandardForm": "больниця",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Бабусю вчора поклали в больницю.",
+      "after": "Бабусю вчора поклали **в больницю**."
+    }
+  },
+  {
+    "id": "c_sblmmc",
+    "nonStandardForm": "дисконт",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Постійним клієнтам ми даємо дисконт.",
+      "after": "Постійним клієнтам ми даємо **дисконт**."
+    }
+  },
+  {
+    "id": "c_skxpaw",
+    "nonStandardForm": "дипломат конкурсу",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Наша Оля стала дипломатом олімпіади з хімії.",
+      "after": "Наша Оля стала **дипломатом** олімпіади з хімії."
+    }
+  },
+  {
+    "id": "c_snufln",
+    "nonStandardForm": "фан",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Фани гурту чекали біля входу.",
+      "after": "**Фани** гурту чекали біля входу."
+    }
+  },
+  {
+    "id": "c_stg695",
+    "nonStandardForm": "челендж",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ми прийняли челендж і бігали щоранку.",
+      "after": "Ми прийняли **челендж** і бігали щоранку."
+    }
+  },
+  {
+    "id": "c_stn5je",
+    "nonStandardForm": "лайк",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Кожне **вподобання** тішить автора.",
+      "after": "Поставте **вподобання** цьому допису."
+    },
+    "nonStandard": {
+      "before": "Кожен лайк тішить автора.",
+      "after": "Поставте **лайк** цьому допису."
+    }
+  },
+  {
+    "id": "c_t5as2h",
+    "nonStandardForm": "снек",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Візьми якусь **перекуску** в дорогу.",
+      "after": "Візьми в дорогу **перекуску**."
+    },
+    "nonStandard": {
+      "before": "Візьми якийсь снек у дорогу.",
+      "after": "Візьми в дорогу **снек**."
+    }
+  },
+  {
+    "id": "c_t5mhr3",
+    "nonStandardForm": "стул",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Принеси ще один стул на кухню.",
+      "after": "Принеси ще один **стул** на кухню."
+    }
+  },
+  {
+    "id": "c_tao3hl",
+    "nonStandardForm": "ярмарка",
+    "correctionType": "russianism",
+    "standard": {
+      "before": "**Великий ярмарок** відкрився на майдані.",
+      "after": "На майдані відкрили **ярмарок**."
+    },
+    "nonStandard": {
+      "before": "Велика ярмарка відкрилася на майдані.",
+      "after": "На майдані відкрили **ярмарку**."
+    }
+  },
+  {
+    "id": "c_tciiy1",
+    "nonStandardForm": "на рахунок",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "А тепер скажу на рахунок нашої проблеми.",
+      "after": "А тепер скажу **на рахунок** нашої проблеми."
+    }
+  },
+  {
+    "id": "c_tdlwgq",
+    "nonStandardForm": "міроприємство",
+    "correctionType": "officialese",
+    "standard": {
+      "before": "Завтра в школі відбудеться **виховний захід**.",
+      "after": "Завтра в школі буде **захід** для батьків."
+    },
+    "nonStandard": {
+      "before": "Завтра в школі відбудеться виховне міроприємство.",
+      "after": "Завтра в школі буде **міроприємство** для батьків."
+    }
+  },
+  {
+    "id": "c_tp7ahu",
+    "nonStandardForm": "обʼява",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ми дали обʼяву в газету.",
+      "after": "Ми дали **обʼяву** в газету."
+    }
+  },
+  {
+    "id": "c_txiwv4",
+    "nonStandardForm": "звонити",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Мама звонить мені щонеділі.",
+      "after": "Мама **звонить** мені щонеділі."
+    }
+  },
+  {
+    "id": "c_txkmri",
+    "nonStandardForm": "виконуючий обовʼязки",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Виконуючий обовʼязки директора підписав наказ.",
+      "after": "**Виконуючий обовʼязки** директора підписав наказ."
+    }
+  },
+  {
+    "id": "c_u6my06",
+    "nonStandardForm": "конфета",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Тут майстер вручну виготовляє вишукані конфети.",
+      "after": "Тут майстер вручну виготовляє вишукані **конфети**."
+    }
+  },
+  {
+    "id": "c_u9iykr",
+    "nonStandardForm": "відношення",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Це не має до мене жодного відношення.",
+      "after": "Це не має до мене жодного **відношення**."
+    }
+  },
+  {
+    "id": "c_uaqywk",
+    "nonStandardForm": "получка",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Завтра в нас получка.",
+      "after": "Завтра в нас **получка**."
+    }
+  },
+  {
+    "id": "c_ub5j35",
+    "nonStandardForm": "носки",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Купи мені теплі носки на зиму.",
+      "after": "Купи мені теплі **носки** на зиму."
+    }
+  },
+  {
+    "id": "c_ucebmj",
+    "nonStandardForm": "виборча компанія",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "У новинах щодня говорять про виборчу компанію.",
+      "after": "У новинах щодня говорять про **виборчу компанію**."
+    }
+  },
+  {
+    "id": "c_uexyhx",
+    "nonStandardForm": "меседж",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Політик надіслав виборцям **чітке повідомлення**.",
+      "after": "Політик надіслав виборцям **повідомлення**."
+    },
+    "nonStandard": {
+      "before": "Політик надіслав виборцям чіткий меседж.",
+      "after": "Політик надіслав виборцям **меседж**."
+    }
+  },
+  {
+    "id": "c_uhakwm",
+    "nonStandardForm": "діючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Діючий закон це забороняє.",
+      "after": "**Діючий** закон це забороняє."
+    }
+  },
+  {
+    "id": "c_uj7ler",
+    "nonStandardForm": "хвилюючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Це був дуже хвилюючий момент зустрічі.",
+      "after": "Це був дуже **хвилюючий** момент зустрічі."
+    }
+  },
+  {
+    "id": "c_uqi07g",
+    "nonStandardForm": "апрув",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Чекаю на апрув від керівника.",
+      "after": "Чекаю на **апрув** від керівника."
+    }
+  },
+  {
+    "id": "c_usjvyb",
+    "nonStandardForm": "дільниця",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "За хатою в нас невелика присадибна дільниця.",
+      "after": "За хатою в нас невелика присадибна **дільниця**."
+    }
+  },
+  {
+    "id": "c_uwwcdz",
+    "nonStandardForm": "в якості",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Його запросили в якості експерта.",
+      "after": "Його запросили **в якості** експерта."
+    }
+  },
+  {
+    "id": "c_vaadzf",
+    "nonStandardForm": "ката́лог",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Переглянь ката́лог на сайті.",
+      "after": "Переглянь **ката́лог** на сайті."
+    }
+  },
+  {
+    "id": "c_vdvk4g",
+    "nonStandardForm": "кіло́метр",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "До села лишився один кіло́метр.",
+      "after": "До села лишився один **кіло́метр**."
+    }
+  },
+  {
+    "id": "c_vkw7vc",
+    "nonStandardForm": "брокер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Квартиру ми знайшли через брокера.",
+      "after": "Квартиру ми знайшли через **брокера**."
+    }
+  },
+  {
+    "id": "c_vrorsd",
+    "nonStandardForm": "оплачувати за проїзд",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Оплатіть, будь ласка, за проїзд.",
+      "after": "**Оплатіть**, будь ласка, **за проїзд**."
+    }
+  },
+  {
+    "id": "c_vuo4z1",
+    "nonStandardForm": "вирішити задачу",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Школярі вирішили на занятті три задачі з геометрії.",
+      "after": "Школярі **вирішили** на занятті три **задачі** з геометрії."
+    }
+  },
+  {
+    "id": "c_vw7bbl",
+    "nonStandardForm": "болільник",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Болільники співали всю другу половину матчу.",
+      "after": "**Болільники** співали всю другу половину матчу."
+    }
+  },
+  {
+    "id": "c_vx4t9f",
+    "nonStandardForm": "з точки зору",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "З точки зору лікаря, це не страшно.",
+      "after": "**З точки зору** лікаря, це не страшно."
+    }
+  },
+  {
+    "id": "c_vy43bu",
+    "nonStandardForm": "ізі",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Цей рівень гри пройти ізі.",
+      "after": "Цей рівень гри пройти **ізі**."
+    }
+  },
+  {
+    "id": "c_w19scs",
+    "nonStandardForm": "чуть-чуть",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Налий мені чуть-чуть молока.",
+      "after": "Налий мені **чуть-чуть** молока."
+    }
+  },
+  {
+    "id": "c_w9qqpe",
+    "nonStandardForm": "за́вдання",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Домашнє за́вдання я вже зробив.",
+      "after": "Домашнє **за́вдання** я вже зробив."
+    }
+  },
+  {
+    "id": "c_wasntu",
+    "nonStandardForm": "дедлайн",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Дедлайн для заявок — пʼятниця.",
+      "after": "**Дедлайн** для заявок — пʼятниця."
+    }
+  },
+  {
+    "id": "c_wdmvvh",
+    "nonStandardForm": "ква́ртал",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Звіт за перший ква́ртал уже готовий.",
+      "after": "Звіт за перший **ква́ртал** уже готовий."
+    }
+  },
+  {
+    "id": "c_wnmyde",
+    "nonStandardForm": "хеппі-енд",
+    "correctionType": "anglicism",
+    "standard": {
+      "before": "Я люблю фільми **зі щасливим кінцем**.",
+      "after": "Я люблю, коли у фільмі **щасливий кінець**."
+    },
+    "nonStandard": {
+      "before": "Я люблю фільми з хеппі-ендом.",
+      "after": "Я люблю, коли у фільмі **хеппі-енд**."
+    }
+  },
+  {
+    "id": "c_wpg819",
+    "nonStandardForm": "реліз",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Реліз нового альбому призначено на весну.",
+      "after": "**Реліз** нового альбому призначено на весну."
+    }
+  },
+  {
+    "id": "c_wrlchp",
+    "nonStandardForm": "дякую вас",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Дякую вас за допомогу.",
+      "after": "**Дякую вас** за допомогу."
+    }
+  },
+  {
+    "id": "c_wtpngv",
+    "nonStandardForm": "собраніє",
+    "correctionType": "surzhyk",
+    "standard": {
+      "before": "Завтра о шостій **будуть збори** мешканців.",
+      "after": "Мешканців кличуть на **збори** о шостій."
+    },
+    "nonStandard": {
+      "before": "Завтра о шостій буде собраніє мешканців.",
+      "after": "Мешканців кличуть на **собраніє** о шостій."
+    }
+  },
+  {
+    "id": "c_wuujga",
+    "nonStandardForm": "кстаті",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Кстаті, ти вже бачив новий фільм?",
+      "after": "**Кстаті**, ти вже бачив новий фільм?"
+    }
+  },
+  {
+    "id": "c_x6yyh1",
+    "nonStandardForm": "спікер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Спікер компанії прокоментував новину.",
+      "after": "**Спікер** компанії прокоментував новину."
+    }
+  },
+  {
+    "id": "c_x8x1js",
+    "nonStandardForm": "коуч",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Коуч допоміг мені змінити роботу.",
+      "after": "**Коуч** допоміг мені змінити роботу."
+    }
+  },
+  {
+    "id": "c_xb8lts",
+    "nonStandardForm": "хейтер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Хейтер залишив злий коментар.",
+      "after": "**Хейтер** залишив злий коментар."
+    }
+  },
+  {
+    "id": "c_xgmgql",
+    "nonStandardForm": "оточуючий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Він дбає про оточуючий світ.",
+      "after": "Він дбає про **оточуючий** світ."
+    }
+  },
+  {
+    "id": "c_xjqzvi",
+    "nonStandardForm": "тоже",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Я тоже піду на концерт.",
+      "after": "Я **тоже** піду на концерт."
+    }
+  },
+  {
+    "id": "c_xo8bqp",
+    "nonStandardForm": "тетрадь",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Я залишив тетрадь у класі.",
+      "after": "Я залишив **тетрадь** у класі."
+    }
+  },
+  {
+    "id": "c_xqieqa",
+    "nonStandardForm": "вдруг",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Вдруг пішов сильний дощ.",
+      "after": "**Вдруг** пішов сильний дощ."
+    }
+  },
+  {
+    "id": "c_xtuhut",
+    "nonStandardForm": "гарантований талон",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Не загубіть гарантований талон на пральну машину.",
+      "after": "Не загубіть **гарантований талон** на пральну машину."
+    }
+  },
+  {
+    "id": "c_xuzzsn",
+    "nonStandardForm": "в повній мірі",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Ми в повній мірі оцінили вашу допомогу.",
+      "after": "Ми **в повній мірі** оцінили вашу допомогу."
+    }
+  },
+  {
+    "id": "c_xzjsrg",
+    "nonStandardForm": "комфортний",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Це дуже комфортний диван.",
+      "after": "Це дуже **комфортний** диван."
+    }
+  },
+  {
+    "id": "c_y7dh7a",
+    "nonStandardForm": "сковородка",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Розігрій сковородку перед тим, як смажити.",
+      "after": "Розігрій **сковородку** перед тим, як смажити."
+    }
+  },
+  {
+    "id": "c_yazrj7",
+    "nonStandardForm": "попадати",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Ми часто попадаємо в затор біля мосту.",
+      "after": "Ми часто **попадаємо** в затор біля мосту."
+    }
+  },
+  {
+    "id": "c_yc5pgw",
+    "nonStandardForm": "рандомний",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Він обрав рандомний фільм на вечір.",
+      "after": "Він обрав **рандомний** фільм на вечір."
+    }
+  },
+  {
+    "id": "c_yi8okj",
+    "nonStandardForm": "по крайній мірі",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Подзвони мені по крайній мірі ввечері.",
+      "after": "Подзвони мені **по крайній мірі** ввечері."
+    }
+  },
+  {
+    "id": "c_yj7718",
+    "nonStandardForm": "бекграунд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "У неї сильний бекграунд у фінансах.",
+      "after": "У неї сильний **бекграунд** у фінансах."
+    }
+  },
+  {
+    "id": "c_yjp0ly",
+    "nonStandardForm": "бувший у використанні",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Цей бувший у використанні велосипед можна полагодити.",
+      "after": "Цей **бувший у використанні** велосипед можна полагодити."
+    }
+  },
+  {
+    "id": "c_ynt3ng",
+    "nonStandardForm": "хватить",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Хватить сперечатися, сідаймо їсти.",
+      "after": "**Хватить** сперечатися, сідаймо їсти."
+    }
+  },
+  {
+    "id": "c_yqlwd4",
+    "nonStandardForm": "в основному",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Робота в основному готова.",
+      "after": "Робота **в основному** готова."
+    }
+  },
+  {
+    "id": "c_yxrszf",
+    "nonStandardForm": "заключати договір",
+    "correctionType": "officialese",
+    "nonStandard": {
+      "before": "Фірма заключила договір із новим постачальником.",
+      "after": "Фірма **заключила договір** із новим постачальником."
+    }
+  },
+  {
+    "id": "c_yy3uiy",
+    "nonStandardForm": "підводити підсумки",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "На засіданні підведемо підсумки роботи за рік.",
+      "after": "На засіданні **підведемо підсумки** роботи за рік."
+    }
+  },
+  {
+    "id": "c_yzcccq",
+    "nonStandardForm": "лічно",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Я лічно перевірю ці документи.",
+      "after": "Я **лічно** перевірю ці документи."
+    }
+  },
+  {
+    "id": "c_yzms9f",
+    "nonStandardForm": "бойфренд",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Мій бойфренд гарно готує.",
+      "after": "Мій **бойфренд** гарно готує."
+    }
+  },
+  {
+    "id": "c_z0q9g4",
+    "nonStandardForm": "сорі",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Сорі, я запізнився.",
+      "after": "**Сорі**, я запізнився."
+    }
+  },
+  {
+    "id": "c_z2c0bj",
+    "nonStandardForm": "клінінг",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "Ми замовили клінінг після ремонту.",
+      "after": "Ми замовили **клінінг** після ремонту."
+    }
+  },
+  {
+    "id": "c_z581mx",
+    "nonStandardForm": "доска",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Учителька написала завдання на досці.",
+      "after": "Учителька написала завдання на **досці**."
+    }
+  },
+  {
+    "id": "c_z9u9jd",
+    "nonStandardForm": "дисклеймер",
+    "correctionType": "anglicism",
+    "nonStandard": {
+      "before": "На початку відео є дисклеймер.",
+      "after": "На початку відео є **дисклеймер**."
+    }
+  },
+  {
+    "id": "c_zgvagu",
+    "nonStandardForm": "кістяний мозок",
+    "correctionType": "paronym",
+    "nonStandard": {
+      "before": "Кров утворюється в кістяному мозку.",
+      "after": "Кров утворюється **в кістяному мозку**."
+    }
+  },
+  {
+    "id": "c_zj4h10",
+    "nonStandardForm": "ли́стопад",
+    "correctionType": "wrongStress",
+    "nonStandard": {
+      "before": "Відпустку я візьму в ли́стопаді.",
+      "after": "Відпустку я візьму **в ли́стопаді**."
+    }
+  },
+  {
+    "id": "c_zje29y",
+    "nonStandardForm": "отпуск",
+    "correctionType": "surzhyk",
+    "nonStandard": {
+      "before": "Влітку я беру отпуск на два тижні.",
+      "after": "Влітку я беру **отпуск** на два тижні."
+    }
+  },
+  {
+    "id": "c_zrstrh",
+    "nonStandardForm": "приходитися",
+    "correctionType": "calque",
+    "nonStandard": {
+      "before": "Ця пісня мені одразу приходиться до душі.",
+      "after": "Ця пісня мені одразу **приходиться** до душі."
+    }
+  },
+  {
+    "id": "c_zwn003",
+    "nonStandardForm": "учбовий",
+    "correctionType": "russianism",
+    "nonStandard": {
+      "before": "Учбовий рік починається у вересні.",
+      "after": "**Учбовий** рік починається у вересні."
+    }
+  }
+]

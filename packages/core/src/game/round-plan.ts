@@ -59,6 +59,22 @@ interface Next {
   readonly weakNext: ReadonlySet<string>;
 }
 
+/**
+ * The Entries after an answer, worked out only when a mode reads them, and
+ * once: most modes never do, so a try of an answer the mode makes no Round
+ * of costs no pass over every eligible Entry.
+ */
+type NextOf = () => Next;
+
+/** The value, made on its first read and kept. */
+function once<T>(make: () => T): () => T {
+  let made: { readonly value: T } | undefined;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
+}
+
 /** Whether at least `count` of the items pass the test, checking no more than it takes. */
 function enough<T>(items: readonly T[], test: (item: T) => boolean, count: number): boolean {
   let passed = 0;
@@ -142,14 +158,18 @@ export function createRoundPlanner({
   return (mode, ofKind, count = roundsToPlanOf(mode), asked = new Set(), from = 1) => {
     if ('refusal' in ofKind) return ofKind;
     const eligible = ofKind.entries;
+    /** The eligible Entries the mode asks about at all; the others are never tried. */
+    const candidates = eligible.filter((entry) => mode.asks?.(entry, edition) ?? true);
     const met = new Set(history.list.map(({ entryId }) => entryId));
-    const inHistory = eligible.filter((entry) => met.has(entry.id));
+    const inHistory = candidates.filter((entry) => met.has(entry.id));
     /** Whether the mode can ask about the Entry: it makes a Round of it, every other eligible Entry free to share it. */
     const askable = (answer: AskableEntry) =>
       mode.buildRound({
         answer,
         eligible,
-        next: eligible.filter((entry) => entry !== answer),
+        get next() {
+          return eligible.filter((entry) => entry !== answer);
+        },
         weakNext: new Set(),
         upTo: count,
         round: from,
@@ -157,9 +177,9 @@ export function createRoundPlanner({
         edition,
         comparison,
       }) !== undefined;
-    const pool = new Set(enough(inHistory, askable, GAME_ROUNDS) ? inHistory : eligible);
+    const pool = new Set(enough(inHistory, askable, GAME_ROUNDS) ? inHistory : candidates);
     const weak = new Set(knowledge.weak());
-    const unasked = eligible.filter((entry) => !asked.has(entry.id));
+    const unasked = candidates.filter((entry) => !asked.has(entry.id));
     const weakDrawn = shuffled(
       unasked.filter((entry) => weak.has(entry.id)),
       random,
@@ -200,13 +220,17 @@ export function createRoundPlanner({
     const weakDue = (place: number, weakAsked: number) =>
       weakPlaces.filter((weakPlace) => weakPlace <= place).length - weakAsked;
     /** The Round the mode makes about the answer at the next place, the answers after it `next`, if it makes one. */
-    function make(answer: AskableEntry, { next, weakNext }: Next): PlannedRound | undefined {
+    function make(answer: AskableEntry, nextOf: NextOf): PlannedRound | undefined {
       const upTo = count - planned;
       const round = mode.buildRound({
         answer,
         eligible,
-        next,
-        weakNext,
+        get next() {
+          return nextOf().next;
+        },
+        get weakNext() {
+          return nextOf().weakNext;
+        },
         upTo,
         round: from + planned,
         random,
@@ -245,13 +269,17 @@ export function createRoundPlanner({
       planned += roundsIn(round.content);
     }
     /** Builds the Round about the answer at the next place, the answers after it `next`; whether the mode made one. */
-    function build(answer: AskableEntry, next: Next): boolean {
+    function build(answer: AskableEntry, next: NextOf): boolean {
       const round = make(answer, next);
       if (round !== undefined) put(round);
       return round !== undefined;
     }
     /** The Entries not asked yet the plan would ask after the answer, in order: the weak ones at their places, then every other. */
-    function after(answer: AskableEntry, othersFrom: number): Next {
+    function after(answer: AskableEntry, othersFrom: number): NextOf {
+      return once(() => nextAfter(answer, othersFrom));
+    }
+    /** The Entries `after` gives, worked out at once: read while the Round about the answer is built, before it is put. */
+    function nextAfter(answer: AskableEntry, othersFrom: number): Next {
       const free = (entry: AskableEntry) => !taken.has(entry.id) && entry !== answer;
       const weakNext = weakInOrder.filter(free);
       const othersNext = othersInOrder.slice(othersFrom).filter(free);
@@ -280,10 +308,13 @@ export function createRoundPlanner({
       for (const [place, answer] of answers.entries()) {
         if (planned >= count) return;
         if (taken.has(answer.id)) continue;
-        build(answer, {
-          next: answers.slice(place + 1).filter((entry) => !taken.has(entry.id)),
-          weakNext: new Set(),
-        });
+        build(
+          answer,
+          once(() => ({
+            next: answers.slice(place + 1).filter((entry) => !taken.has(entry.id)),
+            weakNext: new Set(),
+          })),
+        );
       }
     }
     /** The place in `othersInOrder` of the next Entry to try: one that made no Round is not tried again. */
@@ -323,7 +354,7 @@ export function createRoundPlanner({
       fill(
         ordered(
           shuffled(
-            eligible.filter((entry) => !taken.has(entry.id)),
+            candidates.filter((entry) => !taken.has(entry.id)),
             random,
           ),
         ),

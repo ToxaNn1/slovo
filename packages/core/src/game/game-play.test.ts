@@ -473,6 +473,24 @@ describe('the Lives and the Round limit a Game Mode sets', () => {
     expect(over).toMatchObject({ roundsPassed: 15, status: 'won' });
   });
 
+  it('tries only the eligible Entries a mode asks about, however many others are eligible', async () => {
+    const many = Array.from({ length: 3000 }, (_, index) => word(`w_many${String(index)}`));
+    const asksAbout = (entry: AskableEntry) => entry.id.endsWith('00');
+    const tried: AskableEntry[] = [];
+    const counting: Build = (answer, input) => {
+      tried.push(answer);
+      return pick(answer, input);
+    };
+
+    const { game } = await start(counting, { asks: asksAbout }, many);
+    const { rounds } = await playOut(game);
+
+    expect(rounds).toHaveLength(GAME_ROUNDS);
+    expect(tried.every(asksAbout)).toBe(true);
+    // Each Round tried once, the offer's plan and the start's at most.
+    expect(tried.length).toBeLessThanOrEqual(2 * GAME_ROUNDS);
+  });
+
   it('moves on at once in a mode that moves on: the answer counts and the next Round comes with no «Далі»', async () => {
     const { game } = await start(pick, { lives: 'none', movesOn: true }, undefined, {
       scheduled: false,

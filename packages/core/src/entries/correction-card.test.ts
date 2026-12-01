@@ -155,3 +155,15 @@ describe('the Correction card', () => {
     expect((await build(correction({ literaryUses }))).literaryUses).toEqual(literaryUses);
   });
 });
+
+describe('the non-standard example sentence a Correction card shows', () => {
+  it('leaves out the marks around the non-standard form', async () => {
+    const card = await build(
+      correction({
+        examplePair: { nonStandard: 'Я тебе **понімаю**.', standard: 'Я тебе **розумію**.' },
+      }),
+    );
+
+    expect(card.examplePair.nonStandard).toBe('Я тебе понімаю.');
+  });
+});

@@ -1,6 +1,7 @@
-import { parseStandardExample, type Correction } from '@slovo/contracts';
+import { parseNonStandardExample, parseStandardExample, type Correction } from '@slovo/contracts';
 
-import { ROUND_OPTIONS, type GameMode, type RoundOption } from './game-mode';
+import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
+import { sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
 
@@ -38,21 +39,73 @@ export function standardFormOf(correction: Correction, comparison: TextCompariso
     : form;
 }
 
-/** How many letters at the end of two words that match count towards a fit. */
-const ENDING_LETTERS = 2;
-
-/** How many letters two words share at their ends, up to {@link ENDING_LETTERS}. */
-function sharedEnding(one: string, other: string): number {
-  let shared = 0;
-  while (
-    shared < ENDING_LETTERS &&
-    shared < one.length &&
-    shared < other.length &&
-    one.charAt(one.length - 1 - shared) === other.charAt(other.length - 1 - shared)
-  )
-    shared += 1;
-  return shared;
+/** A sentence with its marks left out, and the range its marked form spans, if it marks one. */
+export interface MarkedSentence {
+  readonly text: string;
+  /** From the first marked part to the end of the last; nothing when the sentence marks no form. */
+  readonly range: TextRange | undefined;
+  /** How many parts the form is marked in. */
+  readonly parts: number;
 }
+
+/** The sentence its pieces make, and the range from its first marked piece to the end of its last. */
+function sentenceOf(pieces: readonly { marked: boolean; text: string }[]): MarkedSentence {
+  let text = '';
+  let start: number | undefined;
+  let end = 0;
+  let parts = 0;
+  for (const piece of pieces) {
+    if (piece.marked) {
+      start ??= text.length;
+      end = text.length + piece.text.length;
+      parts += 1;
+    }
+    text += piece.text;
+  }
+  return { text, range: start === undefined ? undefined : { start, end }, parts };
+}
+
+/**
+ * A Correction's «people often say» sentence as a Round shows it, its marks
+ * left out, and the range of its non-standard form: the part the content
+ * marks, inflected as the sentence holds it, or, in a sentence that marks
+ * nothing, the non-standard form as written found at word edges.
+ */
+export function nonStandardSentenceOf(
+  correction: Correction,
+  comparison: TextComparison,
+): MarkedSentence {
+  const text = correction.examplePair.nonStandard;
+  const parsed = parseNonStandardExample(text);
+  if (parsed.kind === 'marked')
+    return sentenceOf(
+      parsed.segments.map((segment) => ({
+        marked: segment.kind === 'nonStandardForm',
+        text: segment.text,
+      })),
+    );
+  const range = comparison.find(text, correction.nonStandardForm, { toWordEdges: true });
+  return { text, range, parts: range === undefined ? 0 : 1 };
+}
+
+/** A Correction's standard example sentence, its marks left out, and the range of its marked standard form. */
+export function standardSentenceOf(correction: Correction): MarkedSentence {
+  const text = correction.examplePair.standard;
+  const parsed = parseStandardExample(text);
+  if (parsed.kind === 'broken') return { text, range: undefined, parts: 0 };
+  return sentenceOf(
+    parsed.segments.map((segment) => ({
+      marked: segment.kind === 'standardForm',
+      text: segment.text,
+    })),
+  );
+}
+
+/**
+ * How many letters at the end of two words that match count towards a fit:
+ * three tell a case or gender ending apart from a look-alike («-ння», «-сня»).
+ */
+const ENDING_LETTERS = 3;
 
 /** A standard form a Round may offer, and whether it is its Correction's main equivalent as written. */
 interface Shape {
@@ -88,7 +141,7 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
   const rightWords = wordsOf(right.text);
   const words = wordsOf(shape.text);
   const ending = Math.max(
-    ...rightWords.flatMap((one) => words.map((other) => sharedEnding(one, other))),
+    ...rightWords.flatMap((one) => words.map((other) => sharedEnding(one, other, ENDING_LETTERS))),
   );
   return (
     2 * ending +
@@ -100,7 +153,8 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
 /**
  * «Обери правильне», the Core's Correction mode, on when the Edition turns
  * Corrections on: a Round shows a Correction's «people often say» sentence,
- * its non-standard form marked where the sentence holds it as written, and
+ * its non-standard form highlighted as the content marks it (found as
+ * written in a sentence that marks nothing, see `nonStandardSentenceOf`), and
  * four standard forms, the right one the Correction's standard form as its
  * standard example sentence marks it, in the form the sentence needs.
  * The three Distractors are standard forms of other eligible Corrections, of
@@ -151,8 +205,7 @@ export const correctionMode: GameMode = {
     }
     if (distractors.length < ROUND_OPTIONS - 1) return undefined;
     const options = shuffled([right, ...distractors], random);
-    const prompt = answer.examplePair.nonStandard;
-    const highlight = comparison.find(prompt, answer.nonStandardForm, { toWordEdges: true });
+    const { text: prompt, range: highlight } = nonStandardSentenceOf(answer, comparison);
     return {
       form: 'pick',
       prompt,

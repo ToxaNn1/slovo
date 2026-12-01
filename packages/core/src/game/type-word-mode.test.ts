@@ -391,3 +391,25 @@ describe('the standard form a Round of «Впиши слово» takes', () => {
     expect(round).toMatchObject({ expected: 'брати участь', alsoRight: ['взяти участь'] });
   });
 });
+
+describe('the non-standard form a Round of «Впиши слово» highlights', () => {
+  it('is the part the non-standard sentence marks, the marks left out of the prompt', () => {
+    const round = typedRoundOf({
+      ...correction('c_understand'),
+      nonStandardForm: 'понімати',
+      examplePair: { nonStandard: 'Я тебе **понімаю**.', standard: 'Я тебе **розумію**.' },
+    });
+
+    expect(round).toMatchObject({ prompt: 'Я тебе понімаю.', highlight: { start: 7, end: 14 } });
+  });
+
+  it('is found and widened to word edges, like «Обери правильне», when the sentence marks nothing', () => {
+    const round = typedRoundOf({
+      ...correction('c_city'),
+      nonStandardForm: 'в Київ',
+      examplePair: { nonStandard: 'Ми їдемо в Київщину.', standard: 'Ми їдемо **до Київщини**.' },
+    });
+
+    expect(round).toMatchObject({ highlight: { start: 9, end: 19 } });
+  });
+});

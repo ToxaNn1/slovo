@@ -35,8 +35,8 @@ export const CorrectionTypeSchema = z.enum([
 
 export type CorrectionType = z.infer<typeof CorrectionTypeSchema>;
 
-/** The mark around the standard form in a standard example sentence. */
-const STANDARD_FORM_MARK = '**';
+/** The mark around the form an example sentence is about: the standard form, or the non-standard one. */
+const FORM_MARK = '**';
 
 /**
  * A piece of a standard example sentence: plain text, or the standard form
@@ -52,36 +52,97 @@ export type ParsedStandardExample =
   | { readonly kind: 'broken'; readonly problem: string };
 
 /**
+ * A piece of a non-standard example sentence: plain text, or the
+ * non-standard form as the sentence holds it, such as «приймаємо участь».
+ */
+export type NonStandardSegment =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'nonStandardForm'; readonly text: string };
+
+/**
+ * A non-standard example sentence read for its marked non-standard form: its
+ * pieces in order, no mark at all (content written before the marks), or why
+ * the marks are broken.
+ */
+export type ParsedNonStandardExample =
+  | { readonly kind: 'marked'; readonly segments: readonly NonStandardSegment[] }
+  | { readonly kind: 'unmarked' }
+  | { readonly kind: 'broken'; readonly problem: string };
+
+/** The pieces of a sentence with marks, each marked or not, or why its marks are broken; nothing when it has no mark. */
+function splitMarks(
+  text: string,
+  formName: string,
+):
+  | { readonly kind: 'marked'; readonly parts: readonly { marked: boolean; text: string }[] }
+  | { readonly kind: 'broken'; readonly problem: string }
+  | undefined {
+  const parts = text.split(FORM_MARK);
+  const broken = (problem: string) => ({ kind: 'broken' as const, problem });
+  if (parts.length === 1) return undefined;
+  if (parts.length % 2 === 0) return broken(`Close every ** mark around the ${formName}`);
+  if (parts.some((part) => part.includes('*'))) return broken('Write * only in ** marks');
+  const pieces: { marked: boolean; text: string }[] = [];
+  for (const [index, part] of parts.entries()) {
+    const marked = index % 2 === 1;
+    if (marked && part.trim() === '') return broken(`Put the ${formName} between the ** marks`);
+    if (marked && part.trim() !== part) return broken('Put no space just inside a ** mark');
+    if (!marked && part === '' && index > 0 && index < parts.length - 1)
+      return broken('Join two ** marks with nothing between them into one');
+    if (part !== '') pieces.push({ marked, text: part });
+  }
+  return { kind: 'marked', parts: pieces };
+}
+
+/**
  * Reads the standard form out of a standard example sentence, where the
  * Edition's content marks it `**like this**`. A standard form
  * split by other words is marked in parts: «**Взяти** це **до уваги**».
  */
 export function parseStandardExample(text: string): ParsedStandardExample {
-  const parts = text.split(STANDARD_FORM_MARK);
-  const broken = (problem: string): ParsedStandardExample => ({ kind: 'broken', problem });
-  if (parts.length === 1) return broken('Mark the standard form with ** on both sides');
-  if (parts.length % 2 === 0) return broken('Close every ** mark around the standard form');
-  if (parts.some((part) => part.includes('*'))) return broken('Write * only in ** marks');
-  const segments: ExampleSegment[] = [];
-  for (const [index, part] of parts.entries()) {
-    const standardForm = index % 2 === 1;
-    if (standardForm && part.trim() === '')
-      return broken('Put the standard form between the ** marks');
-    if (standardForm && part.trim() !== part) return broken('Put no space just inside a ** mark');
-    if (!standardForm && part === '' && index > 0 && index < parts.length - 1)
-      return broken('Join two ** marks with nothing between them into one');
-    if (part !== '') segments.push({ kind: standardForm ? 'standardForm' : 'text', text: part });
-  }
-  return { kind: 'marked', segments };
+  const split = splitMarks(text, 'standard form');
+  if (split === undefined)
+    return { kind: 'broken', problem: 'Mark the standard form with ** on both sides' };
+  if (split.kind === 'broken') return split;
+  return {
+    kind: 'marked',
+    segments: split.parts.map(({ marked, text: part }) =>
+      marked ? { kind: 'standardForm', text: part } : { kind: 'text', text: part },
+    ),
+  };
+}
+
+/**
+ * Reads the non-standard form out of a non-standard example sentence, where
+ * the Edition's content marks it `**like this**` as the sentence holds it
+ * («Я **понімаю**»), a preposition that agrees with it inside the mark. A
+ * form split by other words is marked in parts. A sentence with no mark is
+ * read as unmarked: content written before the marks.
+ */
+export function parseNonStandardExample(text: string): ParsedNonStandardExample {
+  const split = splitMarks(text, 'non-standard form');
+  if (split === undefined) return { kind: 'unmarked' };
+  if (split.kind === 'broken') return split;
+  return {
+    kind: 'marked',
+    segments: split.parts.map(({ marked, text: part }) =>
+      marked ? { kind: 'nonStandardForm', text: part } : { kind: 'text', text: part },
+    ),
+  };
 }
 
 /**
  * The same sentence said the common, non-standard way and the standard way.
  * The standard sentence marks its standard form `**like this**`, the part the
- * card shows bold; the marks stay in the text wherever it is kept.
+ * card shows bold; the non-standard sentence marks its non-standard form the
+ * same way, the part a Round highlights and replaces (a sentence with no mark
+ * is still taken). The marks stay in the text wherever it is kept.
  */
 const examplePairShape = {
-  nonStandard: EntryTextSchema,
+  nonStandard: EntryTextSchema.superRefine((text, context) => {
+    const parsed = parseNonStandardExample(text);
+    if (parsed.kind === 'broken') context.addIssue({ code: 'custom', message: parsed.problem });
+  }),
   standard: EntryTextSchema.superRefine((text, context) => {
     const parsed = parseStandardExample(text);
     if (parsed.kind === 'broken') context.addIssue({ code: 'custom', message: parsed.problem });
