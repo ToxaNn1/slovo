@@ -39,6 +39,7 @@ import { canvasFrameCutter, type FrameCutter } from './features/generation/video
 import { FreestylePage, type FreestyleRecorder } from './features/freestyle/freestyle-page';
 import { FramePreview, type FreestylePreview } from './features/freestyle/freestyle-preview';
 import { frameRecorder } from './features/freestyle/freestyle-recorder';
+import { PromptGuide } from './features/freestyle/prompt-guide';
 import { HistoryPage } from './features/history/history-page';
 import { MusicLibrary } from './features/music/music-page';
 import {
@@ -300,6 +301,11 @@ const routeTree = rootRoute.addChildren([
   generationRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/history', component: HistoryScreen }),
   createRoute({ getParentRoute: () => rootRoute, path: '/freestyle', component: FreestyleScreen }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/freestyle/guide',
+    component: PromptGuideScreen,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/overlay', component: OverlayScreen }),
   createRoute({ getParentRoute: () => rootRoute, path: '/music', component: MusicScreen }),
 ]);
@@ -424,6 +430,27 @@ function FreestyleScreen() {
       preview={freestylePreview}
       recorder={freestyleRecorder}
       modes={<CreateModes />}
+      guide={
+        // A new tab keeps the prompt typed so far.
+        <Link
+          to="/freestyle/guide"
+          target="_blank"
+          className="flex-none text-[13px] font-semibold text-primary"
+        >
+          Як писати промпт
+        </Link>
+      }
+    />
+  );
+}
+
+function PromptGuideScreen() {
+  const navigate = useNavigate();
+  return (
+    <PromptGuide
+      onBack={() => {
+        void navigate({ to: '/freestyle' });
+      }}
     />
   );
 }

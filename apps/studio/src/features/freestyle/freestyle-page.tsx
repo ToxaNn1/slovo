@@ -166,10 +166,12 @@ function NewFreestyle({
   api,
   onItem,
   modes,
+  guide,
 }: {
   api: FreestylePageApi;
   onItem: (item: FreestyleItem) => void;
   modes: ReactNode;
+  guide: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const promptId = useId();
@@ -235,7 +237,10 @@ function NewFreestyle({
               setPrompt(event.target.value);
             }}
           />
-          <p className="mt-1.5 text-[13px] text-subtle">Claude намалює 2D-анімацію кодом.</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-3">
+            <p className="text-[13px] text-subtle">Claude намалює 2D-анімацію кодом.</p>
+            {guide}
+          </div>
         </div>
         <Slider
           label="Довжина"
@@ -696,9 +701,12 @@ export function FreestylePage({
   now = () => Date.now(),
   pollMs = 2000,
   modes,
+  guide,
   initial = null,
 }: {
   modes?: ReactNode;
+  /** The link to «Як писати промпт», next to the prompt. */
+  guide?: ReactNode;
   /** The video to open in the editor, e.g. one just made from a Reading. */
   initial?: FreestyleItem | null;
   api: FreestylePageApi;
@@ -709,7 +717,7 @@ export function FreestylePage({
 }) {
   const [item, setItem] = useState<FreestyleItem | null>(initial);
   return item === null ? (
-    <NewFreestyle api={api} onItem={setItem} modes={modes} />
+    <NewFreestyle api={api} onItem={setItem} modes={modes} guide={guide} />
   ) : (
     <FreestyleEditor
       key={item.freestyle.id}
