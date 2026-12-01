@@ -176,7 +176,7 @@ export function TopBar({
   readonly account: ReactNode;
 }) {
   return (
-    <header className="sticky top-4 z-20 flex items-center gap-3.5 rounded-[24px] border border-surface-line bg-surface py-2 pr-2 pl-3 shadow-[0_20px_50px_rgb(106_69_232/0.1)] backdrop-blur-[26px] backdrop-saturate-[160%] max-[760px]:top-2 max-[760px]:flex-wrap max-[760px]:gap-2 max-[760px]:rounded-[20px] max-[760px]:p-2">
+    <header className="sticky top-4 z-20 flex [view-transition-name:admin-top-bar] items-center gap-3.5 rounded-[24px] border border-surface-line bg-surface py-2 pr-2 pl-3 shadow-[0_20px_50px_rgb(106_69_232/0.1)] backdrop-blur-[26px] backdrop-saturate-[160%] max-[760px]:top-2 max-[760px]:flex-wrap max-[760px]:gap-2 max-[760px]:rounded-[20px] max-[760px]:p-2">
       <Logo />
       <SectionNav role={role} />
       <EditionPicker />
