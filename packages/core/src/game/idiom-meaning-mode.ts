@@ -1,7 +1,15 @@
 import type { Idiom } from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption } from './game-mode';
+import { byFit, sharedEnding } from './form-fit';
 import { shuffled } from '../shuffled';
+
+/** How many last letters of a Definition's first word count towards its fit with the right one's. */
+const ENDING_LETTERS = 3;
+
+/** A Definition's first word in lower case, a rough sign of its grammatical class. */
+const firstWordOf = (text: string): string =>
+  (/[\p{L}\p{M}]+/u.exec(text)?.[0] ?? '').toLowerCase();
 
 const optionOf = (text: string): RoundOption => ({ text, stressedVowels: [] });
 
@@ -14,7 +22,10 @@ const plays = (idiom: Idiom): boolean => idiom.idiomType !== 'placeName';
  * and four meanings, its primary Definition among them, asked by its
  * meaning (`labelKind` `meaning`). The three
  * Distractors are the primary Definitions of other eligible Idioms that
- * play, of the same Idiom Type first, never one of this Idiom's own
+ * play, of the same Idiom Type first, then, so a reader can't reject one
+ * by its form, those whose first word shares the most of the last three
+ * letters of the right Definition's first word (in lower case), random within
+ * a tier; never one of this Idiom's own
  * Definitions, no two options alike. A place name is never asked or offered.
  * Its sheet shows the primary Definition and the Idiom's first Example, if it
  * has one.
@@ -33,16 +44,16 @@ export const idiomMeaningMode: GameMode = {
       (entry): entry is Idiom => entry.kind === 'idiom' && entry.id !== answer.id && plays(entry),
     );
     const distractors: string[] = [];
-    for (const other of [
-      ...shuffled(
-        others.filter(({ idiomType }) => idiomType === answer.idiomType),
-        random,
-      ),
-      ...shuffled(
-        others.filter(({ idiomType }) => idiomType !== answer.idiomType),
-        random,
-      ),
-    ]) {
+    const ending = firstWordOf(right);
+    const order = byFit(
+      others,
+      ({ idiomType, primaryDefinition }) =>
+        (idiomType === answer.idiomType ? 0 : ENDING_LETTERS + 1) +
+        ENDING_LETTERS -
+        sharedEnding(ending, firstWordOf(primaryDefinition), ENDING_LETTERS),
+      random,
+    );
+    for (const other of order) {
       if (distractors.length === ROUND_OPTIONS - 1) break;
       const text = other.primaryDefinition;
       if (taken.has(keyOf(text))) continue;

@@ -507,9 +507,9 @@ describe('the Game Modes on offer', () => {
 
   it("says a mode can't start with fewer than 15 eligible Words, and can once there are again", async () => {
     const app = await run();
-    // Nature alone has 17 Words; two hidden leave 15.
+    // Nature's 14 nouns and Crafts' 3 leave 17 Words of one part of speech; two hidden leave 15.
     await app.hide({ kind: 'category', categoryId: 'speech' });
-    await app.hide({ kind: 'category', categoryId: 'crafts' });
+    for (const entryId of numbered('w_nadj', 3)) await app.hide({ kind: 'entry', entryId });
     await app.hide({ kind: 'entry', entryId: 'w_nnoun01' });
     await app.hide({ kind: 'entry', entryId: 'w_nnoun02' });
     expect(app.game.state.modes).toEqual([
@@ -646,21 +646,16 @@ describe('a Round of «Вгадай слово»', () => {
     }
   });
 
-  it('tops the Distractors up with other Words when a narrow Mix has too few of the part of speech', async () => {
-    const app = await run();
-    await app.hide({ kind: 'category', categoryId: 'speech' });
-    await app.hide({ kind: 'category', categoryId: 'crafts' });
+  it('offers no Word of another part of speech, so a Word whose part of speech has too few others is never picked', async () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const app = await run({ seed });
 
-    const rounds = await playGame(app);
-
-    // Nature has 14 nouns and 3 adjectives, so 15 Rounds ask about an adjective at least once.
-    const adjectiveRounds = picksOf(rounds).filter(
-      (round) => answerOf(round).partOfSpeech === 'adjective',
-    );
-    expect(adjectiveRounds.length).toBeGreaterThan(0);
-    for (const round of adjectiveRounds) {
-      const partsOfSpeech = optionWordsOf(round).map((option) => option.partOfSpeech);
-      expect(partsOfSpeech.toSorted()).toEqual(['adjective', 'adjective', 'adjective', 'noun']);
+      // The pack has 3 adjectives and 2 verbs, too few to offer three Distractors of their own.
+      for (const round of picksOf(await playGame(app))) {
+        const answer = answerOf(round);
+        expect(answer.partOfSpeech).toBe('noun');
+        for (const option of optionWordsOf(round)) expect(option.partOfSpeech).toBe('noun');
+      }
     }
   });
 

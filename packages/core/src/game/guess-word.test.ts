@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SynonymRow } from '@slovo/contracts';
+import type { SynonymRow, Word } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
-import { guessWord } from './guess-word';
+import { distractorOrder, guessWord } from './guess-word';
 
 /** Seeds far apart, so their first draws differ. */
 const SEEDS = Array.from({ length: 12 }, (_, index) => 1 + index * 104_729);
@@ -75,6 +75,62 @@ describe('a Word Round of «Вгадай слово»', () => {
   });
 });
 
+describe('the Word Distractors of «Вгадай слово»', () => {
+  const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
+    distractorOrder(answer, others, seededRandom(seed)).map(({ lemma }) => lemma);
+
+  it('never are of another part of speech', () => {
+    const answer = word('w_walking');
+    const verbs = ['talk', 'sing'].map((lemma) => word(`w_${lemma}`, { partOfSpeech: 'verb' }));
+
+    for (const seed of SEEDS)
+      expect(lemmasOf(answer, [...verbs, ...fillers], seed).sort()).toEqual(
+        fillers.map(({ lemma }) => lemma).sort(),
+      );
+  });
+
+  it('leave a Word Round unbuilt with fewer than three of its part of speech', () => {
+    const answer = word('w_run', { partOfSpeech: 'verb' });
+    const eligible = [
+      answer,
+      word('w_talk', { partOfSpeech: 'verb' }),
+      word('w_sing', { partOfSpeech: 'verb' }),
+      ...fillers,
+    ];
+
+    for (const seed of SEEDS) expect(roundFor(answer, eligible, { seed })).toBeUndefined();
+  });
+
+  it("are the nouns of the answer's gender first, though another ends more alike", () => {
+    const answer = word('w_hand', { gender: 'feminine' });
+    const feminine = ['rose', 'sea', 'tree'].map((lemma) =>
+      word(`w_${lemma}`, { gender: 'feminine' }),
+    );
+    const masculine = word('w_band', { gender: 'masculine' });
+    const pluralOnly = word('w_land', { gender: 'plural-only' });
+
+    for (const seed of SEEDS)
+      expect(
+        lemmasOf(answer, [masculine, pluralOnly, ...feminine], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['rose', 'sea', 'tree']);
+  });
+
+  it("are the Words whose Lemma ends most like the answer's first", () => {
+    const answer = word('w_laughing', { partOfSpeech: 'verb' });
+    const others = ['walking', 'Sing', 'run', 'stop', 'going', 'rang'].map((lemma) =>
+      word(`w_${lemma}`, { partOfSpeech: 'verb' }),
+    );
+
+    for (const seed of SEEDS) {
+      const order = lemmasOf(answer, others, seed);
+      expect(order.slice(0, 3).sort()).toEqual(['Sing', 'going', 'walking']);
+      expect(order[3]).toBe('rang');
+    }
+  });
+});
+
 describe('a Synonym Row Round of «Вгадай слово»', () => {
   const rowOf = (id: string, members: readonly string[]): SynonymRow =>
     synonymRow(id, {
@@ -103,6 +159,25 @@ describe('a Synonym Row Round of «Вгадай слово»', () => {
     ];
 
     for (const seed of SEEDS) expect(roundFor(asked, rows, { seed })).toBeUndefined();
+  });
+
+  it('offers from each other row the member that ends most like the right one, the rows that fit best first', () => {
+    const walking = rowOf('r_walk', ['strolling', 'striding']);
+    const rows = [
+      walking,
+      rowOf('r_run', ['dash', 'running']),
+      rowOf('r_eat', ['eating', 'dine']),
+      rowOf('r_say', ['tell', 'saying']),
+      rowOf('r_box', ['box', 'crate']),
+    ];
+
+    for (const seed of SEEDS)
+      expect(
+        textsOf(roundFor(walking, rows, { seed }))
+          .map((text) => text.normalize('NFD').replace(/\p{M}/gu, ''))
+          .filter((text) => !text.startsWith('str'))
+          .sort(),
+      ).toEqual(['eating', 'running', 'saying']);
   });
 
   it('never offers one text twice, though two other rows share it', () => {

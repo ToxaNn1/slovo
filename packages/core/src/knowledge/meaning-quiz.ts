@@ -2,6 +2,7 @@ import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
+import { distractorOrder } from '../game/form-fit';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
 
@@ -21,24 +22,9 @@ export interface MeaningQuiz {
 const QUIZ_MEANINGS = 3;
 
 /**
- * The Words a Distractor may be, best first: the Words of the answer's part
- * of speech in a random order, then the others in a random order.
- */
-const distractorOrder = (answer: Word, others: readonly Word[], random: Random): Word[] => [
-  ...shuffled(
-    others.filter((other) => other.partOfSpeech === answer.partOfSpeech),
-    random,
-  ),
-  ...shuffled(
-    others.filter((other) => other.partOfSpeech !== answer.partOfSpeech),
-    random,
-  ),
-];
-
-/**
  * The quiz of `word` over the `others` Words, in the order `random` gives:
- * its meaning and the first two distinct meanings of other Words, those of
- * its part of speech first; a homonym's never, since the quiz shows the one
+ * its meaning and the first two distinct meanings of other Words of its part
+ * of speech, never another, in the order `distractorOrder` gives; a homonym's never, since the quiz shows the one
  * Lemma. Each Word shows its Short Definition, or its primary Definition when
  * it has none, the right meaning and the Distractors alike (ADR 0211).
  * Meanings are distinct by the Comparison Key for a Definition of the text

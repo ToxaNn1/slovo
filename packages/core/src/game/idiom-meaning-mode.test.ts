@@ -296,6 +296,25 @@ describe('the Distractors of «Фразеологізми»', () => {
     }
   });
 
+  it("are the meanings whose first word ends like the right one's first, the same Idiom Type still first", () => {
+    const meaning = (base: Idiom, primaryDefinition: string): Idiom => ({
+      ...base,
+      id: `${base.id}_${primaryDefinition}`,
+      primaryDefinition,
+    });
+    const walking = meaning(asked, 'walking slowly');
+    const sameType = ['running fast', 'sitting still', 'eating well', 'a cat', 'the dog'].map(
+      (text) => meaning(asked, text),
+    );
+    const otherType = ['singing loud', 'going home'].map((text) => meaning(idiom('i_x'), text));
+
+    for (const offered of meaningsOffered(walking, [...otherType, ...sameType])) {
+      expect(new Set(offered)).toEqual(
+        new Set(['walking slowly', 'running fast', 'sitting still', 'eating well']),
+      );
+    }
+  });
+
   it("never are the Idiom's own extra Definitions, nor one meaning twice", () => {
     const own: Idiom = { ...asked, extraDefinitions: ['meaning idioma'] };
     const twin: Idiom = { ...idiom('i_twin'), primaryDefinition: 'meaning idiomb' };
