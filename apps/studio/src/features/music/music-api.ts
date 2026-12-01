@@ -7,6 +7,8 @@ import {
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
+import { parseAnswer, StudioUpdatedError } from '../../answer';
+
 export type MusicMime = (typeof MUSIC_MIMES)[number];
 
 /** The studio's music calls (ADR 0219): screens take it, tests pass the fake. */
@@ -61,8 +63,8 @@ export function httpMusicApi(fetcher: typeof fetch = fetch): MusicApi {
       const response = await fetcher('/api/music', { credentials: 'same-origin' });
       if (!response.ok) throw new Error(`GET /api/music: ${String(response.status)}`);
       const tracks: unknown = await response.json();
-      if (!Array.isArray(tracks)) throw new Error('GET /api/music: not a list');
-      return tracks.map((track) => MusicTrackSchema.parse(track));
+      if (!Array.isArray(tracks)) throw new StudioUpdatedError('GET /api/music', tracks);
+      return tracks.map((track) => parseAnswer(MusicTrackSchema, track, 'GET /api/music'));
     },
     async uploadTrack({ file, name, mime, seconds }) {
       const body = new FormData();
@@ -70,7 +72,7 @@ export function httpMusicApi(fetcher: typeof fetch = fetch): MusicApi {
       body.set('seconds', String(seconds));
       const response = await fetcher('/api/music', { ...write, method: 'POST', body });
       if (!response.ok) throw new Error(`POST /api/music: ${String(response.status)}`);
-      return MusicTrackSchema.parse(await response.json());
+      return parseAnswer(MusicTrackSchema, await response.json(), 'POST /api/music');
     },
     async chooseMusic(generationId, scenario, music) {
       const path = `/api/generations/${encodeURIComponent(generationId)}/scenarios/${String(scenario)}/music`;

@@ -6,6 +6,8 @@ import {
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
+import { parseAnswer } from '../../answer';
+
 /** A video the browser rendered as the fallback, ready to upload. */
 export interface BrowserVideo {
   blob: Blob;
@@ -79,7 +81,7 @@ export const sentState = (state: RenderState): RenderState =>
 
 async function readRender(response: Response, what: string): Promise<Render> {
   if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-  return RenderSchema.parse(await response.json());
+  return parseAnswer(RenderSchema, await response.json(), what);
 }
 
 /** The render calls over HTTP, under `/api` on the studio's own host. */

@@ -5,6 +5,8 @@ import {
   StudioSessionSchema,
 } from '@slovo/contracts/studio';
 
+import { parseAnswer } from './answer';
+
 import {
   fakeGenerationApi,
   type GenerationApi,
@@ -55,7 +57,7 @@ function httpSessionApi(fetcher: typeof fetch): SessionApi {
       const response = await fetcher('/api/session', { credentials: 'same-origin' });
       if (response.status === 401) return null;
       if (!response.ok) throw new Error(`GET /api/session: ${String(response.status)}`);
-      return StudioSessionSchema.parse(await response.json());
+      return parseAnswer(StudioSessionSchema, await response.json(), 'GET /api/session');
     },
     async signIn(input) {
       const response = await fetcher('/api/session', {
@@ -66,7 +68,10 @@ function httpSessionApi(fetcher: typeof fetch): SessionApi {
       });
       if (response.status === 401) return { kind: 'wrong-password' };
       if (!response.ok) throw new Error(`POST /api/session: ${String(response.status)}`);
-      return { kind: 'signed-in', session: StudioSessionSchema.parse(await response.json()) };
+      return {
+        kind: 'signed-in',
+        session: parseAnswer(StudioSessionSchema, await response.json(), 'POST /api/session'),
+      };
     },
   };
 }

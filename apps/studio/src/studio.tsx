@@ -31,6 +31,7 @@ import {
   useWide,
 } from './components/kit';
 import { SpendCard, useSpend } from './features/spend/spend-line';
+import { StudioUpdated } from './studio-updated';
 import { cn } from './lib/utils';
 import { NewGeneration } from './features/generation/new-generation';
 import { subjectText } from './features/generation/sample-scenario';
@@ -445,6 +446,7 @@ export function Studio({
   overlayRecorder = canvasOverlayRecorder,
   freestylePreview = FramePreview,
   freestyleRecorder = frameRecorder,
+  reload,
 }: {
   api: StudioApi;
   history?: RouterHistory;
@@ -457,6 +459,8 @@ export function Studio({
   overlayRecorder?: OverlayRecorder;
   freestylePreview?: FreestylePreview;
   freestyleRecorder?: FreestyleRecorder;
+  /** Reloads the page once the studio was deployed since the tab opened. */
+  reload?: () => void;
 }) {
   const [router] = useState(() =>
     createRouter({ routeTree, history: history ?? createMemoryHistory() }),
@@ -477,6 +481,7 @@ export function Studio({
     >
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <StudioUpdated reload={reload} />
       </QueryClientProvider>
     </DepsContext.Provider>
   );

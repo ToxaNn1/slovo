@@ -482,8 +482,9 @@ export function ScenariosPage({
   const rewrite = useMutation({
     mutationFn: (next: { index: number; instruction: string }) =>
       api.rewrite(generation.id, next.index, { instruction: next.instruction }),
+    // Claude is paid even when the answer fails to arrive or to read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
     onSuccess: (result, next) => {
-      void queryClient.invalidateQueries({ queryKey: SPEND_KEY });
       if (result.kind !== 'ready') return;
       onGeneration(result.generation);
       setUpdated((was) => [...new Set([...was, next.index])]);
