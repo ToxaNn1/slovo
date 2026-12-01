@@ -280,7 +280,9 @@ function Analytics() {
         <h2 className="font-display text-[28px] font-bold tracking-[-0.02em]">Варіанти</h2>
         {features.isError && <p className="text-sm text-destructive">Варіанти недоступні</p>}
         {features.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Немає A/B-тестів</p>
+          <p className="text-sm text-muted-foreground">
+            Тут з’являться A/B-тести. Запустити: Перемикачі → правило з варіантами
+          </p>
         )}
         {features.isPending && (
           <SkeletonCards

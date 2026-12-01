@@ -174,7 +174,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
           <div className="silk-scroll -mr-2 min-h-[160px] flex-1 overflow-y-auto pr-2">
             <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="text-xs font-medium text-subtle [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:bg-surface-solid [&>th:first-child]:rounded-l-[12px] [&>th:last-child]:rounded-r-[12px]">
+                <tr className="text-xs font-medium text-subtle [&>th]:sticky [&>th]:top-0 [&>th]:z-[1] [&>th]:border-b-[6px] [&>th]:border-transparent [&>th]:bg-surface-solid [&>th]:bg-clip-padding [&>th:first-child]:rounded-l-[12px] [&>th:last-child]:rounded-r-[12px]">
                   <th scope="col" className="px-2.5 py-2 text-left font-medium">
                     Запис
                   </th>
