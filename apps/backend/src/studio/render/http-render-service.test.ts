@@ -6,7 +6,25 @@ import {
 } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
-import { httpRenderService } from './http-render-service';
+import { httpRenderService, type RenderClock } from './http-render-service';
+
+/** A clock whose waits pass at once and move its time on. */
+function fakeClock() {
+  let time = 0;
+  const waits: number[] = [];
+  const clock: RenderClock = {
+    now: () => time,
+    sleep: (ms) => {
+      waits.push(ms);
+      time += ms;
+      return Promise.resolve();
+    },
+  };
+  return { clock, waits };
+}
+
+/** What `fetch` throws while a sleeping Railway service wakes: no connection yet. */
+const asleep = () => Promise.reject(new TypeError('fetch failed'));
 
 const job: RenderJob = {
   renderId: '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11',
@@ -37,6 +55,50 @@ describe('studio-render over HTTP', () => {
       Promise.resolve(new Response(null, { status: 401 })),
     );
     await expect(service.start(job)).rejects.toThrow('studio-render answered 401');
+  });
+
+  it('retries while the sleeping service wakes, waiting longer each time', async () => {
+    const { clock, waits } = fakeClock();
+    let calls = 0;
+    const service = httpRenderService(
+      'https://render.slovo.test',
+      'the-secret',
+      () => {
+        calls += 1;
+        return calls < 4 ? asleep() : Promise.resolve(new Response(null, { status: 202 }));
+      },
+      clock,
+    );
+    await service.start(job);
+    expect(calls).toBe(4);
+    expect(waits).toHaveLength(3);
+    expect(waits[1]).toBeGreaterThan(waits[0] ?? Infinity);
+    expect(waits[2]).toBeGreaterThan(waits[1] ?? Infinity);
+  });
+
+  it('gives up once the minute to wake has run out', async () => {
+    const { clock, waits } = fakeClock();
+    const service = httpRenderService('https://render.slovo.test', 'the-secret', asleep, clock);
+    await expect(service.start(job)).rejects.toThrow('fetch failed');
+    const waited = waits.reduce((sum, ms) => sum + ms, 0);
+    expect(waited).toBeLessThanOrEqual(60_000);
+    expect(waited).toBeGreaterThan(50_000);
+  });
+
+  it('does not retry an answer', async () => {
+    const { clock } = fakeClock();
+    let calls = 0;
+    const service = httpRenderService(
+      'https://render.slovo.test',
+      'the-secret',
+      () => {
+        calls += 1;
+        return Promise.resolve(new Response(null, { status: 500 }));
+      },
+      clock,
+    );
+    await expect(service.start(job)).rejects.toThrow('studio-render answered 500');
+    expect(calls).toBe(1);
   });
 });
 
@@ -87,5 +149,33 @@ describe('stills from studio-render', () => {
       Promise.resolve(new Response('Bad Gateway', { status: 502 })),
     );
     await expect(service.stills(video, [3])).rejects.toThrow(/^studio-render answered 502$/);
+  });
+
+  it('retries while the sleeping service wakes', async () => {
+    const { clock } = fakeClock();
+    let calls = 0;
+    const service = httpRenderService(
+      'https://render.slovo.test',
+      'the-secret',
+      () => {
+        calls += 1;
+        return calls < 3
+          ? asleep()
+          : Promise.resolve(Response.json({ stills: [Buffer.from([7]).toString('base64')] }));
+      },
+      clock,
+    );
+    const stills = await service.stills(video, [3]);
+    expect(stills.map((still) => [...still])).toEqual([[7]]);
+    expect(calls).toBe(3);
+  });
+
+  it('gives up once the time for stills has run out', async () => {
+    const { clock, waits } = fakeClock();
+    const service = httpRenderService('https://render.slovo.test', 'the-secret', asleep, clock);
+    await expect(service.stills(video, [3])).rejects.toThrow('fetch failed');
+    const waited = waits.reduce((sum, ms) => sum + ms, 0);
+    expect(waited).toBeLessThanOrEqual(290_000);
+    expect(waited).toBeGreaterThan(280_000);
   });
 });
