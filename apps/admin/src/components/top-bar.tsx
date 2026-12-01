@@ -16,6 +16,7 @@ import { editionsQuery } from '../queries';
 import { useWide } from '../screen-width';
 import { sectionsOf } from '../sections';
 import { useQueueBatches } from './content-queue/queries';
+import { Button } from './ui/button';
 import { SilkSelect } from './ui/silk-select';
 
 const ALL_EDITIONS = '';
@@ -146,7 +147,8 @@ export function PeriodSegment() {
         {PERIODS.map((option) => {
           const capped = onQuality && qualityPeriod(option) !== option;
           return (
-            <button
+            <Button
+              variant="bare"
               key={option}
               type="button"
               aria-pressed={period === option}
@@ -158,7 +160,7 @@ export function PeriodSegment() {
               className={`flex h-[38px] items-center rounded-[14px] px-3.5 whitespace-nowrap text-muted-foreground aria-pressed:bg-[linear-gradient(135deg,#ff8a65,#b061ff_60%,#4fa8ff)] aria-pressed:px-4 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-[0_8px_20px_#b061ff55] ${capped ? 'opacity-35' : ''}`}
             >
               {onQuality && option === '1d' ? QUALITY_DAY_LABEL : PERIOD_LABELS[option]}
-            </button>
+            </Button>
           );
         })}
       </div>

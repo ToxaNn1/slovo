@@ -18,6 +18,7 @@ import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { adminApi } from '../api';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { formatMoment } from '../format';
 import { switchRefusalText } from './switch-state';
 
@@ -234,7 +235,7 @@ export function RuleEditor({
           </select>
         </Field>
         <Field label="Variants, 2 або 3 через кому">
-          <input name="variants" className={inputClass} />
+          <Input name="variants" />
         </Field>
         <Field label="Платформа">
           <select name="platform" className={inputClass} defaultValue="">
@@ -247,16 +248,16 @@ export function RuleEditor({
           </select>
         </Field>
         <Field label="Версія від">
-          <input name="versionFrom" className={inputClass} placeholder="1.2.0" />
+          <Input name="versionFrom" placeholder="1.2.0" />
         </Field>
         <Field label="Версія до">
-          <input name="versionUntil" className={inputClass} placeholder="1.4.0" />
+          <Input name="versionUntil" placeholder="1.4.0" />
         </Field>
         <Field label="Регіони через кому">
-          <input name="region" className={inputClass} placeholder="UA, PL" />
+          <Input name="region" placeholder="UA, PL" />
         </Field>
         <Field label="Частка читачів, %">
-          <input name="share" type="number" min={0} max={100} className={inputClass} />
+          <Input name="share" type="number" min={0} max={100} />
         </Field>
         <Field label="Акаунт">
           <select name="signedIn" className={inputClass} defaultValue="">
@@ -276,10 +277,10 @@ export function RuleEditor({
           </select>
         </Field>
         <Field label="Розклад від">
-          <input name="scheduleFrom" type="datetime-local" className={inputClass} />
+          <Input name="scheduleFrom" type="datetime-local" />
         </Field>
         <Field label="Розклад до">
-          <input name="scheduleUntil" type="datetime-local" className={inputClass} />
+          <Input name="scheduleUntil" type="datetime-local" />
         </Field>
         <div className="flex items-end gap-2 sm:col-span-3">
           <Button type="submit" variant="secondary">
@@ -367,20 +368,10 @@ export function MinimumsEditor({
         >
           <span className="w-20 font-medium">{platform}</span>
           <Field label="Мʼяка">
-            <input
-              name="soft"
-              className={inputClass}
-              placeholder="1.2.0"
-              defaultValue={minimums[platform]?.soft}
-            />
+            <Input name="soft" placeholder="1.2.0" defaultValue={minimums[platform]?.soft} />
           </Field>
           <Field label="Жорстка">
-            <input
-              name="hard"
-              className={inputClass}
-              placeholder="1.0.0"
-              defaultValue={minimums[platform]?.hard}
-            />
+            <Input name="hard" placeholder="1.0.0" defaultValue={minimums[platform]?.hard} />
           </Field>
           <Button type="submit" variant="secondary">
             Зберегти

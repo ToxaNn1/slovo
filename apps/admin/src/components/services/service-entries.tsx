@@ -14,6 +14,7 @@ import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
 import { VaultUnlockDialog } from './vault-unlock-dialog';
+import { Input, Textarea } from '../ui/input';
 import { Loading, Skeleton } from '../ui/skeleton';
 
 /** What the Власник reads of each entry type. */
@@ -421,8 +422,7 @@ function EntryForm({
       ) : null}
       <label className="flex flex-col gap-1 text-sm">
         Назва
-        <input
-          className={inputClass}
+        <Input
           value={label}
           onChange={(event) => {
             setLabel(event.target.value);
@@ -433,8 +433,8 @@ function EntryForm({
         {entry !== undefined && sealed ? 'Нове значення (порожнє — без змін)' : 'Значення'}
         {type === 'recovery-codes' ? (
           // A password field drops line breaks: the codes keep theirs, masked as one.
-          <textarea
-            className="silk-field min-h-24 font-mono [-webkit-text-security:disc]"
+          <Textarea
+            className="min-h-24 font-mono [-webkit-text-security:disc]"
             autoComplete="off"
             spellCheck={false}
             value={value}
@@ -443,8 +443,7 @@ function EntryForm({
             }}
           />
         ) : (
-          <input
-            className={inputClass}
+          <Input
             type={sealed ? 'password' : 'text'}
             autoComplete="off"
             value={value}
@@ -456,8 +455,7 @@ function EntryForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Де використовується
-        <input
-          className={inputClass}
+        <Input
           value={note}
           onChange={(event) => {
             setNote(event.target.value);

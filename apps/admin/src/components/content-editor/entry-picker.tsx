@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
 import { Pager } from '../pager';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { Skeleton } from '../ui/skeleton';
 import { type CategoryOptions, CONTENT_KINDS, type FormValue, isList, type Option } from './kinds';
 
@@ -140,7 +142,8 @@ export function EntryPicker({
         className="flex flex-wrap gap-0.5 self-start rounded-[11px] bg-background p-[3px]"
       >
         {ENTRY_KINDS.map((each) => (
-          <button
+          <Button
+            variant="bare"
             key={each}
             type="button"
             role="tab"
@@ -158,15 +161,14 @@ export function EntryPicker({
             }}
           >
             {kindName(each)}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <input
+        <Input
           type="search"
           aria-label="Пошук записів"
           placeholder="Пошук записів"
-          className={INPUT}
           value={query}
           onKeyDown={(event) => {
             // Enter searches as typed; it doesn't save the collection.
@@ -195,7 +197,8 @@ export function EntryPicker({
             ))}
           </select>
         )}
-        <button
+        <Button
+          variant="bare"
           type="button"
           className={SMALL_BUTTON}
           disabled={listed.length === 0}
@@ -207,7 +210,7 @@ export function EntryPicker({
           }}
         >
           Додати всі показані
-        </button>
+        </Button>
       </div>
       <ul
         aria-label="Знайдені записи"
@@ -260,7 +263,8 @@ export function EntryPicker({
               <span data-entry className="flex-1">
                 {lineOf(entryId)}
               </span>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={`Вище: ${label}`}
                 className={SMALL_BUTTON}
@@ -270,8 +274,9 @@ export function EntryPicker({
                 }}
               >
                 ↑
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={`Нижче: ${label}`}
                 className={SMALL_BUTTON}
@@ -281,8 +286,9 @@ export function EntryPicker({
                 }}
               >
                 ↓
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={`Прибрати: ${label}`}
                 className={SMALL_BUTTON}
@@ -291,7 +297,7 @@ export function EntryPicker({
                 }}
               >
                 ×
-              </button>
+              </Button>
             </li>
           );
         })}

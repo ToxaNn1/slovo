@@ -6,6 +6,7 @@ import { codeOf, refusalData } from '../../session';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog } from '../confirm-dialog';
 import { cssGradient } from '../charts';
+import { Button } from '../ui/button';
 
 type Recordings = NonNullable<
   AdminApiOutputs['content']['records']['records'][number]['recordings']
@@ -57,7 +58,8 @@ export function RecordingsCell({
               чекає запису
             </span>
           ) : (
-            <button
+            <Button
+              variant="bare"
               type="button"
               aria-label={`Додати інші голоси: ${label}`}
               className="truncate font-sans font-semibold text-link hover:underline max-[760px]:hidden"
@@ -66,7 +68,7 @@ export function RecordingsCell({
               }}
             >
               Додати інші голоси
-            </button>
+            </Button>
           ))}
       </div>
       <span aria-hidden className="flex gap-1">

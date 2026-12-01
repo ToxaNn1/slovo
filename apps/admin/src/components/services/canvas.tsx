@@ -9,6 +9,7 @@ import {
 
 import { BlockUsage, nearLimitOf, type UsageAnswer } from './usage';
 import { cssGradient, type Gradient } from '../charts';
+import { Button } from '../ui/button';
 
 /** Each Service's usage read, by the Service's id. */
 export type UsageById = ReadonlyMap<string, UsageAnswer>;
@@ -239,7 +240,8 @@ export function ServicesCanvas({
             )}
           </svg>
           {services.map((service) => (
-            <button
+            <Button
+              variant="bare"
               key={service.id}
               type="button"
               aria-label={service.name}
@@ -260,7 +262,7 @@ export function ServicesCanvas({
                 <span className="text-sm font-semibold leading-tight">{service.name}</span>
                 <UsageOf service={service} usage={usage} />
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -286,7 +288,8 @@ function ZoomBar({
       aria-label="Масштаб полотна"
       className="absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:border-white/15 dark:bg-[#13111c] dark:shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
     >
-      <button
+      <Button
+        variant="bare"
         type="button"
         aria-label="Зменшити"
         className={button}
@@ -296,9 +299,10 @@ function ZoomBar({
         }}
       >
         −
-      </button>
+      </Button>
       <span className="min-w-12 text-center font-mono text-xs tabular-nums">{`${String(Math.round(scale * 100))} %`}</span>
-      <button
+      <Button
+        variant="bare"
         type="button"
         aria-label="Збільшити"
         className={button}
@@ -308,10 +312,10 @@ function ZoomBar({
         }}
       >
         +
-      </button>
-      <button type="button" className={`${button} text-xs`} onClick={onFit}>
+      </Button>
+      <Button variant="bare" type="button" className={`${button} text-xs`} onClick={onFit}>
         Вмістити
-      </button>
+      </Button>
     </div>
   );
 }
@@ -330,7 +334,8 @@ export function ServiceCards({
     <ul aria-label="Сервіси" className="flex flex-col gap-2">
       {services.map((service) => (
         <li key={service.id}>
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-label={service.name}
             {...usageDescription(service, usage)}
@@ -346,7 +351,7 @@ export function ServiceCards({
               </span>
               <UsageOf service={service} usage={usage} />
             </span>
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

@@ -19,12 +19,15 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonProps = ComponentProps<'button'> &
+  (
+    | VariantProps<typeof buttonVariants>
+    /** A one-off look the variants don't draw (a tab, a chip, a card): `className` alone styles it. */
+    | { readonly variant: 'bare'; readonly size?: never }
+  );
+
 /** shadcn/ui's Button in the tokens of the design «Шовк». */
-export function Button({
-  className,
-  variant,
-  size,
-  ...props
-}: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {
+export function Button({ className, variant, size, ...props }: ButtonProps) {
+  if (variant === 'bare') return <button className={className} {...props} />;
   return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

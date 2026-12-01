@@ -1,7 +1,8 @@
 import type { Service } from '@slovo/contracts/admin-api';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
 import { ServiceEntries } from './service-entries';
 import { KIND_LABELS, ServiceMoneySection } from './service-money';
 import { RailwayState, WindowUsage, type UsageAnswer } from './usage';
@@ -49,22 +50,12 @@ export function ServiceWindow({
   readonly onClose: () => void;
 }) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
 
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
       aria-labelledby={titleId}
-      className="service-window m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1180px] flex-col gap-5 overflow-y-auto silk-sheet rounded-[24px] p-6 overscroll-contain open:flex"
-      onCancel={(event) => {
-        // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
-        event.preventDefault();
-        onClose();
-      }}
+      className="service-window max-h-[calc(100dvh-2rem)] max-w-[1180px] gap-5 overflow-y-auto p-6"
+      onClose={onClose}
     >
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -91,6 +82,6 @@ export function ServiceWindow({
           <ServiceEntries service={service} />
         </Column>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

@@ -1,9 +1,11 @@
 import { WrongCodeSchema } from '@slovo/contracts/admin-api';
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useId, useRef, useState, type SyntheticEvent } from 'react';
 
 import { adminApi } from '../../api';
 import { codeOf, refusalData } from '../../session';
 import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { Input } from '../ui/input';
 
 /** What the Власник reads of a refused unlock. */
 function refusalOf(error: unknown): string {
@@ -41,13 +43,7 @@ export function VaultUnlockDialog({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-    codeRef.current?.focus();
-  }, []);
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -69,14 +65,11 @@ export function VaultUnlockDialog({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[400px] flex-col silk-sheet rounded-[24px] p-0 open:flex"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+      className="max-w-[400px] p-0"
+      initialFocus={codeRef}
+      onClose={onClose}
     >
       <form className="flex flex-col gap-3.5 px-6 py-5 text-[13px]" onSubmit={submit}>
         <h2 id={titleId} className="font-display text-[17px] font-medium">
@@ -88,13 +81,12 @@ export function VaultUnlockDialog({
         </p>
         <label htmlFor={codeId} className="flex flex-col gap-1.5">
           <span className="text-[12.5px] text-muted-foreground">Код із застосунку</span>
-          <input
+          <Input
             ref={codeRef}
             id={codeId}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={20}
-            className="silk-field"
             value={code}
             onChange={(event) => {
               setCode(event.target.value);
@@ -115,6 +107,6 @@ export function VaultUnlockDialog({
           </Button>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

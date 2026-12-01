@@ -15,6 +15,8 @@ import { CONTENT_KINDS, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { RecordingsCell } from './recordings-cell';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { SilkSelect } from '../ui/silk-select';
 import { Skeleton } from '../ui/skeleton';
 
@@ -129,21 +131,22 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                 setPage(1);
               }}
             >
-              <input
+              <Input
                 aria-label="Пошук"
                 placeholder="Пошук"
-                className={`${FIELD} min-w-0 flex-1`}
+                className="h-[42px] min-w-0 flex-1"
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
                 }}
               />
-              <button
+              <Button
+                variant="bare"
                 type="submit"
                 className="h-[42px] rounded-[14px] bg-sunk px-4 text-sm font-medium hover:bg-row"
               >
                 Шукати
-              </button>
+              </Button>
             </form>
             {kind === 'word' && (
               <SilkSelect
@@ -157,7 +160,8 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                 className={FIELD}
               />
             )}
-            <button
+            <Button
+              variant="bare"
               type="button"
               className="silk-spectrum h-[42px] rounded-[14px] px-[18px] text-sm font-semibold text-white shadow-[0_8px_20px_#b061ff44]"
               onClick={() => {
@@ -165,7 +169,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
               }}
             >
               Додати
-            </button>
+            </Button>
           </div>
           <div className="silk-scroll -mr-2 min-h-[160px] flex-1 overflow-y-auto pr-2">
             <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
@@ -216,7 +220,8 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                     )}
                   >
                     <td className="px-2.5">
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         className={cn(
                           'text-left font-semibold hover:underline',
@@ -227,7 +232,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                         }}
                       >
                         {each.label}
-                      </button>
+                      </Button>
                     </td>
                     <td className="px-2 font-mono text-xs text-muted-foreground max-[760px]:hidden">
                       {each.recordVersion}
@@ -307,7 +312,8 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                     : `Опубліковано, версія ${String(record.data.recordVersion)}`}
                 </span>
               )}
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-label="Закрити"
                 className="absolute top-3.5 right-3.5 hidden size-9 items-center justify-center rounded-xl bg-sunk text-lg font-semibold max-[760px]:flex"
@@ -316,7 +322,7 @@ export function ContentEditor({ editionId }: { readonly editionId: string }) {
                 }}
               >
                 ×
-              </button>
+              </Button>
             </div>
           )}
           {open.at === 'none' && (

@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
+import { Dialog } from './ui/dialog';
+import { Textarea } from './ui/input';
 
 /** A write waiting for its confirmation: what it does, and how it runs with the reason; the dialog stays open until `run` settles. */
 export interface PendingWrite {
@@ -49,13 +51,7 @@ export function ConfirmDialog({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-    reasonRef.current?.focus();
-  }, []);
   const missingReason = asksReason && reason.trim() === '';
 
   const confirm = () => {
@@ -72,15 +68,11 @@ export function ConfirmDialog({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-[520px] flex-col silk-sheet rounded-[24px] p-0 overscroll-contain open:flex backdrop:overflow-hidden backdrop:overscroll-contain"
-      onCancel={(event) => {
-        // Esc or the back gesture: React unmounts the dialog, the browser does not close it.
-        event.preventDefault();
-        onClose();
-      }}
+      className="max-w-[520px] p-0 backdrop:overflow-hidden backdrop:overscroll-contain"
+      initialFocus={reasonRef}
+      onClose={onClose}
     >
       <div className="flex flex-col gap-2 px-6 pt-[22px]">
         <span
@@ -102,12 +94,12 @@ export function ConfirmDialog({
             <span className="text-[12.5px] text-muted-foreground after:content-['_*']">
               Причина
             </span>
-            <textarea
+            <Textarea
               ref={reasonRef}
               id={reasonId}
               rows={2}
               placeholder="Обовʼязково: піде в Журнал дій"
-              className="silk-field resize-y text-[13.5px]"
+              className="resize-y text-[13.5px]"
               maxLength={500}
               value={reason}
               onChange={(event) => {
@@ -137,6 +129,6 @@ export function ConfirmDialog({
           {confirmLabel}
         </Button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

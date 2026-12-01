@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { cn } from '../../lib/utils';
+import { Button } from './button';
 
 /** One choice of a silk select: its name, and a small grey line under it if any. */
 export interface SilkOption<V extends string> {
@@ -144,7 +145,8 @@ export function SilkSelect<V extends string>({
   const shown = options[chosen];
   return (
     <div ref={root} className="relative">
-      <button
+      <Button
+        variant="bare"
         type="button"
         role="combobox"
         aria-label={label}
@@ -182,7 +184,7 @@ export function SilkSelect<V extends string>({
             strokeLinejoin="round"
           />
         </svg>
-      </button>
+      </Button>
       <ul
         ref={list}
         id={`${id}-list`}

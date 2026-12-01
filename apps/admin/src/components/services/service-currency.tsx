@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../../api';
 import { useCurrency, type Currency } from '../../currency';
+import { Button } from '../ui/button';
 import { Loading, Skeleton } from '../ui/skeleton';
 
 const PILL =
@@ -93,7 +94,8 @@ export function CurrencySwitch({
         className={deep ? 'flex gap-0.5 rounded-full bg-white/15 p-1' : 'flex gap-1'}
       >
         {CURRENCIES.map((each) => (
-          <button
+          <Button
+            variant="bare"
             key={each}
             type="button"
             className={deep ? DEEP_PILL : PILL}
@@ -103,7 +105,7 @@ export function CurrencySwitch({
             }}
           >
             {each}
-          </button>
+          </Button>
         ))}
       </div>
       {rate && currency === 'UAH' ? <RateLine tone="text-muted-foreground" /> : null}

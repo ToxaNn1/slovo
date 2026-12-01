@@ -1,4 +1,5 @@
 import { cn } from '../lib/utils';
+import { Button } from './ui/button';
 
 /** A page number, or a gap of pages left out. */
 type Step =
@@ -41,7 +42,8 @@ export function Pager({
     <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-subtle">{`${String(first)}–${String(last)} з ${String(total)}`}</p>
       <div className="flex flex-wrap items-center gap-0.5 rounded-[11px] bg-sunk p-[3px]">
-        <button
+        <Button
+          variant="bare"
           type="button"
           className={cn(
             stepClass,
@@ -53,14 +55,15 @@ export function Pager({
           }}
         >
           Назад
-        </button>
+        </Button>
         {stepsOf(page, pages).map((step) =>
           step.at === 'gap' ? (
             <span key={`gap-${String(step.after)}`} className="px-1 text-xs text-subtle">
               …
             </span>
           ) : (
-            <button
+            <Button
+              variant="bare"
               key={step.page}
               type="button"
               aria-current={step.page === page ? 'page' : undefined}
@@ -75,10 +78,11 @@ export function Pager({
               }}
             >
               {step.page}
-            </button>
+            </Button>
           ),
         )}
-        <button
+        <Button
+          variant="bare"
           type="button"
           className={cn(
             stepClass,
@@ -90,7 +94,7 @@ export function Pager({
           }}
         >
           Далі
-        </button>
+        </Button>
       </div>
     </nav>
   );

@@ -9,6 +9,7 @@ import { CONTENT_KINDS, categoryOptionsOf, type KindEditor } from '../content-ed
 import { RecordForm } from '../content-editor/record-form';
 import { Button } from '../ui/button';
 import { readableField } from './readable';
+import { Input } from '../ui/input';
 import { Loading, Skeleton, SkeletonBody } from '../ui/skeleton';
 
 interface Reviewed {
@@ -351,13 +352,13 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
               <label htmlFor="review-retire-reason" className="text-[13px]">
                 Причина (необовʼязково)
               </label>
-              <input
+              <Input
                 id="review-retire-reason"
                 value={reason}
                 onChange={(event) => {
                   setReason(event.target.value);
                 }}
-                className="silk-field h-11 text-[15px]"
+                className="h-11 text-[15px]"
               />
               <div className="flex gap-2">
                 <Button type="submit" variant="danger" disabled={busy}>
