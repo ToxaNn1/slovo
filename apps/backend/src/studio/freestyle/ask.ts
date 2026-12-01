@@ -39,6 +39,14 @@ state, no timers, no randomness except \`props.random\`.
   places one of our real app screenshots, inside an SVG, cover-fitted and
   clipped to the box with rounded corners. Use it on a drawn phone's screen.
 - \`screenshots\` — the ids of the screenshots given, in order.
+- \`Sound\` — a component that draws nothing and plays one of our sounds:
+  \`h(Sound, { id, at, volume })\` starts sound \`id\` on frame \`at\` (volume 0–1,
+  0.8 by default). Ids: 'whoosh', 'swish', 'pop', 'stamp', 'pluck', 'crack',
+  'chime', 'beat', 'horn', 'miss', 'knock-1'. Place 4 to 12 cues, one per
+  key moment, in every frame's tree: 'whoosh' or 'stamp' when the word lands,
+  'pluck' on its definition or example, 'pop' on small items (chips, badges),
+  'swish' on fast motion. Our music bed already plays under the video; never
+  place a cue on the end card.
 - \`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
   Remotion's, but it clamps at both ends unless you pass \`extrapolateLeft\` or
   \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;

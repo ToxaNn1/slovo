@@ -162,13 +162,22 @@ const parts = new WeakMap<object, (props: Record<string, unknown>) => ReactNode>
 const isPart = (value: unknown): value is (props: Record<string, unknown>) => unknown =>
   typeof value === 'function';
 
+/** The function a part element was made from, by the element's type. */
+const draws = new WeakMap<object, (props: Record<string, unknown>) => unknown>();
+
 function partOf(draw: (props: Record<string, unknown>) => unknown) {
   let part = parts.get(draw);
   if (part === undefined) {
     part = (props) => nodeOf(draw(props));
     parts.set(draw, part);
+    draws.set(part, draw);
   }
   return part;
+}
+
+/** The function behind a part element's `type` (the runner's or the module's own); undefined for a tag. */
+export function drawOf(type: unknown): ((props: Record<string, unknown>) => unknown) | undefined {
+  return typeof type === 'function' ? draws.get(type) : undefined;
 }
 
 /**

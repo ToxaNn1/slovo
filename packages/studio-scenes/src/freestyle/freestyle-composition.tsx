@@ -13,6 +13,7 @@ import {
   continueRender,
   delayRender,
   Easing,
+  Html5Audio,
   Sequence,
   spring,
   useCurrentFrame,
@@ -20,9 +21,10 @@ import {
 } from 'remotion';
 
 import { Fonts } from '../look';
-import { cl, eOut, prog } from '../motion';
-import { Logo } from '../overlay/overlay-composition';
+import { eOut, prog } from '../motion';
+import { SOUNDS } from '../sounds';
 import { FPS } from '../timeline';
+import { SlovoWordmark, wordmarkSizeFor } from '../wordmark';
 import {
   COLORS,
   endCardFrom,
@@ -31,6 +33,12 @@ import {
   interpolate,
   random,
 } from './freestyle-api';
+import {
+  freestyleBedFrames,
+  freestyleBedVolume,
+  freestyleSoundCues,
+  Sound,
+} from './freestyle-sound';
 import { lookParts } from './look-parts';
 import { compileFreestyle, type VideoProps } from './runner';
 
@@ -141,20 +149,29 @@ class ModuleBoundary extends Component<
   }
 }
 
+/**
+ * Our end card: the frame cross-fades to paper over 0.4 s, then the SLOVO
+ * wordmark fades in over 0.45 s, rising about 40 px (at 1080 px), its band
+ * 71% of the frame's shorter side.
+ */
 function EndCard({ width, height }: { width: number; height: number }) {
-  const frame = useCurrentFrame();
-  const t = frame / FPS;
-  const appear = eOut(prog(t, 0, 0.5));
-  const logoWidth = Math.min(width, height) * 0.62;
-  const logoHeight = logoWidth * 0.3;
-  const top = (height - logoHeight) / 2 + (1 - appear) * logoHeight * 0.3;
-  const left = (width - logoWidth) / 2;
+  const t = useCurrentFrame() / FPS;
+  const paper = prog(t, 0, 0.4);
+  const logo = eOut(prog(t, 0.4, 0.45));
+  const short = Math.min(width, height);
+  const rise = (1 - logo) * short * (40 / 1080);
   return (
-    <AbsoluteFill style={{ background: COLORS.paper, opacity: cl(appear * 1.4) }}>
-      <Logo
-        box={{ left, top, right: left + logoWidth, bottom: top + logoHeight }}
-        opacity={appear}
-      />
+    <AbsoluteFill
+      style={{
+        background: COLORS.paper,
+        opacity: paper,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <div style={{ opacity: logo, transform: `translateY(${String(rise)}px)` }}>
+        <SlovoWordmark size={wordmarkSizeFor(short * 0.71)} />
+      </div>
     </AbsoluteFill>
   );
 }
@@ -177,6 +194,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
       height,
       h: guardedElement,
       Screenshot: screenshotPart(video.screenshots),
+      Sound,
       screenshots: video.screenshots.map((shot) => shot.id),
       interpolate,
       spring,
@@ -193,6 +211,10 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
   }, [compiled, onModuleError]);
   if (!compiled.ok && onModuleError === undefined) throw new Error(compiled.error);
   const endCard = endCardFrom(video);
+  const cues = useMemo(
+    () => (compiled.ok ? freestyleSoundCues(compiled.Video, api, video) : []),
+    [compiled, api, video],
+  );
   const drawn = compiled.ok ? <ModuleFrame Video={compiled.Video} api={api} /> : null;
   return (
     <AbsoluteFill style={{ background: COLORS.paper, overflow: 'hidden' }}>
@@ -211,6 +233,25 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
           <EndCard width={width} height={height} />
         </Sequence>
       )}
+      <Sequence durationInFrames={freestyleBedFrames(video)} name="bed" layout="none">
+        <Html5Audio
+          src={SOUNDS.pad}
+          loop
+          volume={(frame) => freestyleBedVolume(frame, video)}
+          // The page's sandboxed Player loads no media (FREESTYLE_FRAME_CSP): it plays silent there.
+          {...(onModuleError === undefined ? {} : { onError: () => undefined })}
+        />
+      </Sequence>
+      {cues.map((cue) => (
+        <Sequence
+          key={`${cue.sound}@${String(cue.at)}`}
+          from={cue.at}
+          name={cue.sound}
+          layout="none"
+        >
+          <Html5Audio src={SOUNDS[cue.sound]} volume={cue.volume} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 }

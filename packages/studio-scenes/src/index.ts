@@ -40,3 +40,4 @@ export {
 } from './freestyle/frame-protocol';
 export { SAMPLE_FREESTYLE_MODULE } from './freestyle/sample-module';
 export { type Mood, Rupor } from './rupor';
+export { SlovoWordmark, WORDMARK, wordmarkSizeFor, wordmarkWidth } from './wordmark';
