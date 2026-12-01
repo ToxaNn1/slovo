@@ -384,7 +384,7 @@ function KindRow({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { setKind, setKindWeight } = useMixChanges();
+  const { setKind } = useMixChanges();
   const [selected, choose] = useChosenAtOnce<'off' | 'on' | MixKindWeight>(
     !on ? 'off' : (weight ?? 'on'),
   );
@@ -418,17 +418,14 @@ function KindRow({
         segments={segments}
         selected={selected}
         onSelect={(chosen) => {
+          // Each choice is the kind's whole state, in the Mix and at the weight chosen, so the
+          // Mix ends on the last tap: a quick tap can run this handler of an earlier render,
+          // whose `selected` no longer shows what was chosen (owner check 1.12).
           choose(
             chosen,
-            chosen === 'off'
-              ? setKind(kind, false)
-              : chosen === 'on'
-                ? setKind(kind, true)
-                : // From the choice shown, which runs ahead of the Mix while a change lands:
-                  // a kind shown out of the Mix comes in at the weight chosen, in one change.
-                  selected === 'off'
-                  ? setKind(kind, true, chosen)
-                  : setKindWeight(kind, chosen),
+            chosen === 'off' || chosen === 'on'
+              ? setKind(kind, chosen === 'on')
+              : setKind(kind, true, chosen),
           );
         }}
       />
