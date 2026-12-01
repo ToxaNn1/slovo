@@ -874,7 +874,7 @@ function ActionLog() {
           accent={(_, index) => index === actions.data.perDay.length - 1}
         />
       )}
-      <div className="overflow-x-auto">
+      <div className="max-h-[520px] overflow-auto">
         <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-y-1 text-left text-xs">
           <colgroup>
             <col className="w-[12%]" />
