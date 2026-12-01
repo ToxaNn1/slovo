@@ -2,6 +2,7 @@ import {
   BEDS,
   FORMATS,
   MASCOT_MOODS,
+  READINGS_PER_GENERATION,
   SCENARIOS_PER_GENERATION,
   SCENE_SECONDS,
   SCENE_TYPES,
@@ -72,3 +73,26 @@ Answer with JSON only, no prose and no code fence:
 {"scenarios": [ ${String(SCENARIOS_PER_GENERATION)} objects ]}
 Each object: \`title\` (≤ 120), \`format\` (one of the format keys), \`why\` (why this video works, ≤ 600), \`check\` (≤ 400), \`theme\` ("light" or "dark"), \`bed\` (${BEDS.map((bed) => `"${bed}"`).join(', ')}), \`scenes\` (≤ 14), \`caption\` (the post text, ≤ 2200, ending with a question that invites a comment), \`hashtags\` (≤ 12, each starting with #), \`emoji\` (≤ 8).
 Make the ${String(SCENARIOS_PER_GENERATION)} Scenarios different from each other: another hook, another format or another angle.`;
+
+/**
+ * The stable prompt of a Generation about the owner's free idea: three
+ * Readings of the idea, each of which becomes an AI-відео. It is free on
+ * purpose: no word video, no Рупор and no SLOVO voice unless the idea asks.
+ */
+export const IDEA_PROMPT = `You read the owner's idea for a short vertical video and offer ${String(READINGS_PER_GENERATION)} different ways to tell it. Each reading becomes a 2D animated video that another model draws as code, with shapes and text only. Every text a viewer reads is Ukrainian.
+
+## The idea is free
+
+Follow the idea as it is: its subject, its mood and its style. It is not about a word and not about any app. Do not add a mascot, a logo, a brand or a house voice of your own.
+Set \`look\` to "slovo" only when the idea asks for Рупор or SLOVO's style (Рупор is SLOVO's loudspeaker mascot); otherwise "clean".
+
+## What can be drawn
+
+Shapes, gradients, text and simple characters drawn with shapes, moving smoothly. No photos, no real faces, no filmed video, no sound effects you rely on. A reading that needs them is not one; say what it shows instead.
+
+## The answer
+
+Answer with JSON only, no prose and no code fence:
+{"readings": [ ${String(READINGS_PER_GENERATION)} objects ]}
+Each object: \`title\` (≤ 120), \`story\` (what happens in the video, 2-3 sentences, ≤ 600), \`seconds\` (a whole number, 5-30), \`caption\` (the post text, ≤ 2200, ending with a question that invites a comment), \`hashtags\` (≤ 12, each starting with #), \`emoji\` (≤ 8), \`look\` ("clean" or "slovo").
+Make the ${String(READINGS_PER_GENERATION)} readings different from each other: another angle, another hook or another story.`;

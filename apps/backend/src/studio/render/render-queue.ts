@@ -562,7 +562,16 @@ export function createRenderQueue({
           .from(studioFreestyles)
           .where(eq(studioFreestyles.id, of.freestyleId));
         if (freestyle === undefined) return undefined;
-        const { prompt } = freestyle.request;
+        const { prompt, post } = freestyle.request;
+        if (post !== null) {
+          // A Reading's video: its title is the prompt's first line, its caption the Reading's.
+          const [title = ''] = prompt.split('\n');
+          return {
+            title: title.slice(0, WORD_CHARACTERS),
+            scenario: post,
+            historyUrl: studioUrl('/history'),
+          };
+        }
         const title = prompt.slice(0, WORD_CHARACTERS);
         return {
           title,

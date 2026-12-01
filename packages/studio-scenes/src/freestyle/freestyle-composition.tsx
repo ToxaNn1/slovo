@@ -31,6 +31,7 @@ import {
   guardedElement,
   random,
 } from './freestyle-api';
+import { lookParts } from './look-parts';
 import { compileFreestyle, type VideoProps } from './runner';
 
 export interface FreestyleCompositionProps {
@@ -183,6 +184,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
       clamp: (value: number, min: number, max: number) => Math.min(max, Math.max(min, value)),
       random,
       colors: COLORS,
+      ...lookParts(video.look),
     }),
     [video, width, height],
   );

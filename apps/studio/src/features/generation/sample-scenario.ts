@@ -1,4 +1,10 @@
-import type { Format, GenerationRequest, Scenario } from '@slovo/contracts/studio';
+import {
+  type Format,
+  type GenerationRequest,
+  type Reading,
+  READING_SECONDS,
+  type Scenario,
+} from '@slovo/contracts/studio';
 
 const FORMATS_BY_INDEX: readonly Format[] = ['missing', 'guess', 'stress'];
 
@@ -55,5 +61,19 @@ export function sampleScenario(request: GenerationRequest, index: number): Scena
     hashtags: ['#рупор', '#рідкісніслова'],
     emoji: [],
     music: null,
+  };
+}
+
+/** A plain Reading of an idea for the fake API, so the Readings page works without the backend. */
+export function sampleReading(request: GenerationRequest, index: number): Reading {
+  const subject = subjectText(request);
+  return {
+    title: `Прочитання ${String(index + 1)}: ${subject}`.slice(0, 120),
+    story: `Кадр за кадром: ${subject}. Наприкінці глядач бачить, до чого це було.`.slice(0, 600),
+    seconds: READING_SECONDS + index - 1,
+    caption: `${subject} — а ти помічав таке?`.slice(0, 2200),
+    hashtags: ['#slovo', '#ідея'],
+    emoji: ['✨'],
+    look: 'clean',
   };
 }

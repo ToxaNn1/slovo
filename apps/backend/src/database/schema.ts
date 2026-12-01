@@ -24,6 +24,7 @@ import type {
   GenerationRequest,
   GroupPostState,
   Overlay,
+  Reading,
   Scenario,
 } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
@@ -925,7 +926,10 @@ export const studioGenerations = pgTable(
     /** `generating`, `ready` or `failed`. */
     status: text('status').notNull(),
     error: text('error'),
+    /** The Scenarios of a Generation about a Word; an idea's are in `readings`. */
     scenarios: jsonb('scenarios').$type<Scenario[]>().notNull().default([]),
+    /** The Readings of a Generation about an idea. */
+    readings: jsonb('readings').$type<Reading[]>().notNull().default([]),
     inputTokens: integer('input_tokens').notNull().default(0),
     outputTokens: integer('output_tokens').notNull().default(0),
     cacheReadTokens: integer('cache_read_tokens').notNull().default(0),

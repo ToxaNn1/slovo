@@ -1,11 +1,13 @@
 import {
   GenerationRequestSchema,
+  READINGS_PER_GENERATION,
   RewriteSchema,
   ScenarioSchema,
   SCENARIOS_PER_GENERATION,
+  readReadings,
   readScenarios,
-  type Generation,
   type GenerationRequest,
+  type Reading,
   type Scenario,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
@@ -23,13 +25,16 @@ import {
 } from '../../database/schema';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from '../studio-ports';
 import {
+  ANSWERS,
   LESSONS,
   generationAsk,
+  ideaAsk,
   repairAsk,
   rewriteAsk,
   type RatingLesson,
   type ReferenceImage,
 } from './ask';
+import { generationOf, type GenerationRow } from './generation-row';
 import { referenceFrameKey } from './references';
 import { NO_USAGE, addUsage, costUsd, paidUsage } from './pricing';
 import { guardSpend, readSpend, type SpendRefusal } from './spend';
@@ -56,29 +61,21 @@ const MALFORMED =
   'Claude двічі відповів не за форматом, тож сценаріїв немає. Спробуй ще раз або зміни запит.';
 const MODEL_FAILED = 'Claude не відповів. Спробуй ще раз за хвилину.';
 
-type Row = typeof studioGenerations.$inferSelect;
+type Written<T> =
+  | { readonly kind: 'written'; readonly items: T[]; readonly usage: TokenUsage }
+  | { readonly kind: 'malformed' | 'failed'; readonly usage: TokenUsage };
 
-function generationOf(row: Row): Generation {
-  return {
-    id: row.id,
-    createdAt: row.createdAt.toISOString(),
-    request: row.request,
-    status: row.status === 'ready' || row.status === 'failed' ? row.status : 'generating',
-    error: row.error,
-    scenarios: row.scenarios,
-    costUsd: row.costUsd,
-  };
-}
+/** What a new Generation stores: its Scenarios or its Readings. */
+type Made = { readonly scenarios: Scenario[] } | { readonly readings: Reading[] };
 
-/** The reply as exactly `wanted` Scenarios, asking once more when it holds fewer. */
-async function writeScenarios(
+/** The reply as exactly `wanted` items, asking once more when it holds fewer. */
+async function writeList<T>(
   ports: GenerationDependencies['ports'],
   ask: ScenarioAsk,
   wanted: number,
-): Promise<
-  | { readonly kind: 'written'; readonly scenarios: Scenario[]; readonly usage: TokenUsage }
-  | { readonly kind: 'malformed' | 'failed'; readonly usage: TokenUsage }
-> {
+  key: keyof typeof ANSWERS,
+  read: (text: string) => T[],
+): Promise<Written<T>> {
   let usage = NO_USAGE;
   let next = ask;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -89,18 +86,19 @@ async function writeScenarios(
       return { kind: 'failed', usage: addUsage(usage, paidUsage(cause)) };
     }
     usage = addUsage(usage, answer.usage);
-    const scenarios = readScenarios(answer.text);
-    if (scenarios.length >= wanted) {
-      return { kind: 'written', scenarios: scenarios.slice(0, wanted), usage };
+    const items = read(answer.text);
+    if (items.length >= wanted) {
+      return { kind: 'written', items: items.slice(0, wanted), usage };
     }
-    next = repairAsk(ask, answer.text, wanted);
+    next = repairAsk(ask, answer.text, wanted, key);
   }
   return { kind: 'malformed', usage };
 }
 
 /**
  * The studio's Generation API (spec #2242, ticket #2245): three Scenarios
- * from the model about a Word or an idea, a free-text rewrite of one
+ * from the model about a Word, or three Readings of a free idea that each
+ * become an AI-відео; a free-text rewrite of one
  * Scenario, and what the month has cost. Every model call counts against the
  * day's Generations and the month's dollars; past either the call is refused
  * and the owner told once. Mounted behind the studio's sign-in.
@@ -108,15 +106,14 @@ async function writeScenarios(
 export function generationRoutes({ database, clock, ports }: GenerationDependencies) {
   const { db } = database;
 
-  async function entryOf(request: GenerationRequest): Promise<string | undefined> {
-    if (request.subject.kind !== 'word') return undefined;
+  async function entryOf(wordId: string): Promise<string | undefined> {
     const [row] = await db
       .select({ fields: contentWords.fields })
       .from(contentWords)
       .where(
         and(
           eq(contentWords.editionId, EDITION_ID),
-          eq(contentWords.id, request.subject.wordId),
+          eq(contentWords.id, wordId),
           eq(contentWords.retired, false),
         ),
       );
@@ -188,10 +185,49 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
   }
 
   /** The stored Generation of an id, or undefined for none or a malformed id. */
-  async function stored(id: string): Promise<Row | undefined> {
+  async function stored(id: string): Promise<GenerationRow | undefined> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
     const [row] = await db.select().from(studioGenerations).where(eq(studioGenerations.id, id));
     return row;
+  }
+
+  /** Asks the model for what the request is about: Scenarios of a Word, Readings of an idea. */
+  async function make(
+    request: GenerationRequest,
+  ): Promise<
+    | { readonly kind: 'written'; readonly made: Made; readonly usage: TokenUsage }
+    | Exclude<Written<never>, { kind: 'written' }>
+  > {
+    const { subject } = request;
+    if (subject.kind === 'idea') {
+      const ask = ideaAsk({ request, idea: subject.text, images: await images(request) });
+      const result = await writeList(ports, ask, READINGS_PER_GENERATION, 'readings', readReadings);
+      return result.kind === 'written'
+        ? { kind: 'written', made: { readings: result.items }, usage: result.usage }
+        : result;
+    }
+    const [entry, ratings, references] = await Promise.all([
+      entryOf(subject.wordId),
+      lessons(),
+      images(request),
+    ]);
+    const ask = generationAsk({
+      request,
+      lemma: subject.lemma,
+      entry,
+      ratings,
+      images: references,
+    });
+    const result = await writeList(
+      ports,
+      ask,
+      SCENARIOS_PER_GENERATION,
+      'scenarios',
+      readScenarios,
+    );
+    return result.kind === 'written'
+      ? { kind: 'written', made: { scenarios: result.items }, usage: result.usage }
+      : result;
   }
 
   const refuse = (refused: SpendRefusal) => ({ code: refused, message: REFUSALS[refused] });
@@ -224,19 +260,13 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
           .returning({ id: studioGenerations.id });
         if (created === undefined) throw new Error('the Generation was not stored');
 
-        const [entry, ratings, references] = await Promise.all([
-          entryOf(request),
-          lessons(),
-          images(request),
-        ]);
-        const ask = generationAsk({ request, entry, ratings, images: references });
-        const result = await writeScenarios(ports, ask, SCENARIOS_PER_GENERATION);
+        const result = await make(request);
         const totals = await logCall(created.id, 'generation', result.usage, now);
         const [row] = await db
           .update(studioGenerations)
           .set(
             result.kind === 'written'
-              ? { ...totals, status: 'ready', scenarios: result.scenarios }
+              ? { ...totals, status: 'ready', ...result.made }
               : {
                   ...totals,
                   status: 'failed',
@@ -271,7 +301,10 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
         const parsed = await body(c.req.raw, ScenarioSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
         const found = await stored(c.req.param('id'));
-        const kept = Number.isInteger(index) ? found?.scenarios[index] : undefined;
+        const kept =
+          Number.isInteger(index) && found?.request.subject.kind === 'word'
+            ? found.scenarios[index]
+            : undefined;
         if (found === undefined || kept === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
         const scenarios = found.scenarios.map((old, at) => (at === index ? parsed.data : old));
         const [row] = await db
@@ -289,25 +322,27 @@ export function generationRoutes({ database, clock, ports }: GenerationDependenc
         const parsed = await body(c.req.raw, RewriteSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
         const found = await stored(id);
-        const scenario = Number.isInteger(index) ? found?.scenarios[index] : undefined;
-        if (found === undefined || scenario === undefined)
+        const subject = found?.request.subject;
+        const scenario =
+          Number.isInteger(index) && subject?.kind === 'word' ? found?.scenarios[index] : undefined;
+        if (found === undefined || subject?.kind !== 'word' || scenario === undefined)
           return c.json({ code: 'NOT_FOUND' }, 404);
 
         const now = clock.now();
         const { refused } = await guardSpend(database, ports.messenger, now);
         if (refused !== undefined) return c.json(refuse(refused), 429);
 
-        const [entry, ratings] = await Promise.all([entryOf(found.request), lessons()]);
+        const [entry, ratings] = await Promise.all([entryOf(subject.wordId), lessons()]);
         const ask = rewriteAsk({
-          request: found.request,
+          lemma: subject.lemma,
           entry,
           ratings,
           scenario,
           instruction: parsed.data.instruction,
         });
-        const result = await writeScenarios(ports, ask, 1);
+        const result = await writeList(ports, ask, 1, 'scenarios', readScenarios);
         const totals = await logCall(found.id, 'rewrite', result.usage, now);
-        const [rewritten] = result.kind === 'written' ? result.scenarios : [];
+        const [rewritten] = result.kind === 'written' ? result.items : [];
         const scenarios =
           rewritten === undefined
             ? found.scenarios

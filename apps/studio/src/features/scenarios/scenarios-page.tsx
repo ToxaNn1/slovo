@@ -5,6 +5,7 @@ import {
   type Scenario,
   scenarioSeconds,
   type Size,
+  type WordGeneration,
 } from '@slovo/contracts/studio';
 import { Player } from '@remotion/player';
 import {
@@ -320,7 +321,7 @@ function ScenarioEditor({
   onClose,
 }: {
   api: ScenariosApi;
-  generation: Generation;
+  generation: WordGeneration;
   index: number;
   preview: Preview;
   browserRenderer: BrowserRenderer;
@@ -419,7 +420,7 @@ function AskSheet({
   onAsked,
   onClose,
 }: {
-  generation: Generation;
+  generation: WordGeneration;
   index: number;
   onAsked: (instruction: string) => void;
   onClose: () => void;
@@ -465,7 +466,7 @@ export function ScenariosPage({
   browserRenderer,
 }: {
   api: ScenariosApi;
-  generation: Generation;
+  generation: WordGeneration;
   sub: string;
   onBack: () => void;
   onGeneration: (generation: Generation) => void;

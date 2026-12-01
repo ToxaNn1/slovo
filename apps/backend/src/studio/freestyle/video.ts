@@ -52,5 +52,6 @@ export async function freestyleVideoOf(
     size,
     screenshots,
     endCard: row.request.endCard,
+    look: row.request.look,
   };
 }

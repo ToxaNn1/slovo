@@ -13,7 +13,15 @@ const item: FreestyleItem = {
   freestyle: {
     id: ID,
     createdAt: '2026-11-29T10:00:00.000Z',
-    request: { prompt: 'кіт іде', seconds: 10, size: '9:16', screenshots: [], endCard: true },
+    request: {
+      prompt: 'кіт іде',
+      seconds: 10,
+      size: '9:16',
+      screenshots: [],
+      endCard: true,
+      look: 'clean',
+      post: null,
+    },
     status: 'ready',
     error: null,
     module: SAMPLE_FREESTYLE_MODULE,
@@ -28,6 +36,7 @@ const item: FreestyleItem = {
     size: '9:16',
     screenshots: [],
     endCard: true,
+    look: 'clean',
   },
   renders: [],
 };

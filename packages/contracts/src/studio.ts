@@ -7,7 +7,14 @@
  */
 import { z } from 'zod';
 
-import { FreestyleSchema, FreestyleVideoSchema } from './studio-freestyle';
+import {
+  FREESTYLE_LOOKS,
+  FREESTYLE_MAX_SECONDS,
+  FREESTYLE_MIN_SECONDS,
+  FreestyleSchema,
+  FreestyleVideoSchema,
+  type FreestyleRequest,
+} from './studio-freestyle';
 
 export * from './studio-freestyle';
 
@@ -226,9 +233,7 @@ export function normScenario(value: unknown): Scenario {
     bed: oneOf(BEDS, input['bed'] ?? spec['bed'], 'pad'),
     scenes,
     caption: text(input['caption'], 2200),
-    hashtags: texts(input['hashtags'], 40, 12)
-      .map((tag) => `#${tag.replace(/^#+/, '').replace(/\s+/g, '')}`)
-      .filter((tag) => tag.length > 1),
+    hashtags: hashtagsOf(input['hashtags']),
     emoji: texts(input['emoji'], 16, 8),
     music: null,
   };
@@ -279,6 +284,74 @@ export function readScenarios(raw: string): Scenario[] {
   const input = record(value);
   const list = Array.isArray(value) ? value : (input['scenarios'] ?? input['variants']);
   return Array.isArray(list) ? list.slice(0, SCENARIOS_PER_GENERATION).map(normScenario) : [];
+}
+
+// ─── Reading ────────────────────────────────────────────────────────────────
+
+/** One Generation about an idea is three Readings. */
+export const READINGS_PER_GENERATION = 3;
+/** A Reading's length when the model named none: the middle of 12-15 s. */
+export const READING_SECONDS = 13;
+
+/**
+ * One reading of the owner's free idea: what the video shows, not a word
+ * video. «Зробити це відео» makes it an AI-відео (`readingFreestyle`).
+ */
+export const ReadingSchema = z.strictObject({
+  title: z.string().min(1).max(120),
+  /** What happens in the video, in 2-3 sentences. */
+  story: z.string().max(600),
+  seconds: z.int().min(FREESTYLE_MIN_SECONDS).max(FREESTYLE_MAX_SECONDS),
+  caption: z.string().max(2200),
+  hashtags: z.array(z.string().min(2).max(41)).max(12),
+  emoji: z.array(z.string().min(1).max(16)).max(8),
+  /** `slovo` only when the idea asked for Рупор or our style. */
+  look: z.enum(FREESTYLE_LOOKS),
+});
+export type Reading = z.infer<typeof ReadingSchema>;
+
+const hashtagsOf = (value: unknown) =>
+  texts(value, 40, 12)
+    .map((tag) => `#${tag.replace(/^#+/, '').replace(/\s+/g, '')}`)
+    .filter((tag) => tag.length > 1);
+
+/** Any value as a Reading; what the model wrote goes through here. */
+export function normReading(value: unknown): Reading {
+  const input = record(value);
+  return {
+    title: text(input['title'], 120) || 'Прочитання',
+    story: text(input['story'], 600),
+    seconds: Math.round(
+      clamp(input['seconds'], FREESTYLE_MIN_SECONDS, FREESTYLE_MAX_SECONDS, READING_SECONDS),
+    ),
+    caption: text(input['caption'], 2200),
+    hashtags: hashtagsOf(input['hashtags']),
+    emoji: texts(input['emoji'], 16, 8),
+    look: oneOf(FREESTYLE_LOOKS, input['look'], 'clean'),
+  };
+}
+
+/** The model's raw reply as at most three Readings: `{"readings": [...]}` or a bare array. */
+export function readReadings(raw: string): Reading[] {
+  const value = firstJson(raw);
+  const list = Array.isArray(value) ? value : record(value)['readings'];
+  return Array.isArray(list) ? list.slice(0, READINGS_PER_GENERATION).map(normReading) : [];
+}
+
+/**
+ * «Зробити це відео»: the AI-відео of a Reading, its caption kept with it.
+ * Our end card comes with our style only; a clean canvas ends on its own frame.
+ */
+export function readingFreestyle(reading: Reading): FreestyleRequest {
+  return {
+    prompt: `${reading.title}\n\n${reading.story}`.trim(),
+    seconds: reading.seconds,
+    size: '9:16',
+    screenshots: [],
+    endCard: reading.look === 'slovo',
+    look: reading.look,
+    post: { caption: reading.caption, hashtags: reading.hashtags, emoji: reading.emoji },
+  };
 }
 
 /** How long the video of a Scenario runs, in seconds. */
@@ -373,17 +446,35 @@ export type GenerationRequest = z.infer<typeof GenerationRequestSchema>;
 
 export const GENERATION_STATUSES = ['generating', 'ready', 'failed'] as const;
 
-export const GenerationSchema = z.strictObject({
+const generationFields = {
   id: z.uuid(),
   createdAt: z.iso.datetime(),
   request: GenerationRequestSchema,
   status: z.enum(GENERATION_STATUSES),
   /** Why the model call failed; null unless failed. */
   error: z.string().max(600).nullable(),
-  scenarios: z.array(ScenarioSchema).max(SCENARIOS_PER_GENERATION),
   costUsd: z.number().min(0),
-});
+};
+
+/**
+ * A Generation about a Word gives Scenarios, word videos the studio renders;
+ * one about a free idea gives Readings, each of which becomes an AI-відео.
+ */
+export const GenerationSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('word'),
+    ...generationFields,
+    scenarios: z.array(ScenarioSchema).max(SCENARIOS_PER_GENERATION),
+  }),
+  z.strictObject({
+    kind: z.literal('idea'),
+    ...generationFields,
+    readings: z.array(ReadingSchema).max(READINGS_PER_GENERATION),
+  }),
+]);
 export type Generation = z.infer<typeof GenerationSchema>;
+export type WordGeneration = Extract<Generation, { kind: 'word' }>;
+export type IdeaGeneration = Extract<Generation, { kind: 'idea' }>;
 
 /** «Попросити Claude»: a free-text rewrite of one Scenario. */
 export const RewriteSchema = z.strictObject({ instruction: z.string().trim().min(1).max(1000) });
@@ -599,7 +690,7 @@ export type MusicTrack = z.infer<typeof MusicTrackSchema>;
 export const HistoryItemSchema = z.strictObject({
   generation: GenerationSchema,
   renders: z.array(RenderSchema),
-  /** The rating of each Scenario by its index; null where none. */
+  /** The rating of each Scenario by its index; null where none; none for an idea. */
   ratings: z.array(RatingSchema.nullable()).max(SCENARIOS_PER_GENERATION),
 });
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;
