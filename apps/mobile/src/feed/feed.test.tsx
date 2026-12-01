@@ -348,7 +348,7 @@ describe('the card in front of the reader', () => {
     });
 
     await act(() => {
-      landing.ask();
+      landing.ask('dashboard');
     });
 
     const card = place.cardInFront();

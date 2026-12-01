@@ -194,7 +194,7 @@ function wordOfTheDayOn(card: FeedCard | undefined): string | undefined {
 /** Asks for the landing, as the «Слово дня» intent does, and lets the Feed land it. */
 async function ask(landing: WordOfTheDayLanding) {
   await act(() => {
-    landing.ask();
+    landing.ask('link');
   });
 }
 

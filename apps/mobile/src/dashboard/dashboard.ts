@@ -44,13 +44,14 @@ export interface DashboardScreen {
 
 const previousWordsTitle = editionStrings.dashboard.previousWords.title;
 
-/** The last ask that opened the Feed, kept across Dashboard mounts so each ask opens it once. */
+/** The last ask the Dashboard opened the Feed for, kept across its mounts so each ask opens it once. */
 let feedOpenedFor: LandingAsked | undefined;
 
 /**
  * The Dashboard's blocks and actions. A landing on the Word of the Day card,
- * asked by «До картки →» or by the «Слово дня» App Intent, opens the Feed
- * over the Dashboard, where the Feed lands it. Each ask opens the
+ * asked by «До картки →» or by the «Слово дня» App Intent at launch, opens
+ * the Feed over the Dashboard, where the Feed lands it; while the app runs
+ * the intent's link opens the Feed itself, and the Dashboard leaves it. Each ask opens the
  * Feed once: it keeps waiting there for the card, such as on a cold start, so
  * a return to the Dashboard while the Feed lacks the card stays on it.
  */
@@ -64,7 +65,7 @@ export function useDashboardScreen(): DashboardScreen {
   const focused = useIsFocused();
   const asked = useSyncExternalStore(wordOfTheDayLanding.subscribe, wordOfTheDayLanding.asked);
   useEffect(() => {
-    if (!focused || asked === undefined || asked === feedOpenedFor) return;
+    if (!focused || asked?.feedOpener !== 'dashboard' || asked === feedOpenedFor) return;
     feedOpenedFor = asked;
     openScreen('/feed');
   }, [focused, asked, openScreen]);
@@ -74,7 +75,9 @@ export function useDashboardScreen(): DashboardScreen {
     reveal: () => {
       void keep('the reveal of the Word of the Day', dashboard.reveal());
     },
-    toCard: wordOfTheDayLanding.ask,
+    toCard: () => {
+      wordOfTheDayLanding.ask('dashboard');
+    },
     chooseMood: (moodId) => {
       void keep("today's Mood", mood.choose(moodId));
     },

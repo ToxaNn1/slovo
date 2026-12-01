@@ -2,6 +2,7 @@ import { CollectionLinkIdSchema } from '@slovo/contracts';
 import { linkFromOutside, linkTo, parseLink } from '@slovo/core';
 
 import { EDITION_PARAM } from '../edition/edition-link';
+import type { FeedOpener } from '../feed/word-of-the-day-landing';
 import { APP_INTENT_PARAM, APP_INTENT_ROUTES, APP_INTENTS, type AppIntent } from './app-intents';
 
 /**
@@ -108,8 +109,11 @@ function appIntentOf(route: Route, domain: string): AppIntent | undefined {
 export interface AppIntentLandings {
   /** Whether the Feature Switch `appIntents` is on in effect. */
   on(): Promise<boolean>;
-  /** Asks the Feed to land on today's Word of the Day card. */
-  landOnWordOfTheDay(): void;
+  /**
+   * Asks the Feed to land on today's Word of the Day card, opened by the
+   * Dashboard or by the link itself (`FeedOpener`).
+   */
+  landOnWordOfTheDay(feedOpener: FeedOpener): void;
 }
 
 /** What the outside links read and ask of the app for a widget link that opens while it runs. */
@@ -165,7 +169,13 @@ export function createOutsideLinks({
       return null;
     }
     if (!(await appIntents.on().catch(() => false))) return '/';
-    if (intent === 'wordOfTheDay') appIntents.landOnWordOfTheDay();
+    if (intent === 'wordOfTheDay') {
+      // At launch the app's start opens, and its Dashboard opens the Feed. While
+      // the app runs the link opens the Feed itself: a Feed in sight lands the
+      // ask at once, so a way through the Dashboard would leave the reader there.
+      appIntents.landOnWordOfTheDay(initial ? 'dashboard' : 'link');
+      return initial ? '/' : '/feed';
+    }
     return routeOf(APP_INTENT_ROUTES[intent], domain)?.path ?? '/';
   };
 }
