@@ -2,7 +2,6 @@ import type { Word } from '@slovo/contracts';
 
 import type { Random } from '../ports';
 import { shuffled } from '../shuffled';
-import type { TextComparison } from '../text/text-comparison';
 
 /**
  * How many letters the two texts share at their ends, up to `letters`: a
@@ -40,8 +39,16 @@ export function byFit<T>(items: readonly T[], tierOf: (item: T) => number, rando
 /** How many last letters of a word count towards its fit with another's. */
 export const ENDING_LETTERS = 3;
 
-/** Whether two Words differ in a grammatical form a reader can tell a Lemma by. */
-type FormTraits = Pick<TextComparison, 'isReflexive' | 'lowerCase'>;
+/**
+ * What the Edition's text comparison tells of a Lemma's form, declared here so
+ * `entries` never imports `text`, which reads the Stress mark from `entries`.
+ */
+interface FormTraits {
+  /** Whether the Lemma ends in one of the Edition's reflexive endings. */
+  isReflexive(lemma: string): boolean;
+  /** The text in lower case by the Edition's locale. */
+  lowerCase(text: string): string;
+}
 
 /**
  * How many of the answer's number, aspect and reflexivity the other Word
