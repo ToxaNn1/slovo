@@ -1,6 +1,7 @@
 import {
   RaritySchema,
   WordSchema,
+  type Aspect,
   type Example,
   type Gender,
   type PartOfSpeech,
@@ -516,6 +517,7 @@ function draftArticle(
     ...(stress.stress === undefined || stress.stress.length === 0 ? {} : { stress: stress.stress }),
     ...(grammar.partOfSpeech === undefined ? {} : { partOfSpeech: grammar.partOfSpeech }),
     ...(grammar.gender === undefined ? {} : { gender: grammar.gender }),
+    ...(grammar.aspect === undefined ? {} : { aspect: grammar.aspect }),
     ...(definitions.primaryDefinition === undefined
       ? {}
       : { primaryDefinition: definitions.primaryDefinition }),
@@ -646,7 +648,9 @@ function draftStress(
 
 /**
  * Part of speech and gender: the article's own labels first, then goroh's
- * entries for the same word (same Stress, when the article marks it).
+ * entries for the same word (same Stress, when the article marks it). A
+ * verb's aspect comes from the article's labels alone; without one the draft
+ * is flagged for `pnpm content forms`.
  */
 function draftGrammar(
   article: DictionaryArticle,
@@ -655,6 +659,7 @@ function draftGrammar(
 ): Step<{
   partOfSpeech: PartOfSpeech | undefined;
   gender: Gender | undefined;
+  aspect: Aspect | undefined;
   usedInflections: boolean;
 }> {
   const flags: Flag[] = [];
@@ -710,7 +715,11 @@ function draftGrammar(
       );
     }
   }
-  return { partOfSpeech, gender, usedInflections, flags };
+  const aspect = partOfSpeech === 'verb' ? sumGrammar.aspect : undefined;
+  if (partOfSpeech === 'verb' && aspect === undefined) {
+    flags.push(flagOf('missing-data', 'No source names the aspect'));
+  }
+  return { partOfSpeech, gender, aspect, usedInflections, flags };
 }
 
 /** The Definitions, and the Registers among the labels of the article and its primary Definition. */
@@ -961,7 +970,24 @@ const KNOWN_LABELS = new Set([
   ...Object.keys(REGISTERS),
 ]);
 
-function grammarOf(labels: readonly string[]): { partOfSpeech?: PartOfSpeech; gender?: Gender } {
+/** СУМ labels a verb's aspect by; a verb with both labels is of both aspects. */
+const SUM_ASPECTS: Readonly<Record<string, Aspect>> = {
+  'доконаний вид': 'perfective',
+  'недоконаний вид': 'imperfective',
+};
+
+function aspectOf(labels: readonly string[]): Aspect | undefined {
+  const aspects = unique(tagValues(labels, SUM_ASPECTS));
+  if (aspects.length > 1) return 'both';
+  return aspects[0];
+}
+
+function grammarOf(labels: readonly string[]): {
+  partOfSpeech?: PartOfSpeech;
+  gender?: Gender;
+  aspect?: Aspect;
+} {
+  const aspect = aspectOf(labels);
   const genders = labels.flatMap((label) => {
     const gender = SUM_GENDERS[label];
     return gender === undefined ? [] : [gender];
@@ -969,7 +995,7 @@ function grammarOf(labels: readonly string[]): { partOfSpeech?: PartOfSpeech; ge
   // After a verb's endings, `множина` introduces its plural form (`мн. гарка́влять`).
   const isVerb = labels.some((label) => SUM_PARTS_OF_SPEECH[label] === 'verb');
   if (isVerb && genders.every((gender) => gender === 'plural-only'))
-    return { partOfSpeech: 'verb' };
+    return { partOfSpeech: 'verb', ...(aspect === undefined ? {} : { aspect }) };
   if (genders.length > 0) {
     // A gender wins over `множина`, which may just note a usual plural; two
     // genders (`ч. і ж.`) leave the choice to a human.
@@ -979,6 +1005,7 @@ function grammarOf(labels: readonly string[]): { partOfSpeech?: PartOfSpeech; ge
   }
   for (const label of labels) {
     const partOfSpeech = SUM_PARTS_OF_SPEECH[label];
+    if (partOfSpeech === 'verb' && aspect !== undefined) return { partOfSpeech, aspect };
     if (partOfSpeech !== undefined) return { partOfSpeech };
   }
   return {};

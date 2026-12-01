@@ -22,7 +22,7 @@ const headwords = [
 const suggest = formSuggester(headwords);
 
 describe('the forms suggested for a Word', () => {
-  it("give a verb the aspect the dictionary gives its Lemma, both when it gives two", () => {
+  it('give a verb the aspect the dictionary gives its Lemma, both when it gives two', () => {
     expect(suggest({ lemma: 'сказати', partOfSpeech: 'verb' })).toEqual({ aspect: 'perfective' });
     expect(suggest({ lemma: 'казати', partOfSpeech: 'verb' })).toEqual({ aspect: 'imperfective' });
     expect(suggest({ lemma: 'журитися', partOfSpeech: 'verb' })).toEqual({
@@ -31,7 +31,7 @@ describe('the forms suggested for a Word', () => {
     expect(suggest({ lemma: 'телеграфувати', partOfSpeech: 'verb' })).toEqual({ aspect: 'both' });
   });
 
-  it("reads the Lemma whatever its case, Stress marks and apostrophe", () => {
+  it('reads the Lemma whatever its case, Stress marks and apostrophe', () => {
     expect(suggest({ lemma: 'Ска́зати', partOfSpeech: 'verb' })).toEqual({
       aspect: 'perfective',
     });

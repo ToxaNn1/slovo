@@ -5,6 +5,7 @@ import type { SynonymRow, Word } from '@slovo/contracts';
 import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
+import { createTextComparison } from '../text/text-comparison';
 import { distractorOrder, guessWord } from './guess-word';
 
 /** Seeds far apart, so their first draws differ. */
@@ -76,8 +77,11 @@ describe('a Word Round of «Вгадай слово»', () => {
 });
 
 describe('the Word Distractors of «Вгадай слово»', () => {
+  const comparison = createTextComparison(
+    testEdition({ languageTraits: { reflexiveEndings: ['ся', 'сь'] } }),
+  );
   const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
-    distractorOrder(answer, others, seededRandom(seed), testComparison).map(({ lemma }) => lemma);
+    distractorOrder(answer, others, seededRandom(seed), comparison).map(({ lemma }) => lemma);
 
   it('never are of another part of speech', () => {
     const answer = word('w_walking');
@@ -144,26 +148,36 @@ describe('the Word Distractors of «Вгадай слово»', () => {
     const plain = ['стояти', 'летіти'].map(verb);
 
     for (const seed of SEEDS) {
-      expect(lemmasOf(verb('боятися'), [...plain, ...reflexive], seed).slice(0, 3).sort()).toEqual(
-        ['битися', 'журитись', 'сміятися'],
-      );
-      expect(lemmasOf(verb('сидіти'), [...reflexive, ...plain], seed).slice(0, 2).sort()).toEqual(
-        ['летіти', 'стояти'],
-      );
+      expect(
+        lemmasOf(verb('боятися'), [...plain, ...reflexive], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['битися', 'журитись', 'сміятися']);
+      expect(
+        lemmasOf(verb('сидіти'), [...reflexive, ...plain], seed)
+          .slice(0, 2)
+          .sort(),
+      ).toEqual(['летіти', 'стояти']);
     }
   });
 
   it("are the nouns of the answer's number first, before its gender", () => {
     const answer = word('w_ножиці', { gender: 'plural-only' });
     const pitchfork = word('w_вила', { gender: 'plural-only' });
-    const pluralOnly = [pitchfork, word('w_сани', { gender: 'plural-only' }), word('w_граблі', { gender: 'plural-only' })];
+    const pluralOnly = [
+      pitchfork,
+      word('w_сани', { gender: 'plural-only' }),
+      word('w_граблі', { gender: 'plural-only' }),
+    ];
     const singular = word('w_вулиці', { gender: 'feminine' });
     const masculine = word('w_обруч', { gender: 'masculine' });
 
     for (const seed of SEEDS) {
-      expect(lemmasOf(answer, [singular, ...pluralOnly], seed).slice(0, 3).sort()).toEqual(
-        ['вила', 'граблі', 'сани'],
-      );
+      expect(
+        lemmasOf(answer, [singular, ...pluralOnly], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['вила', 'граблі', 'сани']);
       const order = lemmasOf(word('w_рука', { gender: 'feminine' }), [pitchfork, masculine], seed);
       expect(order).toEqual(['обруч', 'вила']);
     }

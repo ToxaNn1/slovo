@@ -11,7 +11,8 @@ const DICTIONARY: Readonly<Record<string, FormSuggestion>> = {
   рука: { pluralOnly: false },
   окуляри: { doubt: 'The dictionary reads it as plural-only and as having a singular' },
 };
-const suggest = ({ lemma }: { lemma: string }) => DICTIONARY[lemma] ?? { doubt: 'Not in the dictionary' };
+const suggest = ({ lemma }: { lemma: string }) =>
+  DICTIONARY[lemma] ?? { doubt: 'Not in the dictionary' };
 
 const draft = (file: string, draft: Record<string, unknown>) => ({ file, draft });
 

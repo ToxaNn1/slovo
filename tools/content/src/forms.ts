@@ -11,7 +11,10 @@ import type { Draft } from './input';
 
 type Suggest = (word: { lemma: string; partOfSpeech: PartOfSpeech }) => FormSuggestion;
 
-type Line = { readonly to: 'set' | 'confirm' | 'check'; readonly text: string };
+interface Line {
+  readonly to: 'set' | 'confirm' | 'check';
+  readonly text: string;
+}
 
 /** What the report says of one draft; nothing when it fits the dictionary or is no verb or noun. */
 function lineOf({ draft }: Draft, suggest: Suggest): Line | undefined {
@@ -28,7 +31,7 @@ function lineOf({ draft }: Draft, suggest: Suggest): Line | undefined {
     if (aspect === suggestion.aspect) return undefined;
     return {
       to: 'confirm',
-      text: `aspect "${String(aspect)}", the dictionary says "${suggestion.aspect}": confirm one`,
+      text: `aspect ${JSON.stringify(aspect)}, the dictionary says "${suggestion.aspect}": confirm one`,
     };
   }
   if (!('pluralOnly' in suggestion)) return undefined;
@@ -46,7 +49,9 @@ function lineOf({ draft }: Draft, suggest: Suggest): Line | undefined {
 export function formReport(drafts: readonly Draft[], suggest: Suggest): string[] {
   const lines = drafts.flatMap((draft) => {
     const line = lineOf(draft, suggest);
-    return line === undefined ? [] : [{ ...line, file: draft.file, lemma: String(draft.draft['lemma']) }];
+    return line === undefined
+      ? []
+      : [{ ...line, file: draft.file, lemma: String(draft.draft['lemma']) }];
   });
   const count = (to: Line['to']) => String(lines.filter((line) => line.to === to).length);
   return [

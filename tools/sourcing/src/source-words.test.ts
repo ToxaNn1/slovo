@@ -703,7 +703,7 @@ describe('sourceWords', () => {
     });
   });
 
-  it('reads a verb whose endings give its plural form as a verb', async () => {
+  it('reads a verb whose endings give its plural form as a verb, with the aspect its label names', async () => {
     const { options } = setup({ lemmaList: 'гаркавити language-speech 2\n' });
 
     const result = await sourceWords(options);
@@ -711,6 +711,7 @@ describe('sourceWords', () => {
     const [draft] = readDrafts(options.outDir);
     expect(draft).toMatchObject({ lemma: 'гаркавити', partOfSpeech: 'verb' });
     expect(draft).not.toHaveProperty('gender');
+    expect(draft).toHaveProperty('aspect', 'imperfective');
     expect(flagsOf(result, 'гаркавити').map((flag) => flag.kind)).not.toContain('plural-only');
   });
 

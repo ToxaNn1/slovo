@@ -195,7 +195,7 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([first.id])).toEqual([first]);
   });
 
-  it("brings a verb its aspect and takes it away again", async () => {
+  it('brings a verb its aspect and takes it away again', async () => {
     const pack = writablePack();
     const { gender: _gender, ...noun } = first;
     const verb: Word = { ...noun, partOfSpeech: 'verb', aspect: 'perfective' };
