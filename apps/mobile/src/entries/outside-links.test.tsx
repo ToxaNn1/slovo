@@ -68,7 +68,7 @@ async function renderApp({
   initialUrl = '/',
   appIntents = true,
 }: { initialUrl?: string; appIntents?: boolean } = {}) {
-  let landings = 0;
+  const landings: string[] = [];
   const taps = fakeNotificationTaps();
   const widgetLinks = createLinkRelay();
   const app = await renderRoutes(
@@ -86,8 +86,8 @@ async function renderApp({
           widgetLinkKey: () => Promise.resolve(WIDGET_LINK_KEY),
           appIntents: {
             on: () => Promise.resolve(appIntents),
-            landOnWordOfTheDay: () => {
-              landings += 1;
+            landOnWordOfTheDay: (feedOpener) => {
+              landings.push(feedOpener);
             },
           },
           // The app is launched by none of these links; a widget link goes to the notification taps.
@@ -95,6 +95,7 @@ async function renderApp({
         }),
       },
       index: () => <Text>Feed</Text>,
+      feed: () => <Text>The Feed's cards</Text>,
       'game/index': () => <Text>Game</Text>,
       // Expo Router's own screen for a path with no route, which needs the app's manifest.
       '+not-found': () => <Text>No such route</Text>,
@@ -111,7 +112,8 @@ async function renderApp({
   await settle();
   return {
     pathname: () => app.getPathname(),
-    landings: () => landings,
+    landings: () => landings.length,
+    feedOpeners: () => landings,
     taps,
     open: (url: string) =>
       settle(() => {
@@ -251,22 +253,29 @@ describe('an App Intent', () => {
   const wordOfTheDay = `slovo://${APP_INTENT_ROUTES.wordOfTheDay}`;
   const openGame = `slovo://${APP_INTENT_ROUTES.openGame}`;
 
-  it('«Слово дня» opens the Feed and lands on the Word of the Day card', async () => {
+  it('«Слово дня» while the app runs opens the Feed itself and lands on the Word of the Day card', async () => {
     const app = await renderApp({ initialUrl: '/saved/history/w_bevz' });
     await app.open(wordOfTheDay);
 
-    expect(app.pathname()).toBe('/');
-    expect(screen.getByText('Feed')).toBeTruthy();
-    expect(app.landings()).toBe(1);
+    expect(app.pathname()).toBe('/feed');
+    expect(screen.getByText("The Feed's cards")).toBeTruthy();
+    expect(app.feedOpeners()).toEqual(['link']);
   });
 
-  it('«Слово дня» lands again when the reader is on the Feed', async () => {
-    const app = await renderApp();
+  it('«Слово дня» keeps the reader on the Feed and lands again', async () => {
+    const app = await renderApp({ initialUrl: '/feed' });
     await app.open(wordOfTheDay);
     await app.open(wordOfTheDay);
 
+    expect(app.pathname()).toBe('/feed');
+    expect(app.feedOpeners()).toEqual(['link', 'link']);
+  });
+
+  it('«Слово дня» that launches the app opens its start, whose Dashboard opens the Feed', async () => {
+    const app = await renderApp({ initialUrl: wordOfTheDay });
+
     expect(app.pathname()).toBe('/');
-    expect(app.landings()).toBe(2);
+    expect(app.feedOpeners()).toEqual(['dashboard']);
   });
 
   it('«Відкрити гру» opens the Game', async () => {

@@ -18,6 +18,7 @@ import { opened, switchedTo, testShell } from '../shell/test-support';
 import { Onboarding } from '../onboarding/onboarding';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
+import { wordOfTheDayLanding } from '../feed/word-of-the-day-landing';
 
 const { config } = activeEditionFiles;
 const { onboarding: steps } = editionStrings;
@@ -336,19 +337,12 @@ function FeedWithoutTheCard() {
   );
 }
 
+/** The steps of the onboarding, which opens over the Dashboard at first launch. */
+const onboarding = ['start', 'next', 'next', 'next', 'answer-good', 'later', 'done', 'time-20:30'];
+
 describe('a landing on the Word of the Day card', () => {
   it('opens the Feed once, so a return to the Dashboard stays there when the Feed lacks the card', async () => {
     const app = await openApp(FeedWithoutTheCard);
-    const onboarding = [
-      'start',
-      'next',
-      'next',
-      'next',
-      'answer-good',
-      'later',
-      'done',
-      'time-20:30',
-    ];
     for (const step of onboarding) {
       await press(`onboarding-${step}`);
       if (step === 'start') await pastTheRed();
@@ -359,5 +353,19 @@ describe('a landing on the Word of the Day card', () => {
     await back('feed-back');
     await settle();
     expect(app.pathname()).toBe('/');
+  });
+  it('leaves the Feed to an ask whose link opens it, so the Dashboard stays where it is', async () => {
+    const app = await openApp(FeedWithoutTheCard);
+    for (const step of onboarding) {
+      await press(`onboarding-${step}`);
+      if (step === 'start') await pastTheRed();
+    }
+    await settle(() => {
+      wordOfTheDayLanding.ask('link');
+    });
+    expect(app.pathname()).toBe('/');
+    await settle(() => {
+      wordOfTheDayLanding.landed();
+    });
   });
 });
