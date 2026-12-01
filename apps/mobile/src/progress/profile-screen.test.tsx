@@ -877,6 +877,7 @@ describe("the Profile's header", () => {
 
     const header = screen.getByTestId('profile-header');
     expect(within(header).getByTestId('profile-name')).toHaveTextContent('олена');
+    expect(within(header).getByTestId('profile-name')).toHaveProp('numberOfLines', 1);
     expect(within(header).getByTestId('profile-avatar-letter')).toHaveTextContent('О');
     expect(within(header).queryByTestId('profile-header-level')).toBeNull();
     expect(screen.getByTestId('profile-reader-name')).toHaveTextContent(/олена/);
@@ -888,9 +889,10 @@ describe("the Profile's header", () => {
     const header = screen.getByTestId('profile-header');
     expect(within(header).getByTestId('profile-avatar-neutral')).toBeOnTheScreen();
     expect(within(header).queryByTestId('profile-avatar-letter')).toBeNull();
-    expect(within(header).getByTestId('profile-invitation')).toHaveTextContent(
-      nameStrings.placeholder,
-    );
+    const invitation = within(header).getByTestId('profile-invitation');
+    expect(invitation).toHaveTextContent(nameStrings.placeholder);
+    // Wraps rather than truncating, so the invitation stays whole at the largest text size.
+    expect(invitation).not.toHaveProp('numberOfLines');
     expect(screen.getByTestId('profile-reader-name')).toHaveTextContent(
       new RegExp(nameStrings.empty),
     );
