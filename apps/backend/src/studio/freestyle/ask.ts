@@ -14,6 +14,54 @@ const MOODS = MASCOT_MOODS.filter(Boolean)
   .map((mood) => `'${mood}'`)
   .join(', ');
 
+/** The recorded story sounds a module may play, with what each one is (apps/video/SOUNDS.md). */
+const STORY_SOUND_MEANINGS: Readonly<Record<string, string>> = {
+  goose: 'geese honking',
+  duck: 'one duck quack',
+  hen: 'a hen clucking',
+  rooster: 'a rooster crowing',
+  dog: 'a dog barking',
+  cat: 'a cat meowing',
+  cow: 'a cow mooing',
+  sheep: 'a sheep bleating',
+  horse: 'a horse neighing',
+  frog: 'a frog croaking',
+  birds: 'small birds singing',
+  crow: 'a crow cawing',
+  splash: 'something falling into water, a puddle splash',
+  drip: 'one water drop',
+  bubbles: 'bubbles rising in water',
+  rain: 'rain falling',
+  thunder: 'a thunderclap and its rumble',
+  wind: 'a gust of wind',
+  fire: 'a fire crackling',
+  'steps-grass': 'footsteps on grass',
+  'steps-wood': 'footsteps on a wooden floor indoors',
+  'door-knock': 'knocking on a door',
+  door: 'a door opening',
+  creak: 'old wood creaking',
+  page: 'a book page turning',
+  paper: 'paper crumpling',
+  cloth: 'clothes rustling',
+  crowd: 'a crowd murmuring',
+  laugh: 'a woman laughing',
+  gasp: 'a surprised gasp',
+  kiss: 'a kiss, a smooch',
+  applause: 'a small audience clapping',
+  cheer: 'a crowd cheering',
+  bell: 'a hand bell ringing',
+  'glass-clink': 'glasses clinking, a toast',
+  'glass-break': 'glass shattering',
+  car: 'a car driving past',
+  phone: 'a phone ringing',
+  clock: 'a clock ticking',
+  heartbeat: 'a heart beating',
+};
+
+const STORY_SOUNDS = Object.entries(STORY_SOUND_MEANINGS)
+  .map(([id, meaning]) => `  '${id}' — ${meaning};`)
+  .join('\n');
+
 /**
  * The drawing API a free-style module is written against: the stable part
  * of every ask, so it is read from the prompt cache. The browser runner in
@@ -49,12 +97,18 @@ state, no timers, no randomness except \`props.random\`.
 - \`screenshots\` — the ids of the screenshots given, in order.
 - \`Sound\` — a component that draws nothing and plays one of our sounds:
   \`h(Sound, { id, at, volume })\` starts sound \`id\` on frame \`at\` (volume 0–1,
-  0.8 by default). Ids: 'whoosh', 'swish', 'pop', 'stamp', 'pluck', 'crack',
-  'chime', 'beat', 'horn', 'miss', 'knock-1'. Place 4 to 12 cues, one per
-  key moment, in every frame's tree: 'whoosh' or 'stamp' when the word lands,
-  'pluck' on its definition or example, 'pop' on small items (chips, badges),
-  'swish' on fast motion. Our music bed already plays under the video; never
-  place a cue on the end card.
+  0.8 by default). Place 4 to 12 cues, one per key moment, in every frame's
+  tree. Our music bed already plays under the video; never place a cue on the
+  end card.
+  Interface sounds, synthesised: 'whoosh', 'swish', 'pop', 'stamp', 'pluck',
+  'crack', 'chime', 'beat', 'horn', 'miss', 'knock-1'. 'whoosh' or 'stamp'
+  when the word lands, 'pluck' on its definition or example, 'pop' on small
+  items (chips, badges), 'swish' on fast motion.
+  Story sounds, real recordings, each at most 2.8 s:
+${STORY_SOUNDS}
+  When the story shows an action or a creature with one of these sounds, play
+  that literal sound on the frame it happens: a splash when something falls in
+  water, 'goose' when a goose honks, never 'pop' or 'horn' in their place.
 - \`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
   Remotion's, but it clamps at both ends unless you pass \`extrapolateLeft\` or
   \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;

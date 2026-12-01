@@ -15,7 +15,51 @@ export const FRAME_SIZES: Readonly<
   '16:9': { width: 1920, height: 1080 },
 };
 
-/** Our sounds a Scenario can name, copied from apps/video/sounds (SOUNDS.md there). */
+/** The recorded story effects: real sounds under CC0, each one's source in apps/video/SOUNDS.md. */
+export const EFFECT_IDS = [
+  'applause',
+  'bell',
+  'birds',
+  'bubbles',
+  'car',
+  'cat',
+  'cheer',
+  'clock',
+  'cloth',
+  'cow',
+  'creak',
+  'crow',
+  'crowd',
+  'dog',
+  'door',
+  'door-knock',
+  'drip',
+  'duck',
+  'fire',
+  'frog',
+  'gasp',
+  'glass-break',
+  'glass-clink',
+  'goose',
+  'heartbeat',
+  'hen',
+  'horse',
+  'kiss',
+  'laugh',
+  'page',
+  'paper',
+  'phone',
+  'rain',
+  'rooster',
+  'sheep',
+  'splash',
+  'steps-grass',
+  'steps-wood',
+  'thunder',
+  'wind',
+] as const;
+
+/** Our sounds a Scenario can name: the synthesised set copied from apps/video/sounds, then the effects. */
 export const SOUND_IDS = [
   'beat',
   'chime',
@@ -31,6 +75,7 @@ export const SOUND_IDS = [
   'stamp',
   'swish',
   'whoosh',
+  ...EFFECT_IDS,
 ] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
