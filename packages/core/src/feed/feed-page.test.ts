@@ -149,17 +149,10 @@ describe('the Yesterday quiz', () => {
     );
   });
 
-  it('takes a Word of another part of speech when its own has too few', async () => {
-    const quiz = await quizOf(await run(records(), monday, [yesterdays, noun, ...verbs]));
-    if (quiz === undefined) throw new Error('No quiz');
-
-    const meanings = new Set(quiz.meanings);
-    expect(meanings.size).toBe(3);
-    expect(meanings.has(yesterdays.primaryDefinition)).toBe(true);
-    expect(meanings.has(noun.primaryDefinition)).toBe(true);
-    expect(verbs.filter(({ primaryDefinition }) => meanings.has(primaryDefinition))).toHaveLength(
-      1,
-    );
+  it('gives no Yesterday when its own part of speech has too few, never a meaning of another', async () => {
+    expect(
+      await pageOf(await run(records({ recap: false }), monday, [yesterdays, noun, ...verbs])),
+    ).toBeUndefined();
   });
 
   it('keeps one order for the day, on every open', async () => {
@@ -268,13 +261,15 @@ describe('the Yesterday quiz', () => {
   });
 
   it('takes no meaning of a Word the reader hid', async () => {
-    const app = await run(records(), monday);
+    const another = word('w_12');
+    const app = await run(records(), monday, [...words, another]);
     await app.hide({ kind: 'entry', entryId: noun.id });
 
     const quiz = await quizOf(app);
 
     expect(quiz?.meanings).toHaveLength(3);
     expect(quiz?.meanings).not.toContain(noun.primaryDefinition);
+    expect(quiz?.meanings).toContain(another.primaryDefinition);
   });
 
   it('gives no Yesterday when no two other meanings exist', async () => {

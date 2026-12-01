@@ -664,9 +664,11 @@ describe('the Distractors a Round of «Обери правильне» offers', 
   it('end like the right form over their last three letters, not two', () => {
     const answer = asWritten('c_dress', 'вбрання');
     const fitting = ['оновлення', 'тренування', 'вподобання'].map((main, index) =>
-      asWritten(`c_fit${index}`, main),
+      asWritten(`c_fit${String(index)}`, main),
     );
-    const near = ['пісня', 'вишня', 'кухня'].map((main, index) => asWritten(`c_near${index}`, main));
+    const near = ['пісня', 'вишня', 'кухня'].map((main, index) =>
+      asWritten(`c_near${String(index)}`, main),
+    );
     for (const seed of [1, 2, 3, 4]) {
       const round = correctionMode.buildRound({
         answer,

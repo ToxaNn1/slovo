@@ -509,8 +509,7 @@ describe('the sentences a Round of «Англіцизми» offers', () => {
   it("puts each Distractor in the standard sentence's frame in place of its marked form", () => {
     const round = roundAbout(workout);
 
-    for (const option of round.options)
-      expect(option.text.endsWith(' триває годину.')).toBe(true);
+    for (const option of round.options) expect(option.text.endsWith(' триває годину.')).toBe(true);
     expect(round.options.map(replacementOf)).toContain('Ранкове тренування');
   });
 });

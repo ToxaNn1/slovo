@@ -27,8 +27,7 @@ export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean
  * whole, its own among them. Each Word shows its Short Definition, or its
  * primary Definition when it has none, as the right option and as a
  * Distractor alike (ADR 0211). The three Distractors are of other Eligible
- * Words, of the same part of speech first and of any other when those are too
- * few, never a Word whose primary Definition or shown text is one of this
+ * Words of its part of speech, never another (`distractorOrder`), never a Word whose primary Definition or shown text is one of this
  * Word's own Definitions, nor a homonym's nor a synonym's, whichever of the
  * two lists the other, no two options with one Comparison Key of the text
  * shown. Nothing when four distinct Definitions cannot be found. Its sheet

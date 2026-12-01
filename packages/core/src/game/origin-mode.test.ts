@@ -324,10 +324,10 @@ describe('the Words «Звідки слово» asks about', () => {
   const edition = testEdition({ originLanguages: languages });
 
   it('asks about a Word whose origin is one of the Edition’s languages, and never tries the others', () => {
-    const asks = originMode.asks;
+    const asks = (entry: Word) => originMode.asks?.(entry, edition);
 
-    expect(asks?.(word(idOf('кобза'), { origin: 'trk' }), edition)).toBe(true);
-    expect(asks?.(word(idOf('вирій')), edition)).toBe(false);
-    expect(asks?.(word(idOf('бекеш'), { origin: 'hu' }), edition)).toBe(false);
+    expect(asks(word(idOf('кобза'), { origin: 'trk' }))).toBe(true);
+    expect(asks(word(idOf('вирій')))).toBe(false);
+    expect(asks(word(idOf('бекеш'), { origin: 'hu' }))).toBe(false);
   });
 });
