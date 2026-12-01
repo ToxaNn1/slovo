@@ -195,9 +195,14 @@ describe('the Quick Question on the Feed', () => {
     );
 
     expect(answerAt(position)).toMatchObject({ chosen: correct, correct, right: true });
-    expect(
-      within(screen.getByTestId('quick-question', hidden)).getByTestId('game-option-0', hidden),
-    ).toBeDisabled();
+    // An answered option is never read as unavailable, yet a second tap changes nothing.
+    const other = within(screen.getByTestId('quick-question', hidden)).getByTestId(
+      `game-option-${String((correct + 1) % 4)}`,
+      hidden,
+    );
+    expect(other).toBeEnabled();
+    await settle(() => fireEvent.press(other));
+    expect(answerAt(position)).toMatchObject({ chosen: correct, correct, right: true });
   });
 
   // Owner test pass 08.11: the Feed explains the answer as the Game does, right or wrong.

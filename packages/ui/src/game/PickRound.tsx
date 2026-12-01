@@ -179,7 +179,8 @@ export function AnswerOptions({
  * option turns red and pops; a wrong choice sinks, mutes and drops, with ✕ on
  * its key; the others fade. Under Reduce Motion nothing pops or drops.
  * Nothing shakes. VoiceOver reads the option with its Stress, then
- * «Правильно» or «Твій вибір», and the faded ones as dimmed.
+ * «Правильно» or «Твій вибір»; an answered option takes no press but is never
+ * read as unavailable (owner checks §10).
  *
  * In the board's look (D6), a Game's Round's, no option has a key (owner,
  * 15.11): a short one takes the large word tier, and the right one, short or
@@ -272,7 +273,6 @@ function AnswerOption({
         ]
           .filter(Boolean)
           .join(', ')}
-        accessibilityState={{ disabled: look === 'dimmed' }}
         inert={answer !== undefined}
         onPress={onPress}
         faceStyle={[
