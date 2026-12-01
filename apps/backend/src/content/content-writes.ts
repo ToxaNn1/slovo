@@ -601,7 +601,7 @@ export function createContentWrites({
   ): Kept {
     let applied = records;
     for (const draft of drafts) {
-      if (except !== undefined && draft.kind === except.kind && draft.id === except.id) continue;
+      if (draft.kind === except?.kind && draft.id === except.id) continue;
       const parsed = parseRecord(draft.kind, recordFileOf(draft.kind, draft.id), draft.fields);
       if (!parsed.ok) throw new Error(`the Draft ${draft.id} does not parse`);
       applied = withSaved(applied, parsed.record, (draft.baseVersion ?? 0) + 1);
@@ -883,7 +883,7 @@ export function createContentWrites({
             const stale =
               draft.op === 'create'
                 ? live !== undefined
-                : live === undefined || live.recordVersion !== draft.baseVersion;
+                : live?.recordVersion !== draft.baseVersion;
             if (stale) throw new Refused(staleAt(live?.recordVersion ?? 0));
             const change = changeOf(draft);
             const prepared = await prepare(savepoint, {

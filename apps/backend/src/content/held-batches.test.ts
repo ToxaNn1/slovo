@@ -155,10 +155,8 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     expect(records[1]).toMatchObject({
       label: first.lemma,
       line: `Змінено: ${first.primaryDefinition}`,
-      before: expect.objectContaining({ primaryDefinition: first.primaryDefinition }),
-      fields: expect.objectContaining({
-        primaryDefinition: `Змінено: ${first.primaryDefinition}`,
-      }),
+      before: { primaryDefinition: first.primaryDefinition },
+      fields: { primaryDefinition: `Змінено: ${first.primaryDefinition}` },
     });
   });
 
