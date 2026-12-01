@@ -1058,7 +1058,7 @@ const contentQueueContract = {
     .route({
       method: 'POST',
       path: `${queuePath}/batches/{batchId}/reject`,
-      summary: "Returns every Draft of a held Batch to the Агент and closes it",
+      summary: 'Returns every Draft of a held Batch to the Агент and closes it',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)

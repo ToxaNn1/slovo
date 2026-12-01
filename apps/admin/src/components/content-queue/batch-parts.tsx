@@ -34,8 +34,7 @@ export type Filter = 'all' | BatchRecord['change'];
 export const kindName = (kind: BatchRecord['kind']) =>
   CONTENT_KINDS.find((each) => each.kind === kind)?.name ?? kind;
 
-export const recordName = (record: BatchRecord) =>
-  record.label === '' ? record.id : record.label;
+export const recordName = (record: BatchRecord) => (record.label === '' ? record.id : record.label);
 
 /** The records a filter shows. */
 export const shownBy = (filter: Filter, all: readonly BatchRecord[]) =>

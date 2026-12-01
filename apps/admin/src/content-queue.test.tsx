@@ -583,7 +583,9 @@ test('«Не публікувати цей запис» unticks a Draft; «Оп�
   const dialog = await topDialog();
   expect(dialog.getByText('Опублікувати 2 записи?')).toBeDefined();
   expect(
-    dialog.getByText('Вибрані записи зʼявляться в застосунку одразу. Невибрані повернуться Агенту.'),
+    dialog.getByText(
+      'Вибрані записи зʼявляться в застосунку одразу. Невибрані повернуться Агенту.',
+    ),
   ).toBeDefined();
   await confirmWith('checked the wave', 'Опублікувати');
 

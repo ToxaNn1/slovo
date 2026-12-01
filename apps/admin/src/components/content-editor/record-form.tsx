@@ -385,12 +385,7 @@ export function RecordForm({
             Зберегти
           </Button>
           {record.at === 'draft' && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={record.onCancel}
-            >
+            <Button type="button" variant="secondary" disabled={busy} onClick={record.onCancel}>
               Скасувати
             </Button>
           )}
