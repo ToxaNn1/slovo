@@ -14,8 +14,19 @@ export const JOBS_PATH = '/jobs';
 /** How long the backend waits for a sleeping `studio-render` to wake and take the job. */
 const WAKE_MS = 60_000;
 
-/** How long stills may take: a wake, the first bundle and five frames. */
-const STILLS_MS = 180_000;
+/**
+ * How long stills may take: a wake, the first bundle, the asks queued before
+ * them on `studio-render` and five frames. Just under the 300 s Node's fetch
+ * waits for an answer's headers at most.
+ */
+const STILLS_MS = 290_000;
+
+/** The `message` of a refusal from `studio-render`, if it gave one. */
+async function reasonOf(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => undefined);
+  if (typeof body !== 'object' || body === null || !('message' in body)) return '';
+  return typeof body.message === 'string' && body.message !== '' ? `: ${body.message}` : '';
+}
 
 /**
  * The `studio-render` service on Railway (`STUDIO_RENDER_URL`), woken over
@@ -46,7 +57,10 @@ export function httpRenderService(
         body: JSON.stringify(ask),
         signal: AbortSignal.timeout(STILLS_MS),
       });
-      if (!response.ok) throw new Error(`studio-render answered ${String(response.status)}`);
+      if (!response.ok)
+        throw new Error(
+          `studio-render answered ${String(response.status)}${await reasonOf(response)}`,
+        );
       const { stills } = FreestyleStillsSchema.parse(await response.json());
       return stills.map((still) => new Uint8Array(Buffer.from(still, 'base64')));
     },

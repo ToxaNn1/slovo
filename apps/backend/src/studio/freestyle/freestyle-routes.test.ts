@@ -31,6 +31,12 @@ const moduleOf = (label: string) => `function Video({ frame, width, height, h, i
   return h('svg', { width, height }, h('circle', { cx: x, cy: height / 2, r: 40 }), h('text', { x: 20, y: 60 }, '${label}'));
 }`;
 
+/** The lines the backend warned with while a test ran, joined. */
+function warnings() {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  return () => warn.mock.calls.map((line) => line.map(String).join(' ')).join('\n');
+}
+
 const reply = (source: string) => ({
   text: `Ось модуль:\n\`\`\`js\n${source}\n\`\`\`\n`,
   usage: USAGE,
@@ -136,7 +142,8 @@ describe('a free-style video', () => {
     expect(calls.map((call) => call.costUsd)).toEqual([costUsd(USAGE), costUsd(USAGE)]);
   });
 
-  it('keeps the first module when the reviewed one fails the check', async () => {
+  it('keeps the first module when the reviewed one fails the check, and says so', async () => {
+    const warned = warnings();
     const { writer, settle, create } = await studio({ review: true });
     writer.answer(reply(moduleOf('Перший')));
     writer.answer(reply(`function Video({ h }) { fetch('x'); return h('svg', {}); }`));
@@ -146,20 +153,26 @@ describe('a free-style video', () => {
     expect(made.freestyle.status).toBe('ready');
     expect(made.freestyle.module).toBe(moduleOf('Перший'));
     expect(made.freestyle.costUsd).toBeCloseTo(costUsd(USAGE) * 2, 6);
+    expect(warned()).toContain(`freestyle ${made.freestyle.id}: the reviewed module was dropped`);
   });
 
-  it('keeps the first module, with no second call, when studio-render draws no stills', async () => {
+  it('keeps the first module, with no second call and the reason logged, when studio-render draws no stills', async () => {
+    const warned = warnings();
     const { writer, renderer, settle, create } = await studio({ review: true });
-    renderer.failStills();
+    renderer.failStills('studio-render answered 502: the module threw');
     writer.answer(reply(moduleOf('Перший')));
 
     const made = await settle(await create());
 
     expect(made.freestyle.module).toBe(moduleOf('Перший'));
     expect(writer.asks).toHaveLength(1);
+    expect(warned()).toContain(
+      `freestyle ${made.freestyle.id}: the self-review was skipped: no stills: studio-render answered 502: the module threw`,
+    );
   });
 
-  it('skips the review when writing the module already cost most of the dollar', async () => {
+  it('skips the review when writing the module already cost most of the dollar, and says so', async () => {
+    const warned = warnings();
     const { writer, renderer, settle, create } = await studio({ review: true });
     const dear: TokenUsage = { input: 20_000, output: 30_000, cacheRead: 0, cacheWrite: 0 };
     writer.answer({ ...reply(moduleOf('Дорогий')), usage: dear });
@@ -169,6 +182,26 @@ describe('a free-style video', () => {
     expect(made.freestyle.module).toBe(moduleOf('Дорогий'));
     expect(renderer.stillAsks).toEqual([]);
     expect(writer.asks).toHaveLength(1);
+    expect(warned()).toMatch(
+      new RegExp(
+        `freestyle ${made.freestyle.id}: the self-review was skipped: writing cost \\$\\d+\\.\\d{3}, above \\$0\\.5`,
+      ),
+    );
+  });
+
+  it('keeps the first module and logs the reason when the review call fails', async () => {
+    const warned = warnings();
+    const { writer, settle, create } = await studio({ review: true });
+    writer.answer(reply(moduleOf('Перший')));
+    writer.answer(new Error('overloaded'));
+
+    const made = await settle(await create());
+
+    expect(made.freestyle.status).toBe('ready');
+    expect(made.freestyle.module).toBe(moduleOf('Перший'));
+    expect(warned()).toContain(
+      `freestyle ${made.freestyle.id}: the self-review was skipped: the review call failed: overloaded`,
+    );
   });
 
   it('places the uploaded app screenshots with URLs the browser may read', async () => {

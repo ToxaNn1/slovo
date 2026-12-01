@@ -71,10 +71,21 @@ describe('stills from studio-render', () => {
     expect(await asked[0]?.json()).toEqual({ freestyle: video, frames: [3, 9] });
   });
 
-  it('rejects when the service could not draw them', async () => {
+  it('rejects with the reason when the service could not draw them', async () => {
     const service = httpRenderService('https://render.slovo.test', 'the-secret', () =>
-      Promise.resolve(Response.json({ code: 'STILLS_FAILED' }, { status: 502 })),
+      Promise.resolve(
+        Response.json({ code: 'STILLS_FAILED', message: 'the module threw' }, { status: 502 }),
+      ),
     );
-    await expect(service.stills(video, [3])).rejects.toThrow('studio-render answered 502');
+    await expect(service.stills(video, [3])).rejects.toThrow(
+      'studio-render answered 502: the module threw',
+    );
+  });
+
+  it('rejects with the status alone when the answer says nothing', async () => {
+    const service = httpRenderService('https://render.slovo.test', 'the-secret', () =>
+      Promise.resolve(new Response('Bad Gateway', { status: 502 })),
+    );
+    await expect(service.stills(video, [3])).rejects.toThrow(/^studio-render answered 502$/);
   });
 });
