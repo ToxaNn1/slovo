@@ -180,6 +180,32 @@ test('the matrix reads the Rules as the backend does: a share of 100 is every re
   expect(dependent.getByText('вимкнено')).toBeDefined();
 });
 
+test('a row with targeted Rules counts them in their own slot before the switch, so the switches stand in one column', async () => {
+  threeEditions([
+    {
+      id: 'r1',
+      editionId: 'uk',
+      feature: 'xpLog',
+      order: 0,
+      verdict: 'off',
+      targets: { share: 50 },
+    },
+  ]);
+  window.history.replaceState(null, '', '/admin/switches?edition=uk');
+  render(<Admin />);
+
+  const xpLog = await rowOf('xpLog');
+  const count = xpLog.getByText('1 правило');
+  const toggle = xpLog.getByRole('switch', { name: 'xpLog у Рідкісні слова' });
+  expect(count.nextElementSibling).toBe(toggle);
+
+  // A row without Rules keeps the same slot, empty, in front of its switch.
+  const game = await rowOf('game');
+  const slot = game.getByRole('switch', { name: 'game у Рідкісні слова' }).previousElementSibling;
+  expect(slot?.textContent).toBe('');
+  expect(slot?.className).toBe(count.className);
+});
+
 test('a switch change replaces the Rule for every reader in its place, so no shadowed Rule starts to decide', async () => {
   threeEditions([
     { id: 'r1', editionId: 'uk', feature: 'badges', order: 0, verdict: 'off', targets: {} },

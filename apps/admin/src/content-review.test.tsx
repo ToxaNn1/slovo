@@ -71,6 +71,16 @@ function unchecked(
 
 const card = () => screen.findByRole('article', { name: 'Запис на перегляді' });
 
+test('while the Editions are on the way, Перегляд shows its card as a placeholder', async () => {
+  window.history.replaceState(null, '', '/admin/content/review');
+  server.use(override('editions', () => new Promise<never>(() => undefined)));
+  render(<Admin />);
+
+  const review = within(await screen.findByRole('region', { name: 'Перегляд' }));
+  const loading = await review.findByRole('status', { name: 'Завантаження' });
+  expect(loading.querySelectorAll('.silk-skeleton').length).toBeGreaterThan(2);
+});
+
 test('shows the next unchecked record as a card to read, with no inputs, and «1 з 2»', async () => {
   unchecked(
     word('w_a1', 'обруч', 'Зігнута кільцем смуга.'),

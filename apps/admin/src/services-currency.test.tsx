@@ -99,3 +99,16 @@ test('with no rate ever read the money stays in dollars and says so', async () =
   expect(await header.findByText('Курс НБУ невідомий, суми в доларах.')).toBeDefined();
   expect(header.getByText('≈ $48.50 / місяць')).toBeDefined();
 });
+
+test('in hryvnias, the rate line is a placeholder while the NBU rate is on the way', async () => {
+  answer(TODAY);
+  server.use(override('services.usdRate', () => new Promise<never>(() => undefined)));
+  const user = userEvent.setup();
+  render(<Admin />);
+
+  const header = await costs();
+  await user.click(header.getByRole('button', { name: 'UAH' }));
+  const loading = await header.findByRole('status', { name: 'Завантаження' });
+  expect(loading.querySelectorAll('.silk-skeleton')).toHaveLength(1);
+  expect(header.queryByText(/Курс НБУ/)).toBeNull();
+});

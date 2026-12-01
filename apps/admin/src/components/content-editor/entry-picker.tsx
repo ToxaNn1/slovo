@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
 import { Pager } from '../pager';
+import { Skeleton } from '../ui/skeleton';
 import { type CategoryOptions, CONTENT_KINDS, type FormValue, isList, type Option } from './kinds';
 
 /** A record as the records procedure lists it. */
@@ -208,7 +209,17 @@ export function EntryPicker({
           Додати всі показані
         </button>
       </div>
-      <ul aria-label="Знайдені записи" className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+      <ul
+        aria-label="Знайдені записи"
+        aria-busy={found.isPending}
+        className="flex max-h-72 flex-col gap-1 overflow-y-auto"
+      >
+        {found.isPending &&
+          [0, 1, 2, 3].map((index) => (
+            <li key={index} aria-hidden>
+              <Skeleton className="h-6 w-full rounded-[10px]" />
+            </li>
+          ))}
         {listed.map((record) => {
           const rowId = `${id}-found-${record.id}`;
           const category = categoryName(record);

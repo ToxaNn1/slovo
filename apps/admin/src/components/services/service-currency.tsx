@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../../api';
 import { useCurrency, type Currency } from '../../currency';
+import { Loading, Skeleton } from '../ui/skeleton';
 
 const PILL =
   'rounded-full border border-border px-3 py-1 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
@@ -50,6 +51,13 @@ const dayOf = (iso: string) =>
 /** What the hryvnias stand on: the NBU rate and its day, or that none is known. */
 function RateLine({ tone }: { readonly tone: string }) {
   const rate = useUsdRate();
+  if (rate.isPending) {
+    return (
+      <Loading className="inline-flex">
+        <Skeleton className="h-3.5 w-56 rounded-full" />
+      </Loading>
+    );
+  }
   if (rate.data === undefined) return null;
   const known = rate.data.rate;
   if (known === null) {
