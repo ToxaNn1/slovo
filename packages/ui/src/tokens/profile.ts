@@ -423,6 +423,12 @@ export const freezeCard = {
  * title and the line.
  */
 export const newLevelStamp = {
+  /**
+   * The height of the board's phone. On a shorter screen the vertical gaps,
+   * the number and the Mascot are drawn smaller by the ratio of the heights,
+   * so «ГОТОВО» stays on screen; the rest scrolls above it at large text.
+   */
+  boardHeight: 844,
   padding: { top: 120, horizontal: 28, bottom: 40 },
   /** The cream kicker sits in the top corner, turned on its left edge. */
   kicker: { left: 20, top: 92 },
