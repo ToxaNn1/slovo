@@ -2,6 +2,7 @@ import {
   ID_PREFIX,
   checkWrite,
   contentSetOf,
+  parseRecord,
   recordFileOf,
   recordIdOf,
   type AuthoredRecord,
@@ -13,11 +14,12 @@ import { contentReport, missedTargets } from '@slovo/language-pack';
 import {
   editionDateOf,
   type Actor,
+  type Edition,
   type Clock,
   type EditionRegistry,
   type Random,
 } from '@slovo/server-core';
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { Database } from '../database/database';
@@ -36,6 +38,7 @@ import {
   contentCorrections,
   contentCrosswordDays,
   contentCuratedCollections,
+  contentDrafts,
   contentIdioms,
   contentIds,
   contentSynonymRows,
@@ -44,13 +47,15 @@ import {
   contentWords,
   wordsInAllVoices,
   type ContentAuthor,
+  type DraftOutcome,
 } from '../database/schema';
 
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 const ID_LENGTH = 6;
 
-/** What a write published. */
+/** What a write published, or held as a Draft (ADR 0220). */
 export interface Written {
+  readonly status: 'published' | 'held';
   readonly id: string;
   readonly recordVersion: number;
   readonly contentVersion: number;
@@ -99,6 +104,28 @@ export function labelOf(kind: RecordKind, fields: Readonly<Record<string, unknow
   return typeof fields['id'] === 'string' ? fields['id'] : '';
 }
 
+/** The field of a record of each kind that says in a line what it is. */
+const LINE_FIELD: Readonly<Record<RecordKind, string | undefined>> = {
+  word: 'primaryDefinition',
+  correction: 'explanation',
+  idiom: 'primaryDefinition',
+  synonymRow: 'meaning',
+  tip: 'explanation',
+  curatedCollection: 'description',
+  crosswordDay: undefined,
+};
+
+/** The longest line the Content queue shows of a record. */
+const LINE_LENGTH = 140;
+
+/** A short line of the record: its Definition, meaning, Correction or the like; empty when its kind has none. */
+export function lineOf(kind: RecordKind, fields: Readonly<Record<string, unknown>>): string {
+  const field = LINE_FIELD[kind];
+  const value = field === undefined ? undefined : fields[field];
+  if (typeof value !== 'string') return '';
+  return value.length > LINE_LENGTH ? `${value.slice(0, LINE_LENGTH - 1)}…` : value;
+}
+
 /** One write of a record: what it changes, from which record version, in which batch. */
 export type ContentWrite =
   | { readonly op: 'create'; readonly fields: Readonly<Record<string, unknown>> }
@@ -122,6 +149,46 @@ interface StoredRecord {
   readonly fields: object;
   readonly recordVersion: number;
 }
+
+/** What a write held as a Draft answers: the version it will publish at, the content version it left. */
+export interface Held {
+  readonly id: string;
+  readonly recordVersion: number;
+  readonly contentVersion: number;
+  readonly batchId: string;
+}
+
+const DRAFT_OUTCOMES = ['published', 'skipped', 'returned'] as const satisfies DraftOutcome[];
+
+/** A stale write's refusal, with the record's current version. */
+const staleAt = (currentVersion: number): WriteRefusal => ({
+  ok: false,
+  reason: 'stale',
+  currentVersion,
+});
+
+/** A batch's Draft of a record. */
+const draftKey = (batchId: string, kind: RecordKind, id: string) =>
+  and(eq(contentDrafts.batchId, batchId), eq(contentDrafts.kind, kind), eq(contentDrafts.id, id));
+
+/**
+ * The write a Draft publishes: a new record, or its fields replacing the
+ * record's from the version the Draft was written from. A retire's fields
+ * hold `retired` and the Word that replaces it already.
+ */
+function changeOf(draft: {
+  readonly op: 'create' | 'edit' | 'retire';
+  readonly id: string;
+  readonly fields: Readonly<Record<string, unknown>>;
+  readonly baseVersion: number | null;
+}): ContentWrite {
+  return draft.op === 'create'
+    ? { op: 'create', fields: draft.fields }
+    : { op: 'edit', id: draft.id, recordVersion: draft.baseVersion ?? 1, fields: draft.fields };
+}
+
+/** Thrown to undo a save run only for its checks. */
+class Undone extends Error {}
 
 /** A refusal met inside a write's transaction, thrown so that the transaction rolls back. */
 class Refused extends Error {
@@ -372,6 +439,7 @@ export function createContentWrites({
   async function openBatch(
     writer: Writer,
     editionId: string,
+    description?: string,
   ): Promise<{ ok: true; batchId: string } | WriteRefusal> {
     if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' };
     return db.transaction(async (tx) => {
@@ -380,7 +448,14 @@ export function createContentWrites({
       }
       const [batch] = await tx
         .insert(contentBatches)
-        .values({ editionId, changedBy: authorOf(writer), createdAt: clock.now() })
+        .values({
+          editionId,
+          changedBy: authorOf(writer),
+          createdAt: clock.now(),
+          // An Агент's writes wait for the owner (ADR 0220).
+          held: writer.kind === 'agent',
+          description: description ?? null,
+        })
         .returning({ id: contentBatches.id });
       if (batch === undefined) throw new Error('the batch was not written');
       return { ok: true, batchId: batch.id } as const;
@@ -391,12 +466,12 @@ export function createContentWrites({
     writer.kind === 'agent' ? `agent:${writer.name}` : `admin:${writer.email}`;
 
   /**
-   * Whether the batch is the writer's own, of the Edition, and still open: a
-   * batch an Адмін reviewed or rolled back takes no more writes.
+   * The batch if it is the writer's own, of the Edition, and still open: a
+   * batch an Адмін reviewed, rolled back, published or rejected takes no more writes.
    */
   async function ownBatch(tx: Tx, writer: Writer, editionId: string, batchId: string) {
     const [batch] = await tx
-      .select({ id: contentBatches.id })
+      .select({ id: contentBatches.id, held: contentBatches.held })
       .from(contentBatches)
       .where(
         and(
@@ -406,7 +481,7 @@ export function createContentWrites({
           isNull(contentBatches.reviewedAt),
         ),
       );
-    return batch !== undefined;
+    return batch;
   }
 
   /** A new id of the kind that the Edition never gave, registered at once. */
@@ -426,9 +501,213 @@ export function createContentWrites({
   }
 
   /**
-   * Checks one write by the content rules and publishes it as the next
-   * content version, with its Action log row, in one transaction: a
-   * refusal writes nothing.
+   * Checks a write against `records`, the content it is made on: its id,
+   * issued at once for a new record, and the record it saves. A refusal is
+   * thrown, so that the transaction rolls back the id with the rest; the
+   * content rules' refusals come back, for the kind's own rules refuse first.
+   */
+  async function prepare(
+    tx: Tx,
+    {
+      edition,
+      editionId,
+      kind,
+      change,
+      current,
+      records,
+      id: issued,
+      now,
+    }: {
+      edition: Edition;
+      editionId: string;
+      kind: RecordKind;
+      change: ContentWrite;
+      current: StoredRecord | undefined;
+      records: Kept;
+      /** The id a Draft already has. */
+      id?: string | undefined;
+      now: Date;
+    },
+  ) {
+    const dated = datedRefusal(kind, change, records.crosswordDay);
+    if (dated !== undefined) throw new Refused({ ok: false, reason: 'refused', refusals: [dated] });
+    const id =
+      issued ??
+      current?.id ??
+      (kind === 'crosswordDay'
+        ? String(change.op === 'create' ? change.fields['date'] : '')
+        : await newId(tx, editionId, kind));
+    const link = replacedByRefusal(kind, id, change, current, records.word);
+    if (link !== undefined) throw new Refused({ ok: false, reason: 'refused', refusals: [link] });
+    const fields =
+      change.op === 'retire'
+        ? {
+            ...current?.fields,
+            retired: true,
+            ...(change.replacedBy === undefined ? {} : { replacedBy: change.replacedBy }),
+          }
+        : change.fields;
+    const fieldsOf = <T>(rows: readonly { readonly fields: T }[]) => rows.map((row) => row.fields);
+    const set = contentSetOf({
+      word: fieldsOf(records.word),
+      correction: fieldsOf(records.correction),
+      idiom: fieldsOf(records.idiom),
+      synonymRow: fieldsOf(records.synonymRow),
+      tip: fieldsOf(records.tip),
+      curatedCollection: fieldsOf(records.curatedCollection),
+      crosswordDay: fieldsOf(records.crosswordDay),
+    });
+    const checked = checkWrite(
+      edition.config,
+      set,
+      { kind, id, fields },
+      { today: now, editionDate: editionDateOf(now) },
+    );
+    if (!checked.parsed)
+      throw new Refused({ ok: false, reason: 'refused', refusals: [...checked.refusals] });
+    return { id, record: checked.record, refusals: checked.refusals };
+  }
+
+  /**
+   * Saves a prepared record through the ordinary save: the kind's own rules
+   * refuse first, then the content rules; a refusal is thrown.
+   */
+  async function save(
+    tx: Tx,
+    prepared: Awaited<ReturnType<typeof prepare>>,
+    columns: Parameters<typeof saveRecord>[2],
+  ) {
+    const saved = await saveRecord(tx, prepared.record, columns, 'authored');
+    if (!saved.ok) throw new Refused({ ok: false, reason: 'refused', refusals: [saved.refusal] });
+    if (prepared.refusals.length > 0)
+      throw new Refused({ ok: false, reason: 'refused', refusals: [...prepared.refusals] });
+    return saved;
+  }
+
+  /** The batch's Drafts still held, in its order. */
+  async function heldDrafts(tx: Tx, batchId: string) {
+    return tx
+      .select()
+      .from(contentDrafts)
+      .where(and(eq(contentDrafts.batchId, batchId), isNull(contentDrafts.outcome)))
+      .orderBy(asc(contentDrafts.position));
+  }
+
+  /** The records with the Drafts applied, each parsed as it was when checked. */
+  function withDrafts(
+    records: Kept,
+    drafts: readonly (typeof contentDrafts.$inferSelect)[],
+    except?: { readonly kind: RecordKind; readonly id: string },
+  ): Kept {
+    let applied = records;
+    for (const draft of drafts) {
+      if (except !== undefined && draft.kind === except.kind && draft.id === except.id) continue;
+      const parsed = parseRecord(draft.kind, recordFileOf(draft.kind, draft.id), draft.fields);
+      if (!parsed.ok) throw new Error(`the Draft ${draft.id} does not parse`);
+      applied = withSaved(applied, parsed.record, (draft.baseVersion ?? 0) + 1);
+    }
+    return applied;
+  }
+
+  /**
+   * Runs the save of a checked Draft and undoes it: the kind's own rules
+   * (a Curated Collection's appearance) check a Draft as they check a save.
+   */
+  async function trySave(
+    tx: Tx,
+    prepared: Awaited<ReturnType<typeof prepare>>,
+    columns: Parameters<typeof saveRecord>[2],
+  ) {
+    try {
+      await tx.transaction(async (savepoint) => {
+        await save(savepoint, prepared, columns);
+        throw new Undone();
+      });
+    } catch (error) {
+      if (!(error instanceof Undone)) throw error;
+    }
+  }
+
+  /**
+   * Keeps a checked write as the batch's Draft of its record (ADR 0220): one
+   * per record, a later write replacing it in its place in the batch's order.
+   */
+  async function holdDraft(
+    tx: Tx,
+    {
+      edition,
+      editionId,
+      batchId,
+      kind,
+      change,
+      contentVersion,
+      changedBy,
+    }: {
+      edition: Edition;
+      editionId: string;
+      batchId: string;
+      kind: RecordKind;
+      change: ContentWrite;
+      contentVersion: number;
+      changedBy: ContentAuthor;
+    },
+  ): Promise<Held> {
+    const now = clock.now();
+    const drafts = await heldDrafts(tx, batchId);
+    const draft =
+      change.op === 'create'
+        ? undefined
+        : drafts.find((found) => found.kind === kind && found.id === change.id);
+    let live: StoredRecord | undefined;
+    let current: StoredRecord | undefined;
+    if (change.op !== 'create') {
+      [live] = await readersOf(tx, editionId, change.id)[kind]();
+      if (draft?.op === 'create') {
+        // A record the batch creates is edited from the version it will publish at.
+        if (change.recordVersion !== 1) throw new Refused(staleAt(1));
+        current = { id: draft.id, fields: draft.fields, recordVersion: 0 };
+      } else {
+        if (live === undefined) throw new Refused({ ok: false, reason: 'not-found' });
+        if (live.recordVersion !== change.recordVersion) throw new Refused(staleAt(live.recordVersion));
+        current = draft === undefined ? live : { ...live, fields: draft.fields };
+      }
+    }
+    const records = withDrafts(await recordsAt(tx, editionId, contentVersion), drafts);
+    const prepared = await prepare(tx, { edition, editionId, kind, change, current, records, now });
+    const recordVersion = (live?.recordVersion ?? 0) + 1;
+    await trySave(tx, prepared, {
+      editionId,
+      recordVersion,
+      contentVersion: contentVersion + 1,
+      changedBy,
+      changedAt: now,
+      batchId,
+    });
+    const fields = { ...prepared.record.entry };
+    if (draft === undefined) {
+      await tx.insert(contentDrafts).values({
+        batchId,
+        kind,
+        id: prepared.id,
+        position: drafts.length === 0 ? 0 : Math.max(...drafts.map((d) => d.position)) + 1,
+        op: change.op,
+        fields,
+        baseVersion: live?.recordVersion ?? null,
+        changedAt: now,
+      });
+    } else {
+      await tx
+        .update(contentDrafts)
+        .set({ op: draft.op === 'create' ? 'create' : change.op, fields, changedAt: now })
+        .where(draftKey(batchId, kind, draft.id));
+    }
+    return { id: prepared.id, recordVersion, contentVersion, batchId };
+  }
+
+  /**
+   * Checks one write by the content rules in one transaction: an Admin
+   * user's is published as the next content version with its Action log row,
+   * an Агент's is held as a Draft of its batch (ADR 0220). A refusal writes nothing.
    */
   async function write(
     writer: Writer,
@@ -449,112 +728,324 @@ export function createContentWrites({
     const edition = editions.find(editionId);
     if (edition === undefined) return { ok: false, reason: 'not-found' };
     try {
-      const result = await db.transaction(async (tx): Promise<WriteRefusal | Published> => {
-        const contentVersion = await holdContentVersion(tx, editionId);
-        if (contentVersion === undefined) return { ok: false, reason: 'not-imported' };
-        if (!(await ownBatch(tx, writer, editionId, batchId))) {
-          return { ok: false, reason: 'not-found' };
-        }
-        const now = clock.now();
-        const records = await recordsAt(tx, editionId, contentVersion);
-        let current: StoredRecord | undefined;
-        if (change.op !== 'create') {
-          [current] = await readersOf(tx, editionId, change.id)[kind]();
-          if (current === undefined) return { ok: false, reason: 'not-found' };
-          if (current.recordVersion !== change.recordVersion) {
-            return { ok: false, reason: 'stale', currentVersion: current.recordVersion };
+      const result = await db.transaction(
+        async (tx): Promise<WriteRefusal | Published | { ok: true; held: Held }> => {
+          const contentVersion = await holdContentVersion(tx, editionId);
+          if (contentVersion === undefined) return { ok: false, reason: 'not-imported' };
+          const batch = await ownBatch(tx, writer, editionId, batchId);
+          if (batch === undefined) return { ok: false, reason: 'not-found' };
+          if (batch.held) {
+            const held = await holdDraft(tx, {
+              edition,
+              editionId,
+              batchId,
+              kind,
+              change,
+              contentVersion,
+              changedBy: authorOf(writer),
+            });
+            return { ok: true, held };
           }
-        }
-        const dated = datedRefusal(kind, change, records.crosswordDay);
-        if (dated !== undefined) return { ok: false, reason: 'refused', refusals: [dated] };
-        const id =
-          current?.id ??
-          (kind === 'crosswordDay'
-            ? String(change.op === 'create' ? change.fields['date'] : '')
-            : await newId(tx, editionId, kind));
-        // A new id is registered by now: a refusal rolls it back with the rest.
-        const link = replacedByRefusal(kind, id, change, current, records.word);
-        if (link !== undefined)
-          throw new Refused({ ok: false, reason: 'refused', refusals: [link] });
-        const fields =
-          change.op === 'retire'
-            ? {
-                ...current?.fields,
-                retired: true,
-                ...(change.replacedBy === undefined ? {} : { replacedBy: change.replacedBy }),
-              }
-            : change.fields;
-        const fieldsOf = <T>(rows: readonly { readonly fields: T }[]) =>
-          rows.map((row) => row.fields);
-        const set = contentSetOf({
-          word: fieldsOf(records.word),
-          correction: fieldsOf(records.correction),
-          idiom: fieldsOf(records.idiom),
-          synonymRow: fieldsOf(records.synonymRow),
-          tip: fieldsOf(records.tip),
-          curatedCollection: fieldsOf(records.curatedCollection),
-          crosswordDay: fieldsOf(records.crosswordDay),
-        });
-        const checked = checkWrite(
-          edition.config,
-          set,
-          { kind, id, fields },
-          { today: now, editionDate: editionDateOf(now) },
-        );
-        // A new id is registered by now: a refusal rolls it back with the rest.
-        if (!checked.parsed)
-          throw new Refused({ ok: false, reason: 'refused', refusals: [...checked.refusals] });
-        const { record } = checked;
-        const recordVersion = (current?.recordVersion ?? 0) + 1;
-        const published = contentVersion + 1;
-        // The rules of the record's kind refuse first: a refusal by the content
-        // rules after it rolls the save back with the rest.
-        const saved = await saveRecord(
-          tx,
-          record,
-          {
+          const now = clock.now();
+          const records = await recordsAt(tx, editionId, contentVersion);
+          let current: StoredRecord | undefined;
+          if (change.op !== 'create') {
+            [current] = await readersOf(tx, editionId, change.id)[kind]();
+            if (current === undefined) return { ok: false, reason: 'not-found' };
+            if (current.recordVersion !== change.recordVersion) {
+              return staleAt(current.recordVersion);
+            }
+          }
+          const prepared = await prepare(tx, {
+            edition,
+            editionId,
+            kind,
+            change,
+            current,
+            records,
+            now,
+          });
+          const recordVersion = (current?.recordVersion ?? 0) + 1;
+          const published = contentVersion + 1;
+          const saved = await save(tx, prepared, {
             editionId,
             recordVersion,
             contentVersion: published,
             changedBy: authorOf(writer),
             changedAt: now,
             batchId,
-          },
-          'authored',
-        );
-        if (!saved.ok)
-          throw new Refused({ ok: false, reason: 'refused', refusals: [saved.refusal] });
-        if (checked.refusals.length > 0)
-          throw new Refused({ ok: false, reason: 'refused', refusals: [...checked.refusals] });
-
-        await publishContentVersion(tx, editionId, published, now);
-        await tx.insert(actionLog).values({
-          who: whoOf(writer),
-          at: now,
-          ...writeLogged(kind, change.op, current, { recordVersion, fields: record.entry }),
-          reason: reason ?? null,
-          editionId,
-          batchId,
-        });
-        return {
-          ok: true,
-          written: {
-            id,
-            recordVersion,
-            contentVersion: published,
+          });
+          await publishContentVersion(tx, editionId, published, now);
+          await tx.insert(actionLog).values({
+            who: whoOf(writer),
+            at: now,
+            ...writeLogged(kind, change.op, current, {
+              recordVersion,
+              fields: prepared.record.entry,
+            }),
+            reason: reason ?? null,
+            editionId,
             batchId,
-            ...(kind === 'word' ? { needsNewRecording: saved.needsNewRecording } : {}),
-          },
-          records: withSaved(records, record, recordVersion),
-        };
-      });
+          });
+          return {
+            ok: true,
+            written: {
+              status: 'published',
+              id: prepared.id,
+              recordVersion,
+              contentVersion: published,
+              batchId,
+              ...(kind === 'word' ? { needsNewRecording: saved.needsNewRecording } : {}),
+            },
+            records: withSaved(records, prepared.record, recordVersion),
+          };
+        },
+      );
       if (!result.ok) return result;
+      if ('held' in result) {
+        return { ok: true, written: { status: 'held', ...result.held } };
+      }
       // Kept once committed: a version rolled back is never kept as published.
       kept.set(editionId, {
         contentVersion: result.written.contentVersion,
         records: result.records,
       });
       return { ok: true, written: result.written };
+    } catch (error) {
+      if (error instanceof Refused) return error.refusal;
+      throw error;
+    }
+  }
+
+  /** The open held batch by id, locked, with its Edition's content version held. */
+  async function openHeldBatch(tx: Tx, batchId: string) {
+    const [found] = await tx
+      .select({ editionId: contentBatches.editionId })
+      .from(contentBatches)
+      .where(eq(contentBatches.id, batchId));
+    if (found === undefined) return undefined;
+    // The Edition lock first, then the row, in a write's order.
+    const contentVersion = await holdContentVersion(tx, found.editionId);
+    if (contentVersion === undefined) return undefined;
+    const [batch] = await tx
+      .select()
+      .from(contentBatches)
+      .where(
+        and(
+          eq(contentBatches.id, batchId),
+          eq(contentBatches.held, true),
+          isNull(contentBatches.reviewedAt),
+        ),
+      )
+      .for('update');
+    const edition = editions.find(found.editionId);
+    if (batch === undefined || edition === undefined) return undefined;
+    return { batch, edition, contentVersion };
+  }
+
+  /**
+   * Publishes the ticked Drafts of a held batch, in its order, each through
+   * the ordinary save, as one content version (ADR 0220). A Draft whose
+   * record changed since it was written, or which the checks now refuse, is
+   * skipped; the unticked ones return to the Агент, and the batch closes.
+   */
+  async function publishBatch(
+    email: string,
+    batchId: string,
+    ticked: readonly { readonly kind: RecordKind; readonly id: string }[],
+    reason: string,
+  ) {
+    const chosen = new Set(ticked.map(({ kind, id }) => `${kind} ${id}`));
+    const result = await db.transaction(async (tx) => {
+      const opened = await openHeldBatch(tx, batchId);
+      if (opened === undefined) return { ok: false } as const;
+      const { batch, edition, contentVersion } = opened;
+      const { editionId } = batch;
+      const now = clock.now();
+      const published = contentVersion + 1;
+      const agent = { kind: 'agent' as const, name: batch.changedBy.replace(/^agent:/, '') };
+      let records = await recordsAt(tx, editionId, contentVersion);
+      const outcome = { published: [] as string[], skipped: [] as string[], returned: [] as string[] };
+      for (const draft of await heldDrafts(tx, batchId)) {
+        const { kind, id } = draft;
+        if (!chosen.has(`${kind} ${id}`)) {
+          outcome.returned.push(id);
+          continue;
+        }
+        try {
+          records = await tx.transaction(async (savepoint) => {
+            const [live] = await readersOf(savepoint, editionId, id)[kind]();
+            const stale =
+              draft.op === 'create'
+                ? live !== undefined
+                : live === undefined || live.recordVersion !== draft.baseVersion;
+            if (stale) throw new Refused(staleAt(live?.recordVersion ?? 0));
+            const change = changeOf(draft);
+            const prepared = await prepare(savepoint, {
+              edition,
+              editionId,
+              kind,
+              change,
+              current: live,
+              records,
+              id,
+              now,
+            });
+            const recordVersion = (live?.recordVersion ?? 0) + 1;
+            await save(savepoint, prepared, {
+              editionId,
+              recordVersion,
+              contentVersion: published,
+              changedBy: batch.changedBy,
+              changedAt: now,
+              batchId,
+            });
+            await savepoint.insert(actionLog).values({
+              who: agent,
+              at: now,
+              ...writeLogged(kind, draft.op, live, {
+                recordVersion,
+                fields: prepared.record.entry,
+              }),
+              reason,
+              editionId,
+              batchId,
+            });
+            return withSaved(records, prepared.record, recordVersion);
+          });
+          outcome.published.push(id);
+        } catch (error) {
+          if (!(error instanceof Refused)) throw error;
+          outcome.skipped.push(id);
+        }
+      }
+      const changed = outcome.published.length > 0;
+      if (changed) await publishContentVersion(tx, editionId, published, now);
+      await closeBatch(tx, batchId, now, outcome);
+      await tx.insert(actionLog).values({
+        who: { kind: 'admin-user', email },
+        at: now,
+        what: 'content.batch.publish',
+        before: { batchId },
+        after: outcome,
+        reason,
+        editionId,
+        batchId,
+      });
+      return {
+        ok: true,
+        editionId,
+        records,
+        contentVersion: changed ? published : contentVersion,
+        ...outcome,
+      } as const;
+    });
+    if (!result.ok) return result;
+    const { editionId, records, ...answer } = result;
+    // Kept once committed: a version rolled back is never kept as published.
+    kept.set(editionId, { contentVersion: answer.contentVersion, records });
+    return answer;
+  }
+
+  /** Marks what became of a batch's Drafts and closes it. */
+  async function closeBatch(
+    tx: Tx,
+    batchId: string,
+    now: Date,
+    outcome: Readonly<Record<'published' | 'skipped' | 'returned', readonly string[]>>,
+  ) {
+    for (const kept of DRAFT_OUTCOMES) {
+      const ids = outcome[kept];
+      if (ids.length === 0) continue;
+      await tx
+        .update(contentDrafts)
+        .set({ outcome: kept })
+        .where(
+          and(
+            eq(contentDrafts.batchId, batchId),
+            isNull(contentDrafts.outcome),
+            inArray(contentDrafts.id, [...ids]),
+          ),
+        );
+    }
+    await tx
+      .update(contentBatches)
+      .set({ reviewedAt: now })
+      .where(eq(contentBatches.id, batchId));
+  }
+
+  /** Returns every Draft of a held batch to the Агент and closes it. */
+  async function rejectBatch(email: string, batchId: string, reason: string) {
+    return db.transaction(async (tx) => {
+      const opened = await openHeldBatch(tx, batchId);
+      if (opened === undefined) return { ok: false } as const;
+      const now = clock.now();
+      const returned = (await heldDrafts(tx, batchId)).map(({ id }) => id);
+      await closeBatch(tx, batchId, now, { published: [], skipped: [], returned });
+      await tx.insert(actionLog).values({
+        who: { kind: 'admin-user', email },
+        at: now,
+        what: 'content.batch.reject',
+        before: { batchId },
+        after: { returned },
+        reason,
+        editionId: opened.batch.editionId,
+        batchId,
+      });
+      return { ok: true, returned } as const;
+    });
+  }
+
+  /**
+   * Replaces the fields of a held batch's Draft, checked as a write against
+   * the live content with the batch's other Drafts; it stays unpublished.
+   */
+  async function editDraft(
+    batchId: string,
+    kind: RecordKind,
+    id: string,
+    fields: Readonly<Record<string, unknown>>,
+  ): Promise<{ ok: true } | WriteRefusal> {
+    try {
+      return await db.transaction(async (tx): Promise<{ ok: true } | WriteRefusal> => {
+        const opened = await openHeldBatch(tx, batchId);
+        if (opened === undefined) return { ok: false, reason: 'not-found' };
+        const { batch, edition, contentVersion } = opened;
+        const { editionId } = batch;
+        const drafts = await heldDrafts(tx, batchId);
+        const draft = drafts.find((found) => found.kind === kind && found.id === id);
+        if (draft === undefined) return { ok: false, reason: 'not-found' };
+        const now = clock.now();
+        const [live] = await readersOf(tx, editionId, id)[kind]();
+        const records = withDrafts(await recordsAt(tx, editionId, contentVersion), drafts, {
+          kind,
+          id,
+        });
+        const change = changeOf({ ...draft, fields: { ...fields } });
+        const prepared = await prepare(tx, {
+          edition,
+          editionId,
+          kind,
+          change,
+          current: live,
+          records,
+          id,
+          now,
+        });
+        await trySave(tx, prepared, {
+          editionId,
+          recordVersion: (live?.recordVersion ?? 0) + 1,
+          contentVersion: contentVersion + 1,
+          changedBy: batch.changedBy,
+          changedAt: now,
+          batchId,
+        });
+        await tx
+          .update(contentDrafts)
+          .set({ fields: { ...prepared.record.entry }, changedAt: now })
+          .where(draftKey(batchId, kind, id));
+        return { ok: true };
+      });
     } catch (error) {
       if (error instanceof Refused) return error.refusal;
       throw error;
@@ -940,6 +1431,9 @@ export function createContentWrites({
   return {
     openBatch,
     write,
+    publishBatch,
+    rejectBatch,
+    editDraft,
     flag,
     report,
     record,
