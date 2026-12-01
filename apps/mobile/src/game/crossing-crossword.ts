@@ -144,7 +144,7 @@ const fresh = (crossword: CrossingCrossword): Opened => ({
  * the progress this device made, and afresh for another one opened. Each move
  * goes to the Core in turn and the play it answers is the one drawn; a move
  * that answers after another crossword opened is dropped, and a miss the Core
- * answers becomes the `miss`.
+ * answers becomes the `miss` until the current Word changes.
  * The Solve time ticks from the device clock only while the screen is in front
  * and the app in the foreground; as the screen leaves or the app
  * goes to the background the progress is kept and the time pauses, until the
@@ -185,10 +185,13 @@ export function useCrossingCrossword(crossword: CrossingCrossword): CrossingCros
           crossword,
           state: move.state,
           touched: now.touched || action.type === 'extend',
+          // A miss belongs to the Word it was traced on: another clue starts with none.
           miss:
             outcome.kind === 'miss'
               ? { key: (now.miss?.key ?? 0) + 1, letters: outcome.letters }
-              : now.miss,
+              : move.state.current === now.state.current
+                ? now.miss
+                : undefined,
         };
       });
     });
