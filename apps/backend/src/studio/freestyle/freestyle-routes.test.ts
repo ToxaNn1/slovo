@@ -204,6 +204,25 @@ describe('a free-style video', () => {
     );
   });
 
+  it('asks for motion to the last second and numbers worked out from the prompt', async () => {
+    const { writer, settle, create } = await studio({ review: true });
+    writer.answer(reply(moduleOf('Перший')));
+    writer.answer(reply(moduleOf('Виправлений')));
+
+    await settle(await create('~3000 рідкісних слів із ~250000 у словнику'));
+
+    const system = writer.asks[0]?.system ?? '';
+    // All six videos of the 1 December benchmark stood still after about 4 s.
+    expect(system).toContain('a new event every 2–3 seconds, to the last second');
+    expect(system).toContain('The background is alive');
+    expect(system).toContain('small elements move all the time');
+    // One of them said ≈2% for ~3000 of ~250000, which is about 1.2%.
+    expect(system).toContain('Compute every number');
+    const review = writer.asks[1]?.prompt ?? '';
+    expect(review).toContain('near-identical');
+    expect(review).toContain('compute it again');
+  });
+
   it('places the uploaded app screenshots with URLs the browser may read', async () => {
     const { db, writer, settle, create } = await studio();
     const [shot] = await db

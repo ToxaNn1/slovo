@@ -105,10 +105,24 @@ Return one root element covering the whole frame, usually
   video is about) is never covered: work out its box first, and put
   captions, chips, labels and stickers beside it, above or below it, never
   over it, in every frame of their motion. Two texts never overlap each other.
-- Smooth motion: ease every move, no jumps. Keep the video alive in every
-  second: every beat changes something visible at least every 2–3 seconds
-  (a new element, a cut, a move, a zoom), and nothing holds still for more
-  than 4 seconds; a held shot still drifts, breathes or zooms slowly.`;
+- Smooth motion: ease every move, no jumps.
+- Keep the video alive for its whole length, not only its opening: plan
+  a new event every 2–3 seconds, to the last second of the story (a new
+  element enters, a cut, a camera move, a zoom, a number counting up, an
+  item leaving). Write these events into the storyboard, one per 2–3
+  seconds; a storyboard whose later beats only hold what is there is wrong.
+  No shot holds still for more than 2 seconds; a text may stay put to be
+  read while the scene around it moves.
+- The background is alive in every frame: a slow gradient shift, drifting
+  shapes, a gentle parallax or a soft pulse, driven by \`frame\` from the
+  first to the last frame, never settling.
+- Besides the main subject, small elements move all the time: particles,
+  sparkles, floating dots, a ticking counter, a blinking cursor, a bobbing
+  icon. Two stills a second apart, anywhere in the video, always differ.
+- Numbers: every number, share or percentage drawn in the video comes
+  from the figures in the task. Compute every number from them, write the
+  calculation in a comment beside it (e.g. \`// 3000 / 250000 = 1.2%\`), round it
+  honestly, and never invent a figure the task does not give or imply.`;
 
 /** A вдале module the owner rated, as an example in the prompt. */
 export interface ModuleExample {
@@ -205,8 +219,14 @@ export function freestyleReviewAsk(
       `## Review it\n\nThe images are stills of its render at ${seconds}, in order. ` +
       'Judge them against your storyboard and the rules, one by one: is any text cut off, ' +
       'too small or overlapping another text; does a caption, chip or label cover the key ' +
-      'subject (a phone screen, a face, the main word); does a scene sit still; is anything ' +
-      'outside the safe area or off the frame; does the picture match the storyboard?\n\n' +
+      'subject (a phone screen, a face, the main word); is anything outside the safe area or ' +
+      'off the frame; does the picture match the storyboard?\n\n' +
+      'Motion is a defect too: the video must keep changing to its last second. If two or more ' +
+      'of the later stills are near-identical (the same set, the same elements in the same ' +
+      'places), the video froze: add new events every 2–3 seconds through that stretch, a ' +
+      'living background and small elements that move all the time. ' +
+      'Check every number, share and percentage on screen against the figures in the task: ' +
+      'compute it again, and fix any that is wrong or that the task does not give.\n\n' +
       'Then answer with the whole module again, fixed where the stills fall short, its ' +
       'storyboard comment first. If nothing falls short, answer the module unchanged.',
     images: stills.map((still) => ({ mime: 'image/jpeg', data: still.jpeg })),
