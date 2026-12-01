@@ -8,7 +8,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import type { TextSize } from '../providers/FontSizeProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { typeStyle, wordHero } from '../tokens';
+import { fontScaleCap, typeStyle, wordHero } from '../tokens';
 import { AccentGround } from './AccentGround';
 import { CategoryChip } from './CategoryChip';
 import { KickerRow } from './KickerRow';
@@ -60,6 +60,7 @@ export function WordHero({
       </KickerRow>
       <RevealDetail step={0}>
         <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
           testID="word-hero-shout"
           {...voice}
           style={[typeStyle('heroShout', tokens), styles.shout, { color: key.ink }]}

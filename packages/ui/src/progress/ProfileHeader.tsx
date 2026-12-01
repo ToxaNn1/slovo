@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Icon } from '../primitives/Icon';
-import { profileHeader, typeStyle } from '../tokens';
+import { fontScaleCap, profileHeader, typeStyle } from '../tokens';
 
 /** Who the Profile header greets: the reader by name, or no one yet, with the invitation to add a name. */
 export type ProfileReader =
@@ -48,6 +48,7 @@ export function ProfileHeader({
       {reader?.kind === 'named' && (
         <View testID="profile-avatar" style={[styles.avatar, { backgroundColor: colors.accent }]}>
           <Text
+            maxFontSizeMultiplier={fontScaleCap.fixed}
             testID="profile-avatar-letter"
             {...voice}
             style={[typeStyle('profileAvatarLetter', tokens), { color: colors.onAccent }]}

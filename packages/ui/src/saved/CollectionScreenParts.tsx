@@ -10,7 +10,7 @@ import { RowChevron } from '../primitives/RowChevron';
 import { Wedge } from '../primitives/Wedge';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { collectionScreen, space, typeStyle, wedges } from '../tokens';
+import { collectionScreen, fontScaleCap, space, typeStyle, wedges } from '../tokens';
 
 /**
  * The head of a Collection's screen (board 09): the back tile on the left and
@@ -53,6 +53,7 @@ export function CollectionHeader({
         )}
       </View>
       <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
         accessibilityRole="header"
         {...voice}
         style={[typeStyle('collectionTitle', tokens), styles.title, { color: colors.ink }]}

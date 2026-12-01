@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { breakCard, typeStyle } from '../tokens';
+import { breakCard, fontScaleCap, typeStyle } from '../tokens';
 import { CalendarDayTile } from './ActiveDaysCalendar';
 
 /**
@@ -63,6 +63,7 @@ export function BreakCard({
           </Text>
         </View>
         <Text
+          maxFontSizeMultiplier={fontScaleCap.number}
           {...voice}
           style={[typeStyle('breakPaused', tokens), styles.paused, { color: colors.ink }]}
         >

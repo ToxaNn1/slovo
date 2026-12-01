@@ -17,7 +17,14 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { flameIcon, goalReachedCard as card, motion, tightLineDrop, typeStyle } from '../tokens';
+import {
+  flameIcon,
+  fontScaleCap,
+  goalReachedCard as card,
+  motion,
+  tightLineDrop,
+  typeStyle,
+} from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { REDUCED_FADE, bezierFn } from '../primitives/timing';
 import { useIsInPager, useIsPageOnScreen, useTurnToNextPage } from '../primitives/VerticalPager';
@@ -263,6 +270,7 @@ export function GoalReachedCard({
               </Animated.View>
               <Animated.View testID="goal-reached-title" style={[styles.title, titleStyle]}>
                 <Text
+                  maxFontSizeMultiplier={fontScaleCap.number}
                   accessibilityRole="header"
                   numberOfLines={2}
                   adjustsFontSizeToFit
@@ -324,7 +332,10 @@ export function GoalReachedCard({
                       >
                         <Path d={flameIcon.path} fill={cream} />
                       </Svg>
-                      <DigitText style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}>
+                      <DigitText
+                        maxFontSizeMultiplier={fontScaleCap.number}
+                        style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}
+                      >
                         {streak}
                       </DigitText>
                     </View>

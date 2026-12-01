@@ -9,7 +9,7 @@ import type { ListScroll } from '../primitives/ScrollToTop';
 import { CascadeList, useCascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { categoryGrid as place, typeStyle } from '../tokens';
+import { categoryGrid as place, fontScaleCap, typeStyle } from '../tokens';
 import {
   CategoryTile,
   shapeAt,
@@ -149,6 +149,7 @@ export function GridTitle({
       style={styles.title}
     >
       <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
         {...voice}
         style={[typeStyle('gridTitle', tokens), styles.titleText, { color: colors.ink }]}
       >

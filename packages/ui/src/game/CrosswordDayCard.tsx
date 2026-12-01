@@ -1,9 +1,15 @@
 import { sentences } from '@slovo/core';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { crosswordDayCard, fontScaleCap, pressedFade, typeStyle } from '../tokens';
+import {
+  crosswordDayCard,
+  fontScaleCap,
+  pressedFade,
+  STACK_AT_FONT_SCALE,
+  typeStyle,
+} from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /** A place of a Daily Crossword's small grid: dark where no word reads through, else a cell with the letter in it, if any. */
@@ -38,7 +44,8 @@ export type CrosswordDayCardState =
  * «Почати», or a slanted bar of the Words solved and an ink «Продовжити»;
  * once solved, an ink card with its grid of red cells, «✓ Розвʼязано» and the
  * time line. A tap anywhere on it opens the crossword's screen, and VoiceOver
- * reads it as one button. The solved grid's cells carry the test ID
+ * reads it as one button. The name and button's row carries the test ID
+ * `${testID}-row`; at the largest text sizes the button drops under the name. The solved grid's cells carry the test ID
  * `${testID}-cell-${row}-${column}`, or `-block-` where no Word reads through.
  */
 export function CrosswordDayCard({
@@ -59,6 +66,9 @@ export function CrosswordDayCard({
   const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   const solved = state.kind === 'solved';
+  // At the largest text sizes the button drops under the name, so the name keeps the card's
+  // whole width and no word of it breaks.
+  const stacked = useWindowDimensions().fontScale > STACK_AT_FONT_SCALE;
   const label =
     state.kind === 'start'
       ? sentences([title, state.line, state.action])
@@ -146,8 +156,17 @@ export function CrosswordDayCard({
           </View>
         </View>
       ) : (
-        <View style={styles.row}>
-          <View style={[styles.lines, state.kind === 'resume' && styles.barLines]}>
+        <View
+          testID={testID === undefined ? undefined : `${testID}-row`}
+          style={[styles.row, stacked && styles.stackedRow]}
+        >
+          <View
+            style={[
+              styles.lines,
+              stacked && styles.stackedLines,
+              state.kind === 'resume' && styles.barLines,
+            ]}
+          >
             {titleText}
             {state.kind === 'start' ? (
               <Text
@@ -204,7 +223,9 @@ const { mini, button, bar } = crosswordDayCard;
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, padding: crosswordDayCard.padding },
   row: { flexDirection: 'row', alignItems: 'center', gap: crosswordDayCard.gap },
+  stackedRow: { flexDirection: 'column', alignItems: 'flex-start' },
   lines: { flex: 1, minWidth: 0, gap: crosswordDayCard.lineGap },
+  stackedLines: { flex: 0, alignSelf: 'stretch' },
   barLines: { gap: crosswordDayCard.barGap },
   bar: { height: bar.height, transform: [{ skewX: bar.skew }] },
   barFill: { height: '100%' },

@@ -13,6 +13,7 @@ import {
   BadgeGrid,
   BreakCard,
   fill,
+  fontScaleCap,
   LevelCard,
   LevelLadder,
   NameSheet,
@@ -341,6 +342,8 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
       <Text
         {...voice}
         testID="profile-streak-words"
+        // A heading beside the giant number: at a large text size it stops growing, so «поспіль» stays whole.
+        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('profileStreakLabel', tokens), styles.streakWords, { color: colors.ink }]}
       >
         {onTwoLines(count(words.streak, streak))}
@@ -546,7 +549,8 @@ const styles = StyleSheet.create({
     paddingTop: profileScreen.streakTop,
   },
   streakWords: { flexShrink: 1, paddingBottom: profileScreen.streakWordsLift },
-  best: { flex: 1, alignItems: 'flex-end' },
+  // Grows into the room left, and never shrinks under the record tile's own width.
+  best: { flexGrow: 1, flexShrink: 0, alignItems: 'flex-end' },
   recordEdge: {
     borderRadius: profileScreen.record.radius,
     paddingBottom: profileScreen.record.edge,

@@ -23,6 +23,7 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
+  fontScaleCap,
   motion,
   pressedFade,
   railScreen as place,
@@ -113,7 +114,12 @@ export function RailScreenHero({
                 {kicker}
               </Text>
             </View>
-            <Text {...voice} accessibilityRole="header" style={text('railTitle')}>
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.number}
+              {...voice}
+              accessibilityRole="header"
+              style={text('railTitle')}
+            >
               {title}
             </Text>
             {description !== undefined && (

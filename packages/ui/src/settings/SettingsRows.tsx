@@ -8,6 +8,7 @@ import { rowActionProps, SwipeableRow, type RowAction } from '../primitives/Swip
 import { SegmentedControl, type Segment } from '../primitives/SegmentedControl';
 import { Switch } from '../primitives/Switch';
 import {
+  fontScaleCap,
   minTouchTarget,
   onFill,
   settingsRowDrawing,
@@ -254,15 +255,30 @@ function PressRow({
       {icon !== undefined && <IconTile icon={icon} />}
       {stacked ? (
         <View style={styles.grow}>
-          <Text style={look.label}>{label}</Text>
-          {subtitle !== undefined && <Text style={look.value}>{subtitle}</Text>}
-          {value !== undefined && <Text style={look.value}>{value}</Text>}
+          <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+            {label}
+          </Text>
+          {subtitle !== undefined && (
+            <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+              {subtitle}
+            </Text>
+          )}
+          {value !== undefined && (
+            <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+              {value}
+            </Text>
+          )}
         </View>
       ) : (
         <>
           <RowText look={look} label={label} subtitle={subtitle} />
           {value !== undefined && (
-            <Text numberOfLines={1} ellipsizeMode="middle" style={[look.value, styles.trailing]}>
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.text}
+              numberOfLines={1}
+              ellipsizeMode="middle"
+              style={[look.value, styles.trailing]}
+            >
               {value}
             </Text>
           )}
@@ -366,8 +382,14 @@ function RowText({
 }) {
   return (
     <View style={styles.text}>
-      <Text style={look.label}>{label}</Text>
-      {subtitle !== undefined && <Text style={look.value}>{subtitle}</Text>}
+      <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+        {label}
+      </Text>
+      {subtitle !== undefined && (
+        <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+          {subtitle}
+        </Text>
+      )}
     </View>
   );
 }
@@ -511,7 +533,9 @@ export function SettingsActionCard({
           <Polygon points={CROSS} fill={onFill} />
         </Svg>
       </View>
-      <Text style={look.label}>{label}</Text>
+      <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

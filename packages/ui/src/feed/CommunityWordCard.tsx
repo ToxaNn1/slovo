@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { entryRowSubtitle } from '../entries/entry-row-text';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { noticeCard, typeStyle } from '../tokens';
+import { fontScaleCap, noticeCard, typeStyle } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
 
 /**
@@ -53,7 +53,10 @@ export function CommunityWordCard({
             },
           ]}
         >
-          <Text style={[typeStyle('communityWord', tokens), { color: colors.ink }]}>
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
+            style={[typeStyle('communityWord', tokens), { color: colors.ink }]}
+          >
             {row.title}
           </Text>
           <Text
