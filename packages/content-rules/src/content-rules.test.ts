@@ -385,6 +385,29 @@ describe('checkWrite', () => {
     });
   });
 
+  describe('a primary Definition', () => {
+    const messagesOf = (primaryDefinition: string) =>
+      save(record('w_fx0002', { primaryDefinition })).map(({ rule, field, message }) => [
+        rule,
+        field,
+        message,
+      ]);
+
+    it("refuses one that holds the Word's own Lemma as a whole word, however it is written", () => {
+      expect(messagesOf('Не мовчазний, а Балаку́чий-таки.')).toEqual([
+        [
+          'definition-lemma',
+          'primaryDefinition',
+          'Holds the Lemma "балакучий", which gives the answer away',
+        ],
+      ]);
+    });
+
+    it('takes a cognate that only begins with the Lemma', () => {
+      expect(messagesOf('Не мовчазний, а балакучийший за всіх.')).toEqual([]);
+    });
+  });
+
   it('refuses a Stress off a vowel', () => {
     expect(save(record('w_fx0002', { stress: [0] }))).toEqual([
       expect.objectContaining({ rule: 'stress', entryId: 'w_fx0002', field: 'stress.0' }),
