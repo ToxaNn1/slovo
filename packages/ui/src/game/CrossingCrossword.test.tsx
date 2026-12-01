@@ -330,7 +330,7 @@ describe('CrossingGrid and CrossingClueBar', () => {
     same();
   });
 
-  it.each([1, 1.3])(
+  it.each([1, 1.3, 3.12])(
     'draws the selected cell’s number inside its ring and above its letter at every cell size (text size %s)',
     async (fontScale) => {
       const window = Dimensions.get('window');
@@ -391,17 +391,17 @@ describe('CrossingGrid and CrossingClueBar', () => {
           }
           // The letter's capitals start below the number, past the room kept between them.
           const letters = within(screen.getByTestId(`${testID}-face`)).getAllByText(/./);
+          // The letter is a graphic: drawn at its own size, never grown with the text size.
+          expect(letters[0]).toHaveProp('maxFontSizeMultiplier', fontScaleCap.fixed);
           const letter = StyleSheet.flatten(letters[0]?.props['style']) as {
             fontSize: number;
             transform?: { translateY: number }[];
           };
-          const capital = crossingCrosswordLayout.capHeight * letter.fontSize * scale;
+          const capital = crossingCrosswordLayout.capHeight * letter.fontSize;
           const drop = letter.transform?.[0]?.translateY ?? 0;
-          if (scale === 1) {
-            expect((side - capital) / 2 + drop).toBeGreaterThanOrEqual(
-              y1 + crossingCrosswordLayout.numberGap - 0.001,
-            );
-          }
+          expect((side - capital) / 2 + drop).toBeGreaterThanOrEqual(
+            y1 + crossingCrosswordLayout.numberGap - 0.001,
+          );
           // The capitals never pass the ring at the cell's foot.
           expect((side + capital) / 2 + drop).toBeLessThanOrEqual(side - ring);
           expect(letters.at(-1)).toBe(screen.getByText(number));
