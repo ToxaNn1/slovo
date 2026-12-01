@@ -5,6 +5,7 @@ import {
   endCardFrom,
   freestyleDurationInFrames,
   guardedElement,
+  interpolate,
   moduleBody,
   random,
   SHADOWED,
@@ -79,5 +80,18 @@ describe('the element maker a module draws with', () => {
     const made = guardedElement(Box, { id: 'x' });
     expect(isValidElement(made) && made.props).toEqual({ id: 'x' });
     expect(guardedElement(Box, null).type).toBe(made.type);
+  });
+});
+
+describe('the interpolate a module is given', () => {
+  it('clamps past the range by default, as the prompt promises', () => {
+    expect(interpolate(90, [0, 30], [0, 1])).toBe(1);
+    expect(interpolate(-10, [0, 30], [0, 1])).toBe(0);
+    expect(interpolate(15, [0, 30], [0, 1])).toBe(0.5);
+  });
+
+  it('still extends when the module asks for it', () => {
+    expect(interpolate(60, [0, 30], [0, 1], { extrapolateRight: 'extend' })).toBe(2);
+    expect(interpolate(-30, [0, 30], [0, 1], { extrapolateLeft: 'extend' })).toBe(-1);
   });
 });
