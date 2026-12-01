@@ -183,7 +183,10 @@ describe('OrderedChips', () => {
 
     expect(onAnswer).toHaveBeenCalledWith([1, 3, 2, 4, 0]);
     expect(lineText()).toEqual(['o', 'b', 'r', 'o', 'k']);
-    expect(screen.getByTestId('chips-line-0')).toBeDisabled();
+    // An answered line takes no press, yet VoiceOver never reads it as unavailable.
+    expect(screen.getByTestId('chips-line-0')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('chips-line-0'));
+    expect(lineText()).toEqual(['o', 'b', 'r', 'o', 'k']);
   });
 
   it('moves no chip of a wrong answer', async () => {

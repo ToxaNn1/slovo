@@ -118,7 +118,7 @@ export function OrderedChips({
                   kind={kind}
                   judged={judged}
                   onInk={words}
-                  disabled={answer !== undefined}
+                  inert={answer !== undefined}
                   onPress={() => {
                     setTapped(tapped.filter((other) => other !== place));
                   }}
@@ -260,7 +260,7 @@ function LineChip({
   kind,
   judged,
   onInk,
-  disabled,
+  inert,
   onPress,
 }: {
   /** Its place in the line. */
@@ -270,7 +270,8 @@ function LineChip({
   judged: Judged;
   /** Whether the chip lies on ink, its text in the tile's colour, before the answer. */
   onInk: boolean;
-  disabled: boolean;
+  /** Whether the answer is given: the chip takes no press, yet VoiceOver never reads it as unavailable. */
+  inert: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTokens();
@@ -304,10 +305,11 @@ function LineChip({
       testID={`chips-line-${String(index)}`}
       accessibilityRole="button"
       accessibilityLabel={text}
-      accessibilityState={{ disabled }}
       {...voice}
-      disabled={disabled}
-      onPress={onPress}
+      pointerEvents={inert ? 'none' : 'auto'}
+      onPress={() => {
+        if (!inert) onPress();
+      }}
       style={[
         styles.slot,
         kind === 'letter' ? styles.letter : styles.word,

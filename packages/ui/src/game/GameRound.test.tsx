@@ -700,6 +700,18 @@ describe('GameRound', () => {
     expect(screen.getByRole('header', { name: 'Close. Next one will land.' })).toBeTruthy();
   });
 
+  it('leaves every option of an answered Round available to VoiceOver, the right and the chosen named', async () => {
+    await renderRound();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+
+    const options = screen.getAllByTestId(/^game-option-\d+$/);
+    expect(options.length).toBeGreaterThan(2);
+    for (const option of options) expect(option).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'brittle, Your choice' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'candid, Right' })).toBeEnabled();
+  });
+
   it('takes one answer a Round: a second tap does not count', async () => {
     const onAnswer = jest.fn();
     await renderRound(onAnswer);
