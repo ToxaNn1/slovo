@@ -70,8 +70,11 @@ export const texts = {
   endLine: 'Почни свій тиждень сьогодні.',
 } as const;
 
+/** The finished list stands whole and undimmed this long before the promise: 3 s, six beats. */
+const listHold = 90;
+
 /**
- * The beats in frames at 30 fps, 12 s in all (a 1.5 s end card). The bed's beat falls on every
+ * The beats in frames at 30 fps, 15 s in all (a 1.5 s end card). The bed's beat falls on every
  * 15th frame: a day of the whole week is two beats long, so every word lands
  * on a beat.
  */
@@ -92,8 +95,8 @@ export const beats = {
   full: 240,
   stamp: 246,
   /** «Одне слово на день. Хвилина часу.» */
-  promise: 282,
-  length: 360,
+  promise: 282 + listHold,
+  length: 360 + listHold,
 } as const;
 
 const end = endCardFrom(beats.length, dailyEndCardLength);
@@ -108,15 +111,27 @@ const lemmaOf = (entry: Day['entry']) => entry.lemma.replace(/['ʼ]/g, '’');
 /** Where everything stands, in units of the 1080×1920 frame. */
 const at = {
   title: { top: 324, maxFont: 210, perLetter: 0.63 },
-  header: { top: 252, font: 50 },
+  header: { top: 252, font: 50, gap: 24, theme: 36 },
   /** The row of day tiles: under the headline first, then under the top line. */
   row: { hookTop: 790, top: 346 },
   theme: { top: 962 },
   /** The word of the day in red tiles, its meaning under it. */
   stage: { tilesTop: 540, maxTile: 140 },
-  /** The list while the days go, and once they are done. */
-  list: { top: 880, bottom: 1400, finalTop: 510, finalHeight: 630, maxStep: 110, word: 362 },
+  /**
+   * The list while the days go, and once they are done: then it fills the safe zone
+   * from under the day row down to the safe zone's bottom (safe.ts).
+   */
+  list: { top: 880, bottom: 1450, finalTop: 496, finalBottom: 1450 },
+  /** The list's row, as shares of its height: the word, the gap, the meaning under it; and their largest sizes. */
+  listRow: { word: 0.47, gap: 0.07, meaning: 0.35, maxWord: 84, maxMeaning: 56 },
+  /** The promise's plate covers the top line and the day row, never the list. */
+  promise: { top: 240, bottom: 478 },
 } as const;
+
+/** About how wide a letter of the word font is, in em: Unbounded ExtraBold, with room to spare. */
+const wordLetter = 0.8;
+const wordWidthOf = (lemma: string) =>
+  [...lemma].reduce((sum, letter) => sum + (letter === '’' ? 0.34 : wordLetter), 0);
 
 export type WeekProps = {
   /** Which of `episodes` to play, counted from 0. */
@@ -126,7 +141,7 @@ export type WeekProps = {
 };
 
 /**
- * «7 днів — 7 слів»: one 12 s 9:16 video per themed week. The headline, the
+ * «7 днів — 7 слів»: one 15 s 9:16 video per themed week. The headline, the
  * seven day tiles and the theme stand from the first frame; every day's tile
  * turns red with a tick and gives its word in red tiles with the meaning;
  * the words gather into a list; «N ДНІВ ПОСПІЛЬ» is stamped by it and Рупор
@@ -187,6 +202,14 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
     880 / (at.title.perLetter * Math.max(title[0].length, title[1].length)),
   );
 
+  // The theme takes the top line's room right of the headline (about 0.6 em a character of the
+  // word font, half an em of the UI font), so «5 буднів. 5 слів.» never runs into it.
+  const headerWidth = 0.6 * at.header.font * `${title[0]} ${title[1]}`.length;
+  const themeFont = Math.min(
+    at.header.theme,
+    (880 - headerWidth - at.header.gap) / (0.52 * theme.length),
+  );
+
   // The headline shrinks into the top line; the day tiles go up under it.
   const up = interpolate(frame, [beats.shrink, beats.shrink + 10], [0, 1], {
     ...clamp,
@@ -205,16 +228,29 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
   });
 
   // The list: small under the word of the day, then up and bigger once the week is done.
-  const finalStep = Math.min(at.list.maxStep, at.list.finalHeight / count);
+  const finalStep = (at.list.finalBottom - at.list.finalTop) / count;
   const daysStep = Math.min(finalStep, (at.list.bottom - at.list.top) / count);
   const grown = interpolate(frame, [beats.full, beats.full + 10], [0, 1], {
     ...clamp,
     easing: Easing.inOut(Easing.cubic),
   });
+  // One size for every word and every meaning of the week, the meaning on one line under its
+  // word: as big as the row lets them be, and the longest of each fits the safe width.
+  const longestWord = Math.max(...days.map((day) => wordWidthOf(lemmaOf(day.entry))));
+  const longestMeaning = Math.max(...days.map((day) => day.meaning.length));
+  const wordSize = Math.min(at.listRow.maxWord, finalStep * at.listRow.word, 880 / longestWord);
+  const meaningFont = Math.min(
+    at.listRow.maxMeaning,
+    finalStep * at.listRow.meaning,
+    880 / (0.52 * longestMeaning),
+  );
+  const rowGap = finalStep * at.listRow.gap;
+  // Where the word's middle stands inside its row, for the word of the day to land on.
+  const wordMiddle = (finalStep - (wordSize + rowGap + meaningFont * 1.1)) / 2 + wordSize / 2;
   const listScale = interpolate(grown, [0, 1], [daysStep / finalStep, 1]);
   const rowY = (d: number, t: number) =>
     interpolate(t, [0, 1], [at.list.top + d * daysStep, at.list.finalTop + d * finalStep]) * s;
-  const dim = interpolate(frame, [beats.promise, beats.promise + 6], [1, 0.4], clamp);
+  const dim = interpolate(frame, [beats.promise, beats.promise + 6], [1, 0.6], clamp);
 
   return (
     <AbsoluteFill>
@@ -273,6 +309,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: at.header.gap * s,
             whiteSpace: 'nowrap',
             opacity: small,
           }}
@@ -293,7 +330,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             style={{
               fontFamily: uiFont,
               fontWeight: 600,
-              fontSize: 36 * s,
+              fontSize: themeFont * s,
               lineHeight: 1,
               color: light.muted,
             }}
@@ -333,7 +370,9 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                 boxSizing: 'border-box',
                 borderBottom: d + 1 < count ? `${3 * s}px solid ${light.line}` : undefined,
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: rowGap * s,
                 whiteSpace: 'nowrap',
                 scale: String(listScale),
                 transformOrigin: 'left top',
@@ -343,11 +382,9 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             >
               <div
                 style={{
-                  width: at.list.word * s,
-                  flexShrink: 0,
                   fontFamily: wordFont,
                   fontWeight: 800,
-                  fontSize: 50 * s,
+                  fontSize: wordSize * s,
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
                   color: light.ink,
@@ -363,10 +400,8 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                 style={{
                   fontFamily: uiFont,
                   fontWeight: 600,
-                  // As big as the room right of the word lets the line be: the UI font is about half an em a letter.
-                  fontSize:
-                    Math.min(42, (880 - at.list.word) / (0.52 * day.meaning.length)) * s,
-                  lineHeight: 1,
+                  fontSize: meaningFont * s,
+                  lineHeight: 1.1,
                   color: light.ink,
                 }}
               >
@@ -390,8 +425,8 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             until={until}
             source={dayCenter(d)}
             rowAt={{
-              x: safe.left + (at.list.word / 2) * s * listScale,
-              y: rowY(d, 0) + (daysStep / 2) * s,
+              x: safe.left + ((wordWidthOf(lemmaOf(day.entry)) * wordSize) / 2) * s * listScale,
+              y: rowY(d, 0) + wordMiddle * s * listScale,
             }}
             safe={safe}
             s={s}
@@ -399,9 +434,9 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
         );
       })}
 
-      <Mascot safe={safe} s={s} />
-      <Stamp lines={texts.stamp(count)} safe={safe} s={s} />
-      <Promise rowStep={finalStep} safe={safe} s={s} />
+      <Mascot safe={safe} s={s} rowMiddle={at.row.top * s + tile / 2} />
+      <Stamp lines={texts.stamp(count)} safe={safe} s={s} rowMiddle={at.row.top * s + tile / 2} />
+      <Promise safe={safe} s={s} />
     </AbsoluteFill>
   );
 }
@@ -431,6 +466,9 @@ function DayTile({
     clamp,
   );
   const flip = interpolate(frame, [from, from + 3, from + 6], [1, 0.06, 1], clamp);
+  // The stamp lands on the finished row: the tiles make way for it and for Рупор.
+  const away = interpolate(frame, [beats.stamp, beats.stamp + 4], [1, 0], clamp);
+  if (away === 0) return null;
   // The day whose word is on screen stands a little higher than the rest.
   const now =
     interpolate(frame, [from + 3, from + 8], [0, 1], { ...clamp, easing: pop }) *
@@ -443,6 +481,7 @@ function DayTile({
         top,
         scale: `${1 + 0.05 * now} ${(1 + 0.05 * now) * click * flip}`,
         translate: `0px ${-now * size * 0.07}px`,
+        opacity: away,
       }}
     >
       <Tile
@@ -678,39 +717,43 @@ function Accented({ text, at: index, color }: { text: string; at: number; color:
 
 /**
  * Рупор: he waits under the headline on the first frame, ducks out while the
- * days go (the list needs his place), and is back, glad, once the week is done.
+ * days go (the list needs his place), and is back, glad and small, on the day
+ * row with the stamp once the week is done; the list keeps the rest.
  */
-function Mascot({ safe, s }: { safe: Safe; s: number }) {
+function Mascot({ safe, s, rowMiddle }: { safe: Safe; s: number; rowMiddle: number }) {
   const frame = useCurrentFrame();
   const waiting = frame < beats.shrink + 12;
-  if (!waiting && frame < beats.full) return null;
-  const width = (waiting ? 380 : 330) * s;
+  if (!waiting && frame < beats.stamp) return null;
+  const width = (waiting ? 380 : 170) * s;
   const height = (width * 112) / 150;
-  const top = safe.rupor.bottom - height - 8 * s;
+  const top = waiting ? safe.rupor.bottom - height - 8 * s : rowMiddle - height / 2;
   const duck = interpolate(frame, [beats.shrink, beats.shrink + 10], [0, 1], {
     ...clamp,
     easing: Easing.in(Easing.quad),
   });
-  const back = interpolate(frame, [beats.full + 2, beats.full + 12], [0, 1], {
+  const back = interpolate(frame, [beats.stamp, beats.stamp + 10], [0, 1], {
     ...clamp,
     easing: pop,
   });
+  // He makes way for the promise's plate.
+  const away = interpolate(frame, [beats.promise, beats.promise + 4], [1, 0], clamp);
   const since = frame - beats.stamp;
   const hop =
     since >= 0 && since < 24
-      ? -Math.abs(Math.sin((since / 12) * Math.PI)) * 30 * s * (1 - since / 24)
+      ? -Math.abs(Math.sin((since / 12) * Math.PI)) * 18 * s * (1 - since / 24)
       : 0;
   return (
     <div
       style={{
         position: 'absolute',
-        left: safe.left + 10 * s,
+        left: safe.left + (waiting ? 10 : 0) * s,
         top,
         width,
         height,
         translate: waiting ? `0px ${duck * 700 * s}px` : `0px ${hop}px`,
         rotate: `${(waiting ? -7 : -4) + Math.sin(frame / 8) * 2.5}deg`,
         scale: waiting ? '1' : String(back),
+        opacity: waiting ? 1 : away,
         transformOrigin: 'center bottom',
       }}
     >
@@ -719,8 +762,18 @@ function Mascot({ safe, s }: { safe: Safe; s: number }) {
   );
 }
 
-/** «N ДНІВ ПОСПІЛЬ»: the black stamp by the list's corner, right of Рупор. */
-function Stamp({ lines, safe, s }: { lines: readonly string[]; safe: Safe; s: number }) {
+/** «N ДНІВ ПОСПІЛЬ»: the black stamp on the finished day row, right of Рупор, on one line. */
+function Stamp({
+  lines,
+  safe,
+  s,
+  rowMiddle,
+}: {
+  lines: readonly string[];
+  safe: Safe;
+  s: number;
+  rowMiddle: number;
+}) {
   const frame = useCurrentFrame();
   if (frame < beats.stamp) return null;
   const hit = interpolate(frame, [beats.stamp, beats.stamp + 4], [0, 1], {
@@ -733,42 +786,50 @@ function Stamp({ lines, safe, s }: { lines: readonly string[]; safe: Safe; s: nu
     [1, 0.94, 1],
     clamp,
   );
+  const away = interpolate(frame, [beats.promise, beats.promise + 4], [1, 0], clamp);
   return (
     <div
       style={{
         position: 'absolute',
-        right: 1080 * s - safe.right + 24 * s,
-        top: 1176 * s,
-        padding: `${24 * s}px ${36 * s}px ${28 * s}px`,
-        borderRadius: 24 * s,
-        background: light.ink,
-        boxShadow: `0 ${9 * s}px 0 ${softEdge}`,
-        color: light.background,
-        fontFamily: wordFont,
-        fontWeight: 900,
-        fontSize: 64 * s,
-        lineHeight: 1.08,
-        letterSpacing: '-0.01em',
-        whiteSpace: 'nowrap',
-        textAlign: 'center',
-        rotate: '-5deg',
-        scale: String((2.2 - 1.2 * hit) * bump),
-        opacity: Math.min(1, hit * 2),
+        left: safe.left + 190 * s,
+        right: 1080 * s - safe.right,
+        top: rowMiddle,
+        height: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
     >
-      <span style={{ color: light.accent }}>{lines[0]}</span>
-      <br />
-      {lines[1]}
+      <div
+        style={{
+          padding: `${20 * s}px ${30 * s}px ${24 * s}px`,
+          borderRadius: 22 * s,
+          background: light.ink,
+          boxShadow: `0 ${9 * s}px 0 ${softEdge}`,
+          color: light.background,
+          fontFamily: wordFont,
+          fontWeight: 900,
+          fontSize: 54 * s,
+          lineHeight: 1.08,
+          letterSpacing: '-0.01em',
+          whiteSpace: 'nowrap',
+          rotate: '-4deg',
+          scale: String((2.2 - 1.2 * hit) * bump),
+          opacity: Math.min(1, hit * 2) * away,
+        }}
+      >
+        <span style={{ color: light.accent }}>{lines[0]}</span> {lines[1]}
+      </div>
     </div>
   );
 }
 
 /**
- * «Одне слово на день. Хвилина часу.»: a black plate over the dimmed list,
- * coming up from below. It covers whole rows of the list, from the second
- * one on, so no row is cut in half.
+ * «Одне слово на день. Хвилина часу.»: a black plate that drops over the top
+ * line and the day row, where the stamp was. The list under it stays whole
+ * and only dims.
  */
-function Promise({ rowStep, safe, s }: { rowStep: number; safe: Safe; s: number }) {
+function Promise({ safe, s }: { safe: Safe; s: number }) {
   const frame = useCurrentFrame();
   if (frame < beats.promise) return null;
   const come = interpolate(frame, [beats.promise, beats.promise + 8], [0, 1], {
@@ -781,37 +842,28 @@ function Promise({ rowStep, safe, s }: { rowStep: number; safe: Safe; s: number 
         position: 'absolute',
         left: safe.left,
         width: safe.width,
-        top: (at.list.finalTop + rowStep + 6) * s,
-        height: (Math.ceil(250 / rowStep) * rowStep - 22) * s,
+        top: at.promise.top * s,
+        height: (at.promise.bottom - at.promise.top) * s,
+        boxSizing: 'border-box',
         display: 'flex',
+        flexDirection: 'column',
         justifyContent: 'center',
+        borderRadius: 32 * s,
+        background: light.ink,
+        boxShadow: `0 ${10 * s}px 0 ${softEdge}`,
+        fontFamily: wordFont,
+        fontWeight: 900,
+        lineHeight: 1.1,
+        letterSpacing: '-0.02em',
+        whiteSpace: 'nowrap',
+        textAlign: 'center',
         opacity: come,
-        translate: `0px ${(1 - come) * 90 * s}px`,
+        translate: `0px ${(1 - come) * -60 * s}px`,
       }}
     >
-      <div
-        style={{
-          // As wide as the list, so no letter of a covered row shows beside it.
-          width: '100%',
-          boxSizing: 'border-box',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          borderRadius: 32 * s,
-          background: light.ink,
-          boxShadow: `0 ${10 * s}px 0 ${softEdge}`,
-          fontFamily: wordFont,
-          fontWeight: 900,
-          lineHeight: 1.1,
-          letterSpacing: '-0.02em',
-          whiteSpace: 'nowrap',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ fontSize: 56 * s, color: light.background }}>{texts.promise[0]}</div>
-        <div style={{ marginTop: 14 * s, fontSize: 76 * s, color: light.accent }}>
-          {texts.promise[1]}
-        </div>
+      <div style={{ fontSize: 56 * s, color: light.background }}>{texts.promise[0]}</div>
+      <div style={{ marginTop: 14 * s, fontSize: 76 * s, color: light.accent }}>
+        {texts.promise[1]}
       </div>
     </div>
   );
