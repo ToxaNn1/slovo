@@ -31,6 +31,7 @@ import { ChipsRound } from './ChipsRound';
 import { GameHeader } from './GameHeader';
 import { PairsRound } from './PairsRound';
 import { PagerScrollView } from '../primitives/VerticalPager';
+import { useOverCardContentRef, useOverCardFrameRef } from '../primitives/UndoToast';
 import { AnswerOptions, PickRound } from './PickRound';
 import { RoundCard, RoundKicker } from './RoundCard';
 import { RoundLookContext } from './round-look';
@@ -325,9 +326,13 @@ export function QuickQuestionRound({
   // drawn again while the sheet is open shows the same answer, which VoiceOver does not hear again.
   const [picked, setPicked] = useState(false);
   const explained = picked ? answer : undefined;
+  // A toast raised over the card stays clear of its question and options (owner 1.12).
+  const frameRef = useOverCardFrameRef();
+  const contentRef = useOverCardContentRef();
   return (
     <View testID="quick-question" style={styles.quickQuestion}>
       <View
+        ref={frameRef}
         testID="quick-question-card"
         style={[
           styles.quickQuestionCard,
@@ -339,6 +344,12 @@ export function QuickQuestionRound({
           testID="quick-question-scroll"
           contentContainerStyle={styles.quickQuestionContent}
         >
+          <View
+            ref={contentRef}
+            testID="quick-question-content"
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
           <View
             testID="quick-question-tag"
             accessible

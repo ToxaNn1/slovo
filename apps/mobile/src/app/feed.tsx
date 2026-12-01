@@ -13,6 +13,7 @@ import {
   SwipeDemoStage,
   Placeholder,
   QuickQuestionRound,
+  ClearOfToasts,
   OverCardToasts,
   UndoToastProvider,
   useCloseUndoToast,
@@ -225,19 +226,22 @@ const FeedPage = memo(function FeedPage({
     return (
       // In the Word card's frame, so both cards are the same height (owner 16.11).
       <FeedPageFrame position={position} header={header} layout={{ style: 'hero', under: 'card' }}>
-        <QuickQuestionRound
-          title={feedStrings.quickQuestion}
-          round={card.round}
-          label={
-            card.source.kind === 'game-mode'
-              ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
-              : feedStrings.quickQuestion
-          }
-          answer={card.answer}
-          onAnswer={(option) => {
-            onAnswerQuickQuestion(position, option);
-          }}
-        />
+        {/* A side swipe's toast that lands on the card stays clear of its options. */}
+        <OverCardToasts>
+          <QuickQuestionRound
+            title={feedStrings.quickQuestion}
+            round={card.round}
+            label={
+              card.source.kind === 'game-mode'
+                ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
+                : feedStrings.quickQuestion
+            }
+            answer={card.answer}
+            onAnswer={(option) => {
+              onAnswerQuickQuestion(position, option);
+            }}
+          />
+        </OverCardToasts>
       </FeedPageFrame>
     );
   if (card.kind === 'notice')
@@ -346,7 +350,8 @@ function NoticePage({
   const { askPermission } = useNotificationsChanges();
   const page = (layout: FeedPageLayout, content: ReactNode) => (
     <FeedPageFrame position={position} header={header} layout={layout}>
-      {content}
+      {/* A side swipe's toast that lands on a Notice keeps clear of it. */}
+      <ClearOfToasts>{content}</ClearOfToasts>
     </FeedPageFrame>
   );
   switch (card.notice) {
