@@ -1,5 +1,6 @@
 import { GenerationRequestSchema, normReading, type Scenario } from '@slovo/contracts/studio';
-import { render, screen, within } from '@testing-library/react';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -415,6 +416,36 @@ test('«Створити» opens «AI-відео», and its frame is the sandbox
   await user.click(screen.getByRole('button', { name: 'Намалювати відео' }));
   const frame = await screen.findByTitle('Попередній перегляд');
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+});
+
+test('«Як писати промпт» next to the prompt leads to the guide, which renders', async () => {
+  const { user } = studio();
+  await user.click(await screen.findByRole('link', { name: 'Створити' }));
+  const modes = screen.getByRole('group', { name: 'Що створити' });
+  await user.click(within(modes).getByRole('link', { name: 'AI-відео' }));
+  await screen.findByLabelText('Що на відео');
+  const link = screen.getByRole('link', { name: 'Як писати промпт' });
+  const href = link.getAttribute('href');
+  expect(href).toBe('/freestyle/guide');
+  cleanup();
+
+  render(
+    <Studio
+      api={fakeStudioApi({
+        password: 'рупор',
+        signedIn: true,
+        generation: fakeGenerationApi({ write: sampleScenario }),
+      })}
+      history={createMemoryHistory({ initialEntries: [href ?? ''] })}
+    />,
+  );
+  const guide = await screen.findByRole('heading', { level: 1, name: 'Як писати промпт' });
+  const page = guide.closest('main') ?? document.body;
+  for (const part of ['Що працює найкраще', 'Що виходить слабше', 'Налаштування', 'Приклади']) {
+    expect(within(page).getByRole('heading', { level: 2, name: part })).toBeTruthy();
+  }
+  expect(within(page).getByText(/«кебета»/)).toBeTruthy();
+  expect(page.textContent).not.toMatch(/Claude|\bAI\b|ШІ/);
 });
 
 test('the sample Scenario keeps to the contract', () => {
