@@ -86,9 +86,6 @@ export const texts = {
   endLine: 'Такі слова — щодня у\u00A0застосунку SLOVO',
 } as const;
 
-/** «4 слова», «5 слів»: the description's length for the counter. */
-const wordsOf = (count: number) =>
-  `${count} ${count >= 2 && count <= 4 ? 'слова' : count === 1 ? 'слово' : 'слів'}`;
 /** «6 літер», «4 літери»: the word's length under the empty cells. */
 const lettersOf = (count: number) =>
   `${count} ${count >= 2 && count <= 4 ? 'літери' : count === 1 ? 'літера' : 'літер'}`;
@@ -113,7 +110,7 @@ export const beats = {
   solved: 165,
   /** The word has grown and stands in the middle. */
   settled: 180,
-  /** «4 слова → 1» is stamped where the description was. */
+  /** A stamp knocks as the word settles. */
   counter: 171,
   /** The Stress mark lands on its vowel. */
   stress: 188,
@@ -138,13 +135,12 @@ const solvedAt = (count: number) =>
 const at = {
   brandTop: 250,
   titleTop: 312,
-  /** The description's band, and after the shout the counter's and the word's. */
+  /** The description's band, and after the shout the word's. */
   description: { top: 510, bottom: 1005 },
   cellsTop: 1040,
   cell: 120,
-  counterTop: 534,
-  wordTop: 720,
-  exampleTop: 950,
+  wordTop: 590,
+  exampleTop: 820,
   /** The question, right of Рупор in his band. */
   ask: { left: 396, top: 1200, bottom: 1392 },
 } as const;
@@ -233,7 +229,7 @@ export type OneWordProps = {
  * «Одним словом»: one 12 s 9:16 video per episode. A long description in
  * black tiles and a row of empty cells stand from the first frame; two
  * letters are given; Рупор shouts the description into the cells and they
- * turn over into the one word; «4 слова → 1», a line to say it in,
+ * turn over into the one word, which stands under the title; a line to say it in,
  * «Чув таке слово?»; the end card.
  */
 export function OneWord({ episode = 0 }: OneWordProps) {
@@ -335,7 +331,6 @@ function Scene({ episode }: { episode: Episode }) {
         top={cellsTop + layout.cell + 56 * s}
         s={s}
       />
-      <Counter words={layout.rows.length} safe={safe} s={s} />
       <Example lines={episode.example} lemma={layout.lemma} safe={safe} s={s} />
       <Ask safe={safe} s={s} />
 
@@ -617,58 +612,6 @@ function Count({ text, left, top, s }: { text: string; left: number; top: number
       }}
     >
       {text}
-    </div>
-  );
-}
-
-/** «4 слова → 1»: a black stamp where the description was. */
-function Counter({ words, safe, s }: { words: number; safe: Safe; s: number }) {
-  const frame = useCurrentFrame();
-  if (frame < beats.counter) return null;
-  const hit = interpolate(frame, [beats.counter, beats.counter + 5], [0, 1], {
-    ...clamp,
-    easing: Easing.out(Easing.cubic),
-  });
-  const arrow = 84 * s;
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: safe.left + 6 * s,
-        top: at.counterTop * s,
-        height: 118 * s,
-        padding: `0 ${30 * s}px`,
-        borderRadius: 20 * s,
-        background: light.ink,
-        boxShadow: `0 ${9 * s}px 0 ${blackEdge}`,
-        color: light.background,
-        fontFamily: wordFont,
-        fontWeight: 900,
-        fontSize: 66 * s,
-        lineHeight: 1,
-        whiteSpace: 'nowrap',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 22 * s,
-        rotate: '-3deg',
-        scale: String(1 + (1 - hit) * 0.5),
-        opacity: Math.min(1, hit * 2 + 0.3),
-        transformOrigin: 'left center',
-      }}
-    >
-      <span>{wordsOf(words)}</span>
-      {/* The arrow is drawn: Unbounded has no «→». */}
-      <svg width={arrow} height={arrow * 0.6} viewBox="0 0 50 30">
-        <path
-          d="M3 15 H43 M31 4 L44 15 L31 26"
-          fill="none"
-          stroke={light.accent}
-          strokeWidth={7}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span style={{ color: light.accent, fontSize: 88 * s }}>1</span>
     </div>
   );
 }
