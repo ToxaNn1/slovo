@@ -23,6 +23,7 @@ The App Store release is 15.12.2026. Growth is organic first. A $200 a month res
 | `copywriter` | `copy`       | Posts, captions, video scripts, store copy, in-app strings           |
 | `smm`        | `smm`        | Five networks: Instagram, Threads, TikTok, YouTube Shorts, Telegram  |
 | `security`   | `security`   | App and backend security, secrets, privacy, legal pages, account 2FA |
+| `community`  | `community`  | Replies to partners and comments, the reply queue, the FAQ           |
 
 The CEO owns "what and why", the CTO "how, and does it break the app". The Marketer sets the message, the Copywriter writes it, the SMM packs it for each network. The SEO agent feeds them keywords. Security reads everything public before it goes out.
 
