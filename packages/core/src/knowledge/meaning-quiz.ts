@@ -2,7 +2,7 @@ import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
-import { distractorOrder } from '../game/form-fit';
+import { distractorOrder } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
 

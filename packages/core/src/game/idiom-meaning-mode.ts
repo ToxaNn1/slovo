@@ -1,7 +1,7 @@
 import type { Idiom } from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption } from './game-mode';
-import { byFit, sharedEnding } from './form-fit';
+import { byFit, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 
 /** How many last letters of a Definition's first word count towards its fit with the right one's. */

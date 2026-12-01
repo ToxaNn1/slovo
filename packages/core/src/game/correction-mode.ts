@@ -1,7 +1,7 @@
 import { parseNonStandardExample, parseStandardExample, type Correction } from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
-import { sharedEnding } from './form-fit';
+import { sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
 

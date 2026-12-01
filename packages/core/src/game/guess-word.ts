@@ -15,14 +15,14 @@ import {
   type RoundOption,
   type TextRange,
 } from './game-mode';
-import { byFit, distractorOrder, ENDING_LETTERS, sharedEnding } from './form-fit';
+import { byFit, distractorOrder, ENDING_LETTERS, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { AskableEntry } from '../entries/entries';
 import type { Random } from '../ports';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
 import type { TextComparison } from '../text/text-comparison';
 
-export { distractorOrder } from './form-fit';
+export { distractorOrder } from '../entries/form-fit';
 
 /**
  * A Comparison Key of an Entry, worked out once for the comparison and the
