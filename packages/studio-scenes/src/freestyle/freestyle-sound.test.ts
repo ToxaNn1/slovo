@@ -37,6 +37,16 @@ describe('the sounds a module places', () => {
     ]);
   });
 
+  it('plays a recorded story effect by its id, as our own sounds', () => {
+    const cues = cuesOf(() =>
+      h('svg', {}, h(Sound, { id: 'goose', at: 12 }), h(Sound, { id: 'splash', at: 40 })),
+    );
+    expect(cues).toEqual([
+      { sound: 'goose', at: 12, volume: 0.8 },
+      { sound: 'splash', at: 40, volume: 0.8 },
+    ]);
+  });
+
   it('finds a cue drawn only in some frames, or inside the module’s own part', () => {
     const Burst: Draw = (props) => h('g', {}, h(Sound, { id: 'pop', at: props['at'] }));
     const cues = cuesOf(({ frame }) =>

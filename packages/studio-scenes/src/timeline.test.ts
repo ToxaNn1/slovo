@@ -73,6 +73,14 @@ describe('the sounds of a Scenario', () => {
     );
   });
 
+  it('plays a scene’s recorded story effects at its start', () => {
+    const cues = soundCues(
+      scenario({ scenes: [{ type: 'text', text: 'Калюжа', dur: 2, sounds: ['splash', 'goose'] }] }),
+    );
+    expect(cues).toContainEqual({ at: 0, sound: 'splash', volume: 0.6 });
+    expect(cues).toContainEqual({ at: 0, sound: 'goose', volume: 0.6 });
+  });
+
   it('drops a sound we do not have and any cue before the start or after the end', () => {
     const s = scenario({ scenes: [{ type: 'end', dur: 1, sounds: ['nope', 'pop'] }] });
     const cues = soundCues(s);
