@@ -5,6 +5,7 @@ import type { SynonymRow, Word } from '@slovo/contracts';
 import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
+import { createTextComparison } from '../text/text-comparison';
 import { distractorOrder, guessWord } from './guess-word';
 
 /** Seeds far apart, so their first draws differ. */
@@ -76,8 +77,11 @@ describe('a Word Round of «Вгадай слово»', () => {
 });
 
 describe('the Word Distractors of «Вгадай слово»', () => {
+  const comparison = createTextComparison(
+    testEdition({ languageTraits: { reflexiveEndings: ['ся', 'сь'] } }),
+  );
   const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
-    distractorOrder(answer, others, seededRandom(seed)).map(({ lemma }) => lemma);
+    distractorOrder(answer, others, seededRandom(seed), comparison).map(({ lemma }) => lemma);
 
   it('never are of another part of speech', () => {
     const answer = word('w_walking');
@@ -115,6 +119,68 @@ describe('the Word Distractors of «Вгадай слово»', () => {
           .slice(0, 3)
           .sort(),
       ).toEqual(['rose', 'sea', 'tree']);
+  });
+
+  it("are the verbs of the answer's aspect first, a verb of both aspects fitting either", () => {
+    const answer = word('w_сказати', { partOfSpeech: 'verb', aspect: 'perfective' });
+    const fitting = [
+      word('w_змовчати', { partOfSpeech: 'verb', aspect: 'perfective' }),
+      word('w_женити', { partOfSpeech: 'verb', aspect: 'both' }),
+      word('w_зронити', { partOfSpeech: 'verb', aspect: 'perfective' }),
+    ];
+    // Each ends just like the answer, so only its aspect keeps it back.
+    const imperfective = ['казати', 'вʼязати'].map((lemma) =>
+      word(`w_${lemma}`, { partOfSpeech: 'verb', aspect: 'imperfective' }),
+    );
+
+    for (const seed of SEEDS)
+      expect(
+        lemmasOf(answer, [...imperfective, ...fitting], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['женити', 'змовчати', 'зронити']);
+  });
+
+  it('are the verbs as reflexive as the answer first, by the endings of the Edition', () => {
+    const verb = (lemma: string) =>
+      word(`w_${lemma}`, { partOfSpeech: 'verb', aspect: 'imperfective' });
+    const reflexive = ['сміятися', 'журитись', 'битися'].map(verb);
+    const plain = ['стояти', 'летіти'].map(verb);
+
+    for (const seed of SEEDS) {
+      expect(
+        lemmasOf(verb('боятися'), [...plain, ...reflexive], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['битися', 'журитись', 'сміятися']);
+      expect(
+        lemmasOf(verb('сидіти'), [...reflexive, ...plain], seed)
+          .slice(0, 2)
+          .sort(),
+      ).toEqual(['летіти', 'стояти']);
+    }
+  });
+
+  it("are the nouns of the answer's number first, before its gender", () => {
+    const answer = word('w_ножиці', { gender: 'plural-only' });
+    const pitchfork = word('w_вила', { gender: 'plural-only' });
+    const pluralOnly = [
+      pitchfork,
+      word('w_сани', { gender: 'plural-only' }),
+      word('w_граблі', { gender: 'plural-only' }),
+    ];
+    const singular = word('w_вулиці', { gender: 'feminine' });
+    const masculine = word('w_обруч', { gender: 'masculine' });
+
+    for (const seed of SEEDS) {
+      expect(
+        lemmasOf(answer, [singular, ...pluralOnly], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['вила', 'граблі', 'сани']);
+      const order = lemmasOf(word('w_рука', { gender: 'feminine' }), [pitchfork, masculine], seed);
+      expect(order).toEqual(['обруч', 'вила']);
+    }
   });
 
   it("are the Words whose Lemma ends most like the answer's first", () => {

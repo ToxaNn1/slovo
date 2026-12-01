@@ -53,8 +53,8 @@ export function openDueQuiz({
   knowledge: Pick<Knowledge, 'state' | 'set'>;
   entries: Pick<Entries, 'eligibleOfKind' | 'wordsInRarityRange'>;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
-  /** The Edition's text comparison, which tells the meanings apart. */
-  comparison: Pick<TextComparison, 'key'>;
+  /** The Edition's text comparison, which tells the meanings apart and fits Distractors to the Word's form. */
+  comparison: Pick<TextComparison, 'key' | 'isReflexive' | 'lowerCase'>;
   clock: Clock;
   /** The random port of a seed, which orders a Word's meanings the same all its day. */
   seeded: (seed: string) => Random;

@@ -38,6 +38,14 @@ export const GenderSchema = z.enum(['masculine', 'feminine', 'neuter', 'common',
 
 export type Gender = z.infer<typeof GenderSchema>;
 
+/**
+ * Language-agnostic verb aspect codes, carried by verbs only: `both` marks a
+ * verb of both aspects. Editions without verb aspect leave it out.
+ */
+export const AspectSchema = z.enum(['perfective', 'imperfective', 'both']);
+
+export type Aspect = z.infer<typeof AspectSchema>;
+
 /** Register labels a dictionary puts on a Word. */
 export const RegisterSchema = z.enum(['archaic', 'dialectal', 'bookish', 'colloquial']);
 
@@ -87,6 +95,7 @@ const wordShape = (
     .default([]),
   partOfSpeech: PartOfSpeechSchema,
   gender: GenderSchema.optional(),
+  aspect: AspectSchema.optional(),
   primaryDefinition: EntryTextSchema,
   shortDefinition: EntryTextSchema.optional(),
   extraDefinitions: z.array(EntryTextSchema).default([]),
@@ -125,6 +134,9 @@ const wordRules = (
   }
   if (word.partOfSpeech !== 'noun' && word.gender !== undefined) {
     context.addIssue({ code: 'custom', path: ['gender'], message: 'Only nouns carry a gender' });
+  }
+  if (word.partOfSpeech !== 'verb' && word.aspect !== undefined) {
+    context.addIssue({ code: 'custom', path: ['aspect'], message: 'Only verbs carry an aspect' });
   }
   if (word.region !== undefined && !word.registers.includes('dialectal')) {
     context.addIssue({

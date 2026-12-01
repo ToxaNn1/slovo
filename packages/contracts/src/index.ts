@@ -230,6 +230,7 @@ export {
 } from './shared';
 export {
   ExampleSchema,
+  AspectSchema,
   GenderSchema,
   PartOfSpeechSchema,
   RARITIES,
@@ -242,6 +243,7 @@ export {
   WordIdSchema,
   WordSchema,
   type Example,
+  type Aspect,
   type Gender,
   type PartOfSpeech,
   type Register,

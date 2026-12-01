@@ -29,6 +29,14 @@ pnpm content check <kind> <array.json | drafts folder> --edition uk
 
 Runs the shared content rules (`@slovo/content-rules`) on each record against the Edition's current content snapshot, as a save would be checked, and prints every refusal. It sends nothing.
 
+## Verb aspect and plural-only nouns: `forms`
+
+```sh
+pnpm content forms <drafts folder | draft> --edition uk [--cache <dir>]
+```
+
+Looks up each verb and noun draft's Lemma in the dict_uk dictionary (downloaded once into the cache) and prints one line per draft to act on: `set aspect "<aspect>"` for a verb without one, `set gender "plural-only"` for a noun the dictionary knows only in the plural, `confirm one` when the draft and the dictionary disagree, and `check by hand on goroh.pp.ua` when the dictionary has no answer or more than one. A last line counts them. It writes nothing: the agent sets the field in the draft, and the content rules refuse a verb without an aspect.
+
 ## What the Edition has: `have` and `counts`
 
 ```sh

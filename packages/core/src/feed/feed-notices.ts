@@ -230,8 +230,8 @@ export function openFeedNotices({
   signedIn: (() => boolean) | undefined;
   /** The Feed Notices other features make. */
   sources: readonly FeedNotices[];
-  /** The Edition's text comparison, which tells the meanings of a Yesterday quiz apart. */
-  comparison: Pick<TextComparison, 'key'>;
+  /** The Edition's text comparison, which tells the meanings of a Yesterday quiz apart and fits its Distractors to the Word's form. */
+  comparison: Pick<TextComparison, 'key' | 'isReflexive' | 'lowerCase'>;
   /** The random port of a seed, which orders a Yesterday quiz the same all its day. */
   seeded?: (seed: string) => Random;
 }): FeedNoticeQueue {

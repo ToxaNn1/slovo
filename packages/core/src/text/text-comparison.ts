@@ -12,7 +12,7 @@ export type ComparisonPurpose = 'typedAnswer' | 'searchQuery' | 'definition';
 
 /** The Edition traits text is compared by. */
 export type TextComparisonEdition = Pick<Edition, 'searchLetters'> & {
-  readonly languageTraits: Pick<LanguageTraits, 'apostrophes' | 'sortLocale'>;
+  readonly languageTraits: Pick<LanguageTraits, 'apostrophes' | 'sortLocale' | 'reflexiveEndings'>;
 };
 
 /** A stretch of a text, from its first character to the one after its last, in UTF-16 places. */
@@ -44,6 +44,12 @@ export interface TextComparison {
   ): FoundRange | undefined;
   /** Whether the Edition reads the character as an apostrophe. */
   isApostrophe(character: string): boolean;
+  /**
+   * Whether the Lemma ends, after letters of its own, in one of the Edition's
+   * reflexive endings, whatever its case and Stress marks; never in an
+   * Edition that names none.
+   */
+  isReflexive(lemma: string): boolean;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
@@ -51,7 +57,8 @@ export interface TextComparison {
 }
 
 /**
- * The Edition's text comparison. Every Comparison Key folds case with the
+ * The Edition's text comparison, and the reflexivity it reads from a Lemma's
+ * letters. Every Comparison Key folds case with the
  * Edition's locale, takes out Stress marks, writes each of the Edition's
  * apostrophes as its first and drops spaces at the ends. Letters stay
  * distinct otherwise, so г and ґ, е and ё never match: decomposing first
@@ -62,7 +69,7 @@ export interface TextComparison {
  * of spaces inside it as one.
  */
 export function createTextComparison({
-  languageTraits: { apostrophes = [], sortLocale },
+  languageTraits: { apostrophes = [], sortLocale, reflexiveEndings = [] },
   searchLetters,
 }: TextComparisonEdition): TextComparison {
   const [apostrophe] = apostrophes;
@@ -133,6 +140,12 @@ export function createTextComparison({
     same: (one, other, purpose) => keyFor[purpose](one) === keyFor[purpose](other),
     find,
     isApostrophe,
+    isReflexive: (lemma) => {
+      const plain = typedAnswer(lemma);
+      return reflexiveEndings.some(
+        (ending) => plain.length > ending.length && plain.endsWith(lowerCase(ending)),
+      );
+    },
     lowerCase,
     apostrophe,
   };

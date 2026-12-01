@@ -10,13 +10,16 @@
  *   pnpm content have --edition <id> [--kind <kind>]
  *   pnpm content counts --edition <id>
  *   pnpm content check <kind> <array.json | drafts folder> --edition <id>
+ *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run and print the
  * API's answer for each record (./writes.ts). `have` and `counts` print the
  * content snapshot and the content report (./have.ts). `check` runs the
- * shared content rules on the input locally and sends nothing. `verify`
+ * shared content rules on the input locally and sends nothing. `forms`
+ * prints the verb aspect and plural-only mark the dictionary suggests for
+ * each Word draft, for the agent to confirm (./forms.ts). `verify`
  * checks quotes against their source pages (./verify.ts): the records of the
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
@@ -40,14 +43,19 @@ import { readSnapshotFile } from '@slovo/language-pack';
 import {
   contentSnapshot,
   defaultCacheDir,
+  fetchBytes,
   fetchPage,
+  formSuggester,
+  loadHeadwords,
   POLITE_INTERVAL_MS,
   PoliteClient,
   systemClock,
 } from '@slovo/sourcing';
 
 import { apiFromEnv, RECORD_KINDS, recordKind } from './api';
+import { formReport } from './forms';
 import { counts, have } from './have';
+import { readDraftFiles } from './input';
 import { verifyEntries, type VerifyTargets } from './verify';
 import { add, check, edit, flag, retire, type Io } from './writes';
 
@@ -62,6 +70,7 @@ const USAGE = [
   `       pnpm content have --edition <id> [--kind ${KINDS}]`,
   '       pnpm content counts --edition <id>',
   `       pnpm content check ${KINDS} <array.json | drafts folder> --edition <id>`,
+  '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
 ].join('\n');
@@ -119,6 +128,23 @@ async function main(): Promise<number> {
       override: values.override === true,
       snapshot: values.snapshot,
     });
+  }
+  if (command === 'forms' && rest.length === 1 && rest[0] !== undefined) {
+    const cwd = process.env['INIT_CWD'] ?? process.cwd();
+    const read = readDraftFiles(resolve(cwd, rest[0]));
+    if (!read.ok) {
+      for (const problem of read.problems) terminal.problem(problem);
+      return 1;
+    }
+    const headwords = await loadHeadwords({
+      cacheDir: values.cache === undefined ? defaultCacheDir() : resolve(cwd, values.cache),
+      download: fetchBytes,
+      log: (line) => {
+        terminal.problem(line);
+      },
+    });
+    for (const line of formReport(read.drafts, formSuggester(headwords))) terminal.print(line);
+    return 0;
   }
   if (command === 'verify' && rest.length > 0 !== (values.changed !== undefined)) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();

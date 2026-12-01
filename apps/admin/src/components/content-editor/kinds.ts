@@ -1,4 +1,5 @@
 import {
+  type Aspect,
   type CorrectionType,
   type Gender,
   type IdiomType,
@@ -120,6 +121,11 @@ const GENDER: Readonly<Record<Gender, string>> = {
   common: 'спільний',
   'plural-only': 'лише множина',
 };
+const ASPECT: Readonly<Record<Aspect, string>> = {
+  perfective: 'доконаний',
+  imperfective: 'недоконаний',
+  both: 'двовидове',
+};
 const REGISTER: Readonly<Record<Register, string>> = {
   archaic: 'застаріле',
   dialectal: 'діалектне',
@@ -231,6 +237,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       field('stress', 'Наголос', { type: 'stress', of: 'lemma' }),
       field('partOfSpeech', 'Частина мови', choice(PART_OF_SPEECH)),
       field('gender', 'Рід', choice(GENDER)),
+      field('aspect', 'Вид дієслова', choice(ASPECT)),
       PRIMARY_DEFINITION,
       SHORT_DEFINITION,
       EXTRA_DEFINITIONS,

@@ -37975,6 +37975,14 @@
                                     ],
                                     "type": "string"
                                   },
+                                  "aspect": {
+                                    "enum": [
+                                      "perfective",
+                                      "imperfective",
+                                      "both"
+                                    ],
+                                    "type": "string"
+                                  },
                                   "primaryDefinition": {
                                     "type": "string",
                                     "minLength": 1
@@ -39204,6 +39212,14 @@
                               "neuter",
                               "common",
                               "plural-only"
+                            ],
+                            "type": "string"
+                          },
+                          "aspect": {
+                            "enum": [
+                              "perfective",
+                              "imperfective",
+                              "both"
                             ],
                             "type": "string"
                           },

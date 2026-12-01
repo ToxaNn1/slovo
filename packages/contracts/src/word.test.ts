@@ -33,6 +33,16 @@ describe('a Word', () => {
     ]);
   });
 
+  it('takes an aspect on a verb alone, and reads a verb without one as before', () => {
+    expect(WordSchema.parse({ ...verb, aspect: 'perfective' }).aspect).toBe('perfective');
+    expect(WordOutputSchema.parse({ ...verb, aspect: 'both' }).aspect).toBe('both');
+    expect('aspect' in WordSchema.parse(verb)).toBe(false);
+    expect(issuesOf({ ...verb, aspect: 'past' })?.map(([path]) => path)).toEqual(['aspect']);
+    expect(issuesOf({ ...noun, aspect: 'imperfective' })).toEqual([
+      ['aspect', 'Only verbs carry an aspect'],
+    ]);
+  });
+
   it('takes a region on a dialect Word alone', () => {
     expect(issuesOf({ ...noun, registers: ['dialectal'], region: 'Гуцульщина' })).toBeUndefined();
     expect(issuesOf({ ...noun, registers: ['archaic'], region: 'Гуцульщина' })).toEqual([

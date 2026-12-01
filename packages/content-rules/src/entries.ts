@@ -173,6 +173,11 @@ export function checkEntries(
 
     if (!checksFile(file)) continue;
 
+    // A Distractor fits the answer's aspect, so a new verb can never miss it.
+    if (word.partOfSpeech === 'verb' && word.aspect === undefined && !word.retired) {
+      fail('word-aspect', 'aspect', 'Required for a verb: perfective, imperfective or both');
+    }
+
     if (!categoryIds.has(word.categoryId)) {
       fail('word-category', 'categoryId', `Unknown Category "${word.categoryId}"`);
     }
