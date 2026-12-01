@@ -115,7 +115,11 @@ export function LimitsAtRisk({
                     {percentOf(limit)}%
                   </span>
                 </span>
-                <Meter percent={percentOf(limit)} gradient={nearLimit(limit) ? 'sun' : 'mint'} />
+                <Meter
+                  percent={percentOf(limit)}
+                  gradient={nearLimit(limit) ? 'sun' : 'mint'}
+                  label={`${service} · ${labelOf(limit.name)}`}
+                />
               </li>
             ))}
           </ul>

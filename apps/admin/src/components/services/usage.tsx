@@ -6,7 +6,7 @@ import {
 } from '@slovo/contracts/admin-api';
 
 import { formatWhen } from '../../format';
-import { cssGradient } from '../charts';
+import { ChartTip, cssGradient } from '../charts';
 import { Button } from '../ui/button';
 import { usd, useMoney } from './service-currency';
 
@@ -148,25 +148,35 @@ function CronLines({ read }: { readonly read: UsageAnswer }) {
 
 /** One limit's bar, as full as the share of it used; it fills as it appears, unless motion is reduced. */
 function Bar({ usage, thick = false }: { readonly usage: LimitUsage; readonly thick?: boolean }) {
+  const amount = useAmount();
   // A sliver shows even at none used, as the design draws it.
   const share = Math.min(1, Math.max(0.02, usage.used / usage.limit));
   return (
-    <div
-      role="meter"
-      aria-label={labelOf(usage.name)}
-      aria-valuemin={0}
-      aria-valuemax={usage.limit}
-      aria-valuenow={usage.used}
-      className={`${thick ? 'h-2' : 'h-1.5'} w-full overflow-hidden rounded-full bg-grid-line`}
+    <ChartTip
+      head={labelOf(usage.name)}
+      lines={[
+        usedOf(amount(usage.used, usage.unit), amount(usage.limit, usage.unit)),
+        `${String(percentOf(usage))} %`,
+      ]}
+      className="w-full"
     >
       <div
-        className="usage-fill h-full rounded-full"
-        style={{
-          width: `${String(share * 100)}%`,
-          background: cssGradient(nearLimit(usage) ? 'sun' : 'mint'),
-        }}
-      />
-    </div>
+        role="meter"
+        aria-label={labelOf(usage.name)}
+        aria-valuemin={0}
+        aria-valuemax={usage.limit}
+        aria-valuenow={usage.used}
+        className={`${thick ? 'h-2' : 'h-1.5'} w-full overflow-hidden rounded-full bg-grid-line`}
+      >
+        <div
+          className="usage-fill h-full rounded-full"
+          style={{
+            width: `${String(share * 100)}%`,
+            background: cssGradient(nearLimit(usage) ? 'sun' : 'mint'),
+          }}
+        />
+      </div>
+    </ChartTip>
   );
 }
 

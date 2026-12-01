@@ -23,7 +23,7 @@ const ZOOM = { min: 0.3, max: 2, step: 0.1 } as const;
 /** The room the top bar takes: the frame is the window's height less this. */
 const TOP_BAR = 96;
 /** The frame's least height, so a short window still shows the canvas. */
-const MIN_HEIGHT = 640;
+const MIN_HEIGHT = 880;
 /** The dots' spacing at 100 %. */
 const DOTS = 22;
 

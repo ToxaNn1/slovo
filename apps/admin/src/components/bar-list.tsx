@@ -1,7 +1,7 @@
 import type { AnalyticsCount } from '@slovo/contracts/admin-api';
 import type { ReactNode } from 'react';
 
-import { cssGradient, type Gradient } from './charts';
+import { ChartTip, cssGradient, type Gradient } from './charts';
 import { Panel, type PanelTone } from './panel';
 
 /**
@@ -61,15 +61,17 @@ export function BarList({
                     {count}
                   </span>
                 </span>
-                <span aria-hidden className="h-2 overflow-hidden rounded-full bg-grid-line">
-                  <span
-                    className="usage-fill block h-full rounded-full"
-                    style={{
-                      width: `${String(Math.max(2, (count / largest) * 100))}%`,
-                      background: cssGradient(gradient),
-                    }}
-                  />
-                </span>
+                <ChartTip head={name ?? key} lines={[count.toLocaleString('uk-UA')]}>
+                  <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-grid-line">
+                    <span
+                      className="usage-fill block h-full rounded-full"
+                      style={{
+                        width: `${String(Math.max(2, (count / largest) * 100))}%`,
+                        background: cssGradient(gradient),
+                      }}
+                    />
+                  </span>
+                </ChartTip>
                 {line !== undefined && line !== null && (
                   <span className="text-[11px] text-subtle">{line}</span>
                 )}

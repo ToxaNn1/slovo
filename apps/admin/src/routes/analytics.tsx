@@ -87,6 +87,7 @@ function Games({
             </span>
           </span>
           <Stack
+            label={name(game.mode)}
             parts={[
               { label: 'завершено', value: game.finished, gradient: 'mint' },
               { label: 'не завершено', value: game.unfinished, gradient: 'peach' },

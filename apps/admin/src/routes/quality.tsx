@@ -304,7 +304,11 @@ function Coverage({ packages }: { readonly packages: readonly PackageCoverage[] 
                 <span className="font-medium">{item.package}</span>
                 <span className="font-mono text-muted-foreground">{number(item.lines)}%</span>
               </span>
-              <Meter percent={item.lines} gradient={coverageGradient(item.lines)} />
+              <Meter
+                percent={item.lines}
+                gradient={coverageGradient(item.lines)}
+                label={item.package}
+              />
             </li>
           ))}
         </ul>
