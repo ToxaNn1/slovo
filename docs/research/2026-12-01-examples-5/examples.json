@@ -1,0 +1,170 @@
+{
+  "scope": {
+    "snapshot": 26232,
+    "slice": "live Words with at least one example, sorted by id, positions 6001-7500",
+    "firstId": "w_nqd6ki",
+    "lastId": "w_ttda09",
+    "words": 1500,
+    "examples": 3353
+  },
+  "written": {
+    "batch": "a99f167e-6cd6-449f-a08c-b2a6b70877b6",
+    "contentVersions": "26259-26275",
+    "checkedSnapshot": 26275
+  },
+  "changed": [
+    {
+      "id": "w_o0p0jf",
+      "lemma": "виняньчувати",
+      "index": 0,
+      "action": "drop",
+      "before": "Хіба моя Марина мала? Хіба в неї руки чужі, щоб вона сина не виняньчила?",
+      "after": null,
+      "why": "perfective verb form, a different Lemma; another example stays"
+    },
+    {
+      "id": "w_o8x0mj",
+      "lemma": "виколисувати",
+      "index": 1,
+      "action": "drop",
+      "before": "Стара бабка вмерла, виколисавши троє внучат — хлопчика й дві дівчинки.",
+      "after": null,
+      "why": "perfective verb form, a different Lemma; another example stays"
+    },
+    {
+      "id": "w_obujwz",
+      "lemma": "закабаляти",
+      "index": 0,
+      "action": "drop",
+      "before": "Без гілки і назад не будеш І душу з тілом ти погубиш, Плутон тебе закабалить.",
+      "after": null,
+      "why": "perfective verb form, a different Lemma; another example stays"
+    },
+    {
+      "id": "w_otbyxk",
+      "lemma": "вабик",
+      "index": 1,
+      "action": "replace",
+      "before": "Приймаючи від сокільничого рукавицю й обрядженого ловця, коротко додав: — І вабик!",
+      "after": "Мисливець тихенько засвистів у вабик, і з гущавини відгукнувся рябчик.",
+      "why": "Falconry sense: вабик here is the lure for recalling a hawk, not a call whistle"
+    },
+    {
+      "id": "w_oybr04",
+      "lemma": "кадіб",
+      "index": 0,
+      "action": "replace",
+      "before": "У будці, як у кадовбі, загуло на весь двір.",
+      "after": "Дід викотив із льоху старий кадіб і вимив його перед засолюванням огірків.",
+      "why": "Uses кадовб (a different word, \"кадовбі\"), not кадіб (кадоба)"
+    },
+    {
+      "id": "w_pf36ob",
+      "lemma": "провіщати",
+      "index": 0,
+      "action": "replace",
+      "before": "Сповнений радості, король скликає найславніших астрологів своєї країни, щоб ті провістили майбутнє молодого принца.",
+      "after": "Старі люди вірили, що рання поява журавлів провіщає теплу весну.",
+      "why": "Quote uses perfective provistyty (провістили), a different lemma, not провіщати"
+    },
+    {
+      "id": "w_py9w7q",
+      "lemma": "амфітеатр",
+      "index": 0,
+      "action": "replace",
+      "before": "Амфітеатр кінчається з другого боку високою горою Голицею.",
+      "after": "З верхнього ряду амфітеатру глядачі ледве розрізняли обличчя акторів на сцені.",
+      "why": "Quote uses amphitheatre as a natural landscape basin ringed by hills, not the building or theatre seating in defs"
+    },
+    {
+      "id": "w_qeylc1",
+      "lemma": "аларм",
+      "index": 0,
+      "action": "drop",
+      "before": "Се вчора був легкомисний, сліпий алярм, хоч не зовсім безпідставний.",
+      "after": null,
+      "why": "quote spells the Word «алярм», not the Lemma; two examples stay"
+    },
+    {
+      "id": "w_qgptgq",
+      "lemma": "перелітати",
+      "index": 0,
+      "action": "drop",
+      "before": "Над самою дорогою перелетів лелека з гадюкою в дзьобі.",
+      "after": null,
+      "why": "Uses perfective перелетіти (перелетів), not a form of перелітати; two correct examples remain"
+    },
+    {
+      "id": "w_qx5290",
+      "lemma": "сухопуттю",
+      "index": 0,
+      "action": "replace",
+      "before": "— Пиши! Гетьман восени, по грудді, бувши важко хворим, ніяк сухопуттям їхати не може.",
+      "after": "Пором не ходив через шторм, тож до міста довелося добиратися сухопуттю, в обхід затоки.",
+      "why": "Quote has сухопуттям (instrumental of the noun сухопуття), not the adverb сухопуттю."
+    },
+    {
+      "id": "w_r7z0ew",
+      "lemma": "тамувати",
+      "index": 1,
+      "action": "replace",
+      "before": "Ми затамували подих, коли олень вийшов на галявину.",
+      "after": "Спраглі косарі тамували спрагу холодною водою з криниці.",
+      "why": "Uses the prefixed verb затамувати, a different lemma, not тамувати."
+    },
+    {
+      "id": "w_rhgbr8",
+      "lemma": "мережати",
+      "index": 2,
+      "action": "replace",
+      "before": "Мороз за ніч змережав шибки срібними візерунками.",
+      "after": "Морозець цілу ніч мережав вікна тонкими срібними візерунками.",
+      "why": "Uses perfective змережати, a different verb, not the lemma мережати."
+    },
+    {
+      "id": "w_rmo82p",
+      "lemma": "осміхатися",
+      "index": 0,
+      "action": "replace",
+      "before": "Осміхнувся він до мене, блиснули білі рівні зуби.",
+      "after": "Продавчиня привітно осміхалася кожному покупцеві, хоч день видався важкий.",
+      "why": "Uses perfective осміхнутися, not the lemma осміхатися."
+    },
+    {
+      "id": "w_ryyjy9",
+      "lemma": "присідати",
+      "index": 1,
+      "action": "replace",
+      "before": "Ми з Левадихою шусть у коноплі та й присіли.",
+      "after": "Перед стрибком кіт низько присідає й ледь помітно ворушить хвостом.",
+      "why": "Uses perfective присісти, not the lemma присідати."
+    },
+    {
+      "id": "w_swiy10",
+      "lemma": "розкопувати",
+      "index": 0,
+      "action": "replace",
+      "before": "Нарешті спинилась під буком. Але перше, ніж розкопать муравлисько, вона підняла вгору руки і потяглася смачно всім тілом.",
+      "after": "Лисиця всю ніч розкопувала нору під старим пнем.",
+      "why": "Quote uses perfective розкопати (розкопать), a different lemma, not розкопувати"
+    },
+    {
+      "id": "w_t0xewl",
+      "lemma": "підгоряти",
+      "index": 0,
+      "action": "replace",
+      "before": "Смола кипить, і її перемішують, щоб не підгоріла.",
+      "after": "Цибуля на сковорідці почала підгоряти, і бабуся швидко зняла її з вогню.",
+      "why": "Quote uses perfective підгоріти (підгоріла), a different lemma, not підгоряти"
+    },
+    {
+      "id": "w_tqprdg",
+      "lemma": "окрик",
+      "index": 0,
+      "action": "replace",
+      "before": "Окрик болю роздався в хаті.",
+      "after": "Різкий окрик матері зупинив малого біля самого краю ставка.",
+      "why": "A cry of pain is not a shout that calls, stops or scolds someone; outside the def."
+    }
+  ]
+}
