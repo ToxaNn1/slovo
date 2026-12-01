@@ -288,6 +288,10 @@ const NAMED_TEXTS: { readonly [Key in NamedActionKey]: NamedText<Key> } = {
     side: (reject) =>
       'returned' in reject ? `повернуто Агенту: ${String(reject.returned.length)}` : '—',
   },
+  'content.draft.edit': {
+    what: 'Чернетку пачки змінено',
+    side: ({ id }) => `Чернетка ${id}`,
+  },
   'content.flag.accept': { what: 'Позначку прийнято', side: flagText },
   'content.flag.reject': { what: 'Позначку відхилено', side: flagText },
   'report.resolve': {

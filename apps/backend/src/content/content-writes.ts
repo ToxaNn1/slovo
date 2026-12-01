@@ -28,6 +28,7 @@ import {
   publishContentVersion,
   saveRecord,
   TABLES,
+  toJson,
   writeLogged,
 } from './content-records';
 import { mediaGaps, voicesRecorded } from './media-rows';
@@ -1003,6 +1004,7 @@ export function createContentWrites({
    * the live content with the batch's other Drafts; it stays unpublished.
    */
   async function editDraft(
+    email: string,
     batchId: string,
     kind: RecordKind,
     id: string,
@@ -1046,6 +1048,16 @@ export function createContentWrites({
           .update(contentDrafts)
           .set({ fields: { ...prepared.record.entry }, changedAt: now })
           .where(draftKey(batchId, kind, id));
+        await tx.insert(actionLog).values({
+          who: { kind: 'admin-user', email },
+          at: now,
+          what: 'content.draft.edit',
+          before: toJson({ batchId, kind, id, fields: draft.fields }),
+          after: toJson({ batchId, kind, id, fields: prepared.record.entry }),
+          reason: null,
+          editionId,
+          batchId,
+        });
         return { ok: true };
       });
     } catch (error) {

@@ -36,8 +36,9 @@ async function heldBackend() {
   await runAdminCommand(['agent', 'add', 'claude-content'], deps, io);
   const token = out.find((line) => line.startsWith('slovo_agent_'));
   if (token === undefined) throw new Error('no Агент token');
-  const owner = (await signedInAdmin(backend, 'owner')).client;
-  return { ...backend, agent: backend.clientOf(token), owner };
+  const ownerEmail = 'owner@example.com';
+  const owner = (await signedInAdmin(backend, 'owner', ownerEmail)).client;
+  return { ...backend, agent: backend.clientOf(token), owner, ownerEmail };
 }
 
 const snapshotOf = (client: ApiClient) => client.content.snapshot({ editionId: 'uk' });
@@ -297,6 +298,27 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
         fields: records[1]?.fields ?? {},
       }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('logs the edit of a Draft under the Admin user who made it', async () => {
+    const { client, agent, owner, ownerEmail } = await heldBackend();
+    const { batchId, first } = await heldBatch(client, agent);
+
+    await owner.admin.contentQueue.editDraft({
+      batchId,
+      kind: 'word',
+      id: first.id,
+      fields: { ...first, primaryDefinition: 'Правка чернетки.' },
+    });
+
+    const { actions } = await owner.admin.actions({ editionId: 'uk' });
+    const edits = actions.filter(({ what }) => what === 'content.draft.edit');
+    expect(edits).toHaveLength(1);
+    expect(edits[0]).toMatchObject({
+      who: { kind: 'admin-user', email: ownerEmail },
+      before: { batchId, kind: 'word', id: first.id },
+      after: { batchId, kind: 'word', id: first.id },
+    });
   });
 
   it('edits a Draft, checked as a write, and it stays unpublished', async () => {

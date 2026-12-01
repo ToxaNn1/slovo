@@ -92,6 +92,13 @@ const SHAPES = {
     z.object({ returned: z.array(z.string()) }),
     z.object({ batchId: z.string() }),
   ]),
+  // A held batch's Draft edited by an Admin user, before and after (ADR 0220).
+  'content.draft.edit': z.object({
+    batchId: z.string(),
+    kind: z.string(),
+    id: z.string(),
+    fields: z.record(z.string(), z.unknown()),
+  }),
   'content.flag.accept': FlagRef,
   'content.flag.reject': FlagRef,
   'report.resolve': z.object({
