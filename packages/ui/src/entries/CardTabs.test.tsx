@@ -9,6 +9,7 @@ import { CardGroundContext, CardTabs } from './CardTabs';
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { testStrings } from '../test-strings';
+import { WordHistory } from './WordCard';
 import { entryCardFrame, typeRoles } from '../tokens';
 
 type Key = 'essence' | 'example' | 'history';
@@ -350,6 +351,71 @@ describe("an Entry card's clamped tab fade (review 1128)", () => {
 
     expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 170 });
     expect(screen.queryByTestId('word-tab-fade', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+// The Feed's Word of the Day: «Суть» clamped inside the Word's history under its definition.
+describe("an Entry card's tab clamped inside the Word's history", () => {
+  it('fades the last history line shown and offers the More link', async () => {
+    // The definition's text sits 12 in and 4 down in the content, the history's text 0 in and 140
+    // down, under its heading: each text is placed by the order its lines arrive in.
+    const placed = new Map<unknown, readonly [number, number]>();
+    const places = [
+      [12, 4],
+      [0, 140],
+    ] as const;
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: unknown, _content, done) {
+        const [left, top] = placed.get(this) ?? places[placed.size] ?? [0, 0];
+        placed.set(this, [left, top]);
+        done(left, top, 300, 28);
+      });
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider
+          edition={{ locale: 'en' }}
+          strings={testStrings({ wordCard: { tabMore: 'More', tabLess: 'Less' } })}
+        >
+          <CardGroundContext value={ground}>
+            <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
+              {() => (
+                <>
+                  <WholeLinesText testID="definition">Definition</WholeLinesText>
+                  <WordHistory history="History" onShown={undefined} />
+                </>
+              )}
+            </CardTabs>
+          </CardGroundContext>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+    const layout = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    };
+    const textLayout = async (text: ReturnType<typeof screen.getByText>, widths: number[]) => {
+      await fireEvent(text, 'textLayout', {
+        nativeEvent: {
+          lines: widths.map((width, index) => ({ x: 0, y: index * 28, width, height: 28 })),
+        },
+      });
+    };
+    await layout('word-tab-panel', 200);
+    // Too tall at every size, so it is clamped at the floor.
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', 2000);
+    // The definition's four lines, 4–116, then the history's, 140–168 the last above 176.
+    await textLayout(screen.getByTestId('definition'), [300, 300, 300, 300]);
+    await textLayout(screen.getByText('History'), [200, 300, 300, 300]);
+
+    expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
+    expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 168 });
+    const fade = screen.getByTestId('word-tab-fade', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(fade.props['style'])).toMatchObject({
+      top: 140,
+      left: 200 - entryCardFrame.moreFade,
+    });
   });
 });
 

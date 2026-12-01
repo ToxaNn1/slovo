@@ -301,13 +301,14 @@ export function WordHistory({
   const onLayout = useSeenOnce(onShown);
   return (
     <DetailSection testID="word-history" title={strings.wordCard.history} onLayout={onLayout}>
-      <Text
+      {/* Its lines are reported, so a tab clamped inside it is cut between them and fades, under «Детальніше». */}
+      <WholeLinesText
         accessibilityLabel={withoutStress(history)}
         {...voice}
         style={[typeStyle('sectionText', tokens), { color: colors.ink }]}
       >
         {capitalised(history, voice.accessibilityLanguage)}
-      </Text>
+      </WholeLinesText>
     </DetailSection>
   );
 }
