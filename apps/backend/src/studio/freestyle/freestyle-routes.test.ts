@@ -176,10 +176,25 @@ describe('a free-style video', () => {
     );
   });
 
-  it('skips the review when writing the module already cost most of the dollar, and says so', async () => {
+  it('reviews a story module that cost $0.78 to write', async () => {
+    const { writer, renderer, settle, create } = await studio({ review: true });
+    const story: TokenUsage = { input: 20_000, output: 35_000, cacheRead: 0, cacheWrite: 0 };
+    expect(costUsd(story)).toBeCloseTo(0.78, 6);
+    writer.answer({ ...reply(moduleOf('Історія')), usage: story });
+    writer.answer(reply(moduleOf('Виправлена')));
+
+    const made = await settle(await create());
+
+    expect(renderer.stillAsks).toHaveLength(1);
+    expect(writer.asks).toHaveLength(2);
+    expect(made.freestyle.module).toBe(moduleOf('Виправлена'));
+  });
+
+  it('skips the review when writing the module already cost more than $1.20, and says so', async () => {
     const warned = warnings();
     const { writer, renderer, settle, create } = await studio({ review: true });
-    const dear: TokenUsage = { input: 20_000, output: 30_000, cacheRead: 0, cacheWrite: 0 };
+    const dear: TokenUsage = { input: 20_000, output: 60_000, cacheRead: 0, cacheWrite: 0 };
+    expect(costUsd(dear)).toBeGreaterThan(1.2);
     writer.answer({ ...reply(moduleOf('Дорогий')), usage: dear });
 
     const made = await settle(await create());
@@ -189,7 +204,7 @@ describe('a free-style video', () => {
     expect(writer.asks).toHaveLength(1);
     expect(warned()).toMatch(
       new RegExp(
-        `freestyle ${made.freestyle.id}: the self-review was skipped: writing cost \\$\\d+\\.\\d{3}, above \\$0\\.5`,
+        `freestyle ${made.freestyle.id}: the self-review was skipped: writing cost \\$\\d+\\.\\d{3}, above \\$1\\.2`,
       ),
     );
   });

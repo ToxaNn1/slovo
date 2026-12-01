@@ -62,10 +62,12 @@ const REPAIR_SPENT =
   'Відео не відтворюється і після автоматичного виправлення. Опиши, що змінити, у «Попросити Claude».';
 
 /**
- * A module that already cost this much to write is not reviewed: a review
- * call costs about $0.2–0.35, and a video stays under about $1.
+ * A module that already cost this much to write is not reviewed: a story
+ * prompt costs about $0.6–0.8 to write and a review call about $0.2–0.35,
+ * so a reviewed video stays under about $1.6. `guardSpend` still holds the
+ * month's budget.
  */
-export const REVIEW_SKIP_ABOVE_USD = 0.5;
+export const REVIEW_SKIP_ABOVE_USD = 1.2;
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const Id = z.uuid();
