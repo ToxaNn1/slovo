@@ -40,6 +40,18 @@ async function openWord() {
   return user;
 }
 
+test('while the Editions are on the way, Контент shows the card and the records list as placeholders', async () => {
+  window.history.replaceState(null, '', '/admin/content');
+  server.use(override('editions', () => new Promise<never>(() => undefined)));
+  render(<Admin />);
+
+  const records = within(await screen.findByRole('region', { name: 'Контент' }));
+  const loading = await records.findByRole('status', { name: 'Завантаження' });
+  expect(loading.getAttribute('aria-busy')).toBe('true');
+  expect(loading.querySelectorAll('.silk-skeleton').length).toBeGreaterThan(4);
+  expect(screen.getAllByRole('status', { name: 'Завантаження' }).length).toBeGreaterThan(1);
+});
+
 test('lists the records of a kind as a table of label, version and state', async () => {
   server.use(
     override('content.records', () => ({
@@ -957,6 +969,29 @@ test('the Entry picker finds Entries of every kind by text, ticks them and saves
 
   expect(chosenOf(picker)).toEqual(['Слова · жупан · Одяг', 'Ідіоми · бити байдики']);
   expect(await save()).toMatchObject({ fields: { entryIds: ['w_a2', 'i_a1'] } });
+});
+
+test('the Entry picker shows placeholder rows while its first search is on the way, not «Нічого не знайдено.»', async () => {
+  pickable();
+  const user = userEvent.setup();
+  render(<Admin />);
+  await user.click(await screen.findByRole('tab', { name: 'Добірки' }));
+  server.use(
+    override('content.records', ({ params }) =>
+      params['kind'] === 'word' ? new Promise<never>(() => undefined) : { records: [], total: 0 },
+    ),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Додати' }));
+  const picker = within(await screen.findByRole('group', { name: 'Записи добірки' }));
+
+  const found = picker.getByRole('list', { name: 'Знайдені записи' });
+  expect(found.getAttribute('aria-busy')).toBe('true');
+  expect(found.querySelectorAll('.silk-skeleton').length).toBeGreaterThan(0);
+  expect(picker.queryByText('Нічого не знайдено.')).toBeNull();
+
+  await user.click(picker.getByRole('tab', { name: 'Ідіоми' }));
+  expect(await picker.findByText('Нічого не знайдено.')).toBeDefined();
+  expect(found.querySelectorAll('.silk-skeleton')).toHaveLength(0);
 });
 
 test('the Entry picker finds by Category, and «Додати всі показані» adds each listed Entry once', async () => {

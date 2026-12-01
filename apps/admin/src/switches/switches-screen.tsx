@@ -238,13 +238,16 @@ function CellView({
 }) {
   if (cell.kind === 'unavailable')
     return (
-      <span className="flex justify-center">
+      <div className={CELL}>
+        <span aria-hidden className={RULES_SLOT} />
         <span className={`${pillClass('unavailable')} min-w-[7.5rem]`}>недоступно</span>
-      </span>
+      </div>
     );
   const targeted = targetedText(cell.targeted);
   return (
-    <div className="flex items-center justify-center gap-2">
+    <div className={CELL}>
+      {/* Its own slot, empty without Rules, so every switch stands in one column. */}
+      <span className={RULES_SLOT}>{targeted}</span>
       <button
         type="button"
         role="switch"
@@ -261,9 +264,6 @@ function CellView({
           className={`size-7 flex-none rounded-full bg-white ${cell.on ? 'shadow-[0_2px_6px_rgb(6_78_59/0.3)]' : 'border border-border'}`}
         />
       </button>
-      {targeted === undefined ? null : (
-        <span className="text-xs whitespace-nowrap text-muted-foreground">{targeted}</span>
-      )}
       {exact ? (
         <Button variant="ghost" size="sm" onClick={onRules}>
           Правила
@@ -272,6 +272,11 @@ function CellView({
     </div>
   );
 }
+
+/** A cell: the count of targeted Rules in a fixed slot, then the switch. */
+const CELL = 'flex items-center justify-center gap-2';
+const RULES_SLOT =
+  'w-[4.5rem] flex-none text-right text-xs whitespace-nowrap text-muted-foreground';
 
 type PillTone = 'on' | 'off' | 'unavailable';
 
