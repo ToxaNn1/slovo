@@ -425,6 +425,50 @@ describe('stills of a free-style video', () => {
     expect((await ask(none, { freestyle, frames: [1] })).status).toBe(503);
   });
 
+  it('draws one ask of stills at a time, however many come at once', async () => {
+    let inHand = 0;
+    let most = 0;
+    const order: number[] = [];
+    const stills: StillRenderer = {
+      async stills(_video, frames) {
+        inHand += 1;
+        most = Math.max(most, inHand);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        order.push(frames[0] ?? -1);
+        inHand -= 1;
+        return frames.map(() => new Uint8Array([0xff, 0xd8]));
+      },
+    };
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });
+
+    const responses = await Promise.all(
+      [1, 2, 3, 4, 5, 6].map(async (frame) => ask(service, { freestyle, frames: [frame] })),
+    );
+
+    // Six prompts at once had six Chromes fight over one container until the backend gave up.
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect(most).toBe(1);
+    expect(order).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('draws the next ask of stills after one failed', async () => {
+    let calls = 0;
+    const stills: StillRenderer = {
+      stills(_video, frames) {
+        calls += 1;
+        if (calls === 1) return Promise.reject(new Error('the module threw'));
+        return Promise.resolve(frames.map(() => new Uint8Array([0xff, 0xd8])));
+      },
+    };
+    const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });
+
+    const responses = await Promise.all(
+      [1, 2].map(async (frame) => ask(service, { freestyle, frames: [frame] })),
+    );
+
+    expect(responses.map((response) => response.status)).toEqual([502, 200]);
+  });
+
   it('answers 502 with the error when the stills fail', async () => {
     const { stills } = fakeStills(new Error('the module threw'));
     const service = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer, stills });

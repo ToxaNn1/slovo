@@ -92,8 +92,8 @@ export interface FakeRenderService extends RenderService {
   readonly stillAsks: { readonly video: FreestyleVideo; readonly frames: readonly number[] }[];
   /** Makes the next start reject, as a service that does not answer. */
   failNext(): void;
-  /** Makes every later ask for stills reject, as a service that draws none. */
-  failStills(): void;
+  /** Makes every later ask for stills reject with this reason, as a service that draws none. */
+  failStills(reason?: string): void;
 }
 
 /** The fake's still of a frame: a JPEG's first bytes and the frame. */
@@ -103,18 +103,18 @@ export function createFakeRenderService(): FakeRenderService {
   const jobs: RenderJob[] = [];
   const stillAsks: FakeRenderService['stillAsks'] = [];
   let failing = false;
-  let failingStills = false;
+  let failingStills: string | undefined;
   return {
     jobs,
     stillAsks,
     failNext: () => {
       failing = true;
     },
-    failStills: () => {
-      failingStills = true;
+    failStills: (reason = 'studio-render drew no stills') => {
+      failingStills = reason;
     },
     stills(video, frames) {
-      if (failingStills) return Promise.reject(new Error('studio-render drew no stills'));
+      if (failingStills !== undefined) return Promise.reject(new Error(failingStills));
       stillAsks.push({ video, frames });
       return Promise.resolve(frames.map(fakeStill));
     },

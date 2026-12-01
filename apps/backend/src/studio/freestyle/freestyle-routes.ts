@@ -119,6 +119,14 @@ function failure(result: Exclude<Written, { kind: 'written' }>): string {
   return result.kind === 'refused' ? REFUSED(result.error) : MODEL_FAILED;
 }
 
+/** What the self-review came to: a module to keep, or the reason there was none. */
+type Reviewed =
+  | { readonly kind: 'reviewed'; readonly module: string; readonly usage: TokenUsage }
+  | { readonly kind: 'dropped'; readonly error: string; readonly usage: TokenUsage }
+  | { readonly kind: 'skipped'; readonly reason: string; readonly usage: TokenUsage };
+
+const reasonOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+
 /**
  * The self-review of a module that passed the check: `studio-render` draws
  * five stills of it, and the model, shown them, judges them against its own
@@ -130,11 +138,16 @@ async function reviewModule(
   ask: ScenarioAsk,
   request: FreestyleRequest,
   module: string,
-): Promise<{ readonly module: string; readonly usage: TokenUsage } | undefined> {
+): Promise<Reviewed> {
+  const skipped = (reason: string, usage = NO_USAGE): Reviewed => ({
+    kind: 'skipped',
+    reason,
+    usage,
+  });
   const { renderer } = ports;
-  if (renderer === undefined) return undefined;
+  if (renderer === undefined) return skipped('studio-render is not configured');
   const video = await freestyleVideoOf(database, ports.files, { module, request });
-  if (video === undefined) return undefined;
+  if (video === undefined) return skipped('the module is empty');
   const seconds = reviewSeconds(request);
   let stills: Uint8Array[];
   try {
@@ -142,18 +155,50 @@ async function reviewModule(
       video,
       seconds.map((second) => Math.round(second * FREESTYLE_FPS)),
     );
-  } catch {
-    return undefined;
+  } catch (cause) {
+    return skipped(`no stills: ${reasonOf(cause)}`);
   }
   const shown = stills.map((jpeg, index) => ({ second: seconds[index] ?? 0, jpeg }));
   let answer;
   try {
     answer = await ports.writer.write(freestyleReviewAsk(ask, module, shown));
   } catch (cause) {
-    return { module, usage: paidUsage(cause) };
+    return skipped(`the review call failed: ${reasonOf(cause)}`, paidUsage(cause));
   }
   const fixed = readModule(answer.text);
-  return { module: checkModule(fixed).ok ? fixed : module, usage: answer.usage };
+  const checked = checkModule(fixed);
+  return checked.ok
+    ? { kind: 'reviewed', module: fixed, usage: answer.usage }
+    : { kind: 'dropped', error: checked.error, usage: answer.usage };
+}
+
+/**
+ * The review of a new module, or why there is none, logged so a video that
+ * kept its first module says why on Railway.
+ */
+async function reviewed(
+  dependencies: Pick<FreestyleDependencies, 'database' | 'ports'>,
+  id: string,
+  ask: ScenarioAsk,
+  request: FreestyleRequest,
+  written: Extract<Written, { kind: 'written' }>,
+): Promise<Reviewed> {
+  const cost = costUsd(written.usage);
+  const review: Reviewed =
+    cost > REVIEW_SKIP_ABOVE_USD
+      ? {
+          kind: 'skipped',
+          reason: `writing cost $${cost.toFixed(3)}, above $${String(REVIEW_SKIP_ABOVE_USD)}`,
+          usage: NO_USAGE,
+        }
+      : await reviewModule(dependencies, ask, request, written.module);
+  if (review.kind === 'skipped')
+    console.warn(`freestyle ${id}: the self-review was skipped: ${review.reason}`);
+  if (review.kind === 'dropped')
+    console.warn(
+      `freestyle ${id}: the reviewed module was dropped, the first one is kept: ${review.error}`,
+    );
+  return review;
 }
 
 function freestyleOf(row: FreestyleRow): Freestyle {
@@ -331,21 +376,19 @@ export function freestyleRoutes({ database, clock, ports, queue }: FreestyleDepe
         const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
         const result = await writeModule(ports, ask, 2);
         const review =
-          result.kind === 'written' && costUsd(result.usage) <= REVIEW_SKIP_ABOVE_USD
-            ? await reviewModule({ database, ports }, ask, request, result.module)
+          result.kind === 'written'
+            ? await reviewed({ database, ports }, created.id, ask, request, result)
             : undefined;
-        const totals = await logCall(
-          created.id,
-          review === undefined ? [result.usage] : [result.usage, review.usage],
-          now,
-        );
+        // A review that made no paid call logs no row of its own.
+        const paid = review !== undefined && costUsd(review.usage) > 0 ? [review.usage] : [];
+        const totals = await logCall(created.id, [result.usage, ...paid], now);
         await update(
           created.id,
           result.kind === 'written'
             ? {
                 ...totals,
                 status: 'ready',
-                module: review?.module ?? result.module,
+                module: review?.kind === 'reviewed' ? review.module : result.module,
                 version: 1,
                 repaired: result.repaired,
               }
