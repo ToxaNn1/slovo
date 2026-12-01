@@ -2,6 +2,7 @@ import type { LandingVisits as Visits } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { formatReadTime } from '../format';
 import { landingVisitsQuery } from '../queries';
 import { DayArea } from './analytics-charts';
 import { BarList } from './bar-list';
@@ -95,7 +96,8 @@ function Ready({ visits }: { readonly visits: Extract<Visits, { state: 'ready' }
         />
       </div>
       <p className="text-xs text-subtle">
-        Cloudflare Web Analytics, без ботів. Дні за UTC; фільтр видання тут не діє.
+        Cloudflare Web Analytics, без ботів. Дні за UTC; фільтр видання тут не діє. Останні дані за{' '}
+        {formatReadTime(visits.fetchedAt)}.
       </p>
     </>
   );

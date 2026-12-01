@@ -6,15 +6,15 @@ const window = { from: new Date('2026-11-08T12:00:00.000Z'), to: now };
 
 /** A Sentry API that answers every request with the response, keeping what was asked. */
 function sentryAnswering(answer: () => Response) {
-  const asked: { signal: AbortSignal | null | undefined }[] = [];
+  const asked: { url: URL; signal: AbortSignal | null | undefined }[] = [];
   const sentry = createSentryApi({
     token: 'token',
     org: 'org',
     appProject: '1',
     backendProject: '2',
     clock: { now: () => now },
-    fetch: (_, init) => {
-      asked.push({ signal: init?.signal });
+    fetch: (url, init) => {
+      asked.push({ url: new URL(url instanceof Request ? url.url : url), signal: init?.signal });
       return Promise.resolve(answer());
     },
   });
@@ -24,6 +24,27 @@ function sentryAnswering(answer: () => Response) {
 const json = (body: unknown) => Response.json(body);
 
 describe('the Sentry API', () => {
+  it('reads production alone: the development, beta and staging events stay out', async () => {
+    const reads = [
+      'crashFree',
+      'crashFreeUsers',
+      'crashes',
+      'errors',
+      'newIssues',
+      'newIssueEvents',
+      'backendErrorRate',
+      'backendP95',
+      'appStart',
+    ] as const;
+    for (const read of reads) {
+      const { sentry, asked } = sentryAnswering(() => json({ data: [], groups: [] }));
+      await sentry.read(read, window);
+      expect(asked.length).toBeGreaterThan(0);
+      for (const { url } of asked)
+        expect(url.searchParams.getAll('environment')).toEqual(['production']);
+    }
+  });
+
   it('reads the numbers of each endpoint, a crash-free rate in percent', async () => {
     const { sentry } = sentryAnswering(() => json({ data: [{ 'count()': 7 }] }));
     expect(await sentry.read('errors', window)).toEqual({ ok: true, value: 7 });

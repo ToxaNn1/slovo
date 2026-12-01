@@ -25,6 +25,7 @@ import { sentryOf } from './quality/sentry-api';
 import { createSentryReporter } from './sentry-reporter';
 import { createNbuClient } from './services/nbu-client';
 import { startServer } from './server';
+import { createServiceStore } from './services/service-store';
 import { usagePortsOf } from './services/usage-ports';
 import { createVault, VAULT_OFF } from './services/vault';
 import { createModelWriter } from './studio/generation/model-writer';
@@ -121,7 +122,7 @@ const app = createApp({
   // «Сервіси» reads usage with the keys Якість and the Аналітика already hold.
   usage: usagePortsOf(
     { ...config, R2_ACCOUNT_ID: config.r2?.accountId, R2_BUCKET: config.r2?.bucket },
-    { clock: systemClock, logger },
+    { clock: systemClock, logger, services: createServiceStore(database) },
   ),
   ciToken: config.CI_HISTORY_TOKEN,
   mediaBase: config.mediaBase,

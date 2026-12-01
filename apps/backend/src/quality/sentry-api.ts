@@ -26,6 +26,12 @@ const unsetSentry: SentryReader = {
   read: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
 };
 
+/**
+ * The one environment every read counts: the store build's and the
+ * production Deployment's. Development, beta and staging events stay out.
+ */
+const SENTRY_ENVIRONMENT = 'production';
+
 /** How long a read waits for Sentry before it answers unavailable. */
 const TIMEOUT_MS = 10_000;
 
@@ -86,9 +92,10 @@ export function sentryOf(
  * Reads Якість's numbers of Sentry's REST API. A 429 answers rate-limited
  * until its `Retry-After`, or `X-Sentry-Rate-Limit-Reset`, or a minute on;
  * an answer that fails, hangs or comes in another shape answers unavailable.
- * Neither the app nor the backend sends an Edition tag (ADR 0048), so every
- * read covers every Edition. The p95 and app start read a sample of
- * transactions, and answer `null` over none.
+ * Every read counts the `production` environment alone. Neither the app nor
+ * the backend sends an Edition tag (ADR 0048), so every read covers every
+ * Edition. The p95 and app start read a sample of transactions, and answer
+ * `null` over none.
  */
 /** The cursor of the next page a Sentry `Link` header names, or none when it holds no results. */
 function nextCursor(link: string | null): string | null {
@@ -116,6 +123,7 @@ export function createSentryApi({
       for (const one of typeof value === 'string' ? [value] : value)
         url.searchParams.append(name, one);
     }
+    url.searchParams.set('environment', SENTRY_ENVIRONMENT);
     try {
       const response = await fetchWith(url, {
         headers: { authorization: `Bearer ${token}` },

@@ -79,6 +79,7 @@ export {
   type CiRun,
   type CiRunStore,
   type PackageCoverage,
+  type MeasuredCoverage,
   type SentryAnswer,
   type SentryAlertRead,
   type SentryRead,

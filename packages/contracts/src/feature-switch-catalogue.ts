@@ -660,13 +660,6 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'games',
     dependsOn: ['game'],
   },
-  /** The third end action «До стрічки» beside «Ще раз» and «До ігор»; off while `game` is. */
-  gameEndToFeed: {
-    name: 'Кнопка «До стрічки»',
-    line: 'Наприкінці гри є третя кнопка, що веде до стрічки.',
-    group: 'games',
-    dependsOn: ['game'],
-  },
   /** The toast on a tap of a Game Mode that cannot be played, which keeps its normal look; off while `game` is. */
   gameModeToast: {
     name: 'Підказка про недоступну гру',

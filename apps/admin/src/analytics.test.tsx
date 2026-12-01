@@ -13,7 +13,7 @@ async function openAnalytics() {
   const sections = within(await screen.findByRole('navigation', { name: 'Розділи' }));
   await user.click(sections.getByRole('link', { name: 'Аналітика' }));
   const section = await screen.findByRole('region', { name: 'Аналітика' });
-  await screen.findByText('Останні дані за 13:58 · Аналітика');
+  await screen.findByText(/^Останні дані за \d+ листопада, 13:58 · Аналітика$/);
   return { user, section: within(section) };
 }
 
@@ -91,7 +91,7 @@ test('Аналітика counts the readers, each number with the one line sayin
 
   expect(readers.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'Зареєстровані312Читачі з SLOVO ID. Фільтр видання на це число не діє: тут усі SLOVO ID.',
-    'Без реєстрації, щонайменше≥ 845Активні за останній день у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
+    'Без реєстрації, щонайменше≥ 845Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
     'Вимкнули статистику27Скільки разів «Ділитися анонімною статистикою» вимкнули за період. Кожне вимкнення окремо, а не скільки читачів мають її вимкненою зараз.',
     'Із синхронізацією198SLOVO ID із записами синхронізації у вибраних виданнях: це число йде за фільтром видання.',
   ]);
@@ -278,4 +278,20 @@ test('«Лендинг» says Cloudflare is down', async () => {
   const { section } = await openAnalytics();
   const landing = within(await section.findByRole('region', { name: 'Лендинг' }));
   expect(await landing.findByText('Cloudflare недоступний')).toBeDefined();
+});
+
+test('the Variants and the Counters say they count all time, the period filter aside', async () => {
+  const { section } = await openAnalytics();
+  const variants = within(await section.findByRole('figure', { name: 'Варіанти gameTimed' }));
+  expect(variants.getByText(/^За весь час, фільтр періоду не діє/)).toBeDefined();
+  const counters = within(await section.findByRole('region', { name: 'Лічильники спільноти' }));
+  expect(counters.getByText('За весь час, фільтр періоду не діє.')).toBeDefined();
+});
+
+test('the Variants and «Лендинг» name when their data was read, with the day when not today', async () => {
+  const { section } = await openAnalytics();
+  const variants = within(await section.findByRole('figure', { name: 'Варіанти gameTimed' }));
+  expect(variants.getByText(/Останні дані за 8 листопада, 13:58/)).toBeDefined();
+  const landing = within(await section.findByRole('region', { name: 'Лендинг' }));
+  expect(await landing.findByText(/Останні дані за 8 листопада, 13:58/)).toBeDefined();
 });

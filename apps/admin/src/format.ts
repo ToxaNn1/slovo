@@ -21,3 +21,21 @@ export function formatWhen(iso: string): string {
   });
   return `${day}, ${time}`;
 }
+
+/** The Kyiv day `YYYY-MM-DD` of a moment. */
+const kyivDay = (at: Date) => at.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+
+/**
+ * When a source's data was read, as «Останні дані за …» names it: `HH:mm` on
+ * the Kyiv day of `now`, and the day too on another, so a read a day old does
+ * not pass for a fresh one.
+ */
+export function formatReadTime(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  if (kyivDay(at) !== kyivDay(now)) return formatWhen(iso);
+  return at.toLocaleTimeString('uk-UA', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Kyiv',
+  });
+}

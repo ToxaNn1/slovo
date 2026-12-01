@@ -532,7 +532,7 @@ export interface CounterStore {
   mostAdded(editionId: string, week: string): Promise<CommunityWord | undefined>;
   /** Adds one to the count of the answer to the Edition's counted question (ADR 0068). */
   addAnswer(editionId: string, question: CountedQuestion, answer: string): Promise<void>;
-  /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` (UTC) (ADR 0163). */
+  /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` in Kyiv (ADR 0163). */
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;
@@ -687,6 +687,16 @@ export interface CiRunStore {
   add(run: CiRun): Promise<void>;
   /** The runs from `from` up to `to`, oldest first. */
   between(from: Date, to: Date): Promise<readonly CiRun[]>;
+  /**
+   * Each package's coverage from the newest run that measured it, with that
+   * run's time, by package name: CI measures only the packages a change touches.
+   */
+  latestCoverage(): Promise<readonly MeasuredCoverage[]>;
+}
+
+/** A package's coverage and when the run that measured it ran. */
+export interface MeasuredCoverage extends PackageCoverage {
+  readonly at: Date;
 }
 
 /** Who made a change the Action log records. */

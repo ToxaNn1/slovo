@@ -10,12 +10,13 @@ function useEditionInput() {
 }
 
 /** The Агент batches not reviewed yet, for the global Edition filter. */
-export function useQueueBatches() {
+export function useQueueBatches(options: { readonly refetchInterval?: number } = {}) {
   const { edition, input } = useEditionInput();
   return useQuery({
     queryKey: ['contentQueue', 'batches', edition],
     queryFn: () => adminApi.contentQueue.batches(input),
     retry: false,
+    ...options,
   });
 }
 

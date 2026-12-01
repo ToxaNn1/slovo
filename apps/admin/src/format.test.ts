@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { formatMoment, formatWhen } from './format';
+import { formatMoment, formatReadTime, formatWhen } from './format';
 
 test('a moment reads in Kyiv time, whatever zone the browser is in', () => {
   // 22:30 UTC on 31 December is 00:30 on 1 January in Kyiv (UTC+2).
@@ -12,4 +12,12 @@ test('a moment reads in Kyiv time, whatever zone the browser is in', () => {
 test('a moment of this year reads as its day and minutes in Kyiv: «17 листопада, 19:40»', () => {
   expect(formatWhen('2026-11-17T17:40:00Z')).toBe('17 листопада, 19:40');
   expect(formatWhen('2026-12-31T22:30:00Z')).toBe('1 січня, 00:30');
+});
+
+test('a read time is its minutes on the Kyiv day of now, and its day and minutes on another', () => {
+  const now = new Date('2026-11-30T21:50:00Z'); // 23:50 in Kyiv
+  expect(formatReadTime('2026-11-30T09:05:00Z', now)).toBe('11:05');
+  // 22:30 UTC on 29 November is 00:30 on 30 November in Kyiv: today.
+  expect(formatReadTime('2026-11-29T22:30:00Z', now)).toBe('00:30');
+  expect(formatReadTime('2026-11-29T21:30:00Z', now)).toBe('29 листопада, 23:30');
 });

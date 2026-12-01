@@ -189,6 +189,7 @@ export function CommunityCounters({
             облікових записів і без id читача. Знята позначка віднімається, тож це те, що стоїть
             зараз.
           </p>
+          <p className="text-xs text-subtle">За весь час, фільтр періоду не діє.</p>
         </div>
         <div className="flex flex-col gap-3.5">
           <span className="text-sm font-semibold">Позначки читачів</span>

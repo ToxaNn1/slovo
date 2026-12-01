@@ -867,8 +867,12 @@ export function adminProcedures({
     }),
 
     ciHistory: os.ciHistory.handler(async ({ input }) => {
-      const runs = await quality.ciHistory(PERIOD_DAYS[input.period]);
+      const [runs, coverage] = await Promise.all([
+        quality.ciHistory(PERIOD_DAYS[input.period]),
+        quality.latestCoverage(),
+      ]);
       return {
+        coverage: coverage.map((item) => ({ ...item, at: item.at.toISOString() })),
         runs: runs.map((run) => ({
           ...run,
           at: run.at.toISOString(),
