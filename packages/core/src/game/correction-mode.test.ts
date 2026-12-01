@@ -688,3 +688,75 @@ describe('the Distractors a Round of «Обери правильне» offers', 
     }
   });
 });
+
+describe('the Distractors a Round of an inflected right form offers', () => {
+  /** An anglicism whose standard sentence marks its main equivalent inflected as `form`. */
+  const inflected = (id: string, main: string, form: string) =>
+    marked(id, 'anglicism', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${form}** було.`,
+    });
+
+  const offer = marked('c_offer', 'anglicism', {
+    nonStandardForm: 'офер',
+    standardEquivalents: ['пропозиція'],
+    nonStandard: 'Вона отримала офер від нової компанії.',
+    standard: 'Вона отримала **пропозицію** від нової компанії.',
+  });
+  const failure = inflected('c_fail', 'невдача', 'невдачею');
+  const loser = inflected('c_loser', 'невдаха', 'невдахою');
+  const trick = inflected('c_hack', 'хитрість', 'хитрістю');
+  const deadline = inflected('c_deadline', 'термін', 'терміном');
+
+  const distractorsOf = (eligible: readonly Correction[], seed: number) => {
+    const round = correctionMode.buildRound({
+      answer: offer,
+      eligible: [offer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: testComparison,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options.map(({ text }) => text).filter((text) => text !== 'пропозицію');
+  };
+
+  it('are the shapes inflected like the right form first, never a form of another case', () => {
+    const fitting = [
+      inflected('c_pitch', 'презентація', 'презентацію'),
+      inflected('c_info', 'інформація', 'інформацію'),
+    ];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const distractors = distractorsOf([failure, loser, trick, ...fitting], seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['презентацію', 'інформацію']));
+      for (const otherCase of ['невдачею', 'невдахою', 'хитрістю'])
+        expect(distractors).not.toContain(otherCase);
+      expect(['невдача', 'невдаха', 'хитрість']).toContain(
+        distractors.find((text) => !['презентацію', 'інформацію'].includes(text)),
+      );
+    }
+  });
+
+  it('are main equivalents as written when no shape fits, never two a few letters apart', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const distractors = distractorsOf([failure, loser, trick, deadline], seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['хитрість', 'термін']));
+      expect(['невдача', 'невдаха']).toContain(
+        distractors.find((text) => !['хитрість', 'термін'].includes(text)),
+      );
+    }
+  });
+
+  it('still takes two a few letters apart when the pool holds no others', () => {
+    expect(distractorsOf([failure, loser, trick], 1).sort()).toEqual(
+      ['невдача', 'невдаха', 'хитрість'].sort(),
+    );
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { seededRandom } from '../test-support';
-import { byFit, sharedEnding } from './form-fit';
+import { byFit, nearlyAlike, sharedEnding } from './form-fit';
 
 describe('sharedEnding', () => {
   it.each([
@@ -32,5 +32,24 @@ describe('byFit', () => {
       expect([...order].sort()).toEqual([...items].sort());
     }
     expect(new Set(orders.map((order) => order.join())).size).toBeGreaterThan(1);
+  });
+});
+
+describe('nearlyAlike', () => {
+  it.each([
+    ['невдачею', 'невдахою', true],
+    ['невдача', 'невдаха', true],
+    ['презентацію', 'інформацію', false],
+    ['cat', 'cats', true],
+    ['cats', 'cat', true],
+    ['cat', 'cat', true],
+    ['cat', 'cut', true],
+    ['', 'a', true],
+    ['cat', 'dog', false],
+    ['cat', 'acts', false],
+    ['walked', 'talker', false],
+    ['cat', 'cattle', false],
+  ])('finds %s and %s a few letters apart at most: %s', (one, other, alike) => {
+    expect(nearlyAlike(one, other)).toBe(alike);
   });
 });
