@@ -397,23 +397,23 @@ describe('The Feed Notices of a day', () => {
   });
 });
 
+/** Adds `amount` XP from a Game Round on the local day `date` to the records. */
+async function earn(records: Map<string, string>, date: string, amount: number) {
+  const userState = await openUserState({ port: createMemoryUserStatePort(records) });
+  await userState.write(
+    userStateRecords.xpLog.record(`seeded-${date}`).change({
+      kind: 'xp',
+      date,
+      at: new Date(`${date}T08:00:00+03:00`).toISOString(),
+      source: 'game-round',
+      amount,
+    }),
+  );
+}
+
 // ADR 0066: a level milestone, once closed, never comes back on this device.
 describe('A closed level milestone', () => {
   const levelsOn: readonly FeatureSwitch[] = ['xpLog', 'levels'];
-
-  /** Adds `amount` XP from a Game Round on the local day `date` to the records. */
-  async function earn(records: Map<string, string>, date: string, amount: number) {
-    const userState = await openUserState({ port: createMemoryUserStatePort(records) });
-    await userState.write(
-      userStateRecords.xpLog.record(`seeded-${date}`).change({
-        kind: 'xp',
-        date,
-        at: new Date(`${date}T08:00:00+03:00`).toISOString(),
-        source: 'game-round',
-        amount,
-      }),
-    );
-  }
 
   /** One app run at 09:00 on the local day `date`, which swipes past the Feed Notices among its first cards. */
   async function swipePastNotices(
@@ -453,5 +453,39 @@ describe('A closed level milestone', () => {
     );
 
     expect(await swipePastNotices(records, '2026-10-15')).not.toContain(milestone);
+  });
+});
+
+// Owner decision 02.12: of the level milestones reached together, only the highest comes.
+describe('Level milestones reached together', () => {
+  const levelsOn: readonly FeatureSwitch[] = ['xpLog', 'levels'];
+
+  /** One app run at 09:00 on the local day `date`, which swipes past its first cards: the level milestones it showed. */
+  async function milestonesShown(records: Map<string, string>, date: string) {
+    const app = await run({ records, at: `${date}T09:00:00+03:00`, switches: levelsOn });
+    const cards = await firstCards(app.feed, 3);
+    for (const position of [0, 1, 2]) await app.feed.show(position);
+    return cards.flatMap((card) =>
+      card.kind === 'notice' && card.notice === 'levelMilestone' ? [card.level] : [],
+    );
+  }
+
+  it('shows only the highest, and the lower ones never come after it', async () => {
+    const records = new Map<string, string>();
+    await earn(records, '2026-10-13', 1_000_000);
+
+    expect(await milestonesShown(records, '2026-10-13')).toEqual([20]);
+    expect(await milestonesShown(records, '2026-10-14')).toEqual([]);
+    expect(await milestonesShown(records, '2026-10-15')).toEqual([]);
+  });
+
+  it('still shows each one when they are reached one by one', async () => {
+    const records = new Map<string, string>();
+    await earn(records, '2026-10-13', 306);
+    expect(await milestonesShown(records, '2026-10-13')).toEqual([5]);
+    await earn(records, '2026-10-14', 1_000_000);
+
+    expect(await milestonesShown(records, '2026-10-14')).toEqual([20]);
+    expect(await milestonesShown(records, '2026-10-15')).toEqual([]);
   });
 });
