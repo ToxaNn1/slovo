@@ -479,6 +479,24 @@ describe('the Word Meaning question', () => {
     }
   });
 
+  it('never offers the Definition of a Word that shares a synonym with the asked one, in any letter case', async () => {
+    // Seven pairs, both Words of each listing one shared synonym, in other letter case.
+    const pairs = Array.from({ length: 14 }, (_, index) => {
+      const shared = `shared${numbered(index - (index % 2))}`;
+      return meant(index, { synonyms: [index % 2 === 0 ? shared : shared.toUpperCase()] });
+    });
+    const partnerOf = (index: number) => (index % 2 === 0 ? index + 1 : index - 1);
+    const { app } = await run({ on: WORD_MEANING_ONLY, of: pairs });
+
+    const questions = await questionsOf(app, 48);
+
+    expect(questions).toHaveLength(8);
+    for (const card of questions) {
+      const asked = pairs.findIndex(({ id }) => id === card.entry.id);
+      expect(textsOf(card)).not.toContain(pairs[partnerOf(asked)]?.primaryDefinition);
+    }
+  });
+
   it('offers the Short Definition of a Word that has one, right or Distractor, the primary Definition of the others, and keeps the primary Definition on the sheet', async () => {
     // Every even Word has a Short Definition.
     const mixed = Array.from({ length: 14 }, (_, index) =>

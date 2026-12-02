@@ -822,7 +822,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     }
   });
 
-  it('never offers a Word that fits the prompt too: a synonym of the answer, or a Word whose extra Definition is the prompt', async () => {
+  it('never offers a Word that fits the prompt too: a synonym of the answer, a Word that shares a synonym with it, or a Word whose extra Definition is the prompt', async () => {
     const noun = (lemma: string, overrides: Partial<Word> = {}): Word => ({
       ...word(`w_${lemma}`, 'nature', { lemma, stress: [] }),
       ...overrides,
@@ -831,6 +831,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
       ...numbered('n', 16).map((lemma) => noun(lemma)),
       noun('brisk', { synonyms: ['showy'] }),
       noun('showy'),
+      noun('proud', { synonyms: ['vain', 'smug'] }),
+      noun('haughty', { synonyms: ['VAIN'] }),
       noun('narrow', { primaryDefinition: 'A narrow meaning.' }),
       noun('wide', { extraDefinitions: ['A narrow meaning.'] }),
     ];
@@ -838,6 +840,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
     const fitsToo = new Map([
       ['brisk', 'showy'],
       ['showy', 'brisk'],
+      ['proud', 'haughty'],
+      ['haughty', 'proud'],
       ['narrow', 'wide'],
     ]);
     const asked = new Set<string>();

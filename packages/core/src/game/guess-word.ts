@@ -67,17 +67,24 @@ const synonymKeysOf = keptPerEntry((comparison, word: Word) => ({
   synonyms: new Set(word.synonyms.map((synonym) => comparison.key(synonym, 'typedAnswer'))),
 }));
 
-/** Whether the two Words are synonyms, whichever of them lists the other. */
+/**
+ * Whether the two Words are synonyms or near-synonyms: either lists the other,
+ * or both list one Synonym, compared by Comparison Key.
+ */
 export const areSynonyms = (comparison: TextComparison, one: Word, other: Word) => {
   const oneKeys = synonymKeysOf(comparison, one);
   const otherKeys = synonymKeysOf(comparison, other);
-  return oneKeys.synonyms.has(otherKeys.lemma) || otherKeys.synonyms.has(oneKeys.lemma);
+  return (
+    oneKeys.synonyms.has(otherKeys.lemma) ||
+    otherKeys.synonyms.has(oneKeys.lemma) ||
+    [...oneKeys.synonyms].some((synonym) => otherKeys.synonyms.has(synonym))
+  );
 };
 
 /**
  * Whether the other Word fits the primary Definition of the Word too, so a
  * reader could rightly pick it: one of its Definitions is that one, or the
- * two are synonyms, whichever of them lists the other.
+ * two are synonyms or share a Synonym (see `areSynonyms`).
  */
 export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: Word) =>
   hasDefinition(comparison, other, definitionOfEntry(comparison, word)) ||
