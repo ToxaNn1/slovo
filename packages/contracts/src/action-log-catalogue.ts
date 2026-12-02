@@ -106,7 +106,7 @@ const SHAPES = {
     type: z.string(),
     comment: z.string().optional(),
   }),
-  'account.delete': z.object({ email: z.string(), createdAt: z.string() }),
+  'account.delete': z.object({ id: z.string(), email: z.string(), createdAt: z.string() }),
   'admin.owner.add': Person,
   'admin.user.invite': Person,
   'admin.user.role': Person,

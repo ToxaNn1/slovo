@@ -301,7 +301,7 @@ const NAMED_TEXTS: { readonly [Key in NamedActionKey]: NamedText<Key> } = {
   },
   'account.delete': {
     what: 'Обліковий запис читача видалено',
-    side: ({ email, createdAt }) => `${email}, створено ${day(createdAt)}`,
+    side: ({ id, email, createdAt }) => `SLOVO ID ${id} · ${email}, створено ${day(createdAt)}`,
   },
   'admin.owner.add': { what: 'Додано Власника', side: personText },
   'admin.user.invite': { what: 'Запрошено людину в адмінку', side: personText },

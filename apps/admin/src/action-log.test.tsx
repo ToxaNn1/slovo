@@ -154,7 +154,7 @@ test('switches, people, thresholds and the Content queue read in Ukrainian', asy
     row('content.flag.accept', { flagId: 7 }, null),
     row(
       'account.delete',
-      { email: 'reader@example.com', createdAt: '2026-10-01T09:00:00.000Z' },
+      { id: 'acc-1', email: 'reader@example.com', createdAt: '2026-10-01T09:00:00.000Z' },
       null,
     ),
   );
@@ -170,7 +170,11 @@ test('switches, people, thresholds and the Content queue read in Ukrainian', asy
     ['Змінено поріг сповіщення', 'Сесії без падінь, %: 99', 'Сесії без падінь, %: 98,5'],
     ['Пачку відкочено', '—', 'виведено: 1 · повернуто: 0 · пропущено: 2'],
     ['Позначку прийнято', 'позначка №7', '—'],
-    ['Обліковий запис читача видалено', 'reader@example.com, створено 01.10.2026', '—'],
+    [
+      'Обліковий запис читача видалено',
+      'SLOVO ID acc-1 · reader@example.com, створено 01.10.2026',
+      '—',
+    ],
   ]);
 });
 
