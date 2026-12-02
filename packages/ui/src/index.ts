@@ -218,6 +218,7 @@ export {
   fontScaleCap,
   digitFaceScale,
   STACK_AT_FONT_SCALE,
+  tightLineDrop,
   typeStyle,
   type ColorScheme,
   type DesignTokens,
