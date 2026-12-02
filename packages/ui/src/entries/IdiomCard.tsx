@@ -3,7 +3,7 @@ import { withoutStress, type IdiomCardModel } from '@slovo/core';
 import { StyleSheet, View } from 'react-native';
 
 import { WholeLinesText } from '../primitives/WholeLines';
-import { KindPlate } from './EntryKicker';
+import { EntryKicker } from './EntryKicker';
 import { KickerRow } from './KickerRow';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
@@ -77,7 +77,7 @@ export function IdiomCardBody({
       {headless ? null : (
         <>
           <KickerRow testID="idiom-kicker-row" corner={corner}>
-            <KindPlate testID="idiom-type" label={idiomType} />
+            <EntryKicker testID="idiom-type" label={idiomType} />
           </KickerRow>
           <View
             accessible
