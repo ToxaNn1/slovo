@@ -695,3 +695,56 @@ describe('the sentences a Round of «Англіцизми» offers when few Dist
     }
   });
 });
+
+describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs an interjection (sim 02.12)', () => {
+  /** The Edition's language, with the signs the uk Edition gives the words below. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      partOfSpeechSigns: {
+        adverb: { words: ['легко', 'днями'] },
+        preposition: { words: ['залежно', 'від', 'по'] },
+        interjection: { words: ['ого'] },
+      },
+    },
+    searchLetters: {},
+  });
+  const wow = ukrainian('c_wow', 'вау', 'ого', [
+    'Вау, яке гарне місто!',
+    '**Ого**, яке гарне місто!',
+  ]);
+  const others = [
+    ukrainian('c_shopping', 'шопінг', 'ходіння по крамницях', [
+      'Люблю шопінг.',
+      'Люблю **ходіння по крамницях**.',
+    ]),
+    ukrainian('c_easy', 'ізі', 'легко', ['Це ізі.', 'Це **легко**.']),
+    ukrainian('c_scam', 'скам', 'шахрайство', ['Це скам.', 'Це **шахрайство**.']),
+    ukrainian('c_lately', 'на днях', 'днями', ['Я на днях був.', 'Я **днями** був.']),
+    ukrainian('c_depending', 'в залежності від', 'залежно від', [
+      'В залежності від погоди.',
+      '**Залежно від** погоди.',
+    ]),
+  ];
+
+  it('are adverbs, then nouns, never a preposition («Вау, яке гарне місто!»)', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const round = anglicismMode.buildRound({
+        answer: wow,
+        eligible: [wow, ...others],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: uk,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+      const replacements = round.options.map(replacementOf);
+
+      expect(replacements).toEqual(expect.arrayContaining(['Ого', 'Легко', 'Днями']));
+      expect(replacements).not.toContain('Залежно від');
+    }
+  });
+});

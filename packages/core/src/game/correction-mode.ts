@@ -1,4 +1,9 @@
-import { parseNonStandardExample, parseStandardExample, type Correction } from '@slovo/contracts';
+import {
+  parseNonStandardExample,
+  parseStandardExample,
+  type Correction,
+  type PartOfSpeech,
+} from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
 import { nearlyAlike, sharedEnding } from '../entries/form-fit';
@@ -188,18 +193,31 @@ const FIT_PER_STANDING = 30;
 /** How much a step of a shape's part of speech outweighs every step of its form. */
 const FIT_PER_PART = 100;
 
+/** The parts of speech that only tie other words together: next to any other kind one stands out at once. */
+const TYING_PARTS: ReadonlySet<PartOfSpeech | undefined> = new Set(['preposition', 'conjunction']);
+
 /**
  * How far a main equivalent's part of speech is from the right one's, as the
- * Edition's signs tell it (see `TextComparison.partOfSpeechOf`): the same
- * one; one of the two unknown; two other known ones, both function words or
- * neither; last a function word next to a word that is none («ого» or «бо»
- * for «смачного»), which stands out at once.
+ * Edition's signs tell it (see `TextComparison.partOfSpeechOf`), 0 the same
+ * one. For a preposition or a conjunction: another function word, then a
+ * content word. For a particle or an interjection, which stands alone:
+ * another of the two, then an adverb, then another content word. For a
+ * content word: one of the two unknown, then two other known ones, then a
+ * particle or an interjection («ого» for «смачного»). A preposition or a
+ * conjunction for any other kind comes last («упродовж» for «теж», «бо» for
+ * «ого»), only when nothing else is left.
  */
 function partStep(right: string, other: string, comparison: TextComparison): number {
   const rightPart = comparison.partOfSpeechOf(right);
   const otherPart = comparison.partOfSpeechOf(other);
   if (rightPart === otherPart) return 0;
-  if (isFunctionPart(rightPart) !== isFunctionPart(otherPart)) return 3;
+  if (TYING_PARTS.has(rightPart)) return isFunctionPart(otherPart) ? 2 : 3;
+  if (TYING_PARTS.has(otherPart)) return 4;
+  if (isFunctionPart(rightPart)) {
+    if (isFunctionPart(otherPart)) return 1;
+    return otherPart === 'adverb' ? 2 : 3;
+  }
+  if (isFunctionPart(otherPart)) return 3;
   return rightPart === undefined || otherPart === undefined ? 1 : 2;
 }
 
