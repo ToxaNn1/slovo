@@ -46,7 +46,15 @@ overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
   uuid@<11.1.1: ^11.1.1
   glob@>=9 <14.0.2: ^14.0.2
-  minimatch@>=7 <11.0.1: ^11.0.1
+  minimatch@>=7 <11.0.1: ^11.0.9
+  # High and critical advisories published 2026-12-01: cross-spawn <7.1.0
+  # (GHSA-ghv9-86vm-4v8m), minimatch 11 before 11.0.7 (GHSA-cf2h-pxjq-68xw)
+  # and ws 7 and 8 (GHSA-37g9-w4hg-h9qr); each has a patched release in the
+  # same major.
+  cross-spawn@>=7 <7.1.0: ^7.1.0
+  minimatch@>=11 <11.0.7: ^11.0.9
+  ws@>=7 <7.5.14: ^7.5.14
+  ws@>=8 <8.23.0: ^8.23.0
   # qs 6.15.1 under Stryker's typed-rest-client (dev-only) carries the
   # advisories behind Dependabot alerts 11-14; 6.16.1 is patched.
   qs: ^6.16.1
