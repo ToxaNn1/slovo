@@ -1172,3 +1172,110 @@ describe('the right option a Round of «Обери правильне» offers w
       });
   });
 });
+
+describe('the Distractors a Round of «Обери правильне» offers by the part of speech of the right option (sim 02.12)', () => {
+  /** The Edition's language, with the signs the uk Edition gives the words below. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      reflexiveEndings: ['ся', 'сь'],
+      partOfSpeechSigns: {
+        verb: { endings: ['ти', 'тися', 'тись'] },
+        adjective: { endings: ['ий', 'ній'] },
+        adverb: { words: ['поруч', 'теж', 'також', 'досить', 'днями', 'легко'] },
+        preposition: { words: ['упродовж', 'завдяки', 'протягом', 'залежно', 'щодо', 'від', 'по'] },
+        conjunction: { words: ['бо', 'як'] },
+        particle: { words: ['лише'] },
+        interjection: { words: ['ого', 'ой', 'ах'] },
+      },
+    },
+    searchLetters: {},
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as written. */
+  const standing = (id: string, main: string): Correction =>
+    marked(id, 'anglicism', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${main}** було.`,
+    });
+
+  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+    const round = correctionMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options
+      .filter((_, place) => place !== round.correct)
+      .map(({ text }) => text)
+      .sort();
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const of = (main: string) => standing(`c_${main}`, main);
+
+  it('are adverbs for an adverb («Хлопець стояв рядом» → поруч)', () => {
+    const pool = ['їжа нашвидкуруч', 'завідувач', 'користувач', 'теж', 'також', 'досить'].map(of);
+    for (const seed of seeds)
+      expect(distractorsOf(of('поруч'), pool, seed)).toEqual(['досить', 'також', 'теж'].sort());
+  });
+
+  it('are never a preposition for an adverb, nouns filling in («Я тоже піду» → теж)', () => {
+    const pool = ['кошик', 'розпродаж', 'упродовж', 'поруч'].map(of);
+    for (const seed of seeds)
+      expect(distractorsOf(of('теж'), pool, seed)).toEqual(['кошик', 'поруч', 'розпродаж'].sort());
+  });
+
+  it('are never an adverb or a preposition for a noun while nouns are left («Мультитаскінг»)', () => {
+    const pool = ['досить', 'хитрість', 'можливість', 'відступ від теми', 'залежно від'].map(of);
+    for (const seed of seeds)
+      expect(distractorsOf(of('багатозадачність'), pool, seed)).toEqual(
+        ['відступ від теми', 'можливість', 'хитрість'].sort(),
+      );
+  });
+
+  it('are never a preposition for an adverb, phrases filling in («на днях» → днями)', () => {
+    const pool = ['завдяки', 'двома словами', 'відступ від теми', 'залежно від', 'шахрайство'].map(
+      of,
+    );
+    for (const seed of seeds)
+      expect(distractorsOf(of('днями'), pool, seed)).toEqual(
+        ['двома словами', 'відступ від теми', 'шахрайство'].sort(),
+      );
+  });
+
+  it('are other interjections for an interjection while they are left, then particles («Вау» → ого)', () => {
+    const pool = ['ой', 'ах', 'лише', 'бо', 'щодо', 'легко', 'шахрайство'].map(of);
+    for (const seed of seeds)
+      expect(distractorsOf(of('ого'), pool, seed)).toEqual(['ах', 'лише', 'ой'].sort());
+  });
+
+  it('are adverbs, then nouns, for an interjection with no other interjection, never a preposition or a conjunction («Вау» → ого)', () => {
+    const pool = ['бо', 'щодо', 'як', 'легко', 'теж', 'шахрайство', 'ходіння по крамницях'].map(of);
+    for (const seed of seeds) {
+      const distractors = distractorsOf(of('ого'), pool, seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['легко', 'теж']));
+      expect(['шахрайство', 'ходіння по крамницях']).toContain(
+        distractors.find((text) => !['легко', 'теж'].includes(text)),
+      );
+    }
+  });
+
+  it('take a preposition or a conjunction for another kind only when nothing else is left', () => {
+    const pool = ['бо', 'щодо', 'легко', 'шахрайство'].map(of);
+    for (const seed of seeds)
+      expect(distractorsOf(of('ого'), pool, seed)).toEqual(
+        expect.arrayContaining(['легко', 'шахрайство']),
+      );
+  });
+});
