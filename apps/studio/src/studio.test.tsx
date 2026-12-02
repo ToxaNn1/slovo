@@ -175,6 +175,22 @@ describe('new Generation', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
+  test('«Змінити» puts the focus back in the search, with its suggestions open', async () => {
+    const { user } = studio();
+    await user.click(await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' }));
+    await user.click(await screen.findByRole('option', { name: /бурштин/ }));
+    expect(screen.queryByRole('combobox', { name: 'Пошук у базі SLOVO' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Змінити' }));
+    const search = screen.getByRole('combobox', { name: 'Пошук у базі SLOVO' });
+    expect(document.activeElement).toBe(search);
+    const list = await screen.findByRole('listbox', { name: 'Ще не було у відео' });
+    expect(await within(list).findByRole('option', { name: /бурштин/ })).toBeTruthy();
+
+    await user.keyboard('ка');
+    expect(search).toHaveProperty('value', 'ка');
+  });
+
   test('arrows and Enter pick a hit; the typed text goes as a free idea, always last', async () => {
     const { user } = studio();
     const search = await screen.findByRole('combobox', { name: 'Пошук у базі SLOVO' });
