@@ -180,6 +180,22 @@ export const LanguageTraitsSchema = z
         }),
       )
       .optional(),
+    /**
+     * The classes of nouns that take the same case forms and agree alike
+     * (in Ukrainian: gender, number and, where the case form differs,
+     * animacy), each the dictionary forms of nouns in it: a Correction
+     * Distractor for a noun is one of its class, so it fits the sentence
+     * frame as the right one does. A form of several words takes the class
+     * of its first word listed. Names are the Edition's; a word stands in one
+     * class only. None when left out.
+     */
+    nounClasses: z
+      .record(z.string().regex(/^[a-z][a-zA-Z]*$/u), LetterListSchema)
+      .refine(
+        (classes) => hasNoRepeats(Object.values(classes).flat()),
+        'Expected each noun in one class only',
+      )
+      .optional(),
     /** The language tag used to sort text and fold its case in the Edition's language. */
     sortLocale: LanguageTagSchema,
     /**

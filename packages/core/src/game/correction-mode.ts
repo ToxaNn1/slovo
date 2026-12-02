@@ -291,8 +291,12 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
  * three Distractors take that form (see `standingOf`); else its main
  * standard equivalent as written, so all four stand in their dictionary
  * form and none gives the Round away by its form.
- * The three Distractors are standard forms of other eligible Corrections,
- * those of the right one's part of speech first, as the Edition's signs tell
+ * The three Distractors are standard forms of other eligible Corrections.
+ * For a noun the Edition classes (Language Traits `nounClasses`), only nouns
+ * of its class, so each fits the sentence frame as the right one does
+ * («Дякую за відгук / цінник / рецепт»); no Round with fewer than three, never
+ * a noun of another form in their place. Otherwise those of the right one's
+ * part of speech first, as the Edition's signs tell
  * it, then those of unknown part of speech, a function word next to a
  * content word last (see `partStep`); within each, those that fit the right
  * form's grammatical form and ending best first (each its main equivalent or its form as its own sentence marks it,
@@ -313,9 +317,13 @@ export const correctionMode: GameMode = {
     const keyOf = (text: string) => comparison.key(text, 'definition');
     const main = mainEquivalentOf(answer);
     const form = standardFormOf(answer, comparison);
+    const nounClass = comparison.nounClassOf(main);
     const others = eligible.filter(
       (entry): entry is Correction =>
-        entry.kind === 'correction' && entry.id !== answer.id && plays(entry),
+        entry.kind === 'correction' &&
+        entry.id !== answer.id &&
+        plays(entry) &&
+        (nounClass === undefined || comparison.nounClassOf(mainEquivalentOf(entry)) === nounClass),
     );
     /**
      * Three Distractors for a right option of the given shape: each
