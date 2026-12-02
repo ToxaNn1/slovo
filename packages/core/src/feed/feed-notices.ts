@@ -313,21 +313,22 @@ export function openFeedNotices({
 
   /**
    * A level milestone (ADR 0066): once the reader reaches Level 5, 10 or 20,
-   * from the day the XP log reached it on, highest Level first, until closed,
-   * which is for good on this device. None while the Level is off or the
-   * reader hides the counters («Без лічильників»).
+   * only the highest one reached by the local day, from the day the XP log
+   * reached it on, until closed, which is for good on this device. The lower
+   * ones close silently with it: a reader who reaches 20 never sees 10 or 5
+   * after it, while one who reaches 5, and 10 later, sees each. None while the
+   * Level is off or the reader hides the counters («Без лічильників»).
    */
   const levelMilestone: NoticeRule = async (day) => {
     if (xpLog.state.level === undefined) return undefined;
     if ((await userState.read(noCounters)) === true) return undefined;
     const date = dateKeyOf(day);
-    const closed = (await userState.read(levelMilestonesClosed)) ?? [];
     const level = LEVEL_MILESTONES.find((milestone) => {
-      if (closed.includes(milestone)) return false;
       const reached = xpLog.reachedOn(totalFor(edition.levels, milestone));
       return reached !== undefined && reached <= date;
     });
-    return level === undefined
+    const closed = (await userState.read(levelMilestonesClosed)) ?? [];
+    return level === undefined || closed.includes(level)
       ? undefined
       : { notice: 'levelMilestone', level, name: nameOf(edition.levels, level) };
   };
