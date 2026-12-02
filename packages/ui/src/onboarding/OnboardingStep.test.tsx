@@ -17,6 +17,7 @@ const strings = testStrings({
   splash: { wordmark: 'SLOVO' },
   onboarding: {
     skip: 'Skip',
+    exit: 'To words',
     stepLabel: 'Step {step} of {total}',
     welcome: { shout: 'WORD', start: 'Start', title: 'Rare words', subtitle: 'One a day' },
   },
@@ -134,6 +135,31 @@ describe('An onboarding step', () => {
     await renderWelcome();
 
     expect(screen.getByTestId('onboarding-skip')).toHaveProp('accessibilityLabel', 'Skip');
+  });
+
+  it('offers «To words» beside «Skip» only with an exit, each calling its own', async () => {
+    const onSkip = jest.fn();
+    const onExit = jest.fn();
+    const step = (exit?: () => void) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <OnboardingStep step={2} total={4} shout="GO" onSkip={onSkip} onExit={exit} footer={null}>
+            <Text>Body</Text>
+          </OnboardingStep>
+        </EditionProvider>
+      </SafeAreaProvider>
+    );
+    const { rerender } = await render(step());
+    expect(screen.queryByTestId('onboarding-exit')).toBeNull();
+
+    await rerender(step(onExit));
+    await fireEvent.press(screen.getByRole('button', { name: 'To words' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onSkip).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 
   it('slides in from the side in 300 ms', async () => {

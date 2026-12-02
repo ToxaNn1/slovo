@@ -8,8 +8,10 @@ import { templateOf } from './shared';
  * добре ти знаєш мову?» and «Навіщо», and the Daily Goal.
  */
 export const OnboardingStringsSchema = z.strictObject({
-  /** Ends the onboarding from any step, keeping what was already chosen. */
+  /** Goes on to the next step without an answer; on the last step it ends the onboarding. */
   skip: TextSchema,
+  /** The quiet exit beside «Пропустити» on the steps between the first and the last: ends the onboarding at once. */
+  exit: TextSchema,
   /** The quiet «Пізніше» under a step's main button, which goes on without it. */
   later: TextSchema,
   /** What VoiceOver reads on a step's dots, e.g. «Крок 2 з 4». Takes `{step}` and `{total}`. */

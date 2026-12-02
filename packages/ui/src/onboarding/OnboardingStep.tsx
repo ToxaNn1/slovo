@@ -187,6 +187,7 @@ export function OnboardingStep({
   shout,
   mascot,
   onSkip,
+  onExit,
   children,
   footer,
   framed = false,
@@ -200,8 +201,10 @@ export function OnboardingStep({
   shout: string;
   /** The on-red Mascot in the top's corner, when it shows. */
   mascot?: ReactNode;
-  /** Finishes the onboarding at once. */
+  /** «Пропустити»: goes on to the next step, or finishes the onboarding on the last one. */
   onSkip: () => void;
+  /** «До слів», the quieter exit beside «Пропустити» that finishes the onboarding at once; none when absent. */
+  onExit?: (() => void) | undefined;
   children: ReactNode;
   /** The step's buttons, pinned under the content, or scrolled after it when the room is short. */
   footer: ReactNode;
@@ -394,6 +397,25 @@ export function OnboardingStep({
 
   const skipRow = (
     <View style={[styles.topRow, { paddingTop: top }]}>
+      {onExit !== undefined && (
+        <Pressable
+          testID="onboarding-exit"
+          accessibilityRole="button"
+          accessibilityLabel={onboarding.exit}
+          {...voice}
+          onPress={onExit}
+          hitSlop={space[2]}
+          style={styles.skip}
+        >
+          {/* Lighter than «Пропустити»: it leaves every step after it. */}
+          <Text
+            maxFontSizeMultiplier={fontScaleCap.number}
+            style={[typeStyle('meta', { fontFamilies }), { color: inkOnRed }]}
+          >
+            {onboarding.exit}
+          </Text>
+        </Pressable>
+      )}
       <Pressable
         testID="onboarding-skip"
         accessibilityRole="button"
@@ -401,7 +423,7 @@ export function OnboardingStep({
         {...voice}
         onPress={onSkip}
         hitSlop={space[2]}
-        style={styles.skip}
+        style={[styles.skip, styles.skipEnd]}
       >
         <Text
           maxFontSizeMultiplier={fontScaleCap.number}
@@ -575,7 +597,9 @@ const styles = StyleSheet.create({
     right: onboardingLayout.mascot.right,
     top: onboardingLayout.mascot.top,
   },
-  topRow: { paddingHorizontal: side, flexDirection: 'row', justifyContent: 'flex-end' },
+  // «До слів», when shown, at the left end; «Пропустити» always at the right.
+  topRow: { paddingHorizontal: side, flexDirection: 'row' },
+  skipEnd: { marginLeft: 'auto' },
   skip: { minHeight: minTouchTarget, minWidth: minTouchTarget, justifyContent: 'center' },
   scroll: { flex: 1 },
   // A framed step's content fills the room above the buttons, the card's frame its last block.

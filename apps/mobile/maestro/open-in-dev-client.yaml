@@ -31,6 +31,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
     commands:
       - runFlow:
           file: dismiss-dev-menu.yaml
+      # «Пропустити» skips one step; «До слів», from the second step on, ends the onboarding.
+      - runFlow:
+          when:
+            true: ${PASS_ONBOARDING != 'false'}
+            visible:
+              id: onboarding-exit
+          commands:
+            - tapOn:
+                id: onboarding-exit
       - runFlow:
           when:
             true: ${PASS_ONBOARDING != 'false'}
