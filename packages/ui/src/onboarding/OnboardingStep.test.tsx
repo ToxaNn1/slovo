@@ -397,6 +397,14 @@ describe('The first Word’s step, which opens on its red top over the whole scr
   const cover = small.frame.height - (6 + 8 + 40);
   const band = small.insets.top + 44 + 24;
 
+  it('stands opaque in its place from its first frame, the screen behind it never showing through', async () => {
+    await renderIntro();
+
+    expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
+    await pass(100);
+    expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
+  });
+
   it('covers the screen down to its dots, the content waiting under the red', async () => {
     await renderIntro();
     await pass(50);
