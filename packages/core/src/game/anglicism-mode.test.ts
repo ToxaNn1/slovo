@@ -748,3 +748,87 @@ describe('the Distractors a Round of «Англіцизми» puts in a sentence
     }
   });
 });
+
+describe('the Distractors a Round of «Англіцизми» puts in a noun’s frame', () => {
+  /** The Edition's language, with the classes of nouns that take the same case forms. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      nounClasses: {
+        masculine: ['відгук', 'цінник', 'рецепт', 'обід', 'знімок'],
+        masculineAnimate: ['кадровик', 'воротар'],
+        feminine: ['сторона', 'знижка'],
+      },
+    },
+    searchLetters: {},
+  });
+  const feedback = ukrainian('c_feedback', 'фідбек', 'відгук', [
+    'Дякую за фідбек.',
+    'Дякую за **відгук**.',
+  ]);
+  const screenshot = ukrainian('c_screenshot', 'скріншот', 'знімок екрана', [
+    'Надішли мені скріншот.',
+    'Надішли мені **знімок екрана**.',
+  ]);
+  const others = [
+    ukrainian('c_hr', 'ейчар', 'кадровик', ['Ейчар подзвонив.', '**Кадровик** подзвонив.']),
+    ukrainian('c_stakeholder', 'стейкхолдер', 'зацікавлена сторона', [
+      'Стейкхолдер прийшов.',
+      '**Зацікавлена сторона** прийшла.',
+    ]),
+    ukrainian('c_keeper', 'голкіпер', 'воротар', ['Голкіпер упав.', '**Воротар** упав.']),
+    ukrainian('c_discount', 'дисконт', 'знижка', ['Дай дисконт.', 'Дай **знижку**.']),
+    ukrainian('c_price', 'прайс', 'цінник', ['Глянь прайс.', 'Глянь **цінник**.']),
+    ukrainian('c_lunch', 'ланч', 'обід', ['Час на ланч.', 'Час на **обід**.']),
+  ];
+  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) =>
+    anglicismMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+
+  it('are nouns of the right one’s gender, number and animacy, so each fits after «за» («Дякую за фідбек»)', () => {
+    const recipe = ukrainian('c_recipe', 'ресіпі', 'рецепт', ['Дай ресіпі.', 'Дай **рецепт**.']);
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const round = roundOf(feedback, [...others, recipe, screenshot], seed);
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+      const offered = round.options.map(replacementOf);
+
+      expect(offered).toContain('відгук');
+      expect(offered).not.toContain('кадровик');
+      expect(offered).not.toContain('зацікавлена сторона');
+      expect(offered).not.toContain('воротар');
+      expect(offered).not.toContain('знижка');
+      expect(offered).toHaveLength(4);
+    }
+  });
+
+  it('read a phrase’s class from its first listed word («знімок екрана» is masculine)', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const round = roundOf(screenshot, [...others, feedback], seed);
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+
+      expect(round.options.map(replacementOf).sort()).toEqual(
+        ['знімок екрана', 'відгук', 'цінник', 'обід'].sort(),
+      );
+    }
+  });
+
+  it('leave no Round when fewer than three nouns of that class are left, never a noun of another form instead', () => {
+    for (const seed of [1, 2, 3, 4])
+      expect(
+        roundOf(
+          screenshot,
+          others.filter(({ id }) => id !== 'c_lunch'),
+          seed,
+        ),
+      ).toBe(undefined);
+  });
+});

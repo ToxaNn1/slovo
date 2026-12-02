@@ -1279,3 +1279,69 @@ describe('the Distractors a Round of «Обери правильне» offers by
       );
   });
 });
+
+describe('the Distractors a Round of «Обери правильне» offers for a noun', () => {
+  /** The Edition's language, with the classes of nouns that take the same case forms. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      partOfSpeechSigns: { verb: { endings: ['ти'] } },
+      nounClasses: {
+        masculine: ['відгук', 'цінник', 'рецепт', 'обід'],
+        masculineAnimate: ['кадровик', 'речник', 'підліток'],
+        feminine: ['сторона'],
+      },
+    },
+    searchLetters: {},
+  });
+  const noun = (id: string, main: string): Correction =>
+    marked(id, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Дякую за not ${main}.`,
+      standard: `Дякую за **${main}**.`,
+    });
+  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) =>
+    correctionMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+  const feedback = noun('c_feedback', 'відгук');
+  const pool = [
+    noun('c_hr', 'кадровик'),
+    noun('c_speaker', 'речник'),
+    noun('c_stakeholder', 'зацікавлена сторона'),
+    noun('c_price', 'цінник'),
+    noun('c_recipe', 'рецепт'),
+    noun('c_seek', 'шукати'),
+    noun('c_unknown', 'щось'),
+  ];
+
+  it('are nouns of the right one’s class alone, whatever else is left', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const round = roundOf(feedback, [...pool, noun('c_lunch', 'обід')], seed);
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+
+      expect(round.options.map(({ text }) => text).sort()).toEqual(
+        ['відгук', 'обід', 'рецепт', 'цінник'].sort(),
+      );
+    }
+  });
+
+  it('leave no Round with fewer than three of them', () => {
+    for (const seed of [1, 2, 3]) expect(roundOf(feedback, pool, seed)).toBe(undefined);
+  });
+
+  it('come as before for a right option no class lists', () => {
+    const round = roundOf(noun('c_other', 'щастя'), pool, 1);
+
+    expect(round?.form).toBe('pick');
+  });
+});

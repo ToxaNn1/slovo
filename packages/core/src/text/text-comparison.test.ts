@@ -295,3 +295,25 @@ describe('the part of speech a dictionary form shows', () => {
     expect(uk.partOfSpeechOf('бо що')).toBe('conjunction');
   });
 });
+
+describe('the noun class a dictionary form shows', () => {
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      nounClasses: { masculine: ['відгук', 'знімок'], feminine: ['сторона'] },
+    },
+    searchLetters: {},
+  });
+
+  it('is the class whose words list the form’s first listed word, whatever its case and Stress marks', () => {
+    expect(uk.nounClassOf('Ві́дгук')).toBe('masculine');
+    expect(uk.nounClassOf('знімок екрана')).toBe('masculine');
+    expect(uk.nounClassOf('зацікавлена сторона')).toBe('feminine');
+  });
+
+  it('is unknown for a form no class lists, and in an Edition that gives no classes', () => {
+    expect(uk.nounClassOf('відгуку')).toBeUndefined();
+    expect(uk.nounClassOf('зручний')).toBeUndefined();
+    expect(ua.nounClassOf('відгук')).toBeUndefined();
+  });
+});

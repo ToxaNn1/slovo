@@ -14,7 +14,7 @@ export type ComparisonPurpose = 'typedAnswer' | 'searchQuery' | 'definition';
 export type TextComparisonEdition = Pick<Edition, 'searchLetters'> & {
   readonly languageTraits: Pick<
     LanguageTraits,
-    'apostrophes' | 'sortLocale' | 'reflexiveEndings' | 'partOfSpeechSigns'
+    'apostrophes' | 'sortLocale' | 'reflexiveEndings' | 'partOfSpeechSigns' | 'nounClasses'
   >;
 };
 
@@ -83,6 +83,13 @@ export interface TextComparison {
    * `isFunctionPart`), else its first word's. Unknown when no sign names it.
    */
   partOfSpeechOf(form: string): PartOfSpeech | undefined;
+  /**
+   * The Edition's noun class of a dictionary form, whatever its case and
+   * Stress marks: the class listing its first word any class lists
+   * («знімок екрана» takes «знімок»'s). Unknown when no class lists a word
+   * of it, or the Edition gives no classes.
+   */
+  nounClassOf(form: string): string | undefined;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
@@ -102,7 +109,13 @@ export interface TextComparison {
  * of spaces inside it as one.
  */
 export function createTextComparison({
-  languageTraits: { apostrophes = [], sortLocale, reflexiveEndings = [], partOfSpeechSigns = {} },
+  languageTraits: {
+    apostrophes = [],
+    sortLocale,
+    reflexiveEndings = [],
+    partOfSpeechSigns = {},
+    nounClasses = {},
+  },
   searchLetters,
 }: TextComparisonEdition): TextComparison {
   const [apostrophe] = apostrophes;
@@ -200,6 +213,16 @@ export function createTextComparison({
     const content = parts.filter((part) => !isFunctionPart(part));
     return content.length > 0 ? content.at(-1) : parts[0];
   };
+  const classOfNoun = new Map(
+    Object.entries(nounClasses).flatMap(([name, nouns]) =>
+      nouns.map((noun): readonly [string, string] => [typedAnswer(noun), name]),
+    ),
+  );
+  const nounClassOf = (form: string): string | undefined =>
+    typedAnswer(form)
+      .split(/\s+/u)
+      .map((word) => classOfNoun.get(word))
+      .find((name) => name !== undefined);
 
   return {
     key: (text, purpose) => keyFor[purpose](text),
@@ -212,6 +235,7 @@ export function createTextComparison({
       return plain.slice(0, plain.length - (reflexiveEndingOf(plain)?.length ?? 0));
     },
     partOfSpeechOf,
+    nounClassOf,
     lowerCase,
     apostrophe,
   };

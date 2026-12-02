@@ -6,9 +6,10 @@ import { ukrainian as edition, ukrainianFolder } from './test-support';
 
 describe('the UA Edition', () => {
   it('marks Stress, sorts with the Ukrainian alphabet, allows the apostrophe and hyphen in a Lemma and the comma and dash in an expression, reads three apostrophes as one and knows the reflexive endings', () => {
-    const { partOfSpeechSigns, ...traits } = edition.languageTraits;
+    const { partOfSpeechSigns, nounClasses, ...traits } = edition.languageTraits;
 
     expect(partOfSpeechSigns).toBeDefined();
+    expect(nounClasses).toBeDefined();
     expect(traits).toEqual({
       stress: { marked: true, vowels: 'а е є и і ї о у ю я'.split(' ') },
       alphabet: 'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я'.split(' '),
@@ -33,6 +34,15 @@ describe('the UA Edition', () => {
     expect(signs?.preposition?.words).toContain('щодо');
     expect(signs?.adverb?.words).toEqual(expect.arrayContaining(['легко', 'трішки', 'гаразд']));
     expect(signs?.noun).toBeUndefined();
+  });
+
+  it('classes the nouns of Corrections by gender, number and animacy, so a Distractor fits the frame of «Дякую за відгук»', () => {
+    const classes = edition.languageTraits.nounClasses;
+
+    expect(classes?.['masculine']).toEqual(expect.arrayContaining(['відгук', 'знімок', 'цінник']));
+    expect(classes?.['masculineAnimate']).toContain('кадровик');
+    expect(classes?.['feminine']).toContain('сторона');
+    expect(classes?.['masculine']).not.toContain('кадровик');
   });
 
   it('turns every Feature Switch on but the paused Seasonal Decor, calligraphy, Search button and the Games the owner hid on 15.11', () => {

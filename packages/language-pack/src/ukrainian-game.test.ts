@@ -409,9 +409,11 @@ describe('the idioms «Вгадай слово» asks about in the Ukrainian Lan
   });
 });
 
-/** The Correction whose «people often say» sentence the Round asks. */
+/** The Correction whose «people often say» sentence the Round asks, its marks left out. */
 function askedOf(round: Round): Correction {
-  const asked = corrections.find(({ examplePair }) => examplePair.nonStandard === round.prompt);
+  const asked = corrections.find(
+    ({ examplePair }) => examplePair.nonStandard.replaceAll('**', '') === round.prompt,
+  );
   if (asked === undefined) throw new Error(`No Correction says «${round.prompt}»`);
   return asked;
 }
