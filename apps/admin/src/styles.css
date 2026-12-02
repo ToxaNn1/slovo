@@ -485,6 +485,11 @@ input[type='number']::-webkit-outer-spin-button {
     transform: translateY(105%);
     visibility: hidden;
   }
+  /* The page's view-transition-name makes <main> a stacking context (and a backdrop root), which
+     would trap the sheet and its backdrop under the sticky top bar: the open sheet lifts it. */
+  main:has([data-editor='1']) {
+    view-transition-name: none;
+  }
 }
 
 /* The spectrum of the design: the accent of buttons, the chosen period and the hero word. */
