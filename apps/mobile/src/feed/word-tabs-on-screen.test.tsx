@@ -378,7 +378,8 @@ describe('the tabs of a Word card in the Feed', () => {
     const scroll = within(panel).getByTestId('word-tab-scroll', hidden);
     expect(wordCard().queryByTestId('word-tab-more', hidden)).toBeNull();
     expect(within(scroll).getByText(long, hidden)).toBeTruthy();
-    expect(scroll.props['showsVerticalScrollIndicator']).not.toBe(false);
+    // The owner hides scroll bars (02.12): the scroll shows no indicator.
+    expect(scroll.props['showsVerticalScrollIndicator']).toBe(false);
     expect(StyleSheet.flatten(panel.props['style'])).not.toHaveProperty('minHeight');
     // Nothing around the card scrolls, so its frame and tab bar never move.
     expect(scrollsAround(panel)).toEqual([]);

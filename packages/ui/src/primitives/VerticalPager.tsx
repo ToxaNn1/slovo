@@ -821,6 +821,7 @@ function PageScrollView({
   return (
     <NestScrollContext value={nest}>
       <AnimatedScrollView
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         ref={scrollRef}
         testID={testID}
