@@ -134,11 +134,10 @@
 
 <sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
 <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:slFade .25s both"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:66px 16px 34px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:12px">
-  <div style="position:absolute;left:18px;top:30px;max-width:340px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 17px/1.1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ shTitle }}</div>
-  <div style="height:8px"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 16px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:12px">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">{{ shTitle }}</div>
   <sc-if value="{{ shIsMenu }}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden">
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden">
       <sc-for list="{{ menuRows }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.onClick }}" style="padding:17px 16px;border-top:{{ m.bt }};font:600 16px/1.2 Onest;color:{{ m.c }};text-align:left;width:100%" style-active="background:var(--sf2)">{{ m.n }}</button></sc-for>
     </div>
   </sc-if>
@@ -170,7 +169,7 @@
     </sc-for>
     <sc-if value="{{ rvDone }}" hint-placeholder-val="{{ false }}"><button onClick="{{ rvNext }}" style="height:60px;border-radius:16px;background:var(--ink);color:var(--bg);box-shadow:0 5px 0 rgba(0,0,0,.35);font:900 15px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center;animation:slFade .25s both" style-active="transform:translateY(4px)">{{ rvNextT }}</button></sc-if>
   </sc-if>
-  <button onClick="{{ closeSheet }}" style="height:56px;border-radius:16px;font:900 14px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+  <button onClick="{{ closeSheet }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
 </div>
 </sc-if>
 
@@ -215,9 +214,8 @@
 
 <sc-if value="{{ badgeOn }}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:slFade .25s both"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:66px 20px 38px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
-  <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 17px/1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left">ВІДЗНАКА</div>
-  <div style="margin-top:20px;width:150px;height:150px;background:{{ bBg }};clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;align-items:center;justify-content:center;animation:slPop .45s .2s both"><span style="font:900 52px/1 Unbounded,sans-serif;color:{{ bFg }};letter-spacing:-2px">{{ bSym }}</span></div>
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 20px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">ВІДЗНАКА</div><div style="margin-top:20px;width:150px;height:150px;background:{{ bBg }};clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:flex;align-items:center;justify-content:center;animation:slPop .45s .2s both"><span style="font:900 52px/1 Unbounded,sans-serif;color:{{ bFg }};letter-spacing:-2px">{{ bSym }}</span></div>
   <span style="font:900 24px/1.1 Unbounded,sans-serif">{{ bName }}</span>
   <span style="font:500 15px/1.4 Onest;color:var(--mute)">{{ bSub }}</span>
   <div style="width:100%;height:10px;background:var(--sil);transform:skewX(-20deg)"><div style="width:{{ bPct }};height:100%;background:#FF3B2F"></div></div>

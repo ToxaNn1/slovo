@@ -128,6 +128,16 @@
         <span style="font:500 15px/1.4 Onest;text-wrap:pretty">Червоне світло на небі під час сходу чи заходу сонця.</span>
       </div>
     </sc-if>
+    <sc-if value="{{ obVoice }}" hint-placeholder-val="{{ false }}">
+      <div style="border-radius:18px;background:var(--tile);border:1px solid var(--line);box-shadow:0 4px 0 var(--edge);overflow:hidden;animation:slCasc .4s .2s both">
+        <sc-for list="{{ voices }}" as="r" hint-placeholder-count="4">
+          <button onClick="{{ r.pick }}" style="width:100%;min-height:62px;padding:8px 10px 8px 16px;display:flex;align-items:center;gap:12px;background:{{ r.bg }};color:{{ r.fg }};border-top:{{ r.bt }};text-align:left;transition:background .15s">
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font:800 16px/1.1 Unbounded,sans-serif">{{ r.n }}</span><span style="font:500 13px/1.2 Onest;color:{{ r.dm }}">{{ r.d }}</span></span>
+            <span onClick="{{ r.play }}" style="flex:none;width:42px;height:42px;border-radius:12px;background:{{ r.plBg }};color:{{ r.plFg }};display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 20 20"><path d="{{ r.plIc }}" fill="currentColor"></path></svg></span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
     <sc-if value="{{ obHasOpts }}" hint-placeholder-val="{{ false }}">
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
         <sc-for list="{{ obOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.onClick }}" style="min-height:52px;padding:12px 16px;border-radius:16px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transform:{{ o.tf }};display:flex;align-items:center;text-align:left;font:600 16px/1.3 Onest;transition:transform .08s,box-shadow .08s,background .15s">{{ o.t }}</button></sc-for>
@@ -143,7 +153,7 @@
 <div onWheel="{{ fpWheel0 }}" onPointerDown="{{ fpDown }}" onPointerUp="{{ fpUp0 }}" style="position:absolute;inset:0;overflow-y:auto;padding:54px 0 110px;animation:slScr .5s cubic-bezier(.2,.8,.2,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 20px 14px">
     <button onClick="{{ playDaily }}" style="display:flex;align-items:center;gap:8px;justify-content:center;text-align:center">
-      <span style="display:inline-flex;align-items:center;flex:none;padding:9.2px 11.0px 9.2px 7.9px;background:var(--ink);color:var(--bg);clip-path:polygon(0 16%,100% 0,100% 100%,0 84%);font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap">SLOVO</span>
+      <span style="display:inline-flex;align-items:center;gap:9px;flex:none"><span style="flex:none;width:17px;height:22px;background:#FF3B2F;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)"></span><span style="font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--ink,#140C0A);white-space:nowrap">SLOVO</span></span>
     </button>
     <div style="display:flex;align-items:center;gap:10px">
       <span style="font:600 13px/1 Onest;color:var(--mute)">пн, 2 листопада</span>
@@ -724,7 +734,7 @@
     <div style="margin:0 16px 16px;height:150px;border-radius:20px;background:#FF3B2F;color:#140C0A;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:18px;animation:slCasc .4s both">
       <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(20,12,10,.22) 1.1px,transparent 1.6px);background-size:6px 6px"></div>
       <div style="position:absolute;right:-30px;top:-40px;font:900 220px/1 Unbounded,sans-serif;color:#FFF4E6">S</div>
-      <span style="position:relative;display:flex"><span style="display:inline-flex;align-items:center;flex:none;padding:14.3px 17.0px 14.3px 12.2px;background:#140C0A;color:#FFF4E6;clip-path:polygon(0 16%,100% 0,100% 100%,0 84%);font:900 34px/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap">SLOVO</span></span>
+      <span style="position:relative;display:flex"><span style="display:inline-flex;align-items:center;gap:14px;flex:none"><span style="flex:none;width:26px;height:34px;background:#140C0A;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)"></span><span style="font:900 34px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:#140C0A;white-space:nowrap">SLOVO</span></span></span>
     </div>
   </sc-if>
   <sc-if value="{{ subVoice }}" hint-placeholder-val="{{ false }}">
@@ -788,19 +798,18 @@
 
 <sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
 <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:slFade .25s both"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:58px 20px 38px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:16px">
-  <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 18px/1 Unbounded,sans-serif;letter-spacing:.5px;transform:rotate(-4.4deg);transform-origin:left">{{ sheetTitle }}</div>
-  <div style="height:16px"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 20px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:16px">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">{{ sheetTitle }}</div>
   <sc-if value="{{ isReset }}" hint-placeholder-val="{{ false }}">
     <span style="font:500 16px/1.45 Onest;text-wrap:pretty">Серія, XP і відзнаки зникнуть назавжди. Збережені слова й колекції залишаться.</span>
     <button onClick="{{ doReset }}" style="height:64px;border-radius:16px;background:#FF3B2F;color:#140C0A;box-shadow:0 5px 0 #C4271D;font:900 16px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s" style-active="transform:translateY(4px);box-shadow:0 1px 0 #C4271D">СКИНУТИ</button>
-    <button onClick="{{ closeSheet }}" style="height:64px;border-radius:16px;background:var(--tile);box-shadow:0 5px 0 var(--edge);border:1px solid var(--line);font:900 16px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s" style-active="transform:translateY(4px);box-shadow:0 1px 0 var(--edge)">СКАСУВАТИ</button>
+    <button onClick="{{ closeSheet }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
   </sc-if>
   <sc-if value="{{ isHide }}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden">
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden">
       <sc-for list="{{ hideRows }}" as="m" hint-placeholder-count="6"><button onClick="{{ m.onClick }}" style="padding:15px 16px;border-top:{{ m.bt }};width:100%;text-align:left;font:600 15px/1.25 Onest" style-active="background:var(--sf2)">{{ m.n }}</button></sc-for>
     </div>
-    <button onClick="{{ closeSheet }}" style="height:60px;border-radius:16px;background:var(--tile);box-shadow:0 5px 0 var(--edge);border:1px solid var(--line);font:900 15px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+    <button onClick="{{ closeSheet }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
   </sc-if>
   <sc-if value="{{ isReport }}" hint-placeholder-val="{{ false }}">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -816,10 +825,10 @@
     <button onClick="{{ shSend }}" style="height:64px;border-radius:16px;background:var(--ink);color:var(--bg);box-shadow:0 5px 0 rgba(0,0,0,.35);font:900 16px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)">ПОДІЛИТИСЯ</button>
   </sc-if>
   <sc-if value="{{ isMenu }}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden">
-      <sc-for list="{{ menuRows }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.onClick }}" style="display:flex;align-items:center;gap:14px;padding:16px;border-top:{{ m.bt }};width:100%;justify-content:center;text-align:center" style-active="background:var(--sf2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="{{ m.d1 }}"></path><path d="{{ m.d2 }}"></path></svg><span style="font:600 16px/1.2 Onest">{{ m.n }}</span></button></sc-for>
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden">
+      <sc-for list="{{ menuRows }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.onClick }}" style="display:flex;align-items:center;gap:14px;min-height:54px;padding:0 16px;border-top:{{ m.bt }};width:100%;text-align:left" style-active="background:var(--sf2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="{{ m.d1 }}"></path><path d="{{ m.d2 }}"></path></svg><span style="font:600 16px/1.2 Onest">{{ m.n }}</span></button></sc-for>
     </div>
-    <button onClick="{{ closeSheet }}" style="height:64px;border-radius:16px;background:var(--tile);box-shadow:0 5px 0 var(--edge);border:1px solid var(--line);font:900 16px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+    <button onClick="{{ closeSheet }}" style="min-height:44px;color:var(--mute);font:600 16px/1 Onest">Скасувати</button>
   </sc-if>
   <sc-if value="{{ isStreak }}" hint-placeholder-val="{{ false }}">
     <div style="display:flex;align-items:flex-end;gap:14px">
@@ -852,10 +861,10 @@
       <sc-if value="{{ ncErrOn }}" hint-placeholder-val="{{ false }}"><span style="padding:0 4px;font:600 14px/1.3 Onest;color:#C4271D;animation:slFade .2s both">{{ ncErr }}</span></sc-if>
     </div>
     <button onClick="{{ ncCreate }}" style="height:64px;border-radius:16px;background:var(--ink);color:var(--bg);box-shadow:0 5px 0 rgba(0,0,0,.35);font:900 16px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)">СТВОРИТИ</button>
-    <button onClick="{{ closeSheet }}" style="height:56px;border-radius:16px;font:900 14px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+    <button onClick="{{ closeSheet }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
   </sc-if>
   <sc-if value="{{ isCollect }}" hint-placeholder-val="{{ false }}">
-    <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden">
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden">
       <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="3">
         <button onClick="{{ c.onClick }}" style="display:flex;align-items:center;gap:12px;padding:14px;border-top:{{ c.bt }};min-width:0;width:100%;justify-content:center;text-align:center" style-active="background:var(--sf2)">
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font:700 15px/1.2 Onest;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.n }}</span><span style="font:500 13px/1 Onest;color:var(--mute)">{{ c.c }} · {{ c.t }}</span></span>
@@ -968,7 +977,7 @@ const TIMED={time:20,blitz:30};
 const BSH={hex:'polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)',shield:'polygon(0 0,100% 0,100% 64%,50% 100%,0 64%)',circle:'circle(50%)',tile:'polygon(10% 0,100% 0,100% 90%,90% 100%,0 100%,0 10%)',wedge:'polygon(0 18%,100% 0,100% 100%,0 82%)',diamond:'polygon(50% 0,100% 50%,50% 100%,0 50%)'};
 const BTONE={red:{ring:'#C4271D',bg:'#FF3B2F',fg:'#140C0A',flt:'drop-shadow(0 3px 0 #140C0A)'},ink:{ring:'#FF3B2F',bg:'var(--ink)',fg:'#FF3B2F',flt:'drop-shadow(0 3px 0 #C4271D)'},cream:{ring:'#140C0A',bg:'#FFF4E6',fg:'#140C0A',flt:'drop-shadow(0 3px 0 #140C0A)'}};
 const FAMS=[{f:'Серія',sh:'hex',tone:'red',items:[['3','Три дні поспіль',1],['7','Тиждень поспіль',1],['30','Місяць поспіль',0],['100','Сто днів поспіль',0],['365','Рік поспіль',0]]},{f:'Підтверджені',sh:'shield',tone:'ink',items:[['10','10 підтверджених',1],['50','50 підтверджених',1],['100','100 підтверджених',0],['500','500 підтверджених',0]]},{f:'Перші перемоги',sh:'circle',tone:'red',items:[['Сл','Перша перемога в словах',1],['Вп','Перша перемога у виправленнях',1],['Вс','Перша перемога у висловах',0],['Á','Перша перемога в наголосі',1],['!','Перша перемога у виживанні',0]]},{f:'Кросворд',sh:'tile',tone:'cream',items:[['7×','Сім кросвордів поспіль',0]]},{f:'Рівні',sh:'wedge',tone:'ink',items:[['5','Рівень 5',0],['10','Рівень 10',0],['20','Рівень 20',0]]},{f:'Майстерність',sh:'diamond',tone:'red',items:[['Ґ','Перше рідкісне слово',1],['✓','Чиста мова',0],['´','Влучний наголос',0]]}];
-const OB=[{big:'СЛОВО',t:'Рідкісні слова рідної мови — нові щодня.',x:'Слова, якими захочеться здивувати друзів.',m:'shout',b:'ДО ПЕРШОГО СЛОВА'},{big:'ТРИМАЙ!',t:'Твоє перше Слово дня. Завтра буде нове.',x:'',m:'happy',b:'БЕРУ!',word:1},{big:'ГРАЙ!',t:'Ігри, де треба влучати',x:'Кросворд дня — щодня новий. А ще наголос, пари й анаграми. Тільки ти і слово.',m:'happy',b:'ЗІГРАЮ!'},{big:'РІВЕНЬ',t:'Як у тебе з рідкісними словами?',x:'',m:'wait',b:'ДАЛІ',o:['Поки небагато','Знаю чимало','Перевір мене']},{big:'НАВІЩО',t:'Чого ти хочеш від SLOVO?',x:'',m:'wait',b:'ДАЛІ',o:['Писати без помилок','Знати рідкісні слова','Грати зі словами']},{big:'ЦІЛЬ',t:'Скільки слів щодня?',x:'Це твоя денна ціль. Змінити можна в Налаштуваннях.',m:'wait',b:'ОБИРАЮ',goal:1},{big:'ДЗИНЬ!',t:'Коли нагадати про слово?',x:'',m:'shout',b:'ДАЛІ',o:['09:00','13:00','19:00']}];
+const OB=[{big:'СЛОВО',t:'Рідкісні слова рідної мови — нові щодня.',x:'Слова, якими захочеться здивувати друзів.',m:'shout',b:'ДО ПЕРШОГО СЛОВА'},{big:'ТРИМАЙ!',t:'Твоє перше Слово дня. Завтра буде нове.',x:'',m:'happy',b:'БЕРУ!',word:1},{big:'ГОЛОС',t:'Хто читатиме тобі слова?',x:'Торкнись голосу, щоб почути. Змінити можна в Налаштуваннях.',m:'wait',b:'ОБИРАЮ',voice:1},{big:'ГРАЙ!',t:'Ігри, де треба влучати',x:'Кросворд дня — щодня новий. А ще наголос, пари й анаграми. Тільки ти і слово.',m:'happy',b:'ЗІГРАЮ!'},{big:'РІВЕНЬ',t:'Як у тебе з рідкісними словами?',x:'',m:'wait',b:'ДАЛІ',o:['Поки небагато','Знаю чимало','Перевір мене']},{big:'НАВІЩО',t:'Чого ти хочеш від SLOVO?',x:'',m:'wait',b:'ДАЛІ',o:['Писати без помилок','Знати рідкісні слова','Грати зі словами']},{big:'ЦІЛЬ',t:'Скільки слів щодня?',x:'Це твоя денна ціль. Змінити можна в Налаштуваннях.',m:'wait',b:'ОБИРАЮ',goal:1},{big:'ДЗИНЬ!',t:'Коли нагадати про слово?',x:'',m:'shout',b:'ДАЛІ',o:['09:00','13:00','19:00']}];
 const VOICES=[{n:'Оксана',d:'Жіночий · спокійний',p:1.15,r:.9},{n:'Тарас',d:'Чоловічий · низький',p:.7,r:.88},{n:'Марта',d:'Жіночий · жвавий',p:1.35,r:1.05},{n:'Остап',d:'Чоловічий · теплий',p:.9,r:.95}];
 const GOALS=[{n:'1',l:'слово'},{n:'3',l:'слова'},{n:'5',l:'слів'}];
 const COLS=[{n:'Осінні слова',c:'6 слів',t:'20:30'},{n:'Для листа колезі, яка обожнює канцелярит',c:'12 слів',t:'учора'},{n:'Карпатські діалекти',c:'14 слів',t:'28 жов'}];
@@ -1178,8 +1187,8 @@ class Component extends DCLogic {
      v.sxTag=an('sxTag','ease-out');v.sxRup=an('sxRup','cubic-bezier(.3,1,.4,1)');v.sxShout=an('sxShout','ease-out');v.sxWipe=rm?'none;display:none':an('sxWipe','cubic-bezier(.7,0,.3,1)');
      v.sxLetters='SLOVO'.split('').map((ch,i)=>({ch,anim:rm?'none':an('sxLet','cubic-bezier(.2,.9,.3,1.2)',(lp?i*.07:i*.04*(s.splash==='daily'?.3:1))+'s')}));}
     // onboarding
-    const ob=OB[s.ob];v.ob=ob;v.obGoal=!!ob.goal;{const cmp=!!(ob.o||ob.word);v.obRedH=cmp?'300px':'440px';v.obMasT=cmp?'186px':'282px';}v.obHasX=!!ob.x;v.obWord=!!ob.word;v.obBigS=ob.big.length<=5?'80px':ob.big.length===6?'64px':'56px';
-    {const os=s.obSel||{};v.obHasOpts=!!ob.o;v.obOpts=(ob.o||[]).map((t,i)=>{const on=(os[s.ob]??(s.ob===6?0:-1))===i;return {t,bg:on?R:'var(--tile)',fg:on?K:'var(--ink)',sh:on?'0 1px 0 '+RE:'0 5px 0 var(--edge)',tf:on?'translateY(4px)':'none',onClick:()=>{this.snd('tap');this.setState(x=>({obSel:{...(x.obSel||{}),[x.ob]:i}}));}};});}
+    const ob=OB[s.ob];v.ob=ob;v.obGoal=!!ob.goal;v.obVoice=!!ob.voice;{const cmp=!!(ob.o||ob.word||ob.voice);v.obRedH=cmp?'300px':'440px';v.obMasT=cmp?'186px':'282px';}v.obHasX=!!ob.x;v.obWord=!!ob.word;v.obBigS=ob.big.length<=5?'80px':ob.big.length===6?'64px':'56px';
+    {const os=s.obSel||{};v.obHasOpts=!!ob.o;v.obOpts=(ob.o||[]).map((t,i)=>{const on=(os[s.ob]??(s.ob===7?0:-1))===i;return {t,bg:on?R:'var(--tile)',fg:on?K:'var(--ink)',sh:on?'0 1px 0 '+RE:'0 5px 0 var(--edge)',tf:on?'translateY(4px)':'none',onClick:()=>{this.snd('tap');this.setState(x=>({obSel:{...(x.obSel||{}),[x.ob]:i}}));}};});}
     v.obDots=OB.map((_,i)=>({w:i===s.ob?'34px':'14px',bg:i<=s.ob?R:'var(--sil)'}));
     v.goals=GOALS.map((g,i)=>({...g,bg:i===s.goal?R:'var(--tile)',fg:i===s.goal?K:'var(--ink)',sh:i===s.goal?RE:'var(--edge)',onClick:()=>{this.snd('tap');this.setState({goal:i});}}));
     v.obBtn=ob.b;
@@ -1405,7 +1414,7 @@ class Component extends DCLogic {
     v.subVoice=s.sub==='voice';v.subList=s.sub!=='voice';
     {const vi=s.subSel.voice??0,say=(i)=>{this.setState({vPlay:i});try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Заграва');u.lang='uk-UA';u.pitch=VOICES[i].p;u.rate=VOICES[i].r;speechSynthesis.speak(u);}catch(e){}clearTimeout(this._vp);this._vp=setTimeout(()=>this.setState({vPlay:null}),1400);};
      v.vCur=VOICES[vi];v.vPlayCur=()=>say(vi);v.vCurBars=[.5,.9,.6,1,.7,.85,.45,.75,.55,.95,.6,.4].map((h,k)=>({h:Math.round(h*34)+'px',anim:s.vPlay===vi?'vWave .6s '+(k*.05)+'s ease-in-out infinite alternate':'none'}));
-     v.voices=VOICES.map((x,i)=>{const on=i===vi,pl=s.vPlay===i;return {...x,on,bc:on?R:'var(--line)',bg:on?R:'transparent',bt:i?'1px solid var(--line)':'0',anim:`slCasc .35s ${.05+i*.05}s both`,plBg:pl?R:'var(--sf2)',plFg:pl?K:'var(--ink)',plIc:pl?'M3 3h4v14H3zM10 3h4v14h-4z':'M4 2l13 8-13 8z',
+     v.voices=VOICES.map((x,i)=>{const on=i===vi,pl=s.vPlay===i;return {...x,on,bc:on?R:'var(--line)',bg:on?R:'transparent',fg:on?K:'var(--ink)',dm:on?K:'var(--mute)',bt:i?'1px solid var(--line)':'0',anim:`slCasc .35s ${.05+i*.05}s both`,plBg:pl?R:'var(--sf2)',plFg:pl?K:'var(--ink)',plIc:pl?'M3 3h4v14H3zM10 3h4v14h-4z':'M4 2l13 8-13 8z',
        pick:()=>{this.snd('tap');this.setState({subSel:{...s.subSel,voice:i}});say(i);},play:e=>{e.stopPropagation();say(i);}};});}
     {const vi=s.subSel.voice??0,pc=s.vPlay!=null,rmv=!!(this.props.reduceMotion||s.rm),wv=(k)=>pc&&!rmv?'vWave .'+(42+(k%3)*8)+'s '+(k*.04).toFixed(2)+'s ease-in-out infinite alternate':'none',seed=[[.4,.7,.55,.9,.6,.8,.5,.65,.45],[.8,.95,.7,1,.85,.6,.9,.75,.7],[.3,.9,.4,1,.35,.85,.5,.95,.4],[.6,.75,.85,.7,.9,.8,.65,.75,.6]][vi];
      v.vCurUp=VOICES[vi].n.toUpperCase();v.vCurIc=pc?'M4 3h4v14H4zM12 3h4v14h-4z':'M5 2l13 8-13 8z';
