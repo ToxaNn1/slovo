@@ -206,19 +206,24 @@ export const actionTile = {
 } as const;
 
 /**
- * The actions in an Entry card's top-right corner (XSwipe bar 6, XActions):
- * dark tiles `side` square with this `radius`, an `icon` of that side, `gap`
- * between the tiles and `kickerGap` from the kicker beside them; each stands
- * on a hard shadow `shadowDepth` below it at `shadowOpacity` of the ink.
+ * The actions in an Entry card's top-right corner (XSwipeV, XEntry2):
+ * outlined tiles `side` square on the card's surface, a `border` of the ink
+ * with this `radius`, slanted by `skew` with the icon set upright inside, an
+ * `icon` of that side, `gap` between the tiles and `kickerGap` from the
+ * kicker beside them. No shadow. `hitSlop` brings each tap target to 44
+ * points; `rowHeight` is the kicker row's least height.
  */
 export const cornerTile = {
-  side: 44,
-  radius: 13,
+  side: 40,
+  radius: 8,
+  border: 2,
+  skew: '-8deg',
+  unskew: '8deg',
   icon: 20,
-  gap: 6,
+  gap: 4,
+  hitSlop: 2,
   kickerGap: 10,
-  shadowDepth: 4,
-  shadowOpacity: 0.4,
+  rowHeight: 44,
 } as const;
 
 /**
