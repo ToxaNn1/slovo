@@ -1,6 +1,6 @@
 import type { FreestyleItem, FreestyleVideo } from '@slovo/contracts/studio';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
@@ -67,7 +67,7 @@ async function write(user: ReturnType<typeof userEvent.setup>, prompt = 'Люд�
 
 test('the form sends the prompt with its options, and the frame shows the module', async () => {
   const { api, user } = setup();
-  expect(screen.getByText(/≈ \$0,1–0,5/)).toBeTruthy();
+  expect(screen.getByText(/≈ \$0,5–1,5/)).toBeTruthy();
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Намалювати відео' }).disabled).toBe(
     true,
   );
@@ -279,4 +279,41 @@ test('an initial item opens in the editor with its caption and hashtags', async 
   expect(screen.queryByLabelText('Що на відео')).toBeNull();
   expect(screen.getByText('А ти читав словник? 📖')).toBeTruthy();
   expect(screen.getByText('#slovo #кіт')).toBeTruthy();
+});
+
+test('the new page lists the videos made, newest first, and reopens one', async () => {
+  const { user } = setup(
+    fakeFreestyleApi({
+      answer: (() => {
+        let calls = 0;
+        return () => {
+          calls += 1;
+          return calls === 2
+            ? { kind: 'failed', message: 'Claude не відповів.' }
+            : { kind: 'module' };
+        };
+      })(),
+    }),
+  );
+  expect(screen.queryByRole('list', { name: 'Мої AI-відео' })).toBeNull();
+
+  await write(user, 'Гуси йдуть до ставка, а Рупор їх рахує');
+  await screen.findByTestId('preview');
+  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await write(user, 'Дощ над містом');
+  // A failed video keeps the form open; the list takes it in at once.
+  await screen.findByRole('alert');
+
+  const list = await screen.findByRole('list', { name: 'Мої AI-відео' });
+  const rows = within(list).getAllByRole('button');
+  expect(rows).toHaveLength(2);
+  expect(rows[0]?.textContent).toContain('Дощ над містом');
+  expect(rows[0]?.textContent).toContain('Не вдалося');
+  expect(rows[1]?.textContent).toContain('Гуси йдуть до ставка');
+  expect(rows[1]?.textContent).toContain('Готове');
+  expect(rows[1]?.textContent).toContain('$0,2');
+
+  await user.click(within(list).getByRole('button', { name: /Гуси йдуть до ставка/ }));
+  expect(shown().module).toContain('function Video');
+  expect(screen.getByText('Гуси йдуть до ставка, а Рупор їх рахує')).toBeTruthy();
 });

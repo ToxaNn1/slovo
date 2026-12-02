@@ -552,6 +552,9 @@ export const FreestyleItemSchema = z.strictObject({
 });
 export type FreestyleItem = z.infer<typeof FreestyleItemSchema>;
 
+/** `GET /freestyle`: the latest free-style videos, newest first. */
+export const FreestyleListSchema = z.strictObject({ items: z.array(FreestyleItemSchema) });
+
 /** A render takes at most this long on the server; past this the browser renders. */
 export const RENDER_MAX_SECONDS = 10 * 60;
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;

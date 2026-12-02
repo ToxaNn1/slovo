@@ -3,6 +3,7 @@ import {
   type FreestyleErrorReport,
   type FreestyleItem,
   FreestyleItemSchema,
+  FreestyleListSchema,
   type FreestyleRender,
   FreestyleRenderSchema,
   type FreestyleRequest,
@@ -29,6 +30,8 @@ export type FreestyleResult =
 
 /** The calls of «Нове відео в довільному стилі» (#2256): screens take it, tests pass the fake. */
 export interface FreestyleApi {
+  /** The free-style videos made, newest first: one page of them. */
+  listFreestyles(): Promise<FreestyleItem[]>;
   /** Asks Claude for the video's module. */
   createFreestyle(request: FreestyleRequest): Promise<FreestyleResult>;
   /** «Зробити відео» of a Scenario: the server makes its prompt from the word, Entry and Побажання. */
@@ -142,6 +145,11 @@ export function httpFreestyleApi(
     return endOf(started, item);
   }
   return {
+    async listFreestyles() {
+      const path = '/api/freestyle';
+      const response = await fetcher(path, { credentials: 'same-origin' });
+      return (await readJson(response, `GET ${path}`, FreestyleListSchema)).items;
+    },
     createFreestyle(request) {
       return claude('/api/freestyle', request);
     },
@@ -299,6 +307,9 @@ export function fakeFreestyleApi({
     },
     failGroupNext: group.failGroupNext,
     holdGroupNext: group.holdGroupNext,
+    listFreestyles() {
+      return Promise.resolve([...videos.values()].reverse().map(itemOf));
+    },
     createFreestyle(request) {
       log.requests.push(request);
       const fresh: Freestyle = {

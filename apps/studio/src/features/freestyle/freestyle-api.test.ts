@@ -241,3 +241,19 @@ test('the fake writes the sample module, rewrites into a new version and repairs
   expect((await api.repairFreestyle(id, { version: 3, error: 'boom' })).kind).toBe('refused');
   expect(api.notes).toEqual(['синє небо']);
 });
+
+test('lists the free-style videos the server keeps, as it orders them', async () => {
+  const { calls, fetcher } = recorder({ items: [item] });
+  const listed = await httpFreestyleApi(fetcher).listFreestyles();
+  expect(calls.map((call) => call.url)).toEqual(['/api/freestyle']);
+  expect(listed).toEqual([item]);
+});
+
+test('the fake lists the videos it made, newest first', async () => {
+  const api = fakeFreestyleApi();
+  const { request } = item.freestyle;
+  await api.createFreestyle({ ...request, prompt: 'перше' });
+  await api.createFreestyle({ ...request, prompt: 'друге' });
+  const listed = await api.listFreestyles();
+  expect(listed.map((entry) => entry.freestyle.request.prompt)).toEqual(['друге', 'перше']);
+});
