@@ -112,6 +112,14 @@ const dismiss = () => {
 };
 
 /**
+ * Closes the message open under a Pronunciation button, if any, and leaves a
+ * Word that plays alone. The app's root calls it at the start of every touch,
+ * so a tap, swipe or scroll anywhere closes the message and still does its
+ * own job.
+ */
+export const closePronunciationMessage = dismiss;
+
+/**
  * The Word card's Pronunciation button for a Word, read by its Recording or
  * the device's voice; none while the Pronunciation switch is off in effect,
  * and a Word playing when it goes off stops, as when «Звуки» go off. A Word

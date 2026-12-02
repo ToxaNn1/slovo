@@ -23,6 +23,7 @@ import { LaunchSplash } from '@/shell/launch-splash';
 import { Lifecycle } from '@/shell/lifecycle';
 import { useShell } from '@/shell-value';
 import { NotificationTaps } from '@/entries/notification-taps';
+import { closePronunciationMessage } from '@/entries/pronunciation-button';
 import { Onboarding } from '@/onboarding/onboarding';
 import { useColorSchemeInEffect } from '@/settings/settings';
 import { EditionTabs } from '@/shell/edition-tabs';
@@ -36,8 +37,15 @@ export default function RootLayout() {
   if (!useEditionFontsReady()) return null;
 
   return (
-    // The one gesture root of the app: swipe rows, sheets and the pager rely on it.
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    // The one gesture root of the app: swipe rows, sheets and the pager rely on it. It also sees
+    // every touch first, without taking it, to close the Pronunciation message.
+    <GestureHandlerRootView
+      style={{ flex: 1 }}
+      onStartShouldSetResponderCapture={() => {
+        closePronunciationMessage();
+        return false;
+      }}
+    >
       {/* Every opening of the app run, for every screen. */}
       <AppProviders shell={appShell} decor={editionDecor}>
         <Tabs />
