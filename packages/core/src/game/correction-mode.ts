@@ -218,14 +218,28 @@ function endingShared(one: string, other: string, wordOf: (word: string) => stri
 }
 
 /**
+ * How a shape's form stands to the right form's: 0 when it takes the right
+ * form's grammatical form (see `takesForm`), or is inflected too and ends in
+ * the right form's last three letters («підлітків» for «підписників»); 1 as
+ * written (its dictionary form); 2 inflected otherwise, an obviously other
+ * form that gives the Round away.
+ */
+function standingOf(right: Shape, shape: Shape, comparison: TextComparison): 0 | 1 | 2 {
+  if (takesForm(right, shape)) return 0;
+  if (shape.asWritten) return 1;
+  if (right.asWritten) return 2;
+  const lower = (text: string) => comparison.lowerCase(text);
+  return endingShared(lower(right.text), lower(shape.text), (word) => word) === ENDING_LETTERS
+    ? 0
+    : 2;
+}
+
+/**
  * How well a shape fits where the right form stands, the lower the better.
  * First its main equivalent's part of speech (see `partStep`), so a
  * Distractor of another kind comes only when too few of the right one's
- * kind are left, the closest kind first. Next its form: a shape that takes the right form's grammatical form (see
- * `takesForm`), or is inflected too and ends in the right form's last three
- * letters («підлітків» for «підписників»); next one as written (its
- * dictionary form); last one inflected otherwise, an obviously other form
- * that gives the Round away. Within each, the Correction's main equivalent
+ * kind are left, the closest kind first. Next its form (see `standingOf`).
+ * Within each, the Correction's main equivalent
  * ending more like the right one's (a sign of the same part of speech, read
  * from the letters alone so it holds in any Edition's language, a reflexive
  * ending left out: «користуватися» ends like «шукати»), the shape ending more
@@ -239,13 +253,7 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
     comparison.withoutReflexiveEnding(word),
   );
   const sameWords = right.text.split(/\s+/u).length === shape.text.split(/\s+/u).length;
-  const standing =
-    takesForm(right, shape) ||
-    (!right.asWritten && !shape.asWritten && formEnding === ENDING_LETTERS)
-      ? 0
-      : shape.asWritten
-        ? 1
-        : 2;
+  const standing = standingOf(right, shape, comparison);
   const withinStanding =
     3 * (ENDING_LETTERS - mainEnding) + 2 * (ENDING_LETTERS - formEnding) + (sameWords ? 0 : 4);
   return (
@@ -261,7 +269,10 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
  * its non-standard form highlighted as the content marks it (found as
  * written in a sentence that marks nothing, see `nonStandardSentenceOf`), and
  * four standard forms, the right one the Correction's standard form as its
- * standard example sentence marks it, in the form the sentence needs.
+ * standard example sentence marks it, in the form the sentence needs, while
+ * three Distractors take that form (see `standingOf`); else its main
+ * standard equivalent as written, so all four stand in their dictionary
+ * form and none gives the Round away by its form.
  * The three Distractors are standard forms of other eligible Corrections,
  * those of the right one's part of speech first, as the Edition's signs tell
  * it, then those of unknown part of speech, a function word next to a
@@ -282,60 +293,73 @@ export const correctionMode: GameMode = {
   buildRound({ answer, eligible, random, comparison }) {
     if (answer.kind !== 'correction' || !plays(answer)) return undefined;
     const keyOf = (text: string) => comparison.key(text, 'definition');
-    const right = standardFormOf(answer, comparison);
     const main = mainEquivalentOf(answer);
-    const asWritten = comparison.lowerCase(right) === comparison.lowerCase(main);
-    const rightShape: Shape = {
-      text: right,
-      main,
-      asWritten,
-      inflection: asWritten ? AS_WRITTEN : inflectionOf(main, right, comparison),
-    };
-    const taken = new Set([right, ...answer.standardEquivalents].map(keyOf));
+    const form = standardFormOf(answer, comparison);
     const others = eligible.filter(
       (entry): entry is Correction =>
         entry.kind === 'correction' && entry.id !== answer.id && plays(entry),
     );
     /**
-     * Each Correction's shapes, the best fitting first, its Correction's best
-     * fit first, one of another Correction Type a step behind.
+     * Three Distractors for a right option of the given shape: each
+     * Correction's best fitting shape still free, its Correction's best fit
+     * first, one of another Correction Type a step behind, one a few letters
+     * apart from an option only when nothing else is left (never a worse
+     * shape in its place). Tells which take the right one's form (see
+     * `standingOf`).
      */
-    const fittest = (group: readonly Correction[]) =>
-      shuffled(group, random)
+    const distractorsFor = (rightShape: Shape) => {
+      const taken = new Set([rightShape.text, ...answer.standardEquivalents].map(keyOf));
+      const candidates = shuffled(others, random)
         .map((other) => {
           const typeStep = other.correctionType === answer.correctionType ? 0 : 1;
           return shapesOf(other, comparison)
             .map((shape) => ({
               key: keyOf(shape.text),
               text: shape.text,
+              inForm: standingOf(rightShape, shape, comparison) === 0,
               fit: fitOf(rightShape, shape, comparison) + typeStep,
             }))
             .sort((one, other) => one.fit - other.fit);
         })
         .sort((one, other) => (one[0]?.fit ?? 0) - (other[0]?.fit ?? 0));
-    const distractors: string[] = [];
-    const optionKeys = [keyOf(right)];
-    /**
-     * Takes Distractors in order, a Correction's best shape still free, one
-     * a few letters apart from an option only when nothing else is left
-     * (never a worse shape in its place).
-     */
-    const takeFrom = (group: readonly Correction[]) => {
-      const candidates = fittest(group);
+      const picked: { text: string; inForm: boolean }[] = [];
+      const optionKeys = [keyOf(rightShape.text)];
       const chosen = new Set<number>();
       for (const closeToo of [false, true])
         candidates.forEach((shapes, index) => {
-          if (distractors.length === ROUND_OPTIONS - 1 || chosen.has(index)) return;
+          if (picked.length === ROUND_OPTIONS - 1 || chosen.has(index)) return;
           const shape = shapes.find(({ key }) => !taken.has(key));
           if (shape === undefined) return;
           if (!closeToo && optionKeys.some((option) => nearlyAlike(option, shape.key))) return;
           chosen.add(index);
           taken.add(shape.key);
           optionKeys.push(shape.key);
-          distractors.push(shape.text);
+          picked.push(shape);
         });
+      return picked;
     };
-    takeFrom(others);
+    const inflected: Shape | undefined =
+      comparison.lowerCase(form) === comparison.lowerCase(main)
+        ? undefined
+        : { text: form, main, asWritten: false, inflection: inflectionOf(main, form, comparison) };
+    const asWritten: Shape = {
+      text: inflected === undefined ? form : main,
+      main,
+      asWritten: true,
+      inflection: AS_WRITTEN,
+    };
+    /** The inflected right form while three Distractors take its form, else the main equivalent as written. */
+    const pickedFor = (): { right: Shape; picked: readonly { text: string }[] } => {
+      if (inflected !== undefined) {
+        const picked = distractorsFor(inflected);
+        if (picked.filter(({ inForm }) => inForm).length === ROUND_OPTIONS - 1)
+          return { right: inflected, picked };
+      }
+      return { right: asWritten, picked: distractorsFor(asWritten) };
+    };
+    const chosen = pickedFor();
+    const right = chosen.right.text;
+    const distractors = chosen.picked.map(({ text }) => text);
     if (distractors.length < ROUND_OPTIONS - 1) return undefined;
     const options = shuffled([right, ...distractors], random);
     const { text: prompt, range: highlight } = nonStandardSentenceOf(answer, comparison);

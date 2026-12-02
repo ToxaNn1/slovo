@@ -29,10 +29,12 @@ function replacedIn(sentence: string, form: TextRange, { text }: RoundOption): R
 }
 
 /**
- * A Round whose options are sentences, when it marks its anglicism: the
- * right one the editor's standard sentence as written, every Distractor that
- * sentence with the Distractor in place of its standard form, so all options
- * share one frame and no neighbour of the form is left unagreed. A standard
+ * A Round whose options are sentences, when it marks its anglicism: each
+ * option the editor's standard sentence with the option in place of its
+ * standard form, so all options share one frame and no neighbour of the form
+ * is left unagreed; the right one in the form the sentence needs is the
+ * editor's sentence as written, in its dictionary form (see `correctionMode`)
+ * it stands in the frame alike the Distractors. A standard
  * form marked in parts has no one place to put a Distractor: there each
  * option takes the anglicism's place in the «people often say» sentence.
  */
@@ -46,12 +48,11 @@ function asSentences(round: RoundContent, answer: Correction): RoundContent {
       : undefined;
   return {
     ...round,
-    options: round.options.map((option, index) => {
-      if (frame === undefined) return replacedIn(round.prompt, highlight, option);
-      if (index === round.correct)
-        return { text: frame.sentence, stressedVowels: [], highlight: frame.range };
-      return replacedIn(frame.sentence, frame.range, option);
-    }),
+    options: round.options.map((option) =>
+      frame === undefined
+        ? replacedIn(round.prompt, highlight, option)
+        : replacedIn(frame.sentence, frame.range, option),
+    ),
   };
 }
 
@@ -61,9 +62,8 @@ function asSentences(round: RoundContent, answer: Correction): RoundContent {
  * `anglicism` only. Its Rounds ask about anglicisms alone and their three
  * Distractors are the main standard equivalents of other anglicisms, so it
  * can't start with fewer than 15 eligible anglicisms. Each option is a
- * sentence (see `asSentences`): the right one the editor's standard example
- * sentence, each Distractor that sentence with the Distractor in place of the
- * standard form, opening with a capital where the form did; each tells the
+ * sentence (see `asSentences`): the editor's standard example sentence with
+ * the option in place of the standard form, opening with a capital where the form did; each tells the
  * range of its replacement (spec #1880); its sheet still names the right
  * standard form alone.
  */
