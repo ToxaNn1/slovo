@@ -14,6 +14,7 @@ import HiddenScreen from '../app/settings/hidden';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
+import { CATEGORY_TAPS_SETTLE_MS } from './mix-choices';
 
 const { config } = activeEditionFiles;
 
@@ -36,6 +37,15 @@ async function settle() {
   await act(async () => {
     await Promise.resolve();
   });
+}
+
+/** Waits out the pause after the last tap on a cover, and lets the Mix keep the choices. */
+async function tapsSettled() {
+  await act(async () => {
+    // Expo Router's test renderer runs on Jest's fake timers.
+    await jest.advanceTimersByTimeAsync(CATEGORY_TAPS_SETTLE_MS);
+  });
+  await settle();
 }
 
 /** Taps a tile, a cover or a chip and lets the Mix keep the change. */
@@ -128,23 +138,47 @@ describe('the Category covers on the Мій Мікс screen', () => {
 
   it('counts the choice beside the title in the same frame as the cover, before the Mix keeps it', async () => {
     await renderChoices();
-    const write = composition.mix.setCategory.bind(composition.mix);
-    let written: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      written = resolve;
-    });
-    jest
-      .spyOn(composition.mix, 'setCategory')
-      .mockImplementation((id, inMix, of) => held.then(() => write(id, inMix, of)));
 
     await press('mix-chip-emotions-character');
 
     expect(cover('emotions-character')).not.toBeSelected();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
     expect(screen.getByTestId('mix-selected')).toHaveAccessibleName('Вибрано 1 з 2 тем');
-    written();
-    await settle();
+    expect(composition.mix.state.categoryIds).toContain('emotions-character');
+    await tapsSettled();
+    expect(composition.mix.state.categoryIds).not.toContain('emotions-character');
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+  });
+
+  it('keeps quick taps on several covers in one change of the Mix once they settle', async () => {
+    await renderChoices();
+    const told = jest.fn();
+    composition.mix.subscribe(told);
+
+    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character');
+    await press('mix-chip-human-body');
+    expect(composition.mix.state.categoryIds).toEqual(['human-body', 'emotions-character']);
+    await tapsSettled();
+
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(composition.mix.state.categoryIds).toEqual(['emotions-character']);
+    expect(cover('human-body')).not.toBeSelected();
+    expect(cover('emotions-character')).toBeSelected();
+  });
+
+  it('changes nothing in the Mix for a cover turned off and quickly on again', async () => {
+    await renderChoices();
+    const told = jest.fn();
+    composition.mix.subscribe(told);
+
+    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character');
+    await tapsSettled();
+
+    expect(told).not.toHaveBeenCalled();
+    expect(cover('emotions-character')).toBeSelected();
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
   });
 
   it('counts a group’s «зняти» beside the title before the Mix keeps it', async () => {

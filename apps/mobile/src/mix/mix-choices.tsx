@@ -29,11 +29,12 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
-import { memo, useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { useInForeground } from '../foreground/in-foreground';
 import { useOpenScreen } from '../use-open-screen';
 import { useMixChanges, useMixScreenModel, useMixState } from './mix';
 import type { MixChipModel, MixScreenModel } from './mix-screen';
@@ -111,32 +112,79 @@ function useChosenAtOnce<T>(actual: T): [T, (chosen: T, change: Promise<unknown>
 /** The Categories of Words chosen on screen, by id, and how to choose more. */
 export interface CategoriesAtOnce {
   readonly chosen: ReadonlyMap<string, boolean>;
-  readonly choose: (
-    categoryIds: readonly string[],
-    inMix: boolean,
-    change: Promise<unknown>,
-  ) => void;
+  /** Shows the Categories in the Mix (`inMix`) or out of it at once, and keeps the choice once the taps settle. */
+  readonly choose: (categoryIds: readonly string[], inMix: boolean) => void;
 }
 
 /**
- * The Categories of Words chosen on screen, shown at once until their change
- * and every change chosen after it for the same Category are done. The
- * screen holds it, so its covers and the count beside its title change in
- * the same frame.
+ * How long the covers wait after the last tap before the Mix keeps the
+ * choices. Each change of the Mix writes the user state and has the Cycle,
+ * the Feed, the plan and the Game read eligibility again, which held the JS
+ * thread at every tap: a cover turned on and quickly off froze the screen
+ * (owner, iPhone, build 1.0 (9)). Taps inside the wait cost one change, and
+ * a choice taken back costs none.
+ */
+export const CATEGORY_TAPS_SETTLE_MS = 600;
+
+/**
+ * The Categories of Words chosen on screen, shown at once and kept by the
+ * Mix in one change once the taps settle, when the screen goes or when the
+ * app leaves the foreground; each shows as chosen until its change and every
+ * change chosen after it for the same Category are done. The screen holds
+ * it, so its covers and the count beside its title change in the same frame.
  */
 export function useCategoriesAtOnce(): CategoriesAtOnce {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const { setCategories } = useMixChanges();
+  /** The choices since the Mix was last asked to keep them, the last per Category. */
+  const waiting = useRef(new Map<string, boolean>());
   const turns = useRef(new Map<string, object>());
-  const choose = useCallback(
-    (categoryIds: readonly string[], inMix: boolean, change: Promise<unknown>) => {
-      const turn = {};
-      for (const id of categoryIds) turns.current.set(id, turn);
-      setChosen((was) => new Map([...was, ...categoryIds.map((id) => [id, inMix] as const)]));
-      void change.finally(() => {
-        const done = categoryIds.filter((id) => turns.current.get(id) === turn);
-        for (const id of done) turns.current.delete(id);
-        setChosen((was) => new Map([...was].filter(([id]) => !done.includes(id))));
-      });
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Asks the Mix to keep the waiting choices. */
+  const keep = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    if (waiting.current.size === 0) return;
+    const choices = [...waiting.current];
+    waiting.current = new Map();
+    const turn = {};
+    for (const [id] of choices) turns.current.set(id, turn);
+    // A choice the Mix already has, as a cover turned on and quickly off, the Mix keeps
+    // without writing or reading eligibility again.
+    const ids = (inMix: boolean) => choices.filter(([, isIn]) => isIn === inMix).map(([id]) => id);
+    const [putIn, takeOut] = [ids(true), ids(false)];
+    // In before out, so taking out never meets a last Category the same taps put back.
+    void Promise.all([
+      putIn.length > 0 && setCategories(putIn, true),
+      takeOut.length > 0 && setCategories(takeOut, false),
+    ]).finally(() => {
+      const done = choices
+        .map(([id]) => id)
+        .filter((id) => turns.current.get(id) === turn && !waiting.current.has(id));
+      for (const id of done) turns.current.delete(id);
+      setChosen((was) => new Map([...was].filter(([id]) => !done.includes(id))));
+    });
+  }, [setCategories]);
+  // Read through a ref, so a timer set at an older render keeps the choices in the Mix open now.
+  const keepRef = useRef(keep);
+  useEffect(() => {
+    keepRef.current = keep;
+  }, [keep]);
+  const choose = useCallback((categoryIds: readonly string[], inMix: boolean) => {
+    for (const id of categoryIds) waiting.current.set(id, inMix);
+    setChosen((was) => new Map([...was, ...categoryIds.map((id) => [id, inMix] as const)]));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      keepRef.current();
+    }, CATEGORY_TAPS_SETTLE_MS);
+  }, []);
+  const inForeground = useInForeground();
+  useEffect(() => {
+    if (!inForeground) keepRef.current();
+  }, [inForeground]);
+  useEffect(
+    () => () => {
+      keepRef.current();
     },
     [],
   );
@@ -559,12 +607,11 @@ function CategoryGroups({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { toggleCategory, setCategories } = useMixChanges();
   const onToggle = useCallback(
     (categoryId: string, inMix: boolean) => {
-      choose([categoryId], inMix, toggleCategory(categoryId, inMix));
+      choose([categoryId], inMix);
     },
-    [choose, toggleCategory],
+    [choose],
   );
   const openScreen = useOpenScreen();
   const onOpen = useCallback(
@@ -575,6 +622,8 @@ function CategoryGroups({
   );
   /** Whether the Category shows in the Mix: as chosen on screen, else as the Mix has it. */
   const shownOn = ({ id, on }: MixChipModel) => chosen.get(id) ?? on;
+  // The last Category shown in takes no tap, as the Mix keeps the last one in (`categoryPlace`).
+  const lastShown = model.chips.filter(shownOn).length === 1;
   const places = new Map(model.chips.map((chip, place) => [chip.id, { chip, place }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
     name,
@@ -620,11 +669,7 @@ function CategoryGroups({
                   onPress={() => {
                     // Drawn as the Core will leave it: a group that holds the Mix's last Categories keeps one lit.
                     const inMix = model.chips.filter(shownOn).map(({ id }) => id);
-                    choose(
-                      all ? categoriesTakenOut(inMix, ids) : ids,
-                      !all,
-                      setCategories(ids, !all),
-                    );
+                    choose(all ? categoriesTakenOut(inMix, ids) : ids, !all);
                   }}
                 >
                   <Text
@@ -660,7 +705,7 @@ function CategoryGroups({
                           tone="tile"
                           size={size}
                           on={shownOn(chip)}
-                          disabled={chip.disabled}
+                          disabled={lastShown && shownOn(chip)}
                           onToggle={onToggle}
                           onOpen={onOpen}
                         />
@@ -673,7 +718,7 @@ function CategoryGroups({
           </View>
         );
       })}
-      {model.lastCategoryHint && (
+      {lastShown && (
         <Text
           testID="mix-last-category-hint"
           // VoiceOver reads it as the hint of the disabled cover instead.
@@ -726,7 +771,8 @@ const CoverCell = memo(function CoverCell({
       disabled={disabled}
       accessibilityHint={strings.lastCategoryHint}
       onPress={() => {
-        onToggle(id, !on);
+        // The last Category shown in stays in: its choice is drawn at once, before the Mix could refuse it.
+        if (!disabled) onToggle(id, !on);
       }}
       onLongPress={() => {
         onOpen(id);
