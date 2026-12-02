@@ -254,12 +254,15 @@ export function OnboardingStep({
   // With Reduce Motion the step only fades in, so the timing runs whatever the system says.
   const known = useReduceMotionKnown();
   const reduceMotion = known === true;
-  const progress = useSharedValue(0);
+  // The intro stands opaque in its place from its first frame: its red top is the entrance, and
+  // a slide from clear would show the Feed and the tabs behind the onboarding first.
+  const progress = useSharedValue(introStep ? 1 : 0);
   const fly = useSharedValue(0);
   // A step after the welcome replaces the one VoiceOver was on: start at its number, once the
   // step has slid in, as VoiceOver cannot land on a view that is still clear.
-  const [slidIn, setSlidIn] = useState(false);
+  const [slidIn, setSlidIn] = useState(introStep);
   useEffect(() => {
+    if (introStep) return;
     progress.value = withTiming(
       1,
       { duration: SLIDE_MS, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never },
@@ -268,7 +271,7 @@ export function OnboardingStep({
         if (finished === true) scheduleOnRN(setSlidIn, true);
       },
     );
-  }, [progress]);
+  }, [introStep, progress]);
   const dots = useRef<HostInstance>(null);
   useEffect(() => {
     if (!slidIn || step === 1) return;
