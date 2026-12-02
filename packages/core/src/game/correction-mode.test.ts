@@ -941,8 +941,8 @@ describe('the Distractors a Round of «Обери правильне» offers wh
       standard: `Тут **${form}** було.`,
     });
 
-  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
-    const round = correctionMode.buildRound({
+  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) =>
+    correctionMode.buildRound({
       answer,
       eligible: [answer, ...eligible],
       next: [],
@@ -953,6 +953,9 @@ describe('the Distractors a Round of «Обери правильне» offers wh
       edition: testEdition(),
       comparison: uk,
     });
+
+  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+    const round = roundOf(answer, eligible, seed);
     if (round?.form !== 'pick') throw new Error('No pick Round');
     return round.options
       .filter((_, place) => place !== round.correct)
@@ -1027,7 +1030,7 @@ describe('the Distractors a Round of «Обери правильне» offers wh
       );
   });
 
-  it('take one whose part of speech is unknown over one known to be another, and verbs first for a verb', () => {
+  it('are verbs only for a verb, and no Round with fewer than three', () => {
     const search = standing('c_google', 'шукати', 'шукав');
     const pool = [
       standing('c_implement', 'впроваджувати'),
@@ -1035,25 +1038,27 @@ describe('the Distractors a Round of «Обери правильне» offers wh
       handy,
       wow,
     ];
-    for (const seed of seeds)
-      expect(distractorsOf(search, pool, seed)).toEqual(
-        ['впроваджувати', 'переспів', 'зручний'].sort(),
-      );
+    for (const seed of seeds) {
+      expect(roundOf(search, pool, seed)).toBe(undefined);
+      expect(
+        distractorsOf(
+          search,
+          [...pool, standing('c_read', 'читати'), standing('c_write', 'писати')],
+          seed,
+        ),
+      ).toEqual(['впроваджувати', 'писати', 'читати'].sort());
+    }
   });
 
-  it('take the closest kind left, a content word before a function word, when too few fit', () => {
+  it('leave no Round when too few share its part of speech, never another kind in their place', () => {
     const retail = standing('c_retail', 'роздріб');
     const pool = [standing('c_fake', 'підробка'), handy, easily, wow, because, regarding];
-    for (const seed of seeds)
-      expect(distractorsOf(retail, pool, seed)).toEqual(['легко', 'підробка', 'зручний'].sort());
+    for (const seed of seeds) expect(roundOf(retail, pool, seed)).toBe(undefined);
   });
 
-  it('are function words for a function word while others are left', () => {
+  it('are function words of the same kind only for a function word', () => {
     const pool = [standing('c_cleaning', 'прибирання'), standing('c_cover', 'переспів'), wow];
-    for (const seed of seeds)
-      expect(distractorsOf(regarding, [because, ...pool], seed)).toEqual(
-        expect.arrayContaining(['бо', 'ого']),
-      );
+    for (const seed of seeds) expect(roundOf(regarding, [because, ...pool], seed)).toBe(undefined);
   });
 });
 
@@ -1186,7 +1191,7 @@ describe('the Distractors a Round of «Обери правильне» offers by
         preposition: { words: ['упродовж', 'завдяки', 'протягом', 'залежно', 'щодо', 'від', 'по'] },
         conjunction: { words: ['бо', 'як'] },
         particle: { words: ['лише'] },
-        interjection: { words: ['ого', 'ой', 'ах'] },
+        interjection: { words: ['ого', 'ой', 'ах', 'ух'] },
       },
     },
     searchLetters: {},
@@ -1201,8 +1206,8 @@ describe('the Distractors a Round of «Обери правильне» offers by
       standard: `Тут **${main}** було.`,
     });
 
-  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
-    const round = correctionMode.buildRound({
+  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) =>
+    correctionMode.buildRound({
       answer,
       eligible: [answer, ...eligible],
       next: [],
@@ -1213,6 +1218,9 @@ describe('the Distractors a Round of «Обери правильне» offers by
       edition: testEdition(),
       comparison: uk,
     });
+
+  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+    const round = roundOf(answer, eligible, seed);
     if (round?.form !== 'pick') throw new Error('No pick Round');
     return round.options
       .filter((_, place) => place !== round.correct)
@@ -1229,10 +1237,9 @@ describe('the Distractors a Round of «Обери правильне» offers by
       expect(distractorsOf(of('поруч'), pool, seed)).toEqual(['досить', 'також', 'теж'].sort());
   });
 
-  it('are never a preposition for an adverb, nouns filling in («Я тоже піду» → теж)', () => {
+  it('leave no Round for an adverb with too few adverbs, never a preposition or a noun filling in («Я тоже піду» → теж)', () => {
     const pool = ['кошик', 'розпродаж', 'упродовж', 'поруч'].map(of);
-    for (const seed of seeds)
-      expect(distractorsOf(of('теж'), pool, seed)).toEqual(['кошик', 'поруч', 'розпродаж'].sort());
+    for (const seed of seeds) expect(roundOf(of('теж'), pool, seed)).toBe(undefined);
   });
 
   it('are never an adverb or a preposition for a noun while nouns are left («Мультитаскінг»)', () => {
@@ -1243,40 +1250,22 @@ describe('the Distractors a Round of «Обери правильне» offers by
       );
   });
 
-  it('are never a preposition for an adverb, phrases filling in («на днях» → днями)', () => {
+  it('leave no Round for an adverb among prepositions and phrases of another head («на днях» → днями)', () => {
     const pool = ['завдяки', 'двома словами', 'відступ від теми', 'залежно від', 'шахрайство'].map(
       of,
     );
-    for (const seed of seeds)
-      expect(distractorsOf(of('днями'), pool, seed)).toEqual(
-        ['двома словами', 'відступ від теми', 'шахрайство'].sort(),
-      );
+    for (const seed of seeds) expect(roundOf(of('днями'), pool, seed)).toBe(undefined);
   });
 
-  it('are other interjections for an interjection while they are left, then particles («Вау» → ого)', () => {
-    const pool = ['ой', 'ах', 'лише', 'бо', 'щодо', 'легко', 'шахрайство'].map(of);
+  it('are other interjections alone for an interjection («Вау» → ого)', () => {
+    const pool = ['ой', 'ах', 'ух', 'лише', 'бо', 'щодо', 'легко', 'шахрайство'].map(of);
     for (const seed of seeds)
-      expect(distractorsOf(of('ого'), pool, seed)).toEqual(['ах', 'лише', 'ой'].sort());
+      expect(distractorsOf(of('ого'), pool, seed)).toEqual(['ах', 'ой', 'ух'].sort());
   });
 
-  it('are adverbs, then nouns, for an interjection with no other interjection, never a preposition or a conjunction («Вау» → ого)', () => {
-    const pool = ['бо', 'щодо', 'як', 'легко', 'теж', 'шахрайство', 'ходіння по крамницях'].map(of);
-    for (const seed of seeds) {
-      const distractors = distractorsOf(of('ого'), pool, seed);
-
-      expect(distractors).toEqual(expect.arrayContaining(['легко', 'теж']));
-      expect(['шахрайство', 'ходіння по крамницях']).toContain(
-        distractors.find((text) => !['легко', 'теж'].includes(text)),
-      );
-    }
-  });
-
-  it('take a preposition or a conjunction for another kind only when nothing else is left', () => {
-    const pool = ['бо', 'щодо', 'легко', 'шахрайство'].map(of);
-    for (const seed of seeds)
-      expect(distractorsOf(of('ого'), pool, seed)).toEqual(
-        expect.arrayContaining(['легко', 'шахрайство']),
-      );
+  it('leave no Round for an interjection with too few others, never a particle, an adverb, a noun, a preposition or a conjunction in their place', () => {
+    const pool = ['ой', 'лише', 'бо', 'щодо', 'як', 'легко', 'теж', 'шахрайство'].map(of);
+    for (const seed of seeds) expect(roundOf(of('ого'), pool, seed)).toBe(undefined);
   });
 });
 
@@ -1339,9 +1328,114 @@ describe('the Distractors a Round of «Обери правильне» offers fo
     for (const seed of [1, 2, 3]) expect(roundOf(feedback, pool, seed)).toBe(undefined);
   });
 
-  it('come as before for a right option no class lists', () => {
-    const round = roundOf(noun('c_other', 'щастя'), pool, 1);
+  it('are words no class lists either for a right option no class lists, its part of speech unknown', () => {
+    for (const seed of [1, 2, 3]) {
+      const round = roundOf(
+        noun('c_other', 'щастя'),
+        [...pool, noun('c_joy', 'радість'), noun('c_calm', 'спокій')],
+        seed,
+      );
+      if (round?.form !== 'pick') throw new Error('No pick Round');
 
-    expect(round?.form).toBe('pick');
+      expect(round.options.map(({ text }) => text).sort()).toEqual(
+        ['щастя', 'щось', 'радість', 'спокій'].sort(),
+      );
+    }
+  });
+});
+
+describe('the Distractors a Round of «Обери правильне» offers by the right option’s head (sim replay 02.12)', () => {
+  /** The Edition's language, with the signs and noun classes the uk Edition gives the words below. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      reflexiveEndings: ['ся', 'сь'],
+      partOfSpeechSigns: {
+        verb: { endings: ['ти', 'тися', 'тись', 'чи'] },
+        adjective: { endings: ['ий', 'ній'] },
+        adverb: {
+          words: ['раптом', 'загалом', 'тепер', 'легко'],
+          phrases: ['до речі', 'одне слово', 'між іншим'],
+        },
+        preposition: {
+          words: ['з', 'на', 'до', 'між', 'протягом', 'згідно', 'відповідно'],
+          phrases: ['зважаючи на'],
+        },
+      },
+      nounClasses: {
+        masculine: ['приклад', 'наказ', 'рік'],
+        feminine: ['задача'],
+        neuter: ['запитання', "м'ясо", 'слово'],
+        plural: ['помилки'],
+      },
+    },
+    searchLetters: {},
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as written. */
+  const of = (main: string): Correction =>
+    marked(`c_${main}`, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${main}** було.`,
+    });
+
+  const roundOf = (main: string, pool: readonly string[], seed: number) =>
+    correctionMode.buildRound({
+      answer: of(main),
+      eligible: [of(main), ...pool.map(of)],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+
+  const distractorsOf = (main: string, pool: readonly string[], seed: number): string[] => {
+    const round = roundOf(main, pool, seed);
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options
+      .filter((_, place) => place !== round.correct)
+      .map(({ text }) => text)
+      .sort();
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  it('are no verb phrases for a preposition («Виходячи з бюджету» → зважаючи на)', () => {
+    const verbs = ['ставити запитання', 'наводити приклад', "розв'язати задачу"];
+    for (const seed of seeds) {
+      expect(roundOf('зважаючи на', verbs, seed)).toBe(undefined);
+      expect(
+        distractorsOf(
+          'зважаючи на',
+          [...verbs, 'згідно з наказом', 'протягом року', 'відповідно до'],
+          seed,
+        ),
+      ).toEqual(['відповідно до', 'згідно з наказом', 'протягом року'].sort());
+    }
+  });
+
+  it('are no prepositional phrases for an adverb («Вдруг» → раптом)', () => {
+    const pool = ['загалом', 'згідно з наказом', 'протягом року'];
+    for (const seed of seeds) {
+      expect(roundOf('раптом', pool, seed)).toBe(undefined);
+      expect(distractorsOf('раптом', [...pool, 'тепер', 'легко'], seed)).toEqual(
+        ['загалом', 'легко', 'тепер'].sort(),
+      );
+    }
+  });
+
+  it('are no noun phrases for a discourse word («Кстаті» → до речі)', () => {
+    const pool = ["жорстке м'ясо", 'одне слово', 'численні помилки'];
+    for (const seed of seeds) {
+      expect(roundOf('до речі', pool, seed)).toBe(undefined);
+      expect(distractorsOf('до речі', [...pool, 'між іншим', 'загалом'], seed)).toEqual(
+        ['загалом', 'між іншим', 'одне слово'].sort(),
+      );
+    }
   });
 });

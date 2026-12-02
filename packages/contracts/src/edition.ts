@@ -168,8 +168,9 @@ export const LanguageTraitsSchema = z
      * only source of one for a text no Word describes, such as a
      * Correction's standard equivalent: per part of speech, the words that
      * are it (the closed classes: «бо», «щодо», «ого») and the endings that
-     * mark it («ти» of a verb, «ий» of an adjective). A word no sign names
-     * has no known part of speech. None when left out.
+     * mark it («ти» of a verb, «ий» of an adjective), and the phrases of
+     * several words that are it as a whole («до речі», «зважаючи на»). A
+     * word no sign names has no known part of speech. None when left out.
      */
     partOfSpeechSigns: z
       .partialRecord(
@@ -177,6 +178,11 @@ export const LanguageTraitsSchema = z
         z.strictObject({
           words: LetterListSchema.optional(),
           endings: LetterListSchema.optional(),
+          phrases: z
+            .array(TextSchema)
+            .min(1)
+            .refine(hasNoRepeats, 'Expected unique phrases')
+            .optional(),
         }),
       )
       .optional(),

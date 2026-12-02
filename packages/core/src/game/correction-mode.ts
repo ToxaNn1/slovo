@@ -1,14 +1,9 @@
-import {
-  parseNonStandardExample,
-  parseStandardExample,
-  type Correction,
-  type PartOfSpeech,
-} from '@slovo/contracts';
+import { parseNonStandardExample, parseStandardExample, type Correction } from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
 import { nearlyAlike, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
-import { isFunctionPart, type TextComparison } from '../text/text-comparison';
+import type { TextComparison } from '../text/text-comparison';
 
 const optionOf = (text: string): RoundOption => ({ text, stressedVowels: [] });
 
@@ -190,37 +185,6 @@ const takesForm = (right: Shape, shape: Shape): boolean =>
 /** How much a step of a shape's form outweighs every fit within it, and its Correction Type. */
 const FIT_PER_STANDING = 30;
 
-/** How much a step of a shape's part of speech outweighs every step of its form. */
-const FIT_PER_PART = 100;
-
-/** The parts of speech that only tie other words together: next to any other kind one stands out at once. */
-const TYING_PARTS: ReadonlySet<PartOfSpeech | undefined> = new Set(['preposition', 'conjunction']);
-
-/**
- * How far a main equivalent's part of speech is from the right one's, as the
- * Edition's signs tell it (see `TextComparison.partOfSpeechOf`), 0 the same
- * one. For a preposition or a conjunction: another function word, then a
- * content word. For a particle or an interjection, which stands alone:
- * another of the two, then an adverb, then another content word. For a
- * content word: one of the two unknown, then two other known ones, then a
- * particle or an interjection («ого» for «смачного»). A preposition or a
- * conjunction for any other kind comes last («упродовж» for «теж», «бо» for
- * «ого»), only when nothing else is left.
- */
-function partStep(right: string, other: string, comparison: TextComparison): number {
-  const rightPart = comparison.partOfSpeechOf(right);
-  const otherPart = comparison.partOfSpeechOf(other);
-  if (rightPart === otherPart) return 0;
-  if (TYING_PARTS.has(rightPart)) return isFunctionPart(otherPart) ? 2 : 3;
-  if (TYING_PARTS.has(otherPart)) return 4;
-  if (isFunctionPart(rightPart)) {
-    if (isFunctionPart(otherPart)) return 1;
-    return otherPart === 'adverb' ? 2 : 3;
-  }
-  if (isFunctionPart(otherPart)) return 3;
-  return rightPart === undefined || otherPart === undefined ? 1 : 2;
-}
-
 /**
  * How many of their last three letters the most alike words of two texts
  * share, each word read by `wordOf`.
@@ -253,11 +217,8 @@ function standingOf(right: Shape, shape: Shape, comparison: TextComparison): 0 |
 }
 
 /**
- * How well a shape fits where the right form stands, the lower the better.
- * First its main equivalent's part of speech (see `partStep`), so a
- * Distractor of another kind comes only when too few of the right one's
- * kind are left, the closest kind first. Next its form (see `standingOf`).
- * Within each, the Correction's main equivalent
+ * How well a shape fits where the right form stands, the lower the better:
+ * first its form (see `standingOf`); within it, the Correction's main equivalent
  * ending more like the right one's (a sign of the same part of speech, read
  * from the letters alone so it holds in any Edition's language, a reflexive
  * ending left out: «користуватися» ends like «шукати»), the shape ending more
@@ -274,11 +235,7 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
   const standing = standingOf(right, shape, comparison);
   const withinStanding =
     3 * (ENDING_LETTERS - mainEnding) + 2 * (ENDING_LETTERS - formEnding) + (sameWords ? 0 : 4);
-  return (
-    FIT_PER_PART * partStep(right.main, shape.main, comparison) +
-    FIT_PER_STANDING * standing +
-    withinStanding
-  );
+  return FIT_PER_STANDING * standing + withinStanding;
 }
 
 /**
@@ -291,14 +248,16 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
  * three Distractors take that form (see `standingOf`); else its main
  * standard equivalent as written, so all four stand in their dictionary
  * form and none gives the Round away by its form.
- * The three Distractors are standard forms of other eligible Corrections.
- * For a noun the Edition classes (Language Traits `nounClasses`), only nouns
- * of its class, so each fits the sentence frame as the right one does
- * («Дякую за відгук / цінник / рецепт»); no Round with fewer than three, never
- * a noun of another form in their place. Otherwise those of the right one's
- * part of speech first, as the Edition's signs tell
- * it, then those of unknown part of speech, a function word next to a
- * content word last (see `partStep`); within each, those that fit the right
+ * The three Distractors are standard forms of other eligible Corrections
+ * whose main equivalents have the right one's head part of speech, as the
+ * Edition's signs tell it (see `TextComparison.partOfSpeechOf`): a single word
+ * or a phrase headed alike, never a noun phrase for an adjective
+ * («щасливий кінець» for «випадковий») nor a prepositional phrase for an
+ * adverb («протягом року» for «раптом»). For a noun the Edition classes
+ * (Language Traits `nounClasses`), only nouns of its class, so each fits the
+ * sentence frame as the right one does («Дякую за відгук / цінник / рецепт»).
+ * No Round with fewer than three, never one of another kind in their place.
+ * Among them, those that fit the right
  * form's grammatical form and ending best first (each its main equivalent or its form as its own sentence marks it,
  * whichever fits better, see `fitOf`), the same Correction Type breaking a
  * tie, never one alike the right option or one of this Correction's own
@@ -318,11 +277,13 @@ export const correctionMode: GameMode = {
     const main = mainEquivalentOf(answer);
     const form = standardFormOf(answer, comparison);
     const nounClass = comparison.nounClassOf(main);
+    const part = comparison.partOfSpeechOf(main);
     const others = eligible.filter(
       (entry): entry is Correction =>
         entry.kind === 'correction' &&
         entry.id !== answer.id &&
         plays(entry) &&
+        comparison.partOfSpeechOf(mainEquivalentOf(entry)) === part &&
         (nounClass === undefined || comparison.nounClassOf(mainEquivalentOf(entry)) === nounClass),
     );
     /**
