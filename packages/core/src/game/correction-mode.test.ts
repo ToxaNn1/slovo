@@ -16,6 +16,7 @@ import { optionsOf, seededRandom, testComparison, testEdition } from '../test-su
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { correctionMode } from './correction-mode';
+import { createTextComparison } from '../text/text-comparison';
 
 function correction(
   id: string,
@@ -123,10 +124,6 @@ function askedOf(round: Round): Correction {
 /** The option that is the asked Correction's main standard equivalent. */
 const rightOf = (round: Round) =>
   optionsOf(round).findIndex(({ text }) => text === askedOf(round).standardEquivalents[0]);
-
-/** The live Corrections whose main standard equivalent an option is. */
-const offeringOf = (text: string) =>
-  corrections.filter((c) => !c.retired && c.standardEquivalents[0] === text);
 
 /** Waits until the Game has planned its offers, which it does once the composition is open. */
 async function offersPlanned(app: Composition): Promise<Composition> {
@@ -369,30 +366,6 @@ describe('a Round of «Обери правильне»', () => {
 
     expect(rounds.length).toBeGreaterThan(0);
     for (const round of rounds) expect(round.highlight).toBeUndefined();
-  });
-
-  it('offers the main equivalents of other Corrections of the same Correction Type first', async () => {
-    for (const round of await roundsOfSeeds([1, 2, 3])) {
-      const asked = askedOf(round);
-      const distractors = optionsOf(round).filter((_, place) => place !== rightOf(round));
-      const sameType = distractors.filter(({ text }) =>
-        offeringOf(text).some(
-          (c) => c.id !== asked.id && c.correctionType === asked.correctionType,
-        ),
-      );
-      // A lone russianism tops up with other Types; three officialese have two others;
-      // the pack holds no anglicism, no stress trap and no paronym.
-      const expected = {
-        russianism: 0,
-        officialese: 2,
-        calque: 3,
-        surzhyk: 3,
-        anglicism: 0,
-        wrongStress: 0,
-        paronym: 0,
-      }[asked.correctionType];
-      expect(sameType).toHaveLength(expected);
-    }
   });
 
   it("never offers one of the asked Correction's own equivalents, nor two options alike", async () => {
@@ -758,5 +731,117 @@ describe('the Distractors a Round of an inflected right form offers', () => {
     expect(distractorsOf([failure, loser, trick], 1).sort()).toEqual(
       ['невдача', 'невдаха', 'хитрість'].sort(),
     );
+  });
+});
+
+describe('the Distractors a Round of «Обери правильне» offers, by part of speech and form', () => {
+  /** The Edition's language, whose reflexive endings tell a reflexive verb. */
+  const uk = createTextComparison({
+    languageTraits: { sortLocale: 'uk', reflexiveEndings: ['ся', 'сь'] },
+    searchLetters: {},
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as `form`. */
+  const standing = (
+    id: string,
+    correctionType: CorrectionType,
+    main: string,
+    form: string = main,
+  ): Correction =>
+    marked(id, correctionType, {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${form}** було.`,
+    });
+
+  const distractorsOf = (
+    answer: Correction,
+    eligible: readonly Correction[],
+    seed: number,
+  ): string[] => {
+    const round = correctionMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options
+      .filter((_, place) => place !== round.correct)
+      .map(({ text }) => text)
+      .sort();
+  };
+
+  const nouns = [
+    standing('c_cleaning', 'anglicism', 'прибирання'),
+    standing('c_cover', 'anglicism', 'переспів'),
+    standing('c_keeper', 'anglicism', 'воротар'),
+    standing('c_refund', 'anglicism', 'повернення коштів'),
+  ];
+  const adjective = standing('c_craft', 'anglicism', 'ремісничий');
+
+  it('are verbs for a verb, a reflexive one too, while other verbs are left', () => {
+    const search = standing('c_google', 'anglicism', 'шукати', 'шукав');
+    const verbs = [
+      standing('c_implement', 'anglicism', 'впроваджувати'),
+      standing('c_use', 'anglicism', 'користуватися', 'користуюся'),
+    ];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const distractors = distractorsOf(search, [...nouns, adjective, ...verbs], seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['впроваджувати', 'користуватися']));
+    }
+  });
+
+  it('are nouns in the case the sentence needs first, then nouns ending like its noun', () => {
+    const followers = standing('c_follower', 'anglicism', 'підписник', 'підписників');
+    const pool = [
+      ...nouns,
+      adjective,
+      standing('c_teen', 'anglicism', 'підліток', 'підлітків'),
+      standing('c_broker', 'anglicism', 'посередник', 'посередника'),
+    ];
+    for (const seed of [1, 2, 3, 4, 5, 6])
+      expect(distractorsOf(followers, pool, seed)).toEqual(
+        ['підлітків', 'посередник', 'переспів'].sort(),
+      );
+  });
+
+  it('take a fitting form of another Correction Type over an unfitting one of the same Type', () => {
+    const parts = standing('c_parts', 'surzhyk', 'запчастини');
+    const sameType = [
+      standing('c_always', 'surzhyk', 'завжди'),
+      standing('c_call', 'surzhyk', 'дзвонити'),
+      standing('c_fees', 'surzhyk', 'збори'),
+    ];
+    const otherType = [
+      standing('c_news', 'calque', 'новини'),
+      standing('c_tires', 'russianism', 'шини'),
+      standing('c_pills', 'officialese', 'таблетки'),
+    ];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const distractors = distractorsOf(parts, [...sameType, ...otherType], seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['новини', 'шини']));
+    }
+  });
+
+  it('take one of the same Correction Type when it fits as well as one of another', () => {
+    const parts = standing('c_parts', 'surzhyk', 'запчастини');
+    const pool = [
+      standing('c_news', 'calque', 'новини'),
+      standing('c_tires', 'russianism', 'шини'),
+      standing('c_lines', 'surzhyk', 'лінії'),
+      standing('c_bins', 'surzhyk', 'смітники'),
+      standing('c_pills', 'officialese', 'таблетки'),
+    ];
+    for (const seed of [1, 2, 3, 4, 5, 6])
+      expect(distractorsOf(parts, pool, seed)).toEqual(['новини', 'смітники', 'шини'].sort());
   });
 });

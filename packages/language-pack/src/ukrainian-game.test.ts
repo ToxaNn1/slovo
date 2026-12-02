@@ -506,7 +506,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     }
   });
 
-  it("offers other Corrections' standard forms, of the same Correction Type first, never the asked one's own", async () => {
+  it("offers other Corrections' standard forms, never the asked one's own", async () => {
     // One composition plays three Games, as in the test of stress traps below.
     const app = await run(1);
     for (let game = 0; game < 3; game += 1) {
@@ -518,15 +518,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
         expect(texts.filter((text) => asked.standardEquivalents.includes(text))).toEqual(
           asked.standardEquivalents.includes(rightOf(asked)) ? [rightOf(asked)] : [],
         );
-        const sameType = corrections.filter(
-          (other) => other.id !== asked.id && other.correctionType === asked.correctionType,
-        );
         const distractors = texts.filter((text) => text !== rightOf(asked));
-        expect(
-          distractors.filter((text) =>
-            sameType.some((other) => offeredFormsOf(other).includes(text)),
-          ),
-        ).toHaveLength(Math.min(3, sameType.length));
         for (const text of distractors) {
           expect(
             corrections.some(
@@ -538,8 +530,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     }
   });
 
-  it('plays a Round about an anglicism, offering the other anglicisms first', async () => {
-    const anglicisms = corrections.filter(({ correctionType }) => correctionType === 'anglicism');
+  it("plays a Round about an anglicism, offering other Corrections' standard forms", async () => {
     let round: Round | undefined;
     for (let seed = 1; round === undefined && seed <= 40; seed += 1) {
       round = (await playCorrections(await run(seed))).find(
@@ -553,9 +544,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     expect(new Set(texts).size).toBe(4);
     const correct = round.answer?.form === 'pick' ? round.answer.correct : -1;
     expect(texts[correct]).toBe(rightOf(asked));
-    const others = anglicisms
-      .filter((anglicism) => anglicism.id !== asked.id)
-      .flatMap(offeredFormsOf);
+    const others = corrections.filter((other) => other.id !== asked.id).flatMap(offeredFormsOf);
     expect(texts.filter((text) => others.includes(text))).toHaveLength(3);
   });
 

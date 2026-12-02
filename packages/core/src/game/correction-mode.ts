@@ -119,11 +119,13 @@ interface Inflection {
 const AS_WRITTEN: Inflection = { removed: '', added: '' };
 
 /**
- * A standard form a Round may offer: whether it is its Correction's main
- * equivalent as written, and how its sentence inflected that equivalent.
+ * A standard form a Round may offer: the main equivalent of its Correction,
+ * whether it is that equivalent as written, and how its sentence inflected
+ * that equivalent.
  */
 interface Shape {
   readonly text: string;
+  readonly main: string;
   readonly asWritten: boolean;
   readonly inflection: Inflection;
 }
@@ -155,12 +157,12 @@ function inflectionOf(main: string, form: string, comparison: TextComparison): I
 function shapesOf(correction: Correction, comparison: TextComparison): readonly Shape[] {
   const main = mainEquivalentOf(correction);
   const form = standardFormOf(correction, comparison);
-  const asWritten = { text: main, asWritten: true, inflection: AS_WRITTEN };
+  const asWritten = { text: main, main, asWritten: true, inflection: AS_WRITTEN };
   return comparison.lowerCase(form) === comparison.lowerCase(main)
     ? [asWritten]
     : [
         asWritten,
-        { text: form, asWritten: false, inflection: inflectionOf(main, form, comparison) },
+        { text: form, main, asWritten: false, inflection: inflectionOf(main, form, comparison) },
       ];
 }
 
@@ -180,25 +182,53 @@ const takesForm = (right: Shape, shape: Shape): boolean =>
   alike(right.inflection.removed, shape.inflection.removed) &&
   alike(right.inflection.added, shape.inflection.added);
 
+/** How much a step of a shape's form outweighs every fit within it, and its Correction Type. */
+const FIT_PER_STANDING = 30;
+
 /**
- * How well a shape fits where the right form stands, the lower the better:
- * a shape that takes the right form's grammatical form (see `takesForm`)
- * first; one that doesn't next as written (its dictionary form), last
- * inflected, an obviously other form that gives the Round away. Within each,
- * more of the right form's last three letters shared and the same number of
- * words fit better.
+ * How many of their last three letters the most alike words of two texts
+ * share, each word read by `wordOf`.
  */
-function tierOf(right: Shape, shape: Shape, comparison: TextComparison): number {
-  const wordsOf = (text: string) => comparison.lowerCase(text).split(/\s+/u);
-  const rightWords = wordsOf(right.text);
-  const words = wordsOf(shape.text);
-  const ending = Math.max(
-    ...rightWords.flatMap((one) => words.map((other) => sharedEnding(one, other, ENDING_LETTERS))),
+function endingShared(one: string, other: string, wordOf: (word: string) => string): number {
+  const words = (text: string) => text.split(/\s+/u).map(wordOf);
+  const others = words(other);
+  return Math.max(
+    ...words(one).flatMap((word) =>
+      others.map((otherWord) => sharedEnding(word, otherWord, ENDING_LETTERS)),
+    ),
   );
-  const standing = takesForm(right, shape) ? 0 : shape.asWritten ? 1 : 2;
-  return (
-    10 * standing + 2 * (ENDING_LETTERS - ending) + (rightWords.length === words.length ? 0 : 2)
+}
+
+/**
+ * How well a shape fits where the right form stands, the lower the better.
+ * First its form: a shape that takes the right form's grammatical form (see
+ * `takesForm`), or is inflected too and ends in the right form's last three
+ * letters («підлітків» for «підписників»); next one as written (its
+ * dictionary form); last one inflected otherwise, an obviously other form
+ * that gives the Round away. Within each, the Correction's main equivalent
+ * ending more like the right one's (a sign of the same part of speech, read
+ * from the letters alone so it holds in any Edition's language, a reflexive
+ * ending left out: «користуватися» ends like «шукати»), the shape ending more
+ * like the right form, and the same number of words fit better, a letter
+ * of the main equivalent's ending weighing more than one of the shape's.
+ */
+function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
+  const lower = (text: string) => comparison.lowerCase(text);
+  const formEnding = endingShared(lower(right.text), lower(shape.text), (word) => word);
+  const mainEnding = endingShared(right.main, shape.main, (word) =>
+    comparison.withoutReflexiveEnding(word),
   );
+  const sameWords = right.text.split(/\s+/u).length === shape.text.split(/\s+/u).length;
+  const standing =
+    takesForm(right, shape) ||
+    (!right.asWritten && !shape.asWritten && formEnding === ENDING_LETTERS)
+      ? 0
+      : shape.asWritten
+        ? 1
+        : 2;
+  const withinStanding =
+    3 * (ENDING_LETTERS - mainEnding) + 2 * (ENDING_LETTERS - formEnding) + (sameWords ? 0 : 4);
+  return FIT_PER_STANDING * standing + withinStanding;
 }
 
 /**
@@ -208,14 +238,13 @@ function tierOf(right: Shape, shape: Shape, comparison: TextComparison): number 
  * written in a sentence that marks nothing, see `nonStandardSentenceOf`), and
  * four standard forms, the right one the Correction's standard form as its
  * standard example sentence marks it, in the form the sentence needs.
- * The three Distractors are standard forms of other eligible Corrections, of
- * the same Correction Type first, those that fit the right form's grammatical
- * form best next (each its main equivalent or its form as its own sentence
- * marks it, whichever fits better, see `tierOf`), never one alike the right
- * option or one of this Correction's own equivalents, no two options alike,
- * and two options a few letters apart only when no other Distractor is
- * left among the Corrections of the same Correction Type, or then among the
- * rest.
+ * The three Distractors are standard forms of other eligible Corrections,
+ * those that fit the right form's grammatical form and part of speech best
+ * first (each its main equivalent or its form as its own sentence marks it,
+ * whichever fits better, see `fitOf`), the same Correction Type breaking a
+ * tie, never one alike the right option or one of this Correction's own
+ * equivalents, no two options alike, and two options a few letters apart
+ * only when no other Distractor is left.
  * It asks about no stress trap and offers none. Its sheet shows the right
  * option and the Correction's explanation.
  */
@@ -232,6 +261,7 @@ export const correctionMode: GameMode = {
     const asWritten = comparison.lowerCase(right) === comparison.lowerCase(main);
     const rightShape: Shape = {
       text: right,
+      main,
       asWritten,
       inflection: asWritten ? AS_WRITTEN : inflectionOf(main, right, comparison),
     };
@@ -240,25 +270,29 @@ export const correctionMode: GameMode = {
       (entry): entry is Correction =>
         entry.kind === 'correction' && entry.id !== answer.id && plays(entry),
     );
-    /** Each Correction's shapes, the best fitting first, its Correction's best fit first. */
+    /**
+     * Each Correction's shapes, the best fitting first, its Correction's best
+     * fit first, one of another Correction Type a step behind.
+     */
     const fittest = (group: readonly Correction[]) =>
       shuffled(group, random)
-        .map((other) =>
-          shapesOf(other, comparison)
+        .map((other) => {
+          const typeStep = other.correctionType === answer.correctionType ? 0 : 1;
+          return shapesOf(other, comparison)
             .map((shape) => ({
               key: keyOf(shape.text),
               text: shape.text,
-              tier: tierOf(rightShape, shape, comparison),
+              fit: fitOf(rightShape, shape, comparison) + typeStep,
             }))
-            .sort((one, other) => one.tier - other.tier),
-        )
-        .sort((one, other) => (one[0]?.tier ?? 0) - (other[0]?.tier ?? 0));
+            .sort((one, other) => one.fit - other.fit);
+        })
+        .sort((one, other) => (one[0]?.fit ?? 0) - (other[0]?.fit ?? 0));
     const distractors: string[] = [];
     const optionKeys = [keyOf(right)];
     /**
-     * Takes Distractors from a group in order, a Correction's best shape
-     * still free, one a few letters apart from an option only when nothing
-     * else of the group is left (never a worse shape in its place).
+     * Takes Distractors in order, a Correction's best shape still free, one
+     * a few letters apart from an option only when nothing else is left
+     * (never a worse shape in its place).
      */
     const takeFrom = (group: readonly Correction[]) => {
       const candidates = fittest(group);
@@ -275,8 +309,7 @@ export const correctionMode: GameMode = {
           distractors.push(shape.text);
         });
     };
-    takeFrom(others.filter(({ correctionType }) => correctionType === answer.correctionType));
-    takeFrom(others.filter(({ correctionType }) => correctionType !== answer.correctionType));
+    takeFrom(others);
     if (distractors.length < ROUND_OPTIONS - 1) return undefined;
     const options = shuffled([right, ...distractors], random);
     const { text: prompt, range: highlight } = nonStandardSentenceOf(answer, comparison);

@@ -246,4 +246,12 @@ describe('a reflexive Lemma', () => {
   it('is never one in an Edition that names no reflexive endings', () => {
     expect(ua.isReflexive('сміятися')).toBe(false);
   });
+
+  it('reads without its reflexive ending, in lower case, a word without one as it is', () => {
+    expect(uk.withoutReflexiveEnding('Користува́тися')).toBe('користувати');
+    expect(uk.withoutReflexiveEnding('журитись')).toBe('журити');
+    expect(uk.withoutReflexiveEnding('Шукати')).toBe('шукати');
+    expect(uk.withoutReflexiveEnding('ся')).toBe('ся');
+    expect(ua.withoutReflexiveEnding('сміятися')).toBe('сміятися');
+  });
 });
