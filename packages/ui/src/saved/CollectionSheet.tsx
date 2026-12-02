@@ -1,6 +1,15 @@
 import type { Collection } from '@slovo/core';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type LayoutChangeEvent,
+  type TextLayoutEvent,
+} from 'react-native';
 
 import { BottomSheet } from '../primitives/BottomSheet';
 import { ChoiceMark } from '../primitives/ChoiceMark';
@@ -73,6 +82,7 @@ function SheetContent({
   const sheet = strings.collections.sheet;
   const [creating, setCreating] = useState(collections.length === 0);
   const [name, setName] = useState('');
+  const placement = useHeadwordPlacement();
   const { refusal, clearRefusal, submit } = useNameSubmit(
     onCreate,
     'Could not make the Collection',
@@ -87,21 +97,50 @@ function SheetContent({
 
   return (
     <>
-      <View style={styles.header}>
-        <SheetTitle>{sheet.title}</SheetTitle>
-        {/* Shrinks to fit at 375 pt rather than break a long Lemma inside a word (#2257). */}
-        <View style={styles.entry}>
+      <View
+        testID="collection-sheet-header"
+        onLayout={placement.onHeaderLayout}
+        style={placement.beside === false ? styles.headerStacked : styles.header}
+      >
+        <View
+          testID="collection-sheet-title"
+          onLayout={placement.onTitleLayout}
+          style={styles.title}
+        >
+          <SheetTitle>{sheet.title}</SheetTitle>
+        </View>
+        {/* Beside the band while its widest word fits there at full size, else on a line of its
+            own under it: shrunk to fit beside it, a long Lemma fell to a few points (#2258), and
+            it never breaks inside a word (#2257). Hidden until the place is known. */}
+        <View style={[styles.entry, placement.beside === undefined && styles.hidden]}>
           <WholeWordsText
             {...voice}
             text={entryTitle}
             typeRole="sheetLemma"
             lines={2}
+            maxFontSizeMultiplier={fontScaleCap.text}
             style={[
               typeStyle('sheetLemma', tokens),
               styles.entryText,
               { color: colors.accentText },
             ]}
           />
+        </View>
+        {/* Every word of the title on its own line, at the size it is drawn at, to find the widest. */}
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.measure}
+        >
+          <Text
+            testID="collection-sheet-entry-words"
+            maxFontSizeMultiplier={fontScaleCap.text}
+            onTextLayout={placement.onWordsLayout}
+            style={typeStyle('sheetLemma', tokens)}
+          >
+            {entryTitle.split(' ').join('\n')}
+          </Text>
         </View>
       </View>
       <ScrollView
@@ -228,16 +267,51 @@ function SheetContent({
   );
 }
 
+/**
+ * Whether the Entry's title goes beside the sheet's title band: only when its widest word fits
+ * the room the band leaves at full size; `undefined` until the header, the band and the words
+ * are measured.
+ */
+function useHeadwordPlacement() {
+  const [headerWidth, setHeaderWidth] = useState<number>();
+  const [titleWidth, setTitleWidth] = useState<number>();
+  const [widestWord, setWidestWord] = useState<number>();
+  const beside =
+    headerWidth === undefined || titleWidth === undefined || widestWord === undefined
+      ? undefined
+      : widestWord <= headerWidth - titleWidth - space[3];
+  return {
+    beside,
+    onHeaderLayout: (event: LayoutChangeEvent) => {
+      if (event.nativeEvent.layout.width > 0) setHeaderWidth(event.nativeEvent.layout.width);
+    },
+    onTitleLayout: (event: LayoutChangeEvent) => {
+      if (event.nativeEvent.layout.width > 0) setTitleWidth(event.nativeEvent.layout.width);
+    },
+    onWordsLayout: (event: TextLayoutEvent) => {
+      // A point of slack, so rounding never leaves a word a hair too wide beside the band.
+      setWidestWord(Math.max(0, ...event.nativeEvent.lines.map((line) => line.width)) + 1);
+    },
+  };
+}
+
 const styles = StyleSheet.create({
-  // One line, the Entry's title shrinking beside the band to its foot: a wrapping
-  // row aligned on baselines left a tall empty band under the turned title (app pass 29.11).
+  // One line, the Entry's title beside the band to its foot: a wrapping row aligned on
+  // baselines left a tall empty band under the turned title (app pass 29.11).
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     columnGap: space[3],
   },
-  entry: { flexShrink: 1 },
+  // The Entry's title on a line of its own under the band, at the right edge as beside it.
+  headerStacked: { flexDirection: 'column', rowGap: space[2] },
+  // Hugs the band in both layouts, so its measured width is the band's alone.
+  title: { alignSelf: 'flex-start' },
+  // A width of its own, never the text's: a view that hugs the text narrows as it shrinks.
+  entry: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  hidden: { opacity: 0 },
+  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
   entryText: { textAlign: 'right' },
   list: { flexGrow: 0, flexShrink: 1 },
   row: {

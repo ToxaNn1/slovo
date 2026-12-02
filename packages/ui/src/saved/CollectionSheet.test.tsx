@@ -32,12 +32,14 @@ function collection(id: string, name: string, count: number): Collection {
 type Create = (name: string) => Promise<string | undefined>;
 
 function sheet({
+  entryTitle = 'hoop',
   collections = [collection('c1', 'Essays', 1), collection('c2', 'Trips', 3)],
   filed = ['c2'],
   onToggle = jest.fn(),
   onCreate = jest.fn<Create>().mockResolvedValue(undefined),
   onClose = jest.fn(),
 }: {
+  entryTitle?: string;
   collections?: readonly Collection[];
   filed?: readonly string[];
   onToggle?: (collectionId: string, filed: boolean) => void;
@@ -50,7 +52,7 @@ function sheet({
         <EditionProvider edition={{ locale: 'en' }} strings={strings}>
           <CollectionSheet
             visible
-            entryTitle="hoop"
+            entryTitle={entryTitle}
             collections={collections}
             isFiled={(id) => filed.includes(id)}
             onToggle={onToggle}
@@ -126,5 +128,34 @@ describe('CollectionSheet', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  describe("the Entry's title", () => {
+    // A 375 pt phone: the header is 343 pt wide and the band 180 pt, which leaves 163 pt beside it.
+    async function laidOut(entryTitle: string, widestWord: number) {
+      await render(sheet({ entryTitle }));
+      await fireEvent(screen.getByTestId('collection-sheet-header'), 'layout', {
+        nativeEvent: { layout: { width: 343, height: 60 } },
+      });
+      await fireEvent(screen.getByTestId('collection-sheet-title'), 'layout', {
+        nativeEvent: { layout: { width: 180, height: 40 } },
+      });
+      await fireEvent(
+        screen.getByTestId('collection-sheet-entry-words', { includeHiddenElements: true }),
+        'textLayout',
+        {
+          nativeEvent: { lines: [{ width: widestWord }] },
+        },
+      );
+      return screen.getByTestId('collection-sheet-header');
+    }
+
+    it('sits beside the band when its widest word fits there', async () => {
+      expect(await laidOut('haystack', 100)).toHaveStyle({ flexDirection: 'row' });
+    });
+
+    it('moves under the band rather than shrink when its widest word does not fit beside it', async () => {
+      expect(await laidOut('manumission', 170)).toHaveStyle({ flexDirection: 'column' });
+    });
   });
 });
