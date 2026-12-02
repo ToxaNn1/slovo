@@ -36,6 +36,15 @@ describe('the UA Edition', () => {
     expect(signs?.noun).toBeUndefined();
   });
 
+  it('names the head of the words and phrases of the sim replay of 02.12, so no Distractor of another head gives the right option away', () => {
+    const signs = edition.languageTraits.partOfSpeechSigns;
+
+    expect(signs?.adverb?.words).toEqual(expect.arrayContaining(['раптом', 'загалом']));
+    expect(signs?.adverb?.phrases).toEqual(expect.arrayContaining(['до речі', 'одне слово']));
+    expect(signs?.preposition?.phrases).toContain('зважаючи на');
+    expect(signs?.interjection?.words).toEqual(expect.arrayContaining(['вибач', 'вибачте']));
+  });
+
   it('classes the nouns of Corrections by gender, number and animacy, so a Distractor fits the frame of «Дякую за відгук»', () => {
     const classes = edition.languageTraits.nounClasses;
 

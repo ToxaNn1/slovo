@@ -291,8 +291,42 @@ describe('the part of speech a dictionary form shows', () => {
     expect(uk.partOfSpeechOf('взяти до уваги')).toBe('verb');
     expect(uk.partOfSpeechOf('зацікавлена сторона')).toBeUndefined();
     expect(uk.partOfSpeechOf('сторона зручний')).toBe('adjective');
-    expect(uk.partOfSpeechOf('до зручний')).toBe('adjective');
     expect(uk.partOfSpeechOf('бо що')).toBe('conjunction');
+  });
+
+  it('is a preposition for a form opening with one, else the part a phrase sign names whole, whatever its case', () => {
+    const signed = createTextComparison({
+      languageTraits: {
+        sortLocale: 'uk',
+        partOfSpeechSigns: {
+          verb: { endings: ['ти', 'чи'] },
+          adverb: { words: ['легко'], phrases: ['до речі'] },
+          preposition: { words: ['до', 'протягом'], phrases: ['зважаючи на'] },
+        },
+      },
+      searchLetters: {},
+    });
+
+    expect(signed.partOfSpeechOf('До речі')).toBe('adverb');
+    expect(signed.partOfSpeechOf('зважаючи на')).toBe('preposition');
+    expect(signed.partOfSpeechOf('протягом року')).toBe('preposition');
+    expect(signed.partOfSpeechOf('до зручний')).toBe('preposition');
+    expect(signed.partOfSpeechOf('зважаючи')).toBe('verb');
+  });
+
+  it('is a noun for a form holding a noun the Edition classes and no verb', () => {
+    const classed = createTextComparison({
+      languageTraits: {
+        sortLocale: 'uk',
+        partOfSpeechSigns: { verb: { endings: ['ти'] }, adjective: { endings: ['ий'] } },
+        nounClasses: { masculine: ['кінець', 'приклад'] },
+      },
+      searchLetters: {},
+    });
+
+    expect(classed.partOfSpeechOf('кінець')).toBe('noun');
+    expect(classed.partOfSpeechOf('щасливий кінець')).toBe('noun');
+    expect(classed.partOfSpeechOf('наводити приклад')).toBe('verb');
   });
 });
 

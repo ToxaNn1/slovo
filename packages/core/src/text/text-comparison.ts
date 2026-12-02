@@ -30,6 +30,9 @@ const FUNCTION_PARTS: ReadonlySet<PartOfSpeech> = new Set([
 ]);
 
 /** Whether a part of speech is a function word's (a preposition, conjunction, particle or interjection). */
+/** The words of a text, split at its spaces. */
+const wordsOf = (text: string): string[] => text.split(/\s+/u);
+
 export const isFunctionPart = (part: PartOfSpeech | undefined): boolean =>
   part !== undefined && FUNCTION_PARTS.has(part);
 
@@ -78,9 +81,14 @@ export interface TextComparison {
    * The part of speech a dictionary form shows by the Edition's part of
    * speech signs, whatever its case and Stress marks: a word's is the one
    * whose words list it, else the one whose longest ending it ends in after
-   * letters of its own; a form of several words is a verb when one of them
-   * is, else takes its last word's that is no function word (see
-   * `isFunctionPart`), else its first word's. Unknown when no sign names it.
+   * letters of its own, else a noun when the Edition classes it (see
+   * `nounClassOf`). A form of several words is its head's: the part whose
+   * phrases list it whole («до речі» an adverb); a preposition when it opens
+   * with one, a word or a phrase («протягом року», «зважаючи на щось»); a
+   * verb when one of its words is; a noun when it holds a noun the Edition
+   * classes («щасливий кінець»); else its last word's that is no function
+   * word (see `isFunctionPart`), else its first word's. Unknown when no sign
+   * names it.
    */
   partOfSpeechOf(form: string): PartOfSpeech | undefined;
   /**
@@ -189,9 +197,19 @@ export function createTextComparison({
   const signs = PartOfSpeechSchema.options.flatMap((part) => {
     const sign = partOfSpeechSigns[part];
     if (sign === undefined) return [];
-    const { words = [], endings = [] } = sign;
-    return [{ part, words: new Set(words.map(typedAnswer)), endings: endings.map(typedAnswer) }];
+    const { words = [], endings = [], phrases = [] } = sign;
+    return [
+      {
+        part,
+        words: new Set(words.map(typedAnswer)),
+        endings: endings.map(typedAnswer),
+        phrases: phrases.map((phrase) => wordsOf(typedAnswer(phrase))),
+      },
+    ];
   });
+  /** Whether a form's words open with a phrase's, word for word. */
+  const opensWith = (words: readonly string[], phrase: readonly string[]): boolean =>
+    phrase.length <= words.length && phrase.every((word, place) => words[place] === word);
   /** A word's part of speech, the word given as its typed-answer key. */
   const partOfWord = (plain: string): PartOfSpeech | undefined => {
     const listed = signs.find(({ words }) => words.has(plain));
@@ -207,22 +225,35 @@ export function createTextComparison({
           longest = { part, length: ending.length };
     return longest?.part;
   };
-  const partOfSpeechOf = (form: string): PartOfSpeech | undefined => {
-    const parts = typedAnswer(form).split(/\s+/u).map(partOfWord);
-    if (parts.includes('verb')) return 'verb';
-    const content = parts.filter((part) => !isFunctionPart(part));
-    return content.length > 0 ? content.at(-1) : parts[0];
-  };
   const classOfNoun = new Map(
     Object.entries(nounClasses).flatMap(([name, nouns]) =>
       nouns.map((noun): readonly [string, string] => [typedAnswer(noun), name]),
     ),
   );
   const nounClassOf = (form: string): string | undefined =>
-    typedAnswer(form)
-      .split(/\s+/u)
+    wordsOf(typedAnswer(form))
       .map((word) => classOfNoun.get(word))
       .find((name) => name !== undefined);
+  const partOfSpeechOf = (form: string): PartOfSpeech | undefined => {
+    const words = wordsOf(typedAnswer(form));
+    const whole = signs.find(({ phrases }) =>
+      phrases.some((phrase) => phrase.length === words.length && opensWith(words, phrase)),
+    );
+    if (whole !== undefined) return whole.part;
+    if (words.length === 1)
+      return partOfWord(words[0] ?? '') ?? (nounClassOf(form) === undefined ? undefined : 'noun');
+    const opensWithPreposition = signs.some(
+      ({ part, words: listed, phrases }) =>
+        part === 'preposition' &&
+        (listed.has(words[0] ?? '') || phrases.some((phrase) => opensWith(words, phrase))),
+    );
+    if (opensWithPreposition) return 'preposition';
+    const parts = words.map(partOfWord);
+    if (parts.includes('verb')) return 'verb';
+    if (nounClassOf(form) !== undefined) return 'noun';
+    const content = parts.filter((part) => !isFunctionPart(part));
+    return content.length > 0 ? content.at(-1) : parts[0];
+  };
 
   return {
     key: (text, purpose) => keyFor[purpose](text),

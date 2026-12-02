@@ -727,25 +727,21 @@ describe('the Distractors a Round of «Англіцизми» puts in a sentence
     ]),
   ];
 
-  it('are adverbs, then nouns, never a preposition («Вау, яке гарне місто!»)', () => {
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const round = anglicismMode.buildRound({
-        answer: wow,
-        eligible: [wow, ...others],
-        next: [],
-        weakNext: new Set(),
-        upTo: 1,
-        round: 1,
-        random: seededRandom(seed),
-        edition: testEdition(),
-        comparison: uk,
-      });
-      if (round?.form !== 'pick') throw new Error('No pick Round');
-      const replacements = round.options.map(replacementOf);
-
-      expect(replacements).toEqual(expect.arrayContaining(['Ого', 'Легко', 'Днями']));
-      expect(replacements).not.toContain('Залежно від');
-    }
+  it('leave no Round with no other interjection, never adverbs, nouns or a preposition in their place («Вау, яке гарне місто!»)', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8])
+      expect(
+        anglicismMode.buildRound({
+          answer: wow,
+          eligible: [wow, ...others],
+          next: [],
+          weakNext: new Set(),
+          upTo: 1,
+          round: 1,
+          random: seededRandom(seed),
+          edition: testEdition(),
+          comparison: uk,
+        }),
+      ).toBe(undefined);
   });
 });
 
@@ -830,5 +826,72 @@ describe('the Distractors a Round of «Англіцизми» puts in a noun’s
           seed,
         ),
       ).toBe(undefined);
+  });
+});
+
+describe('the Distractors a Round of «Англіцизми» offers by the right option’s head (sim replay 02.12)', () => {
+  /** The Edition's language, with the signs and noun classes the uk Edition gives the words below. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      partOfSpeechSigns: {
+        adjective: { endings: ['ий', 'ній'] },
+        interjection: { words: ['ого', 'ой', 'вибач', 'дякую'] },
+      },
+      nounClasses: {
+        masculine: ['кінець'],
+        masculineAnimate: ['користувач'],
+        feminine: ['зустріч', 'їжа'],
+      },
+    },
+    searchLetters: {},
+  });
+  const sorry = ukrainian('c_sorry', 'сорі', 'вибач', [
+    'Сорі, я запізнився.',
+    '**Вибач**, я запізнився.',
+  ]);
+  const random = ukrainian('c_random', 'рандомний', 'випадковий', [
+    'Це рандомний вибір.',
+    'Це **випадковий** вибір.',
+  ]);
+  const of = (main: string) =>
+    ukrainian(`c_${main}`, `not ${main}`, main, [`Тут ${main}.`, `Тут **${main}**.`]);
+  const roundOf = (answer: Correction, pool: readonly string[], seed: number) =>
+    anglicismMode.buildRound({
+      answer,
+      eligible: [answer, ...pool.map(of)],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+  const replacements = (answer: Correction, pool: readonly string[], seed: number) => {
+    const round = roundOf(answer, pool, seed);
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options.map(replacementOf).sort();
+  };
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  it('are no nouns for an interjection («Сорі, я запізнився» → Вибач)', () => {
+    const nouns = ['зустріч', 'користувач', 'їжа нашвидкуруч'];
+    for (const seed of seeds) {
+      expect(roundOf(sorry, nouns, seed)).toBe(undefined);
+      expect(replacements(sorry, [...nouns, 'ого', 'ой', 'дякую'], seed)).toEqual(
+        ['Вибач', 'Дякую', 'Ого', 'Ой'].sort(),
+      );
+    }
+  });
+
+  it('are no noun phrases for an adjective («рандомний» → випадковий)', () => {
+    const pool = ['зручний', 'щасливий кінець', 'ремісничий'];
+    for (const seed of seeds) {
+      expect(roundOf(random, pool, seed)).toBe(undefined);
+      expect(replacements(random, [...pool, 'цікавий'], seed)).toEqual(
+        ['випадковий', 'зручний', 'ремісничий', 'цікавий'].sort(),
+      );
+    }
   });
 });
