@@ -52,6 +52,33 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
 }
 
 /**
+ * The kind of an Idiom on its card (owner's card design 02.12), such as «ПРИСЛІВ'Я» or
+ * «ФРАЗЕОЛОГІЗМ»: dark capitals on a red plate, slanted together with the
+ * plate. VoiceOver reads the kind as written.
+ */
+export function KindPlate({ label, testID }: { label: string; testID: string }) {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={label}
+      {...voice}
+      style={[styles.plate, { backgroundColor: tokens.colors.accent }]}
+    >
+      <DigitText
+        maxFontSizeMultiplier={fontScaleCap.number}
+        numberOfLines={1}
+        style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
+      >
+        {label}
+      </DigitText>
+    </View>
+  );
+}
+
+/**
  * A kicker in ink capitals over a card, as XSwipeV's «КАТЕГОРІЯ · … · 2 З 4»:
  * the card's place in a Category's or a Curated Collection's Feed. It wraps
  * only after a «·», so a part such as the Category's name «Природа і погода»
@@ -156,6 +183,13 @@ const styles = StyleSheet.create({
     gap: entryCardFrame.kicker.gap,
   },
   text: { flexShrink: 1 },
+  plate: {
+    alignSelf: 'flex-start',
+    marginLeft: entryCardFrame.kindPlate.inset,
+    paddingVertical: entryCardFrame.kindPlate.paddingVertical,
+    paddingHorizontal: entryCardFrame.kindPlate.paddingHorizontal,
+    transform: [{ skewX: entryCardFrame.kindPlate.skew }],
+  },
   parts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },
   // A part keeps its width and wraps to the next line whole; only one wider than the line shrinks.
   part: { flexShrink: 0, maxWidth: '100%' },

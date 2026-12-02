@@ -38,12 +38,12 @@ async function renderTabbed() {
 }
 
 describe('the tabbed Idiom card (board XEntry2 e7)', () => {
-  it('names its Idiom Type in the red kicker over the expression, not in a chip under it', async () => {
+  it('names its Idiom Type on the red kind plate over the expression, not in a chip under it', async () => {
     await renderTabbed();
 
     const kicker = screen.getByTestId('idiom-type');
     expect(kicker).toHaveTextContent('idiom');
-    expect(within(kicker).getByTestId('idiom-type-wedge')).toBeTruthy();
+    expect(within(kicker).queryByTestId('idiom-type-wedge')).toBeNull();
     expect(within(screen.getByRole('header')).queryByTestId('idiom-type')).toBeNull();
   });
 
