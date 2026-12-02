@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { guardedElement as h } from './freestyle-api';
 import {
+  FREESTYLE_AUDIO_TAGS,
   FREESTYLE_BED_VOLUME,
   freestyleBedVolume,
   freestyleSoundCues,
@@ -139,5 +140,23 @@ describe('the pad bed under the story', () => {
     const plain = { seconds: 10, endCard: false } as const;
     expect(freestyleBedVolume(260, plain)).toBeCloseTo(FREESTYLE_BED_VOLUME);
     expect(freestyleBedVolume(300, plain)).toBe(0);
+  });
+});
+
+describe('the audio tags a free-style Player shares', () => {
+  /** The audio the composition mounts: every cue, the chime among them, and the bed. */
+  const mounted = (Video: Draw) => freestyleSoundCues(Video, api, video).length + 1;
+  const ids = ['stamp', 'pluck', 'whoosh', 'pop', 'swish', 'chime'] as const;
+
+  it('fit the six cues that blanked the preview on 01.12', () => {
+    const six = () => h('svg', {}, ...ids.map((id, i) => h(Sound, { id, at: 10 + i * 20 })));
+    expect(mounted(six)).toBe(8);
+    expect(mounted(six)).toBeLessThanOrEqual(FREESTYLE_AUDIO_TAGS);
+  });
+
+  it('fit every cue a module that spams sounds can place', () => {
+    const spam = () =>
+      h('svg', {}, ...Array.from({ length: 200 }, (_, i) => h(Sound, { id: 'pop', at: i })));
+    expect(mounted(spam)).toBe(FREESTYLE_AUDIO_TAGS);
   });
 });

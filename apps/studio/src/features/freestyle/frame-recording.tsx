@@ -2,6 +2,7 @@ import type { FreestyleVideo } from '@slovo/contracts/studio';
 import { Player, type PlayerRef } from '@remotion/player';
 import {
   FPS,
+  FREESTYLE_AUDIO_TAGS,
   FRAME_SIZES,
   FreestyleComposition,
   type FreestyleCompositionProps,
@@ -138,6 +139,7 @@ async function record(video: FreestyleVideo): Promise<Blob> {
         compositionWidth={width}
         compositionHeight={height}
         style={{ width, height }}
+        numberOfSharedAudioTags={FREESTYLE_AUDIO_TAGS}
       />,
     );
   });

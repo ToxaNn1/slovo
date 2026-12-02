@@ -17,6 +17,14 @@ const CUE_VOLUME = 0.8;
 /** At most this many cues of a module play: a module that spams sounds is cut short. */
 const MAX_CUES = 24;
 
+/**
+ * The audio a free-style composition can mount at once: every cue a module
+ * may place, the end card's chime and the pad bed. A Player of a free-style
+ * video shares this many audio tags; past its count Remotion throws and the
+ * preview shows nothing (6 cues blanked the default 5 on 01.12).
+ */
+export const FREESTYLE_AUDIO_TAGS = MAX_CUES + 2;
+
 export interface FreestyleSoundCue {
   readonly sound: SoundId;
   /** The frame it starts on. */

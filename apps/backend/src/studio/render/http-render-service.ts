@@ -28,35 +28,86 @@ async function reasonOf(response: Response): Promise<string> {
   return typeof body.message === 'string' && body.message !== '' ? `: ${body.message}` : '';
 }
 
+/** The first wait before asking a waking service again; each next one doubles, up to the cap. */
+const FIRST_RETRY_MS = 1_000;
+const MAX_RETRY_MS = 10_000;
+
+/** The time the retries read and wait on; injected in tests. */
+export interface RenderClock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+const realClock: RenderClock = {
+  now: () => Date.now(),
+  sleep: (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+};
+
+/**
+ * `fetch` rejects with a `TypeError` when no connection was made: Railway
+ * refuses one while the slept service wakes. A timeout or an answer is not one.
+ */
+const noConnection = (cause: unknown) => cause instanceof TypeError;
+
+/**
+ * Posts `body` to `url`, asking again with a growing wait while the service
+ * cannot be reached, until `budgetMs` from the first ask runs out.
+ */
+async function postUntilAwake(
+  url: URL,
+  secret: string,
+  body: unknown,
+  budgetMs: number,
+  fetcher: typeof fetch,
+  clock: RenderClock,
+): Promise<Response> {
+  const deadline = clock.now() + budgetMs;
+  let wait = FIRST_RETRY_MS;
+  for (;;) {
+    try {
+      return await fetcher(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(Math.max(1, deadline - clock.now())),
+      });
+    } catch (cause) {
+      const left = deadline - clock.now();
+      if (!noConnection(cause) || left <= 0) throw cause;
+      await clock.sleep(Math.min(wait, left));
+      wait = Math.min(wait * 2, MAX_RETRY_MS);
+      if (clock.now() >= deadline) throw cause;
+    }
+  }
+}
+
 /**
  * The `studio-render` service on Railway (`STUDIO_RENDER_URL`), woken over
  * HTTP with the shared secret. It rejects unless the service took the job.
+ * The service sleeps when idle, and the first ask after a sleep finds no
+ * connection: both calls ask again until their time to wake runs out.
  */
 export function httpRenderService(
   baseUrl: string,
   secret: string,
   fetcher: typeof fetch = fetch,
+  clock: RenderClock = realClock,
 ): RenderService {
   return {
     async start(job: RenderJob) {
-      const response = await fetcher(new URL(JOBS_PATH, baseUrl), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
-        body: JSON.stringify(job),
-        signal: AbortSignal.timeout(WAKE_MS),
-      });
+      const url = new URL(JOBS_PATH, baseUrl);
+      const response = await postUntilAwake(url, secret, job, WAKE_MS, fetcher, clock);
       if (response.status !== 202)
         throw new Error(`studio-render answered ${String(response.status)}`);
     },
 
     async stills(freestyle, frames) {
       const ask: FreestyleStillsAsk = { freestyle, frames: [...frames] };
-      const response = await fetcher(new URL(STILLS_PATH, baseUrl), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
-        body: JSON.stringify(ask),
-        signal: AbortSignal.timeout(STILLS_MS),
-      });
+      const url = new URL(STILLS_PATH, baseUrl);
+      const response = await postUntilAwake(url, secret, ask, STILLS_MS, fetcher, clock);
       if (!response.ok)
         throw new Error(
           `studio-render answered ${String(response.status)}${await reasonOf(response)}`,
