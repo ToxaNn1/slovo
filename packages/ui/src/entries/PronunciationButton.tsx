@@ -59,7 +59,7 @@ const MESSAGE_MS = 8000;
  * The Pronunciation button of the Word card: an outlined accent circle with a
  * speaker, filled while the Lemma is spoken and faded while the Word has no
  * Recording to play. When a tap reads nothing, a message under it says why;
- * a tap closes it. On the red ground the circle and speaker take the key ink
+ * a tap on it closes it, and the app closes it at a touch anywhere else. On the red ground the circle and speaker take the key ink
  * instead of the accent.
  */
 export function PronunciationButton({
