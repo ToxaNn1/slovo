@@ -276,6 +276,47 @@ describe('the room of the tab bar (owner, 16.11)', () => {
   });
 });
 
+/** The «Ігри» buttons drawn, hidden ones too, and how many of them a hidden bar holds. */
+function gameButtons() {
+  const buttons = screen.getAllByTestId('tab-game', { includeHiddenElements: true });
+  const shown = buttons.filter((button) =>
+    stylesAround(button).every((style) => style?.display !== 'none'),
+  );
+  return { all: buttons.length, shown };
+}
+
+describe('the tab bar under a pushed screen (owner, 02.12)', () => {
+  const bar = 49 + 34 - 12;
+
+  it('lies in place under a screen pushed over the first screen, so the way back uncovers it', async () => {
+    await renderTabs('/game');
+    await settle(() => {
+      router.push('/game/crossword');
+    });
+
+    expect(await screen.findByText('Crossword')).toBeOnTheScreen();
+    const { shown } = gameButtons();
+    expect(shown.map((button) => stylesAround(button))).toEqual([
+      expect.arrayContaining([
+        expect.objectContaining({ position: 'absolute', bottom: 0, height: bar }),
+      ]),
+    ]);
+  });
+
+  it("gives its place back to the tabs' own bar once the screen has closed", async () => {
+    await renderTabs('/game');
+    await settle(() => {
+      router.push('/game/crossword');
+    });
+    await settle(() => {
+      router.back();
+    });
+
+    expect(await screen.findByText('Games')).toBeOnTheScreen();
+    expect(gameButtons()).toEqual({ all: 1, shown: [expect.anything()] });
+  });
+});
+
 /** The shipped Edition with the «Стрічка» tab leading to the Dashboard, as it used to. */
 const feedTabOff: Edition = {
   ...edition,

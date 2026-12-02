@@ -1,11 +1,13 @@
 import { fill, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
 import { router, Tabs, useIsFocused, usePathname } from 'expo-router';
-import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
+import { BottomTabBar } from 'expo-router/js-tabs';
+import { getFocusedRouteNameFromRoute, useNavigationState } from 'expo-router/react-navigation';
 import {
   Activity,
   createContext,
   use,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
   type ComponentProps,
@@ -168,6 +170,66 @@ export function useTabBarRoom(): number {
   return use(TabBarRoom);
 }
 
+type BarProps = Parameters<typeof BottomTabBar>[0];
+
+/** The tab bar's latest props, published after each commit of the tabs. */
+function publishedBar() {
+  let latest: BarProps | undefined;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    latest: () => latest,
+    publish: (props: BarProps) => {
+      latest = props;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** The tab bar's props and its style when shown, for the copy under a pushed screen. */
+const BarUnder = createContext<{
+  readonly bar: ReturnType<typeof publishedBar>;
+  readonly style: TabOptions['tabBarStyle'];
+}>({ bar: publishedBar(), style: undefined });
+
+/** The tabs' own tab bar, publishing its props for the copy under a pushed screen. */
+function PublishingTabBar({ props }: { props: BarProps }) {
+  const { bar } = use(BarUnder);
+  useLayoutEffect(() => {
+    bar.publish(props);
+  });
+  return <BottomTabBar {...props} />;
+}
+
+/**
+ * The tab bar drawn into the first screen of a tab's stack while a screen is
+ * pushed over it (owner, 02.12). The tabs hide their own bar over a pushed
+ * screen, and show it again only once the navigation state says the screen
+ * has closed, at the end of the back swipe; this copy lies where that bar
+ * shows, under the pushed screen, so the swipe uncovers it in place and the
+ * tabs' bar takes over in the same render that removes the copy.
+ */
+export function TabBarUnder({ routeKey }: { routeKey: string }) {
+  const covered = useNavigationState((state) => state.routes[state.index]?.key !== routeKey);
+  const { bar, style } = use(BarUnder);
+  const props = useSyncExternalStore(bar.subscribe, bar.latest);
+  if (!covered || props === undefined) return null;
+  const focusedKey = props.state.routes[props.state.index]?.key;
+  const focused = focusedKey === undefined ? undefined : props.descriptors[focusedKey];
+  if (focusedKey === undefined || focused === undefined) return null;
+  // The tabs' options hide the bar over the pushed screen; the copy draws it shown.
+  const descriptors = {
+    ...props.descriptors,
+    [focusedKey]: { ...focused, options: { ...focused.options, tabBarStyle: style } },
+  };
+  return <BottomTabBar {...props} descriptors={descriptors} />;
+}
+
 /**
  * The entrances of the tabs' screens that came to rest, counted, so a screen
  * out of focus waits for the screen that took its place.
@@ -263,87 +325,91 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
       ? barHeight
       : 0;
   const [entrances] = useState(entrancesAtRest);
+  const [published] = useState(publishedBar);
   return (
     <EntrancesAtRest value={entrances}>
-      <Tabs
-        screenOptions={{ ...screenOptions, tabBarStyle }}
-        // The way back leads to the screen opened before, as a Word of a Category leads back to
-        // its Category; by default the tabs lead every screen no tab leads to back to the Dashboard.
-        backBehavior="history"
-        screenLayout={({ route, children }) => (
-          <FocusedEnter route={route}>
-            <TabBarRoom value={roomOf(route.name)}>{children}</TabBarRoom>
-          </FocusedEnter>
-        )}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{ ...options.home, ...bar.shown, ...underBar }}
-          listeners={{
-            tabPress: (event) => {
-              // The Dashboard stays the home at launch; its tab opens the Feed.
-              if (!inEffect.isFeatureEnabled('feedTab')) return;
-              event.preventDefault();
-              router.navigate('/feed');
-            },
-          }}
-        />
-        <Tabs.Screen
-          name="game"
-          options={({ route }) => ({ ...options.game, ...barOn(atRoot(route) && !gameOn) })}
-        />
-        <Tabs.Screen
-          name="mix"
-          options={({ route }) => ({ ...options.mix, ...barOn(atRoot(route)) })}
-        />
-        <Tabs.Screen
-          name="saved"
-          options={({ route }) => ({ ...options.saved, ...barOn(atRoot(route)) })}
-        />
-        <Tabs.Screen
-          name="settings"
-          options={({ route }) => ({
-            ...options.settings,
-            ...barOn(atRoot(route, inEffect.isFeatureEnabled('profile') ? 'profile' : 'index')),
-          })}
-          listeners={{
-            tabPress: (event) => {
-              // The stack is built on the Profile (`settings/_layout`'s anchor). While the Profile
-              // is off the tab is Settings, which opens over it.
-              if (inEffect.isFeatureEnabled('profile')) return;
-              event.preventDefault();
-              router.navigate('/settings');
-            },
-          }}
-        />
-        {/* An Entry opened from a link, such as a notification's; no tab leads to it. */}
-        <Tabs.Screen name="entry" options={offTabs} />
-        {/* The recipient sheet of a Collection Link opened from outside; no tab leads to it. */}
-        <Tabs.Screen name="c/[linkId]" options={offTabs} />
-        {/* The Feed, from the Dashboard. */}
-        <Tabs.Screen name="feed" options={{ ...noTabButton, ...bar.shown, ...underBar }} />
-        {/* A Correction Type's screen, from its tile on the Dashboard; no tab leads to it. */}
-        <Tabs.Screen name="correction-type/[type]" options={offTabs} />
-        {/* A Curated Collection's screen, from its card on the Dashboard; no tab leads to it. */}
-        <Tabs.Screen name="curated-collection/[collectionId]" options={offTabs} />
-        {/* All Curated Collections, from «SLOVO пропонує»; no tab leads to them. */}
-        <Tabs.Screen name="curated-collections" options={offTabs} />
-        {/* A Curated Collection's Feed, from a Word of its screen; no tab leads to it. */}
-        <Tabs.Screen name="curated-collection-feed/[collectionId]" options={offTabs} />
-        {/*
+      <BarUnder value={{ bar: published, style: tabBarStyle }}>
+        <Tabs
+          screenOptions={{ ...screenOptions, tabBarStyle }}
+          tabBar={(props) => <PublishingTabBar props={props} />}
+          // The way back leads to the screen opened before, as a Word of a Category leads back to
+          // its Category; by default the tabs lead every screen no tab leads to back to the Dashboard.
+          backBehavior="history"
+          screenLayout={({ route, children }) => (
+            <FocusedEnter route={route}>
+              <TabBarRoom value={roomOf(route.name)}>{children}</TabBarRoom>
+            </FocusedEnter>
+          )}
+        >
+          <Tabs.Screen
+            name="index"
+            options={{ ...options.home, ...bar.shown, ...underBar }}
+            listeners={{
+              tabPress: (event) => {
+                // The Dashboard stays the home at launch; its tab opens the Feed.
+                if (!inEffect.isFeatureEnabled('feedTab')) return;
+                event.preventDefault();
+                router.navigate('/feed');
+              },
+            }}
+          />
+          <Tabs.Screen
+            name="game"
+            options={({ route }) => ({ ...options.game, ...barOn(atRoot(route) && !gameOn) })}
+          />
+          <Tabs.Screen
+            name="mix"
+            options={({ route }) => ({ ...options.mix, ...barOn(atRoot(route)) })}
+          />
+          <Tabs.Screen
+            name="saved"
+            options={({ route }) => ({ ...options.saved, ...barOn(atRoot(route)) })}
+          />
+          <Tabs.Screen
+            name="settings"
+            options={({ route }) => ({
+              ...options.settings,
+              ...barOn(atRoot(route, inEffect.isFeatureEnabled('profile') ? 'profile' : 'index')),
+            })}
+            listeners={{
+              tabPress: (event) => {
+                // The stack is built on the Profile (`settings/_layout`'s anchor). While the Profile
+                // is off the tab is Settings, which opens over it.
+                if (inEffect.isFeatureEnabled('profile')) return;
+                event.preventDefault();
+                router.navigate('/settings');
+              },
+            }}
+          />
+          {/* An Entry opened from a link, such as a notification's; no tab leads to it. */}
+          <Tabs.Screen name="entry" options={offTabs} />
+          {/* The recipient sheet of a Collection Link opened from outside; no tab leads to it. */}
+          <Tabs.Screen name="c/[linkId]" options={offTabs} />
+          {/* The Feed, from the Dashboard. */}
+          <Tabs.Screen name="feed" options={{ ...noTabButton, ...bar.shown, ...underBar }} />
+          {/* A Correction Type's screen, from its tile on the Dashboard; no tab leads to it. */}
+          <Tabs.Screen name="correction-type/[type]" options={offTabs} />
+          {/* A Curated Collection's screen, from its card on the Dashboard; no tab leads to it. */}
+          <Tabs.Screen name="curated-collection/[collectionId]" options={offTabs} />
+          {/* All Curated Collections, from «SLOVO пропонує»; no tab leads to them. */}
+          <Tabs.Screen name="curated-collections" options={offTabs} />
+          {/* A Curated Collection's Feed, from a Word of its screen; no tab leads to it. */}
+          <Tabs.Screen name="curated-collection-feed/[collectionId]" options={offTabs} />
+          {/*
         The Categories (k1, k2) and a Category's screen (k3), from the Dashboard; no tab
         leads to them. A route left out here would be a hidden tab that sends its focus
         back to the Dashboard (Expo Router 58), so its tile would open nothing.
       */}
-        <Tabs.Screen name="categories" options={offTabs} />
-        <Tabs.Screen name="category/[categoryId]" options={offTabs} />
-        {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
-        <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
-        <Tabs.Screen name="correction-categories" options={offTabs} />
-        <Tabs.Screen name="correction-category/[categoryId]" options={offTabs} />
-        {/* Search, from the magnifier of the «Стрічка» header; no tab leads to it. */}
-        <Tabs.Screen name="search" options={offTabs} />
-      </Tabs>
+          <Tabs.Screen name="categories" options={offTabs} />
+          <Tabs.Screen name="category/[categoryId]" options={offTabs} />
+          {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
+          <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
+          <Tabs.Screen name="correction-categories" options={offTabs} />
+          <Tabs.Screen name="correction-category/[categoryId]" options={offTabs} />
+          {/* Search, from the magnifier of the «Стрічка» header; no tab leads to it. */}
+          <Tabs.Screen name="search" options={offTabs} />
+        </Tabs>
+      </BarUnder>
     </EntrancesAtRest>
   );
 }
