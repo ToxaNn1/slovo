@@ -30,7 +30,7 @@ export const gameHub = {
     titleGap: 10,
     firstTop: 22,
   },
-  node: { side: 52, radius: 16, ring: 2, depth: 4, plainDepth: 3, inkDepthOpacity: 0.35 },
+  node: { side: 52, radius: 16, ring: 2, depth: 4, plainDepth: 3 },
   rowGap: 14,
   textsGap: 3,
   card: {
