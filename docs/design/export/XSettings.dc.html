@@ -179,23 +179,22 @@
 <sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;inset:0;padding:110px 20px;display:flex;flex-direction:column;gap:10px;opacity:.6"><span style="font:900 28px/1 Unbounded,sans-serif">Колекції</span><span style="height:64px;border-radius:16px;background:var(--sf2)"></span><span style="height:64px;border-radius:16px;background:var(--sf2)"></span></div>
 <div style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:slFade .25s both"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:62px 20px 38px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:14px">
-  <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 17px/1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left">{{ shT }}</div>
-  <div style="height:14px"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 20px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:14px">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">{{ shT }}</div>
   <sc-if value="{{ shField }}" hint-placeholder-val="{{ false }}">
     <div style="height:58px;border-radius:15px;border:2.5px solid {{ shBc }};background:var(--bg);display:flex;align-items:center;padding:0 16px;font:600 16px/1 Onest;white-space:nowrap;overflow:hidden">{{ shVal }}<span style="width:2px;height:20px;background:#FF3B2F;margin-left:1px;animation:slBlink 1s steps(1) infinite"></span></div>
     <span style="font:600 13px/1.3 Onest;color:#FF3B2F">{{ shErr }}</span>
   </sc-if>
   <sc-if value="{{ is_m4 }}" hint-placeholder-val="{{ false }}">
     <span style="font:500 15px/1.4 Onest;color:var(--mute)">До трьох нагадувань на день.</span>
-    <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden"><sc-for list="{{ times }}" as="t" hint-placeholder-count="3"><div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:{{ t.bt }}"><span style="font:900 24px/1 Unbounded,sans-serif">{{ t.t }}</span><span style="width:50px;height:30px;border-radius:9px;background:{{ t.track }};padding:3px;display:flex;justify-content:{{ t.jc }}"><span style="width:24px;height:24px;border-radius:7px;background:#FFF4E6"></span></span></div></sc-for></div>
+    <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden"><sc-for list="{{ times }}" as="t" hint-placeholder-count="3"><div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:{{ t.bt }}"><span style="font:900 24px/1 Unbounded,sans-serif">{{ t.t }}</span><span style="width:50px;height:30px;border-radius:9px;background:{{ t.track }};padding:3px;display:flex;justify-content:{{ t.jc }}"><span style="width:24px;height:24px;border-radius:7px;background:#FFF4E6"></span></span></div></sc-for></div>
     <span style="height:48px;border-radius:13px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font:600 14px/1 Onest;color:var(--mute)">Додати час · максимум 3</span>
   </sc-if>
   <sc-if value="{{ is_m3 }}" hint-placeholder-val="{{ false }}">
     <span style="font:500 16px/1.45 Onest">Самі записи нікуди не зникнуть.</span>
   </sc-if>
   <button style="height:62px;border-radius:16px;background:{{ shPBg }};color:{{ shPFg }};box-shadow:0 5px 0 {{ shPSh }};font:900 15px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">{{ shP }}</button>
-  <button style="height:62px;border-radius:16px;background:var(--tile);box-shadow:0 5px 0 var(--edge);border:1px solid var(--line);font:900 15px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+  <button style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
 </div>
 </sc-if>
 

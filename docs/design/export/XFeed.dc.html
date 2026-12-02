@@ -45,7 +45,7 @@
 
 <sc-if value="{{ feedHead }}" hint-placeholder-val="{{ true }}">
   <div style="position:absolute;left:0;right:0;top:54px;display:flex;align-items:center;justify-content:space-between;padding:8px 20px 14px;z-index:2">
-    <div style="display:flex;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center;flex:none;padding:9.2px 11.0px 9.2px 7.9px;background:var(--ink);color:var(--bg);clip-path:polygon(0 16%,100% 0,100% 100%,0 84%);font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap">SLOVO</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center;gap:9px;flex:none"><span style="flex:none;width:17px;height:22px;background:#FF3B2F;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)"></span><span style="font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--ink,#140C0A);white-space:nowrap">SLOVO</span></span></div>
     <div style="display:flex;align-items:center;gap:10px"><span style="font:600 13px/1 Onest;color:var(--mute)">пн, 2 листопада</span><div style="display:flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 8px;background:var(--ink);color:var(--bg);border-radius:10px;font:800 14px/1 Unbounded,sans-serif"><svg width="16" height="18" viewBox="0 0 24 26"><polygon points="12,1 21,14 16,25 8,25 3,14 9,10" fill="#FF3B2F"></polygon></svg>23</div></div>
   </div>
 </sc-if>
@@ -303,11 +303,10 @@
   </sc-if>
   <sc-if value="{{ svSheet }}" hint-placeholder-val="{{ false }}">
   <div onClick="{{ svClose }}" style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:slFade .25s both"></div>
-  <div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:62px 16px 34px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:10px">
-    <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 18px/1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left">ЗБЕРЕГТИ ПРОГРЕС</div>
-    <div style="height:10px"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 16px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:slSheet .45s cubic-bezier(.2,.9,.3,1) both;display:flex;flex-direction:column;gap:10px">
+    <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">ЗБЕРЕГТИ ПРОГРЕС</div>
     <sc-for list="{{ svWays }}" as="w" hint-placeholder-count="3"><button onClick="{{ w.onClick }}" style="height:56px;border-radius:16px;background:{{ w.bg }};color:{{ w.fg }};box-shadow:{{ w.sh }};border:{{ w.bd }};font:800 14px/1 Onest;display:flex;align-items:center;justify-content:center;transition:transform .08s" style-active="transform:translateY(3px)">{{ w.t }}</button></sc-for>
-    <button onClick="{{ svClose }}" style="height:56px;border-radius:16px;font:900 14px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center">СКАСУВАТИ</button>
+    <button onClick="{{ svClose }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
   </div>
   </sc-if>
 </div>
@@ -368,13 +367,12 @@
 <sc-if value="{{ is_w2 }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ shIsOpen }}" hint-placeholder-val="{{ true }}">
 <div onClick="{{ shCancel }}" style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:{{ shDim }}"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:62px 16px 34px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:{{ shAnim }};display:flex;flex-direction:column;gap:12px">
-  <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 18px/1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left">НЕ ПОКАЗУВАТИ</div>
-  <div style="height:12px"></div>
-  <div style="display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);overflow:hidden">
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 16px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:{{ shAnim }};display:flex;flex-direction:column;gap:12px">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">НЕ ПОКАЗУВАТИ</div>
+  <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--bg);overflow:hidden">
     <sc-for list="{{ hideRows }}" as="r" hint-placeholder-count="6"><button onClick="{{ r.onClick }}" style="padding:16px;border-top:{{ r.bt }};font:600 15px/1.2 Onest;text-align:left;width:100%" style-active="background:var(--sf2)">{{ r.t }}</button></sc-for>
   </div>
-  <button onClick="{{ shCancel }}" style="height:60px;border-radius:16px;background:var(--tile);box-shadow:0 5px 0 var(--edge);border:1px solid var(--line);font:900 15px/1 Unbounded,sans-serif;display:flex;align-items:center;justify-content:center" style-active="transform:translateY(4px);box-shadow:0 1px 0 var(--edge)">СКАСУВАТИ</button>
+  <button onClick="{{ shCancel }}" style="min-height:44px;border:0;background:none;color:var(--mute);font:600 16px/1 Onest,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">Скасувати</button>
 </div>
 </sc-if>
 <sc-if value="{{ shClosed }}" hint-placeholder-val="{{ false }}">
@@ -398,9 +396,8 @@
 <sc-if value="{{ is_w4 }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ shIsOpen }}" hint-placeholder-val="{{ true }}">
 <div onClick="{{ shCancel }}" style="position:absolute;inset:0;z-index:80;background:rgba(20,12,10,.55);animation:{{ shDim }}"></div>
-<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:62px 18px 34px;background:var(--sf);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);animation:{{ shAnim }};display:flex;flex-direction:column;gap:14px">
-  <div style="position:absolute;left:18px;top:30px;padding:10px 16px;background:#140C0A;color:#FFF4E6;font:900 17px/1 Unbounded,sans-serif;transform:rotate(-4.4deg);transform-origin:left">ПОВІДОМИТИ ПРО ПОМИЛКУ</div>
-  <div style="height:12px"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:81;padding:10px 18px 30px;background:var(--sf);border-radius:28px 28px 0 0;animation:{{ shAnim }};display:flex;flex-direction:column;gap:14px">
+  <span style="align-self:center;flex:none;width:40px;height:5px;border-radius:3px;background:var(--edge)"></span><div style="align-self:stretch;font:800 19px/1.2 Unbounded,sans-serif;text-wrap:pretty;text-align:left">ПОВІДОМИТИ ПРО ПОМИЛКУ</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <sc-for list="{{ repOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.onClick }}" style="height:48px;border-radius:12px;background:{{ o.bg }};color:{{ o.fg }};display:flex;align-items:center;justify-content:center;font:600 14px/1 Onest;transition:background .2s">{{ o.t }}</button></sc-for>
   </div>
