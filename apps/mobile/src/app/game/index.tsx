@@ -2,6 +2,7 @@ import { fill } from '@slovo/contracts';
 import type { GameModeOffer } from '@slovo/core';
 import {
   CrosswordDayCard,
+  fontScaleCap,
   GameEndPoster,
   GameHubBand,
   GameHubMode,
@@ -10,6 +11,7 @@ import {
   gameHub,
   rowPadding,
   space,
+  tightLineDrop,
   UndoToastProvider,
   useTokens,
   useUndoToast,
@@ -17,7 +19,7 @@ import {
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
@@ -210,18 +212,27 @@ function ModeScreen({
 
 /**
  * The XP earned in all beside the title, while the XP log is on and the
- * reader has not hidden the counters.
+ * reader has not hidden the counters. It stands on the middle of the title's
+ * capitals: iOS draws the title's tight line `tightLineDrop` high, scaled with
+ * the title's text size, so the pill rises by as much.
  */
 function TotalXp() {
   const { total } = useXpLogState();
+  const { fontScale } = useWindowDimensions();
   if (!useShown().xpBar) return null;
   const count = String(total);
+  const rise =
+    Platform.OS === 'ios'
+      ? tightLineDrop('gamesTitle') * Math.min(fontScale, fontScaleCap.text)
+      : 0;
   return (
-    <XpPill
-      testID="games-xp"
-      text={fill(strings.xp, { count })}
-      label={fill(settingsStrings.profile.totalXp, { count })}
-    />
+    <View style={{ transform: [{ translateY: -rise }] }}>
+      <XpPill
+        testID="games-xp"
+        text={fill(strings.xp, { count })}
+        label={fill(settingsStrings.profile.totalXp, { count })}
+      />
+    </View>
   );
 }
 
@@ -230,7 +241,7 @@ const styles = StyleSheet.create({
   modes: { paddingTop: rowPadding, paddingBottom: space[8] },
   heading: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[3],
     paddingHorizontal: space[5],
