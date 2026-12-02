@@ -68,7 +68,7 @@ export default [
       'src/game/ChipsRound.tsx',
       'src/game/CrossingGrid.tsx',
       'src/game/GameHeader.tsx',
-      'src/game/GameModeCard.tsx',
+      'src/game/GameHub.tsx',
       'src/game/GameRound.tsx',
       'src/game/GameTimer.tsx',
       'src/game/LetterWheel.tsx',

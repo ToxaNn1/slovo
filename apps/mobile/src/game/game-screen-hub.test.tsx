@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 import { solveCrossingWord } from './crossing-crossword.test-support';
 import {
   composition,
@@ -8,6 +8,7 @@ import {
   renderScreen,
   shape,
   resetGameScreen,
+  startMode,
 } from './test-support';
 
 beforeEach(resetGameScreen);
@@ -65,7 +66,7 @@ describe('the Game screen', () => {
   describe('as board 06 «Хаб ігор»', () => {
     const HUB = ['gameModeToast'];
 
-    it("shows each row's hub line and «Рекорд: N з M», «Рекорд: N» or «Ще жодної гри», read as it shows", async () => {
+    it("shows each row's hub line and «Рекорд: N з M», «Рекорд: N» or no note before the first Game, read as it shows", async () => {
       await open({ best: { 'guess-word': 12, survival: 23 } });
       await renderScreen();
 
@@ -74,7 +75,7 @@ describe('the Game screen', () => {
       expect(guessWord.getByText('Рекорд: 12 з 15')).toBeTruthy();
       expect(within(screen.getByTestId('game-mode-survival')).getByText('Рекорд: 23')).toBeTruthy();
       expect(screen.getByTestId('game-mode-stress')).toHaveAccessibleName(
-        'Наголос. Торкнись наголошеної голосної. Ще жодної гри',
+        'Наголос. Торкнись наголошеної голосної',
       );
       expect(screen.queryByText(/★/)).toBeNull();
     });
@@ -102,7 +103,7 @@ describe('the Game screen', () => {
       await open({ switchedOn: HUB });
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-correction'));
+      await startMode('correction');
 
       expect(
         screen.getByText('«Обери правильне» ще розминається. Влучай поки в «Наголос»!'),
@@ -115,7 +116,7 @@ describe('the Game screen', () => {
       await open({ switchedOn: HUB, corrections: 15, anglicisms: 12 });
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-anglicism'));
+      await startMode('anglicism');
 
       expect(
         screen.getByText('«Англіцизми» ще розминається. Влучай поки в «Наголос»!'),
@@ -128,9 +129,11 @@ describe('the Game screen', () => {
       await open({ switchedOn: HUB, corrections: 15, outOfMix: ['correction'] });
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-correction'));
+      await startMode('correction');
 
-      expect(screen.getByText('Виправлення вимкнено. Увімкни їх на вкладці «Теми».')).toBeTruthy();
+      expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
+        'Виправлення вимкнено. Увімкни їх на вкладці «Теми».',
+      );
       expect(screen.queryByText(/ще розминається/)).toBeNull();
       expect(composition.game.state.current).toBeUndefined();
     });
@@ -141,7 +144,7 @@ describe('the Game screen', () => {
       jest.spyOn(composition.game, 'start').mockResolvedValue(undefined);
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-anglicism'));
+      await startMode('anglicism');
 
       expect(
         await screen.findByText('«Англіцизми» ще розминається. Влучай поки в «Наголос»!'),
@@ -149,12 +152,14 @@ describe('the Game screen', () => {
       expect(composition.game.state.current).toBeUndefined();
     });
 
-    it('keeps the look of a mode that cannot be played, with no reason in place of its line', async () => {
+    it('keeps a mode that cannot be played tappable, with its line and why under it', async () => {
       await open({ switchedOn: HUB });
       await renderScreen();
 
-      expect(screen.getByTestId('game-mode-correction')).not.toBeDisabled();
-      expect(screen.queryByText(/Цьому режиму бракує виправлень/)).toBeNull();
+      const correction = screen.getByTestId('game-mode-correction');
+      expect(correction).not.toBeDisabled();
+      expect(within(correction).getByText('Як кажуть українською')).toBeTruthy();
+      expect(within(correction).getByText(/^Цьому режиму бракує виправлень\./)).toBeTruthy();
     });
   });
 
@@ -175,17 +180,20 @@ describe('the Game screen', () => {
     return crossword;
   }
 
-  it('puts the Daily Crossword’s card «Кросворд дня · {date}» above the groups, with its size, its count of Words and «Розгадати»', async () => {
+  it('puts the Daily Crossword’s card «Щодня нове», «Кросворд дня» above the groups, with its date, size, count of Words and «Розгадати»', async () => {
     await open({ crossing: true });
     const { words } = (await crossingCrossword()).puzzle;
     await renderScreen();
 
     const card = await screen.findByTestId('daily-crossword');
-    expect(within(card).getByText('Кросворд дня · 26 жовтня')).toBeOnTheScreen();
-    expect(within(card).getByText(`5×5 · ${String(words.length)} слів`)).toBeOnTheScreen();
+    expect(within(card).getByText('Щодня нове')).toBeOnTheScreen();
+    expect(within(card).getByText('Кросворд дня')).toBeOnTheScreen();
+    expect(
+      within(card).getByText(`26 жовтня, 5×5 · ${String(words.length)} слів`),
+    ).toBeOnTheScreen();
     expect(within(card).getByText('Розгадати')).toBeOnTheScreen();
     expect(card.props['accessibilityLabel']).toBe(
-      `Кросворд дня · 26 жовтня. 5×5 · ${String(words.length)} слів. Розгадати`,
+      `Щодня нове. Кросворд дня. 26 жовтня, 5×5 · ${String(words.length)} слів. Розгадати`,
     );
     const cards = within(screen.getByTestId('game-modes'))
       .getAllByTestId(/^(daily-crossword|game-mode-.+)$/)
@@ -202,7 +210,9 @@ describe('the Game screen', () => {
     await renderScreen();
 
     const card = await screen.findByTestId('daily-crossword');
-    expect(card.props['accessibilityLabel']).toBe('Кросворд дня · 26 жовтня. Продовжити');
+    expect(card.props['accessibilityLabel']).toBe(
+      'Щодня нове. Кросворд дня. 26 жовтня. Продовжити',
+    );
     expect(card.props['accessibilityValue']).toEqual({
       min: 0,
       max: crossword.puzzle.words.length,

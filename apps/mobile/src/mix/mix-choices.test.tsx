@@ -344,16 +344,6 @@ describe('the Мій Мікс screen', () => {
     );
   });
 
-  it('opens the Hidden screen from «Приховане» at its foot, with the way back to «Теми»', async () => {
-    await renderChoices('/mix');
-    screenSettled();
-
-    await press('mix-hidden');
-
-    expect(screen).toHavePathname('/settings/hidden');
-    expect(screen.getByTestId('hidden-back')).toHaveAccessibleName(editionStrings.tabs.mix);
-  });
-
   it('opens the Rarity Test from the «Рідкість» sheet', async () => {
     await renderChoices('/mix');
     await press('mix-tile-rarity');

@@ -6,13 +6,14 @@ import {
   renderScreen,
   answerSurvivalRound,
   resetGameScreen,
+  startMode,
 } from './test-support';
 
 beforeEach(resetGameScreen);
 
 /** Plays «Виживання» to its third mistake, two of its five Rounds right, from its card unless the Game is in play. */
 async function loseSurvival({ fromCard = true } = {}) {
-  if (fromCard) await fireEvent.press(screen.getByTestId('game-mode-survival'));
+  if (fromCard) await startMode('survival');
   for (const right of [false, true, true, false, false]) {
     await waitFor(() => {
       expect(screen.getByTestId('game-lives')).toBeOnTheScreen();
@@ -31,7 +32,7 @@ describe('the Game screen', () => {
       await open({});
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
       for (let round = 1; round <= 15; round += 1) {
         await waitFor(() => {
           expect(screen.getByTestId('game-vowels')).toBeOnTheScreen();

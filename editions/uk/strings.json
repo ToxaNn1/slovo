@@ -1524,7 +1524,6 @@
     "reveal": "Розкрий слово",
     "toCard": "Ще про слово →",
     "open": "SLOVO, на головну",
-    "dailySplash": "SLOVO, заставка дня",
     "kicker": "Слово дня · {day}.{month}",
     "kickerNumber": "Слово дня · №{number}",
     "subtitle": "Рідкісне. Свіже. Твоє на 24 години.",
@@ -1655,7 +1654,9 @@
     "hubRow": {
       "record": "Рекорд: {n} з {total}",
       "recordCount": "Рекорд: {n}",
-      "never": "Ще жодної гри"
+      "warmingUp": "Ще розминається",
+      "play": "Грати",
+      "newTag": "нове"
     },
     "hubToast": "«{mode}» ще розминається. Влучай поки в «{other}»!",
     "hubToastFallback": "«{mode}» ще розминається. Спробуй поки «{other}»!",
@@ -1689,6 +1690,8 @@
     "dailyCrossword": {
       "title": "Кросворд дня",
       "dated": "{day} {month}",
+      "kicker": "Щодня нове",
+      "cardLine": "{day}, {size} · {words}",
       "start": "Розгадати",
       "resume": "Продовжити",
       "solvedMark": "✓ Розгадано",
@@ -1924,7 +1927,6 @@
       },
       "banner": {
         "right": ["Влучив!", "В яблучко!", "Точно!"],
-        "xp": "+{count} XP",
         "wrong": "Мимо",
         "lastLife": "Життя все",
         "answer": "Ось як правильно: {answer}"

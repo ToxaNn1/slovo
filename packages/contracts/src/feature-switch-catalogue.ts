@@ -803,12 +803,6 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Назва застосунку в шапці стрічки відкриває головну.',
     group: 'feed',
   },
-  /** The daily splash: a tap on the Dashboard's logo plays the short splash cut, then the Dashboard again. */
-  dailySplash: {
-    name: 'Щоденна заставка',
-    line: 'Дотик до логотипа на головній показує коротку заставку.',
-    group: 'feed',
-  },
   /** The hero's sparks: the Mascot in the Dashboard's hero throws sparks from its megaphone, always, not as Decor. */
   heroSparks: {
     name: 'Іскри талісмана',

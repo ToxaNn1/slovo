@@ -354,6 +354,22 @@ describe('a landing on the Word of the Day card', () => {
     await settle();
     expect(app.pathname()).toBe('/');
   });
+  it('opens the Feed again at the first tap after a quick return from it', async () => {
+    const app = await openApp(FeedWithoutTheCard);
+    for (const step of onboarding) {
+      await press(`onboarding-${step}`);
+      if (step === 'start') await pastTheRed();
+    }
+    screenSettled();
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.toCard)));
+    expect(app.pathname()).toBe('/feed');
+    // The Feed is a tab, so no stack reports it settled before the way back.
+    await press('feed-back');
+    await settle();
+    expect(app.pathname()).toBe('/');
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.toCard)));
+    expect(app.pathname()).toBe('/feed');
+  });
   it('leaves the Feed to an ask whose link opens it, so the Dashboard stays where it is', async () => {
     const app = await openApp(FeedWithoutTheCard);
     for (const step of onboarding) {

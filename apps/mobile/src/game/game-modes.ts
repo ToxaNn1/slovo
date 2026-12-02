@@ -1,7 +1,6 @@
 import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/contracts';
 import { GAME_HUB_GROUPS, type GameModeOffer, type OfferedBest } from '@slovo/core';
-import type { GameModeCard } from '@slovo/ui';
-import type { ComponentProps } from 'react';
+import type { GameHubMark } from '@slovo/ui';
 
 /** The Edition's texts of the Game. */
 type GameStrings = EditionStrings['game'];
@@ -12,8 +11,16 @@ type GameModesStrings = GameStrings['modes'];
 /** The Edition's texts of one Game Mode. */
 type GameModeStrings = GameModesStrings[string];
 
-/** What a Game Mode's card draws: its Entry kind from the offer, its texts from the Edition. */
-export type GameModeCardContent = Omit<ComponentProps<typeof GameModeCard>, 'onPress' | 'testID'>;
+/** What a Game Mode's row on the hub draws, before the reader chooses it: its Entry kind from the offer, its texts from the Edition. */
+export interface GameHubModeContent {
+  readonly glyph: string;
+  readonly title: string;
+  readonly line: string;
+  /** The Best result, or why the mode can't start; nothing for a mode not played yet. */
+  readonly note: string | undefined;
+  /** How its node marks it while not chosen. */
+  readonly mark: Exclude<GameHubMark, 'chosen'>;
+}
 
 /**
  * The Edition's texts of the Game Mode. It throws for a mode the Edition has
@@ -27,49 +34,61 @@ export function gameModeStrings(modes: GameModesStrings, modeId: string): GameMo
   return strings;
 }
 
-/** How the card follows board 06 «Хаб ігор» behind its own Feature Switch. */
-export interface GameModeCardLook {
-  /** `gameModeToast`: a mode that can't start keeps its look; its tap shows a toast. */
-  readonly toast?: boolean;
-}
-
 /**
- * The card of a Game Mode on offer, in the Edition's texts: its one line and
- * its record («Рекорд: 12 з 15», «Ще жодної гри»), read as it stands;
- * a mode still planned can't start yet and says no reason. With
- * the toast, a mode that can't start looks like one that can. It throws for a
- * mode without texts, or without a text for the reason it can't start. A
- * reason that names where the Mix is reads its version for `mixPlace`.
+ * A Game Mode's row on the hub, in the Edition's texts: its one line and
+ * its note. A mode that can't start is `locked` and says why («Виправлення
+ * вимкнено. …») or, without a reason, «Ще розминається»; a mode played has its
+ * record («Рекорд: 12 з 15», «Рекорд: 23») and is `played`; else it is
+ * `fresh`, with no note. It throws for a mode without texts, or without a
+ * text for the reason it can't start. A reason that names where the Mix is
+ * reads its version for `mixPlace`.
  */
-export function gameModeCard(
+export function gameHubMode(
   offer: GameModeOffer,
   strings: GameStrings,
   mixPlace: MixPlace,
-  { toast = false }: GameModeCardLook = {},
-): GameModeCardContent {
-  const { glyph, title, oneLiner, refusals } = gameModeStrings(strings.modes, offer.modeId);
-  const reason = 'refusal' in offer ? offer.refusal : undefined;
-  const text = reason === undefined ? undefined : refusals[reason];
-  const refusal = text === undefined ? undefined : inMixPlace(text, mixPlace);
-  if (reason !== undefined && refusal === undefined) {
-    throw new Error(
-      `The Edition has no text for why the Game Mode «${offer.modeId}» can't start: «${reason}»`,
-    );
+): GameHubModeContent {
+  const { glyph, title, oneLiner } = gameModeStrings(strings.modes, offer.modeId);
+  const base = { glyph, title, line: oneLiner };
+  if (!offer.canStart) {
+    const reason = 'refusal' in offer ? offer.refusal : undefined;
+    return { ...base, note: refusalText(offer.modeId, reason, strings, mixPlace), mark: 'locked' };
   }
-  const look = toast
-    ? { canStart: true, refusal: undefined }
-    : { canStart: offer.canStart, refusal };
-  const mark = recordText(offer.best, strings.hubRow);
-  return { glyph, title, line: oneLiner, ...look, best: mark, bestLabel: mark };
+  if (offer.best === undefined) return { ...base, note: undefined, mark: 'fresh' };
+  return { ...base, note: recordText(offer.best, strings.hubRow), mark: 'played' };
 }
 
-/** A mode's record on the hub: out of its Round limit («Рекорд: 12 з 15»), bare without one («Рекорд: 23»), or «Ще жодної гри». */
-function recordText(best: OfferedBest | undefined, texts: GameStrings['hubRow']): string {
-  if (best === undefined) return texts.never;
+/** Why the mode can't start, in the Edition's texts, or «Ще розминається» while no reason is known. */
+function refusalText(
+  modeId: string,
+  reason: Extract<GameModeOffer, { refusal: unknown }>['refusal'] | undefined,
+  strings: GameStrings,
+  mixPlace: MixPlace,
+): string {
+  if (reason === undefined) return strings.hubRow.warmingUp;
+  const text = gameModeStrings(strings.modes, modeId).refusals[reason];
+  if (text === undefined) {
+    throw new Error(
+      `The Edition has no text for why the Game Mode «${modeId}» can't start: «${reason}»`,
+    );
+  }
+  return inMixPlace(text, mixPlace);
+}
+
+/** A mode's record on the hub: out of its Round limit («Рекорд: 12 з 15») or bare without one («Рекорд: 23»). */
+function recordText(best: OfferedBest, texts: GameStrings['hubRow']): string {
   const n = String(best.result);
   return best.of === undefined
     ? fill(texts.recordCount, { n })
     : fill(texts.record, { n, total: String(best.of) });
+}
+
+/**
+ * The mode chosen on the hub at first: the first on offer that can start, else
+ * the first on offer.
+ */
+export function firstChosenMode(offers: readonly GameModeOffer[]): string | undefined {
+  return (offers.find(({ canStart }) => canStart) ?? offers[0])?.modeId;
 }
 
 /** The end of a refusal whose reason is the reader's own Mix, such as `corrections-out-of-mix`. */
@@ -123,6 +142,7 @@ export function bestText({ result, of }: OfferedBest, texts: GameStrings['modeBe
  * leading row, and its modes on offer.
  */
 export interface GameModeGroup {
+  readonly group: (typeof GAME_HUB_GROUPS)[number];
   readonly title: string | undefined;
   readonly offers: readonly GameModeOffer[];
 }
@@ -138,6 +158,7 @@ export function gameModeGroups(
   strings: GameStrings,
 ): GameModeGroup[] {
   return GAME_HUB_GROUPS.map((group) => ({
+    group,
     title: group === 'lead' ? undefined : strings.groups[group],
     offers: offers.filter((offer) => offer.group === group),
   })).filter(({ offers: inGroup }) => inGroup.length > 0);

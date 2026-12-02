@@ -34,6 +34,12 @@ export interface RoundLook {
   readonly mascot: ReactNode;
   /** The Game Mode and the Round over the question on the ground, «Наголос · 1/10»; none in a Quick Question. */
   readonly kicker: string | undefined;
+  /**
+   * Whether a wrong answer lights the right option. Not under the answer
+   * banner, which names the right answer itself and would cover a lit option
+   * at the bottom a moment after it shows (owner 02.12).
+   */
+  readonly rightLitOnMiss: boolean;
 }
 
 export const RoundLookContext = createContext<RoundLook>({
@@ -43,6 +49,7 @@ export const RoundLookContext = createContext<RoundLook>({
   inkHeaded: false,
   mascot: undefined,
   kicker: undefined,
+  rightLitOnMiss: true,
 });
 
 export function useRoundLook(): RoundLook {

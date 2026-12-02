@@ -1055,7 +1055,6 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
   it('the UA Edition carries the answer banner, the Round and the end texts of the board', () => {
     expect(parsed.round.banner).toEqual({
       right: ['Влучив!', 'В яблучко!', 'Точно!'],
-      xp: '+{count} XP',
       wrong: 'Мимо',
       lastLife: 'Життя все',
       answer: 'Ось як правильно: {answer}',
@@ -1088,7 +1087,9 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
     expect(parsed.hubRow).toMatchObject({
       record: 'Рекорд: {n} з {total}',
       recordCount: 'Рекорд: {n}',
-      never: 'Ще жодної гри',
+      warmingUp: 'Ще розминається',
+      play: 'Грати',
+      newTag: 'нове',
     });
     expect(parsed.hubToast).toBe('«{mode}» ще розминається. Влучай поки в «{other}»!');
     expect(parsed.hubToastFallback).toBe('«{mode}» ще розминається. Спробуй поки «{other}»!');

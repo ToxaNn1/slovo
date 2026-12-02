@@ -33,6 +33,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: game-modes
 - tapOn:
     id: game-mode-guess-word
+- tapOn:
+    id: game-mode-guess-word-play
 - assertVisible:
     id: game-round
 # At most 15 Rounds; five wrong answers end the Game sooner, so the first

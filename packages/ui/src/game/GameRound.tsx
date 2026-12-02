@@ -121,6 +121,7 @@ export function GameRound({
   const card = cardOf(cardLook, round, asked.prompt, strings.game.round.prompts);
   const look = {
     onGround: true,
+    rightLitOnMiss: !(game.status === 'answered' && game.banner),
     optionStamp: true,
     questionFace,
     inkHeaded: head === 'ink',

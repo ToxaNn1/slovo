@@ -29,7 +29,7 @@ const ANNOUNCEMENT_LIMIT = 5000;
 /**
  * The slanted banner after an answer (D1 of spec #1880): it slides
  * in from the bottom, the whole width, on the accent for a right answer with
- * the praise and the XP the answer earned, on the ink for a wrong one with
+ * the praise alone, on the ink for a wrong one with
  * «МИМО», or «ЖИТТЯ ВСЕ» when it took the last Life, and the right answer.
  * The Game moves on by itself after its delay, or, when the Core gives none
  * (a wrong answer with no time limit), on the banner's «Далі →»,
@@ -59,12 +59,9 @@ export function AnswerBanner({
       : answered.lastLife
         ? texts.lastLife
         : texts.wrong;
+  // A right answer shows its praise alone: no XP line under it (owner 02.12).
   const line =
-    answered.kind === 'right'
-      ? answered.xp === undefined
-        ? undefined
-        : fill(texts.xp, { count: String(answered.xp) })
-      : fill(texts.answer, { answer: answered.answer });
+    answered.kind === 'right' ? undefined : fill(texts.answer, { answer: answered.answer });
   const announcement = line === undefined ? title : `${title} ${line}`;
 
   // The banner announces itself once, as it shows; the screen keys it by its Round.

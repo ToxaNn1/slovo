@@ -124,6 +124,7 @@ export function NewLevelScreen({
           {kicker}
         </Text>
         <ScrollView
+          showsHorizontalScrollIndicator={false}
           testID={`${testID}-content`}
           style={styles.content}
           contentContainerStyle={styles.contentInner}

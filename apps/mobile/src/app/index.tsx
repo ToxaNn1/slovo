@@ -7,12 +7,10 @@ import {
   FeedHeader,
   MoodCheckIn,
   PreviousWords,
-  SplashOverlay,
   UndoToastProvider,
   useTokens,
 } from '@slovo/ui';
 import type { DashboardBlock } from '@slovo/core';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -57,8 +55,6 @@ function DashboardBlocks() {
   const typeGrid = useEditionInEffect().isFeatureEnabled('correctionTypeGrid');
   const { colors } = useTokens();
   const inEffect = useEditionInEffect();
-  // The daily splash from the logo plays over the Dashboard, then hands it back.
-  const [splash, setSplash] = useState(false);
   return (
     <SafeAreaView
       testID="dashboard"
@@ -76,16 +72,6 @@ function DashboardBlocks() {
             wordmark={edition.displayName}
             today={todayText(today, editionStrings)}
             streak={<StatsPillAndSheet />}
-            onLogo={
-              inEffect.isFeatureEnabled('dailySplash')
-                ? {
-                    label: editionStrings.dashboard.dailySplash,
-                    onPress: () => {
-                      setSplash(true);
-                    },
-                  }
-                : undefined
-            }
           />
         </View>
         {blocks.map((block) => (
@@ -94,16 +80,6 @@ function DashboardBlocks() {
           </View>
         ))}
       </ScrollView>
-      {splash && (
-        <SplashOverlay
-          pace="daily"
-          wordmark={editionStrings.splash.wordmark}
-          tagline={editionStrings.splash.tagline}
-          onDone={() => {
-            setSplash(false);
-          }}
-        />
-      )}
     </SafeAreaView>
   );
 

@@ -58,14 +58,18 @@ export const GameStringsSchema = z.strictObject({
     /** In a mode without a Round limit, e.g. «Найкраще: 23». Takes `{n}`, the Best result. */
     count: templateOf('n'),
   }),
-  /** A Games hub row's Best result. */
+  /** A Games hub row: its Best result, its note and its chosen card's button. */
   hubRow: z.strictObject({
     /** The Best result, e.g. «Рекорд: 12 з 15». Takes `{n}` and `{total}`, the mode's Round limit. */
     record: templateOf('n', 'total'),
     /** The Best result of a mode without a Round limit, e.g. «Рекорд: 23». Takes `{n}`. */
     recordCount: templateOf('n'),
-    /** A mode not played yet, e.g. «Ще жодної гри». */
-    never: TextSchema,
+    /** The note of a mode that cannot start yet, e.g. «Ще розминається». */
+    warmingUp: TextSchema,
+    /** The chosen mode's button that starts a Game, e.g. «Грати». */
+    play: TextSchema,
+    /** The tag beside the title of the group of new modes, e.g. «нове». */
+    newTag: TextSchema,
   }),
   /** The toast on a tap of a mode that cannot be played, behind `gameModeToast`. Takes `{mode}` and `{other}`, a mode the reader can play. */
   hubToast: templateOf('mode', 'other'),
@@ -88,6 +92,10 @@ export const GameStringsSchema = z.strictObject({
     title: TextSchema,
     /** The day under its name on the card, e.g. «26 жовтня». Takes `{day}`, the day of the month, and `{month}`, one of `dates.months`. */
     dated: templateOf('day', 'month'),
+    /** The red tag over its name on the hub's card, e.g. «Щодня нове». */
+    kicker: TextSchema,
+    /** The line under its name on the hub's card, e.g. «1 грудня, 5×5 · 4 слова». Takes `{day}`, the `dated` day, and `{size}` and `{words}`, the `size` and `words` texts. */
+    cardLine: templateOf('day', 'size', 'words'),
     /** The card's button before any letter is in, e.g. «Почати». */
     start: TextSchema,
     /** The card's button once some letters are in, e.g. «Продовжити». */
@@ -172,8 +180,6 @@ export const GameStringsSchema = z.strictObject({
     banner: z.strictObject({
       /** Its head after a right answer, in turn, e.g. «Влучив!». */
       right: z.array(TextSchema).min(1),
-      /** The XP the answer brought, e.g. «+10 XP». Takes `{count}`. */
-      xp: templateOf('count'),
       /** Its head after a wrong answer, e.g. «Мимо». */
       wrong: TextSchema,
       /** Its head after the answer that took the last Life, e.g. «Життя все». */

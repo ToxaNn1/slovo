@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { systemSchedule } from '@slovo/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 // First, so its mocks stand before the screen loads.
-import { composition, editionInEffect, open, resetGameScreen } from './test-support';
+import { composition, editionInEffect, open, resetGameScreen, startMode } from './test-support';
 
 import GameScreen from '../app/game';
 import { CELEBRATION_MS, MascotCelebrations } from '../mascot/mascot';
@@ -53,7 +53,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
 
   it('toasts only once the banner has gone, so the banner’s verdict stays in sight, then goes after a while', async () => {
     await renderGameWithCelebrations();
-    await fireEvent.press(screen.getByTestId('game-mode-stress'));
+    await startMode('stress');
     await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
     expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
 

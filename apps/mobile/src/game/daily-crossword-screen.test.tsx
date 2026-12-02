@@ -289,7 +289,7 @@ async function solveWord(target: CrossingWord) {
 describe('the Daily Crossword’s card, as the Core opens the crossword', () => {
   it('shows the crossing one while the Daily Crossword is on', async () => {
     await renderGame();
-    expect(card()).toBe('Кросворд дня · 26 жовтня. 5×5 · 5 слів. Розгадати');
+    expect(card()).toBe('Щодня нове. Кросворд дня. 26 жовтня, 5×5 · 5 слів. Розгадати');
   });
 
   it('shows none on a day no pattern fills the crossing one', async () => {

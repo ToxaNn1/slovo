@@ -339,18 +339,25 @@ export async function renderScreen({
   await renderApp(<GameScreen />, { shell });
   // The Game plans its offers once the composition is open.
   await waitFor(() => {
-    expect(screen.getByTestId('game-mode-guess-word').props['accessibilityState']).toEqual({
-      disabled: false,
-    });
+    expect(
+      within(screen.getByTestId('game-mode-guess-word')).queryByText('Ще розминається'),
+    ).toBeNull();
   });
 }
 
-/** The titles over the mode cards and the mode cards, top to bottom, as VoiceOver meets them. */
+/** Chooses the mode on the hub and taps its «Грати». */
+export async function startMode(modeId: string) {
+  await fireEvent.press(screen.getByTestId(`game-mode-${modeId}`));
+  await fireEvent.press(screen.getByTestId(`game-mode-${modeId}-play`));
+}
+
+/** The titles over the mode rows and the mode rows, top to bottom, as VoiceOver meets them; the chosen row reads as its «Грати». */
 export function shape(): string[] {
   return within(screen.getByTestId('game-modes'))
     .getAllByRole(/^(header|button)$/)
     .map((node): unknown => node.props['testID'] ?? node.props['children'])
     .map(String)
+    .map((id) => id.replace(/-play$/, ''))
     .filter((id) => id !== 'daily-crossword');
 }
 
@@ -402,7 +409,7 @@ export async function answerSurvivalRound(right: boolean) {
 
 /** Starts «Вгадай слово» from its card and picks the right Word in each of its first ten Rounds. */
 export async function startGuessWordAtRound11() {
-  await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+  await startMode('guess-word');
   for (let round = 1; round <= 10; round += 1) {
     await waitFor(() => {
       expect(screen.getByTestId('game-progress').props['accessibilityLabel']).toBe(
