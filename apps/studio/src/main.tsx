@@ -29,8 +29,25 @@ async function chooseApi(): Promise<StudioApi> {
     },
     { wordId: 'w2', lemma: 'бурштин', definition: 'Скам’яніла смола хвойних.', lastVideoAt: null },
   ];
+  const { fakeHistoryApi } = await import('./features/history/history-api');
+  const { sampleHistory, sampleDoneState } = await import('./features/history/sample-history');
+  const { fakeMusicApi } = await import('./features/music/music-api');
+  const { fakeFreestyleApi } = await import('./features/freestyle/freestyle-api');
+  const freestyle = fakeFreestyleApi({ states: [sampleDoneState] });
+  const made = await freestyle.createFreestyle({
+    prompt: 'Рупор гортає словник і знаходить «бундючний»',
+    seconds: 12,
+    size: '9:16',
+    screenshots: [],
+    endCard: true,
+    look: 'slovo',
+    post: null,
+  });
+  if (made.kind === 'ready') await freestyle.requestFreestyleRender(made.item.freestyle.id, '9:16');
   const remembered = rememberedFakeSession();
   const api = fakeStudioApi({
+    library: { ...fakeHistoryApi({ items: sampleHistory() }), ...fakeMusicApi() },
+    freestyle,
     password: 'рупор',
     expiresAt: remembered ?? new Date(Date.now() + STUDIO_SESSION_DAYS * DAY_MS).toISOString(),
     signedIn: remembered !== null,

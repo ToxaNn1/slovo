@@ -4,14 +4,17 @@ import type {
   HistoryPage as Page,
   IdeaGeneration,
   Rating,
+  Render,
+  Size,
 } from '@slovo/contracts/studio';
 import {
   type InfiniteData,
   useInfiniteQuery,
+  useQuery,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useDeferredValue, useId, useState } from 'react';
+import { type ReactNode, useDeferredValue, useId, useState } from 'react';
 
 import {
   BigButton,
@@ -23,14 +26,36 @@ import {
 } from '../../components/kit';
 import { ClearDraft, oneOf, orNull, text, useDraftState } from '../../lib/drafts';
 import { cn } from '../../lib/utils';
-import type { FreestyleApi } from '../freestyle/freestyle-api';
+import { FREESTYLE_LIST_KEY, type FreestyleApi } from '../freestyle/freestyle-api';
 import { ScenarioVideo } from '../scenarios/scenario-video';
 import { type HistoryApi, subjectOf } from './history-api';
 
-/** What the history page talks to: history and ratings, a Scenario's video. */
-export type HistoryPageApi = HistoryApi & Pick<FreestyleApi, 'scenarioVideo'>;
+/** What the history page talks to: history and ratings, the free-style videos. */
+export type HistoryPageApi = HistoryApi & Pick<FreestyleApi, 'scenarioVideo' | 'listFreestyles'>;
 
 const HISTORY_KEY = ['studio', 'history'] as const;
+
+/** A done video: where it plays from and its size. */
+interface DoneVideo {
+  id: string;
+  url: string;
+  size: Size;
+}
+
+/** The done videos among Renders, newest first. */
+function doneVideos(renders: readonly (Render | FreestyleItem['renders'][number])[]): DoneVideo[] {
+  return renders
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .flatMap((render) =>
+      render.state.status === 'done'
+        ? [{ id: render.id, url: render.state.url, size: render.size }]
+        : [],
+    );
+}
+
+/** The done videos of one Scenario of a Generation, newest first. */
+const scenarioVideos = (item: HistoryItem, scenario: number) =>
+  doneVideos(item.renders.filter((render) => render.scenario === scenario));
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -144,6 +169,7 @@ function ScenarioView({
       onBack={onBack}
     >
       <div className="flex flex-col gap-6">
+        <DoneVideos videos={scenarioVideos(item, scenarioIndex)} />
         <ol className="flex flex-col gap-2">
           {scenario.scenes.map((scene, i) => (
             <li
@@ -186,6 +212,42 @@ function ScenarioView({
   );
 }
 
+/** Every done video of a Scenario: playable, with its size and a download. */
+function DoneVideos({ videos }: { videos: DoneVideo[] }) {
+  if (videos.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionLabel>Готові відео</SectionLabel>
+      <ul aria-label="Готові відео" className="flex flex-col gap-4">
+        {videos.map((video, i) => (
+          <li key={video.id} className="flex flex-col gap-2">
+            <video
+              aria-label={`Відео ${String(i + 1)}, ${video.size}`}
+              src={video.url}
+              controls
+              playsInline
+              preload="metadata"
+              className="max-h-[60vh] w-full rounded-[20px] bg-sunk"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[13px] font-semibold text-muted-foreground">
+                {video.size}
+              </span>
+              <a
+                href={video.url}
+                download
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-sunk px-4 text-[15px] font-semibold"
+              >
+                Завантажити
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * «Історія»: every Generation, its Scenarios and Renders, newest first; one
  * shared history. A tile of an idea Generation opens its Readings.
@@ -213,6 +275,10 @@ export function HistoryPage({
       getNextPageParam: (last) => last.next,
     },
   );
+  const freestyles = useQuery({
+    queryKey: FREESTYLE_LIST_KEY,
+    queryFn: () => api.listFreestyles(),
+  });
   if (open !== null) {
     return (
       <ScenarioView
@@ -227,7 +293,11 @@ export function HistoryPage({
     );
   }
   const items = pages.data?.pages.flatMap((page) => page.items) ?? [];
-  const empty = pages.isSuccess && items.length === 0;
+  const needle = q.toLocaleLowerCase('uk');
+  const made = (freestyles.data ?? []).filter((video) =>
+    video.freestyle.request.prompt.toLocaleLowerCase('uk').includes(needle),
+  );
+  const empty = pages.isSuccess && items.length === 0 && made.length === 0;
   return (
     <Screen title="Історія">
       {empty && q === '' ? (
@@ -265,6 +335,27 @@ export function HistoryPage({
             <p className="py-8 text-center text-[15px] text-muted-foreground">
               Нічого не знайдено.
             </p>
+          )}
+          {made.length > 0 && (
+            <section className="flex flex-col gap-2.5">
+              <h3 className="font-display text-base font-semibold">AI-відео</h3>
+              <ul
+                aria-label="AI-відео"
+                className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 xl:grid-cols-5"
+              >
+                {made.map((video, index) => (
+                  <li key={video.freestyle.id} className="min-w-0">
+                    <FreestyleTile
+                      item={video}
+                      index={index}
+                      onOpen={() => {
+                        onFreestyle(video);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {items.length > 0 && (
             <ul aria-label="Історія" className="flex flex-col gap-5">
@@ -352,6 +443,7 @@ function Tiles({
       title={scenario.title}
       index={index}
       foot={{ kind: 'rating', rating: item.ratings[index] ?? null }}
+      video={scenarioVideos(item, index)[0]?.url}
       onOpen={() => {
         onScenario(index);
       }}
@@ -362,16 +454,100 @@ function Tiles({
 /** What a tile says under its picture: a Scenario's verdict, or a Reading's length. */
 type TileFoot = { kind: 'rating'; rating: Rating | null } | { kind: 'note'; text: string };
 
+/**
+ * A tile's picture: a muted looping preview of a done video (a frame a second in
+ * until the pointer is on it), or the plain tone.
+ */
+function TilePicture({
+  index,
+  video,
+  children,
+}: {
+  index: number;
+  video: string | undefined;
+  children: ReactNode;
+}) {
+  if (video === undefined) {
+    return (
+      <span
+        className={cn(
+          'grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl p-2.5',
+          TILE_TONES[index % TILE_TONES.length],
+        )}
+      >
+        {children}
+      </span>
+    );
+  }
+  return (
+    <span className="relative grid aspect-[4/5] w-full items-end overflow-hidden rounded-2xl bg-sunk p-2.5">
+      <video
+        aria-hidden
+        src={`${video}#t=1`}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        onMouseEnter={(event) => {
+          void event.currentTarget.play().catch(() => undefined);
+        }}
+        onMouseLeave={(event) => {
+          event.currentTarget.pause();
+        }}
+        className="absolute inset-0 size-full object-cover"
+      />
+      <span className="relative">{children}</span>
+    </span>
+  );
+}
+
+const TILE_TITLE =
+  'block text-center font-display text-[15px] font-semibold [overflow-wrap:anywhere] text-white [text-shadow:0_1px_6px_rgb(0_0_0/.5)]';
+
+/** A free-style AI video of the history: its newest done video, the prompt under it. */
+function FreestyleTile({
+  item,
+  index,
+  onOpen,
+}: {
+  item: FreestyleItem;
+  index: number;
+  onOpen: () => void;
+}) {
+  const { freestyle } = item;
+  const video = doneVideos(item.renders)[0]?.url;
+  return (
+    <button
+      type="button"
+      aria-label={freestyle.request.prompt}
+      disabled={freestyle.status === 'generating'}
+      onClick={onOpen}
+      className="flex w-full min-w-0 flex-col gap-1.5 text-left disabled:opacity-60"
+    >
+      <TilePicture index={index} video={video}>
+        {video === undefined && <span className={TILE_TITLE}>Без відео</span>}
+      </TilePicture>
+      <span className="line-clamp-2 px-0.5 text-[13px] break-words text-muted-foreground">
+        {freestyle.request.prompt}
+      </span>
+      <span className="px-0.5 font-mono text-xs text-subtle">{day(freestyle.createdAt)}</span>
+    </button>
+  );
+}
+
 /** One Scenario or Reading of the history: a tile with its title and what is under it. */
 function ScenarioTile({
   title,
   index,
   foot,
+  video,
   onOpen,
 }: {
   title: string;
   index: number;
   foot: TileFoot;
+  /** The newest done video of the Scenario, when it has one. */
+  video?: string | undefined;
   onOpen: () => void;
 }) {
   const verdict =
@@ -383,16 +559,9 @@ function ScenarioTile({
       onClick={onOpen}
       className="flex min-w-0 flex-col gap-1.5 text-left"
     >
-      <span
-        className={cn(
-          'grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl p-2.5',
-          TILE_TONES[index % TILE_TONES.length],
-        )}
-      >
-        <span className="text-center font-display text-[15px] font-semibold [overflow-wrap:anywhere] text-white [text-shadow:0_1px_6px_rgb(0_0_0/.5)]">
-          {title}
-        </span>
-      </span>
+      <TilePicture index={index} video={video}>
+        <span className={TILE_TITLE}>{title}</span>
+      </TilePicture>
       <span className="flex items-center gap-1.5 px-0.5 text-[13px] text-muted-foreground">
         {foot.kind === 'note' ? (
           foot.text
