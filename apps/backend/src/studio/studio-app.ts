@@ -12,7 +12,7 @@ import type { Clock, RateLimits } from '@slovo/server-core';
 import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
-import { freestyleRoutes } from './freestyle/freestyle-routes';
+import { freestyleRoutes, settleCutOffFreestyles } from './freestyle/freestyle-routes';
 import { generationRoutes } from './generation/generation-routes';
 import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
@@ -38,6 +38,15 @@ export interface StudioDependencies {
   readonly ports: StudioPorts;
   /** The free-style runtime's build (`readRuntimeBuild`): a new one renders free-style videos anew. */
   readonly freestyleRuntime: string;
+}
+
+/**
+ * Settles the studio's work a stopped process cut off; main runs it before
+ * the server listens. Renders need nothing: their state is the database's and
+ * every poll times out a server render that stopped reporting.
+ */
+export async function settleCutOffWork(database: Database): Promise<void> {
+  await settleCutOffFreestyles(database);
 }
 
 /** Where `studio-render` reports to, under the studio's `/api`. */
