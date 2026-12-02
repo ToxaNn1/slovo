@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: cornerTile.kickerGap,
-    minHeight: cornerTile.side,
+    minHeight: cornerTile.rowHeight,
   },
   kicker: { flex: 1, minWidth: 0 },
 });

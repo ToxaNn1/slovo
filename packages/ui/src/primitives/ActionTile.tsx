@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -40,6 +40,8 @@ export interface ActionIconLook {
   readonly filled: boolean;
   /** The colour of the inner path: the face's, so it shows on a filled outline. */
   readonly innerColor: string;
+  /** The colour a filled outline is filled with, when not `color`. */
+  readonly fill?: string | undefined;
 }
 
 /** An action's icon: the outline, filled when marked, and its inner path. */
@@ -48,7 +50,7 @@ export function ActionIcon({ paths, look }: { paths: ActionIconPaths; look: Acti
     <Svg width={look.size} height={look.size} viewBox="0 0 24 24">
       <Path
         d={paths.outline}
-        fill={look.filled ? look.color : 'none'}
+        fill={look.filled ? (look.fill ?? look.color) : 'none'}
         stroke={look.color}
         strokeWidth={actionTile.iconStroke}
         strokeLinecap="round"
@@ -100,7 +102,7 @@ export function ActionTile({
   const look = useContext(ActionRowLookContext);
   const tokens = useTokens();
   const { colors } = tokens;
-  const { ink: keyInk, background: keyBackground } = useSchemeColors('light');
+  const { ink: keyInk } = useSchemeColors('light');
   const { voice } = useEdition();
   const color = { none: colors.ink, favorite: keyInk, filed: colors.background }[mark];
   const common = {
@@ -112,25 +114,31 @@ export function ActionTile({
     ...voice,
   };
   if (look === 'corner') {
-    // The board draws the corner's tiles in the key ink with a cream icon on every card, in either Theme.
-    const cream = keyBackground;
-    const iconColor = mark === 'favorite' ? colors.heart : cream;
+    // The boards outline the corner's tiles in the Theme's ink on the card's surface, the icon in the ink.
     return (
       <Pressable
         {...common}
         accessibilityRole="button"
+        hitSlop={cornerTile.hitSlop}
         style={({ pressed }) => [
           styles.corner,
-          { backgroundColor: keyInk, shadowColor: keyInk, opacity: pressed ? pressedFade : 1 },
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.ink,
+            opacity: pressed ? pressedFade : 1,
+          },
         ]}
       >
-        {icon({
-          size: cornerTile.icon,
-          color: iconColor,
-          filled: mark !== 'none',
-          // A filed bookmark is cream with its check cut in the ink.
-          innerColor: mark === 'filed' ? keyInk : iconColor,
-        })}
+        <View style={styles.upright}>
+          {icon({
+            size: cornerTile.icon,
+            color: colors.ink,
+            filled: mark !== 'none',
+            // A favorite heart is filled red inside its ink outline; a filed bookmark is ink with its check cut in the surface.
+            innerColor: mark === 'filed' ? colors.surface : colors.ink,
+            ...(mark === 'favorite' && { fill: colors.heart }),
+          })}
+        </View>
       </Pressable>
     );
   }
@@ -197,12 +205,12 @@ const styles = StyleSheet.create({
     width: cornerTile.side,
     height: cornerTile.side,
     borderRadius: cornerTile.radius,
+    borderWidth: cornerTile.border,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: cornerTile.shadowDepth },
-    shadowOpacity: cornerTile.shadowOpacity,
-    shadowRadius: 0,
+    transform: [{ skewX: cornerTile.skew }],
   },
+  upright: { transform: [{ skewX: cornerTile.unskew }] },
   compact: {
     width: actionTile.compact.width,
     height: actionTile.compact.height,
