@@ -38,7 +38,7 @@ export { EntryCard, type EntryCardSlots } from './entries/EntryCard';
 export { CardFeaturesProvider, noCardFeatures, type CardFeatures } from './entries/card-features';
 export { RevealPace } from './entries/reveal';
 export { EntryDetails } from './entries/EntryDetails';
-export { EntryKicker } from './entries/EntryKicker';
+export { EntryKicker, KindPlate } from './entries/EntryKicker';
 export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
