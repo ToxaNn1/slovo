@@ -1089,7 +1089,7 @@ describe("a Word card's kicker", () => {
     const kicker = 'CATEGORY · EMOTIONS · 2 OF 4';
     await render(inEdition(<EntryCard card={wordCard} kicker={kicker} />));
     expect(screen.getByTestId('word-card-kicker')).toHaveTextContent(kicker);
-    // Level with the corner tiles' middle, as the board's CSS centres it (EntryKicker).
+    // Level with the corner tiles' middle, as the board's CSS centres it (CardKicker).
     expect(StyleSheet.flatten(screen.getByTestId('word-card-kicker').props['style'])).toMatchObject(
       {
         transform: [{ translateY: tightLineDrop('cardKicker') }],

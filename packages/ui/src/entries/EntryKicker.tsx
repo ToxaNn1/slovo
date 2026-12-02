@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
@@ -10,53 +9,17 @@ import {
   kickerMeasureWidth,
   tightLineDrop,
   typeStyle,
-  wedges,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /**
- * The kicker that opens a tabbed Entry card (boards p1, XEntry2): a red wedge
- * and the label in red capitals, no fill, such as «СЛОВО ДНЯ · 7.11» or
- * «ВИПРАВЛЕННЯ». VoiceOver reads the label as written; a long label shrinks a
- * little rather than run under the corner tiles.
+ * The kind of a tabbed Entry card (board XEntry2, owner's card design 02.12),
+ * such as «СИНОНІМИ», «ВИПРАВЛЕННЯ», «ПРИСЛІВ'Я» or «СЛОВО ДНЯ · 7.11»: dark
+ * capitals on a red plate, slanted together with the plate. VoiceOver reads
+ * the label as written; a long label shrinks a little rather than run under
+ * the corner tiles.
  */
 export function EntryKicker({ label, testID }: { label: string; testID: string }) {
-  const tokens = useTokens();
-  const { voice } = useEdition();
-  const { wedge } = entryCardFrame.kicker;
-  return (
-    <View testID={testID} accessible accessibilityLabel={label} {...voice} style={styles.row}>
-      <Wedge
-        testID={`${testID}-wedge`}
-        points={wedges.wedge}
-        color={tokens.colors.accent}
-        width={wedge.width}
-        height={wedge.height}
-      />
-      <DigitText
-        maxFontSizeMultiplier={fontScaleCap.number}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-        style={[
-          typeStyle('cardKicker', tokens),
-          styles.text,
-          kickerLevel,
-          { color: tokens.colors.accentText },
-        ]}
-      >
-        {label}
-      </DigitText>
-    </View>
-  );
-}
-
-/**
- * The kind of an Idiom on its card (owner's card design 02.12), such as «ПРИСЛІВ'Я» or
- * «ФРАЗЕОЛОГІЗМ»: dark capitals on a red plate, slanted together with the
- * plate. VoiceOver reads the kind as written.
- */
-export function KindPlate({ label, testID }: { label: string; testID: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   return (
@@ -70,6 +33,8 @@ export function KindPlate({ label, testID }: { label: string; testID: string }) 
       <DigitText
         maxFontSizeMultiplier={fontScaleCap.number}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
       >
         {label}
@@ -176,15 +141,9 @@ const kickerLevel =
   Platform.OS === 'ios' ? { transform: [{ translateY: tightLineDrop('cardKicker') }] } : {};
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: entryCardFrame.kicker.gap,
-  },
-  text: { flexShrink: 1 },
   plate: {
     alignSelf: 'flex-start',
+    flexShrink: 1,
     marginLeft: entryCardFrame.kindPlate.inset,
     paddingVertical: entryCardFrame.kindPlate.paddingVertical,
     paddingHorizontal: entryCardFrame.kindPlate.paddingHorizontal,

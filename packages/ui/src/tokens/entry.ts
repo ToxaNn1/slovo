@@ -68,9 +68,8 @@ export const entryCardFrame = {
   moreFade: 72,
   /** The air between an opened tab's text and its scroll bar (owner 14.11). */
   scrollGutter: 12,
-  kicker: { wedge: { width: 14, height: 12 }, gap: 8 },
   /**
-   * The kind plate of an Idiom card, «ПРИСЛІВ'Я»: a red block slanted with its
+   * The kind plate of every tabbed card, «СИНОНІМИ» or «ПРИСЛІВ'Я»: a red block slanted with its
    * capitals (board XEntry2 and the owner's card 02.12: skewX(-8deg), 3 in from the edge).
    */
   kindPlate: { paddingVertical: 6, paddingHorizontal: 7, skew: '-8deg', inset: 3 },
