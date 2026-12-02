@@ -1,4 +1,10 @@
-import type { Category, EntryKind, MixKindWeight, QuickQuestionEvery } from '@slovo/contracts';
+import type {
+  Category,
+  Entry,
+  EntryKind,
+  MixKindWeight,
+  QuickQuestionEvery,
+} from '@slovo/contracts';
 
 import type { DefaultMix, Edition, UserSettingDefaults } from '../edition/edition';
 import {
@@ -259,6 +265,21 @@ function eachList<T>(of: (kind: CategoryKind) => T): Readonly<Record<CategoryKin
 /** Whether the Edition in effect turns the kind of Entry on: the Edition does and no remote Feature Switch turns it off. */
 function kindOn(edition: Pick<Edition, 'isFeatureEnabled'>, kind: MixKind): boolean {
   return edition.isFeatureEnabled(featureOfKind(kind));
+}
+
+/**
+ * Whether the Edition in effect turns the Entry on: a Word always, an Entry of
+ * another kind while its kind's Feature Switch is in effect, and a place-name
+ * Idiom only while `placeNames` is, which is off while `idioms` is. The one
+ * rule of the switches over a single Entry: everything that picks Entries
+ * follows it.
+ */
+export function entryOn(edition: Pick<Edition, 'isFeatureEnabled'>, entry: Entry): boolean {
+  if (entry.kind === 'word') return true;
+  if (entry.kind === 'idiom' && entry.idiomType === 'placeName') {
+    return edition.isFeatureEnabled('placeNames');
+  }
+  return kindOn(edition, entry.kind);
 }
 
 /**

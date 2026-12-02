@@ -1,10 +1,10 @@
-import type { CuratedCollection } from '@slovo/contracts';
+import type { CuratedCollection, Idiom } from '@slovo/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { openComposition, type FeatureSwitch } from '../index';
 import type { UserStatePort } from '../ports';
 import { createMemoryContentPort } from '../testing';
-import { correction, fakeClock, settle, testEdition, word } from '../test-support';
+import { correction, fakeClock, idiom, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 function collection(id: string, publishedOn: string): CuratedCollection {
@@ -30,12 +30,14 @@ async function run({
   records = new Map<string, string>(),
   on = ['wordOfTheDay', 'curatedCollections'],
   curatedCollections = collections,
+  idioms = [],
   start = '2026-11-04T09:00:00+02:00',
   port = createMemoryUserStatePort(records),
 }: {
   records?: Map<string, string>;
   on?: FeatureSwitch[];
   curatedCollections?: readonly CuratedCollection[];
+  idioms?: readonly Idiom[];
   start?: string;
   port?: UserStatePort;
 } = {}) {
@@ -43,6 +45,7 @@ async function run({
   const app = await openComposition({
     content: createMemoryContentPort({
       words: [word('w_one'), word('w_two'), word('w_three')],
+      idioms,
       curatedCollections,
     }),
     edition: testEdition({ isFeatureEnabled: (feature) => on.includes(feature) }),
@@ -565,6 +568,24 @@ describe('A Curated Collection and its Entries', () => {
     const screen = await app.curatedCollections.screen('cc_some');
 
     expect(screen?.entries.map(({ entryId }) => entryId)).toEqual(['w_one', 'w_two']);
+  });
+
+  it('leaves out a place-name Idiom while the Edition turns place names off, the other Idioms kept', async () => {
+    const shownWith = async (on: FeatureSwitch[]) => {
+      const { app } = await run({
+        on: ['wordOfTheDay', 'curatedCollections', ...on],
+        idioms: [idiom('i_saying'), idiom('i_place', { idiomType: 'placeName' })],
+        curatedCollections: [
+          { ...collection('cc_some', '2026-11-01'), entryIds: ['i_place', 'w_one', 'i_saying'] },
+        ],
+      });
+      const screen = await app.curatedCollections.screen('cc_some');
+      return screen?.entries.map(({ entryId }) => entryId);
+    };
+
+    expect(await shownWith(['idioms', 'placeNames'])).toEqual(['i_place', 'w_one', 'i_saying']);
+    expect(await shownWith(['idioms'])).toEqual(['w_one', 'i_saying']);
+    expect(await shownWith(['placeNames'])).toEqual(['w_one']);
   });
 
   it('tells its subscribers when an Entry is hidden, and nothing with `curatedCollections` off', async () => {

@@ -138,6 +138,7 @@ const editionWith = (corrections: boolean, idioms = true, off: readonly FeatureS
       !off.includes(feature) &&
       ((feature === 'corrections' && corrections) ||
         (feature === 'idioms' && idioms) ||
+        feature === 'placeNames' ||
         feature === 'synonymRows' ||
         feature === 'tips'),
     userSettingDefaults: { mix: { categoryIds: ['speech', 'nature'] } },
@@ -171,6 +172,10 @@ async function openOver(records: Record<string, unknown>, edition = editionWith(
 
 const ids = (entries: readonly { id: string }[]) => entries.map(({ id }) => id);
 
+/** The Entries of an answer of `eligibleOfKind`, none for a refusal. */
+const entriesOf = (eligible: { entries: readonly { id: string }[] } | { refusal: string }) =>
+  'entries' in eligible ? eligible.entries : [];
+
 describe('the Entries', () => {
   describe('eligible', () => {
     it('are the live Words, Corrections, Idioms, Synonym Rows and Tips, each kind in the Language Pack order', async () => {
@@ -198,6 +203,23 @@ describe('the Entries', () => {
 
       expect((await entries.eligible()).idioms).toEqual([]);
       expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [] });
+    });
+
+    it('hold no place-name Idiom when the Edition turns place names off, the other Idioms kept', async () => {
+      const entries = createEntries({
+        content: openContent(),
+        edition: editionWith(true, true, ['placeNames']),
+        choices: EVERYTHING_IN,
+      });
+
+      expect((await entries.eligible()).idioms).toEqual(['i_lazy']);
+      expect(ids(entriesOf(await entries.eligibleOfKind('idiom')))).toEqual(['i_lazy']);
+    });
+
+    it('hold no place-name Idiom while Idioms are off, whatever the place-name switch says', async () => {
+      const entries = open({ idiomsSwitch: false });
+
+      expect((await entries.eligible()).idioms).toEqual([]);
     });
 
     it('hold no Idiom when Idioms are turned off remotely, by the answer the device kept', async () => {
