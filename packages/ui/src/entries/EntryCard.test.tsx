@@ -1007,15 +1007,18 @@ describe('the corner of an Entry card', () => {
     expect(within(row).queryByTestId('word-lemma')).toBeNull();
   });
 
-  it('keeps the Correction kicker whole on one line beside the corner', async () => {
+  it('drops the Correction kicker whole under the corner when it does not fit beside it', async () => {
     await render(
       inEdition(<EntryCard card={card} slots={{ corner: cornerMarks, swipe: undefined }} />),
     );
 
-    // Squeezed by the corner tiles, the kicker shrinks to fit rather than break inside its word.
-    const title = within(screen.getByTestId('correction-kicker-row')).getByText('Correction');
-    expect(title).toHaveProp('numberOfLines', 1);
-    expect(title).toHaveProp('adjustsFontSizeToFit', true);
+    // Squeezed by the corner tiles, the kind wraps rather than shrink or end in «…»; the row then moves it under them.
+    const beside = within(screen.getByTestId('correction-kicker-row')).getByText('Correction');
+    expect(beside).not.toHaveProp('numberOfLines', 1);
+    await fireEvent(beside, 'textLayout', { nativeEvent: { lines: [{}, {}] } });
+
+    const below = within(screen.getByTestId('correction-kicker-row-below')).getByText('Correction');
+    expect(below).toHaveProp('numberOfLines', 1);
   });
 
   it.each<[string, EntryFeedCard, string | null]>([

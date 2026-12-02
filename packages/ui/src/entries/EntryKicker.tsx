@@ -11,17 +11,28 @@ import {
   typeStyle,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
+import { usePlateFit } from './KickerRow';
 
 /**
  * The kind of a tabbed Entry card (board XEntry2, owner's card design 02.12),
  * such as «СИНОНІМИ», «ВИПРАВЛЕННЯ», «ПРИСЛІВ'Я» or «СЛОВО ДНЯ · 7.11»: dark
  * capitals on a red plate, slanted together with the plate. VoiceOver reads
- * the label as written; a long label shrinks a little rather than run under
- * the corner tiles.
+ * the label as written. Beside the corner tiles it lets its label wrap and
+ * tells its row when it does, so the row drops it whole under them; alone it
+ * keeps one line and shrinks a little rather than overrun it.
  */
 export function EntryKicker({ label, testID }: { label: string; testID: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const reportTight = usePlateFit();
+  const fit =
+    reportTight === undefined
+      ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 }
+      : {
+          onTextLayout: (event: { nativeEvent: { lines: readonly unknown[] } }) => {
+            if (event.nativeEvent.lines.length > 1) reportTight();
+          },
+        };
   return (
     <View
       testID={testID}
@@ -32,9 +43,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
     >
       <DigitText
         maxFontSizeMultiplier={fontScaleCap.number}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
+        {...fit}
         style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
       >
         {label}
