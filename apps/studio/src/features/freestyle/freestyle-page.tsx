@@ -31,7 +31,7 @@ import { Choices, Progress, SizeName, Slider, Toggle } from '../overlay/overlay-
 import { NoRecorderError } from '../render/browser-render';
 import { GroupPost, groupPending } from '../render/group-post';
 import { SPEND_KEY } from '../spend/spend-line';
-import type { FreestyleApi, FreestyleResult } from './freestyle-api';
+import { FREESTYLE_LIST_KEY, type FreestyleApi, type FreestyleResult } from './freestyle-api';
 import type { FreestylePreview } from './freestyle-preview';
 
 /** Makes a free-style video in the browser: the fallback when the server cannot. */
@@ -183,7 +183,7 @@ export function PostText({ post }: { post: Post }) {
 const PRICE_NOTE =
   'Нове відео з історією, разом із самоперевіркою Claude, коштує ≈ $0,5–1,5; «Попросити Claude» чи автовиправлення — менше. Усе йде в ліміт місяця. Рендер безкоштовний.';
 
-const LIST_KEY = ['studio', 'freestyle-list'] as const;
+const LIST_KEY = FREESTYLE_LIST_KEY;
 
 const STATUS: Record<FreestyleItem['freestyle']['status'], string> = {
   ready: 'Готове',

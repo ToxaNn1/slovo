@@ -28,6 +28,9 @@ export type FreestyleResult =
   | { kind: 'refused'; message: string }
   | { kind: 'failed'; message: string; item: FreestyleItem | null };
 
+/** The cache key of the free-style videos list, shared by «AI-відео» and «Історія». */
+export const FREESTYLE_LIST_KEY = ['studio', 'freestyle-list'] as const;
+
 /** The calls of «Нове відео в довільному стилі» (#2256): screens take it, tests pass the fake. */
 export interface FreestyleApi {
   /** The free-style videos made, newest first: one page of them. */
