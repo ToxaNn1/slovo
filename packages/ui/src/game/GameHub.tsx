@@ -12,7 +12,14 @@ import { useCascade, type Cascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, gameHub, pressedFade, typeStyle, withAlpha } from '../tokens';
+import {
+  disabledOpacity,
+  fontScaleCap,
+  gameHub,
+  pressedFade,
+  typeStyle,
+  withAlpha,
+} from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /** How the rows of the hub rise in, one after another. */
@@ -26,8 +33,8 @@ const SLANT_CUT = [
 ] as const;
 
 /**
- * How a mode's node marks it on the timeline: chosen (red), played, with a
- * Best result (ink), not played yet (light), or unable to start (dashed).
+ * A mode's state on the timeline: chosen (a red node), played with a Best
+ * result, not played yet, or unable to start (the same light node, faded).
  */
 export type GameHubMark = 'chosen' | 'played' | 'fresh' | 'locked';
 
@@ -166,36 +173,23 @@ export function GameHubMode({
   const light = useSchemeColors('light');
   const { voice } = useEdition();
   const chosen = mark === 'chosen';
-  const node = {
-    chosen: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent,
-      shadowColor: colors.accentEdge,
-      ink: light.ink,
-      depth: gameHub.node.depth,
-    },
-    played: {
-      backgroundColor: colors.ink,
-      borderColor: colors.ink,
-      shadowColor: withAlpha(light.ink, gameHub.node.inkDepthOpacity),
-      ink: colors.background,
-      depth: gameHub.node.plainDepth,
-    },
-    fresh: {
-      backgroundColor: colors.surface,
-      borderColor: withAlpha(colors.muted, gameHub.band.lineOpacity),
-      shadowColor: colors.tileEdge,
-      ink: colors.ink,
-      depth: gameHub.node.plainDepth,
-    },
-    locked: {
-      backgroundColor: 'transparent',
-      borderColor: colors.muted,
-      shadowColor: 'transparent',
-      ink: colors.muted,
-      depth: 0,
-    },
-  }[mark];
+  // One tile for every mode not chosen: its texts tell played, fresh and
+  // locked apart, and a locked mode's tile only fades.
+  const node = chosen
+    ? {
+        backgroundColor: colors.accent,
+        borderColor: colors.accent,
+        shadowColor: colors.accentEdge,
+        ink: light.ink,
+        depth: gameHub.node.depth,
+      }
+    : {
+        backgroundColor: colors.surface,
+        borderColor: withAlpha(colors.muted, gameHub.band.lineOpacity),
+        shadowColor: colors.tileEdge,
+        ink: colors.ink,
+        depth: gameHub.node.plainDepth,
+      };
   const row = (
     <Pressable
       testID={testID}
@@ -214,9 +208,9 @@ export function GameHubMode({
           {
             backgroundColor: node.backgroundColor,
             borderColor: node.borderColor,
-            borderStyle: mark === 'locked' ? 'dashed' : 'solid',
             shadowColor: node.shadowColor,
             shadowOffset: { width: 0, height: node.depth },
+            opacity: mark === 'locked' ? disabledOpacity : 1,
           },
         ]}
       >
