@@ -255,3 +255,43 @@ describe('a reflexive Lemma', () => {
     expect(ua.withoutReflexiveEnding('сміятися')).toBe('сміятися');
   });
 });
+
+describe('the part of speech a dictionary form shows', () => {
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      partOfSpeechSigns: {
+        verb: { endings: ['ти', 'тися', 'тись'] },
+        adjective: { endings: ['ий', 'ній'] },
+        adverb: { words: ['легко'] },
+        preposition: { words: ['до', 'щодо'] },
+        conjunction: { words: ['бо', 'що'] },
+        interjection: { words: ['ого'] },
+      },
+    },
+    searchLetters: {},
+  });
+
+  it('is the one whose words list the word, else whose endings it ends in, whatever its case and Stress marks', () => {
+    expect(uk.partOfSpeechOf('Ого')).toBe('interjection');
+    expect(uk.partOfSpeechOf('щодо')).toBe('preposition');
+    expect(uk.partOfSpeechOf('ле́гко')).toBe('adverb');
+    expect(uk.partOfSpeechOf('Зручний')).toBe('adjective');
+    expect(uk.partOfSpeechOf('користуватися')).toBe('verb');
+  });
+
+  it('is unknown for a word no sign names, and in an Edition that gives no signs', () => {
+    expect(uk.partOfSpeechOf('роздріб')).toBeUndefined();
+    expect(uk.partOfSpeechOf('смачного')).toBeUndefined();
+    expect(uk.partOfSpeechOf('ти')).toBeUndefined();
+    expect(ua.partOfSpeechOf('зручний')).toBeUndefined();
+  });
+
+  it('is a verb for a form holding one, else that of its last word no function words list', () => {
+    expect(uk.partOfSpeechOf('взяти до уваги')).toBe('verb');
+    expect(uk.partOfSpeechOf('зацікавлена сторона')).toBeUndefined();
+    expect(uk.partOfSpeechOf('сторона зручний')).toBe('adjective');
+    expect(uk.partOfSpeechOf('до зручний')).toBe('adjective');
+    expect(uk.partOfSpeechOf('бо що')).toBe('conjunction');
+  });
+});

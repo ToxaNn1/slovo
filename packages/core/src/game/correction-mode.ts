@@ -3,7 +3,7 @@ import { parseNonStandardExample, parseStandardExample, type Correction } from '
 import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
 import { nearlyAlike, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
-import type { TextComparison } from '../text/text-comparison';
+import { isFunctionPart, type TextComparison } from '../text/text-comparison';
 
 const optionOf = (text: string): RoundOption => ({ text, stressedVowels: [] });
 
@@ -185,6 +185,24 @@ const takesForm = (right: Shape, shape: Shape): boolean =>
 /** How much a step of a shape's form outweighs every fit within it, and its Correction Type. */
 const FIT_PER_STANDING = 30;
 
+/** How much a step of a shape's part of speech outweighs every step of its form. */
+const FIT_PER_PART = 100;
+
+/**
+ * How far a main equivalent's part of speech is from the right one's, as the
+ * Edition's signs tell it (see `TextComparison.partOfSpeechOf`): the same
+ * one; one of the two unknown; two other known ones, both function words or
+ * neither; last a function word next to a word that is none («ого» or «бо»
+ * for «смачного»), which stands out at once.
+ */
+function partStep(right: string, other: string, comparison: TextComparison): number {
+  const rightPart = comparison.partOfSpeechOf(right);
+  const otherPart = comparison.partOfSpeechOf(other);
+  if (rightPart === otherPart) return 0;
+  if (isFunctionPart(rightPart) !== isFunctionPart(otherPart)) return 3;
+  return rightPart === undefined || otherPart === undefined ? 1 : 2;
+}
+
 /**
  * How many of their last three letters the most alike words of two texts
  * share, each word read by `wordOf`.
@@ -201,7 +219,9 @@ function endingShared(one: string, other: string, wordOf: (word: string) => stri
 
 /**
  * How well a shape fits where the right form stands, the lower the better.
- * First its form: a shape that takes the right form's grammatical form (see
+ * First its main equivalent's part of speech (see `partStep`), so a
+ * Distractor of another kind comes only when too few of the right one's
+ * kind are left, the closest kind first. Next its form: a shape that takes the right form's grammatical form (see
  * `takesForm`), or is inflected too and ends in the right form's last three
  * letters («підлітків» for «підписників»); next one as written (its
  * dictionary form); last one inflected otherwise, an obviously other form
@@ -228,7 +248,11 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
         : 2;
   const withinStanding =
     3 * (ENDING_LETTERS - mainEnding) + 2 * (ENDING_LETTERS - formEnding) + (sameWords ? 0 : 4);
-  return FIT_PER_STANDING * standing + withinStanding;
+  return (
+    FIT_PER_PART * partStep(right.main, shape.main, comparison) +
+    FIT_PER_STANDING * standing +
+    withinStanding
+  );
 }
 
 /**
@@ -239,8 +263,10 @@ function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
  * four standard forms, the right one the Correction's standard form as its
  * standard example sentence marks it, in the form the sentence needs.
  * The three Distractors are standard forms of other eligible Corrections,
- * those that fit the right form's grammatical form and part of speech best
- * first (each its main equivalent or its form as its own sentence marks it,
+ * those of the right one's part of speech first, as the Edition's signs tell
+ * it, then those of unknown part of speech, a function word next to a
+ * content word last (see `partStep`); within each, those that fit the right
+ * form's grammatical form and ending best first (each its main equivalent or its form as its own sentence marks it,
  * whichever fits better, see `fitOf`), the same Correction Type breaking a
  * tie, never one alike the right option or one of this Correction's own
  * equivalents, no two options alike, and two options a few letters apart

@@ -5,6 +5,7 @@ import { ContentTargetsSchema } from './content-targets';
 import { MixKindSchema } from './entry';
 import { NotificationSoundFileSchema } from './notification-sound';
 import { OriginLanguageSchema } from './origin-language';
+import { PartOfSpeechSchema } from './word';
 import {
   hasNoRepeats,
   HexColorSchema,
@@ -162,6 +163,23 @@ export const LanguageTraitsSchema = z
      * None when left out.
      */
     reflexiveEndings: LetterListSchema.optional(),
+    /**
+     * The signs that tell a dictionary form's part of speech, the Core's
+     * only source of one for a text no Word describes, such as a
+     * Correction's standard equivalent: per part of speech, the words that
+     * are it (the closed classes: «бо», «щодо», «ого») and the endings that
+     * mark it («ти» of a verb, «ий» of an adjective). A word no sign names
+     * has no known part of speech. None when left out.
+     */
+    partOfSpeechSigns: z
+      .partialRecord(
+        PartOfSpeechSchema,
+        z.strictObject({
+          words: LetterListSchema.optional(),
+          endings: LetterListSchema.optional(),
+        }),
+      )
+      .optional(),
     /** The language tag used to sort text and fold its case in the Edition's language. */
     sortLocale: LanguageTagSchema,
     /**

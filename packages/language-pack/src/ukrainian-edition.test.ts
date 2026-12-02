@@ -6,7 +6,10 @@ import { ukrainian as edition, ukrainianFolder } from './test-support';
 
 describe('the UA Edition', () => {
   it('marks Stress, sorts with the Ukrainian alphabet, allows the apostrophe and hyphen in a Lemma and the comma and dash in an expression, reads three apostrophes as one and knows the reflexive endings', () => {
-    expect(edition.languageTraits).toEqual({
+    const { partOfSpeechSigns, ...traits } = edition.languageTraits;
+
+    expect(partOfSpeechSigns).toBeDefined();
+    expect(traits).toEqual({
       stress: { marked: true, vowels: 'а е є и і ї о у ю я'.split(' ') },
       alphabet: 'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я'.split(' '),
       lemmaPunctuation: ['ʼ', "'", '-'],
@@ -18,6 +21,18 @@ describe('the UA Edition', () => {
         (row) => row.split(' '),
       ),
     });
+  });
+
+  it('signs verbs and adjectives by their endings and lists the function words, so no Distractor stands out by its part of speech', () => {
+    const signs = edition.languageTraits.partOfSpeechSigns;
+
+    expect(signs?.verb?.endings).toEqual(expect.arrayContaining(['ти', 'тися']));
+    expect(signs?.adjective?.endings).toContain('ий');
+    expect(signs?.interjection?.words).toContain('ого');
+    expect(signs?.conjunction?.words).toContain('бо');
+    expect(signs?.preposition?.words).toContain('щодо');
+    expect(signs?.adverb?.words).toEqual(expect.arrayContaining(['легко', 'трішки']));
+    expect(signs?.noun).toBeUndefined();
   });
 
   it('turns every Feature Switch on but the paused Seasonal Decor, calligraphy, Search button and the Games the owner hid on 15.11', () => {

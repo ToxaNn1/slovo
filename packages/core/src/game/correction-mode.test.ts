@@ -845,3 +845,146 @@ describe('the Distractors a Round of «Обери правильне» offers, b
       expect(distractorsOf(parts, pool, seed)).toEqual(['новини', 'смітники', 'шини'].sort());
   });
 });
+
+describe('the Distractors a Round of «Обери правильне» offers when few fit its part of speech', () => {
+  /** The Edition's language, with the signs that tell its parts of speech. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      reflexiveEndings: ['ся', 'сь'],
+      partOfSpeechSigns: {
+        verb: { endings: ['ти', 'тися', 'тись'] },
+        adjective: { endings: ['ий', 'ній'] },
+        adverb: { words: ['легко'] },
+        preposition: { words: ['щодо'] },
+        conjunction: { words: ['бо'] },
+        interjection: { words: ['ого'] },
+      },
+    },
+    searchLetters: {},
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as `form`. */
+  const standing = (id: string, main: string, form: string = main): Correction =>
+    marked(id, 'anglicism', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${form}** було.`,
+    });
+
+  const distractorsOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+    const round = correctionMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options
+      .filter((_, place) => place !== round.correct)
+      .map(({ text }) => text)
+      .sort();
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const wow = standing('c_wow', 'ого');
+  const because = standing('c_because', 'бо');
+  const regarding = standing('c_regarding', 'щодо');
+  const easily = standing('c_easily', 'легко');
+  const handy = standing('c_handy', 'зручний');
+
+  it('are never function words or an adverb next to a noun in another case («скамом»)', () => {
+    const scam = standing('c_scam', 'шахрайство', 'шахрайством');
+    const pool = [
+      standing('c_workshop', 'практикум'),
+      standing('c_fake', 'підробка'),
+      standing('c_screenshot', 'знімок екрана'),
+      easily,
+      wow,
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf(scam, pool, seed)).toEqual(
+        ['знімок екрана', 'підробка', 'практикум'].sort(),
+      );
+  });
+
+  it('are never interjections, prepositions or conjunctions that end like the answer («приємного апетиту»)', () => {
+    const tasty = standing('c_tasty', 'смачного');
+    const pool = [
+      wow,
+      regarding,
+      because,
+      standing('c_cleaning', 'прибирання'),
+      standing('c_cover', 'переспів'),
+      standing('c_keeper', 'воротар'),
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf(tasty, pool, seed)).toEqual(
+        ['воротар', 'переспів', 'прибирання'].sort(),
+      );
+  });
+
+  it('are never an adjective among nouns while nouns are left («Ретейл зріс»)', () => {
+    const retail = standing('c_retail', 'роздріб');
+    const pool = [
+      standing('c_fake', 'підробка'),
+      standing('c_lifestyle', 'спосіб життя'),
+      handy,
+      standing('c_keeper', 'воротар'),
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf(retail, pool, seed)).toEqual(
+        ['воротар', 'підробка', 'спосіб життя'].sort(),
+      );
+  });
+
+  it('are phrases of as many words for a phrase, never a lone interjection («Надішли мені скріншот»)', () => {
+    const screenshot = standing('c_screenshot', 'знімок екрана');
+    const pool = [
+      standing('c_backup', 'резервна копія'),
+      standing('c_handmade', 'ручна робота'),
+      standing('c_stakeholder', 'зацікавлена сторона'),
+      wow,
+      because,
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf(screenshot, pool, seed)).toEqual(
+        ['зацікавлена сторона', 'резервна копія', 'ручна робота'].sort(),
+      );
+  });
+
+  it('take one whose part of speech is unknown over one known to be another, and verbs first for a verb', () => {
+    const search = standing('c_google', 'шукати', 'шукав');
+    const pool = [
+      standing('c_implement', 'впроваджувати'),
+      standing('c_cover', 'переспів'),
+      handy,
+      wow,
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf(search, pool, seed)).toEqual(
+        ['впроваджувати', 'переспів', 'зручний'].sort(),
+      );
+  });
+
+  it('take the closest kind left, a content word before a function word, when too few fit', () => {
+    const retail = standing('c_retail', 'роздріб');
+    const pool = [standing('c_fake', 'підробка'), handy, easily, wow, because, regarding];
+    for (const seed of seeds)
+      expect(distractorsOf(retail, pool, seed)).toEqual(['легко', 'підробка', 'зручний'].sort());
+  });
+
+  it('are function words for a function word while others are left', () => {
+    const pool = [standing('c_cleaning', 'прибирання'), standing('c_cover', 'переспів'), wow];
+    for (const seed of seeds)
+      expect(distractorsOf(regarding, [because, ...pool], seed)).toEqual(
+        expect.arrayContaining(['бо', 'ого']),
+      );
+  });
+});
