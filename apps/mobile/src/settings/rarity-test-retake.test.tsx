@@ -105,7 +105,10 @@ function openCompositionOf(edition: Edition, random: Random = systemRandom) {
 }
 
 /** Settings as the app routes to it, with the Rarity Test and «Мій Мікс» a push away. */
-async function renderSettings(compositionOpening: Opening<Composition> = opened(composition)) {
+async function renderSettings(
+  compositionOpening: Opening<Composition> = opened(composition),
+  initialUrl = '/settings',
+) {
   const shell = testShell({
     composition: compositionOpening,
     remoteSwitches: switchedTo(editionInEffect),
@@ -118,7 +121,7 @@ async function renderSettings(compositionOpening: Opening<Composition> = opened(
       'settings/rarity-test': RarityTestScreen,
       'settings/mix': MixScreen,
     },
-    { shell, initialUrl: '/settings' },
+    { shell, initialUrl },
   );
   await settle();
 }
@@ -238,6 +241,16 @@ describe('Settings › «Пройти тест ще раз»', () => {
 
     expect(screen.getByText('1 з 10')).toBeOnTheScreen();
     expect(screen.getByText(rarityTest.question)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['Settings', '', editionStrings.settings.title],
+    ['the tab «Теми»', '?from=mix', editionStrings.tabs.mix],
+    ['the Feed', '?from=feed', editionStrings.tabs.home],
+  ])('names %s on its back link when opened from there', async (_, query, label) => {
+    await renderSettings(opened(composition), `/settings/rarity-test${query}`);
+
+    expect(screen.getByTestId('rarity-test-back')).toHaveAccessibleName(label);
   });
 
   it('leaves the Rarity Range as it was when the reader goes back halfway', async () => {

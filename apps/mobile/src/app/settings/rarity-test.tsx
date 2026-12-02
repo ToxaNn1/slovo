@@ -22,8 +22,9 @@ import { useQueryParam } from '@/route-params';
  * afresh from the Mix. Its result overwrites the Rarity Range, from 1 (ADR 0156);
  * «ГОТОВО» goes back to Settings and «Перевірити рівень ще раз» draws a new
  * test at once. Going back before the last answer sets nothing. A draw with
- * no Word goes back at once. Opened from the tab «Теми» (`?from=mix`), its
- * back link names that tab, where it goes back to.
+ * no Word goes back at once. Opened from the tab «Теми» (`?from=mix`) or from
+ * the Feed's later question (`?from=feed`), its back link names that tab,
+ * where it goes back to.
  */
 export default function RarityTestScreen() {
   const { colors } = useTokens();
@@ -56,8 +57,7 @@ export default function RarityTestScreen() {
   const back = () => {
     router.back();
   };
-  const backLabel =
-    useQueryParam('from') === 'mix' ? editionStrings.tabs.mix : editionStrings.settings.title;
+  const backLabel = backLabelFrom(useQueryParam('from'));
   const frame = ({ testID, footer, children }: Screen) => (
     <SafeAreaView
       testID={testID}
@@ -95,6 +95,13 @@ export default function RarityTestScreen() {
       frame={frame}
     />
   );
+}
+
+/** The back link names where the screen was opened from: a tab, or else Settings. */
+function backLabelFrom(from: string | undefined): string {
+  if (from === 'mix') return editionStrings.tabs.mix;
+  if (from === 'feed') return editionStrings.tabs.home;
+  return editionStrings.settings.title;
 }
 
 const styles = StyleSheet.create({

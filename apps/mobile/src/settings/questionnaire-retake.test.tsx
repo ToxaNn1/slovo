@@ -100,6 +100,7 @@ async function render(notice?: Parameters<typeof LaterQuestionNotice>[0]['questi
       'settings/index': SettingsScreen,
       'settings/questionnaire': QuestionnaireScreen,
       'settings/mix': () => <Text>Mix in Settings</Text>,
+      'settings/rarity-test': () => <Text>Rarity Test</Text>,
       'mix/index': () => <Text>Mix tab</Text>,
       notice: () => (notice === undefined ? null : <LaterQuestionNotice question={notice} />),
     },
@@ -296,6 +297,17 @@ describe('The Feed Notice of a later question', () => {
     await settle();
 
     expect(screen).toHavePathname('/settings/mix');
+  });
+
+  it('opens the Rarity Test from «Зараз» as opened from the Feed, so its back link names the Feed', async () => {
+    await render('rarityTest');
+    screenSettled();
+
+    await fireEvent.press(screen.getByTestId('later-question-rarityTest-open'));
+    await settle();
+
+    expect(screen).toHavePathname('/settings/rarity-test');
+    expect(screen).toHaveSearchParams({ from: 'feed' });
   });
 
   it('settles «Пізніше» once when it is tapped twice before it is written', async () => {

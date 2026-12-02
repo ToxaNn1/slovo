@@ -107,7 +107,7 @@ export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
             settle(
               () => questionnaire.open(question),
               () => {
-                openScreen(question === 'rarityTest' ? '/settings/rarity-test' : myMix);
+                openScreen(question === 'rarityTest' ? '/settings/rarity-test?from=feed' : myMix);
               },
             );
           }}
