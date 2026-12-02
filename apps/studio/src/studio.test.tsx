@@ -1,6 +1,6 @@
 import { GenerationRequestSchema, normReading, type Scenario } from '@slovo/contracts/studio';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -488,4 +488,54 @@ test('the sample Scenario keeps to the contract', () => {
     0,
   );
   expect(scenario.scenes.length).toBeGreaterThan(0);
+});
+
+describe('form drafts', () => {
+  const reopen = (path: string) => {
+    const history = createMemoryHistory({ initialEntries: [path] });
+    render(
+      <Studio
+        api={fakeStudioApi({
+          password: 'рупор',
+          signedIn: true,
+          generation: fakeGenerationApi({ words, write: sampleScenario }),
+        })}
+        preview={preview}
+        history={history}
+      />,
+    );
+    return history;
+  };
+  const prompt = () => screen.findByLabelText<HTMLTextAreaElement>('Що на відео');
+
+  test('a reload keeps the typed prompt; the URL carries only the draft id', async () => {
+    const user = userEvent.setup();
+    const first = reopen('/freestyle');
+    await user.type(await prompt(), 'Людина йде вулицею');
+    const draft = new URLSearchParams(first.location.search).get('draft');
+    expect(draft).toMatch(/^[a-z0-9]{5}$/);
+    expect(decodeURIComponent(first.location.search)).not.toContain('Людина');
+    cleanup();
+
+    reopen(`/freestyle?draft=${draft ?? ''}`);
+    expect((await prompt()).value).toBe('Людина йде вулицею');
+    cleanup();
+
+    // A tab opened without the id restores the page's latest draft and shows its id.
+    const fresh = reopen('/freestyle');
+    expect((await prompt()).value).toBe('Людина йде вулицею');
+    await waitFor(() => {
+      expect(new URLSearchParams(fresh.location.search).get('draft')).toBe(draft);
+    });
+  });
+
+  test('«Очистити» empties the new Generation’s form', async () => {
+    const user = userEvent.setup();
+    reopen('/');
+    await user.click(await screen.findByRole('button', { name: 'Ідея' }));
+    await user.type(screen.getByLabelText('Слово чи ідея'), 'кава');
+    await user.click(screen.getByRole('button', { name: 'Очистити' }));
+    await user.click(screen.getByRole('button', { name: 'Ідея' }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Слово чи ідея').value).toBe('');
+  });
 });

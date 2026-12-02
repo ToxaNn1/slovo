@@ -16,6 +16,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useId, useRef, useState } from 'react';
 
 import { BigButton, Icon, Screen, SectionLabel, SoftButton } from '../../components/kit';
+import {
+  ClearDraft,
+  type DraftParse,
+  flag,
+  number,
+  oneOf,
+  text,
+  useDraftState,
+} from '../../lib/drafts';
 import type { GenerationApi } from '../generation/generation-api';
 import { fieldClass, Writing } from '../generation/new-generation';
 import { Choices, Progress, SizeName, Slider, Toggle } from '../overlay/overlay-page';
@@ -53,6 +62,18 @@ interface Shot {
   id: string;
   name: string;
 }
+
+const isShot = (raw: unknown): raw is Shot =>
+  typeof raw === 'object' &&
+  raw !== null &&
+  'id' in raw &&
+  typeof raw.id === 'string' &&
+  'name' in raw &&
+  typeof raw.name === 'string';
+
+/** The screenshots kept in a draft; one that does not read drops the list. */
+const shotList: DraftParse<Shot[]> = (raw) =>
+  Array.isArray(raw) && raw.every(isShot) ? raw.map(({ id, name }) => ({ id, name })) : undefined;
 
 function Screenshots({
   api,
@@ -232,12 +253,12 @@ function NewFreestyle({
 }) {
   const queryClient = useQueryClient();
   const promptId = useId();
-  const [prompt, setPrompt] = useState('');
-  const [seconds, setSeconds] = useState(10);
-  const [size, setSize] = useState<Size>('9:16');
-  const [shots, setShots] = useState<Shot[]>([]);
-  const [endCard, setEndCard] = useState(true);
-  const [slovoLook, setSlovoLook] = useState(false);
+  const [prompt, setPrompt] = useDraftState('new', 'prompt', '', text);
+  const [seconds, setSeconds] = useDraftState('new', 'seconds', 10, number);
+  const [size, setSize] = useDraftState<Size>('new', 'size', '9:16', oneOf(SIZES));
+  const [shots, setShots] = useDraftState<Shot[]>('new', 'shots', [], shotList);
+  const [endCard, setEndCard] = useDraftState('new', 'endCard', true, flag);
+  const [slovoLook, setSlovoLook] = useDraftState('new', 'slovoLook', false, flag);
   const create = useMutation({
     mutationFn: () =>
       api.createFreestyle({
@@ -350,6 +371,7 @@ function NewFreestyle({
             Сервер не відповів. Спробуй ще раз.
           </p>
         )}
+        <ClearDraft form="new" />
       </form>
       <MadeVideos api={api} onItem={onItem} />
     </Screen>
@@ -497,7 +519,7 @@ function Rating({
   item: FreestyleItem;
   onItem: (item: FreestyleItem) => void;
 }) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useDraftState(`edit-${item.freestyle.id}`, 'ratingReason', '', text);
   const rate = useMutation({
     mutationFn: (verdict: 'good' | 'bad') =>
       api.rateFreestyle(item.freestyle.id, { verdict, reason: reason.trim() }),
@@ -577,8 +599,14 @@ function FreestyleEditor({
   pollMs: number;
 }) {
   const queryClient = useQueryClient();
-  const [size, setSize] = useState<Size>(item.freestyle.request.size);
-  const [note, setNote] = useState('');
+  const form = `edit-${item.freestyle.id}`;
+  const [size, setSize] = useDraftState<Size>(
+    form,
+    'size',
+    item.freestyle.request.size,
+    oneOf(SIZES),
+  );
+  const [note, setNote] = useDraftState(form, 'note', '', text);
   const [repairedNow, setRepairedNow] = useState(false);
   const [renderId, setRenderId] = useState<string | null>(null);
   const reported = useRef(new Set<number>());
@@ -720,6 +748,7 @@ function FreestyleEditor({
         >
           Попросити Claude
         </SoftButton>
+        <ClearDraft form={form} />
       </div>
       <Rating api={api} item={item} onItem={onItem} />
       <Choices

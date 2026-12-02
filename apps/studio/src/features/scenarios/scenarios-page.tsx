@@ -4,6 +4,7 @@ import {
   MASCOT_MOODS,
   type MascotMood,
   type Scenario,
+  ScenarioSchema,
   scenarioSeconds,
   type Size,
   type WordGeneration,
@@ -20,6 +21,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, useState } from 'react';
 
 import { Banner, BigButton, Screen, Sheet, SoftButton } from '../../components/kit';
+import { ClearDraft, type DraftParse, schema, text, useDraftState } from '../../lib/drafts';
 import { cn } from '../../lib/utils';
 import { fieldClass, problemOf, Writing } from '../generation/new-generation';
 import type { GenerationApi } from '../generation/generation-api';
@@ -309,6 +311,24 @@ function SceneEditor({
   );
 }
 
+/** An unsaved edit of a Scenario and the saved version it started from. */
+interface Edit {
+  base: Scenario;
+  edited: Scenario;
+}
+
+const readScenario = schema(ScenarioSchema);
+
+const readEdit: DraftParse<Edit | null> = (raw) => {
+  if (raw === null) return null;
+  if (typeof raw !== 'object' || !('base' in raw) || !('edited' in raw)) return undefined;
+  const base = readScenario(raw.base);
+  const edited = readScenario(raw.edited);
+  return base === undefined || edited === undefined ? undefined : { base, edited };
+};
+
+const same = (a: Scenario, b: Scenario | undefined) => JSON.stringify(a) === JSON.stringify(b);
+
 function ScenarioEditor({
   api,
   generation,
@@ -327,7 +347,13 @@ function ScenarioEditor({
   onClose: () => void;
 }) {
   const saved = generation.scenarios[index];
-  const [draft, setDraft] = useState<Scenario | undefined>(saved);
+  const form = `edit-${String(index)}`;
+  const [kept, setKept] = useDraftState<Edit | null>(form, 'scenario', null, readEdit);
+  // An edit of an older version of the Scenario (Claude rewrote it since) is not restored.
+  const draft = kept !== null && same(kept.base, saved) ? kept.edited : saved;
+  const setDraft = (edited: Scenario) => {
+    if (saved !== undefined) setKept({ base: saved, edited });
+  };
   const save = useMutation({
     mutationFn: (edited: Scenario) => api.saveScenario(generation.id, index, edited),
     onSuccess: onGeneration,
@@ -354,6 +380,7 @@ function ScenarioEditor({
           >
             {save.isPending ? 'Зберігаю…' : dirty ? 'Зберегти' : 'Збережено'}
           </BigButton>
+          {dirty && <ClearDraft form={form} className="self-center" />}
         </>
       }
     >
@@ -416,7 +443,8 @@ function AskSheet({
   onAsked: (instruction: string) => void;
   onClose: () => void;
 }) {
-  const [instruction, setInstruction] = useState('');
+  const form = `ask-${String(index)}`;
+  const [instruction, setInstruction] = useDraftState(form, 'instruction', '', text);
   const ask = instruction.trim();
   return (
     <Sheet title="Попросити Claude" onClose={onClose}>
@@ -442,6 +470,7 @@ function AskSheet({
       >
         Надіслати
       </BigButton>
+      <ClearDraft form={form} className="self-center" />
     </Sheet>
   );
 }
