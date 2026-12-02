@@ -4,7 +4,7 @@
 import { sentences } from '@slovo/core';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import Svg, { Defs, Rect } from 'react-native-svg';
 
 import { HalftoneDots } from '../primitives/HalftoneDots';
@@ -131,7 +131,9 @@ export function HubTag({ text }: { text: string }) {
  * one's node turns red and its row opens into a red card with «ГРАТИ», which
  * starts a Game. The row carries the test ID, its «ГРАТИ» `${testID}-play`.
  * Given its place on the screen, the row rises in after the rows before it;
- * under Reduce Motion it fades in instead.
+ * under Reduce Motion it fades in instead. Choosing another mode swaps the
+ * card at once: no layout or fade animation, which would move the rows while
+ * the bands and their titles jump and draw them over each other.
  */
 export function GameHubMode({
   glyph,
@@ -270,11 +272,7 @@ export function GameHubMode({
       )}
     </Pressable>
   );
-  return (
-    <Animated.View layout={LinearTransition}>
-      {cascadeIndex === undefined ? row : <CascadeIn index={cascadeIndex}>{row}</CascadeIn>}
-    </Animated.View>
-  );
+  return cascadeIndex === undefined ? row : <CascadeIn index={cascadeIndex}>{row}</CascadeIn>;
 }
 
 /** The chosen mode's red card under its halftone, with its texts and «ГРАТИ». */
@@ -299,8 +297,7 @@ function ChosenCard({
   const { voice } = useEdition();
   const dots = `${testID ?? 'hub'}-dots`;
   return (
-    <Animated.View
-      entering={FadeIn}
+    <View
       style={[
         styles.card,
         { backgroundColor: colors.accent, borderBottomColor: colors.accentEdge },
@@ -352,7 +349,7 @@ function ChosenCard({
           {play}
         </Text>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
