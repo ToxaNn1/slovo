@@ -8949,6 +8949,14 @@
                           ],
                           "type": "string"
                         },
+                        "placeNames": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "synonymRows": {
                           "enum": [
                             "on",
@@ -10010,6 +10018,7 @@
                         "game",
                         "corrections",
                         "idioms",
+                        "placeNames",
                         "synonymRows",
                         "tips",
                         "account",
@@ -10757,6 +10766,14 @@
                           ],
                           "type": "string"
                         },
+                        "placeNames": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "synonymRows": {
                           "enum": [
                             "on",
@@ -11818,6 +11835,7 @@
                         "game",
                         "corrections",
                         "idioms",
+                        "placeNames",
                         "synonymRows",
                         "tips",
                         "account",
@@ -12489,6 +12507,14 @@
                           ],
                           "type": "string"
                         },
+                        "placeNames": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "synonymRows": {
                           "enum": [
                             "on",
@@ -13550,6 +13576,7 @@
                         "game",
                         "corrections",
                         "idioms",
+                        "placeNames",
                         "synonymRows",
                         "tips",
                         "account",

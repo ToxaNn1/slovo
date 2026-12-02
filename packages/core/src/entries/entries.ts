@@ -22,7 +22,7 @@ import {
   type MixKindName,
   type ShownKind,
 } from './entry-kinds';
-import { kindShown, type KindsInMix, type MixState } from './mix';
+import { entryOn, kindShown, type KindsInMix, type MixState } from './mix';
 import { EVERY_RARITY, holdsEveryRarity, withinRarityRange } from './rarity-range';
 import type { ContentReadPort } from '../ports';
 
@@ -355,6 +355,19 @@ export function createEntries({
     return ids.filter((id) => !choices.isHidden(id));
   }
 
+  /**
+   * The ids among the Idioms' that the Edition in effect turns on: every one
+   * while `placeNames` is in effect, else those that are not a place name.
+   */
+  async function idiomsOn(ids: readonly string[]): Promise<readonly string[]> {
+    if (edition.isFeatureEnabled('placeNames')) return ids;
+    const idioms = await live.idiom();
+    return ids.filter((id) => {
+      const idiom = idioms.get(id);
+      return idiom !== undefined && entryOn(edition, idiom);
+    });
+  }
+
   async function eligible(): Promise<EntryIds> {
     const mix = choices.mix();
     const kinds = kindsOf(mix);
@@ -363,7 +376,7 @@ export function createEntries({
     const [words, corrections, idioms, synonymRows, tips] = await Promise.all([
       idsInCategories('word', categoryIdsIn('word', mix)).then((ids) => inRarityRange('word', ids)),
       eligibleCorrectionIds(mix),
-      ofKind('idiom'),
+      ofKind('idiom').then(idiomsOn),
       ofKind('synonymRow'),
       ofKind('tip'),
     ]);

@@ -246,7 +246,7 @@ A fixed expression whose meaning is not the sum of its words, with its Definitio
 _Avoid_: Phrase, expression (for the Entry; the expression is its text); saying or proverb for the Entry (a proverb is an Idiom of Idiom Type `proverb`)
 
 **Idiom Type**:
-What kind of fixed expression an Idiom is: `idiom` («фразеологізм»), an idiom proper; `placeName` («топонім»), a place name whose etymology tells the story of its name and is required; or `proverb` («прислів’я»), a proverb or saying. A place name and a proverb share the Idiom's card, Feed turn, Mix switch and lists; only the chip differs.
+What kind of fixed expression an Idiom is: `idiom` («фразеологізм»), an idiom proper; `placeName` («топонім»), a place name whose etymology tells the story of its name and is required; or `proverb` («прислів’я»), a proverb or saying. A place name and a proverb share the Idiom's card, Feed turn, Mix switch and lists; only the chip differs. The place names have a Feature Switch of their own, `placeNames`, which needs `idioms`: off, no place name is picked anywhere, while the other Idioms stay.
 _Avoid_: Subtype, kind (a kind is Word, Correction, Idiom, Synonym Row or Tip)
 
 **Retired Idiom**:
@@ -470,7 +470,7 @@ A Category, of Words or of Corrections, the user took out of their Mix, whether 
 _Avoid_: Muted topic
 
 **Eligible Entry**:
-An Entry that may appear anywhere new (the Feed, notifications, widgets, the Game): not Retired, of a kind whose Feature Switch is in effect, in the user's Mix (a Word of a Category in the Mix; a Correction while Corrections and its Category are in; an Idiom while Idioms are in; a Synonym Row while Synonym Rows are in; a Tip while Tips are in; each within the Rarity Range, or with no rarity written yet) and not Hidden. An Entry that is not eligible stays visible wherever the user already keeps it.
+An Entry that may appear anywhere new (the Feed, notifications, widgets, the Game): not Retired, of a kind whose Feature Switch is in effect, in the user's Mix (a Word of a Category in the Mix; a Correction while Corrections and its Category are in; an Idiom while Idioms are in, a place name only while `placeNames` is on too; a Synonym Row while Synonym Rows are in; a Tip while Tips are in; each within the Rarity Range, or with no rarity written yet) and not Hidden. An Entry that is not eligible stays visible wherever the user already keeps it.
 _Avoid_: Available, visible, active entry
 
 **Comparison Key**:

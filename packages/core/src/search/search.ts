@@ -11,6 +11,7 @@ import type {
 
 import type { Edition } from '../edition/edition';
 import { byKind, featureOfKind, type ByKind, type MixKind } from '../entries/entry-kinds';
+import { entryOn } from '../entries/mix';
 import type { ContentReadPort } from '../ports';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -29,7 +30,8 @@ const GROUP_LIMIT = 50;
  * What Search found, each kind in its own group («Слова», «Виправлення»,
  * «Вислови», «Синоніми», «Поради»): exact matches first, then in the
  * Edition's alphabet by the text the Entry is shown by. A kind the Edition
- * turns off gives an empty group.
+ * turns off gives an empty group, and the place names leave the Idioms'
+ * while `placeNames` is off.
  */
 export interface SearchResults {
   /** The Words whose Lemma matches. */
@@ -210,7 +212,10 @@ export function createSearch({
       ) =>
         keyed
           .filter(
-            ({ entry, keys }) => !hidden.has(entry.id) && keys.some((key) => matches(key, wanted)),
+            ({ entry, keys }) =>
+              !hidden.has(entry.id) &&
+              entryOn(edition, entry) &&
+              keys.some((key) => matches(key, wanted)),
           )
           .sort((a, b) => exact(a) - exact(b) || collator.compare(a.shown, b.shown))
           .slice(0, GROUP_LIMIT)

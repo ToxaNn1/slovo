@@ -61,6 +61,17 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Картки з приказками, фразеологізмами й назвами місць.',
     group: 'content',
   },
+  /**
+   * The Idioms of Idiom Type `placeName`: off, every place name leaves the
+   * Feed, Search, the Game, the Curated Collections and every other place an
+   * Entry is picked, while the other Idioms stay; off while `idioms` is.
+   */
+  placeNames: {
+    name: 'Топоніми',
+    line: 'Картки з назвами місць і історіями цих назв.',
+    group: 'content',
+    dependsOn: ['idioms'],
+  },
   /** Synonym Rows: the fourth kind of Entry, a dominant word and a row of its synonyms. */
   synonymRows: {
     name: 'Ряди синонімів',

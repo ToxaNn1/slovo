@@ -3,6 +3,7 @@ import type { CuratedCollection } from '@slovo/contracts';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import { buildEntryRow, type EntryRowModel } from '../entries/entry-row';
+import { entryOn } from '../entries/mix';
 import { createSubscribers } from '../in-turn';
 import { todayKey, type LocalDate } from '../local-date';
 import { knowledgeRecords } from '../knowledge/records';
@@ -148,12 +149,15 @@ export async function openCuratedCollections({
   const published = (collectionId: string) =>
     all.find(({ id, publishedOn }) => id === collectionId && publishedOn <= todayKey(clock));
 
-  /** The live Entries of the collection in its order: the Retired ones skipped. */
+  /**
+   * The live Entries of the collection in its order: the Retired ones skipped,
+   * and those the Edition in effect turns off (`entryOn`).
+   */
   async function liveEntries(collection: CuratedCollection) {
     const found = await entries.getManyOfAnyKind(collection.entryIds);
     return collection.entryIds.flatMap((id) => {
       const entry = found.get(id);
-      return entry === undefined || entry.retired ? [] : [entry];
+      return entry === undefined || entry.retired || !entryOn(edition, entry) ? [] : [entry];
     });
   }
 

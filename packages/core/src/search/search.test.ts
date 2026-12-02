@@ -267,6 +267,20 @@ describe('Search over every kind of Entry', () => {
     expect(await groupsOf(search, 'бр')).toEqual({ ...NO_GROUPS, synonymRows: ['бравурний'] });
   });
 
+  it('leaves out the place-name Idioms while the Edition turns place names off', async () => {
+    const search = await searchOver(
+      {
+        idioms: [
+          idiom('i_saying', { expression: 'бити байдики' }),
+          idiom('i_place', { expression: 'Бар', idiomType: 'placeName' }),
+        ],
+      },
+      { off: ['placeNames'] },
+    );
+
+    expect((await groupsOf(search, 'ба')).idioms).toEqual(['бити байдики']);
+  });
+
   it('gives no group for a kind the Edition turns off', async () => {
     const search = await searchOver(pack, {
       off: ['corrections', 'idioms', 'synonymRows', 'tips'],

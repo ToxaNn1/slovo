@@ -190,7 +190,7 @@ describe('the Kill switch through the admin API', () => {
 describe('a switch turned off alone', () => {
   it.each([
     ['corrections', ['gameSurvival', 'gameAnglicism', 'gameTypeWord', 'gameCorrection']],
-    ['idioms', ['gameIdiomMeaning', 'gameBuildIdiom']],
+    ['idioms', ['gameIdiomMeaning', 'gameBuildIdiom', 'placeNames']],
     ['communityCounters', ['communityWord']],
     ['account', ['sync']],
     ['notifications', ['notificationExplainer']],
