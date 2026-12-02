@@ -9,6 +9,7 @@ import {
   theNumberOfThePrompt,
   theOption,
   resetGameScreen,
+  startMode,
 } from './test-support';
 
 beforeEach(resetGameScreen);
@@ -17,7 +18,7 @@ describe('the Game screen', () => {
   it('heads a Round with its mode’s title, the Round in play and the Lives, and loses a Life to a wrong answer', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+    await startMode('guess-word');
     await waitFor(() => {
       expect(screen.getByRole('header', { name: 'Вгадай слово · 1/15' })).toBeOnTheScreen();
     });
@@ -46,16 +47,16 @@ describe('the Game screen', () => {
   });
 
   it.each([
-    ['a Word', { corrections: 15 }, 'game-mode-correction', 'roundOptionWord'],
-    ['a sentence', { idioms: 15 }, 'game-mode-idiom-meaning', 'roundOptionSentence'],
-    ['a long text', { idioms: 15, longSenses: true }, 'game-mode-idiom-meaning', 'roundOptionLong'],
+    ['a Word', { corrections: 15 }, 'correction', 'roundOptionWord'],
+    ['a sentence', { idioms: 15 }, 'idiom-meaning', 'roundOptionSentence'],
+    ['a long text', { idioms: 15, longSenses: true }, 'idiom-meaning', 'roundOptionLong'],
   ] as const)(
     'sizes the options for their text when each is %s',
     async (_, content, mode, role) => {
       await open(content);
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId(mode));
+      await startMode(mode);
       await waitFor(() => {
         expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
       });
@@ -70,7 +71,7 @@ describe('the Game screen', () => {
   it('asks before leaving a Game in the Edition’s words: «Грати далі» plays on, «Вийти» leaves', async () => {
     await open({ corrections: 15 });
     await renderScreen();
-    await fireEvent.press(screen.getByTestId('game-mode-type-word'));
+    await startMode('type-word');
     await waitFor(() => {
       expect(screen.getByTestId('game-round')).toBeOnTheScreen();
     });
@@ -98,7 +99,7 @@ describe('the Game screen', () => {
     it('stays out of the Round, which board 07 draws without it, and meets the Game’s end sad', async () => {
       await open({ corrections: 15 });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-survival'));
+      await startMode('survival');
       expect(screen.getByRole('header', { name: 'Виживання' })).toBeOnTheScreen();
       expect(screen.queryByTestId(/^mascot-/)).toBeNull();
 
@@ -123,7 +124,7 @@ describe('the Game screen', () => {
     it('stays out of the Game with its Feature Switch off, as in 0.9', async () => {
       await open({ corrections: 15, switchedOff: ['mascot'] });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-survival'));
+      await startMode('survival');
 
       await answerSurvivalRound(true);
       expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Влучно!');
@@ -150,7 +151,7 @@ describe('the Game screen', () => {
     it('heads a Round with «Вгадай слово · 1/N» over the question, no title in the header, and shows the Lives as hexagons only, read as «Життів: n з N», one less after a wrong answer', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+      await startMode('guess-word');
       await waitFor(() => {
         expect(screen.getByRole('header', { name: /^Вгадай слово · 1\/\d+$/ })).toBeOnTheScreen();
       });
@@ -167,7 +168,7 @@ describe('the Game screen', () => {
     it('heads «Наголос» with «Наголос · 1/N» over «Де наголос?», no title in the header', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
       await waitFor(() => {
         expect(screen.getByRole('header', { name: /^Наголос · 1\/\d+$/ })).toBeOnTheScreen();
       });
@@ -178,7 +179,7 @@ describe('the Game screen', () => {
     it('shows no Lives in «На час», which has no Lives', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-timed'));
+      await startMode('timed');
       await waitFor(() => {
         expect(screen.getByRole('header', { name: 'На час' })).toBeOnTheScreen();
       });
@@ -189,7 +190,7 @@ describe('the Game screen', () => {
     it('labels the question without the Round’s number', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+      await startMode('guess-word');
       await waitFor(() => {
         expect(screen.getByText('Визначення', HIDDEN)).toBeOnTheScreen();
       });
@@ -199,7 +200,7 @@ describe('the Game screen', () => {
     it('heads «Наголос» with «Де наголос?» alone, over the Word’s vowels and the hint', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
       await waitFor(() => {
         expect(screen.getByRole('header', { name: 'Де наголос?' })).toBeOnTheScreen();
       });
@@ -214,7 +215,7 @@ describe('the Game screen', () => {
     it('asks «Впиши слово» as «Як сказати краще?» over the wrong form alone, with no sentence', async () => {
       await open({ corrections: 15, switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-type-word'));
+      await startMode('type-word');
       await waitFor(() => {
         expect(screen.getByTestId('game-instead')).toHaveTextContent(/^замість «хибне\d+»$/);
       });
@@ -229,7 +230,7 @@ describe('the Game screen', () => {
     it('asks «Звідки слово» as «Звідки це слово?» over the Word alone, with no Definition', async () => {
       await open({ origins: 15, switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-origin'));
+      await startMode('origin');
       await waitFor(() => {
         expect(screen.getByTestId('game-word')).toHaveTextContent(/^сло́?во\d+$/);
       });
@@ -245,7 +246,7 @@ describe('the Game screen', () => {
     it('sets the Mascot beside the question: waiting, glad at a right answer, wincing at a wrong one', async () => {
       await open({ switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+      await startMode('guess-word');
       await waitFor(() => {
         expect(screen.getByTestId('mascot-waits')).toBeOnTheScreen();
       });
@@ -265,7 +266,7 @@ describe('the Game screen', () => {
     it('makes the Mascot sad when the last Life is lost', async () => {
       await open({ corrections: 15, switchedOn: BOARD });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-survival'));
+      await startMode('survival');
       for (;;) {
         await waitFor(() => {
           expect(screen.getByTestId('game-prompt')).toBeTruthy();
@@ -281,7 +282,7 @@ describe('the Game screen', () => {
     it('keeps the Mascot out of the Round with its switch off', async () => {
       await open();
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+      await startMode('guess-word');
       await waitFor(() => {
         expect(screen.getByTestId('game-prompt')).toBeOnTheScreen();
       });
@@ -297,7 +298,7 @@ describe('the Game screen', () => {
 
     async function play(mode: string) {
       await renderScreen();
-      await fireEvent.press(screen.getByTestId(mode));
+      await startMode(mode);
       await waitFor(() => {
         expect(optionsShown()).toHaveLength(4);
       });
@@ -305,7 +306,7 @@ describe('the Game screen', () => {
 
     it('draws a short option large and without a key, and stamps the right one with ✓', async () => {
       await open({ corrections: 15 });
-      await play('game-mode-correction');
+      await play('correction');
 
       const { fontSize } = typeStyle('roundOptionWord', coreTokens);
       optionsShown().forEach((option) => {
@@ -328,7 +329,7 @@ describe('the Game screen', () => {
 
     it('keys no option, long ones neither (owner, 15.11), and after a wrong pick stamps ✓ on the right one and crosses the wrong one out', async () => {
       await open({ idioms: 15 });
-      await play('game-mode-idiom-meaning');
+      await play('idiom-meaning');
 
       optionsShown().forEach((option) => {
         KEYS.forEach((key) => {

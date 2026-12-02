@@ -16,7 +16,8 @@ function card(state: CrosswordDayCardState, onPress: () => void = jest.fn()) {
     <TokensProvider tokens={coreTokens} colorScheme="light">
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <CrosswordDayCard
-          title="Crossword of the day · 2 November"
+          title="Crossword of the day"
+          kicker="New daily"
           state={state}
           onPress={onPress}
           testID="crossword"
@@ -26,35 +27,47 @@ function card(state: CrosswordDayCardState, onPress: () => void = jest.fn()) {
   );
 }
 
+const grid = [
+  ['lit', 'lit', 'block'],
+  ['cell', 'block', 'cell'],
+] as const;
+const start = {
+  kind: 'start',
+  line: '2 November, 7 × 7 · 9 words',
+  action: 'Start',
+  grid,
+} as const;
+
 describe('CrosswordDayCard', () => {
-  it('keeps its button beside the name, and drops it under the name at the largest text sizes', async () => {
-    const start = { kind: 'start', line: '7 × 7, 9 words', action: 'Start' } as const;
+  it('draws its small grid beside the texts, and leaves it out at the largest text sizes', async () => {
     Dimensions.set({ window: { ...window, fontScale: 1 } });
     await render(card(start));
-    expect(screen.getByTestId('crossword-row')).toHaveStyle({ flexDirection: 'row' });
+    expect(screen.getByTestId('crossword-grid')).toBeOnTheScreen();
 
     Dimensions.set({ window: { ...window, fontScale: 2 } });
     await render(card(start));
-    expect(screen.getByTestId('crossword-row')).toHaveStyle({ flexDirection: 'column' });
+    expect(screen.queryByTestId('crossword-grid')).toBeNull();
   });
 
-  it('reads a crossword not started as one button: its name, size line and action', async () => {
+  it('reads a crossword not started as one button: its tag, name, line and action', async () => {
     const onPress = jest.fn();
-    await render(card({ kind: 'start', line: '7 × 7, 9 words', action: 'Start' }, onPress));
+    await render(card(start, onPress));
 
     const button = screen.getByRole('button', {
-      name: 'Crossword of the day · 2 November. 7 × 7, 9 words. Start',
+      name: 'New daily. Crossword of the day. 2 November, 7 × 7 · 9 words. Start',
     });
-    expect(screen.getByText('7 × 7, 9 words')).toBeOnTheScreen();
+    expect(screen.getByText('2 November, 7 × 7 · 9 words')).toBeOnTheScreen();
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it('shows a started crossword as the Words solved of all', async () => {
-    await render(card({ kind: 'resume', action: 'Continue', solved: 3, total: 9 }));
+    await render(
+      card({ kind: 'resume', line: '2 November', action: 'Continue', solved: 3, total: 9, grid }),
+    );
 
     const button = screen.getByRole('button', {
-      name: 'Crossword of the day · 2 November. Continue',
+      name: 'New daily. Crossword of the day. 2 November. Continue',
     });
     expect(button).toHaveAccessibilityValue({ min: 0, max: 9, now: 3 });
     expect(screen.getByText('Continue')).toBeOnTheScreen();
@@ -75,7 +88,7 @@ describe('CrosswordDayCard', () => {
 
     expect(
       screen.getByRole('button', {
-        name: 'Crossword of the day · 2 November. ✓ Solved. in 4 min',
+        name: 'Crossword of the day. ✓ Solved. in 4 min',
       }),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('crossword-cell-0-0')).toBeOnTheScreen();
@@ -88,7 +101,7 @@ describe('CrosswordDayCard', () => {
     await render(card({ kind: 'solved', mark: '✓ Solved', result: undefined, grid: [[true]] }));
 
     expect(
-      screen.getByRole('button', { name: 'Crossword of the day · 2 November. ✓ Solved' }),
+      screen.getByRole('button', { name: 'Crossword of the day. ✓ Solved' }),
     ).toBeOnTheScreen();
   });
 });

@@ -63,7 +63,6 @@ const strings = testStrings({
       answerCard: { right: 'Spot on!', wrong: 'Close. Next one will land.', next: 'Next →' },
       banner: {
         right: ['Spot on!'],
-        xp: '+{count} XP',
         wrong: 'Miss',
         lastLife: 'No Lives left',
         answer: 'Close. The right one: {answer}',
@@ -1351,6 +1350,24 @@ describe('GameRound', () => {
 
       expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Next →' })).toBeOnTheScreen();
+    });
+
+    it('lights no right option under the banner of a wrong answer, which names the answer itself', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+
+      expect(screen.getByRole('button', { name: 'ardent, Your choice' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'candid' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'candid, Right' })).toBeNull();
+    });
+
+    it('lights the right option under the banner of a right answer', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+
+      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
     });
 
     it('shows no button on the banner of a wrong answer in a Game with a time limit', async () => {

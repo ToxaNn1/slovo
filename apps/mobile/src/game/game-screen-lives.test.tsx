@@ -9,6 +9,7 @@ import {
   timerLabel,
   pass,
   resetGameScreen,
+  startMode,
 } from './test-support';
 
 beforeEach(resetGameScreen);
@@ -18,7 +19,7 @@ describe('the Games boards’ Lives and time', () => {
     await open({ corrections: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-survival'));
+    await startMode('survival');
     await waitFor(() => {
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 3 з 3');
     });
@@ -49,7 +50,7 @@ describe('the Games boards’ Lives and time', () => {
         schedule: systemSchedule,
       });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-timed'));
+      await startMode('timed');
     }
 
     it('runs 60 seconds and goes straight to «Фініш» once they are up', async () => {

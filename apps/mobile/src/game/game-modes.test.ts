@@ -9,7 +9,13 @@ import {
 } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { gameModeCard, gameModeGroups, gameModeStrings, gameModeToast } from './game-modes';
+import {
+  firstChosenMode,
+  gameHubMode,
+  gameModeGroups,
+  gameModeStrings,
+  gameModeToast,
+} from './game-modes';
 import { strings as allStrings } from '../test-support';
 
 const { game: strings } = allStrings;
@@ -89,9 +95,9 @@ async function open({
   return offersPlanned(app);
 }
 
-/** The cards of the modes on offer, as the Game screen shows them. */
+/** The rows of the modes on offer, as the Game screen shows them. */
 const cardsOf = ({ game }: Composition, mixPlace: MixPlace = 'tab') =>
-  game.state.modes.map((offer) => gameModeCard(offer, strings, mixPlace));
+  game.state.modes.map((offer) => gameHubMode(offer, strings, mixPlace));
 
 const guessWordCard = {
   glyph: 'Д?',
@@ -104,33 +110,21 @@ const correctionCard = {
   line: 'Як кажуть українською',
 };
 
-describe('the card of each Game Mode on offer', () => {
-  it('draws a mode that can start with its texts and no refusal', async () => {
+describe('the row of each Game Mode on offer', () => {
+  it('draws a mode that can start and was not played as fresh, with no note', async () => {
     const [guessWord] = cardsOf(await open({ words: 15 }));
 
-    expect(guessWord).toEqual({
-      ...guessWordCard,
-      canStart: true,
-      refusal: undefined,
-      best: 'Ще жодної гри',
-      bestLabel: 'Ще жодної гри',
-    });
+    expect(guessWord).toEqual({ ...guessWordCard, note: undefined, mark: 'fresh' });
   });
 
-  it("draws a mode still planned as one that can't start yet, with no refusal", () => {
-    const card = gameModeCard(
+  it('draws a mode still planned as locked, «Ще розминається»', () => {
+    const card = gameHubMode(
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: false, planning: true },
       strings,
       'tab',
     );
 
-    expect(card).toEqual({
-      ...guessWordCard,
-      canStart: false,
-      refusal: undefined,
-      best: 'Ще жодної гри',
-      bestLabel: 'Ще жодної гри',
-    });
+    expect(card).toEqual({ ...guessWordCard, note: 'Ще розминається', mark: 'locked' });
   });
 
   it("says why a mode can't start, in its own text for each refusal", async () => {
@@ -140,25 +134,19 @@ describe('the card of each Game Mode on offer', () => {
     expect(tooFew.slice(0, 2)).toEqual([
       {
         ...guessWordCard,
-        canStart: false,
-        refusal: 'Цьому режиму бракує слів і висловів. Поверни категорії на вкладці «Теми».',
-        best: 'Ще жодної гри',
-        bestLabel: 'Ще жодної гри',
+        note: 'Цьому режиму бракує слів і висловів. Поверни категорії на вкладці «Теми».',
+        mark: 'locked',
       },
       {
         ...correctionCard,
-        canStart: false,
-        refusal: 'Цьому режиму бракує виправлень. Поверни категорії виправлень на вкладці «Теми».',
-        best: 'Ще жодної гри',
-        bestLabel: 'Ще жодної гри',
+        note: 'Цьому режиму бракує виправлень. Поверни категорії виправлень на вкладці «Теми».',
+        mark: 'locked',
       },
     ]);
     expect(outOfMix[1]).toEqual({
       ...correctionCard,
-      canStart: false,
-      refusal: 'Виправлення вимкнено. Увімкни їх на вкладці «Теми».',
-      best: 'Ще жодної гри',
-      bestLabel: 'Ще жодної гри',
+      note: 'Виправлення вимкнено. Увімкни їх на вкладці «Теми».',
+      mark: 'locked',
     });
   });
 
@@ -166,27 +154,18 @@ describe('the card of each Game Mode on offer', () => {
     const tooFew = cardsOf(await open({ words: 14 }), 'settings');
     const outOfMix = cardsOf(await open({ words: 14, correctionsInMix: false }), 'settings');
 
-    expect(tooFew[0]?.refusal).toBe(
+    expect(tooFew[0]?.note).toBe(
       'Цьому режиму бракує слів і висловів. Поверни категорії в Налаштуваннях, «Мої Теми».',
     );
-    expect(outOfMix[1]?.refusal).toBe(
-      'Виправлення вимкнено. Увімкни їх у Налаштуваннях, «Мої Теми».',
-    );
+    expect(outOfMix[1]?.note).toBe('Виправлення вимкнено. Увімкни їх у Налаштуваннях, «Мої Теми».');
   });
 
   it.each([
     [{ result: 12, of: 15 }, 'Рекорд: 12 з 15'],
     [{ result: 23 }, 'Рекорд: 23'],
-    [undefined, 'Ще жодної гри'],
-  ])('shows the Best result %j as «%s», read the same', (best, text) => {
-    const card = gameModeCard(
-      {
-        modeId: 'stress',
-        entryKind: 'word',
-        group: 'sound',
-        canStart: true,
-        ...(best === undefined ? {} : { best }),
-      },
+  ])('marks a mode with the Best result %j as played, «%s»', (best, text) => {
+    const card = gameHubMode(
+      { modeId: 'stress', entryKind: 'word', group: 'sound', canStart: true, best },
       strings,
       'tab',
     );
@@ -195,28 +174,34 @@ describe('the card of each Game Mode on offer', () => {
       glyph: 'А́',
       title: 'Наголос',
       line: 'Торкнись наголошеної голосної',
-      canStart: true,
-      refusal: undefined,
-      best: text,
-      bestLabel: text,
+      note: text,
+      mark: 'played',
     });
-  });
-
-  it("with the toast, draws a mode that can't start as one that can, with no refusal", async () => {
-    const [guessWord] = (await open({ words: 14 })).game.state.modes.map((offer) =>
-      gameModeCard(offer, strings, 'tab', { toast: true }),
-    );
-
-    expect(guessWord).toMatchObject({ ...guessWordCard, canStart: true, refusal: undefined });
   });
 
   it('fails loudly for a registered mode the Edition gives no strings', async () => {
     const app = await open({ words: 15, gameModes: [unnamedMode] });
 
     expect(app.game.state.modes.map(({ modeId }) => modeId)).toContain('test-unnamed');
-    expect(() => app.game.state.modes.map((offer) => gameModeCard(offer, strings, 'tab'))).toThrow(
+    expect(() => app.game.state.modes.map((offer) => gameHubMode(offer, strings, 'tab'))).toThrow(
       'test-unnamed',
     );
+  });
+});
+
+describe('the mode chosen on the hub at first', () => {
+  const offer = (modeId: string, canStart: boolean): GameModeOffer =>
+    canStart
+      ? { modeId, entryKind: 'word', group: 'lead', canStart }
+      : { modeId, entryKind: 'word', group: 'lead', canStart, planning: true };
+
+  it('is the first mode that can start', () => {
+    expect(firstChosenMode([offer('a', false), offer('b', true), offer('c', true)])).toBe('b');
+  });
+
+  it('is the first mode while none can start, and none on an empty hub', () => {
+    expect(firstChosenMode([offer('a', false), offer('b', false)])).toBe('a');
+    expect(firstChosenMode([])).toBeUndefined();
   });
 });
 

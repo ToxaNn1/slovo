@@ -52,9 +52,11 @@ export { CollectionShareSheet } from './saved/CollectionShareSheet';
 export {
   CrosswordDayCard,
   type CrosswordDayCardState,
+  type CrosswordHubCell,
+  type CrosswordHubGrid,
   type CrosswordMiniCell,
 } from './game/CrosswordDayCard';
-export { GameModeCard, GameModeGroupTitle, GamesTitle } from './game/GameModeCard';
+export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from './game/GameHub';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
 export { GameEndPoster } from './game/GameEndPoster';
 export { AnswerCard } from './game/AnswerCard';
@@ -77,7 +79,7 @@ export { ScreenTitle, SectionLabel } from './primitives/headings';
 export { Chip } from './primitives/Chip';
 export { AnswerTiles, type AnswerTile } from './primitives/AnswerTiles';
 export { ChipChoice } from './mix/ChipChoice';
-export { coverToneAt, MixCategoryCover, type MixCoverTone } from './mix/MixCategoryCover';
+export { MixCategoryCover, type MixCoverTone } from './mix/MixCategoryCover';
 export { MixSettingTile, type MixSettingBar } from './mix/MixSettingTile';
 export { LaterButton, OnboardingStep, stepStyles } from './onboarding/OnboardingStep';
 export { OnboardingVoiceList } from './onboarding/OnboardingVoiceList';
@@ -208,6 +210,7 @@ export {
   onboardingLayout,
   railScreen,
   rowPadding,
+  gameHub,
   savedHeader,
   accountCardRadius,
   signInButtonHeight,

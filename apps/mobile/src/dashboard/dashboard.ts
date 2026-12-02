@@ -1,6 +1,6 @@
 import type { CorrectionType } from '@slovo/contracts';
 import type { DashboardBlock, LocalDate } from '@slovo/core';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { useComposition } from '../composition';
@@ -62,13 +62,16 @@ export function useDashboardScreen(): DashboardScreen {
   const today = useSubscribed(feed, (source) => source.today);
   const openScreen = useOpenScreen();
   const openEntryScreen = useOpenEntry();
+  const router = useRouter();
   const focused = useIsFocused();
   const asked = useSyncExternalStore(wordOfTheDayLanding.subscribe, wordOfTheDayLanding.asked);
   useEffect(() => {
     if (!focused || asked?.feedOpener !== 'dashboard' || asked === feedOpenedFor) return;
     feedOpenedFor = asked;
-    openScreen('/feed');
-  }, [focused, asked, openScreen]);
+    // The Feed is a tab, as its own tab press opens it: a tap held by the screen opener
+    // would spend the ask and open nothing. Navigating to a tab twice lands on it once.
+    router.navigate('/feed');
+  }, [focused, asked, router]);
   return {
     blocks,
     today,

@@ -18,6 +18,7 @@ import { useGameState } from '@/game/game';
 import type { Tab } from '@/shown';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
+import { screenSettled } from '@/use-open-screen';
 
 const { tabs } = editionStrings;
 
@@ -183,6 +184,10 @@ function entrancesAtRest() {
     },
     count: () => count,
     rested: () => {
+      // A screen the tabs hold, such as the Feed or a Curated Collection opened from the
+      // Dashboard, has no stack to report it settled: its entrance coming to rest does, or
+      // the screen opener would hold the next tap for its whole timeout.
+      screenSettled();
       count += 1;
       for (const listener of listeners) listener();
     },

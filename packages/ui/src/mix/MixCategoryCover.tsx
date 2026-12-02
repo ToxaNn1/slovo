@@ -34,11 +34,6 @@ const diamond = [
  */
 export type MixCoverTone = 'tile' | 'red' | 'ink' | 'quiet';
 
-/** The covers' tones by position in a group, as the board turns them. */
-export function coverToneAt(place: number): Exclude<MixCoverTone, 'quiet'> {
-  return (['tile', 'red', 'ink'] as const)[place % 3] ?? 'tile';
-}
-
 /**
  * A Category's cover on «Мої Теми» (board XMix, variant E): a picture of its
  * pictogram over a halftone spot with an offset shadow, its small shape and

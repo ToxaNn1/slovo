@@ -9853,14 +9853,6 @@
                           ],
                           "type": "string"
                         },
-                        "dailySplash": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "heroSparks": {
                           "enum": [
                             "on",
@@ -10131,7 +10123,6 @@
                         "tipExceptions",
                         "searchButton",
                         "dashboardWordmark",
-                        "dailySplash",
                         "heroSparks",
                         "feedTab",
                         "categoryScreens",
@@ -11670,14 +11661,6 @@
                           ],
                           "type": "string"
                         },
-                        "dailySplash": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "heroSparks": {
                           "enum": [
                             "on",
@@ -11948,7 +11931,6 @@
                         "tipExceptions",
                         "searchButton",
                         "dashboardWordmark",
-                        "dailySplash",
                         "heroSparks",
                         "feedTab",
                         "categoryScreens",
@@ -13411,14 +13393,6 @@
                           ],
                           "type": "string"
                         },
-                        "dailySplash": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "heroSparks": {
                           "enum": [
                             "on",
@@ -13689,7 +13663,6 @@
                         "tipExceptions",
                         "searchButton",
                         "dashboardWordmark",
-                        "dailySplash",
                         "heroSparks",
                         "feedTab",
                         "categoryScreens",

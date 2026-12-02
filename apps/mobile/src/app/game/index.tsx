@@ -3,10 +3,11 @@ import type { GameModeOffer } from '@slovo/core';
 import {
   CrosswordDayCard,
   GameEndPoster,
-  GameModeCard,
+  GameHubBand,
+  GameHubMode,
   GameRound,
-  GameModeGroupTitle,
   GamesTitle,
+  gameHub,
   rowPadding,
   space,
   UndoToastProvider,
@@ -15,6 +16,7 @@ import {
   XpPill,
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,7 +24,13 @@ import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
 import { useGameActions, useGameState, usePauseInBackground, useTimeLeft } from '@/game/game';
-import { gameModeCard, gameModeGroups, gameModeStrings, gameModeToast } from '@/game/game-modes';
+import {
+  firstChosenMode,
+  gameHubMode,
+  gameModeGroups,
+  gameModeStrings,
+  gameModeToast,
+} from '@/game/game-modes';
 import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
@@ -104,13 +112,13 @@ function Game() {
 }
 
 /**
- * The mode screen, as the design's Games screen: the big title, the Daily
- * Crossword's red card while it is on, which opens its screen, and a row per
- * mode on offer, with its one line and «★ n» or «—», under the titles of
- * their groups, each after a red mark. No progress share offers (DESIGN-06).
- * Behind the switches of board 06 «Хаб ігор»: its five groups, whose rows
- * cascade in, each row's hub line and record, and a mode that can't start
- * keeping its look and showing a toast on a tap instead of starting.
+ * The mode screen, as board «Таймлайн + клини» draws it: the big title with
+ * the XP, the Daily Crossword's card while it is on, which opens its screen,
+ * then the modes on offer in slanted bands by group, each a node on the
+ * timeline with its name and line. A tap on a row chooses its mode, which
+ * opens into a red card; its «Грати» starts a Game. The first mode that can
+ * start is chosen at first. Behind `gameModeToast`, «Грати» on a mode that
+ * can't start shows a toast instead.
  */
 function ModeScreen({
   modes,
@@ -125,6 +133,21 @@ function ModeScreen({
   const showToast = useUndoToast();
   const toast = useEditionInEffect().isFeatureEnabled('gameModeToast');
   const { mixPlace } = useShown();
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const chosen = modes.some(({ modeId }) => modeId === picked) ? picked : firstChosenMode(modes);
+  const play = (offer: GameModeOffer) => {
+    const warmingUp = () => {
+      showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
+    };
+    if (!offer.canStart) {
+      if (toast) warmingUp();
+      return;
+    }
+    // An offer planned before the Entries went short starts no Game: the toast says so.
+    void onStart(offer.modeId).then((started) => {
+      if (toast && !started) warmingUp();
+    });
+  };
   let place = 0;
   return (
     <View testID="game-modes" style={styles.screen}>
@@ -138,48 +161,48 @@ function ModeScreen({
           <TotalXp />
         </View>
         {crossword !== undefined && (
-          <CrosswordDayCard
-            testID="daily-crossword"
-            title={crossword.title}
-            state={crossword.state}
-            onPress={() => {
-              openScreen('/game/crossword');
-            }}
-          />
-        )}
-        {gameModeGroups(modes, strings).map(({ title, offers }) => (
-          <View key={title ?? 'lead'} style={styles.group}>
-            {title !== undefined && (
-              <View style={styles.groupTitle}>
-                <GameModeGroupTitle>{title}</GameModeGroupTitle>
-              </View>
-            )}
-            {offers.map((offer) => (
-              <GameModeCard
-                key={offer.modeId}
-                testID={`game-mode-${offer.modeId}`}
-                {...gameModeCard(offer, strings, mixPlace, { toast })}
-                cascadeIndex={place++}
-                onPress={() => {
-                  const warmingUp = () => {
-                    showToast({
-                      message: gameModeToast(offer, modes, strings, mixPlace),
-                      brief: true,
-                    });
-                  };
-                  if (toast && !offer.canStart) {
-                    warmingUp();
-                    return;
-                  }
-                  // An offer planned before the Entries went short starts no Game: the toast says so.
-                  void onStart(offer.modeId).then((started) => {
-                    if (toast && !started) warmingUp();
-                  });
-                }}
-              />
-            ))}
+          <View style={styles.crossword}>
+            <CrosswordDayCard
+              testID="daily-crossword"
+              title={crossword.title}
+              kicker={crossword.kicker}
+              state={crossword.state}
+              onPress={() => {
+                openScreen('/game/crossword');
+              }}
+            />
           </View>
-        ))}
+        )}
+        <View style={styles.bands}>
+          {gameModeGroups(modes, strings).map(({ group, title, offers }, index) => (
+            <GameHubBand
+              key={group}
+              index={index}
+              title={title}
+              tag={group === 'new' ? strings.hubRow.newTag : undefined}
+            >
+              {offers.map((offer) => {
+                const row = gameHubMode(offer, strings, mixPlace);
+                return (
+                  <GameHubMode
+                    key={offer.modeId}
+                    testID={`game-mode-${offer.modeId}`}
+                    {...row}
+                    mark={offer.modeId === chosen ? 'chosen' : row.mark}
+                    play={strings.hubRow.play}
+                    cascadeIndex={place++}
+                    onChoose={() => {
+                      setPicked(offer.modeId);
+                    }}
+                    onPlay={() => {
+                      play(offer);
+                    }}
+                  />
+                );
+              })}
+            </GameHubBand>
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
@@ -204,20 +227,15 @@ function TotalXp() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  modes: {
-    gap: space[4],
-    paddingTop: rowPadding,
-    paddingHorizontal: space[5],
-    paddingBottom: space[8],
-  },
+  modes: { paddingTop: rowPadding, paddingBottom: space[8] },
   heading: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: space[3],
-    marginHorizontal: space[1],
-    marginBottom: space[2],
+    paddingHorizontal: space[5],
+    paddingBottom: space[4],
   },
-  group: { gap: space[1] },
-  groupTitle: { marginHorizontal: space[1], marginTop: space[4] },
+  crossword: { paddingHorizontal: space[4] },
+  bands: { paddingTop: gameHub.band.firstTop },
 });

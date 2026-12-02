@@ -6,7 +6,7 @@ import { fontScaleCap, space, streakPill, typeStyle } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /**
- * The XP earned in all on an ink pill beside the Games screen's title, from
+ * The XP earned in all on a sunken pill beside the Games screen's title, from
  * the design, such as «45 XP»; VoiceOver reads its own label, such as
  * «Усього XP: 45». It takes no tap.
  */
@@ -20,11 +20,11 @@ export function XpPill({ text, label, testID }: { text: string; label: string; t
       accessible
       accessibilityLabel={label}
       {...voice}
-      style={[styles.pill, { backgroundColor: colors.ink }]}
+      style={[styles.pill, { backgroundColor: colors.surfaceSunken }]}
     >
       <DigitText
         maxFontSizeMultiplier={fontScaleCap.number}
-        style={[typeStyle('xpPill', tokens), { color: colors.background }]}
+        style={[typeStyle('xpPill', tokens), { color: colors.ink }]}
       >
         {text}
       </DigitText>

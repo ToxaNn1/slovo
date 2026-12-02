@@ -12,8 +12,6 @@ export const DashboardStringsSchema = z.strictObject({
   toCard: TextSchema,
   /** What VoiceOver reads for the Feed header's wordmark, which opens the Dashboard, «SLOVO, на головну». */
   open: TextSchema,
-  /** What VoiceOver reads for the Dashboard's logo, which plays the daily splash, «SLOVO, заставка дня». */
-  dailySplash: TextSchema,
   /** The open hero's kicker, «Слово дня · {day}.{month}». Takes `{day}` and `{month}`, both numbers. */
   kicker: templateOf('day', 'month'),
   /** The closed hero's kicker, «Слово дня · №{number}». Takes `{number}`, the reader's count of Words of the Day. */

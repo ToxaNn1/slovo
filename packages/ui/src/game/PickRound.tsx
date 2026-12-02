@@ -213,14 +213,14 @@ function AnswerOption({
   const { colors } = tokens;
   const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
-  const { optionStamp } = useRoundLook();
+  const { optionStamp, rightLitOnMiss } = useRoundLook();
   // The board's options carry no key at all (owner, 15.11): a right one takes the ✓ stamp.
   const keyShown = optionKey !== undefined && !optionStamp;
   const { dimmedOpacity, drop } = optionStamp ? answerOptionStamp : answerOption;
   const look =
     answer === undefined
       ? 'rest'
-      : place === answer.correct
+      : place === answer.correct && (rightLitOnMiss || answer.chosen === answer.correct)
         ? 'right'
         : place === answer.chosen
           ? 'wrong'

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { systemSchedule } from '@slovo/ui';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
-import { open, renderScreen, resetGameScreen } from './test-support';
+import { open, renderScreen, resetGameScreen, startMode } from './test-support';
 
 beforeEach(resetGameScreen);
 
@@ -51,7 +51,7 @@ describe('the Game screen', () => {
 
     it('praises each right answer in turn, with no sheet and no «Далі →», and brings the next Round with no tap', async () => {
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
 
       for (const [index, praise] of ['Влучив!', 'В яблучко!', 'Точно!', 'Влучив!'].entries()) {
         await fireEvent.press(screen.getByRole('button', { name: RIGHT_VOWEL }));
@@ -74,7 +74,7 @@ describe('the Game screen', () => {
 
     it('names the right answer after a wrong one until «Далі», says «Життя все» when it took the last Life, and the Game is lost on «Далі»', async () => {
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
 
       // As many wrong answers as the Game has Lives, which its header counts.
       const lives = screen.getAllByTestId(/^game-life-\d+$/, { includeHiddenElements: true });
@@ -110,7 +110,7 @@ describe('the Game screen', () => {
         return { remove: () => undefined };
       });
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
 
       await fireEvent.press(screen.getByRole('button', { name: RIGHT_VOWEL }));
       await advance(0);
@@ -136,7 +136,7 @@ describe('the Game screen', () => {
       await open({ switchedOn: [] });
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await startMode('stress');
       await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
 
       expect(screen.getAllByTestId('game-answer-card')).toHaveLength(1);

@@ -10,7 +10,6 @@ import {
   BottomSheet,
   Button,
   Chip,
-  coverToneAt,
   fontScaleCap,
   MixCategoryCover,
   minTouchTarget,
@@ -18,8 +17,6 @@ import {
   PressedTile,
   RarityRangePicker,
   SegmentedControl,
-  SettingsGroup,
-  SettingsRow,
   SheetScrollView,
   SheetTitle,
   space,
@@ -38,7 +35,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useOpenScreen } from '../use-open-screen';
-import { useHiddenSummary } from './hidden';
 import { useMixChanges, useMixScreenModel, useMixState } from './mix';
 import type { MixChipModel, MixScreenModel } from './mix-screen';
 import { useRarityRange } from './rarity-range';
@@ -52,16 +48,13 @@ type MixSheet = 'rarity' | 'kinds' | 'correctionCategories' | 'quickQuestion';
  * «Мої Теми» (board XMix, variant E) under its title: the setting tiles
  * «Рідкість», «Типи» and «Питання», each while the Edition turns its part
  * on and each opening its sheet, then the Categories of Words as covers in
- * the Edition's groups. A change applies at once (the Core's Mix). At the
- * foot, while the tab «Теми» is shown, «Приховане» opens the Hidden screen, whose Categories are the ones
- * out of the Mix (ADR 0019).
+ * the Edition's groups. A change applies at once (the Core's Mix). «Приховане» is not at its
+ * foot (owner 02.12); Settings keeps its own row to the Hidden screen.
  */
 export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
   // The sheet stays drawn while it slides away, so it leaves whole, and goes once it is gone.
   const [sheet, setSheet] = useState<{ open: boolean; showing: MixSheet }>();
   const model = useMixScreenModel();
-  // Without the tab, «Мої Теми» opens from Settings, whose own row opens the Hidden screen.
-  const mixTab = useEditionInEffect().isFeatureEnabled('mixTab');
   const open = (showing: MixSheet) => {
     setSheet({ open: true, showing });
   };
@@ -72,7 +65,6 @@ export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
     <>
       <SettingTiles model={model} open={open} />
       <CategoryGroups model={model} categories={categories} />
-      {mixTab && <HiddenRow />}
       <BottomSheet
         visible={sheet?.open === true}
         onClose={close}
@@ -91,31 +83,6 @@ export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
         <Button label={strings.sheets.done} onPress={close} testID="mix-sheet-done" />
       </BottomSheet>
     </>
-  );
-}
-
-/** «Приховане» and how much is hidden, opening the Hidden screen with its way back to the tab. */
-function HiddenRow() {
-  const openScreen = useOpenScreen();
-  const summary = useHiddenSummary();
-  return (
-    <View style={styles.hidden}>
-      <SettingsGroup>
-        <SettingsRow
-          testID="mix-hidden"
-          icon="hidden"
-          label={strings.hidden}
-          subtitle={undefined}
-          end={{
-            kind: 'chevron',
-            value: summary,
-            onPress: () => {
-              openScreen('/settings/hidden?from=mix');
-            },
-          }}
-        />
-      </SettingsGroup>
-    </View>
   );
 }
 
@@ -689,7 +656,8 @@ function CategoryGroups({
                           name={chip.name}
                           place={place}
                           inGroup={inGroup}
-                          tone={chip.quiet ? 'quiet' : coverToneAt(place * 2 + inGroup)}
+                          // Every cover on the one sunken ground, quiet or not (owner 02.12).
+                          tone="tile"
                           size={size}
                           on={shownOn(chip)}
                           disabled={chip.disabled}
@@ -789,7 +757,6 @@ const styles = StyleSheet.create({
   stackedHead: { alignItems: 'flex-start' },
   covers: {},
   coverRow: { flexDirection: 'row' },
-  hidden: { marginTop: drawing.groupGap },
   // The sheet's one gap between the plate, the body and the buttons; the body's rows sit closer.
   sheetContent: { gap: sheetLayout.gap },
   sheetBody: { gap: space[3] },

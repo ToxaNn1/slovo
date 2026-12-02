@@ -254,6 +254,26 @@ export const typeRoles = {
   modeLine: role('ui', '400', 15, 18.5),
   /** A Game Mode's Best result at the end of its row. */
   modeBest: role('word', '800', 12, 12),
+  /** A group's title in its band of the Games hub, «Значення». */
+  hubGroupTitle: role('ui', '800', 21, 23.1),
+  /** A slanted tag of the Games hub, «нове» or «Щодня нове». */
+  hubTag: role('ui', '700', 12, 12),
+  /** The glyph in a Game Mode's node on the hub's timeline. */
+  hubNodeGlyph: role('word', '900', 19, 23.8),
+  /** A Game Mode's name in its row of the hub. */
+  hubModeName: role('ui', '700', 17, 20.4),
+  /** A Game Mode's line under its name, in its row or on its red card. */
+  hubModeLine: role('ui', '400', 14, 18.9),
+  /** «Рекорд: 12 з 15» or «Ще розминається» under a mode's line. */
+  hubModeNote: role('ui', '700', 13, 16.9),
+  /** The chosen Game Mode's name on its red card. */
+  hubCardName: role('word', '900', 20, 25),
+  /** The chosen mode's line on its red card. */
+  hubCardLine: role('ui', '500', 14, 18.9),
+  /** «ГРАТИ» and «РОЗГАДАТИ» on the hub. */
+  hubButton: role('word', '800', 14, 14, 0, 'uppercase'),
+  /** «Кросворд дня» on its card of the hub. */
+  crosswordHubTitle: role('word', '900', 26, 32.5),
   /** The Daily Crossword's name on its red card. */
   crosswordTitle: role('word', '900', 19, 20, 0, 'uppercase'),
   /** The Daily Crossword's name in its screen's header, beside the back tile. */

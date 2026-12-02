@@ -5,6 +5,8 @@ import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   crosswordDayCard,
+  crosswordHubCard,
+  gameHub,
   fontScaleCap,
   pressedFade,
   STACK_AT_FONT_SCALE,
@@ -17,6 +19,12 @@ import { DigitText } from '../primitives/DigitText';
 export type CrosswordMiniCell =
   { readonly kind: 'block' } | { readonly kind: 'cell'; readonly letter: string | undefined };
 
+/** A place of the small grid on the unsolved card: a block, a cell, or a red one (the first Word, or a letter in). */
+export type CrosswordHubCell = 'block' | 'cell' | 'lit';
+
+/** The unsolved card's small grid by row and column. */
+export type CrosswordHubGrid = readonly (readonly CrosswordHubCell[])[];
+
 /**
  * How far today's crossing Daily Crossword has come, as its card draws it:
  * not started, with its size and count of Words and «Почати»; started, with
@@ -24,12 +32,19 @@ export type CrosswordMiniCell =
  * the solved mark and the time line, if the record has a time.
  */
 export type CrosswordDayCardState =
-  | { readonly kind: 'start'; readonly line: string; readonly action: string }
+  | {
+      readonly kind: 'start';
+      readonly line: string;
+      readonly action: string;
+      readonly grid: CrosswordHubGrid;
+    }
   | {
       readonly kind: 'resume';
+      readonly line: string;
       readonly action: string;
       readonly solved: number;
       readonly total: number;
+      readonly grid: CrosswordHubGrid;
     }
   | {
       readonly kind: 'solved';
@@ -40,23 +55,30 @@ export type CrosswordDayCardState =
     };
 
 /**
- * The crossing Daily Crossword's card on the hub, board 08's three states:
- * a card with the name and day, then the size line and a red
- * «Почати», or a slanted bar of the Words solved and an ink «Продовжити»;
- * once solved, an ink card with its grid of red cells, «✓ Розвʼязано» and the
- * time line. A tap anywhere on it opens the crossword's screen, and VoiceOver
- * reads it as one button. The name and button's row carries the test ID
- * `${testID}-row`; at the largest text sizes the button drops under the name. The solved grid's cells carry the test ID
+ * The crossing Daily Crossword's card on the hub. Not solved yet, as board
+ * «Таймлайн + клини» draws it: a red stripe at the left, the red «Щодня
+ * нове» tag, its slanted name, the day with the size and count of Words (or,
+ * once started, the day over a slanted bar of the Words solved), its red
+ * button («Розгадати», «Продовжити»), and its small grid tilted at the right,
+ * the first Word or the letters in so far red. Once solved, board 08's ink
+ * card with its grid of red cells, «✓ Розвʼязано» and the time line. A tap
+ * anywhere on it opens the crossword's screen, and VoiceOver reads it as one
+ * button. The texts and button's row carries the test ID `${testID}-row`; at
+ * the largest text sizes the grid (`${testID}-grid`) steps aside, so the
+ * name keeps the card's width. The solved grid's cells carry the test ID
  * `${testID}-cell-${row}-${column}`, or `-block-` where no Word reads through.
  */
 export function CrosswordDayCard({
   title,
+  kicker,
   state,
   onPress,
   testID,
 }: {
-  /** Its name with the day, such as «Кросворд дня · 2 листопада». */
+  /** Its name, such as «Кросворд дня»; on the solved card with the day, «Кросворд дня · 2 листопада». */
   title: string;
+  /** The red tag over the name while unsolved, such as «Щодня нове». */
+  kicker: string;
   state: CrosswordDayCardState;
   /** Opens the crossword's screen. */
   onPress: () => void;
@@ -64,29 +86,11 @@ export function CrosswordDayCard({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
-  const solved = state.kind === 'solved';
-  // At the largest text sizes the button drops under the name, so the name keeps the card's
-  // whole width and no word of it breaks.
-  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const label =
-    state.kind === 'start'
-      ? sentences([title, state.line, state.action])
-      : state.kind === 'resume'
-        ? sentences([title, state.action])
-        : sentences([title, state.mark, state.result]);
-  const titleText = (
-    <Text
-      maxFontSizeMultiplier={fontScaleCap.number}
-      style={[
-        typeStyle('crosswordCardTitle', tokens),
-        { color: solved ? colors.background : colors.ink },
-      ]}
-    >
-      {title}
-    </Text>
-  );
+    state.kind === 'solved'
+      ? sentences([title, state.mark, state.result])
+      : sentences([kicker, title, state.line, state.action]);
   return (
     <Pressable
       testID={testID}
@@ -98,85 +102,83 @@ export function CrosswordDayCard({
       {...voice}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.card,
-        { borderRadius: tokens.radii.card, opacity: pressed ? pressedFade : 1 },
-        solved
-          ? { backgroundColor: colors.ink, borderColor: colors.ink }
-          : { backgroundColor: colors.surface, borderColor: colors.line },
+        state.kind === 'solved'
+          ? [
+              styles.card,
+              {
+                borderRadius: tokens.radii.card,
+                backgroundColor: colors.ink,
+                borderColor: colors.ink,
+              },
+            ]
+          : [
+              styles.hubCard,
+              {
+                backgroundColor:
+                  tokens.colorScheme === 'dark' ? colors.surfaceSunken : colors.surface,
+                borderColor: tokens.colorScheme === 'dark' ? colors.tile : colors.tileEdge,
+                shadowColor: colors.tileEdge,
+              },
+            ],
+        { opacity: pressed ? pressedFade : 1 },
       ]}
     >
       {state.kind === 'solved' ? (
-        <View style={styles.solved}>
-          {titleText}
-          <View style={styles.solvedBody}>
-            <View style={styles.grid}>
-              {state.grid.map((cells, row) => (
-                <View key={row} style={styles.gridRow}>
-                  {cells.map((cell, column) => (
-                    <View
-                      key={column}
-                      testID={
-                        testID === undefined
-                          ? undefined
-                          : `${testID}-${cell ? 'cell' : 'block'}-${String(row)}-${String(column)}`
-                      }
-                      style={[
-                        styles.cell,
-                        cell
-                          ? { backgroundColor: colors.accent }
-                          : {
-                              backgroundColor: colors.background,
-                              opacity: crosswordDayCard.blockOpacity,
-                            },
-                      ]}
-                    />
-                  ))}
-                </View>
-              ))}
-            </View>
-            <View style={styles.lines}>
-              <DigitText
-                maxFontSizeMultiplier={fontScaleCap.number}
-                style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
-              >
-                {state.mark}
-              </DigitText>
-              {state.result === undefined ? null : (
-                <Text
-                  maxFontSizeMultiplier={fontScaleCap.number}
-                  style={[
-                    typeStyle('crosswordCardLine', tokens),
-                    styles.result,
-                    { color: colors.background },
-                  ]}
-                >
-                  {state.result}
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
+        <SolvedBody title={title} state={state} testID={testID} />
       ) : (
-        <View
-          testID={testID === undefined ? undefined : `${testID}-row`}
-          style={[styles.row, stacked && styles.stackedRow]}
-        >
-          <View
-            style={[
-              styles.lines,
-              stacked && styles.stackedLines,
-              state.kind === 'resume' && styles.barLines,
-            ]}
-          >
-            {titleText}
-            {state.kind === 'start' ? (
+        <HubBody title={title} kicker={kicker} state={state} testID={testID} />
+      )}
+    </Pressable>
+  );
+}
+
+/** The unsolved card's stripe, texts, button and tilted grid. */
+function HubBody({
+  title,
+  kicker,
+  state,
+  testID,
+}: {
+  title: string;
+  kicker: string;
+  state: Extract<CrosswordDayCardState, { kind: 'start' | 'resume' }>;
+  testID: string | undefined;
+}) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const keyInk = useSchemeColors('light').ink;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
+  return (
+    <>
+      <View style={[styles.stripe, { backgroundColor: colors.accent }]} />
+      <View testID={testID === undefined ? undefined : `${testID}-row`} style={styles.hubRow}>
+        <View style={styles.hubTexts}>
+          <View style={styles.hubLines}>
+            <View style={[styles.kicker, { backgroundColor: colors.accent }]}>
               <Text
                 maxFontSizeMultiplier={fontScaleCap.number}
-                style={[typeStyle('crosswordCardLine', tokens), { color: colors.muted }]}
+                style={[typeStyle('hubTag', tokens), { color: keyInk }]}
               >
-                {state.line}
+                {kicker}
               </Text>
-            ) : (
+            </View>
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.number}
+              style={[
+                typeStyle('crosswordHubTitle', tokens),
+                styles.slanted,
+                { color: colors.ink },
+              ]}
+            >
+              {title}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.number}
+              style={[typeStyle('hubCardLine', tokens), { color: colors.muted }]}
+            >
+              {state.line}
+            </Text>
+            {state.kind === 'resume' && (
               <View style={[styles.bar, { backgroundColor: colors.silhouette }]}>
                 <View
                   style={[
@@ -192,51 +194,176 @@ export function CrosswordDayCard({
           </View>
           <View
             style={[
-              styles.button,
-              { borderRadius: tokens.radii.button },
-              state.kind === 'start'
-                ? {
-                    backgroundColor: colors.accent,
-                    borderBottomColor: colors.accentEdge,
-                    borderBottomWidth: crosswordDayCard.button.depth,
-                  }
-                : { backgroundColor: colors.ink },
+              styles.hubButton,
+              {
+                backgroundColor: colors.accent,
+                shadowColor: colors.accentEdge,
+                borderRadius: tokens.radii.button,
+              },
             ]}
           >
             <DigitText
               maxFontSizeMultiplier={fontScaleCap.number}
-              style={[
-                typeStyle('crosswordState', tokens),
-                { color: state.kind === 'start' ? keyInk : colors.background },
-              ]}
+              style={[typeStyle('hubButton', tokens), { color: keyInk }]}
             >
               {state.action}
             </DigitText>
           </View>
         </View>
-      )}
-    </Pressable>
+        {!stacked && (
+          <View testID={testID === undefined ? undefined : `${testID}-grid`} style={styles.hubGrid}>
+            {state.grid.map((cells, row) => (
+              <View key={row} style={styles.hubGridRow}>
+                {cells.map((cell, column) => (
+                  <View
+                    key={column}
+                    style={[
+                      styles.hubCell,
+                      {
+                        backgroundColor:
+                          cell === 'lit'
+                            ? colors.accent
+                            : cell === 'cell'
+                              ? colors.ink
+                              : 'transparent',
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </>
   );
 }
 
-const { mini, button, bar } = crosswordDayCard;
+/** The solved card's name, grid of red cells, mark and time line (board 08). */
+function SolvedBody({
+  title,
+  state,
+  testID,
+}: {
+  title: string;
+  state: Extract<CrosswordDayCardState, { kind: 'solved' }>;
+  testID: string | undefined;
+}) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  return (
+    <View style={styles.solved}>
+      <Text
+        maxFontSizeMultiplier={fontScaleCap.number}
+        style={[typeStyle('crosswordCardTitle', tokens), { color: colors.background }]}
+      >
+        {title}
+      </Text>
+      <View style={styles.solvedBody}>
+        <View style={styles.grid}>
+          {state.grid.map((cells, row) => (
+            <View key={row} style={styles.gridRow}>
+              {cells.map((cell, column) => (
+                <View
+                  key={column}
+                  testID={
+                    testID === undefined
+                      ? undefined
+                      : `${testID}-${cell ? 'cell' : 'block'}-${String(row)}-${String(column)}`
+                  }
+                  style={[
+                    styles.cell,
+                    cell
+                      ? { backgroundColor: colors.accent }
+                      : {
+                          backgroundColor: colors.background,
+                          opacity: crosswordDayCard.blockOpacity,
+                        },
+                  ]}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+        <View style={styles.lines}>
+          <DigitText
+            maxFontSizeMultiplier={fontScaleCap.number}
+            style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
+          >
+            {state.mark}
+          </DigitText>
+          {state.result === undefined ? null : (
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.number}
+              style={[
+                typeStyle('crosswordCardLine', tokens),
+                styles.result,
+                { color: colors.background },
+              ]}
+            >
+              {state.result}
+            </Text>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const { mini, bar } = crosswordDayCard;
+const hub = crosswordHubCard;
 
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, padding: crosswordDayCard.padding },
-  row: { flexDirection: 'row', alignItems: 'center', gap: crosswordDayCard.gap },
-  stackedRow: { flexDirection: 'column', alignItems: 'flex-start' },
-  lines: { flex: 1, minWidth: 0, gap: crosswordDayCard.lineGap },
-  stackedLines: { flex: 0, alignSelf: 'stretch' },
-  barLines: { gap: crosswordDayCard.barGap },
-  bar: { height: bar.height, transform: [{ skewX: bar.skew }] },
-  barFill: { height: '100%' },
-  button: {
-    flex: 0,
-    height: button.height,
-    paddingHorizontal: button.paddingHorizontal,
+  hubCard: {
+    padding: hub.padding,
+    borderRadius: hub.radius,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOffset: { width: 0, height: hub.depth },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  stripe: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: hub.stripe,
+    borderTopLeftRadius: hub.radius,
+    borderBottomLeftRadius: hub.radius,
+  },
+  hubRow: { flexDirection: 'row', alignItems: 'stretch', gap: hub.gap },
+  hubTexts: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'space-between',
+    gap: hub.gap,
+    paddingLeft: hub.textsIndent,
+  },
+  hubLines: { gap: hub.lineGap },
+  kicker: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: gameHub.tag.paddingHorizontal,
+    paddingVertical: gameHub.tag.paddingVertical,
+    transform: [{ skewX: gameHub.tag.skew }],
+  },
+  slanted: { transform: [{ skewX: gameHub.titleSkew }] },
+  hubButton: {
+    alignSelf: 'flex-start',
+    minHeight: hub.button.height,
+    paddingHorizontal: hub.button.paddingHorizontal,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowOffset: { width: 0, height: hub.button.depth },
+    shadowOpacity: 1,
+    shadowRadius: 0,
   },
+  hubGrid: { alignSelf: 'center', gap: hub.mini.gap, transform: [{ rotate: hub.mini.tilt }] },
+  hubGridRow: { flexDirection: 'row', gap: hub.mini.gap },
+  hubCell: { width: hub.mini.cell, height: hub.mini.cell, borderRadius: hub.mini.radius },
+  lines: { flex: 1, minWidth: 0, gap: crosswordDayCard.lineGap },
+  bar: { height: bar.height, transform: [{ skewX: bar.skew }] },
+  barFill: { height: '100%' },
   solved: { gap: crosswordDayCard.gap },
   solvedBody: { flexDirection: 'row', alignItems: 'center', gap: crosswordDayCard.solvedGap },
   grid: { gap: mini.gap },

@@ -12,6 +12,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     direction: DOWN
 - tapOn:
     id: game-mode-origin
+- tapOn:
+    id: game-mode-origin-play
 - assertVisible:
     id: game-round
 - assertVisible:

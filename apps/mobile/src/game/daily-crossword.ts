@@ -7,7 +7,7 @@ import type {
   CrosswordSolve,
   DailyCrosswordProgress,
 } from '@slovo/core';
-import type { CrosswordDayCardState } from '@slovo/ui';
+import type { CrosswordDayCardState, CrosswordHubCell, CrosswordHubGrid } from '@slovo/ui';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -22,6 +22,8 @@ import { solveTimeText } from './crossword-share';
 /** What the Daily Crossword's card draws: the crossing one's card in board 08's states. */
 export interface DailyCrosswordCardContent {
   readonly title: string;
+  /** The red tag over its name while unsolved, «Щодня нове». */
+  readonly kicker: string;
   readonly state: CrosswordDayCardState;
 }
 
@@ -43,16 +45,45 @@ function resultOf(solve: CrosswordSolve, strings: Strings): string | undefined {
   return solve.hinted ? time : `${time} · ${strings.noHints}`;
 }
 
+/**
+ * The small grid of the hub's card while unsolved: once started, the letters
+ * in so far red; before, the cells of the first Word.
+ */
+function hubGrid(
+  puzzle: CrossingPuzzle,
+  state: CrossingCardState['state'],
+  started: boolean,
+): CrosswordHubGrid {
+  const grid = crossingMiniGrid(puzzle, state);
+  const first = puzzle.words[0];
+  const inFirst = (row: number, column: number) => {
+    if (first === undefined) return false;
+    const along =
+      first.direction === 'across' ? column - first.start.column : row - first.start.row;
+    const across =
+      first.direction === 'across' ? row - first.start.row : column - first.start.column;
+    return across === 0 && along >= 0 && along < first.letters.length;
+  };
+  return grid.map((cells, row) =>
+    cells.map((cell, column): CrosswordHubCell => {
+      if (cell.kind === 'block') return 'block';
+      const lit = started ? cell.letter !== undefined : inFirst(row, column);
+      return lit ? 'lit' : 'cell';
+    }),
+  );
+}
+
 /** The crossing Daily Crossword's card in the Edition's texts, by how far the reader is. */
 function crossingCard(
   { puzzle, state, solve, progress }: CrossingCardState,
   strings: Strings,
   dates: Dates,
 ): DailyCrosswordCardContent {
-  const title = `${strings.title} · ${dayOf(puzzle.date, strings, dates)}`;
+  const day = dayOf(puzzle.date, strings, dates);
   if (solve !== undefined)
     return {
-      title,
+      title: `${strings.title} · ${day}`,
+      kicker: strings.kicker,
       state: {
         kind: 'solved',
         mark: strings.solvedMark,
@@ -62,21 +93,31 @@ function crossingCard(
         ),
       },
     };
+  const grid = hubGrid(puzzle, state, progress === 'started');
   if (progress === 'started')
     return {
-      title,
+      title: strings.title,
+      kicker: strings.kicker,
       state: {
         kind: 'resume',
+        line: day,
         action: strings.resume,
         solved: state.words.filter((word) => word.kind === 'solved').length,
         total: puzzle.words.length,
+        grid,
       },
     };
-  const size = fill(strings.size, { size: String(crossingMiniGrid(puzzle, state).length) });
+  const size = fill(strings.size, { size: String(grid.length) });
   const words = pluralCount(edition.locale)(strings.words, puzzle.words.length);
   return {
-    title,
-    state: { kind: 'start', line: `${size} · ${words}`, action: strings.start },
+    title: strings.title,
+    kicker: strings.kicker,
+    state: {
+      kind: 'start',
+      line: fill(strings.cardLine, { day, size, words }),
+      action: strings.start,
+      grid,
+    },
   };
 }
 

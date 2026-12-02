@@ -4,17 +4,62 @@
 export const roundMascotWidth = 88;
 
 /**
- * A Game Mode's row on the mode screen, from the design: its tile's side,
- * corner and edge, the gap to its texts and the row's padding; the red mark
- * before a group's title.
+ * The Games hub of board «Таймлайн + клини» (02.12): a group's band, its top
+ * cut by a slant that drops `slant` to the right, overlapping the band above
+ * by `overlap`, its padding and the gap between its rows; the timeline's line
+ * `lineLeft` from the band's left, `lineWidth` wide, drawn in the muted ink at
+ * `lineOpacity`; a group title's indent past the nodes. A mode's node: its
+ * side, corner, ring and depth (`plainDepth` for a node not chosen), and its
+ * gap to the row's texts. The chosen mode's red card: padding, corner, depth,
+ * the gap between its lines and its «ГРАТИ» button. A slanted tag
+ * («нове», «Щодня нове»): its padding and slant; the slant of a loud title.
  */
-export const modeRow = {
-  tile: 46,
-  tileRadius: 13,
-  tileDepth: 4,
-  gap: 14,
-  paddingVertical: 12,
-  groupMark: { width: 10, height: 14 },
+export const gameHub = {
+  band: {
+    slant: 22,
+    overlap: 6,
+    paddingTop: 40,
+    paddingBottom: 26,
+    paddingLeft: 20,
+    paddingRight: 16,
+    gap: 14,
+    lineLeft: 45,
+    lineWidth: 2,
+    lineOpacity: 0.35,
+    titleIndent: 64,
+    titleGap: 10,
+    firstTop: 22,
+  },
+  node: { side: 52, radius: 16, ring: 2, depth: 4, plainDepth: 3, inkDepthOpacity: 0.35 },
+  rowGap: 14,
+  textsGap: 3,
+  card: {
+    padding: 16,
+    radius: 20,
+    depth: 4,
+    gap: 6,
+    button: { height: 46, paddingHorizontal: 22, radius: 13, marginTop: 6 },
+  },
+  tag: { paddingHorizontal: 8, paddingVertical: 5, skew: '-8deg' },
+  titleSkew: '-6deg',
+} as const;
+
+/**
+ * The Daily Crossword's card on the Games hub (board «Таймлайн + клини»):
+ * its red stripe at the left, padding, corner, depth and gaps, the room past
+ * the stripe; its «РОЗГАДАТИ» button; the small grid's cell, corner, gap and
+ * tilt.
+ */
+export const crosswordHubCard = {
+  stripe: 8,
+  padding: 20,
+  radius: 24,
+  depth: 5,
+  gap: 16,
+  lineGap: 8,
+  textsIndent: 6,
+  button: { height: 48, paddingHorizontal: 22, depth: 4 },
+  mini: { cell: 18, radius: 4, gap: 3, tilt: '-6deg' },
 } as const;
 
 /**
@@ -135,9 +180,9 @@ export const dailyCrosswordCard = {
 } as const;
 
 /**
- * The crossing Daily Crossword's card on the hub, board 08's three states:
- * its padding and the gaps between its parts, its button's
- * height and side padding, the progress bar's height and slant, and the
+ * The crossing Daily Crossword's solved card on the hub, board 08: its
+ * padding and the gaps between its parts, the progress bar's height and
+ * slant, and the
  * solved card's small grid: a cell's side, corner and gap, how faint a block
  * shows on the ink, and how faint the time line is.
  */
@@ -145,9 +190,6 @@ export const crosswordDayCard = {
   padding: 18,
   gap: 14,
   lineGap: 6,
-  barGap: 8,
-  /** The card's own small button, 46 as its board draws it on the card, not the shared Button's height. */
-  button: { height: 46, paddingHorizontal: 18, depth: 4 },
   bar: { height: 8, skew: '-20deg' },
   mini: { cell: 22, radius: 5, gap: 3 },
   solvedGap: 16,

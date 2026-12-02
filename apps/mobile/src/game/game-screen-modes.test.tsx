@@ -23,6 +23,7 @@ import {
   timerLabel,
   pass,
   resetGameScreen,
+  startMode,
 } from './test-support';
 
 /** The number of the Word a Round of «Звідки слово» shows: «слово{n}» is the Entry of «test{n}». */
@@ -35,7 +36,7 @@ describe('the Game screen', () => {
   it('starts «Наголос» from its card and plays a whole Game to the result screen', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-stress'));
+    await startMode('stress');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -59,7 +60,7 @@ describe('the Game screen', () => {
   it('asks «Вгадай слово»’s sixth Round by an Example with a gap, which VoiceOver reads, and takes an answer', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+    await startMode('guess-word');
     for (let round = 1; round <= 5; round += 1) {
       await waitFor(() => {
         expect(
@@ -133,7 +134,7 @@ describe('the Game screen', () => {
   it('starts «Пари» from its card and plays four grids of 4, 4, 4 and 3 pairs to the result screen', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-pairs'));
+    await startMode('pairs');
 
     const grids: number[] = [];
     for (let round = 1; round <= 15; round += 1) {
@@ -163,7 +164,7 @@ describe('the Game screen', () => {
   it('takes a Life for a wrong pair in «Пари»', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-pairs'));
+    await startMode('pairs');
     await waitFor(() => {
       expect(screen.getByTestId('pairs')).toBeOnTheScreen();
     });
@@ -180,7 +181,7 @@ describe('the Game screen', () => {
   it('pauses after a pair and takes a found pair out of the grid on «Далі»', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-pairs'));
+    await startMode('pairs');
     await waitFor(() => {
       expect(screen.getByTestId('pairs')).toBeOnTheScreen();
     });
@@ -198,7 +199,7 @@ describe('the Game screen', () => {
   it('starts «За літерами» from its card and plays a whole Game, typing each Word, to the result screen', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-by-letters'));
+    await startMode('by-letters');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -227,7 +228,7 @@ describe('the Game screen', () => {
   it('opens the letters of «За літерами» one at a time, at no cost, and takes a Life for a wrong Word', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-by-letters'));
+    await startMode('by-letters');
     await waitFor(() => {
       expect(screen.getByTestId('game-typed-blanks')).toBeOnTheScreen();
     });
@@ -254,7 +255,7 @@ describe('the Game screen', () => {
   it('plays «За літерами» in a text field, no chips', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-by-letters'));
+    await startMode('by-letters');
 
     await waitFor(() => {
       expect(screen.getByLabelText('Твоя відповідь')).toBeOnTheScreen();
@@ -265,7 +266,7 @@ describe('the Game screen', () => {
   it('starts «Анаграми» from its card and plays a whole Game, assembling each Word, to the result screen', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anagram'));
+    await startMode('anagram');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -291,7 +292,7 @@ describe('the Game screen', () => {
   it('takes back the last letter of «Анаграми» with «← Стерти літеру», then takes the Word', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anagram'));
+    await startMode('anagram');
     await waitFor(() => {
       expect(screen.getByTestId('chips')).toBeOnTheScreen();
     });
@@ -315,7 +316,7 @@ describe('the Game screen', () => {
   it('takes a Life for a Word of «Анаграми» assembled wrong and shows its Definition on the answer card', async () => {
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anagram'));
+    await startMode('anagram');
     await waitFor(() => {
       expect(screen.getByTestId('chips')).toBeOnTheScreen();
     });
@@ -338,7 +339,7 @@ describe('the Game screen', () => {
     await open({ corrections: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-type-word'));
+    await startMode('type-word');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -371,7 +372,7 @@ describe('the Game screen', () => {
     await open({ corrections: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-type-word'));
+    await startMode('type-word');
     await waitFor(() => {
       expect(screen.getByLabelText('Твоя відповідь')).toBeOnTheScreen();
     });
@@ -392,7 +393,7 @@ describe('the Game screen', () => {
     await open({ idioms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-build-idiom'));
+    await startMode('build-idiom');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -427,7 +428,7 @@ describe('the Game screen', () => {
     await open({ idioms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-build-idiom'));
+    await startMode('build-idiom');
     await waitFor(() => {
       expect(screen.getByTestId('chips')).toBeOnTheScreen();
     });
@@ -449,7 +450,7 @@ describe('the Game screen', () => {
     await open({ anglicisms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anglicism'));
+    await startMode('anglicism');
     await waitFor(() => {
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
     });
@@ -469,7 +470,7 @@ describe('the Game screen', () => {
     await open({ corrections: 15, anglicisms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anglicism'));
+    await startMode('anglicism');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -503,7 +504,7 @@ describe('the Game screen', () => {
     await open({ anglicisms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-anglicism'));
+    await startMode('anglicism');
     await waitFor(() => {
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
     });
@@ -530,7 +531,7 @@ describe('the Game screen', () => {
     await open({ idioms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-idiom-meaning'));
+    await startMode('idiom-meaning');
 
     for (let round = 1; round <= 15; round += 1) {
       await waitFor(() => {
@@ -557,7 +558,7 @@ describe('the Game screen', () => {
     await open({ idioms: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-idiom-meaning'));
+    await startMode('idiom-meaning');
     await waitFor(() => {
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
     });
@@ -581,7 +582,7 @@ describe('the Game screen', () => {
     await open({ corrections: 15 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-survival'));
+    await startMode('survival');
 
     const kinds = new Set<string>();
     const mistakes = [3, 8, 12];
@@ -631,7 +632,7 @@ describe('the Game screen', () => {
     it('starts from its card and races 60 seconds with the timer on top, a mistake moving on, to «Фініш»', async () => {
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-timed'));
+      await startMode('timed');
 
       await waitFor(() => {
         expect(timerLabel()).toBe('лишилося 60 секунд');
@@ -681,7 +682,7 @@ describe('the Game screen', () => {
       });
       await renderScreen();
 
-      await fireEvent.press(screen.getByTestId('game-mode-timed'));
+      await startMode('timed');
       await waitFor(() => {
         expect(timerLabel()).toBe('лишилося 60 секунд');
       });
@@ -702,7 +703,7 @@ describe('the Game screen', () => {
 
     it('stops the timer while the app is in the background, and runs it on from there on return', async () => {
       await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-timed'));
+      await startMode('timed');
       await waitFor(() => {
         expect(timerLabel()).toBe('лишилося 60 секунд');
       });
@@ -732,19 +733,18 @@ describe('the Game screen', () => {
     await open({ origins: 7 });
     await renderScreen();
 
-    const card = screen.getByTestId('game-mode-origin');
-    expect(card.props['accessibilityState']).toEqual({ disabled: true });
-    expect(card).toHaveTextContent(/Цьому режиму бракує слів із відомим походженням\./);
+    expect(screen.getByTestId('game-mode-origin')).toHaveTextContent(
+      /Цьому режиму бракує слів із відомим походженням\./,
+    );
+    await startMode('origin');
+    expect(screen.queryByTestId('game-progress')).toBeNull();
   });
 
   it('starts «Звідки слово» from its card and plays a whole Game of 8 Rounds, picking each Word’s language, to the result screen', async () => {
     await open({ origins: 8 });
     await renderScreen();
 
-    expect(screen.getByTestId('game-mode-origin').props['accessibilityState']).toEqual({
-      disabled: false,
-    });
-    await fireEvent.press(screen.getByTestId('game-mode-origin'));
+    await startMode('origin');
 
     for (let round = 1; round <= 8; round += 1) {
       await waitFor(() => {
@@ -774,7 +774,7 @@ describe('the Game screen', () => {
     await open({ origins: 8 });
     await renderScreen();
 
-    await fireEvent.press(screen.getByTestId('game-mode-origin'));
+    await startMode('origin');
     await waitFor(() => {
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
     });

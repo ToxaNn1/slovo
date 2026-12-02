@@ -25,9 +25,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: game-mode-correction
     text: .*Виправлення вимкнено.*
-    enabled: false
 - tapOn:
     id: game-mode-correction
+- tapOn:
+    id: game-mode-correction-play
 - assertVisible:
     id: game-modes
 - assertNotVisible:
@@ -46,11 +47,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     element:
       id: game-mode-correction
     direction: DOWN
-- assertVisible:
-    id: game-mode-correction
-    enabled: true
 - tapOn:
     id: game-mode-correction
+- tapOn:
+    id: game-mode-correction-play
 - assertVisible:
     id: game-round
 - assertVisible:
