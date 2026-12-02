@@ -77,6 +77,43 @@ describe('crash reports', () => {
     expect(sentry.load).not.toHaveBeenCalled();
   });
 
+  it('starts Sentry with the DSN as Sentry reads it when the build gives it with spaces or quotes', () => {
+    const sentry = fakeSentry();
+
+    startCrashReports(' "https://key@o1.ingest.de.sentry.io/42"\n', 'beta', sentry.load);
+
+    expect(sentry.init).toHaveBeenCalledWith(
+      expect.objectContaining({ dsn: 'https://key@o1.ingest.de.sentry.io/42' }),
+    );
+  });
+
+  it('starts nothing and says so in the device log when the DSN is not one', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sentry = fakeSentry();
+
+    for (const dsn of ['key@o1.ingest.de.sentry.io/42', 'https://key@o1.ingest.de.sentry.io/42/']) {
+      startCrashReports(dsn, 'beta', sentry.load);
+    }
+
+    expect(sentry.load).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(String(warn.mock.calls[0]?.[1])).toContain('not a Sentry DSN');
+    warn.mockRestore();
+  });
+
+  it("says in the device log when Sentry's native SDK did not start, which would drop every report", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sentry = fakeSentry();
+    startCrashReports('https://key@o1.ingest.de.sentry.io/42', 'beta', sentry.load);
+    const onReady = sentry.init.mock.calls[0]?.[0]?.onReady;
+
+    onReady?.({ didCallNativeInit: true });
+    expect(warn).not.toHaveBeenCalled();
+    onReady?.({ didCallNativeInit: false });
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('starts Sentry with the DSN, and the event sent carries no email, IP, user or Account id', () => {
     const sentry = fakeSentry();
 

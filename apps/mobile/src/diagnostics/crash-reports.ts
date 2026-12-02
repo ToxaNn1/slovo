@@ -1,5 +1,6 @@
 import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
+import { logWarning } from './log';
 import { scrubbed } from './personal-data';
 
 type SentryOptions = Parameters<typeof import('@sentry/react-native').init>[0];
@@ -101,6 +102,30 @@ function appStartOnly({
   return event;
 }
 
+/**
+ * A Sentry DSN as Sentry's SDK reads it: `https://<key>@<host>/<project id>`.
+ * Anything else makes both the JS and the native SDK drop every report
+ * without a word, sessions included.
+ */
+const SENTRY_DSN = /^https?:\/\/\w+(?::\w*)?@[\w.-]+(?::\d+)?\/(?:[\w.-]+\/)*\d+$/;
+
+/**
+ * The build's DSN as Sentry reads it, or undefined when there is none. The
+ * value comes from the EAS environment as it was pasted, so surrounding
+ * spaces, a line break or quotes are taken off; a value that is still no DSN
+ * is said in the device log.
+ */
+function parsedDsn(value: string | undefined): string | undefined {
+  const dsn = value
+    ?.trim()
+    .replace(/^(["'])(.*)\1$/, '$2')
+    .trim();
+  if (dsn === undefined || dsn === '') return undefined;
+  if (SENTRY_DSN.test(dsn)) return dsn;
+  logWarning('Crash reports are off', 'EXPO_PUBLIC_SENTRY_DSN is not a Sentry DSN');
+  return undefined;
+}
+
 /** Crash reports that were not started: there is nothing to tell. */
 const notStarted: CrashReports = { appLoaded: () => undefined };
 
@@ -114,7 +139,8 @@ function loadSentry(): CrashReportsSdk {
 /**
  * Starts reporting crashes and unhandled errors to Sentry, once, at launch.
  * Without a DSN (`EXPO_PUBLIC_SENTRY_DSN` in the build's environment) it
- * starts nothing and the app runs as before. The environment is the build's
+ * starts nothing and the app runs as before; a value that is no DSN, or a
+ * native SDK that does not start, is said in the device log. The environment is the build's
  * EAS Update channel (`beta` for TestFlight, `production` for the App Store),
  * or `development` with none. Release-health sessions are on, so Sentry counts
  * crash-free sessions and users (ADR 0048); a session names only the install
@@ -129,10 +155,11 @@ export function startCrashReports(
   channel: string | null,
   load = loadSentry,
 ): CrashReports {
-  if (dsn === undefined || dsn === '') return notStarted;
+  const parsed = parsedDsn(dsn);
+  if (parsed === undefined) return notStarted;
   const sentry = load();
   sentry.init({
-    dsn,
+    dsn: parsed,
     environment: channel === null || channel === '' ? 'development' : channel,
     // The React Native SDK takes `sendDefaultPii` and leaves out `dataCollection`.
     sendDefaultPii: false,
@@ -155,6 +182,13 @@ export function startCrashReports(
     ],
     beforeSend: withoutPersonalData,
     beforeSendTransaction: appStartOnly,
+    // Every report and session leaves the phone through the native SDK; when it
+    // does not start, Sentry gets nothing and says nothing, so the log does.
+    onReady: ({ didCallNativeInit }) => {
+      if (!didCallNativeInit) {
+        logWarning('Crash reports are off', "Sentry's native SDK did not start");
+      }
+    },
   });
   return {
     appLoaded: () => {
