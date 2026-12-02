@@ -111,6 +111,9 @@ function WordSearch({
   const [active, setActive] = useState(-1);
   const listId = useId();
   const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // «Змінити» asks for the field's focus once it mounts again.
+  const refocus = useRef(false);
   const text = q.trim();
   const deferred = useDeferredValue(text);
   const hits = useQuery({
@@ -131,6 +134,12 @@ function WordSearch({
       document.removeEventListener('pointerdown', closeOutside);
     };
   }, [open]);
+  useEffect(() => {
+    if (picked === null && refocus.current) {
+      refocus.current = false;
+      field.current?.focus();
+    }
+  }, [picked]);
   if (picked !== null) {
     return (
       <div className="flex flex-col gap-1.5 rounded-[18px] bg-surface px-4 py-3.5">
@@ -142,6 +151,7 @@ function WordSearch({
             type="button"
             className="-mt-2 -mr-2 h-11 flex-none px-2.5 text-[15px] font-semibold text-primary"
             onClick={() => {
+              refocus.current = true;
               onPick(null);
             }}
           >
@@ -174,6 +184,7 @@ function WordSearch({
   return (
     <div ref={box} className="relative">
       <input
+        ref={field}
         type="search"
         role="combobox"
         aria-label="Пошук у базі SLOVO"
