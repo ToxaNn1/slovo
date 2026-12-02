@@ -150,8 +150,11 @@ export const badgeToast = {
   radius: 16,
   /** The toast is this wide at most, with `horizontal` free on each side. */
   width: 340,
-  /** Over the bottom of the screen, clear of the Game's buttons. */
-  bottom: 96,
+  /**
+   * Under the top safe area, above the question: never over the Game's
+   * answers (sim bug 01.12).
+   */
+  top: 8,
   horizontal: 16,
   /** The space between the name and the line. */
   linesGap: 4,

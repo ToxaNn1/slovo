@@ -3,6 +3,7 @@
 import type { BadgeShape, BadgeTone } from '@slovo/contracts';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -13,7 +14,8 @@ import { REDUCED_FADE } from '../primitives/timing';
 
 /**
  * A Badge earned during a Game (board 10.7): a toast on the
- * Theme's ink over the bottom of the screen with the Badge's mark, its name
+ * Theme's ink at the top of the screen, under the safe area and clear of the
+ * Game's answers, with the Badge's mark, its name
  * and the line, instead of the stamp, so the Game goes on. In the dark Theme
  * it inverts to cream with dark words (decision 22). It takes no touch, and
  * tells VoiceOver the name and the line once. Whoever draws it takes it away.
@@ -40,6 +42,7 @@ export function BadgeToast({
   const { voice } = useEdition();
   const { colors } = tokens;
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const width = Math.min(badgeToast.width, window.width - 2 * badgeToast.horizontal);
   const shown = useSharedValue(0);
   useEffect(() => {
@@ -54,7 +57,11 @@ export function BadgeToast({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.toast, { width, backgroundColor: colors.ink }, faded]}
+      style={[
+        styles.toast,
+        { width, top: insets.top + badgeToast.top, backgroundColor: colors.ink },
+        faded,
+      ]}
     >
       <BadgeMark
         testID={`${testID}-mark`}
@@ -86,7 +93,6 @@ const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: badgeToast.bottom,
     flexDirection: 'row',
     alignItems: 'center',
     gap: badgeToast.gap,
