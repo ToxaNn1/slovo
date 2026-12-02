@@ -13,7 +13,7 @@ import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { freestyleRoutes, settleCutOffFreestyles } from './freestyle/freestyle-routes';
-import { generationRoutes } from './generation/generation-routes';
+import { generationRoutes, settleCutOffGenerations } from './generation/generation-routes';
 import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
@@ -47,6 +47,7 @@ export interface StudioDependencies {
  */
 export async function settleCutOffWork(database: Database): Promise<void> {
   await settleCutOffFreestyles(database);
+  await settleCutOffGenerations(database);
 }
 
 /** Where `studio-render` reports to, under the studio's `/api`. */

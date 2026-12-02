@@ -91,6 +91,17 @@ async function writeList<T>(
 }
 
 /**
+ * Fails every Generation a stopped process left `generating`: its model call
+ * ran inside the cut-off request, so nothing is left to finish it.
+ */
+export async function settleCutOffGenerations({ db }: Database): Promise<void> {
+  await db
+    .update(studioGenerations)
+    .set({ status: 'failed', error: MODEL_FAILED })
+    .where(eq(studioGenerations.status, 'generating'));
+}
+
+/**
  * The studio's Generation API (spec #2242, ticket #2245): three Scenarios
  * from the model about a Word, or three Readings of a free idea that each
  * become an AI-відео; a free-text rewrite of one
