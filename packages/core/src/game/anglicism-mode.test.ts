@@ -356,10 +356,17 @@ const inflected = (id: string, nonStandard: string, standard: string): Correctio
   examplePair: { nonStandard, standard },
 });
 
-const anglicismRoundOf = (answer: Correction) =>
+/** An anglicism whose standard sentence marks its main equivalent as `form`. */
+const markedAs = (id: string, main: string, form: string, rest: string): Correction => ({
+  ...correction(id, 'anglicism'),
+  standardEquivalents: [main],
+  examplePair: { nonStandard: `not ${main}${rest}`, standard: `**${form}**${rest}` },
+});
+
+const anglicismRoundOf = (answer: Correction, eligible = anglicisms.slice(0, 3)) =>
   anglicismMode.buildRound({
     answer,
-    eligible: [answer, ...anglicisms.slice(0, 3)],
+    eligible: [answer, ...eligible],
     next: [],
     weakNext: new Set(),
     upTo: 1,
@@ -370,9 +377,17 @@ const anglicismRoundOf = (answer: Correction) =>
   });
 
 describe('the standard form a Round of «Англіцизми» puts in its sentence', () => {
+  /** Anglicisms whose sentences inflect their standard forms as «підписників». */
+  const followersAlike = [
+    markedAs('c_members', 'учасник', 'учасників', ' тут.'),
+    markedAs('c_listeners', 'слухач', 'слухачів', ' тут.'),
+    markedAs('c_viewers', 'глядач', 'глядачів', ' тут.'),
+  ];
+
   it('puts the standard form in as its standard sentence marks it and shows it once answered', () => {
     const round = anglicismRoundOf(
       inflected('c_followers', 'У неї тисяча фоловерів.', 'У неї тисяча **підписників**.'),
+      followersAlike,
     );
 
     expect(round?.form === 'pick' && round.options[round.correct]?.text).toBe(
@@ -384,6 +399,11 @@ describe('the standard form a Round of «Англіцизми» puts in its sent
   it('opens the sentence with a capital where the anglicism did, whatever case the standard form opens with', () => {
     const round = anglicismRoundOf(
       inflected('c_opening', 'Фоловери прийшли.', '**Підписники** прийшли.'),
+      [
+        markedAs('c_members', 'учасник', 'Учасники', ' прийшли.'),
+        markedAs('c_singers', 'співак', 'Співаки', ' прийшли.'),
+        markedAs('c_workers', 'робітник', 'Робітники', ' прийшли.'),
+      ],
     );
 
     expect(round?.form === 'pick' && round.options[round.correct]?.text).toBe(
@@ -505,7 +525,7 @@ describe('the Distractors a Round of «Англіцизми» puts in a sentence
     ukrainian('c_craft', 'крафтовий', 'ремісничий', ['Крафтовий сир.', '**Ремісничий** сир.']),
   ];
 
-  it('are verbs, a reflexive one too, while other anglicisms are verbs', () => {
+  it('are verbs, a reflexive one too, while other anglicisms are verbs, the right one as written among infinitives', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const round = anglicismMode.buildRound({
         answer: google,
@@ -521,7 +541,7 @@ describe('the Distractors a Round of «Англіцизми» puts in a sentence
       if (round?.form !== 'pick') throw new Error('No pick Round');
 
       expect(round.options.map(replacementOf)).toEqual(
-        expect.arrayContaining(['шукав', 'впроваджувати', 'користуватися']),
+        expect.arrayContaining(['шукати', 'впроваджувати', 'користуватися']),
       );
     }
   });
@@ -533,10 +553,17 @@ describe('the sentences a Round of «Англіцизми» offers', () => {
     '**Ранкове тренування** триває годину.',
   ]);
 
+  /** Anglicisms whose sentences mark their standard forms as «Ранкове тренування». */
+  const alike = [
+    ukrainian('c_reading', 'рідінг', 'читання', ['Вечірній рідінг.', '**Вечірнє читання**.']),
+    ukrainian('c_cleaning', 'клінінг', 'прибирання', ['Клінінг.', '**Щотижневе прибирання**.']),
+    ukrainian('c_swimming', 'свімінг', 'плавання', ['Свімінг.', '**Ранкове плавання**.']),
+  ];
+
   const roundAbout = (answer: Correction) => {
     const round = anglicismMode.buildRound({
       answer,
-      eligible: [answer, ...unfitting],
+      eligible: [answer, ...unfitting, ...alike],
       next: [],
       weakNext: new Set(),
       upTo: 1,
@@ -611,6 +638,60 @@ describe('the Distractors a Round of «Англіцизми» puts in a sentence
       expect(round.options.map(replacementOf).sort()).toEqual(
         ['Воротар', 'Підробка', 'Роздріб', 'Спосіб життя'].sort(),
       );
+    }
+  });
+});
+
+describe('the sentences a Round of «Англіцизми» offers when few Distractors take the right form', () => {
+  /** The Edition's language, with the signs that tell its parts of speech. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      reflexiveEndings: ['ся', 'сь'],
+      partOfSpeechSigns: { verb: { endings: ['ти', 'тися', 'тись'] } },
+    },
+    searchLetters: {},
+  });
+  const google = ukrainian('c_google', 'гуглити', 'шукати', [
+    'Я довго **гуглив** цей рецепт.',
+    'Я довго **шукав** цей рецепт.',
+  ]);
+  const verbs = [
+    ukrainian('c_implement', 'імплементувати', 'впроваджувати', [
+      'Уряд обіцяє імплементувати правила.',
+      'Уряд обіцяє **впроваджувати** правила.',
+    ]),
+    ukrainian('c_use', 'юзати', 'користуватися', [
+      'Я давно юзаю цей застосунок.',
+      'Я давно **користуватися** не хочу.',
+    ]),
+    ukrainian('c_chill', 'чилити', 'відпочивати', ['Ми чилимо.', 'Ми любимо **відпочивати**.']),
+  ];
+
+  it('puts the main equivalent as written in the frame for the right one too, so all four stand alike', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const round = anglicismMode.buildRound({
+        answer: google,
+        eligible: [google, ...verbs],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: uk,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+
+      expect(round.options[round.correct]).toEqual({
+        text: 'Я довго шукати цей рецепт.',
+        stressedVowels: [],
+        highlight: { start: 8, end: 14 },
+      });
+      expect(round.options.map(replacementOf).sort()).toEqual(
+        ['відпочивати', 'користуватися', 'впроваджувати', 'шукати'].sort(),
+      );
+      expect(round.sheet.answer.text).toBe('шукати');
     }
   });
 });

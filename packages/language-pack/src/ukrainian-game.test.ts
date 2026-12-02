@@ -433,6 +433,19 @@ function rightOf(asked: Correction): string {
     : form;
 }
 
+/**
+ * The right option a Round about the Correction shows: the standard form its
+ * standard sentence marks, or its main standard equivalent as written when
+ * too few Distractors take that form.
+ */
+function rightIn(round: Round): string {
+  const asked = askedOf(round);
+  const rights = [rightOf(asked), asked.standardEquivalents[0]];
+  const right = optionsOf(round).find(({ text }) => rights.includes(text));
+  if (right === undefined) throw new Error(`No right option for «${round.prompt}»`);
+  return right.text;
+}
+
 /** The standard forms a Correction may take as a Distractor: its main equivalent, or its form as its own sentence marks it. */
 function offeredFormsOf(other: Correction): readonly string[] {
   return [other.standardEquivalents[0], rightOf(other)];
@@ -446,7 +459,7 @@ async function playCorrections(app: Composition): Promise<Round[]> {
     const { round } = current(app);
     void app.game.answer({
       form: 'pick',
-      option: optionsOf(round).findIndex(({ text }) => text === rightOf(askedOf(round))),
+      option: optionsOf(round).findIndex(({ text }) => text === rightIn(round)),
     });
     rounds.push(current(app).round);
     await app.game.next();
@@ -514,11 +527,12 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
         const asked = askedOf(round);
         const texts = optionsOf(round).map(({ text }) => text);
         expect(new Set(texts).size).toBe(4);
-        expect(texts.filter((text) => text === rightOf(asked))).toHaveLength(1);
+        const right = rightIn(round);
+        expect(texts.filter((text) => text === right)).toHaveLength(1);
         expect(texts.filter((text) => asked.standardEquivalents.includes(text))).toEqual(
-          asked.standardEquivalents.includes(rightOf(asked)) ? [rightOf(asked)] : [],
+          asked.standardEquivalents.includes(right) ? [right] : [],
         );
-        const distractors = texts.filter((text) => text !== rightOf(asked));
+        const distractors = texts.filter((text) => text !== right);
         for (const text of distractors) {
           expect(
             corrections.some(
@@ -543,7 +557,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     const texts = optionsOf(round).map(({ text }) => text);
     expect(new Set(texts).size).toBe(4);
     const correct = round.answer?.form === 'pick' ? round.answer.correct : -1;
-    expect(texts[correct]).toBe(rightOf(asked));
+    expect(texts[correct]).toBe(rightIn(round));
     const others = corrections.filter((other) => other.id !== asked.id).flatMap(offeredFormsOf);
     expect(texts.filter((text) => others.includes(text))).toHaveLength(3);
   });
@@ -595,7 +609,7 @@ describe('«Обери правильне» over the Ukrainian Language Pack', (
     for (const round of await playCorrections(await run(11))) {
       const asked = askedOf(round);
       expect(round.answer?.sheet).toEqual({
-        answer: { text: rightOf(asked), stressedVowels: [] },
+        answer: { text: rightIn(round), stressedVowels: [] },
         example: undefined,
         explanation: asked.explanation,
       });

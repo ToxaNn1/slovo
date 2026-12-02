@@ -533,6 +533,24 @@ const toKyiv = marked('c_kyiv', 'calque', {
 
 const distractorPool = ['one', 'two', 'three'].map((name) => correction(`c_${name}`, 'calque'));
 
+/** Three Corrections whose standard sentences mark each main equivalent as its form. */
+const inFormPool = (forms: readonly (readonly [string, string])[]) =>
+  forms.map(([main, form]) =>
+    marked(`c_${main}`, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${form}** було.`,
+    }),
+  );
+
+/** Nouns the sentence inflects as it does «підписників». */
+const followersAlike = inFormPool([
+  ['учасник', 'учасників'],
+  ['слухач', 'слухачів'],
+  ['глядач', 'глядачів'],
+]);
+
 const roundOf = (answer: Correction, eligible: readonly Correction[] = distractorPool) =>
   correctionMode.buildRound({
     answer,
@@ -553,7 +571,7 @@ const rightTextOf = (round: ReturnType<typeof roundOf>) => {
 
 describe('the standard form a Round of «Обери правильне» offers', () => {
   it('offers the standard form as its standard sentence marks it, and shows it once answered', () => {
-    const round = roundOf(followers);
+    const round = roundOf(followers, followersAlike);
 
     expect(rightTextOf(round)).toBe('підписників');
     expect(round).toMatchObject({
@@ -570,20 +588,35 @@ describe('the standard form a Round of «Обери правильне» offers'
   });
 
   it('writes the first letter in lower case only when the standard form opens its sentence', () => {
-    expect(rightTextOf(roundOf(tookPart))).toBe('взяли участь');
+    const tookAlike = inFormPool([
+      ['дати згоду', 'дали згоду'],
+      ['мати рацію', 'мали рацію'],
+      ['пити каву', 'пили каву'],
+    ]);
+
+    expect(rightTextOf(roundOf(tookPart, tookAlike))).toBe('взяли участь');
     expect(rightTextOf(roundOf(toKyiv))).toBe('до Києва');
   });
 
   it("offers other Corrections' main equivalents, never one alike the standard form", () => {
     const clash = correction('c_clash', 'calque', { standardEquivalents: ['Підписни́ків'] });
-    const round = roundOf(followers, [clash, ...distractorPool]);
+    const round = roundOf(followers, [clash, ...followersAlike]);
+
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual(
+      ['глядачів', 'слухачів', 'учасників', 'підписників'].sort(),
+    );
+  });
+
+  it('offers the main standard equivalent as written when fewer than three Distractors take the form the sentence needs, and shows it once answered', () => {
+    const round = roundOf(followers);
 
     expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual([
       'good one',
       'good three',
       'good two',
-      'підписників',
+      'підписник',
     ]);
+    expect(round).toMatchObject({ sheet: { answer: { text: 'підписник' } } });
   });
 });
 
@@ -696,23 +729,41 @@ describe('the Distractors a Round of an inflected right form offers', () => {
       comparison: testComparison,
     });
     if (round?.form !== 'pick') throw new Error('No pick Round');
-    return round.options.map(({ text }) => text).filter((text) => text !== 'пропозицію');
+    return round.options.filter((_, place) => place !== round.correct).map(({ text }) => text);
   };
 
-  it('are the shapes inflected like the right form first, never a form of another case', () => {
-    const fitting = [
-      inflected('c_pitch', 'презентація', 'презентацію'),
-      inflected('c_info', 'інформація', 'інформацію'),
-    ];
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const distractors = distractorsOf([failure, loser, trick, ...fitting], seed);
+  const fitting = [
+    inflected('c_pitch', 'презентація', 'презентацію'),
+    inflected('c_info', 'інформація', 'інформацію'),
+    inflected('c_idea', 'ідея', 'ідею'),
+  ];
 
-      expect(distractors).toEqual(expect.arrayContaining(['презентацію', 'інформацію']));
-      for (const otherCase of ['невдачею', 'невдахою', 'хитрістю'])
-        expect(distractors).not.toContain(otherCase);
-      expect(['невдача', 'невдаха', 'хитрість']).toContain(
-        distractors.find((text) => !['презентацію', 'інформацію'].includes(text)),
+  it('are the shapes inflected like the right form, never a form of another case', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6])
+      expect(distractorsOf([failure, loser, trick, ...fitting], seed).sort()).toEqual(
+        ['ідею', 'інформацію', 'презентацію'].sort(),
       );
+  });
+
+  it('are main equivalents as written, the right one too, when only two shapes fit, never a form of another case', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const round = correctionMode.buildRound({
+        answer: offer,
+        eligible: [offer, failure, loser, trick, ...fitting.slice(0, 2)],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: testComparison,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+      const texts = round.options.map(({ text }) => text);
+
+      expect(round.options[round.correct]?.text).toBe('пропозиція');
+      for (const inflectedForm of ['невдачею', 'невдахою', 'хитрістю', 'презентацію', 'інформацію'])
+        expect(texts).not.toContain(inflectedForm);
     }
   });
 
@@ -799,18 +850,35 @@ describe('the Distractors a Round of «Обери правильне» offers, b
     }
   });
 
-  it('are nouns in the case the sentence needs first, then nouns ending like its noun', () => {
-    const followers = standing('c_follower', 'anglicism', 'підписник', 'підписників');
+  const followers = standing('c_follower', 'anglicism', 'підписник', 'підписників');
+  const teen = standing('c_teen', 'anglicism', 'підліток', 'підлітків');
+  const broker = standing('c_broker', 'anglicism', 'посередник', 'посередника');
+
+  it('are nouns in the case the sentence needs while three take it', () => {
     const pool = [
       ...nouns,
       adjective,
-      standing('c_teen', 'anglicism', 'підліток', 'підлітків'),
-      standing('c_broker', 'anglicism', 'посередник', 'посередника'),
+      teen,
+      broker,
+      standing('c_member', 'anglicism', 'учасник', 'учасників'),
+      standing('c_listener', 'anglicism', 'слухач', 'слухачів'),
     ];
     for (const seed of [1, 2, 3, 4, 5, 6])
       expect(distractorsOf(followers, pool, seed)).toEqual(
-        ['підлітків', 'посередник', 'переспів'].sort(),
+        ['підлітків', 'учасників', 'слухачів'].sort(),
       );
+  });
+
+  it('are main equivalents as written, nouns ending like its noun first, when fewer take the case', () => {
+    const pool = [...nouns, adjective, teen, broker];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const distractors = distractorsOf(followers, pool, seed);
+
+      expect(distractors).toEqual(expect.arrayContaining(['підліток', 'посередник']));
+      expect(['прибирання', 'переспів', 'воротар', 'повернення коштів', 'ремісничий']).toContain(
+        distractors.find((text) => !['підліток', 'посередник'].includes(text)),
+      );
+    }
   });
 
   it('take a fitting form of another Correction Type over an unfitting one of the same Type', () => {
@@ -986,5 +1054,121 @@ describe('the Distractors a Round of «Обери правильне» offers wh
       expect(distractorsOf(regarding, [because, ...pool], seed)).toEqual(
         expect.arrayContaining(['бо', 'ого']),
       );
+  });
+});
+
+describe('the right option a Round of «Обери правильне» offers when few Distractors take its form', () => {
+  /** The Edition's language, with the signs that tell its parts of speech. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      reflexiveEndings: ['ся', 'сь'],
+      partOfSpeechSigns: { verb: { endings: ['ти', 'тися', 'тись'] } },
+    },
+    searchLetters: {},
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as `form`. */
+  const standing = (id: string, main: string, form: string = main): Correction =>
+    marked(id, 'surzhyk', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${form}** було.`,
+    });
+
+  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) => {
+    const round = correctionMode.buildRound({
+      answer,
+      eligible: [answer, ...eligible],
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison: uk,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return {
+      right: round.options[round.correct]?.text,
+      sheet: round.sheet.answer.text,
+      distractors: round.options
+        .filter((_, place) => place !== round.correct)
+        .map(({ text }) => text)
+        .sort(),
+    };
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const infinitives = [
+    standing('c_happen', 'траплятися'),
+    standing('c_recover', 'отямитися'),
+    standing('c_call', 'подзвонити'),
+  ];
+
+  it('is the main equivalent as written among infinitives («Ми вечорами смотримо фільми»)', () => {
+    const watch = standing('c_watch', 'дивитися', 'дивимося');
+    for (const seed of seeds)
+      expect(roundOf(watch, infinitives, seed)).toEqual({
+        right: 'дивитися',
+        sheet: 'дивитися',
+        distractors: ['отямитися', 'подзвонити', 'траплятися'],
+      });
+  });
+
+  it('is the main equivalent as written among infinitives («Співставте ці два поняття»)', () => {
+    const compare = marked('c_compare', 'calque', {
+      nonStandardForm: 'співставляти',
+      standardEquivalents: ['зіставляти'],
+      nonStandard: '**Співставте** ці два поняття.',
+      standard: '**Зіставте** ці два поняття.',
+    });
+    for (const seed of seeds) expect(roundOf(compare, infinitives, seed).right).toBe('зіставляти');
+  });
+
+  it('stays in the form the sentence needs while three Distractors take that form', () => {
+    const watch = standing('c_watch', 'дивитися', 'дивимося');
+    const inForm = [
+      standing('c_learn', 'вчитися', 'вчимося'),
+      standing('c_pray', 'молитися', 'молимося'),
+      standing('c_boast', 'хвалитися', 'хвалимося'),
+    ];
+    for (const seed of seeds)
+      expect(roundOf(watch, [...infinitives, ...inForm], seed)).toEqual({
+        right: 'дивимося',
+        sheet: 'дивимося',
+        distractors: ['вчимося', 'молимося', 'хвалимося'],
+      });
+  });
+
+  it('is the main equivalent as written when only two Distractors take its form, and they come as written too', () => {
+    const watch = standing('c_watch', 'дивитися', 'дивимося');
+    const inForm = [
+      standing('c_learn', 'вчитися', 'вчимося'),
+      standing('c_pray', 'молитися', 'молимося'),
+    ];
+    for (const seed of seeds) {
+      const { right, distractors } = roundOf(watch, [...infinitives, ...inForm], seed);
+
+      expect(right).toBe('дивитися');
+      expect(distractors).toEqual(expect.arrayContaining(['вчитися', 'молитися']));
+      expect(distractors).not.toEqual(expect.arrayContaining(['вчимося']));
+    }
+  });
+
+  it('keeps a right form as written among nouns as written («Дякую за фідбек»)', () => {
+    const feedback = standing('c_feedback', 'відгук');
+    const nouns = [
+      standing('c_hr', 'кадровик'),
+      standing('c_teen', 'підліток', 'підлітків'),
+      standing('c_speaker', 'речник'),
+    ];
+    for (const seed of seeds)
+      expect(roundOf(feedback, nouns, seed)).toEqual({
+        right: 'відгук',
+        sheet: 'відгук',
+        distractors: ['кадровик', 'підліток', 'речник'],
+      });
   });
 });

@@ -31,7 +31,7 @@ describe('the UA Edition', () => {
     expect(signs?.interjection?.words).toContain('ого');
     expect(signs?.conjunction?.words).toContain('бо');
     expect(signs?.preposition?.words).toContain('щодо');
-    expect(signs?.adverb?.words).toEqual(expect.arrayContaining(['легко', 'трішки']));
+    expect(signs?.adverb?.words).toEqual(expect.arrayContaining(['легко', 'трішки', 'гаразд']));
     expect(signs?.noun).toBeUndefined();
   });
 
