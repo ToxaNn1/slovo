@@ -1,4 +1,4 @@
-import type { LanguageTraits } from '@slovo/contracts';
+import { PartOfSpeechSchema, type LanguageTraits, type PartOfSpeech } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
 import { STRESS_MARK } from '../entries/stress';
@@ -12,8 +12,26 @@ export type ComparisonPurpose = 'typedAnswer' | 'searchQuery' | 'definition';
 
 /** The Edition traits text is compared by. */
 export type TextComparisonEdition = Pick<Edition, 'searchLetters'> & {
-  readonly languageTraits: Pick<LanguageTraits, 'apostrophes' | 'sortLocale' | 'reflexiveEndings'>;
+  readonly languageTraits: Pick<
+    LanguageTraits,
+    'apostrophes' | 'sortLocale' | 'reflexiveEndings' | 'partOfSpeechSigns'
+  >;
 };
+
+/**
+ * The parts of speech that only tie other words together or stand apart
+ * from them: next to a noun, a verb or an adjective one stands out at once.
+ */
+const FUNCTION_PARTS: ReadonlySet<PartOfSpeech> = new Set([
+  'preposition',
+  'conjunction',
+  'particle',
+  'interjection',
+]);
+
+/** Whether a part of speech is a function word's (a preposition, conjunction, particle or interjection). */
+export const isFunctionPart = (part: PartOfSpeech | undefined): boolean =>
+  part !== undefined && FUNCTION_PARTS.has(part);
 
 /** A stretch of a text, from its first character to the one after its last, in UTF-16 places. */
 export interface FoundRange {
@@ -56,6 +74,15 @@ export interface TextComparison {
    * word in lower case when it ends in none.
    */
   withoutReflexiveEnding(word: string): string;
+  /**
+   * The part of speech a dictionary form shows by the Edition's part of
+   * speech signs, whatever its case and Stress marks: a word's is the one
+   * whose words list it, else the one whose longest ending it ends in after
+   * letters of its own; a form of several words is a verb when one of them
+   * is, else takes its last word's that is no function word (see
+   * `isFunctionPart`), else its first word's. Unknown when no sign names it.
+   */
+  partOfSpeechOf(form: string): PartOfSpeech | undefined;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
@@ -75,7 +102,7 @@ export interface TextComparison {
  * of spaces inside it as one.
  */
 export function createTextComparison({
-  languageTraits: { apostrophes = [], sortLocale, reflexiveEndings = [] },
+  languageTraits: { apostrophes = [], sortLocale, reflexiveEndings = [], partOfSpeechSigns = {} },
   searchLetters,
 }: TextComparisonEdition): TextComparison {
   const [apostrophe] = apostrophes;
@@ -146,6 +173,33 @@ export function createTextComparison({
     reflexiveEndings
       .map(lowerCase)
       .find((ending) => plain.length > ending.length && plain.endsWith(ending));
+  const signs = PartOfSpeechSchema.options.flatMap((part) => {
+    const sign = partOfSpeechSigns[part];
+    if (sign === undefined) return [];
+    const { words = [], endings = [] } = sign;
+    return [{ part, words: new Set(words.map(typedAnswer)), endings: endings.map(typedAnswer) }];
+  });
+  /** A word's part of speech, the word given as its typed-answer key. */
+  const partOfWord = (plain: string): PartOfSpeech | undefined => {
+    const listed = signs.find(({ words }) => words.has(plain));
+    if (listed !== undefined) return listed.part;
+    let longest: { part: PartOfSpeech; length: number } | undefined;
+    for (const { part, endings } of signs)
+      for (const ending of endings)
+        if (
+          plain.length > ending.length &&
+          plain.endsWith(ending) &&
+          ending.length > (longest?.length ?? 0)
+        )
+          longest = { part, length: ending.length };
+    return longest?.part;
+  };
+  const partOfSpeechOf = (form: string): PartOfSpeech | undefined => {
+    const parts = typedAnswer(form).split(/\s+/u).map(partOfWord);
+    if (parts.includes('verb')) return 'verb';
+    const content = parts.filter((part) => !isFunctionPart(part));
+    return content.length > 0 ? content.at(-1) : parts[0];
+  };
 
   return {
     key: (text, purpose) => keyFor[purpose](text),
@@ -157,6 +211,7 @@ export function createTextComparison({
       const plain = typedAnswer(word);
       return plain.slice(0, plain.length - (reflexiveEndingOf(plain)?.length ?? 0));
     },
+    partOfSpeechOf,
     lowerCase,
     apostrophe,
   };

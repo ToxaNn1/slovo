@@ -568,3 +568,49 @@ describe('the sentences a Round of «Англіцизми» offers', () => {
     expect(round.options.map(replacementOf)).toContain('Ранкове тренування');
   });
 });
+
+describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs a noun', () => {
+  /** The Edition's language, with the signs that tell its parts of speech. */
+  const uk = createTextComparison({
+    languageTraits: {
+      sortLocale: 'uk',
+      partOfSpeechSigns: {
+        adjective: { endings: ['ий', 'ній'] },
+        interjection: { words: ['ого'] },
+      },
+    },
+    searchLetters: {},
+  });
+  const retail = ukrainian('c_retail', 'ретейл', 'роздріб', ['Ретейл зріс.', '**Роздріб** зріс.']);
+  const others = [
+    ukrainian('c_fake', 'фейк', 'підробка', ['Це фейк.', 'Це **підробка**.']),
+    ukrainian('c_lifestyle', 'лайфстайл', 'спосіб життя', [
+      'Мій лайфстайл.',
+      'Мій **спосіб життя**.',
+    ]),
+    ukrainian('c_handy', 'юзабельний', 'зручний', ['Юзабельний сайт.', '**Зручний** сайт.']),
+    ukrainian('c_wow', 'вау', 'ого', ['Вау, як гарно!', '**Ого**, як гарно!']),
+    ukrainian('c_keeper', 'голкіпер', 'воротар', ['Голкіпер упав.', '**Воротар** упав.']),
+  ];
+
+  it('are nouns, never an adjective or an interjection while nouns are left («Ретейл зріс»)', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const round = anglicismMode.buildRound({
+        answer: retail,
+        eligible: [retail, ...others],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: uk,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+
+      expect(round.options.map(replacementOf).sort()).toEqual(
+        ['Воротар', 'Підробка', 'Роздріб', 'Спосіб життя'].sort(),
+      );
+    }
+  });
+});
