@@ -131,10 +131,11 @@ export interface Onboarding {
    */
   readonly state: OnboardingState;
   /**
-   * Goes on to the next step without an answer, so a question skipped keeps
-   * the defaults and the Daily Goal stays as it is. Past the last step it finishes.
-   * Going on from the first Word («Беру!») makes that Word Seen then, whether
-   * or not the onboarding is finished later; the skip on that step does not.
+   * Goes on to the next step without an answer, for «Пропустити» too, so a
+   * question skipped keeps the defaults and the Daily Goal stays as it is.
+   * Past the last step it finishes. Going on from the first Word («Беру!» or
+   * «Пропустити») makes that Word Seen then, whether or not the onboarding is
+   * finished later; leaving with «До слів» on that step does not.
    */
   next(): Promise<void>;
   /**
@@ -170,7 +171,7 @@ export interface Onboarding {
    */
   chooseStatistics(share: boolean): Promise<void>;
   /**
-   * Finishes the onboarding as of now, for the skip on every step: what is
+   * Finishes the onboarding as of now, for «До слів»: what is
    * not answered keeps its default. Closing the app before this leaves the
    * onboarding unfinished.
    */

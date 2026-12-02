@@ -221,11 +221,52 @@ describe('the onboarding', () => {
     expect(screen.queryByTestId('mascot-shouts')).toBeNull();
   });
 
-  it('ends at once on «Пропустити», setting no Daily Goal', async () => {
+  // Item 268: «Пропустити» skips one step, so the Daily Goal and the reminder still come.
+  it('goes on to the next step on «Пропустити», and offers no «До слів» on the welcome', async () => {
     await renderOnboarding();
+    expect(screen.queryByTestId('onboarding-exit')).toBeNull();
+
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.firstWord.title)).toBeTruthy();
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.voiceStep.title)).toBeTruthy();
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.playStep.title)).toBeTruthy();
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.level.title)).toBeTruthy();
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.why.title)).toBeTruthy();
+    await press('onboarding-skip');
+    expect(screen.getByText(strings.dailyGoal.title)).toBeTruthy();
+    expect(composition.onboarding.state.status).toBe('open');
+  });
+
+  it('ends at once on «До слів» from a step after the welcome, setting no Daily Goal', async () => {
+    await renderOnboarding();
+    await press('onboarding-start');
+    await press('onboarding-next');
+    expect(
+      within(screen.getByTestId('onboarding-voice')).getByRole('button', {
+        name: strings.exit,
+      }),
+    ).toBeTruthy();
+
+    await press('onboarding-exit');
+
+    expect(screen.queryByTestId('onboarding-voice')).toBeNull();
+    expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });
+    expect(composition.xpLog.state.dailyGoal).toBeNull();
+  });
+
+  it('ends on «Пропустити» on the last step, «Коли нагадати?», which offers no «До слів»', async () => {
+    await renderOnboarding();
+    for (let step = 0; step < 7; step += 1) await press('onboarding-skip');
+    expect(screen.getByTestId('onboarding-notification-time')).toBeTruthy();
+    expect(screen.queryByTestId('onboarding-exit')).toBeNull();
+
     await press('onboarding-skip');
 
-    expect(screen.queryByTestId('onboarding')).toBeNull();
+    expect(screen.queryByTestId('onboarding-notification-time')).toBeNull();
     expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });
     expect(composition.xpLog.state.dailyGoal).toBeNull();
   });

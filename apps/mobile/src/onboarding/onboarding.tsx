@@ -49,13 +49,19 @@ export function Onboarding() {
   const state = useSubscribed(onboarding, (module) => module.state);
   if (state.status === 'finished') return null;
   const { step } = state;
-  const skip = () => {
-    void keep('the onboarding', onboarding.finish());
-  };
   const next = () => {
     void keep('the onboarding', onboarding.next());
   };
+  // «Пропустити» skips this step alone: past the last one, `next` finishes.
+  const skip = next;
   const { number, total } = step;
+  // «До слів» leaves the whole onboarding, on the steps between the first and the last.
+  const exit =
+    number > 1 && number < total
+      ? () => {
+          void keep('the onboarding', onboarding.finish());
+        }
+      : undefined;
   // The design draws the Mascot without a line, in each step's own state.
   const mascot = (
     <MascotAs state={mascotState[step.kind]} onRed width={onboardingLayout.mascot.width} />
@@ -74,11 +80,20 @@ export function Onboarding() {
       />
     );
   } else if (step.kind === 'firstWord') {
-    shown = <FirstWord step={step} word={step.word} mascot={mascot} onNext={next} onSkip={skip} />;
+    shown = (
+      <FirstWord
+        step={step}
+        word={step.word}
+        mascot={mascot}
+        onNext={next}
+        onSkip={skip}
+        onExit={exit}
+      />
+    );
   } else if (step.kind === 'voiceStep') {
-    shown = <VoiceStep step={step} onNext={next} onSkip={skip} />;
+    shown = <VoiceStep step={step} onNext={next} onSkip={skip} onExit={exit} />;
   } else if (step.kind === 'playStep') {
-    shown = <PlayStep step={step} mascot={mascot} onNext={next} onSkip={skip} />;
+    shown = <PlayStep step={step} mascot={mascot} onNext={next} onSkip={skip} onExit={exit} />;
   } else if (step.kind === 'dailyGoal') {
     shown = (
       <DailyGoalStep
@@ -92,6 +107,7 @@ export function Onboarding() {
           void keep('the onboarding', onboarding.chooseDailyGoal(goal));
         }}
         onSkip={skip}
+        onExit={exit}
       />
     );
   } else if (step.kind === 'notificationTime') {
@@ -104,10 +120,11 @@ export function Onboarding() {
           void keep('the onboarding', onboarding.chooseNotificationTime(time));
         }}
         onSkip={skip}
+        onExit={exit}
       />
     );
   } else if (step.kind === 'rarityTest') {
-    shown = <RarityTestStep step={step} mascot={mascot} onSkip={skip} />;
+    shown = <RarityTestStep step={step} mascot={mascot} onSkip={skip} onExit={exit} />;
   } else if (step.kind === 'statisticsConsent') {
     shown = (
       <StatisticsConsentStep
@@ -117,6 +134,7 @@ export function Onboarding() {
           void keep('the onboarding', onboarding.chooseStatistics(share));
         }}
         onSkip={skip}
+        onExit={exit}
       />
     );
   } else {
@@ -133,6 +151,7 @@ export function Onboarding() {
         }}
         onLater={next}
         onSkip={skip}
+        onExit={exit}
       />
     );
   }
@@ -182,12 +201,14 @@ function FirstWord({
   mascot,
   onNext,
   onSkip,
+  onExit,
 }: {
   step: Step;
   word: WordCardModel;
   mascot: ReactNode;
   onNext: () => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   return (
     <OnboardingStep
@@ -197,6 +218,7 @@ function FirstWord({
       shout={strings.firstWord.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       footer={<Button testID="onboarding-next" label={strings.firstWord.next} onPress={onNext} />}
       // «ТРИМАЙ!» over the whole screen gives way to the Feed's tabbed card in its fixed frame,
       // which scrolls inside itself.
@@ -249,10 +271,12 @@ function VoiceStep({
   step,
   onNext,
   onSkip,
+  onExit,
 }: {
   step: Step;
   onNext: () => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   const { current, update } = useSettings();
   const [chosen, setChosen] = useState(() => edition.narratorVoiceOf(current.narratorVoice).id);
@@ -276,6 +300,7 @@ function VoiceStep({
         />
       }
       onSkip={onSkip}
+      onExit={onExit}
       footer={<Button testID="onboarding-next" label={strings.voiceStep.next} onPress={choose} />}
       // Only the card scrolls, when the screen is too short for every row.
       framed
@@ -307,11 +332,13 @@ function PlayStep({
   mascot,
   onNext,
   onSkip,
+  onExit,
 }: {
   step: Step;
   mascot: ReactNode;
   onNext: () => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   return (
     <OnboardingStep
@@ -321,6 +348,7 @@ function PlayStep({
       shout={strings.playStep.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       footer={<Button testID="onboarding-next" label={strings.playStep.next} onPress={onNext} />}
     >
       <View style={stepStyles.heading}>
@@ -340,10 +368,12 @@ function RarityTestStep({
   step,
   mascot,
   onSkip,
+  onExit,
 }: {
   step: Step;
   mascot: ReactNode;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   const { rarityTest, onboarding } = useComposition();
   const applyRarityTest = useApplyRarityTest();
@@ -389,6 +419,7 @@ function RarityTestStep({
       shout={strings.level.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       footer={footer}
     >
       {children}
@@ -417,6 +448,7 @@ function Question({
   onAnswer,
   onLater,
   onSkip,
+  onExit,
 }: {
   step: Step;
   title: string;
@@ -426,6 +458,7 @@ function Question({
   onAnswer: (answerId: string) => void;
   onLater: () => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   return (
     <OnboardingStep
@@ -435,6 +468,7 @@ function Question({
       shout={shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       // Pinned to the bottom edge, where every other step keeps its buttons.
       footer={
         <>
@@ -470,11 +504,13 @@ function StatisticsConsentStep({
   mascot,
   onChoose,
   onSkip,
+  onExit,
 }: {
   step: Step;
   mascot: ReactNode;
   onChoose: (share: boolean) => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   const { statisticsConsent: texts } = strings;
   return (
@@ -485,6 +521,7 @@ function StatisticsConsentStep({
       shout={texts.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       // Pinned to the bottom edge, where every other step keeps its buttons.
       footer={[
         { share: true, label: texts.allow, testID: 'onboarding-statistics-allow' },
@@ -532,12 +569,14 @@ function NotificationTimeStep({
   mascot,
   onChoose,
   onSkip,
+  onExit,
 }: {
   step: Step;
   times: readonly string[];
   mascot: ReactNode;
   onChoose: (time: string | undefined) => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   const [picking, setPicking] = useState(false);
   const chip = (testID: string, label: string, onPress: () => void) => (
@@ -558,6 +597,7 @@ function NotificationTimeStep({
       shout={strings.notificationTime.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       footer={null}
     >
       <View style={stepStyles.heading}>
@@ -600,6 +640,7 @@ function DailyGoalStep({
   mascot,
   onDone,
   onSkip,
+  onExit,
 }: {
   step: Step;
   goals: readonly DailyGoal[];
@@ -607,6 +648,7 @@ function DailyGoalStep({
   mascot: ReactNode;
   onDone: (goal: DailyGoal) => void;
   onSkip: () => void;
+  onExit: (() => void) | undefined;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -619,6 +661,7 @@ function DailyGoalStep({
       shout={strings.dailyGoal.shout}
       mascot={mascot}
       onSkip={onSkip}
+      onExit={onExit}
       footer={
         <Button
           testID="onboarding-done"

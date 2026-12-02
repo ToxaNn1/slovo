@@ -12,11 +12,14 @@
 # Favorites and the other choices with it.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-# A fresh install shows the welcome; «Пропустити» brings the Feed, nothing asked.
+# A fresh install shows the welcome; «Пропустити» goes on to the first Word and
+# «До слів» there brings the Feed, nothing asked.
 - runFlow:
     file: ../fresh-onboarding.yaml
 - tapOn:
     id: onboarding-skip
+- tapOn:
+    id: onboarding-exit
 - assertVisible:
     id: feed-card-.*
 - runFlow:
