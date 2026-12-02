@@ -17,7 +17,7 @@ export const WordCardStringsSchema = z.strictObject({
     stop: TextSchema,
     /** Shown when the device has no voice for the Edition's language. */
     noVoice: TextSchema,
-    /** Shown at a tap on a Word with Recordings but none in the chosen Narrator Voice, e.g. "У голосі {voice} цього слова ще немає" (ADR 0195). */
+    /** Shown at a tap on a Word with Recordings but none in the chosen Narrator Voice, e.g. "{voice} ще не знає цього слова" (ADR 0195). */
     otherVoices: templateOf('voice'),
     /** Shown at a tap on a Word with no Recording at all (ADR 0195). */
     noRecording: TextSchema,
