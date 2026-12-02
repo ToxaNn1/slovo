@@ -35,11 +35,12 @@ const moduleOf = (label: string) => `function Video({ frame, width, height, h, i
   return h('svg', { width, height }, h('circle', { cx: x, cy: height / 2, r: 40 }), h('text', { x: 20, y: 60 }, '${label}'));
 }`;
 
-/** The lines the backend warned with while a test ran, joined. */
-function warnings() {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  return () => warn.mock.calls.map((line) => line.map(String).join(' ')).join('\n');
+/** The lines the backend logged at one level while a test ran, joined. */
+function logged(level: 'warn' | 'info') {
+  const spy = vi.spyOn(console, level).mockImplementation(() => undefined);
+  return () => spy.mock.calls.map((line) => line.map(String).join(' ')).join('\n');
 }
+const warnings = () => logged('warn');
 
 const reply = (source: string) => ({
   text: `Ось модуль:\n\`\`\`js\n${source}\n\`\`\`\n`,
@@ -117,6 +118,7 @@ describe('a free-style video', () => {
   });
 
   it('reviews the module on five stills of its render and keeps the fixed one', async () => {
+    const said = logged('info');
     const { db, writer, renderer, settle, create } = await studio({ review: true });
     writer.answer(reply(moduleOf('Перший')));
     writer.answer(reply(moduleOf('Виправлений')));
@@ -137,6 +139,17 @@ describe('a free-style video', () => {
     expect(review?.prompt).toContain(moduleOf('Перший'));
     expect(review?.prompt).toContain('storyboard');
     expect(review?.prompt).toContain('1 s, 3 s, 5 s, 7 s, 9 s');
+    // Composition: large characters, no empty bands, spread groups, readable beats, a sensible end.
+    for (const rule of [
+      'a quarter of the frame',
+      'empty band',
+      'overlap',
+      'about 1 second',
+      'ending',
+    ]) {
+      expect(FREESTYLE_SYSTEM).toContain(rule);
+      expect(review?.prompt).toContain(rule);
+    }
     expect(review?.images).toEqual(
       [30, 90, 150, 210, 270].map((frame) => ({ mime: 'image/jpeg', data: fakeStill(frame) })),
     );
@@ -145,6 +158,9 @@ describe('a free-style video', () => {
     expect(made.freestyle.costUsd).toBeCloseTo(costUsd(USAGE) * 2, 6);
     const calls = await db.select().from(studioModelCalls);
     expect(calls.map((call) => call.costUsd)).toEqual([costUsd(USAGE), costUsd(USAGE)]);
+    expect(said()).toContain(
+      `freestyle ${made.freestyle.id}: the self-review kept the fixed module, cost $${costUsd(USAGE).toFixed(3)}`,
+    );
   });
 
   it('keeps the first module when the reviewed one fails the check, and says so', async () => {

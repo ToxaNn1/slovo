@@ -29,6 +29,13 @@ describe('the sandboxed Player frame', () => {
     expect(rules.get('script-src')).toBe("'self' 'unsafe-eval'");
   });
 
+  it('plays our sounds: the bed and cues come from the studio or the bundle, never the network', () => {
+    const media = FREESTYLE_FRAME_CSP.split(';')
+      .map((rule) => rule.trim())
+      .find((rule) => rule.startsWith('media-src '));
+    expect(media).toBe("media-src 'self' data: blob:");
+  });
+
   it('takes only a whole video from the page', () => {
     expect(readPageMessage({ kind: 'show', video })).toEqual({ kind: 'show', video });
     expect(readPageMessage({ kind: 'show', video: { ...video, module: '' } })).toBeUndefined();

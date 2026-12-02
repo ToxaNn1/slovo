@@ -195,6 +195,10 @@ async function reviewed(
           usage: NO_USAGE,
         }
       : await reviewModule(dependencies, ask, request, written.module);
+  if (review.kind === 'reviewed')
+    console.info(
+      `freestyle ${id}: the self-review kept the fixed module, cost $${costUsd(review.usage).toFixed(3)}`,
+    );
   if (review.kind === 'skipped')
     console.warn(`freestyle ${id}: the self-review was skipped: ${review.reason}`);
   if (review.kind === 'dropped')

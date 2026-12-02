@@ -169,7 +169,8 @@ export const FREESTYLE_FRAME_PATH = '/freestyle-frame.html';
 /**
  * The frame page's Content-Security-Policy: scripts, styles and fonts of
  * the studio alone, pictures from R2's https addresses or the page's own
- * data, and no network at all for anything the module could reach.
+ * data, our sounds from the studio or the bundle, and no network at all
+ * for anything the module could reach.
  */
 export const FREESTYLE_FRAME_CSP = [
   "default-src 'none'",
@@ -177,7 +178,7 @@ export const FREESTYLE_FRAME_CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   'img-src https: data: blob:',
-  "media-src 'none'",
+  "media-src 'self' data: blob:",
   "connect-src 'none'",
   "worker-src 'none'",
   "frame-src 'none'",

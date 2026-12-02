@@ -160,7 +160,64 @@ export function PostText({ post }: { post: Post }) {
 }
 
 const PRICE_NOTE =
-  'Кожне звернення до Claude (нове відео, «Попросити Claude», автовиправлення) коштує ≈ $0,1–0,5 і йде в ліміт місяця. Рендер безкоштовний.';
+  'Нове відео з історією, разом із самоперевіркою Claude, коштує ≈ $0,5–1,5; «Попросити Claude» чи автовиправлення — менше. Усе йде в ліміт місяця. Рендер безкоштовний.';
+
+const LIST_KEY = ['studio', 'freestyle-list'] as const;
+
+const STATUS: Record<FreestyleItem['freestyle']['status'], string> = {
+  ready: 'Готове',
+  failed: 'Не вдалося',
+  generating: 'Claude пише…',
+};
+
+const madeAt = (iso: string) =>
+  new Date(iso).toLocaleString('uk-UA', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/** The videos made before, newest first: a tap opens one in the editor. */
+function MadeVideos({
+  api,
+  onItem,
+}: {
+  api: Pick<FreestyleApi, 'listFreestyles'>;
+  onItem: (item: FreestyleItem) => void;
+}) {
+  const list = useQuery({ queryKey: LIST_KEY, queryFn: () => api.listFreestyles() });
+  const items = list.data ?? [];
+  if (items.length === 0) return null;
+  return (
+    <section className="mt-8 flex flex-col gap-2">
+      <SectionLabel>Мої AI-відео</SectionLabel>
+      <ul aria-label="Мої AI-відео" className="flex flex-col gap-2">
+        {items.map((item) => {
+          const { freestyle } = item;
+          return (
+            <li key={freestyle.id}>
+              <button
+                type="button"
+                disabled={freestyle.status === 'generating'}
+                className="flex min-h-[52px] w-full flex-col items-start gap-0.5 rounded-[14px] bg-surface px-4 py-2.5 text-left disabled:opacity-60"
+                onClick={() => {
+                  onItem(item);
+                }}
+              >
+                <span className="w-full truncate text-[15px]">{freestyle.request.prompt}</span>
+                <span className="font-mono text-xs text-subtle">
+                  {STATUS[freestyle.status]} · {usd(freestyle.costUsd)} ·{' '}
+                  {madeAt(freestyle.createdAt)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 function NewFreestyle({
   api,
@@ -193,7 +250,11 @@ function NewFreestyle({
         post: null,
       }),
     // Claude is paid even when the answer fails to arrive or to read.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SPEND_KEY }),
+        queryClient.invalidateQueries({ queryKey: LIST_KEY }),
+      ]),
     onSuccess: (result) => {
       if (result.kind === 'ready') onItem(result.item);
     },
@@ -290,6 +351,7 @@ function NewFreestyle({
           </p>
         )}
       </form>
+      <MadeVideos api={api} onItem={onItem} />
     </Screen>
   );
 }

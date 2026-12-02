@@ -242,7 +242,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
           src={SOUNDS.pad}
           loop
           volume={(frame) => freestyleBedVolume(frame, video)}
-          // The page's sandboxed Player loads no media (FREESTYLE_FRAME_CSP): it plays silent there.
+          // A sound the page's Player fails to load leaves the preview silent, never broken.
           {...(onModuleError === undefined ? {} : { onError: () => undefined })}
         />
       </Sequence>

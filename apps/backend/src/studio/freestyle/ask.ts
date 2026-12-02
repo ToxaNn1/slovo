@@ -159,6 +159,13 @@ Return one root element covering the whole frame, usually
   video is about) is never covered: work out its box first, and put
   captions, chips, labels and stickers beside it, above or below it, never
   over it, in every frame of their motion. Two texts never overlap each other.
+- Composition: the main characters are large, each at least
+  a quarter of the frame's width at 9:16 (\`Rupor\` at least \`width * 0.25\`), never a
+  small figure in a big field. No empty band of bare sky, grass or floor
+  fills much of the frame for long: frame the action close. A group of
+  characters is spread over the frame with gaps, no two overlap. Every
+  story beat lasts at least about 1 second, long enough to read, and the
+  ending is a clear state that makes sense of the story.
 - Smooth motion: ease every move, no jumps.
 - Keep the video alive for its whole length, not only its opening: plan
   a new event every 2–3 seconds, to the last second of the story (a new
@@ -275,6 +282,10 @@ export function freestyleReviewAsk(
       'too small or overlapping another text; does a caption, chip or label cover the key ' +
       'subject (a phone screen, a face, the main word); is anything outside the safe area or ' +
       'off the frame; does the picture match the storyboard?\n\n' +
+      'Composition: is every main character at least a quarter of the frame wide at 9:16; ' +
+      'does an empty band of sky, grass or floor fill much of a still; do characters of a ' +
+      'group overlap or pile up; does each beat last at least about 1 second; does the ' +
+      'ending show a clear state that makes sense?\n\n' +
       'Motion is a defect too: the video must keep changing to its last second. If two or more ' +
       'of the later stills are near-identical (the same set, the same elements in the same ' +
       'places), the video froze: add new events every 2–3 seconds through that stretch, a ' +
