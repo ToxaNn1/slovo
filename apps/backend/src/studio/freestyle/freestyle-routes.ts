@@ -11,7 +11,7 @@ import {
   type FreestyleRequest,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -206,6 +206,25 @@ async function reviewed(
       `freestyle ${id}: the reviewed module was dropped, the first one is kept: ${review.error}`,
     );
   return review;
+}
+
+/**
+ * Settles the free-style videos a stopped process left `generating`: their
+ * model call ran in that process only, so none of them can finish. Run at
+ * boot, before the server listens, when no call of this process has begun.
+ * A new video fails; a rewritten or repaired one keeps its last module, as
+ * when its call crashes.
+ */
+export async function settleCutOffFreestyles({ db }: Database): Promise<void> {
+  const generating = eq(studioFreestyles.status, 'generating');
+  await db
+    .update(studioFreestyles)
+    .set({ status: 'failed', error: MODEL_FAILED })
+    .where(and(generating, eq(studioFreestyles.version, 0)));
+  await db
+    .update(studioFreestyles)
+    .set({ status: 'ready', error: MODEL_FAILED })
+    .where(and(generating, gt(studioFreestyles.version, 0)));
 }
 
 function freestyleOf(row: FreestyleRow): Freestyle {

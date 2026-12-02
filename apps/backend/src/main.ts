@@ -32,6 +32,7 @@ import { createModelWriter } from './studio/generation/model-writer';
 import { readRuntimeBuild } from './studio/freestyle/runtime-build';
 import { httpRenderService } from './studio/render/http-render-service';
 import { r2StudioFiles } from './studio/r2-studio-files';
+import { settleCutOffWork } from './studio/studio-app';
 import { memoryStudioFiles } from './studio/studio-fakes';
 import type { StudioMessenger } from './studio/studio-ports';
 import { createStudioMessenger } from './studio/telegram/telegram-messenger';
@@ -132,6 +133,8 @@ const app = createApp({
   // Without VAULT_KEY the Vault is off: no Service entry is written.
   vault: config.VAULT_KEY === undefined ? VAULT_OFF : createVault(config.VAULT_KEY),
 });
+// A free-style video the last process was writing can never finish: settle it before serving.
+if (config.studio) await settleCutOffWork(database);
 const server = await startServer({ app, database, port: config.PORT });
 
 // A host stops the server with SIGTERM before it replaces it; Ctrl-C sends SIGINT.
