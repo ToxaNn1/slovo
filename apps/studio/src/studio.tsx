@@ -17,8 +17,16 @@ import {
   RouterProvider,
   useLocation,
   useNavigate,
+  useSearch,
 } from '@tanstack/react-router';
-import { createContext, type SubmitEvent, useContext, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type SubmitEvent,
+  useCallback,
+  useContext,
+  useState,
+} from 'react';
 
 import type { StudioApi } from './api';
 import {
@@ -32,6 +40,7 @@ import {
 } from './components/kit';
 import { SpendCard, useSpend } from './features/spend/spend-line';
 import { StudioUpdated } from './studio-updated';
+import { browserDrafts, DraftScope, type Drafts } from './lib/drafts';
 import { cn } from './lib/utils';
 import { NewGeneration } from './features/generation/new-generation';
 import { subjectText } from './features/generation/sample-scenario';
@@ -64,6 +73,7 @@ interface StudioDeps {
   overlayRecorder: OverlayRecorder;
   freestylePreview: FreestylePreview;
   freestyleRecorder: FreestyleRecorder;
+  drafts: Drafts;
 }
 
 const DepsContext = createContext<StudioDeps | null>(null);
@@ -289,22 +299,84 @@ function Shell() {
   );
 }
 
-const rootRoute = createRootRoute({ component: Shell });
+/** The URL's `?draft=`; the router types its search loosely, so it is read here once. */
+function draftOf(search: unknown): string | undefined {
+  if (typeof search !== 'object' || search === null || !('draft' in search)) return undefined;
+  return typeof search.draft === 'string' && search.draft !== '' ? search.draft : undefined;
+}
+
+/** The URL keeps only a form draft's id; its fields stay in this browser (`lib/drafts`). */
+const rootRoute = createRootRoute({
+  component: Shell,
+  validateSearch: (search: Record<string, unknown>): { draft?: string } => {
+    const draft = draftOf(search);
+    return draft === undefined ? {} : { draft };
+  },
+});
 const generationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/generations/$id',
 });
+
+/** A page's form draft: its id in the URL, its fields in the browser's storage. */
+function Drafted({ page, children }: { page: string; children: ReactNode }) {
+  const { drafts } = useDeps();
+  const search: unknown = useSearch({ strict: false });
+  const draft = draftOf(search);
+  const navigate = useNavigate();
+  const onId = useCallback(
+    (id: string) => {
+      void navigate({
+        to: '.',
+        search: (previous: { draft?: string }) => ({ ...previous, draft: id }),
+        replace: true,
+      });
+    },
+    [navigate],
+  );
+  return (
+    <DraftScope key={page} drafts={drafts} page={page} id={draft} onId={onId}>
+      {children}
+    </DraftScope>
+  );
+}
+
+const drafted = (page: string, Screen: () => ReactNode) =>
+  function DraftedScreen() {
+    return (
+      <Drafted page={page}>
+        <Screen />
+      </Drafted>
+    );
+  };
+
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewGenerationScreen }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: drafted('new-generation', NewGenerationScreen),
+  }),
   generationRoute,
-  createRoute({ getParentRoute: () => rootRoute, path: '/history', component: HistoryScreen }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/freestyle', component: FreestyleScreen }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/history',
+    component: drafted('history', HistoryScreen),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/freestyle',
+    component: drafted('freestyle', FreestyleScreen),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/freestyle/guide',
     component: PromptGuideScreen,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/overlay', component: OverlayScreen }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/overlay',
+    component: drafted('overlay', OverlayScreen),
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/music', component: MusicScreen }),
 ]);
 
@@ -386,7 +458,16 @@ function GenerationScreen() {
   );
 }
 
-generationRoute.update({ component: GenerationScreen });
+function DraftedGenerationScreen() {
+  const params: unknown = generationRoute.useParams();
+  return (
+    <Drafted page={`generation-${idOf(params)}`}>
+      <GenerationScreen />
+    </Drafted>
+  );
+}
+
+generationRoute.update({ component: DraftedGenerationScreen });
 
 function HistoryScreen() {
   const { api } = useDeps();
@@ -479,6 +560,7 @@ export function Studio({
   overlayRecorder = canvasOverlayRecorder,
   freestylePreview = FramePreview,
   freestyleRecorder = frameRecorder,
+  drafts: givenDrafts,
   reload,
 }: {
   api: StudioApi;
@@ -491,12 +573,15 @@ export function Studio({
   overlayRecorder?: OverlayRecorder;
   freestylePreview?: FreestylePreview;
   freestyleRecorder?: FreestyleRecorder;
+  /** Where the forms' drafts are kept: this browser's `localStorage` unless a test gives its own. */
+  drafts?: Drafts;
   /** Reloads the page once the studio was deployed since the tab opened. */
   reload?: () => void;
 }) {
   const [router] = useState(() =>
     createRouter({ routeTree, history: history ?? createMemoryHistory() }),
   );
+  const [drafts] = useState(() => givenDrafts ?? browserDrafts());
   return (
     <DepsContext.Provider
       value={{
@@ -508,6 +593,7 @@ export function Studio({
         overlayRecorder,
         freestylePreview,
         freestyleRecorder,
+        drafts,
       }}
     >
       <QueryClientProvider client={queryClient}>

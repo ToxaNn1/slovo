@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ChangeEvent, type ComponentType, type ReactNode, useState } from 'react';
 
 import { BigButton, bigButtonClass, Icon, Screen, SoftButton } from '../../components/kit';
+import { ClearDraft, oneOf, schema, useDraftState } from '../../lib/drafts';
 import { cn } from '../../lib/utils';
 import { fieldClass } from '../generation/new-generation';
 import { NoRecorderError } from '../render/browser-render';
@@ -655,8 +656,13 @@ export function OverlayPage({
 }) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [overlay, setOverlay] = useState<Overlay>(DEFAULT_OVERLAY);
-  const [size, setSize] = useState<Size>('9:16');
+  const [overlay, setOverlay] = useDraftState<Overlay>(
+    'overlay',
+    'overlay',
+    DEFAULT_OVERLAY,
+    schema(OverlaySchema),
+  );
+  const [size, setSize] = useDraftState<Size>('overlay', 'size', '9:16', oneOf(SIZES));
   const [renderId, setRenderId] = useState<string | null>(null);
 
   const upload = useMutation({
@@ -850,6 +856,7 @@ export function OverlayPage({
               columns="grid-cols-4"
             />
             <OverlayControls overlay={overlay} onChange={setOverlay} />
+            <ClearDraft form="overlay" />
             {render !== undefined && (
               <RenderStatus
                 key={render.id}

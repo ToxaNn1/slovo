@@ -3,14 +3,17 @@ import {
   FORMATS,
   type Generation,
   type GenerationRequest,
+  GenerationRequestSchema,
   LENGTHS,
   MASCOT_PLANS,
   MAX_REFERENCES,
   type Reference,
   REFERENCE_BYTES,
+  ReferenceSchema,
   type Subject,
   TONES,
   type WordHit,
+  WordHitSchema,
 } from '@slovo/contracts/studio';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -35,6 +38,15 @@ import {
   SectionLabel,
   useWide,
 } from '../../components/kit';
+import {
+  ClearDraft,
+  listOf,
+  oneOf,
+  orNull,
+  schema,
+  text as anyText,
+  useDraftState,
+} from '../../lib/drafts';
 import { SPEND_KEY, SpendLine, spendLimit, useSpend } from '../spend/spend-line';
 import type { GenerationApi, GenerationResult } from './generation-api';
 import { canvasFrameCutter, type FrameCutter } from './video-frames';
@@ -106,7 +118,7 @@ function WordSearch({
   onPick: (hit: WordHit | null) => void;
   onIdea: (text: string) => void;
 }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useDraftState('new', 'search', '', anyText);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
@@ -310,7 +322,7 @@ function References({
   const photo = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLInputElement>(null);
   const [linkOpen, setLinkOpen] = useState(false);
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useDraftState('new', 'link', '', anyText);
   const [error, setError] = useState<string | null>(null);
   const full = references.length >= MAX_REFERENCES;
   const upload = useMutation({
@@ -546,15 +558,45 @@ export function NewGeneration({
   const wide = useWide();
   const spend = useSpend(api);
   const limit = spendLimit(spend);
-  const [mode, setMode] = useState<'word' | 'idea'>('word');
-  const [word, setWord] = useState<WordHit | null>(null);
-  const [idea, setIdea] = useState('');
-  const [tone, setTone] = useState<GenerationRequest['tone']>('auto');
-  const [length, setLength] = useState<GenerationRequest['length']>('medium');
-  const [format, setFormat] = useState<GenerationRequest['format']>('auto');
-  const [mascot, setMascot] = useState<GenerationRequest['mascot']>('auto');
-  const [notes, setNotes] = useState('');
-  const [references, setReferences] = useState<Reference[]>([]);
+  const [mode, setMode] = useDraftState('new', 'mode', 'word', oneOf(['word', 'idea'] as const));
+  const [word, setWord] = useDraftState<WordHit | null>(
+    'new',
+    'word',
+    null,
+    orNull(schema(WordHitSchema)),
+  );
+  const [idea, setIdea] = useDraftState('new', 'idea', '', anyText);
+  const [tone, setTone] = useDraftState<GenerationRequest['tone']>(
+    'new',
+    'tone',
+    'auto',
+    schema(GenerationRequestSchema.shape.tone),
+  );
+  const [length, setLength] = useDraftState<GenerationRequest['length']>(
+    'new',
+    'length',
+    'medium',
+    schema(GenerationRequestSchema.shape.length),
+  );
+  const [format, setFormat] = useDraftState<GenerationRequest['format']>(
+    'new',
+    'format',
+    'auto',
+    schema(GenerationRequestSchema.shape.format),
+  );
+  const [mascot, setMascot] = useDraftState<GenerationRequest['mascot']>(
+    'new',
+    'mascot',
+    'auto',
+    schema(GenerationRequestSchema.shape.mascot),
+  );
+  const [notes, setNotes] = useDraftState('new', 'notes', '', anyText);
+  const [references, setReferences] = useDraftState<Reference[]>(
+    'new',
+    'references',
+    [],
+    listOf(schema(ReferenceSchema)),
+  );
 
   const subject: Subject | null =
     mode === 'word'
@@ -792,6 +834,7 @@ export function NewGeneration({
           />
         </div>
         {!wide && <p className="text-center text-[13px] text-subtle">{NEXT_NOTE}</p>}
+        <ClearDraft form="new" className="lg:col-span-2 lg:justify-self-end" />
       </form>
     </Screen>
   );

@@ -21,6 +21,7 @@ import {
   SectionLabel,
   SoftButton,
 } from '../../components/kit';
+import { ClearDraft, oneOf, orNull, text, useDraftState } from '../../lib/drafts';
 import { cn } from '../../lib/utils';
 import type { FreestyleApi } from '../freestyle/freestyle-api';
 import { ScenarioVideo } from '../scenarios/scenario-video';
@@ -47,8 +48,14 @@ function RatingControl({
 }) {
   const id = useId();
   const queryClient = useQueryClient();
-  const [verdict, setVerdict] = useState(rating?.verdict ?? null);
-  const [reason, setReason] = useState(rating?.reason ?? '');
+  const form = `rating-${generationId}-${String(scenarioIndex)}`;
+  const [verdict, setVerdict] = useDraftState<Rating['verdict'] | null>(
+    form,
+    'verdict',
+    rating?.verdict ?? null,
+    orNull(oneOf(['good', 'bad'] as const)),
+  );
+  const [reason, setReason] = useDraftState(form, 'reason', rating?.reason ?? '', text);
   const save = useMutation({
     mutationFn: (next: Rating) => api.rate(generationId, scenarioIndex, next),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: HISTORY_KEY }),
@@ -109,6 +116,7 @@ function RatingControl({
       >
         Зберегти оцінку
       </SoftButton>
+      <ClearDraft form={form} className="self-center" />
     </section>
   );
 }
@@ -194,7 +202,7 @@ export function HistoryPage({
   /** A Scenario's free-style video is made: it opens in «AI-відео». */
   onFreestyle: (item: FreestyleItem) => void;
 }) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useDraftState('history', 'search', '', text);
   const q = useDeferredValue(search.trim());
   const [open, setOpen] = useState<{ item: HistoryItem; scenario: number } | null>(null);
   const pages = useInfiniteQuery<Page, Error, InfiniteData<Page>, readonly string[], string | null>(
