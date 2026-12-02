@@ -50,6 +50,12 @@ export interface TextComparison {
    * Edition that names none.
    */
   isReflexive(lemma: string): boolean;
+  /**
+   * The word in lower case without the reflexive ending `isReflexive` reads
+   * in it («користуватися» → «користувати»), its Stress marks left out; the
+   * word in lower case when it ends in none.
+   */
+  withoutReflexiveEnding(word: string): string;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
@@ -135,16 +141,21 @@ export function createTextComparison({
       Array.from(typedAnswer(text), (letter) => searchLetters[letter] ?? letter).join(''),
     definition: (text) => typedAnswer(text).replace(/\s+/g, ' '),
   };
+  /** The reflexive ending a word given as its typed-answer key ends in, after letters of its own. */
+  const reflexiveEndingOf = (plain: string): string | undefined =>
+    reflexiveEndings
+      .map(lowerCase)
+      .find((ending) => plain.length > ending.length && plain.endsWith(ending));
+
   return {
     key: (text, purpose) => keyFor[purpose](text),
     same: (one, other, purpose) => keyFor[purpose](one) === keyFor[purpose](other),
     find,
     isApostrophe,
-    isReflexive: (lemma) => {
-      const plain = typedAnswer(lemma);
-      return reflexiveEndings.some(
-        (ending) => plain.length > ending.length && plain.endsWith(lowerCase(ending)),
-      );
+    isReflexive: (lemma) => reflexiveEndingOf(typedAnswer(lemma)) !== undefined,
+    withoutReflexiveEnding: (word) => {
+      const plain = typedAnswer(word);
+      return plain.slice(0, plain.length - (reflexiveEndingOf(plain)?.length ?? 0));
     },
     lowerCase,
     apostrophe,

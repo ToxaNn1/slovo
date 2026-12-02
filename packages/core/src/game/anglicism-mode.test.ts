@@ -13,6 +13,7 @@ import {
 } from '../index';
 import { createMemoryContentPort } from '../testing';
 import { optionsOf, seededRandom, testComparison, testEdition } from '../test-support';
+import { createTextComparison } from '../text/text-comparison';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { anglicismMode } from './anglicism-mode';
 
@@ -469,6 +470,60 @@ describe('the Distractors a Round of «Англіцизми» puts in its senten
           'Пристрій',
           'Знижка',
         ]).toContain(replacement);
+  });
+});
+
+describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs a verb', () => {
+  /** The Edition's language, whose reflexive endings tell a reflexive verb. */
+  const uk = createTextComparison({
+    languageTraits: { sortLocale: 'uk', reflexiveEndings: ['ся', 'сь'] },
+    searchLetters: {},
+  });
+  const google = ukrainian('c_google', 'гуглити', 'шукати', [
+    'Я довго **гуглив** цей рецепт.',
+    'Я довго **шукав** цей рецепт.',
+  ]);
+  const verbs = [
+    ukrainian('c_implement', 'імплементувати', 'впроваджувати', [
+      'Уряд обіцяє імплементувати правила.',
+      'Уряд обіцяє **впроваджувати** правила.',
+    ]),
+    ukrainian('c_use', 'юзати', 'користуватися', [
+      'Я давно юзаю цей застосунок.',
+      'Я давно **користуюся** цим застосунком.',
+    ]),
+  ];
+  const nouns = [
+    ukrainian('c_cleaning', 'клінінг', 'прибирання', [
+      'Замовили клінінг.',
+      'Замовили **прибирання**.',
+    ]),
+    ukrainian('c_cover', 'кавер', 'переспів', [
+      'Гурт виконав кавер.',
+      'Гурт виконав **переспів**.',
+    ]),
+    ukrainian('c_craft', 'крафтовий', 'ремісничий', ['Крафтовий сир.', '**Ремісничий** сир.']),
+  ];
+
+  it('are verbs, a reflexive one too, while other anglicisms are verbs', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const round = anglicismMode.buildRound({
+        answer: google,
+        eligible: [google, ...nouns, ...verbs],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition: testEdition(),
+        comparison: uk,
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+
+      expect(round.options.map(replacementOf)).toEqual(
+        expect.arrayContaining(['шукав', 'впроваджувати', 'користуватися']),
+      );
+    }
   });
 });
 
