@@ -27,12 +27,13 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
 import { useGameActions, useGameState, usePauseInBackground, useTimeLeft } from '@/game/game';
 import {
-  firstChosenMode,
+  chosenGameMode,
   gameHubMode,
   gameModeGroups,
   gameModeStrings,
   gameModeToast,
 } from '@/game/game-modes';
+import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
 import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
@@ -118,8 +119,10 @@ function Game() {
  * the XP, the Daily Crossword's card while it is on, which opens its screen,
  * then the modes on offer in slanted bands by group, each a node on the
  * timeline with its name and line. A tap on a row chooses its mode, which
- * opens into a red card; its «Грати» starts a Game. The first mode that can
- * start is chosen at first. Behind `gameModeToast`, «Грати» on a mode that
+ * opens into a red card; its «Грати» starts a Game. The mode picked last is
+ * kept on the device, so the hub opens on it after a Game, another tab or a
+ * new app run while it can start; otherwise the first mode that can start is
+ * chosen. Behind `gameModeToast`, «Грати» on a mode that
  * can't start shows a toast instead.
  */
 function ModeScreen({
@@ -135,8 +138,9 @@ function ModeScreen({
   const showToast = useUndoToast();
   const toast = useEditionInEffect().isFeatureEnabled('gameModeToast');
   const { mixPlace } = useShown();
+  const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const chosen = modes.some(({ modeId }) => modeId === picked) ? picked : firstChosenMode(modes);
+  const chosen = chosenGameMode(modes, { picked, kept });
   const play = (offer: GameModeOffer) => {
     const warmingUp = () => {
       showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
@@ -195,6 +199,7 @@ function ModeScreen({
                     cascadeIndex={place++}
                     onChoose={() => {
                       setPicked(offer.modeId);
+                      keepGameMode(offer.modeId);
                     }}
                     onPlay={() => {
                       play(offer);

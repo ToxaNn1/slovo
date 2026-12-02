@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
+  chosenGameMode,
   firstChosenMode,
   gameHubMode,
   gameModeGroups,
@@ -202,6 +203,28 @@ describe('the mode chosen on the hub at first', () => {
   it('is the first mode while none can start, and none on an empty hub', () => {
     expect(firstChosenMode([offer('a', false), offer('b', false)])).toBe('a');
     expect(firstChosenMode([])).toBeUndefined();
+  });
+});
+
+describe('the mode chosen on the hub', () => {
+  const offer = (modeId: string, canStart: boolean): GameModeOffer =>
+    canStart
+      ? { modeId, entryKind: 'word', group: 'lead', canStart }
+      : { modeId, entryKind: 'word', group: 'lead', canStart, planning: true };
+  const offers = [offer('a', true), offer('b', true), offer('c', false)];
+
+  it('is the mode picked on this visit, even one that cannot start', () => {
+    expect(chosenGameMode(offers, { picked: 'c', kept: 'b' })).toBe('c');
+  });
+
+  it('is the mode kept from an earlier visit while it can start', () => {
+    expect(chosenGameMode(offers, { picked: undefined, kept: 'b' })).toBe('b');
+  });
+
+  it('falls back to the first chosen when the kept mode cannot start or is not on offer', () => {
+    expect(chosenGameMode(offers, { picked: undefined, kept: 'c' })).toBe('a');
+    expect(chosenGameMode(offers, { picked: undefined, kept: 'gone' })).toBe('a');
+    expect(chosenGameMode(offers, { picked: 'gone', kept: undefined })).toBe('a');
   });
 });
 

@@ -91,6 +91,20 @@ export function firstChosenMode(offers: readonly GameModeOffer[]): string | unde
   return (offers.find(({ canStart }) => canStart) ?? offers[0])?.modeId;
 }
 
+/**
+ * The mode chosen on the hub: the one picked on this visit while on offer;
+ * else the one kept from an earlier visit while on offer and able to start;
+ * else the first chosen.
+ */
+export function chosenGameMode(
+  offers: readonly GameModeOffer[],
+  { picked, kept }: { readonly picked: string | undefined; readonly kept: string | undefined },
+): string | undefined {
+  if (offers.some(({ modeId }) => modeId === picked)) return picked;
+  if (offers.some(({ modeId, canStart }) => modeId === kept && canStart)) return kept;
+  return firstChosenMode(offers);
+}
+
 /** The end of a refusal whose reason is the reader's own Mix, such as `corrections-out-of-mix`. */
 const OUT_OF_MIX = '-out-of-mix';
 
