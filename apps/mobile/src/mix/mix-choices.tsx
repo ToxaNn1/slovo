@@ -29,10 +29,12 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
+import { useComposition } from '../composition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useInForeground } from '../foreground/in-foreground';
 import { useOpenScreen } from '../use-open-screen';
@@ -128,10 +130,14 @@ export const CATEGORY_TAPS_SETTLE_MS = 600;
 
 /**
  * The Categories of Words chosen on screen, shown at once and kept by the
- * Mix in one change once the taps settle, when the screen goes or when the
- * app leaves the foreground; each shows as chosen until its change and every
- * change chosen after it for the same Category are done. The screen holds
- * it, so its covers and the count beside its title change in the same frame.
+ * Mix in one change once the taps settle, when the screen loses focus or
+ * when the app leaves the foreground; each shows as chosen until its change
+ * and every change chosen after it for the same Category are done. The screen
+ * holds it, so its covers and the count beside its title change in the same
+ * frame. While the screen is in focus in the foreground it holds eligibility
+ * (the Core's `holdEligibility`): a settled change only writes the Mix, and
+ * the Cycle, the plan, the Feed and the Game, none of them on screen, follow
+ * every change once the reader leaves, after the choices still waiting are kept.
  */
 export function useCategoriesAtOnce(): CategoriesAtOnce {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
@@ -140,11 +146,11 @@ export function useCategoriesAtOnce(): CategoriesAtOnce {
   const waiting = useRef(new Map<string, boolean>());
   const turns = useRef(new Map<string, object>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /** Asks the Mix to keep the waiting choices. */
-  const keep = useCallback(() => {
+  /** Asks the Mix to keep the waiting choices; resolves once it has. */
+  const keep = useCallback((): Promise<unknown> => {
     clearTimeout(timer.current);
     timer.current = undefined;
-    if (waiting.current.size === 0) return;
+    if (waiting.current.size === 0) return Promise.resolve();
     const choices = [...waiting.current];
     waiting.current = new Map();
     const turn = {};
@@ -154,7 +160,7 @@ export function useCategoriesAtOnce(): CategoriesAtOnce {
     const ids = (inMix: boolean) => choices.filter(([, isIn]) => isIn === inMix).map(([id]) => id);
     const [putIn, takeOut] = [ids(true), ids(false)];
     // In before out, so taking out never meets a last Category the same taps put back.
-    void Promise.all([
+    return Promise.all([
       putIn.length > 0 && setCategories(putIn, true),
       takeOut.length > 0 && setCategories(takeOut, false),
     ]).finally(() => {
@@ -175,18 +181,19 @@ export function useCategoriesAtOnce(): CategoriesAtOnce {
     setChosen((was) => new Map([...was, ...categoryIds.map((id) => [id, inMix] as const)]));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      keepRef.current();
+      void keepRef.current();
     }, CATEGORY_TAPS_SETTLE_MS);
   }, []);
+  const composition = useComposition();
   const inForeground = useInForeground();
-  useEffect(() => {
-    if (!inForeground) keepRef.current();
-  }, [inForeground]);
-  useEffect(
-    () => () => {
-      keepRef.current();
-    },
-    [],
+  useFocusEffect(
+    useCallback(() => {
+      if (!inForeground) return undefined;
+      const release = composition.holdEligibility();
+      return () => {
+        void keepRef.current().finally(release);
+      };
+    }, [composition, inForeground]),
   );
   return { chosen, choose };
 }

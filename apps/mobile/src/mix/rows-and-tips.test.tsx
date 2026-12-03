@@ -108,13 +108,17 @@ async function settle() {
   });
 }
 
+/** Draws the screen as the one route of the app, as a screen in focus is drawn. */
 async function renderInApp(children: React.ReactNode) {
-  await renderApp(<UndoToastProvider>{children}</UndoToastProvider>, {
-    shell: testShell({
-      composition: opened(composition),
-      remoteSwitches: switchedTo(editionInEffect),
-    }),
-  });
+  await renderApp(
+    { index: () => <UndoToastProvider>{children}</UndoToastProvider> },
+    {
+      shell: testShell({
+        composition: opened(composition),
+        remoteSwitches: switchedTo(editionInEffect),
+      }),
+    },
+  );
   await settle();
 }
 
