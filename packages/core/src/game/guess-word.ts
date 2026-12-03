@@ -16,6 +16,7 @@ import {
   type TextRange,
 } from './game-mode';
 import { byFit, distractorOrder, ENDING_LETTERS, sharedEnding } from '../entries/form-fit';
+import { keptPerEntry } from '../kept-per-entry';
 import { shuffled } from '../shuffled';
 import type { AskableEntry } from '../entries/entries';
 import type { Random } from '../ports';
@@ -25,61 +26,48 @@ import type { TextComparison } from '../text/text-comparison';
 export { distractorOrder } from '../entries/form-fit';
 
 /**
- * A Comparison Key of an Entry, worked out once for the comparison and the
- * Entry it was given for: every Round compares the answer with all eligible Entries.
+ * What a Round reads of a Word or an idiom, as Comparison Keys: its primary
+ * Definition, its extra ones, and, of a Word, its Lemma and its synonyms as
+ * typed answers.
  */
-function keptPerEntry<E extends object, K extends object | string>(
-  keyOf: (comparison: TextComparison, entry: E) => K,
-) {
-  const kept = new WeakMap<TextComparison, WeakMap<E, K>>();
-  return (comparison: TextComparison, entry: E): K => {
-    let keys = kept.get(comparison);
-    if (keys === undefined) {
-      keys = new WeakMap();
-      kept.set(comparison, keys);
-    }
-    const found = keys.get(entry);
-    if (found !== undefined) return found;
-    const key = keyOf(comparison, entry);
-    keys.set(entry, key);
-    return key;
-  };
-}
+const readingOf = keptPerEntry((comparison: TextComparison, entry: Word | Idiom) => ({
+  definition: comparison.key(entry.primaryDefinition, 'definition'),
+  extraDefinitions: entry.extraDefinitions.map((text) => comparison.key(text, 'definition')),
+  lemma: entry.kind === 'word' ? comparison.key(entry.lemma, 'typedAnswer') : '',
+  synonyms: new Set(
+    entry.kind === 'word'
+      ? entry.synonyms.map((synonym) => comparison.key(synonym, 'typedAnswer'))
+      : [],
+  ),
+}));
+
+type Reading = ReturnType<typeof readingOf>;
 
 /** A primary Definition as the reader tells it apart: its Comparison Key as a Definition. */
-export const definitionOfEntry = keptPerEntry((comparison, entry: Word | Idiom) =>
-  comparison.key(entry.primaryDefinition, 'definition'),
-);
-
-/** The Comparison Keys of an Entry's extra Definitions. */
-const extraDefinitionsOf = keptPerEntry((comparison, entry: Word | Idiom) =>
-  entry.extraDefinitions.map((text) => comparison.key(text, 'definition')),
-);
+export const definitionOfEntry = (comparison: TextComparison, entry: Word | Idiom): string =>
+  readingOf(comparison, entry).definition;
 
 /** Whether a Definition of the Entry, primary or extra, has the Comparison Key. */
-const hasDefinition = (comparison: TextComparison, entry: Word | Idiom, definition: string) =>
-  definitionOfEntry(comparison, entry) === definition ||
-  extraDefinitionsOf(comparison, entry).includes(definition);
+const hasDefinition = ({ definition, extraDefinitions }: Reading, key: string) =>
+  definition === key || extraDefinitions.includes(key);
 
-/** The Comparison Keys of a Word's Lemma and of its synonyms, as typed answers. */
-const synonymKeysOf = keptPerEntry((comparison, word: Word) => ({
-  lemma: comparison.key(word.lemma, 'typedAnswer'),
-  synonyms: new Set(word.synonyms.map((synonym) => comparison.key(synonym, 'typedAnswer'))),
-}));
+/** Whether either Word lists the other, or both list one Synonym, by their readings. */
+const readAsSynonyms = (one: Reading, other: Reading) => {
+  if (one.synonyms.has(other.lemma) || other.synonyms.has(one.lemma)) return true;
+  for (const synonym of one.synonyms) if (other.synonyms.has(synonym)) return true;
+  return false;
+};
 
 /**
  * Whether the two Words are synonyms or near-synonyms: either lists the other,
  * or both list one Synonym, compared by Comparison Key.
  */
-export const areSynonyms = (comparison: TextComparison, one: Word, other: Word) => {
-  const oneKeys = synonymKeysOf(comparison, one);
-  const otherKeys = synonymKeysOf(comparison, other);
-  return (
-    oneKeys.synonyms.has(otherKeys.lemma) ||
-    otherKeys.synonyms.has(oneKeys.lemma) ||
-    [...oneKeys.synonyms].some((synonym) => otherKeys.synonyms.has(synonym))
-  );
-};
+export const areSynonyms = (comparison: TextComparison, one: Word, other: Word) =>
+  readAsSynonyms(readingOf(comparison, one), readingOf(comparison, other));
+
+/** Whether the other Word fits where the Word stands, by their readings (see `fitsDefinitionOf`). */
+const readAsFitting = (word: Reading, other: Reading) =>
+  hasDefinition(other, word.definition) || readAsSynonyms(word, other);
 
 /**
  * Whether the other Word fits the primary Definition of the Word too, so a
@@ -87,8 +75,7 @@ export const areSynonyms = (comparison: TextComparison, one: Word, other: Word) 
  * two are synonyms or share a Synonym (see `areSynonyms`).
  */
 export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: Word) =>
-  hasDefinition(comparison, other, definitionOfEntry(comparison, word)) ||
-  areSynonyms(comparison, word, other);
+  readAsFitting(readingOf(comparison, word), readingOf(comparison, other));
 
 /** A Word's option, its Lemma with Stress; homonyms share a Lemma, so they never meet in a Round. */
 const wordOptions = {
@@ -321,14 +308,17 @@ export const guessWord: GameMode = {
   alsoAsks: ['idiom', 'synonymRow', 'tip'],
   isOn: (edition) => edition.isFeatureEnabled('gameGuessWord'),
   buildRound({ answer, eligible, round, random, comparison }) {
-    const definitionOf = (entry: Word | Idiom) => definitionOfEntry(comparison, entry);
     if (answer.kind === 'word') {
-      const definition = definitionOf(answer);
-      const words = eligible.filter((entry): entry is Word => entry.kind === 'word');
-      const others = words.filter((entry) => !fitsDefinitionOf(comparison, answer, entry));
-      const sharesDefinition = words.some(
-        (entry) => entry.id !== answer.id && definitionOf(entry) === definition,
-      );
+      const asked = readingOf(comparison, answer);
+      const others: Word[] = [];
+      let sharesDefinition = false;
+      for (const entry of eligible) {
+        if (entry.kind !== 'word') continue;
+        const reading = readingOf(comparison, entry);
+        if (!readAsFitting(asked, reading)) others.push(entry);
+        if (entry.id !== answer.id && reading.definition === asked.definition)
+          sharesDefinition = true;
+      }
       if (round >= FIRST_TYPED_ROUND && !sharesDefinition) return typedRound(answer);
       const order = distractorOrder(answer, others, random, comparison);
       return roundOf(answer, order, wordOptions, random, gapIn(answer, round, comparison));
@@ -336,10 +326,10 @@ export const guessWord: GameMode = {
     if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);
     if (answer.kind === 'tip') return tipRound(answer, random);
     if (!isIdiomProper(answer)) return undefined;
-    const definition = definitionOf(answer);
+    const { definition } = readingOf(comparison, answer);
     const others = eligible.filter(
       (entry): entry is Idiom =>
-        isIdiomProper(entry) && !hasDefinition(comparison, entry, definition),
+        isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition),
     );
     return roundOf(answer, shuffled(others, random), idiomOptions, random);
   },

@@ -1,6 +1,7 @@
 import { parseNonStandardExample, parseStandardExample, type Correction } from '@slovo/contracts';
 
 import { ROUND_OPTIONS, type GameMode, type RoundOption, type TextRange } from './game-mode';
+import { keptPerEntry } from '../kept-per-entry';
 import { nearlyAlike, sharedEnding } from '../entries/form-fit';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
@@ -121,13 +122,38 @@ const AS_WRITTEN: Inflection = { removed: '', added: '' };
 /**
  * A standard form a Round may offer: the main equivalent of its Correction,
  * whether it is that equivalent as written, and how its sentence inflected
- * that equivalent.
+ * that equivalent, with what a fit reads of it worked out once.
  */
 interface Shape {
   readonly text: string;
   readonly main: string;
   readonly asWritten: boolean;
   readonly inflection: Inflection;
+  /** The form's Comparison Key as a Definition. */
+  readonly key: string;
+  /** The form's words in lower case. */
+  readonly formWords: readonly string[];
+  /** The main equivalent's words, each with its reflexive ending left out. */
+  readonly mainWords: readonly string[];
+  /** How many words the form has. */
+  readonly wordCount: number;
+}
+
+/** The shape of a form of the main equivalent, with what a fit reads of it. */
+function shapeOf(
+  comparison: TextComparison,
+  { text, main, asWritten, inflection }: Pick<Shape, 'text' | 'main' | 'asWritten' | 'inflection'>,
+): Shape {
+  return {
+    text,
+    main,
+    asWritten,
+    inflection,
+    key: comparison.key(text, 'definition'),
+    formWords: comparison.lowerCase(text).split(/\s+/u),
+    mainWords: main.split(/\s+/u).map((word) => comparison.withoutReflexiveEnding(word)),
+    wordCount: text.split(/\s+/u).length,
+  };
 }
 
 /**
@@ -157,14 +183,70 @@ function inflectionOf(main: string, form: string, comparison: TextComparison): I
 function shapesOf(correction: Correction, comparison: TextComparison): readonly Shape[] {
   const main = mainEquivalentOf(correction);
   const form = standardFormOf(correction, comparison);
-  const asWritten = { text: main, main, asWritten: true, inflection: AS_WRITTEN };
+  const asWritten = shapeOf(comparison, {
+    text: main,
+    main,
+    asWritten: true,
+    inflection: AS_WRITTEN,
+  });
   return comparison.lowerCase(form) === comparison.lowerCase(main)
     ? [asWritten]
     : [
         asWritten,
-        { text: form, main, asWritten: false, inflection: inflectionOf(main, form, comparison) },
+        shapeOf(comparison, {
+          text: form,
+          main,
+          asWritten: false,
+          inflection: inflectionOf(main, form, comparison),
+        }),
       ];
 }
+
+/**
+ * What a Round reads of another Correction offered as a Distractor: the head
+ * part of speech and the noun class of its main equivalent, and its shapes.
+ */
+const asDistractorOf = keptPerEntry((comparison: TextComparison, correction: Correction) => {
+  const main = mainEquivalentOf(correction);
+  return {
+    part: comparison.partOfSpeechOf(main),
+    nounClass: comparison.nounClassOf(main),
+    shapes: shapesOf(correction, comparison),
+  };
+});
+
+/**
+ * What a Round reads of the Correction it asks about: its main equivalent's
+ * head part of speech and noun class, its keys, and the shapes of its right
+ * form, inflected as its sentence needs it when that differs from the main
+ * equivalent, and as written (the standard form itself when it does not).
+ */
+const asAnswerOf = keptPerEntry((comparison: TextComparison, answer: Correction) => {
+  const main = mainEquivalentOf(answer);
+  const form = standardFormOf(answer, comparison);
+  const inflected: Shape | undefined =
+    comparison.lowerCase(form) === comparison.lowerCase(main)
+      ? undefined
+      : shapeOf(comparison, {
+          text: form,
+          main,
+          asWritten: false,
+          inflection: inflectionOf(main, form, comparison),
+        });
+  const asWritten = shapeOf(comparison, {
+    text: inflected === undefined ? form : main,
+    main,
+    asWritten: true,
+    inflection: AS_WRITTEN,
+  });
+  return {
+    part: comparison.partOfSpeechOf(main),
+    nounClass: comparison.nounClassOf(main),
+    equivalentKeys: answer.standardEquivalents.map((text) => comparison.key(text, 'definition')),
+    inflected,
+    asWritten,
+  };
+});
 
 /** Whether two texts are as long and end in the same letter. */
 const alike = (one: string, other: string): boolean =>
@@ -185,18 +267,13 @@ const takesForm = (right: Shape, shape: Shape): boolean =>
 /** How much a step of a shape's form outweighs every fit within it, and its Correction Type. */
 const FIT_PER_STANDING = 30;
 
-/**
- * How many of their last three letters the most alike words of two texts
- * share, each word read by `wordOf`.
- */
-function endingShared(one: string, other: string, wordOf: (word: string) => string): number {
-  const words = (text: string) => text.split(/\s+/u).map(wordOf);
-  const others = words(other);
-  return Math.max(
-    ...words(one).flatMap((word) =>
-      others.map((otherWord) => sharedEnding(word, otherWord, ENDING_LETTERS)),
-    ),
-  );
+/** How many of their last three letters the most alike words of two lists share. */
+function endingShared(ones: readonly string[], others: readonly string[]): number {
+  let most = -Infinity;
+  for (const word of ones)
+    for (const otherWord of others)
+      most = Math.max(most, sharedEnding(word, otherWord, ENDING_LETTERS));
+  return most;
 }
 
 /**
@@ -206,14 +283,11 @@ function endingShared(one: string, other: string, wordOf: (word: string) => stri
  * written (its dictionary form); 2 inflected otherwise, an obviously other
  * form that gives the Round away.
  */
-function standingOf(right: Shape, shape: Shape, comparison: TextComparison): 0 | 1 | 2 {
+function standingOf(right: Shape, shape: Shape): 0 | 1 | 2 {
   if (takesForm(right, shape)) return 0;
   if (shape.asWritten) return 1;
   if (right.asWritten) return 2;
-  const lower = (text: string) => comparison.lowerCase(text);
-  return endingShared(lower(right.text), lower(shape.text), (word) => word) === ENDING_LETTERS
-    ? 0
-    : 2;
+  return endingShared(right.formWords, shape.formWords) === ENDING_LETTERS ? 0 : 2;
 }
 
 /**
@@ -225,17 +299,58 @@ function standingOf(right: Shape, shape: Shape, comparison: TextComparison): 0 |
  * like the right form, and the same number of words fit better, a letter
  * of the main equivalent's ending weighing more than one of the shape's.
  */
-function fitOf(right: Shape, shape: Shape, comparison: TextComparison): number {
-  const lower = (text: string) => comparison.lowerCase(text);
-  const formEnding = endingShared(lower(right.text), lower(shape.text), (word) => word);
-  const mainEnding = endingShared(right.main, shape.main, (word) =>
-    comparison.withoutReflexiveEnding(word),
-  );
-  const sameWords = right.text.split(/\s+/u).length === shape.text.split(/\s+/u).length;
-  const standing = standingOf(right, shape, comparison);
+function fitOf(right: Shape, shape: Shape): number {
+  const formEnding = endingShared(right.formWords, shape.formWords);
+  const mainEnding = endingShared(right.mainWords, shape.mainWords);
+  const sameWords = right.wordCount === shape.wordCount;
   const withinStanding =
     3 * (ENDING_LETTERS - mainEnding) + 2 * (ENDING_LETTERS - formEnding) + (sameWords ? 0 : 4);
-  return FIT_PER_STANDING * standing + withinStanding;
+  return FIT_PER_STANDING * standingOf(right, shape) + withinStanding;
+}
+
+/** A shape of another Correction as a Distractor for a right form. */
+interface Candidate {
+  readonly key: string;
+  readonly text: string;
+  /** Whether it takes the right form's grammatical form (see `standingOf`). */
+  readonly inForm: boolean;
+  /** How well it fits, its Correction Type counted (see `fitOf`), the lower the better. */
+  readonly fit: number;
+}
+
+const candidatesKept = new WeakMap<Shape, WeakMap<Correction, readonly Candidate[]>>();
+
+/**
+ * The shapes of the other Correction as Distractors for the right form of a
+ * Correction of the type, its best fit first, one of another Correction Type
+ * a step behind; kept for the pair, as both the right form and the other
+ * Correction's shapes are kept per Correction.
+ */
+function candidatesOf(
+  right: Shape,
+  correctionType: Correction['correctionType'],
+  other: Correction,
+  comparison: TextComparison,
+): readonly Candidate[] {
+  let ofRight = candidatesKept.get(right);
+  if (ofRight === undefined) {
+    ofRight = new WeakMap();
+    candidatesKept.set(right, ofRight);
+  }
+  let candidates = ofRight.get(other);
+  if (candidates === undefined) {
+    const typeStep = other.correctionType === correctionType ? 0 : 1;
+    candidates = asDistractorOf(comparison, other)
+      .shapes.map((shape) => ({
+        key: shape.key,
+        text: shape.text,
+        inForm: standingOf(right, shape) === 0,
+        fit: fitOf(right, shape) + typeStep,
+      }))
+      .sort((one, another) => one.fit - another.fit);
+    ofRight.set(other, candidates);
+  }
+  return candidates;
 }
 
 /**
@@ -273,19 +388,15 @@ export const correctionMode: GameMode = {
   isOn: (edition) => edition.isFeatureEnabled('gameCorrection'),
   buildRound({ answer, eligible, random, comparison }) {
     if (answer.kind !== 'correction' || !plays(answer)) return undefined;
-    const keyOf = (text: string) => comparison.key(text, 'definition');
-    const main = mainEquivalentOf(answer);
-    const form = standardFormOf(answer, comparison);
-    const nounClass = comparison.nounClassOf(main);
-    const part = comparison.partOfSpeechOf(main);
-    const others = eligible.filter(
-      (entry): entry is Correction =>
-        entry.kind === 'correction' &&
-        entry.id !== answer.id &&
-        plays(entry) &&
-        comparison.partOfSpeechOf(mainEquivalentOf(entry)) === part &&
-        (nounClass === undefined || comparison.nounClassOf(mainEquivalentOf(entry)) === nounClass),
+    const { part, nounClass, equivalentKeys, inflected, asWritten } = asAnswerOf(
+      comparison,
+      answer,
     );
+    const others = eligible.filter((entry): entry is Correction => {
+      if (entry.kind !== 'correction' || entry.id === answer.id || !plays(entry)) return false;
+      const other = asDistractorOf(comparison, entry);
+      return other.part === part && (nounClass === undefined || other.nounClass === nounClass);
+    });
     /**
      * Three Distractors for a right option of the given shape: each
      * Correction's best fitting shape still free, its Correction's best fit
@@ -295,22 +406,12 @@ export const correctionMode: GameMode = {
      * `standingOf`).
      */
     const distractorsFor = (rightShape: Shape) => {
-      const taken = new Set([rightShape.text, ...answer.standardEquivalents].map(keyOf));
+      const taken = new Set([rightShape.key, ...equivalentKeys]);
       const candidates = shuffled(others, random)
-        .map((other) => {
-          const typeStep = other.correctionType === answer.correctionType ? 0 : 1;
-          return shapesOf(other, comparison)
-            .map((shape) => ({
-              key: keyOf(shape.text),
-              text: shape.text,
-              inForm: standingOf(rightShape, shape, comparison) === 0,
-              fit: fitOf(rightShape, shape, comparison) + typeStep,
-            }))
-            .sort((one, other) => one.fit - other.fit);
-        })
+        .map((other) => candidatesOf(rightShape, answer.correctionType, other, comparison))
         .sort((one, other) => (one[0]?.fit ?? 0) - (other[0]?.fit ?? 0));
       const picked: { text: string; inForm: boolean }[] = [];
-      const optionKeys = [keyOf(rightShape.text)];
+      const optionKeys = [rightShape.key];
       const chosen = new Set<number>();
       for (const closeToo of [false, true])
         candidates.forEach((shapes, index) => {
@@ -324,16 +425,6 @@ export const correctionMode: GameMode = {
           picked.push(shape);
         });
       return picked;
-    };
-    const inflected: Shape | undefined =
-      comparison.lowerCase(form) === comparison.lowerCase(main)
-        ? undefined
-        : { text: form, main, asWritten: false, inflection: inflectionOf(main, form, comparison) };
-    const asWritten: Shape = {
-      text: inflected === undefined ? form : main,
-      main,
-      asWritten: true,
-      inflection: AS_WRITTEN,
     };
     /** The inflected right form while three Distractors take its form, else the main equivalent as written. */
     const pickedFor = (): { right: Shape; picked: readonly { text: string }[] } => {
