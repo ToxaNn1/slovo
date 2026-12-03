@@ -59,6 +59,11 @@ export function FavoritesList({ header }: { header: ListHeader }) {
         testID="favorites"
         data={list}
         keyExtractor={(favorite) => favorite.entryId}
+        // Each batch of rows is a commit of its own: a few rows at a time over about three
+        // screens around the visible one, in place of ten rows a batch over ten screens,
+        // so the rows that follow the tab's first frame never hold a frame long.
+        windowSize={7}
+        maxToRenderPerBatch={4}
         renderItem={({ item }) => <FavoriteRow favorite={item} />}
         ListHeaderComponent={header(null)}
         ListEmptyComponent={

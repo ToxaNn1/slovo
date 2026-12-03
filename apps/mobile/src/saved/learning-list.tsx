@@ -62,6 +62,11 @@ function Learning({ header }: { header: ListHeader }) {
         testID="learning"
         data={list}
         keyExtractor={(entry) => entry.entryId}
+        // Each batch of rows is a commit of its own: a few rows at a time over about three
+        // screens around the visible one, in place of ten rows a batch over ten screens,
+        // so the rows that follow the tab's first frame never hold a frame long.
+        windowSize={7}
+        maxToRenderPerBatch={4}
         renderItem={({ item: entry }) => (
           <LearningRow
             entry={entry}
