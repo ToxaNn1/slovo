@@ -260,7 +260,7 @@ const LEMMAS = ['first', 'second', 'third', 'fourth'];
 const hidden = { includeHiddenElements: true };
 
 /** The Feed's pager of Word cards, one per Lemma, under the reader's Reduce Motion setting. */
-async function renderPager(reduceMotion = false) {
+async function renderPager(reduceMotion = false, items: readonly string[] = LEMMAS) {
   const haptics: Haptics = {
     selection: jest.fn(),
     impactLight: jest.fn(),
@@ -268,28 +268,39 @@ async function renderPager(reduceMotion = false) {
     success: jest.fn(),
     warning: jest.fn(),
   };
-  await render(
+  const pager = (shown: readonly string[]) => (
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <ReduceMotionProvider reduceMotion={reduceMotion}>
         <HapticsProvider haptics={haptics}>
           <VerticalPager
             testID="feed"
-            items={LEMMAS}
+            items={shown}
             onIndexChange={jest.fn()}
             renderPage={(lemma) => (
-              <EntryCard card={{ ...card, entryId: lemma, model: { ...card.model, lemma } }} />
+              <EntryCard
+                key={lemma}
+                card={{ ...card, entryId: lemma, model: { ...card.model, lemma } }}
+              />
             )}
           />
         </HapticsProvider>
       </ReduceMotionProvider>
-    </EditionProvider>,
+    </EditionProvider>
   );
+  const rendered = await render(pager(items));
   await fireEvent(screen.getByTestId('feed'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
   });
   await act(async () => {
     await Promise.resolve();
   });
+  /** The pager with other cards, as when the Feed drops or puts back some. */
+  return async (shown: readonly string[]) => {
+    await rendered.rerender(pager(shown));
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
 }
 
 /** A quick flick up to the next card, let go before the last one settled. */
@@ -373,6 +384,29 @@ describe('the Entry card reveal in the Feed', () => {
     await wait(1000);
     expect(cardPart('third', 'word-lemma-flying')).toEqual(revealed);
     expect(cardPart('second', 'word-lemma-flying')).toEqual(revealed);
+  });
+
+  it('shows a card that takes the place of the one on screen whole at once', async () => {
+    const showCards = await renderPager();
+    await wait(1000);
+
+    // The card on screen leaves the Feed and the next one takes its place, no turn.
+    await showCards(LEMMAS.slice(1));
+    expect(cardPart('second', 'word-lemma-flying')).toEqual(revealed);
+    expect(cardPart('second', 'word-details')).toEqual(revealed);
+  });
+
+  it('still plays the reveal on a card the reader turns to after one took a place', async () => {
+    const showCards = await renderPager();
+    await wait(1000);
+    await showCards(LEMMAS.slice(1));
+    // The card after it took the next page without coming into view.
+    expect(cardPart('third', 'word-lemma-flying').opacity).toBe(0);
+
+    await flickUp();
+    await wait(200);
+    expect(cardPart('third', 'word-lemma-flying').opacity).toBeGreaterThan(0);
+    expect(cardPart('third', 'word-details').opacity).toBeLessThan(1);
   });
 
   it('plays the reveal once, and shows it whole when the reader comes back', async () => {
