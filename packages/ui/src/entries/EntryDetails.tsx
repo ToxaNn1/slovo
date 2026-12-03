@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '../primitives/Icon';
@@ -66,6 +66,9 @@ export function EntryDetails({
   // of a tabbed card stands raised over the bar: that room runs past the screen's foot,
   // so the bar stands where it does with no swipe, as from Saved (#2257).
   const stampRoom = swipe ? swipeStampLayout.room : 0;
+  // The meaning under the panel is the heaviest part to draw: it waits past the first frame,
+  // so the screen's push starts on the panel alone and the body joins it a frame or two in.
+  const bodyDrawn = useAfterFirstFrame();
   const body = (
     <Swiped swipe={swipe} correction={card.kind === 'correction'} fill>
       <AccentGround
@@ -108,17 +111,19 @@ export function EntryDetails({
       </AccentGround>
       {card.kind !== 'word' ? (
         <View testID="entry-body" style={[styles.body, styles.tabbed]}>
-          <OtherKindBody card={card} onOpenWord={onOpenWord} />
+          {bodyDrawn && <OtherKindBody card={card} onOpenWord={onOpenWord} />}
         </View>
       ) : (
         <View testID="word-card" style={[styles.body, styles.tabbed]}>
-          <WordTabs
-            card={card.model}
-            onOpenCorrection={onOpenCorrection}
-            onOpenSynonymRow={onOpenSynonymRow}
-            onHistoryShown={onWordHistoryShown}
-            sources={sourceTab ? card.model.sourceNames : undefined}
-          />
+          {bodyDrawn && (
+            <WordTabs
+              card={card.model}
+              onOpenCorrection={onOpenCorrection}
+              onOpenSynonymRow={onOpenSynonymRow}
+              onHistoryShown={onWordHistoryShown}
+              sources={sourceTab ? card.model.sourceNames : undefined}
+            />
+          )}
         </View>
       )}
     </Swiped>
@@ -142,6 +147,20 @@ export function EntryDetails({
       </EntryReveal>
     </CardGroundContext>
   );
+}
+
+/**
+ * False on the first render, true from a render that follows it: a transition
+ * after the first commit, so what waits for it never holds the first frame.
+ */
+function useAfterFirstFrame(): boolean {
+  const [after, setAfter] = useState(false);
+  useEffect(() => {
+    startTransition(() => {
+      setAfter(true);
+    });
+  }, []);
+  return after;
 }
 
 /** The meaning of an Entry of another kind under the panel that heads it, as its card's body without the head. */
