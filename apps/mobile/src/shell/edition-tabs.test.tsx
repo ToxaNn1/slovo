@@ -317,6 +317,41 @@ describe('the tab bar under a pushed screen (owner, 02.12)', () => {
   });
 });
 
+/** The native screen showing `text` settles in view, as at the end of its transition. */
+async function appeared(text: string) {
+  let node = screen.getByText(text, { includeHiddenElements: true }).parent;
+  while (node !== null && node.type !== 'RNSScreen') node = node.parent;
+  if (node === null) throw new Error(`No native screen around «${text}»`);
+  const native = node;
+  await settle(() => fireEvent(native, 'appear', { nativeEvent: {} }));
+}
+
+describe('the tab bar under a closing screen (owner, 03.12)', () => {
+  async function pushedAndBack() {
+    await renderTabs('/game');
+    await settle(() => {
+      router.push('/game/crossword');
+    });
+    await appeared('Crossword');
+    await settle(() => {
+      router.back();
+    });
+  }
+
+  it("stays under the screen closing over the first screen, the tabs' own bar hidden", async () => {
+    await pushedAndBack();
+
+    expect(gameButtons()).toEqual({ all: 2, shown: [expect.anything()] });
+  });
+
+  it("comes back as the tabs' own bar once the first screen has settled in view", async () => {
+    await pushedAndBack();
+    await appeared('Games');
+
+    expect(gameButtons()).toEqual({ all: 1, shown: [expect.anything()] });
+  });
+});
+
 /** The shipped Edition with the «Стрічка» tab leading to the Dashboard, as it used to. */
 const feedTabOff: Edition = {
   ...edition,
