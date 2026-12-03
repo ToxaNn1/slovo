@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useRoute } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { TabBarUnder, useTabBarRoom, useTabStackSettled } from '../shell/edition-tabs';
 import { screenSettled } from '../use-open-screen';
@@ -30,14 +31,17 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
   return (
     <Stack
       {...(initialRouteName === undefined ? {} : { initialRouteName })}
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        ...(route.name === first && room > 0 ? { contentStyle: { paddingBottom: room } } : {}),
-      })}
+      screenOptions={{ headerShown: false }}
       screenLayout={({ route, children }) => (
         // One shape for every screen, so a change of the room never remounts the first one.
+        // The room is kept inside the screen, not around it: the copy of the bar lies in
+        // the screen's whole height, where the tabs' own bar lies, not above the room.
         <>
-          {children}
+          <View
+            style={[styles.screen, { paddingBottom: route.name === first && room > 0 ? room : 0 }]}
+          >
+            {children}
+          </View>
           {route.name === first && room > 0 && <TabBarUnder routeKey={route.key} tabKey={tabKey} />}
         </>
       )}
@@ -52,3 +56,7 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
     />
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});
