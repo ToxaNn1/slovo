@@ -1,6 +1,6 @@
 import type { AnyEntryCard, Composition } from '@slovo/core';
-import { usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { use, useCallback, useRef } from 'react';
 
 import { useComposition } from './composition';
 import { useOpenScreen } from './use-open-screen';
@@ -29,23 +29,18 @@ let ahead: EntryAhead | undefined;
 export function useOpenEntry(): (entryId: string, href: string) => void {
   const composition = useComposition();
   const openScreen = useOpenScreen();
-  /** The path before the reader, which a tab switch or a back changes. */
-  const pathname = usePathname();
-  const here = useRef<string | undefined>(pathname);
-  useEffect(() => {
-    here.current = pathname;
-    return () => {
-      here.current = undefined;
-    };
-  }, [pathname]);
+  // Whether the screen tapped on is still before the reader (a tab switch or a back
+  // takes it away), asked when the read ends: no path is subscribed to, so a push or a
+  // pop never draws the rows that open Entries again (perf pass 02.12). Outside a screen
+  // nothing takes it away.
+  const navigation = use(NavigationContext);
   /** Counts the taps, so only the latest one opens its screen. */
   const taps = useRef(0);
   return useCallback(
     (entryId: string, href: string) => {
       taps.current += 1;
       const tap = taps.current;
-      const tappedOn = here.current;
-      const holds = () => tap === taps.current && here.current === tappedOn;
+      const holds = () => tap === taps.current && (navigation?.isFocused() ?? true);
       composition.entryCard(entryId).then(
         (card) => {
           if (!holds()) return;
@@ -58,7 +53,7 @@ export function useOpenEntry(): (entryId: string, href: string) => void {
         },
       );
     },
-    [composition, openScreen],
+    [composition, navigation, openScreen],
   );
 }
 
