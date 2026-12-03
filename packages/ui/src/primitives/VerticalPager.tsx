@@ -169,6 +169,11 @@ const PageOnScreenContext = createContext(true);
 /** Whether the page is the one the pager stands on; true outside a pager. */
 const PageCurrentContext = createContext(true);
 /**
+ * Whether the page's item took the place of another while the pager stood on
+ * the page, with no turn to it; false outside a pager.
+ */
+const PageTakenInPlaceContext = createContext(false);
+/**
  * The VoiceOver actions of the page, which turn it as a swipe would; none
  * on a page that isn't current. Each page has its own, so a turn re-renders
  * the cards of the pages it makes current or not current, and no others.
@@ -481,6 +486,7 @@ export function VerticalPager<Item>({
               visible.map((item, offset) => (
                 <Page
                   key={first + offset}
+                  item={item}
                   index={first + offset}
                   current={first + offset === index}
                   onScreen={first + offset === index || first + offset === rested}
@@ -502,6 +508,7 @@ export function VerticalPager<Item>({
 }
 
 function Page({
+  item,
   index,
   current,
   onScreen,
@@ -513,6 +520,8 @@ function Page({
   crossFade,
   children,
 }: {
+  /** What the page shows, only ever compared with what it showed before. */
+  item: unknown;
   index: number;
   current: boolean;
   /** Current, or still moving off screen after a turn. */
@@ -526,6 +535,15 @@ function Page({
   crossFade: boolean;
   children: ReactNode;
 }) {
+  // An item that comes while the page was and stays current took the place of
+  // the one before the reader, as when the Feed drops the card on screen.
+  const [shown, setShown] = useState({ item, current, takenInPlace: false });
+  if (shown.item !== item || shown.current !== current)
+    setShown({
+      item,
+      current,
+      takenInPlace: shown.item === item ? shown.takenInPlace : shown.current && current,
+    });
   const style = useAnimatedStyle(() =>
     crossFade
       ? { opacity: Math.max(1 - Math.abs(index - position.value), 0), transform: [] }
@@ -543,13 +561,15 @@ function Page({
       <PageIndexContext value={index}>
         <PageOnScreenContext value={onScreen}>
           <PageCurrentContext value={current}>
-            <PageTurnActionsContext value={turnActions}>
-              <TurnToNextPageContext value={turnToNext}>
-                <TurnToNextPageOnUIContext value={turnToNextOnUI}>
-                  {children}
-                </TurnToNextPageOnUIContext>
-              </TurnToNextPageContext>
-            </PageTurnActionsContext>
+            <PageTakenInPlaceContext value={shown.takenInPlace}>
+              <PageTurnActionsContext value={turnActions}>
+                <TurnToNextPageContext value={turnToNext}>
+                  <TurnToNextPageOnUIContext value={turnToNextOnUI}>
+                    {children}
+                  </TurnToNextPageOnUIContext>
+                </TurnToNextPageContext>
+              </PageTurnActionsContext>
+            </PageTakenInPlaceContext>
           </PageCurrentContext>
         </PageOnScreenContext>
       </PageIndexContext>
@@ -655,6 +675,16 @@ export function useIsPageOnScreen(): boolean {
  */
 export function useIsPageCurrent(): boolean {
   return useContext(PageCurrentContext);
+}
+
+/**
+ * Whether what the page shows took the place of what it showed while the
+ * pager stood on it, with no turn to it, as a card that takes the place of
+ * one the Feed dropped. Read where the page's content mounts. Always false
+ * outside a `VerticalPager`.
+ */
+export function useIsPageTakenInPlace(): boolean {
+  return useContext(PageTakenInPlaceContext);
 }
 
 /**

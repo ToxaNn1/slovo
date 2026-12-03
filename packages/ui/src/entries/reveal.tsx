@@ -15,7 +15,11 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { FlyingTextOf } from '../primitives/FlyingText';
-import { useIsPageOnScreen, usePageSettle } from '../primitives/VerticalPager';
+import {
+  useIsPageOnScreen,
+  useIsPageTakenInPlace,
+  usePageSettle,
+} from '../primitives/VerticalPager';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { entryReveal, motion, type RevealTimings } from '../tokens';
 
@@ -117,18 +121,21 @@ type Towards = 'settled' | 'heading' | 'away';
  * heads for and leaves before it rests there shows its final frame. Under
  * Reduce Motion nothing moves and the card fades in once instead. Until the
  * system answers on Reduce Motion the card waits unseen. Each play takes its
- * pace from the Feed's `RevealPace`, full outside one. Returns the card's
- * fade, and the reveal its parts read.
+ * pace from the Feed's `RevealPace`, full outside one. A card that takes the
+ * place of the one on screen with no turn, as when the Feed follows a change
+ * of the Mix, shows whole at once: the screen never goes blank under the
+ * reader. Returns the card's fade, and the reveal its parts read.
  */
 function useEntryReveal() {
   const onScreen = useIsPageOnScreen();
+  const takenInPlace = useIsPageTakenInPlace();
   const reduceMotion = useReduceMotionKnown();
   const settle = usePageSettle();
   const pacer = useContext(PacerContext);
-  const elapsed = useSharedValue(0);
+  const elapsed = useSharedValue(takenInPlace ? FULL_END : 0);
   const fast = useSharedValue(false);
   /** Whether the reveal played or jumped to its final frame: each card does so once. */
-  const started = useSharedValue(false);
+  const started = useSharedValue(takenInPlace);
   const landed = useDerivedValue(() => {
     const { delay, duration } = (fast.value ? entryReveal.fast : entryReveal.full).headline;
     return headlineEasing(stepOf(elapsed.value, delay, duration));
@@ -177,7 +184,7 @@ function useEntryReveal() {
         : { kind: 'moving', elapsed, fast, headline: { landed } },
     [reduceMotion, elapsed, fast, landed],
   );
-  const faded = useSharedValue(0);
+  const faded = useSharedValue(takenInPlace ? 1 : 0);
   useEffect(() => {
     if (reduceMotion === undefined || faded.value > 0) return;
     // With motion the headline and details carry the entrance; the card is there at once.
