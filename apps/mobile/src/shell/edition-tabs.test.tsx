@@ -303,6 +303,17 @@ describe('the tab bar under a pushed screen (owner, 02.12)', () => {
     ]);
   });
 
+  it("sits exactly where the tabs' own bar sits, outside the room the first screen keeps for it", async () => {
+    await renderTabs('/game');
+    const own = roomUnder(gameButtons().shown[0] ?? screen.getByTestId('tab-game'));
+    await settle(() => {
+      router.push('/game/crossword');
+    });
+
+    await screen.findByText('Crossword');
+    expect(gameButtons().shown.map((button) => roomUnder(button))).toEqual([own]);
+  });
+
   it("gives its place back to the tabs' own bar once the screen has closed", async () => {
     await renderTabs('/game');
     await settle(() => {
