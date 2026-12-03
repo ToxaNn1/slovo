@@ -16,7 +16,7 @@ import { optionsOf, seededRandom, testComparison, testEdition } from '../test-su
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { correctionMode } from './correction-mode';
-import { createTextComparison } from '../text/text-comparison';
+import { createTextComparison, type TextComparison } from '../text/text-comparison';
 
 function correction(
   id: string,
@@ -1436,6 +1436,63 @@ describe('the Distractors a Round of «Обери правильне» offers by
       expect(distractorsOf('до речі', [...pool, 'між іншим', 'загалом'], seed)).toEqual(
         ['загалом', 'між іншим', 'одне слово'].sort(),
       );
+    }
+  });
+});
+
+describe('«Обери правильне» planned again over the same Corrections', () => {
+  /** The test comparison with every call of it counted, a fresh one each time, so nothing is kept from another test. */
+  function countedComparison() {
+    const comparison = createTextComparison(testEdition());
+    const calls = { count: 0 };
+    const counted = new Proxy(comparison, {
+      get(target, property, receiver) {
+        const value: unknown = Reflect.get(target, property, receiver);
+        if (typeof value !== 'function') return value;
+        return (...args: unknown[]) => {
+          calls.count += 1;
+          const result: unknown = Reflect.apply(value, target, args);
+          return result;
+        };
+      },
+    });
+    return { comparison: counted, calls };
+  }
+
+  const corrections = numbered('c_calque', 40).map((id) => correction(id, 'calque'));
+  const [answer] = corrections;
+  const roundOf = (comparison: TextComparison, seed: number) => {
+    if (answer === undefined) throw new Error('No answer');
+    return correctionMode.buildRound({
+      answer,
+      eligible: corrections,
+      next: [],
+      weakNext: new Set(),
+      upTo: 1,
+      round: 1,
+      random: seededRandom(seed),
+      edition: testEdition(),
+      comparison,
+    });
+  };
+
+  it('reads each Correction once per comparison, so a Mix change never reads them all again', () => {
+    const { comparison, calls } = countedComparison();
+    roundOf(comparison, 1);
+    const first = calls.count;
+    roundOf(comparison, 2);
+
+    expect(first).toBeGreaterThan(corrections.length);
+    expect(calls.count - first).toBeLessThan(corrections.length);
+  });
+
+  it('builds the same Rounds as a comparison that kept nothing', () => {
+    const warm = countedComparison().comparison;
+    for (const seed of [1, 2, 3]) roundOf(warm, seed);
+    for (const seed of [4, 5, 6]) {
+      const round = roundOf(warm, seed);
+      expect(round).toBeDefined();
+      expect(round).toEqual(roundOf(countedComparison().comparison, seed));
     }
   });
 });

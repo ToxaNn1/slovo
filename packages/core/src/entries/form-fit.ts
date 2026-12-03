@@ -1,6 +1,7 @@
 import type { Word } from '@slovo/contracts';
 
 import type { Random } from '../ports';
+import { keptPerEntry } from '../kept-per-entry';
 import { shuffled } from '../shuffled';
 
 /**
@@ -50,6 +51,12 @@ interface FormTraits {
   lowerCase(text: string): string;
 }
 
+/** A Word's Lemma in lower case and whether it is reflexive, read once per Word. */
+const lemmaOf = keptPerEntry((traits: FormTraits, word: Word) => ({
+  lowerCase: traits.lowerCase(word.lemma),
+  reflexive: traits.isReflexive(word.lemma),
+}));
+
 /**
  * How many of the answer's number, aspect and reflexivity the other Word
  * misses: a plural-only noun meets plural-only ones; a verb meets one of its
@@ -68,7 +75,7 @@ function formMisses(answer: Word, other: Word, traits: FormTraits): number {
   return (
     Number(pluralOnly(answer) !== pluralOnly(other)) +
     Number(!aspectFits) +
-    Number(isVerb && traits.isReflexive(answer.lemma) !== traits.isReflexive(other.lemma))
+    Number(isVerb && lemmaOf(traits, answer).reflexive !== lemmaOf(traits, other).reflexive)
   );
 }
 
@@ -86,7 +93,7 @@ export const distractorOrder = (
   random: Random,
   traits: FormTraits,
 ): Word[] => {
-  const ending = traits.lowerCase(answer.lemma);
+  const ending = lemmaOf(traits, answer).lowerCase;
   /** The tiers one form missed spans: every gender and ending tier below it. */
   const formTier = 2 * (ENDING_LETTERS + 1);
   return byFit(
@@ -95,7 +102,7 @@ export const distractorOrder = (
       formMisses(answer, word, traits) * formTier +
       (word.gender === answer.gender ? 0 : ENDING_LETTERS + 1) +
       ENDING_LETTERS -
-      sharedEnding(ending, traits.lowerCase(word.lemma), ENDING_LETTERS),
+      sharedEnding(ending, lemmaOf(traits, word).lowerCase, ENDING_LETTERS),
     random,
   );
 };
