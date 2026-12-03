@@ -10,6 +10,7 @@ import {
   type SavedTab,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
+import { useDeferredValue } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -93,7 +94,10 @@ export default function SavedScreen() {
     ...(archiveShown ? [tab('words-of-the-day', archiveStrings, archive.length)] : []),
   ];
   const active = tabs.find(({ id }) => id === list)?.id ?? tabs[0]?.id ?? 'favorites';
-  const List = LISTS[active];
+  // The tab's highlight moves at once; the list it shows mounts in a render that
+  // waits for it and yields, so a long list never holds the tap's frame.
+  const shownList = useDeferredValue(active);
+  const List = LISTS[shownList];
 
   // Title, search and tabs stay outside the active list, which is drawn afresh
   // for each tab, so the row of tabs keeps where the reader scrolled it.
@@ -131,7 +135,7 @@ export default function SavedScreen() {
           }}
         />
       </View>
-      <List key={active} header={header} />
+      <List key={shownList} header={header} />
     </SafeAreaView>
   );
 }
