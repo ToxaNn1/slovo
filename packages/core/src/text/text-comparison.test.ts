@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createTextComparison } from './text-comparison';
 
@@ -349,5 +349,37 @@ describe('the noun class a dictionary form shows', () => {
     expect(uk.nounClassOf('відгуку')).toBeUndefined();
     expect(uk.nounClassOf('зручний')).toBeUndefined();
     expect(ua.nounClassOf('відгук')).toBeUndefined();
+  });
+});
+
+describe('case folding', () => {
+  it('follows the Edition locale where it folds case its own way', () => {
+    const tr = createTextComparison({ languageTraits: { sortLocale: 'tr' }, searchLetters: {} });
+
+    expect(tr.key('IŞIK', 'typedAnswer')).toBe('ışık');
+    expect(ua.key('IŞIK', 'typedAnswer')).toBe('işik');
+    expect(ua.key('ҐАНОК ЇЖАК', 'typedAnswer')).toBe('ґанок їжак');
+  });
+
+  it('reads no locale while keying a text in an Edition whose locale folds case as every other does', () => {
+    const folded = vi.spyOn(String.prototype, 'toLocaleLowerCase');
+    try {
+      for (let at = 0; at < 50; at += 1) ua.key(`ҐАНОК ${String(at)}`, 'searchQuery');
+      expect(ua.find('Ґа́нок', 'ҐАНОК')).toEqual({ start: 0, end: 6 });
+      expect(folded).not.toHaveBeenCalled();
+    } finally {
+      folded.mockRestore();
+    }
+  });
+
+  it('folds each text once in an Edition whose locale folds case its own way, however often it is keyed', () => {
+    const tr = createTextComparison({ languageTraits: { sortLocale: 'tr' }, searchLetters: {} });
+    const folded = vi.spyOn(String.prototype, 'toLocaleLowerCase');
+    try {
+      for (let at = 0; at < 50; at += 1) tr.same('IŞIK', 'ışık', 'typedAnswer');
+      expect(folded.mock.calls.length).toBeLessThanOrEqual(2);
+    } finally {
+      folded.mockRestore();
+    }
   });
 });
