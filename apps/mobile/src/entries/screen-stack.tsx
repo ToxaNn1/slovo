@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { useTabBarRoom } from '../shell/edition-tabs';
+import { TabBarUnder, useTabBarRoom } from '../shell/edition-tabs';
 import { screenSettled } from '../use-open-screen';
 
 /**
@@ -8,7 +8,8 @@ import { screenSettled } from '../use-open-screen';
  * a screen has settled, so taps are held for exactly as long as it takes to open.
  * Its first screen is `initialRouteName` when given, `index` otherwise; under a
  * tab it keeps clear of the tab bar over it, and a screen pushed over it, which
- * the bar hides over, takes the whole height.
+ * the bar hides over, takes the whole height and covers a copy of the bar, so a
+ * back swipe uncovers the first screen with its bar in place.
  */
 export function ScreenStack({ initialRouteName }: { initialRouteName?: string }) {
   const room = useTabBarRoom();
@@ -20,6 +21,13 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
         headerShown: false,
         ...(route.name === first && room > 0 ? { contentStyle: { paddingBottom: room } } : {}),
       })}
+      screenLayout={({ route, children }) => (
+        // One shape for every screen, so a change of the room never remounts the first one.
+        <>
+          {children}
+          {route.name === first && room > 0 && <TabBarUnder routeKey={route.key} />}
+        </>
+      )}
       screenListeners={{
         transitionEnd: ({ data }) => {
           // A screen closing is not the push the opener waits on.
