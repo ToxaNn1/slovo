@@ -75,3 +75,35 @@ describe('useReduceMotion and a late answer', () => {
     expect(screen.getByTestId('probe').props['children']).toBe('reduced');
   });
 });
+
+describe('useReduceMotion under a provider', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("knows the system's answer in the first render of an animation that mounts after it", async () => {
+    const asked = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const firstRenders: string[] = [];
+    function Late() {
+      firstRenders.push(useReduceMotion() ? 'reduced' : 'full');
+      return null;
+    }
+    function Tree({ late }: { late: boolean }) {
+      return (
+        <ReduceMotionProvider reduceMotion={false}>
+          <Probe />
+          {late && <Late />}
+        </ReduceMotionProvider>
+      );
+    }
+    await render(<Tree late={false} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const askedBefore = asked.mock.calls.length;
+    await screen.rerender(<Tree late />);
+
+    expect(firstRenders[0]).toBe('reduced');
+    expect(asked).toHaveBeenCalledTimes(askedBefore);
+  });
+});

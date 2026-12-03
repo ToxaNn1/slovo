@@ -18,7 +18,7 @@ import {
   XpPill,
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -141,19 +141,26 @@ function ModeScreen({
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const chosen = chosenGameMode(modes, { picked, kept });
-  const play = (offer: GameModeOffer) => {
-    const warmingUp = () => {
-      showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
-    };
-    if (!offer.canStart) {
-      if (toast) warmingUp();
-      return;
-    }
-    // An offer planned before the Entries went short starts no Game: the toast says so.
-    void onStart(offer.modeId).then((started) => {
-      if (toast && !started) warmingUp();
-    });
-  };
+  const play = useCallback(
+    (offer: GameModeOffer) => {
+      const warmingUp = () => {
+        showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
+      };
+      if (!offer.canStart) {
+        if (toast) warmingUp();
+        return;
+      }
+      // An offer planned before the Entries went short starts no Game: the toast says so.
+      void onStart(offer.modeId).then((started) => {
+        if (toast && !started) warmingUp();
+      });
+    },
+    [modes, mixPlace, onStart, showToast, toast],
+  );
+  const pick = useCallback((modeId: string) => {
+    setPicked(modeId);
+    keepGameMode(modeId);
+  }, []);
   let place = 0;
   return (
     <View testID="game-modes" style={styles.screen}>
@@ -187,26 +194,17 @@ function ModeScreen({
               title={title}
               tag={group === 'new' ? strings.hubRow.newTag : undefined}
             >
-              {offers.map((offer) => {
-                const row = gameHubMode(offer, strings, mixPlace);
-                return (
-                  <GameHubMode
-                    key={offer.modeId}
-                    testID={`game-mode-${offer.modeId}`}
-                    {...row}
-                    mark={offer.modeId === chosen ? 'chosen' : row.mark}
-                    play={strings.hubRow.play}
-                    cascadeIndex={place++}
-                    onChoose={() => {
-                      setPicked(offer.modeId);
-                      keepGameMode(offer.modeId);
-                    }}
-                    onPlay={() => {
-                      play(offer);
-                    }}
-                  />
-                );
-              })}
+              {offers.map((offer) => (
+                <HubModeRow
+                  key={offer.modeId}
+                  offer={offer}
+                  chosen={offer.modeId === chosen}
+                  mixPlace={mixPlace}
+                  cascadeIndex={place++}
+                  onPick={pick}
+                  onPlay={play}
+                />
+              ))}
             </GameHubBand>
           ))}
         </View>
@@ -214,6 +212,44 @@ function ModeScreen({
     </View>
   );
 }
+
+/**
+ * A mode's row on the hub. Memoised with its callbacks kept, so a pick draws
+ * again only the row it leaves and the row it chooses (sim pass 03.12: every
+ * row drew on each pick, ~112 ms from the tap to the swap).
+ */
+const HubModeRow = memo(function HubModeRow({
+  offer,
+  chosen,
+  mixPlace,
+  cascadeIndex,
+  onPick,
+  onPlay,
+}: {
+  offer: GameModeOffer;
+  chosen: boolean;
+  mixPlace: ReturnType<typeof useShown>['mixPlace'];
+  cascadeIndex: number;
+  onPick: (modeId: string) => void;
+  onPlay: (offer: GameModeOffer) => void;
+}) {
+  const row = gameHubMode(offer, strings, mixPlace);
+  return (
+    <GameHubMode
+      testID={`game-mode-${offer.modeId}`}
+      {...row}
+      mark={chosen ? 'chosen' : row.mark}
+      play={strings.hubRow.play}
+      cascadeIndex={cascadeIndex}
+      onChoose={() => {
+        onPick(offer.modeId);
+      }}
+      onPlay={() => {
+        onPlay(offer);
+      }}
+    />
+  );
+});
 
 /**
  * The XP earned in all beside the title, while the XP log is on and the

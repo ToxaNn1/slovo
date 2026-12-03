@@ -44,7 +44,7 @@ import {
 } from '../tokens';
 import { systemSchedule } from '../providers/system-schedule';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { useReduceMotionKnown } from '../providers/useReduceMotion';
+import { useReduceMotionAskedAfresh } from '../providers/useReduceMotion';
 import { useIsInPager, useIsPageCurrent } from './VerticalPager';
 import { Wedge } from './Wedge';
 import { bezier, REDUCED_FADE } from './timing';
@@ -427,7 +427,7 @@ function UndoToast({
 }) {
   const { width: windowWidth } = useWindowDimensions();
   // Each toast mounts afresh, so it waits for the system's answer before it comes in.
-  const reduceMotionKnown = useReduceMotionKnown();
+  const reduceMotionKnown = useReduceMotionAskedAfresh();
   const reduceMotion = reduceMotionKnown === true;
   const ready = reduceMotionKnown !== undefined;
   const messageRef = useRef<HostInstance>(null);
