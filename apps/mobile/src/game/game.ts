@@ -13,6 +13,23 @@ export function useGameState(): GameState {
 }
 
 /**
+ * Whether a Game is on, kept up to date. It changes only when a Game starts or
+ * ends, so what reads it alone, such as the tabs, never draws again on an answer
+ * while its feedback starts.
+ */
+export function useGameOn(): boolean {
+  return useSubscribed(useComposition().game, ({ state }) => state.current !== undefined);
+}
+
+/** Whether the answered Round's banner shows now, kept up to date. */
+export function useAnswerBannerShown(): boolean {
+  return useSubscribed(useComposition().game, ({ state }) => {
+    const game = state.current;
+    return game?.status === 'answered' && game.banner;
+  });
+}
+
+/**
  * What the Game screens do: start a Game, answer, «Відкрити літеру», «Далі», hold an answered
  * Round for what its banner waits for, and leave. A start
  * or a «Далі» that fails is logged and leaves the Game as it was. A «Не знаю»

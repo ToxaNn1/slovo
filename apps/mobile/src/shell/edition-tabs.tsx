@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { useGameState } from '@/game/game';
+import { useGameOn } from '@/game/game';
 import type { Tab } from '@/shown';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
@@ -249,7 +249,7 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
     inEffect.isFeatureEnabled('feedTab'),
   );
   /** While a Game is on, its Round or its result fills the Game tab. */
-  const gameOn = useGameState().current !== undefined;
+  const gameOn = useGameOn();
   const barHeight = useTabBarHeight();
   const tabBarStyle = overScreens(screenOptions.tabBarStyle, barHeight);
   const bar = barStates(tabBarStyle);

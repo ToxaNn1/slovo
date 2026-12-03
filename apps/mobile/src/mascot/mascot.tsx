@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { useComposition } from '../composition';
 import { editionStrings, edition as shippedEdition } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
-import { useGameState } from '../game/game';
+import { useAnswerBannerShown } from '../game/game';
 import { useShown } from '../shown-in-effect';
 
 const newLevelStrings = editionStrings.settings.profile.newLevel;
@@ -269,8 +269,7 @@ function CelebrationMoment({ state, onGone }: { state: MascotMoment; onGone: () 
  * then shows for a while and calls `onGone`.
  */
 function GameBadgeToast({ badge, onGone }: { badge: BadgeState; onGone: () => void }) {
-  const game = useGameState().current;
-  const bannerShown = game?.status === 'answered' && game.banner;
+  const bannerShown = useAnswerBannerShown();
   const gone = useEffectEvent(onGone);
   useEffect(() => {
     if (bannerShown) return;
