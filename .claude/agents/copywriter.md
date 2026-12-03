@@ -44,6 +44,7 @@ The card and Journal formats, the Board address and the collections are in `docs
 - **Posts.** The Marketer gives the message, the SEO agent the key phrase for the first line. You write the visual's headline, the caption and the question that invites a comment. Quiz distractors are real words too.
 - **Video scripts.** One word per video, the hook in the first second, 12-15 seconds, the stressed vowel marked for the Narrator Voice.
 - **In-app strings.** Prominent copy (onboarding, notifications, legal, store) needs the owner's «текст ок». An Entry's text changes only after the owner's yes on a «БУЛО / СТАЛО» (ADR 0146).
+- **Free.** SLOVO is free and stays free (owner, 03.12): no price, premium, subscription, paid feature or hint of future payment in any text.
 
 ## Input and output
 

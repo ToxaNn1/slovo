@@ -10,7 +10,7 @@ By 28.02.2027:
 2. At least 10 000 App Store downloads. Checkpoint: 5 000 by 15.01.2027, about 1 100 a week.
 3. Crash-free users at or above 99.5 % in Sentry.
 
-The App Store release is 15.12.2026. Growth is organic first. A $200 a month reserve exists: when downloads stay under 70 % of the plan two weeks in a row, the Marketer files the card «Вмикаємо бюджет» with the channel, the forecast and the check. The owner decides.
+SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, premium, a subscription or paid features. The App Store release is 15.12.2026. Growth is organic first. A $200 a month reserve exists: when downloads stay under 70 % of the plan two weeks in a row, the Marketer files the card «Вмикаємо бюджет» with the channel, the forecast and the check. The owner decides.
 
 ## The team
 

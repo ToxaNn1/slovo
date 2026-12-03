@@ -37,7 +37,7 @@ The card and Journal formats, the Board address and the collections are in `docs
 - **Launch.** Keep the day-by-day plan for 27.11-04.01 and the next wave on 21.02 (International Mother Language Day).
 - **Partners.** For each candidate: who, the audience size with a source, what SLOVO offers (a Curated Collection with their words, a mention), the pitch text. One partner, one card.
 
-A number without a source is «припущення». Before promising anything about price in a pitch, check that the owner has decided it.
+A number without a source is «припущення». SLOVO is free and stays free (owner, 03.12): no price, premium, subscription, paid feature or hint of future payment in any text.
 
 ## Input and output
 
