@@ -191,11 +191,48 @@ function publishedBar() {
   };
 }
 
+/**
+ * The tabs, by route key, whose stack last settled on a pushed screen. The
+ * navigation state drops a closing screen as its pop starts, while it still
+ * slides away over the first screen; the first screen is uncovered only once it
+ * has settled back in view, at the end of the pop.
+ */
+function coveredTabs() {
+  let covered: ReadonlySet<string> = new Set();
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    covered: () => covered,
+    settled: (tabKey: string, onFirst: boolean) => {
+      if (covered.has(tabKey) !== onFirst) return;
+      const next = new Set(covered);
+      if (onFirst) next.delete(tabKey);
+      else next.add(tabKey);
+      covered = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
 /** The tab bar's props and its style when shown, for the copy under a pushed screen. */
 const BarUnder = createContext<{
   readonly bar: ReturnType<typeof publishedBar>;
   readonly style: TabOptions['tabBarStyle'];
-}>({ bar: publishedBar(), style: undefined });
+  readonly covered: ReturnType<typeof coveredTabs>;
+}>({ bar: publishedBar(), style: undefined, covered: coveredTabs() });
+
+/**
+ * Tells the tabs which screen of a tab's stack, `tabKey`, has settled in view:
+ * its first screen, `onFirst`, or one pushed over it.
+ */
+export function useTabStackSettled(): (tabKey: string, onFirst: boolean) => void {
+  return use(BarUnder).covered.settled;
+}
 
 /** The tabs' own tab bar, publishing its props for the copy under a pushed screen. */
 function PublishingTabBar({ props }: { props: BarProps }) {
@@ -209,16 +246,18 @@ function PublishingTabBar({ props }: { props: BarProps }) {
 /**
  * The tab bar drawn into the first screen of a tab's stack while a screen is
  * pushed over it (owner, 02.12). The tabs hide their own bar over a pushed
- * screen, and show it again only once the navigation state says the screen
- * has closed, at the end of the back swipe; this copy lies where that bar
- * shows, under the pushed screen, so the swipe uncovers it in place and the
- * tabs' bar takes over in the same render that removes the copy.
+ * screen, and show it again only once the screen has closed and the first one
+ * has settled back in view; this copy lies where that bar shows, under the
+ * pushed screen, so a back swipe or the back button uncovers it in place and
+ * the tabs' bar, which lies over every screen, takes over in the same render
+ * that removes the copy, never over the screen still sliding away (03.12).
  */
-export function TabBarUnder({ routeKey }: { routeKey: string }) {
-  const covered = useNavigationState((state) => state.routes[state.index]?.key !== routeKey);
-  const { bar, style } = use(BarUnder);
+export function TabBarUnder({ routeKey, tabKey }: { routeKey: string; tabKey: string }) {
+  const pushed = useNavigationState((state) => state.routes[state.index]?.key !== routeKey);
+  const { bar, style, covered } = use(BarUnder);
+  const closing = useSyncExternalStore(covered.subscribe, covered.covered).has(tabKey);
   const props = useSyncExternalStore(bar.subscribe, bar.latest);
-  if (!covered || props === undefined) return null;
+  if (!(pushed || closing) || props === undefined) return null;
   const focusedKey = props.state.routes[props.state.index]?.key;
   const focused = focusedKey === undefined ? undefined : props.descriptors[focusedKey];
   if (focusedKey === undefined || focused === undefined) return null;
@@ -315,6 +354,11 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const barHeight = useTabBarHeight();
   const tabBarStyle = overScreens(screenOptions.tabBarStyle, barHeight);
   const bar = barStates(tabBarStyle);
+  const [covered] = useState(coveredTabs);
+  const coveredKeys = useSyncExternalStore(covered.subscribe, covered.covered);
+  /** On the first screen of its stack, with no screen over it, not even one still closing. */
+  const uncovered = (route: DescribedRoute, first?: string) =>
+    atRoot(route, first) && !(inState(route) && coveredKeys.has(route.key));
   const barOn = (onRoot: boolean) => (onRoot ? bar.shown : bar.hidden);
   const offTabs = { ...noTabButton, ...bar.hidden };
   /** A screen of the tabs the bar always shows over keeps clear of it. */
@@ -328,7 +372,7 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const [published] = useState(publishedBar);
   return (
     <EntrancesAtRest value={entrances}>
-      <BarUnder value={{ bar: published, style: tabBarStyle }}>
+      <BarUnder value={{ bar: published, style: tabBarStyle, covered }}>
         <Tabs
           screenOptions={{ ...screenOptions, tabBarStyle }}
           tabBar={(props) => <PublishingTabBar props={props} />}
@@ -355,21 +399,23 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
           />
           <Tabs.Screen
             name="game"
-            options={({ route }) => ({ ...options.game, ...barOn(atRoot(route) && !gameOn) })}
+            options={({ route }) => ({ ...options.game, ...barOn(uncovered(route) && !gameOn) })}
           />
           <Tabs.Screen
             name="mix"
-            options={({ route }) => ({ ...options.mix, ...barOn(atRoot(route)) })}
+            options={({ route }) => ({ ...options.mix, ...barOn(uncovered(route)) })}
           />
           <Tabs.Screen
             name="saved"
-            options={({ route }) => ({ ...options.saved, ...barOn(atRoot(route)) })}
+            options={({ route }) => ({ ...options.saved, ...barOn(uncovered(route)) })}
           />
           <Tabs.Screen
             name="settings"
             options={({ route }) => ({
               ...options.settings,
-              ...barOn(atRoot(route, inEffect.isFeatureEnabled('profile') ? 'profile' : 'index')),
+              ...barOn(
+                uncovered(route, inEffect.isFeatureEnabled('profile') ? 'profile' : 'index'),
+              ),
             })}
             listeners={{
               tabPress: (event) => {
