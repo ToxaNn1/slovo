@@ -132,6 +132,13 @@ export interface Composition extends Hiding {
   readonly hiddenEntries: HiddenEntries;
   /** The Mix, whose Categories out of it are the Hidden Categories. */
   readonly mix: Mix;
+  /**
+   * Holds the following of eligibility while the reader is on «Теми»: each
+   * change of the Mix, the Rarity Range or the Hidden Entries stands at once,
+   * and the Cycle, the plan, the Feed and the Game follow them all once the
+   * returned release is called (see `Eligibility.hold`).
+   */
+  readonly holdEligibility: () => () => Promise<void>;
   /** The Knowledge Marks, which an Entry card's «Знаю» and «Не знаю» change. */
   readonly knowledge: Knowledge;
   /** The Due Quiz «Перевір себе» on the «Вчу» list; no questions with `dueQuiz` off. */
@@ -468,7 +475,7 @@ export async function openComposition({
   await moveToReplacingWords({ content, userState });
   // The Entries read the reader's choices live; the Mix opens before the
   // Feed, whose turns follow its kind weights.
-  const { entries, rows, mix, rarityRange, hiddenEntries } = await openEligibility({
+  const { entries, rows, mix, rarityRange, hiddenEntries, hold } = await openEligibility({
     content,
     edition,
     userState,
@@ -833,6 +840,7 @@ export async function openComposition({
     wordOfTheDayArchive,
     hiddenEntries,
     mix,
+    holdEligibility: hold,
     knowledge,
     dueQuiz: openDueQuiz({
       edition,

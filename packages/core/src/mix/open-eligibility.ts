@@ -18,6 +18,17 @@ export interface Eligibility {
   readonly mix: Mix;
   readonly rarityRange: RarityRangeSetting;
   readonly hiddenEntries: HiddenEntries;
+  /**
+   * Holds the following of eligibility until the call it returns releases it:
+   * a change of the Mix, the Rarity Range or the Hidden Entries is written
+   * and stands at once, and the Entries read it live, but the Cycle, the
+   * plan, the Feed and the Game follow it only once every hold is released,
+   * once for all the changes made meanwhile. For a screen the reader changes
+   * the Mix on tap by tap while none of those is on screen («Теми»): each
+   * following reads every eligible Entry again. A release resolves once they
+   * followed; a second call of the same release does nothing.
+   */
+  readonly hold: () => () => Promise<void>;
 }
 
 /**
@@ -47,7 +58,31 @@ export async function openEligibility({
   eligibility: Subject<void>;
   reportError: (error: unknown) => void;
 }): Promise<Eligibility> {
-  const followed = { publish: () => eligibility.publish().catch(reportError) };
+  const follow = () => eligibility.publish().catch(reportError);
+  /** How many holds are on, and whether a change came while one was. */
+  let holds = 0;
+  let changedWhileHeld = false;
+  const followed = {
+    publish: async () => {
+      if (holds > 0) {
+        changedWhileHeld = true;
+        return;
+      }
+      await follow();
+    },
+  };
+  function hold(): () => Promise<void> {
+    holds += 1;
+    let released = false;
+    return async () => {
+      if (released) return;
+      released = true;
+      holds -= 1;
+      if (holds > 0 || !changedWhileHeld) return;
+      changedWhileHeld = false;
+      await follow();
+    };
+  }
   const entries = createEntries({
     content,
     edition,
@@ -70,5 +105,5 @@ export async function openEligibility({
   });
   const rarityRange = await openRarityRange({ edition, userState, eligibility: followed });
   const hiddenEntries = await openHiddenEntries({ rows, userState, clock, eligibility: followed });
-  return { entries, rows, mix, rarityRange, hiddenEntries };
+  return { entries, rows, mix, rarityRange, hiddenEntries, hold };
 }

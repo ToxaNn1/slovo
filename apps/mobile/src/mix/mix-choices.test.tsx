@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { fill, type Category } from '@slovo/contracts';
 import { disabledOpacity, minTouchTarget } from '@slovo/ui/tokens';
-import { StyleSheet, Text } from 'react-native';
-import { Stack } from 'expo-router';
+import { AppState, StyleSheet, Text } from 'react-native';
+import { router, Stack } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
@@ -419,5 +419,60 @@ describe('the Мій Мікс screen', () => {
     expect(screen.queryByTestId('mix-back')).toBeNull();
     expect(screen.getByTestId('mix-tile-rarity')).toBeOnTheScreen();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
+  });
+});
+
+describe('eligibility on the Мій Мікс screen', () => {
+  // The app in the foreground, as on the device; the test renderer's AppState knows no state.
+  const appState: { currentState: unknown } = AppState;
+  const unknownState = appState.currentState;
+  beforeEach(() => {
+    appState.currentState = 'active';
+  });
+  afterEach(() => {
+    appState.currentState = unknownState;
+  });
+
+  /** Spies on the holds the screen takes, recording when each is released. */
+  function spyOnHolds(events: string[]) {
+    const hold = composition.holdEligibility;
+    jest.spyOn(composition, 'holdEligibility').mockImplementation(() => {
+      events.push('held');
+      const release = hold();
+      return async () => {
+        events.push('released');
+        await release();
+      };
+    });
+    composition.mix.subscribe(() => {
+      events.push(`mix ${composition.mix.state.categoryIds.join(',')}`);
+    });
+  }
+
+  it('is held while the screen is open, so the taps that settle only change the Mix', async () => {
+    const events: string[] = [];
+    spyOnHolds(events);
+    await renderChoices();
+
+    await press('mix-chip-emotions-character');
+    await tapsSettled();
+
+    expect(events).toEqual(['held', 'mix human-body']);
+  });
+
+  it('is released once the screen goes, after the choices still waiting are kept', async () => {
+    const events: string[] = [];
+    spyOnHolds(events);
+    await renderChoices();
+
+    await press('mix-chip-emotions-character');
+    await act(async () => {
+      router.push('/settings/hidden');
+      await Promise.resolve();
+    });
+    await settle();
+    await settle();
+
+    expect(events).toEqual(['held', 'mix human-body', 'released']);
   });
 });

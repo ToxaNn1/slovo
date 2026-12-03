@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { openComposition, type ContentReadPort, type Schedule, type UserStatePort } from './index';
+import {
+  openComposition,
+  type Composition,
+  type ContentReadPort,
+  type Schedule,
+  type UserStatePort,
+} from './index';
 import { createFakeNotificationScheduler, createMemoryContentPort } from './testing';
 import { correction, fakeClock, idiom, testEdition, word, wordIdOf } from './test-support';
 import { createMemoryUserStatePort, openUserState } from './user-state/user-state';
@@ -242,6 +248,99 @@ describe('a change to what is eligible', () => {
     const next = await nextEntries(app, 5);
     expect(next).not.toContain(undefined);
     expect(next.filter(isRare)).toEqual([]);
+  });
+});
+
+describe('eligibility held while the reader changes the Mix tap by tap', () => {
+  /** Twenty Words of two Categories, every other one of the second, both in the Mix. */
+  const twoCategories = createMemoryContentPort({
+    categories: [
+      { id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' },
+      { id: 'more', displayName: 'More', description: 'More.', tone: 'loud' },
+    ],
+    words: Array.from({ length: 20 }, (_, index) =>
+      word(`w_${String(index).padStart(2, '0')}`, index % 2 === 0 ? {} : { categoryId: 'more' }),
+    ),
+  });
+  const inMore = (entryId: string | undefined) => Number(entryId?.slice(2)) % 2 === 1;
+  const guessWord = (app: Composition) =>
+    app.game.state.modes.find(({ modeId }) => modeId === 'guess-word');
+
+  async function opened() {
+    const { app, scheduler } = await run({ pack: twoCategories, categories: ['test', 'more'] });
+    await app.feed.show(0);
+    await vi.waitFor(() => {
+      expect(guessWord(app)).toMatchObject({ canStart: true });
+    });
+    expect(scheduler.plan?.map(wordIdOf).some(inMore)).toBe(true);
+    return { app, scheduler };
+  }
+
+  it('changes the Mix at once and has the Feed, the plan and the Game follow on release', async () => {
+    const { app, scheduler } = await opened();
+    const cards = app.feed.cards.map((card) => card.entryId);
+    const plan = scheduler.plan;
+
+    const release = app.holdEligibility();
+    await app.mix.takeOut('more');
+
+    expect(app.mix.state.categoryIds).toEqual(['test']);
+    expect(app.feed.cards.map((card) => card.entryId)).toEqual(cards);
+    expect(scheduler.plan).toBe(plan);
+    expect(guessWord(app)).toMatchObject({ canStart: true });
+
+    await release();
+
+    expect(
+      app.feed.cards
+        .map((card) => card.entryId)
+        .slice(1)
+        .filter(inMore),
+    ).toEqual([]);
+    expect(scheduler.plan?.map(wordIdOf).filter(inMore)).toEqual([]);
+    expect(guessWord(app)).toMatchObject({ canStart: false, refusal: 'too-few-entries' });
+  });
+
+  it('follows the last of many changes once, and nothing when they came back to where they were', async () => {
+    const { app, scheduler } = await opened();
+    const release = app.holdEligibility();
+    await app.mix.takeOut('more');
+    await app.mix.putBack('more');
+    await app.mix.takeOut('more');
+    await release();
+    expect(scheduler.plan?.map(wordIdOf).filter(inMore)).toEqual([]);
+
+    const plan = scheduler.plan;
+    const again = app.holdEligibility();
+    await again();
+    expect(scheduler.plan).toBe(plan);
+  });
+
+  it('holds a hide and a Rarity Range change too, and follows each change once all holds are released', async () => {
+    const { app, scheduler } = await opened();
+    const first = app.holdEligibility();
+    const second = app.holdEligibility();
+    const ready = app.feed.cards[1]?.entryId;
+    if (ready === undefined) throw new Error('No card is ready after the first');
+    await app.hide({ kind: 'entry', entryId: ready });
+    await app.rarityRange.set({ from: 2, to: 5 });
+
+    await first();
+    await first();
+    expect(app.feed.cards.map((card) => card.entryId)).toContain(ready);
+
+    await second();
+    expect(app.feed.cards.map((card) => card.entryId)).not.toContain(ready);
+    expect(scheduler.plan?.map(wordIdOf)).not.toContain(ready);
+  });
+
+  it('follows each change at once again after release', async () => {
+    const { app, scheduler } = await opened();
+    await app.holdEligibility()();
+
+    await app.mix.takeOut('more');
+
+    expect(scheduler.plan?.map(wordIdOf).filter(inMore)).toEqual([]);
   });
 });
 
