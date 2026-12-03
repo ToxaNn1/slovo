@@ -2,6 +2,7 @@ import { coreTokens, EditionProvider, SplashOverlay, TokensProvider } from '@slo
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
 
 async function renderSplash(reduceMotion: boolean) {
@@ -100,7 +101,7 @@ describe('SplashOverlay', () => {
       </TokensProvider>,
     );
     await pass(0);
-    expect(screen.getByTestId('splash')).toHaveStyle({ backgroundColor: dark.background });
+    expect(screen.getByTestId('splash-ground')).toHaveStyle({ backgroundColor: dark.background });
     expect(screen.getAllByText('S')[0]).toHaveStyle({ color: dark.ink });
     expect(screen.getByText('rare words')).toHaveStyle({ color: '#123456' });
   });
@@ -122,9 +123,23 @@ describe('SplashOverlay', () => {
     expect(screen.getByTestId('splash-wipe')).toBeTruthy();
   });
 
+  it('lets its wipe reveal the app beneath, not its own ground', async () => {
+    await renderSplash(false);
+    expect(StyleSheet.flatten(screen.getByTestId('splash').props['style'])).not.toHaveProperty(
+      'backgroundColor',
+    );
+    // 0.93 of the cut: the wedge covers the whole screen.
+    await pass(0.92 * 4200);
+    expect(getAnimatedStyle(screen.getByTestId('splash-ground'))).toMatchObject({ opacity: 1 });
+    await pass(0.02 * 4200);
+    expect(getAnimatedStyle(screen.getByTestId('splash-ground'))).toMatchObject({ opacity: 0 });
+  });
+
   it('draws no wipe under Reduce Motion', async () => {
     await renderSplash(true);
     expect(screen.queryByTestId('splash-wipe')).toBeNull();
+    await pass(800);
+    expect(getAnimatedStyle(screen.getByTestId('splash-ground'))).toMatchObject({ opacity: 1 });
   });
 
   it('shows the shouting Mascot', async () => {

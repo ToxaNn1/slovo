@@ -55,6 +55,9 @@ const {
   wipe,
 } = splashMotion;
 
+/** The point of the cut where the wipe's wedge stands still over the whole screen. */
+const wipeCovers = wipe.x[1][0];
+
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 type Ease = (x: number) => number;
@@ -162,6 +165,11 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
     transform: [{ translateY: track(progress.value, taglineMotion.rise, taglineEase) * scale }],
   }));
   const taglineSize = typeRoles.splashTagline.size * scale;
+  // The ground goes the moment the wipe covers the whole screen, so the wipe's
+  // tail uncovers the app already drawn beneath, not an empty ground.
+  const groundStyle = useAnimatedStyle(() => ({
+    opacity: progress.value < wipeCovers ? 1 : 0,
+  }));
 
   return (
     <View
@@ -174,27 +182,32 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
         shown.current = true;
         onShown?.();
       }}
-      style={[StyleSheet.absoluteFill, styles.ground, { backgroundColor: colors.background }]}
+      style={[StyleSheet.absoluteFill, styles.clip]}
     >
-      <Logo progress={progress} fit={fit} />
-      <LetterRow chars={letterChars} progress={progress} fit={fit} />
-      <Animated.View style={[styles.row, { top: fit.y(taglineMotion.top) }, taglineStyle]}>
-        <Text
-          {...voice}
-          // One line at every text size: sized to the frame like the wordmark, so it never grows past the screen.
-          maxFontSizeMultiplier={fontScaleCap.fixed}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[
-            typeStyle('splashTagline', tokens),
-            roleAt('splashTagline', taglineSize),
-            { color: colors.tagline },
-          ]}
-        >
-          {tagline}
-        </Text>
+      <Animated.View
+        testID="splash-ground"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, groundStyle]}
+      >
+        <Logo progress={progress} fit={fit} />
+        <LetterRow chars={letterChars} progress={progress} fit={fit} />
+        <Animated.View style={[styles.row, { top: fit.y(taglineMotion.top) }, taglineStyle]}>
+          <Text
+            {...voice}
+            // One line at every text size: sized to the frame like the wordmark, so it never grows past the screen.
+            maxFontSizeMultiplier={fontScaleCap.fixed}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[
+              typeStyle('splashTagline', tokens),
+              roleAt('splashTagline', taglineSize),
+              { color: colors.tagline },
+            ]}
+          >
+            {tagline}
+          </Text>
+        </Animated.View>
+        {mascotShown && <MascotJump progress={progress} fit={fit} />}
       </Animated.View>
-      {mascotShown && <MascotJump progress={progress} fit={fit} />}
       {reduceMotion === false && <Wipe progress={progress} fit={fit} />}
     </View>
   );
@@ -442,7 +455,7 @@ function Wipe({ progress, fit }: { progress: SharedValue<number>; fit: Fit }) {
 }
 
 const styles = StyleSheet.create({
-  ground: { overflow: 'hidden' },
+  clip: { overflow: 'hidden' },
   logo: { position: 'absolute' },
   row: {
     position: 'absolute',
