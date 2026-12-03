@@ -31,6 +31,7 @@ import {
   analyticsInto,
 } from '../shell/test-support';
 import { CROSSING_LEMMAS } from './crossing-crossword.test-support';
+import { keepGameMode } from './kept-game-mode';
 
 const { config } = activeEditionFiles;
 
@@ -493,8 +494,9 @@ export async function pass(ms: number) {
   });
 }
 
-/** Puts the screen back as a test finds it: the app in the foreground, no events, the composition opened afresh. */
+/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, the composition opened afresh. */
 export async function resetGameScreen() {
+  keepGameMode('');
   mockInForeground = true;
   events = [];
   mockRouted.length = 0;

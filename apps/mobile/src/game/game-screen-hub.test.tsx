@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { solveCrossingWord } from './crossing-crossword.test-support';
 import {
   composition,
@@ -14,6 +14,43 @@ import {
 beforeEach(resetGameScreen);
 
 describe('the Game screen', () => {
+  describe('remembering the chosen mode', () => {
+    const chosen = () => screen.queryByTestId('game-mode-stress-play') !== null;
+
+    it('keeps the mode picked on the hub after leaving its Game', async () => {
+      await renderScreen();
+      await startMode('stress');
+
+      await fireEvent.press(screen.getByTestId('game-exit'));
+      await fireEvent.press(screen.getByTestId('game-exit-dialog-destructive'));
+
+      expect(chosen()).toBe(true);
+      expect(screen.queryByTestId('game-mode-guess-word-play')).toBeNull();
+    });
+
+    it('keeps the mode picked on the hub after the app opens again', async () => {
+      await renderScreen();
+      await fireEvent.press(screen.getByTestId('game-mode-stress'));
+      await screen.unmount();
+      await open();
+
+      await renderScreen();
+
+      expect(chosen()).toBe(true);
+    });
+
+    it('falls back to the first mode when the kept one is no longer on offer', async () => {
+      await renderScreen();
+      await fireEvent.press(screen.getByTestId('game-mode-correction'));
+      await screen.unmount();
+      await open({ switchedOff: ['corrections'] });
+
+      await renderScreen();
+
+      expect(screen.getByTestId('game-mode-guess-word-play')).toBeTruthy();
+    });
+  });
+
   it("leads with «Вгадай слово» above every group, with no group title, then lists the modes on offer under the board's five groups, in the board's order", async () => {
     await renderScreen();
 
