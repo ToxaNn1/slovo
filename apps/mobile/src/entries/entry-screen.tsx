@@ -1,7 +1,7 @@
 import type { AnyEntryCard, Composition, EntryLinkSource } from '@slovo/core';
 import { EntryDetails, UndoToastProvider, useTokens } from '@slovo/ui';
 import { StatusBar } from 'expo-status-bar';
-import { usePathname, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,9 +31,16 @@ export function EntryScreen({
   back,
   openedFrom,
   inSaved = false,
+  route,
 }: {
   entryId: string;
   back: string;
+  /**
+   * The stack's Entry route, such as `/saved/favorites`: this screen's path without its
+   * Entry, where the Entries it links open. Given, not read from the path, so a push or a
+   * pop over the screen never draws it again.
+   */
+  route: string;
   /** Opened from a tab of Saved: the card takes no side swipes, its mark set from the «⋯» sheet. */
   inSaved?: boolean;
   /**
@@ -49,9 +56,6 @@ export function EntryScreen({
   const { top, bottom } = useSafeAreaInsets();
   const router = useRouter();
   const openEntryScreen = useOpenEntry();
-  // The stack's Entry route, such as `/saved/favorites`: this screen's path without its Entry.
-  const pathname = usePathname();
-  const route = pathname.slice(0, pathname.lastIndexOf('/'));
   // `null` once read for an id the Language Pack doesn't have.
   const read = useCallback(
     async (open: Composition) => (await openEntry(open, entryId, openedFrom)) ?? null,

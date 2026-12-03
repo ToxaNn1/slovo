@@ -21,6 +21,8 @@ interface EntryStack {
   openedFrom: (params: EntryRouteParams) => EntryLinkSource | 'search' | undefined;
   /** Whether the stack is a tab of Saved, where an Entry takes no side swipes. */
   inSaved: boolean;
+  /** The stack's Entry route, such as `/saved/favorites`: the path of its Entries without the id. */
+  routeOf: (params: EntryRouteParams) => string;
 }
 
 /** Opened from a list, which makes nothing Seen by its opening. */
@@ -38,34 +40,45 @@ const stacks = {
     useDefaultBack: () => editionStrings.tabs.home,
     openedFrom: linkSourceOf,
     inSaved: false,
+    routeOf: () => '/entry',
   },
   /** A Search result, which makes nothing Seen. */
   search: {
     useDefaultBack: () => editionStrings.search.title,
     openedFrom: () => 'search',
     inSaved: false,
+    routeOf: () => '/search',
   },
   history: {
     useDefaultBack: () => editionStrings.history.title,
     openedFrom: fromList,
     inSaved: true,
+    routeOf: () => '/saved/history',
   },
   favorites: {
     useDefaultBack: () => editionStrings.favorites.title,
     openedFrom: fromList,
     inSaved: true,
+    routeOf: () => '/saved/favorites',
   },
   learning: {
     useDefaultBack: () => editionStrings.learning.title,
     openedFrom: fromList,
     inSaved: true,
+    routeOf: () => '/saved/learning',
   },
   wordsOfTheDay: {
     useDefaultBack: () => editionStrings.wordOfTheDayArchive.title,
     openedFrom: fromList,
     inSaved: true,
+    routeOf: () => '/saved/words-of-the-day',
   },
-  collection: { useDefaultBack: useCollectionBack, openedFrom: fromList, inSaved: true },
+  collection: {
+    useDefaultBack: useCollectionBack,
+    openedFrom: fromList,
+    inSaved: true,
+    routeOf: ({ collectionId }) => `/saved/collections/${collectionId ?? ''}`,
+  },
 } satisfies Record<string, EntryStack>;
 
 /**
@@ -74,7 +87,7 @@ const stacks = {
  * stack's default. The Entries it links open on the same stack.
  */
 export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
-  const { useDefaultBack, openedFrom, inSaved }: EntryStack = stacks[stack];
+  const { useDefaultBack, openedFrom, inSaved, routeOf }: EntryStack = stacks[stack];
   return function EntryRoute() {
     const params: EntryRouteParams = {
       entryId: useSegmentParam('entryId'),
@@ -89,6 +102,7 @@ export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
         back={params.back ?? defaultBack}
         openedFrom={openedFrom(params)}
         inSaved={inSaved}
+        route={routeOf(params)}
       />
     );
   };
