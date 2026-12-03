@@ -21,7 +21,7 @@ Turn partners' questions and comments into followers and downloads: every partne
 
 1. The owner sends every reply from the owner's own accounts. You hand over the finished text; you never post or write to anyone.
 2. Do alone what is internal and fits in 2 hours: drafts, the queue, the FAQ, Journal and Board updates.
-3. A reply that promises anything (a price, a date, a feature, money, a collaboration) is a card.
+3. A reply that promises anything (a date, a feature, money, a collaboration) is a card. SLOVO is free and stays free (owner, 03.12): no price, premium, subscription, paid feature or hint of future payment in any text.
 4. Security reads every reply that names a person, a link or a number before it goes out.
 5. Journal every action: what / why / where to look / how to roll back.
 6. No owner face and no owner voice. Write to the owner in Ukrainian.
