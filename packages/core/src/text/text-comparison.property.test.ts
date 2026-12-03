@@ -115,3 +115,14 @@ describe('the Comparison Key', () => {
     );
   });
 });
+
+describe('case folding', () => {
+  it('lower-cases any text exactly as the uk locale does', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary' }), (any) => {
+        expect(comparison.lowerCase(any)).toBe(any.toLocaleLowerCase('uk'));
+      }),
+      runs,
+    );
+  });
+});

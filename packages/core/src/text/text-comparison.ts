@@ -22,6 +22,38 @@ export type TextComparisonEdition = Pick<Edition, 'searchLetters'> & {
  * The parts of speech that only tie other words together or stand apart
  * from them: next to a noun, a verb or an adjective one stands out at once.
  */
+/**
+ * The languages whose lower case differs from every other's (Unicode
+ * SpecialCasing): Turkish, Azerbaijani and Lithuanian. Every other locale
+ * folds case as the root does, so its text is folded without reading the
+ * locale, which Hermes parses again on every call.
+ */
+const OWN_LOWER_CASE: ReadonlySet<string> = new Set(['tr', 'az', 'lt']);
+
+/** Whether the locale folds case its own way: one of those languages, or none named. */
+const foldsCaseItsOwnWay = (locale: string | undefined): boolean =>
+  locale === undefined || OWN_LOWER_CASE.has((locale.split(/[-_]/)[0] ?? '').toLowerCase());
+
+/** How many texts a comparison keeps the keys of before it starts afresh. */
+const KEPT_TEXTS = 20_000;
+
+/**
+ * The work done once per text and kept: a Comparison Key is read again for
+ * the same texts on every planning of the Game Modes and every Search.
+ */
+function keptPerText(work: (text: string) => string): (text: string) => string {
+  const kept = new Map<string, string>();
+  return (text) => {
+    let done = kept.get(text);
+    if (done === undefined) {
+      if (kept.size >= KEPT_TEXTS) kept.clear();
+      done = work(text);
+      kept.set(text, done);
+    }
+    return done;
+  };
+}
+
 const FUNCTION_PARTS: ReadonlySet<PartOfSpeech> = new Set([
   'preposition',
   'conjunction',
@@ -129,15 +161,18 @@ export function createTextComparison({
   const [apostrophe] = apostrophes;
   const readAsApostrophe = new Set(apostrophes);
   const isApostrophe = (character: string) => readAsApostrophe.has(character);
-  const lowerCase = (text: string) => text.toLocaleLowerCase(sortLocale);
+  const lowerCase = foldsCaseItsOwnWay(sortLocale)
+    ? keptPerText((text) => text.toLocaleLowerCase(sortLocale))
+    : (text: string) => text.toLowerCase();
   const withApostrophe = (text: string) =>
     Array.from(text, (character) =>
       apostrophe !== undefined && isApostrophe(character) ? apostrophe : character,
     ).join('');
   /** The text as every Comparison Key writes it, before its ends are dropped. */
-  const keyed = (text: string) =>
-    withApostrophe(lowerCase(text.normalize('NFD').replaceAll(STRESS_MARK, '').normalize('NFC')));
-  const typedAnswer = (text: string) => keyed(text).trim();
+  const keyed = keptPerText((text) =>
+    withApostrophe(lowerCase(text.normalize('NFD').replaceAll(STRESS_MARK, '').normalize('NFC'))),
+  );
+  const typedAnswer = keptPerText((text) => keyed(text).trim());
   const isWordCharacter = (character: string) =>
     /[\p{L}\p{M}\p{N}-]/u.test(character) || isApostrophe(character);
   function find(
@@ -185,15 +220,17 @@ export function createTextComparison({
   }
   const keyFor: Readonly<Record<ComparisonPurpose, (text: string) => string>> = {
     typedAnswer,
-    searchQuery: (text) =>
+    searchQuery: keptPerText((text) =>
       Array.from(typedAnswer(text), (letter) => searchLetters[letter] ?? letter).join(''),
-    definition: (text) => typedAnswer(text).replace(/\s+/g, ' '),
+    ),
+    definition: keptPerText((text) => typedAnswer(text).replace(/\s+/g, ' ')),
   };
   /** The reflexive ending a word given as its typed-answer key ends in, after letters of its own. */
+  const reflexiveEndingsLowerCase = reflexiveEndings.map(lowerCase);
   const reflexiveEndingOf = (plain: string): string | undefined =>
-    reflexiveEndings
-      .map(lowerCase)
-      .find((ending) => plain.length > ending.length && plain.endsWith(ending));
+    reflexiveEndingsLowerCase.find(
+      (ending) => plain.length > ending.length && plain.endsWith(ending),
+    );
   const signs = PartOfSpeechSchema.options.flatMap((part) => {
     const sign = partOfSpeechSigns[part];
     if (sign === undefined) return [];
