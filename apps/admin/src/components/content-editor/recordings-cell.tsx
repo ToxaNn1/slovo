@@ -13,7 +13,7 @@ type Recordings = NonNullable<
 >;
 
 /** What the admin reads of a refused «Додати інші голоси». */
-function refusalOf(error: unknown): string {
+export function refusalOf(error: unknown): string {
   const code = codeOf(error);
   if (code === 'NOT_ADDABLE') {
     const data = refusalData(error);

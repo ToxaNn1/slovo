@@ -1262,3 +1262,146 @@ test('says why the other voices were not added to a Word', async () => {
     'Слово вже чекає запису в усіх голосах',
   );
 });
+
+/** Words of one page for «Додати інші голоси» at once: two that take it, three that don't. */
+function wordsOfPage(queued: ReadonlySet<string> = new Set(), total = 5) {
+  const word = (id: string, label: string, live: number, retired = false) => ({
+    id,
+    kind: 'word' as const,
+    label,
+    retired,
+    recordVersion: 1,
+    recordings: { live, of: 4, allVoices: queued.has(id) },
+  });
+  return {
+    records: [
+      word('w_a1', 'обруч', 1),
+      word('w_a2', 'жупан', 2),
+      word('w_a3', 'кунтуш', 1, true),
+      word('w_a4', 'свита', 4),
+      { ...word('w_a5', 'опанча', 1), recordings: { live: 1, of: 4, allVoices: true } },
+    ],
+    total,
+  };
+}
+
+test('a Word that can take the other voices has a checkbox; «Вибрати всі на сторінці» ticks every one', async () => {
+  server.use(override('content.records', () => wordsOfPage()));
+  const user = userEvent.setup();
+  render(<Admin />);
+
+  const table = await screen.findByRole('table', { name: 'Записи' });
+  await within(table).findByRole('button', { name: 'опанча' });
+  // Retired, in every voice already, or waiting for its Recordings: no checkbox.
+  expect(
+    within(table)
+      .getAllByRole('checkbox')
+      .map((box) => box.getAttribute('aria-label')),
+  ).toEqual(['Вибрати: обруч', 'Вибрати: жупан']);
+  const batch = screen.getByRole('button', { name: 'Додати інші голоси (0)' });
+  expect(batch).toHaveProperty('disabled', true);
+
+  await user.click(within(table).getByRole('checkbox', { name: 'Вибрати: жупан' }));
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (1)' })).toHaveProperty(
+    'disabled',
+    false,
+  );
+  const all = screen.getByRole('checkbox', { name: 'Вибрати всі на сторінці' });
+  await user.click(all);
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (2)' })).toBeDefined();
+  await user.click(all);
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (0)' })).toBeDefined();
+});
+
+test('adds the other voices to the picked Words at one confirmation and shows them waiting', async () => {
+  const added = new Set<string>();
+  server.use(
+    override('content.records', () => wordsOfPage(added)),
+    override('content.addOtherVoices', ({ params }) => {
+      added.add(String(params['id']));
+      return { id: String(params['id']) };
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+
+  const table = await screen.findByRole('table', { name: 'Записи' });
+  await within(table).findByRole('button', { name: 'опанча' });
+  await user.click(screen.getByRole('checkbox', { name: 'Вибрати всі на сторінці' }));
+  await user.click(screen.getByRole('button', { name: 'Додати інші голоси (2)' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Додати інші голоси до 2 слів?' });
+  // обруч lacks 3 voices and жупан 2.
+  expect(within(dialog).getByText(/5 записів/)).toBeDefined();
+  expect(within(dialog).queryByLabelText(/Причина/)).toBeNull();
+  await user.click(within(dialog).getByRole('button', { name: 'Додати' }));
+
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  expect([...added]).toEqual(['w_a1', 'w_a2']);
+  await waitFor(() => {
+    expect(within(table).getAllByText('чекає запису')).toHaveLength(3);
+  });
+  expect(within(table).queryByRole('checkbox')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (0)' })).toBeDefined();
+});
+
+test('says per Word why the other voices were not added and keeps only those Words picked', async () => {
+  const asked: string[] = [];
+  server.use(
+    override('content.records', () => wordsOfPage()),
+    override('content.addOtherVoices', ({ params }) => {
+      asked.push(String(params['id']));
+      return params['id'] === 'w_a1'
+        ? refusal(409, {
+            defined: true,
+            code: 'NOT_ADDABLE',
+            status: 409,
+            message: 'no',
+            data: { reason: 'not-live' },
+          })
+        : { id: String(params['id']) };
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+
+  const table = await screen.findByRole('table', { name: 'Записи' });
+  await within(table).findByRole('button', { name: 'опанча' });
+  await user.click(screen.getByRole('checkbox', { name: 'Вибрати всі на сторінці' }));
+  await user.click(screen.getByRole('button', { name: 'Додати інші голоси (2)' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: 'Додати' }));
+
+  expect(await within(dialog).findByRole('alert')).toHaveProperty(
+    'textContent',
+    'Не додано 1 з 2. обруч: Слово виведене з ужитку або його немає',
+  );
+  expect(asked).toEqual(['w_a1', 'w_a2']);
+  await user.click(within(dialog).getByRole('button', { name: 'Скасувати' }));
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (1)' })).toBeDefined();
+  expect(within(table).getByRole('checkbox', { name: 'Вибрати: обруч' })).toHaveProperty(
+    'checked',
+    true,
+  );
+});
+
+test('the Words picked for the other voices stay on their page: another page starts with none', async () => {
+  server.use(override('content.records', () => wordsOfPage(new Set(), 120)));
+  const user = userEvent.setup();
+  render(<Admin />);
+
+  const table = await screen.findByRole('table', { name: 'Записи' });
+  await within(table).findByRole('button', { name: 'опанча' });
+  await user.click(screen.getByRole('checkbox', { name: 'Вибрати всі на сторінці' }));
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (2)' })).toBeDefined();
+
+  const pages = screen.getByRole('navigation', { name: 'Сторінки записів' });
+  await user.click(within(pages).getByRole('button', { name: '2' }));
+  await within(pages).findByText('51–100 з 120');
+  expect(screen.getByRole('button', { name: 'Додати інші голоси (0)' })).toBeDefined();
+  expect(screen.getByRole('checkbox', { name: 'Вибрати всі на сторінці' })).toHaveProperty(
+    'checked',
+    false,
+  );
+});
