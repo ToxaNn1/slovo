@@ -12,6 +12,7 @@ import { createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
+import { canvasRecording, NoRecorderError } from '../render/canvas-recording';
 import { readRecordRequest, type RecordReply } from './record-protocol';
 
 /*
@@ -27,8 +28,6 @@ const tell = (reply: RecordReply) => {
 };
 
 const MIMES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-
-class NoRecorder extends Error {}
 
 /** Lets React commit the Player's seek; timers, as a hidden frame gets few animation frames. */
 const nextCommit = () =>
@@ -103,18 +102,11 @@ function svgImage(svg: SVGSVGElement, inlined: Map<string, string>): Promise<HTM
 }
 
 async function record(video: FreestyleVideo): Promise<Blob> {
-  const mime =
-    typeof MediaRecorder === 'undefined'
-      ? undefined
-      : MIMES.find((type) => MediaRecorder.isTypeSupported(type));
   const { width, height } = FRAME_SIZES[video.size];
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const c = canvas.getContext('2d');
-  if (mime === undefined || c === null || typeof canvas.captureStream !== 'function') {
-    throw new NoRecorder('this browser cannot record a canvas');
-  }
+  const { context: c, record: recordCanvas } = canvasRecording(canvas, MIMES);
 
   const stage = document.createElement('div');
   stage.style.cssText = `position:fixed;left:0;top:0;width:${String(width)}px;height:${String(height)}px;opacity:0;pointer-events:none`;
@@ -147,19 +139,9 @@ async function record(video: FreestyleVideo): Promise<Blob> {
   await nextCommit();
 
   const frames = freestyleDurationInFrames(video);
-  const stream = canvas.captureStream(FPS);
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (event) => {
-    if (event.data.size > 0) chunks.push(event.data);
-  };
-  const stopped = new Promise<void>((resolve) => {
-    recorder.onstop = () => {
-      resolve();
-    };
-  });
+  const recording = recordCanvas();
   try {
-    recorder.start(500);
+    recording.start();
     const start = performance.now();
     for (let frame = 0; frame < frames; frame += 1) {
       player.current?.seekTo(frame);
@@ -187,12 +169,11 @@ async function record(video: FreestyleVideo): Promise<Blob> {
       tell({ kind: 'progress', progress: (frame + 1) / frames });
     }
   } finally {
-    if (recorder.state !== 'inactive') recorder.stop();
-    await stopped;
+    await recording.stop();
     root.unmount();
     stage.remove();
   }
-  return new Blob(chunks, { type: mime.split(';')[0] ?? mime });
+  return recording.stop();
 }
 
 /** Starts the recorder frame: one video per frame page, recorded when the page asks. */
@@ -211,7 +192,7 @@ export function startFrameRecorder() {
         tell({
           kind: 'failed',
           error: cause instanceof Error ? cause.message : String(cause),
-          noRecorder: cause instanceof NoRecorder,
+          noRecorder: cause instanceof NoRecorderError,
         });
       },
     );
