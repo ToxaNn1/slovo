@@ -2,7 +2,7 @@ import type { FreestyleVideo } from '@slovo/contracts/studio';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 import { expect, test, vi } from 'vitest';
 
-import { NoRecorderError } from '../render/browser-render';
+import { NoRecorderError } from '../render/canvas-recording';
 import { frameRecorder } from './freestyle-recorder';
 import { readRecordRequest, readRecordReply } from './record-protocol';
 

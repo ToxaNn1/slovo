@@ -1,13 +1,12 @@
 import { overlaySeconds } from '@slovo/contracts/studio';
 import {
   type Box,
-  FPS,
   type OverlayCompositionProps,
   type OverlayLayout,
   overlayLayout,
 } from '@slovo/studio-scenes';
 
-import { NoRecorderError } from '../render/browser-render';
+import { canvasRecording } from '../render/canvas-recording';
 import type { OverlayRecorder } from './overlay-page';
 
 /** The colours of our logo and end card, as the composition paints them. */
@@ -16,11 +15,6 @@ const WORD = '"SlovoUnbounded", "Unbounded Variable", "Arial Black", sans-serif'
 
 /** The server takes only MP4 from the browser. */
 const MIMES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'];
-
-function pickMime(): string | null {
-  if (typeof MediaRecorder === 'undefined') return null;
-  return MIMES.find((mime) => MediaRecorder.isTypeSupported(mime)) ?? null;
-}
 
 /** Рупор's body (without his face) in his 150×112 drawing: the sticker's simple stand-in. */
 const RUPOR_BODY = [
@@ -155,15 +149,11 @@ function soundOf(video: HTMLVideoElement): { tracks: MediaStreamTrack[]; close: 
  */
 export const canvasOverlayRecorder: OverlayRecorder = {
   async render(input, onProgress) {
-    const mime = pickMime();
     const place = overlayLayout(input.size, input.source, input.overlay);
     const canvas = document.createElement('canvas');
     canvas.width = place.width;
     canvas.height = place.height;
-    const c = canvas.getContext('2d');
-    if (mime === null || c === null || typeof canvas.captureStream !== 'function') {
-      throw new NoRecorderError();
-    }
+    const { context: c, record } = canvasRecording(canvas, MIMES);
     const video = document.createElement('video');
     video.src = input.sourceUrl;
     video.playsInline = true;
@@ -177,25 +167,12 @@ export const canvasOverlayRecorder: OverlayRecorder = {
       };
     });
     const sound = soundOf(video);
-    const stream = new MediaStream([
-      ...canvas.captureStream(FPS).getVideoTracks(),
-      ...sound.tracks,
-    ]);
-    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) chunks.push(event.data);
-    };
-    const stopped = new Promise<void>((resolve) => {
-      recorder.onstop = () => {
-        resolve();
-      };
-    });
+    const recording = record(sound.tracks);
     const lock =
       'wakeLock' in navigator ? await navigator.wakeLock.request('screen').catch(() => null) : null;
     const total = overlaySeconds(input.source, input.overlay);
     drawFrame(c, video, place, input, 0);
-    recorder.start(500);
+    recording.start();
     await video.play();
     const start = performance.now();
     await new Promise<void>((resolve) => {
@@ -208,11 +185,10 @@ export const canvasOverlayRecorder: OverlayRecorder = {
       };
       frame();
     });
-    recorder.stop();
-    await stopped;
+    const made = await recording.stop();
     video.pause();
     sound.close();
     await lock?.release().catch(() => undefined);
-    return new Blob(chunks, { type: 'video/mp4' });
+    return made;
   },
 };

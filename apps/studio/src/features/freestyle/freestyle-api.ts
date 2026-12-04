@@ -16,7 +16,8 @@ import {
 import { type AnswerSchema, parseAnswer } from '../../answer';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 
-import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
+import { fakeRenders } from '../render/fake-renders';
+import { postToGroup } from '../render/render-life';
 
 /**
  * What a call to Claude gives back: the video, a cap's or a spent repair's
@@ -240,19 +241,28 @@ export function fakeFreestyleApi({
     /** The next group post waits until the returned function is called. */
     holdGroupNext(): () => void;
   } {
-  const first = states[0];
-  if (first === undefined) throw new Error('fakeFreestyleApi needs at least one state');
-  const group = fakeGroupPost();
+  const videos = new Map<string, Freestyle>();
+  const find = (id: string) => {
+    const found = videos.get(id);
+    if (found === undefined) throw new Error(`no free-style video ${id}`);
+    return found;
+  };
+  const renders = fakeRenders<FreestyleRender>({
+    states,
+    name: 'free-style render',
+    browserMade: (render) => ({
+      url: 'https://r2.test/freestyle-browser.mp4',
+      seconds: find(render.freestyleId).request.seconds,
+    }),
+  });
   const log: FakeFreestyleLog = {
     requests: [],
     scenarioVideos: [],
     notes: [],
     repairs: [],
-    uploads: [],
-    sentToGroup: group.sentToGroup,
+    uploads: renders.uploads,
+    sentToGroup: renders.sentToGroup,
   };
-  const videos = new Map<string, Freestyle>();
-  const renders = new Map<string, { render: FreestyleRender; step: number }>();
   const stamp = () => new Date(now()).toISOString();
 
   const itemOf = (freestyle: Freestyle): FreestyleItem => ({
@@ -271,16 +281,11 @@ export function fakeFreestyleApi({
             endCard: freestyle.request.endCard,
             look: freestyle.request.look,
           },
-    renders: [...renders.values()]
-      .map(({ render }) => render)
+    renders: renders
+      .all()
       .filter((render) => render.freestyleId === freestyle.id)
       .reverse(),
   });
-  const find = (id: string) => {
-    const found = videos.get(id);
-    if (found === undefined) throw new Error(`no free-style video ${id}`);
-    return found;
-  };
   const call = (
     kind: 'create' | 'rewrite' | 'repair',
     freestyle: Freestyle,
@@ -297,19 +302,11 @@ export function fakeFreestyleApi({
         : { kind: 'failed', message: answered.message, item: itemOf(next) },
     );
   };
-  const findRender = (renderId: string) => {
-    const entry = renders.get(renderId);
-    if (entry === undefined) throw new Error(`no free-style render ${renderId}`);
-    return entry;
-  };
-
   return {
     ...log,
-    advance() {
-      for (const entry of renders.values()) entry.step += 1;
-    },
-    failGroupNext: group.failGroupNext,
-    holdGroupNext: group.holdGroupNext,
+    advance: renders.advance,
+    failGroupNext: renders.failGroupNext,
+    holdGroupNext: renders.holdGroupNext,
     listFreestyles() {
       return Promise.resolve([...videos.values()].reverse().map(itemOf));
     },
@@ -389,44 +386,18 @@ export function fakeFreestyleApi({
     },
     requestFreestyleRender(id, size) {
       find(id);
-      const render: FreestyleRender = {
-        id: crypto.randomUUID(),
-        freestyleId: id,
-        size,
-        createdAt: stamp(),
-        state: first,
-      };
-      renders.set(render.id, { render, step: 0 });
-      return Promise.resolve(render);
+      return Promise.resolve(
+        renders.add((state) => ({
+          id: crypto.randomUUID(),
+          freestyleId: id,
+          size,
+          createdAt: stamp(),
+          state,
+        })),
+      );
     },
-    freestyleRender(renderId) {
-      const entry = findRender(renderId);
-      const state = states[Math.min(entry.step, states.length - 1)];
-      if (state !== undefined && !settled(entry.render.state)) {
-        entry.render = { ...entry.render, state };
-      }
-      return Promise.resolve(entry.render);
-    },
-    uploadFreestyleVideo(renderId, video) {
-      log.uploads.push({ renderId, video });
-      const entry = findRender(renderId);
-      const seconds = find(entry.render.freestyleId).request.seconds;
-      entry.render = {
-        ...entry.render,
-        state: {
-          status: 'done',
-          by: 'browser',
-          url: 'https://r2.test/freestyle-browser.mp4',
-          seconds,
-          group: 'sent',
-        },
-      };
-      return Promise.resolve(entry.render);
-    },
-    async sendToGroup(renderId) {
-      const entry = findRender(renderId);
-      await group.post(renderId);
-      entry.render = { ...entry.render, state: sentState(entry.render.state) };
-    },
+    freestyleRender: renders.read,
+    uploadFreestyleVideo: renders.upload,
+    sendToGroup: renders.sendToGroup,
   };
 }
