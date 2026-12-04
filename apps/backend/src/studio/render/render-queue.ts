@@ -1,37 +1,28 @@
 import {
   MONTHLY_SERVER_MINUTES,
-  type Overlay,
-  type OverlayRender,
-  type OverlayRenderRequest,
-  overlaySeconds,
   RENDER_MAX_SECONDS,
-  type Source,
-  scenarioSeconds,
-  type FreestyleRender,
-  type Render,
   type RenderCallback,
-  type RenderJob,
   type RenderState,
   SIZES,
   type Size,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
-import {
-  studioFreestyles,
-  studioGenerations,
-  studioMusic,
-  studioRenders,
-  studioSettings,
-  studioSources,
-} from '../../database/schema';
-import { freestyleCaption } from '../freestyle/caption';
-import { freestyleVideoOf } from '../freestyle/video';
+import { studioRenders, studioSettings } from '../../database/schema';
 import type { GroupPostOutcome, StudioPorts } from '../studio-ports';
-import { type FinishedRender, groupPost, plainCaption, sourceTitle } from '../telegram/group-post';
+import { groupPost } from '../telegram/group-post';
 import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
+import {
+  type RenderableSubject,
+  type RenderBase,
+  type RenderRow as Row,
+  type RenderSubject,
+  renderSubjects,
+  sizeOf,
+  type Tx,
+} from './render-subjects';
 
 /** Where the finished videos sit in R2. */
 export const RENDERS_FOLDER = 'studio/renders/';
@@ -52,6 +43,7 @@ export const RENDER_ERRORS = {
   off: 'server render is off: render it in the browser',
   cap: 'the server minutes of this month are spent: render it in the browser',
   timeout: 'the server render took over 10 minutes',
+  scenario: 'a Scenario is no longer rendered: make its video as a free-style video',
 } as const;
 
 export interface RenderQueueDependencies {
@@ -76,51 +68,11 @@ export interface RenderQueueDependencies {
 /** Why a done Render could not be posted to the group again. */
 export type PostAgainRefusal = 'no-render' | 'not-done';
 
-/** Why a Render could not be asked for. */
-export type RequestRefusal = 'no-generation' | 'no-scenario' | 'no-freestyle';
-
-type Row = typeof studioRenders.$inferSelect;
-type SourceRow = typeof studioSources.$inferSelect;
-
-/** A row of a Scenario's Render, of an uploaded video's with our overlay (#2255) or of a free-style video's (#2256). */
-type Of =
-  | { readonly kind: 'scenario'; readonly generationId: string; readonly scenario: number }
-  | { readonly kind: 'overlay'; readonly sourceId: string; readonly overlay: Overlay }
-  | { readonly kind: 'freestyle'; readonly freestyleId: string };
-
-/** What the row renders; the table's check keeps exactly one of the three whole. */
-function ofRow(row: Row): Of {
-  if (row.generationId !== null && row.scenario !== null)
-    return { kind: 'scenario', generationId: row.generationId, scenario: row.scenario };
-  if (row.sourceId !== null && row.overlay !== null)
-    return { kind: 'overlay', sourceId: row.sourceId, overlay: row.overlay };
-  if (row.freestyleId !== null) return { kind: 'freestyle', freestyleId: row.freestyleId };
-  throw new Error(`Render ${row.id} renders neither a Scenario, an overlay nor a free-style video`);
-}
-
-/** The source as the API shows it. */
-export function sourceOf(row: SourceRow): Source {
-  return {
-    id: row.id,
-    name: row.name,
-    mime: row.mime === 'video/quicktime' ? 'video/quicktime' : 'video/mp4',
-    bytes: row.bytes,
-    seconds: row.seconds,
-    width: row.width,
-    height: row.height,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
 /** What a report changed: the owner's problems, and whether the Render just finished. */
 interface Reported {
   readonly problems: StudioProblem[];
   readonly finished: boolean;
 }
-
-type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
-
-/** The longest idea a group post names as its word. */
-const WORD_CHARACTERS = 60;
 
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
 
@@ -146,6 +98,11 @@ export function createRenderQueue({
   freestyleRuntime,
 }: RenderQueueDependencies) {
   const { db } = database;
+  const subjects = renderSubjects({ database, clock, ports, studioUrl, freestyleRuntime });
+  /** The kinds the queue still renders; a Scenario's Render is only shown and posted again. */
+  const renderable = [subjects.overlay, subjects.freestyle] as const;
+  const subjectOf = (row: Row) =>
+    [...renderable, subjects.scenario].find((subject) => subject.idOf(row) !== null);
 
   /** Every write of the queue runs one at a time, with the settings row there. */
   async function locked<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
@@ -183,19 +140,6 @@ export function createRenderQueue({
     for (const problem of problems) await alerts.report(problem);
   };
 
-  /** What the Render's Generation is about, as the owner reads it. */
-  async function wordOf(tx: Tx, row: Row): Promise<string> {
-    // An overlay's Render has no Generation: the owner reads «Наш логотип на відео» there.
-    if (row.generationId === null) return '';
-    const [generation] = await tx
-      .select({ request: studioGenerations.request })
-      .from(studioGenerations)
-      .where(eq(studioGenerations.id, row.generationId));
-    const subject = generation?.request.subject;
-    if (subject === undefined) return '';
-    return subject.kind === 'word' ? subject.lemma : subject.text;
-  }
-
   /** Ends the current attempt of a rendering row with its server time logged. */
   function spent(row: Row, now: Date): number {
     const ms = row.startedAt === null ? 0 : Math.max(0, now.getTime() - row.startedAt.getTime());
@@ -225,7 +169,8 @@ export function createRenderQueue({
       .set({ renderFailuresInRow: inRow, ...(lock ? { serverRender: false } : {}) })
       .where(eq(studioSettings.id, 1));
     const problems: StudioProblem[] = [
-      { kind: 'render-failed', word: await wordOf(tx, row), error },
+      // No Render of a Generation renders any more: the owner reads the error alone.
+      { kind: 'render-failed', word: '', error },
     ];
     if (lock) problems.push({ kind: 'server-render-locked', failuresInRow: inRow });
     return problems;
@@ -246,72 +191,6 @@ export function createRenderQueue({
     for (const row of late)
       problems.push(...(await failAttempt(tx, row, RENDER_ERRORS.timeout, now)));
     return problems;
-  }
-
-  async function jobOf(tx: Tx, row: Row): Promise<RenderJob> {
-    const of = ofRow(row);
-    if (of.kind === 'freestyle') {
-      const [freestyle] = await tx
-        .select()
-        .from(studioFreestyles)
-        .where(eq(studioFreestyles.id, of.freestyleId));
-      const video =
-        freestyle === undefined
-          ? undefined
-          : await freestyleVideoOf({ db: tx }, ports.files, freestyle, row.size as Size);
-      if (video === undefined) throw new Error(`the free-style video of Render ${row.id} is gone`);
-      return {
-        renderId: row.id,
-        freestyle: video,
-        uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
-        callbackUrl,
-      };
-    }
-    if (of.kind === 'overlay') {
-      const [source] = await tx
-        .select()
-        .from(studioSources)
-        .where(eq(studioSources.id, of.sourceId));
-      if (source === undefined) throw new Error(`the source of Render ${row.id} is gone`);
-      return {
-        renderId: row.id,
-        overlay: of.overlay,
-        source: {
-          url: await ports.files.readUrl(source.key),
-          seconds: source.seconds,
-          width: source.width,
-          height: source.height,
-        },
-        size: row.size as Size,
-        uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
-        callbackUrl,
-      };
-    }
-    const [generation] = await tx
-      .select({ scenarios: studioGenerations.scenarios })
-      .from(studioGenerations)
-      .where(eq(studioGenerations.id, of.generationId));
-    const scenario = generation?.scenarios[of.scenario];
-    if (scenario === undefined) throw new Error(`the Scenario of Render ${row.id} is gone`);
-    let music: Extract<RenderJob, { music: unknown }>['music'] = null;
-    if (scenario.music !== null) {
-      const [track] = await tx
-        .select({ key: studioMusic.key })
-        .from(studioMusic)
-        .where(eq(studioMusic.id, scenario.music.trackId));
-      if (track !== undefined) {
-        const { from, to, volume } = scenario.music;
-        music = { url: await ports.files.readUrl(track.key), from, to, volume };
-      }
-    }
-    return {
-      renderId: row.id,
-      scenario,
-      size: row.size as Size,
-      music,
-      uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
-      callbackUrl,
-    };
   }
 
   /**
@@ -338,13 +217,25 @@ export function createRenderQueue({
             .where(eq(studioRenders.status, 'queued'));
           return { messages, started: undefined };
         }
-        const [next] = await tx
-          .select()
-          .from(studioRenders)
-          .where(eq(studioRenders.status, 'queued'))
-          .orderBy(asc(studioRenders.createdAt), asc(studioRenders.id))
-          .limit(1);
-        if (next === undefined) return { messages, started: undefined };
+        let next: Row | undefined;
+        let subject: RenderableSubject<never, unknown> | undefined;
+        for (;;) {
+          [next] = await tx
+            .select()
+            .from(studioRenders)
+            .where(eq(studioRenders.status, 'queued'))
+            .orderBy(asc(studioRenders.createdAt), asc(studioRenders.id))
+            .limit(1);
+          if (next === undefined) return { messages, started: undefined };
+          const of = next;
+          subject = renderable.find((kind) => kind.idOf(of) !== null);
+          if (subject !== undefined) break;
+          // A Scenario's Render queued before #2365: the server no longer makes one.
+          await tx
+            .update(studioRenders)
+            .set({ status: 'failed', finishedAt: now, error: RENDER_ERRORS.scenario })
+            .where(eq(studioRenders.id, next.id));
+        }
         const [row] = await tx
           .update(studioRenders)
           .set({
@@ -357,7 +248,13 @@ export function createRenderQueue({
           .where(eq(studioRenders.id, next.id))
           .returning();
         if (row === undefined) throw new Error('the queued render is gone');
-        return { messages, started: { row, job: await jobOf(tx, row) } };
+        const job = {
+          ...(await subject.job(tx, row)),
+          renderId: row.id,
+          uploadUrl: await ports.files.uploadUrl(videoKey(row.id)),
+          callbackUrl,
+        };
+        return { messages, started: { row, job } };
       });
       await tell(step.messages);
       if (step.started === undefined || ports.renderer === undefined) return;
@@ -397,105 +294,85 @@ export function createRenderQueue({
     return rows.reduce((sum, { ms }) => sum + (ms ?? 0), 0) / rows.length / 1000;
   }
 
-  async function stateOf(row: Row): Promise<RenderState> {
+  /**
+   * The one drawing of Renders' states from their rows: a queued one with its
+   * place and ETA, a rendering one with its progress and ETA, a done one with
+   * its video, a failed one with its error. A done Render whose video the
+   * cleanup deleted has none: undefined.
+   */
+  async function statesOf(rows: readonly Row[]): Promise<(RenderState | undefined)[]> {
+    const waiting = rows.some(({ status }) => status === 'queued' || status === 'rendering');
+    const [mean, queue, current] = waiting
+      ? await Promise.all([
+          meanSeconds(),
+          db
+            .select({ id: studioRenders.id })
+            .from(studioRenders)
+            .where(eq(studioRenders.status, 'queued'))
+            .orderBy(asc(studioRenders.createdAt), asc(studioRenders.id)),
+          db
+            .select({ startedAt: studioRenders.startedAt })
+            .from(studioRenders)
+            .where(eq(studioRenders.status, 'rendering'))
+            .limit(1),
+        ])
+      : [DEFAULT_RENDER_SECONDS, [], []];
+    const positions = new Map(queue.map(({ id }, index) => [id, index + 1]));
     const now = clock.now();
-    switch (row.status) {
-      case 'done':
-        return {
-          status: 'done',
-          by: row.renderer === 'browser' ? 'browser' : 'server',
-          url: await ports.files.readUrl(row.videoKey ?? videoKey(row.id)),
-          seconds: row.videoSeconds ?? 0,
-          // Every done row has it: set as it finishes, and `off` on rows done before it.
-          group: row.groupPost ?? 'off',
-        };
-      case 'failed':
-        return { status: 'failed', error: row.error ?? RENDER_ERRORS.off };
-      case 'rendering': {
-        const mean = await meanSeconds();
-        const elapsed =
-          row.startedAt === null ? 0 : (now.getTime() - row.startedAt.getTime()) / 1000;
-        return {
-          status: 'rendering',
-          progress: row.progress,
-          etaSeconds: Math.max(0, Math.round(mean - elapsed)),
-        };
-      }
-      default: {
-        const mean = await meanSeconds();
-        const [ahead] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(studioRenders)
-          .where(
-            and(
-              eq(studioRenders.status, 'queued'),
-              or(
-                lt(studioRenders.createdAt, row.createdAt),
-                and(eq(studioRenders.createdAt, row.createdAt), lt(studioRenders.id, row.id)),
-              ),
-            ),
-          );
-        const [current] = await db
-          .select({ startedAt: studioRenders.startedAt })
-          .from(studioRenders)
-          .where(eq(studioRenders.status, 'rendering'))
-          .limit(1);
-        const startedAt = current?.startedAt;
-        const left =
-          startedAt === undefined || startedAt === null
-            ? 0
-            : Math.max(0, mean - (now.getTime() - startedAt.getTime()) / 1000);
-        const position = (ahead?.count ?? 0) + 1;
-        return {
-          status: 'queued',
-          position,
-          etaSeconds: Math.round(left + position * mean),
-        };
-      }
-    }
+    const since = (at: Date | null | undefined) =>
+      at === null || at === undefined ? undefined : (now.getTime() - at.getTime()) / 1000;
+    const runningSince = since(current[0]?.startedAt);
+    const left = runningSince === undefined ? 0 : Math.max(0, mean - runningSince);
+    return Promise.all(
+      rows.map(async (row): Promise<RenderState | undefined> => {
+        switch (row.status) {
+          case 'done':
+            if (row.videoKey === null) return undefined;
+            return {
+              status: 'done',
+              by: row.renderer === 'browser' ? 'browser' : 'server',
+              url: await ports.files.readUrl(row.videoKey),
+              seconds: row.videoSeconds ?? 0,
+              // Every done row has it: set as it finishes, and `off` on rows done before it.
+              group: row.groupPost ?? 'off',
+            };
+          case 'failed':
+            return { status: 'failed', error: row.error ?? RENDER_ERRORS.off };
+          case 'rendering':
+            return {
+              status: 'rendering',
+              progress: row.progress,
+              etaSeconds: Math.max(0, Math.round(mean - (since(row.startedAt) ?? 0))),
+            };
+          default: {
+            const position = positions.get(row.id) ?? 1;
+            return { status: 'queued', position, etaSeconds: Math.round(left + position * mean) };
+          }
+        }
+      }),
+    );
   }
 
-  /** A Scenario's Render; undefined for an overlay's. */
-  async function renderOf(row: Row): Promise<Render | undefined> {
-    const of = ofRow(row);
-    if (of.kind !== 'scenario') return undefined;
-    return {
-      id: row.id,
-      generationId: of.generationId,
-      scenario: of.scenario,
-      size: row.size as Size,
-      createdAt: row.createdAt.toISOString(),
-      state: await stateOf(row),
-    };
-  }
-
-  /** An overlay's Render; undefined for a Scenario's. */
-  async function overlayRenderOf(row: Row): Promise<OverlayRender | undefined> {
-    const of = ofRow(row);
-    if (of.kind !== 'overlay') return undefined;
-    const [source] = await db.select().from(studioSources).where(eq(studioSources.id, of.sourceId));
-    if (source === undefined) return undefined;
-    return {
-      id: row.id,
-      source: sourceOf(source),
-      overlay: of.overlay,
-      size: row.size as Size,
-      createdAt: row.createdAt.toISOString(),
-      state: await stateOf(row),
-    };
-  }
-
-  /** The Render of a free-style video; undefined for a Scenario's. */
-  async function freestyleRenderOf(row: Row): Promise<FreestyleRender | undefined> {
-    const of = ofRow(row);
-    if (of.kind !== 'freestyle') return undefined;
-    return {
-      id: row.id,
-      freestyleId: of.freestyleId,
-      size: row.size as Size,
-      createdAt: row.createdAt.toISOString(),
-      state: await stateOf(row),
-    };
+  /** The Renders of the rows as the API shows them: a row of another kind or with no state is left out. */
+  async function shownOf<Shown>(
+    subject: RenderSubject<Shown>,
+    rows: readonly Row[],
+  ): Promise<Shown[]> {
+    const states = await statesOf(rows);
+    const shown = await Promise.all(
+      rows.map(async (row, index) => {
+        const state = states[index];
+        if (subject.idOf(row) === null || state === undefined) return undefined;
+        const base: RenderBase = {
+          id: row.id,
+          size: sizeOf(row.size),
+          createdAt: row.createdAt.toISOString(),
+          state,
+        };
+        return subject.shown(row, base);
+      }),
+    );
+    return shown.filter((render) => render !== undefined);
   }
 
   async function rowOf(id: string): Promise<Row | undefined> {
@@ -503,88 +380,14 @@ export function createRenderQueue({
     return row;
   }
 
-  /** The seconds of the video a row makes, for a browser upload. */
-  async function secondsOf(row: Row): Promise<number> {
-    const of = ofRow(row);
-    if (of.kind === 'freestyle') {
-      const [freestyle] = await db
-        .select({ request: studioFreestyles.request })
-        .from(studioFreestyles)
-        .where(eq(studioFreestyles.id, of.freestyleId));
-      return freestyle?.request.seconds ?? 0;
-    }
-    if (of.kind === 'overlay') {
-      const [source] = await db
-        .select({ seconds: studioSources.seconds })
-        .from(studioSources)
-        .where(eq(studioSources.id, of.sourceId));
-      return source === undefined ? 0 : overlaySeconds(source, of.overlay);
-    }
-    const [generation] = await db
-      .select({ scenarios: studioGenerations.scenarios })
-      .from(studioGenerations)
-      .where(eq(studioGenerations.id, of.generationId));
-    const scenario = generation?.scenarios[of.scenario];
-    return scenario === undefined ? 0 : scenarioSeconds(scenario);
-  }
-
-  /** What the group post says of a row's subject; undefined once the subject is gone. */
-  async function postedAs(of: Of): Promise<Omit<FinishedRender, 'size' | 'video'> | undefined> {
-    switch (of.kind) {
-      case 'scenario': {
-        const [generation] = await db
-          .select({ request: studioGenerations.request, scenarios: studioGenerations.scenarios })
-          .from(studioGenerations)
-          .where(eq(studioGenerations.id, of.generationId));
-        const scenario = generation?.scenarios[of.scenario];
-        if (generation === undefined || scenario === undefined) return undefined;
-        const { subject } = generation.request;
-        return {
-          title: subject.kind === 'word' ? subject.lemma : subject.text.slice(0, WORD_CHARACTERS),
-          scenario,
-          historyUrl: studioUrl(`/generations/${encodeURIComponent(of.generationId)}`),
-        };
-      }
-      case 'overlay': {
-        const [source] = await db
-          .select({ name: studioSources.name })
-          .from(studioSources)
-          .where(eq(studioSources.id, of.sourceId));
-        if (source === undefined) return undefined;
-        return {
-          title: sourceTitle(source.name),
-          scenario: plainCaption(of.overlay.text?.text ?? ''),
-          historyUrl: studioUrl('/overlay'),
-        };
-      }
-      case 'freestyle': {
-        const [freestyle] = await db
-          .select({ request: studioFreestyles.request, caption: studioFreestyles.caption })
-          .from(studioFreestyles)
-          .where(eq(studioFreestyles.id, of.freestyleId));
-        if (freestyle === undefined) return undefined;
-        const { prompt, post } = freestyle.request;
-        if (post !== null) {
-          // A Reading's video: its title is the prompt's first line, its caption the Reading's.
-          const [title = ''] = prompt.split('\n');
-          return {
-            title: title.slice(0, WORD_CHARACTERS),
-            scenario: post,
-            historyUrl: studioUrl('/history'),
-          };
-        }
-        const title = prompt.slice(0, WORD_CHARACTERS);
-        const ready = await freestyleCaption(
-          { database, writer: ports.writer, now: () => clock.now() },
-          { id: of.freestyleId, prompt, caption: freestyle.caption },
-        ).catch(() => undefined);
-        return {
-          title,
-          scenario: ready === undefined ? plainCaption(title === prompt ? '' : prompt) : { ready },
-          historyUrl: studioUrl('/history'),
-        };
-      }
-    }
+  async function shownById<Shown>(
+    subject: RenderSubject<Shown>,
+    id: string,
+  ): Promise<Shown | undefined> {
+    const row = await rowOf(id);
+    if (row === undefined) return undefined;
+    const [render] = await shownOf(subject, [row]);
+    return render;
   }
 
   /**
@@ -596,7 +399,7 @@ export function createRenderQueue({
   async function postToGroup(row: Row): Promise<GroupPostOutcome> {
     let outcome: GroupPostOutcome = 'failed';
     try {
-      const posted = await postedAs(ofRow(row));
+      const posted = await subjectOf(row)?.posted(row);
       const video =
         posted === undefined || row.videoKey === null
           ? undefined
@@ -622,9 +425,13 @@ export function createRenderQueue({
   }
 
   /** Keeps the browser's MP4 of a row that is not done, as made in the browser. */
-  async function keepBrowserVideo(row: Row, bytes: Uint8Array): Promise<Row | undefined> {
-    if (row.status === 'done') return row;
-    const seconds = await secondsOf(row);
+  async function keepBrowserVideo(
+    subject: RenderableSubject<never, unknown>,
+    row: Row,
+    bytes: Uint8Array,
+  ): Promise<void> {
+    if (row.status === 'done') return;
+    const seconds = await subject.seconds(row);
     await ports.files.put(videoKey(row.id), { bytes, mime: 'video/mp4' });
     const now = clock.now();
     const finished = await locked((tx) =>
@@ -651,156 +458,90 @@ export function createRenderQueue({
     );
     if (finished.length > 0) await postFinished(row.id);
     await advance();
-    return rowOf(row.id);
+  }
+
+  /**
+   * One interface for every kind the queue renders: asks for a Render of a
+   * subject in a size, follows it, lists them and keeps the browser's MP4.
+   */
+  function rendersOf<Ask, Shown>(subject: RenderableSubject<Ask, Shown>) {
+    return {
+      /**
+       * Asks for a Render of the subject in a size. A Render of the same
+       * subject and size that has not failed is returned as it is.
+       */
+      async request(
+        ask: Ask,
+        size: Size,
+      ): Promise<{ ok: true; created: boolean; render: Shown } | { ok: false }> {
+        const made = await locked(async (tx) => {
+          const found = await subject.find(tx, ask);
+          if (found === undefined) return { ok: false } as const;
+          const [kept] = await tx
+            .select({ id: studioRenders.id })
+            .from(studioRenders)
+            .where(
+              and(found.same, eq(studioRenders.size, size), ne(studioRenders.status, 'failed')),
+            )
+            .limit(1);
+          if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
+          const [row] = await tx
+            .insert(studioRenders)
+            .values({ ...found.values, size, createdAt: clock.now(), status: 'queued' })
+            .returning({ id: studioRenders.id });
+          if (row === undefined) throw new Error('the render was not made');
+          return { ok: true, created: true, id: row.id } as const;
+        });
+        if (!made.ok) return made;
+        await advance();
+        const render = await shownById(subject, made.id);
+        if (render === undefined) throw new Error('the render is gone');
+        return { ok: true, created: made.created, render };
+      },
+
+      /** The Render with the id as it is now, the queue moved on first; undefined when none of this kind. */
+      async get(id: string): Promise<Shown | undefined> {
+        await advance();
+        return shownById(subject, id);
+      },
+
+      list: (filter: ListFilter) => listOf(subject, filter),
+
+      /**
+       * Keeps the MP4 the browser made for a Render that is not done, as
+       * made in the browser. A server render still running for it is dropped.
+       */
+      async browserVideo(id: string, bytes: Uint8Array): Promise<Shown | undefined> {
+        const row = await rowOf(id);
+        if (row === undefined || subject.idOf(row) === null) return undefined;
+        await keepBrowserVideo(subject, row, bytes);
+        return shownById(subject, id);
+      },
+    };
+  }
+
+  /** The Renders of a kind as they are now, newest first, the queue moved on first. */
+  async function listOf<Shown>(
+    subject: RenderSubject<Shown>,
+    { subjects: ids, limit }: ListFilter,
+  ): Promise<Shown[]> {
+    if (ids?.length === 0) return [];
+    await advance();
+    const query = db
+      .select()
+      .from(studioRenders)
+      .where(ids === undefined ? isNotNull(subject.column) : inArray(subject.column, [...ids]))
+      .orderBy(desc(studioRenders.createdAt), desc(studioRenders.id));
+    return shownOf(subject, await (limit === undefined ? query : query.limit(limit)));
   }
 
   return {
-    /**
-     * Asks for a Render of a ready free-style video (#2256) in a size, from
-     * the stored module, no model call. A rewritten or repaired module, a
-     * version of its own, renders anew, and so does every module once a
-     * deploy changed the runtime build.
-     */
-    async requestFreestyle(
-      freestyleId: string,
-      size: Size,
-    ): Promise<
-      | { ok: true; created: boolean; render: FreestyleRender }
-      | { ok: false; refusal: RequestRefusal }
-    > {
-      const made = await locked(async (tx) => {
-        const [freestyle] = await tx
-          .select({ status: studioFreestyles.status, version: studioFreestyles.version })
-          .from(studioFreestyles)
-          .where(eq(studioFreestyles.id, freestyleId));
-        if (freestyle?.status !== 'ready') return { ok: false, refusal: 'no-freestyle' } as const;
-        const revision = `version ${String(freestyle.version)} runtime ${freestyleRuntime}`;
-        const [kept] = await tx
-          .select({ id: studioRenders.id })
-          .from(studioRenders)
-          .where(
-            and(
-              eq(studioRenders.freestyleId, freestyleId),
-              eq(studioRenders.size, size),
-              eq(studioRenders.revision, revision),
-              ne(studioRenders.status, 'failed'),
-            ),
-          )
-          .limit(1);
-        if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
-        const [row] = await tx
-          .insert(studioRenders)
-          .values({ freestyleId, size, revision, createdAt: clock.now(), status: 'queued' })
-          .returning({ id: studioRenders.id });
-        if (row === undefined) throw new Error('the render was not made');
-        return { ok: true, created: true, id: row.id } as const;
-      });
-      if (!made.ok) return made;
-      await advance();
-      const row = await rowOf(made.id);
-      const render = row === undefined ? undefined : await freestyleRenderOf(row);
-      if (render === undefined) throw new Error('the render is gone');
-      return { ok: true, created: made.created, render };
-    },
-
-    /** The Render with the id as it is now, the queue moved on first; undefined when none. */
-    async get(id: string): Promise<Render | undefined> {
-      await advance();
-      const row = await rowOf(id);
-      return row === undefined ? undefined : renderOf(row);
-    },
-
-    /** A free-style video's Render as it is now, the queue moved on first. */
-    async getFreestyle(id: string): Promise<FreestyleRender | undefined> {
-      await advance();
-      const row = await rowOf(id);
-      return row === undefined ? undefined : freestyleRenderOf(row);
-    },
-
-    /** Every Render of the free-style videos, as they are now, newest first. */
-    async freestyleRenders(freestyleIds: readonly string[]): Promise<FreestyleRender[]> {
-      if (freestyleIds.length === 0) return [];
-      const rows = await db
-        .select()
-        .from(studioRenders)
-        .where(inArray(studioRenders.freestyleId, [...freestyleIds]))
-        .orderBy(desc(studioRenders.createdAt));
-      const renders = await Promise.all(rows.map(freestyleRenderOf));
-      return renders.flatMap((render) => (render === undefined ? [] : [render]));
-    },
-
-    /**
-     * Asks for a Render of an uploaded video with our overlay in a size, on
-     * the same queue and guards as a Scenario's. A Render of the same source,
-     * overlay and size that has not failed is returned as it is.
-     */
-    async requestOverlay({
-      sourceId,
-      overlay,
-      size,
-    }: OverlayRenderRequest): Promise<
-      { ok: true; created: boolean; render: OverlayRender } | { ok: false }
-    > {
-      const made = await locked(async (tx) => {
-        const [source] = await tx
-          .select({ id: studioSources.id })
-          .from(studioSources)
-          .where(eq(studioSources.id, sourceId));
-        if (source === undefined) return { ok: false } as const;
-        const [kept] = await tx
-          .select({ id: studioRenders.id })
-          .from(studioRenders)
-          .where(
-            and(
-              eq(studioRenders.sourceId, sourceId),
-              eq(studioRenders.size, size),
-              sql`${studioRenders.overlay} = ${JSON.stringify(overlay)}::jsonb`,
-              ne(studioRenders.status, 'failed'),
-            ),
-          )
-          .limit(1);
-        if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
-        const [row] = await tx
-          .insert(studioRenders)
-          .values({ sourceId, overlay, size, createdAt: clock.now(), status: 'queued' })
-          .returning({ id: studioRenders.id });
-        if (row === undefined) throw new Error('the render was not made');
-        return { ok: true, created: true, id: row.id } as const;
-      });
-      if (!made.ok) return made;
-      await advance();
-      const row = await rowOf(made.id);
-      const render = row === undefined ? undefined : await overlayRenderOf(row);
-      if (render === undefined) throw new Error('the render is gone');
-      return { ok: true, created: made.created, render };
-    },
-
-    /** The overlay's Render with the id as it is now, the queue moved on first. */
-    async getOverlay(id: string): Promise<OverlayRender | undefined> {
-      await advance();
-      const row = await rowOf(id);
-      return row === undefined ? undefined : overlayRenderOf(row);
-    },
-
-    /** The overlays' Renders, newest first: their part of the history. */
-    async overlayRenders(limit: number): Promise<OverlayRender[]> {
-      await advance();
-      const rows = await db
-        .select()
-        .from(studioRenders)
-        .where(isNotNull(studioRenders.sourceId))
-        .orderBy(desc(studioRenders.createdAt), desc(studioRenders.id))
-        .limit(limit);
-      const renders = await Promise.all(rows.map(overlayRenderOf));
-      return renders.filter((render) => render !== undefined);
-    },
-
-    /** Keeps the MP4 the browser made of an overlay's Render, as `browserVideo` does a Scenario's. */
-    async browserOverlayVideo(id: string, bytes: Uint8Array): Promise<OverlayRender | undefined> {
-      const row = await rowOf(id);
-      if (row === undefined || ofRow(row).kind !== 'overlay') return undefined;
-      const kept = await keepBrowserVideo(row, bytes);
-      return kept === undefined ? undefined : overlayRenderOf(kept);
+    /** The Renders of each kind the queue renders, behind one interface. */
+    renders: {
+      overlay: rendersOf(subjects.overlay),
+      freestyle: rendersOf(subjects.freestyle),
+      /** A Scenario's Renders, made before #2365: only listed, for the history. */
+      scenario: { list: (filter: ListFilter) => listOf(subjects.scenario, filter) },
     },
 
     /**
@@ -864,21 +605,6 @@ export function createRenderQueue({
     },
 
     /**
-     * Keeps the MP4 the browser made for a free-style video's Render that is
-     * not done, as made in the browser. A server render still running for it
-     * is dropped.
-     */
-    async browserFreestyleVideo(
-      id: string,
-      bytes: Uint8Array,
-    ): Promise<FreestyleRender | undefined> {
-      const row = await rowOf(id);
-      if (row === undefined || ofRow(row).kind !== 'freestyle') return undefined;
-      const kept = await keepBrowserVideo(row, bytes);
-      return kept === undefined ? undefined : freestyleRenderOf(kept);
-    },
-
-    /**
      * «Надіслати ще раз»: posts a done Render of any kind to the group again
      * and records how it ended.
      */
@@ -918,6 +644,12 @@ export function createRenderQueue({
       return (await monthMs(db, clock.now())) / 60_000;
     },
   };
+}
+
+/** Which Renders of a kind a list holds: those of the subjects named, or the newest up to a limit. */
+export interface ListFilter {
+  readonly subjects?: readonly string[];
+  readonly limit?: number;
 }
 
 export type RenderQueue = ReturnType<typeof createRenderQueue>;

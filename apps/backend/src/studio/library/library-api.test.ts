@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { contentWords, studioFreestyles, studioRenders } from '../../database/schema';
+import { RENDER_ERRORS } from '../render/render-queue';
 import { libraryBackend, scenario } from './library-test-support';
 import { recentRatings } from './ratings';
 
@@ -236,6 +237,32 @@ describe('the shared history', () => {
       ids.reverse(),
     );
     expect((await backend.get('/history?cursor=nonsense')).status).toBe(400);
+  });
+
+  it("draws a Render's state as the render queue does, and a Scenario's left queued fails", async () => {
+    const backend = await libraryBackend();
+    const generationId = await backend.seed.generation({
+      subject: { kind: 'idea', text: 'кава' },
+      at: '2026-10-01T09:00:00.000Z',
+    });
+    await backend.seed.render({ generationId, at: '2026-10-01T09:05:00.000Z', status: 'queued' });
+    const failed = await backend.seed.render({
+      generationId,
+      scenario: 1,
+      at: '2026-10-01T09:06:00.000Z',
+      status: 'failed',
+    });
+    await backend.database.db
+      .update(studioRenders)
+      .set({ error: null })
+      .where(eq(studioRenders.id, failed));
+
+    const page = await pageOf(await backend.get('/history'));
+
+    expect(page.items[0]?.renders.map(({ state }) => state)).toEqual([
+      { status: 'failed', error: RENDER_ERRORS.scenario },
+      { status: 'failed', error: RENDER_ERRORS.off },
+    ]);
   });
 
   it('keeps a Render whose video the cleanup deleted out of the list', async () => {
