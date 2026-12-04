@@ -1,11 +1,12 @@
 import type { BadgeShape, BadgeTone, MascotState } from '@slovo/contracts';
 import type { ShareCardBody, ShareCardContent } from '@slovo/core';
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
+import { fitsHeight, shrinkStep, useShrinkSteps } from '../primitives/TextFit';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -33,33 +34,8 @@ export const SHARE_CARD = {
   square: { width: 300, height: 300 },
 } as const satisfies Record<ShareCardFormat, { width: number; height: number }>;
 
-/** Text that doesn't fit shrinks by this share of its size at a time. */
-const SHRINK_STEP = 0.05;
 /** The headline shrinks to fit its line down to half its size, like on the Entry card, and then wraps. */
 const HEADLINE_FLOOR = 0.5;
-/** A measured height may round past the room by this much and still fit. */
-const LAYOUT_SLACK = 0.5;
-
-/**
- * A share of the text's size that steps down while what it draws doesn't fit,
- * until `floor`. Each report names the scale it was measured at, so a stale
- * measurement never steps twice.
- */
-function useShrinkToFit(floor: number): [number, (measuredAt: number, fits: boolean) => void] {
-  const [scale, setScale] = useState(1);
-  const report = useCallback(
-    (measuredAt: number, fits: boolean) => {
-      if (fits) return;
-      setScale((current) =>
-        current === measuredAt && current > floor
-          ? Math.max(floor, Math.round((current - SHRINK_STEP) * 100) / 100)
-          : current,
-      );
-    },
-    [floor],
-  );
-  return [scale, report];
-}
 
 /** What the Share Card draws: the content the Core built, and the watermark. */
 export interface ShareCardProps {
@@ -153,15 +129,15 @@ function FittedCard({
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
   const unit = width / SHARE_CARD[format].width;
-  const [headlineScale, reportHeadline] = useShrinkToFit(HEADLINE_FLOOR);
+  const [headlineScale, reportHeadline] = useShrinkSteps(HEADLINE_FLOOR);
   // No floor: shrinking is all that keeps a long text whole on the card.
-  const [textScale, reportText] = useShrinkToFit(SHRINK_STEP);
+  const [textScale, reportText] = useShrinkSteps(shrinkStep);
   const [room, setRoom] = useState<number>();
   const [measured, setMeasured] = useState<{ height: number; at: number }>();
 
   useEffect(() => {
     if (room !== undefined && measured !== undefined) {
-      reportText(measured.at, measured.height <= room + LAYOUT_SLACK);
+      reportText(measured.at, fitsHeight(measured.height, room));
     }
   }, [room, measured, reportText]);
 
