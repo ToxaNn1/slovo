@@ -129,14 +129,14 @@ test('the Account page folds the XP log as the Core does: only the records after
   const records = [
     // The latest reset marker by instant comes first in the server's order.
     xpRecord('r2', { kind: 'reset', ...at('05') }),
-    xpRecord('x1', { kind: 'xp', ...at('01'), amount: 9 }),
+    xpRecord('x1', { kind: 'xp', ...at('01'), source: 'quick-question', amount: 9 }),
     xpRecord('r1', { kind: 'reset', ...at('02') }),
     xpRecord('g1', { kind: 'word-goal', ...at('03'), goal: 25 }),
     xpRecord('f1', { kind: 'freeze', ...at('03') }),
     xpRecord('b1', { kind: 'break', ...at('03'), days: 2 }),
     xpRecord('bd1', { kind: 'badge', ...at('03'), badge: 'streak-7' }),
-    xpRecord('x2', { kind: 'xp', ...at('06'), amount: 4 }),
-    xpRecord('x3', { kind: 'xp', ...at('04'), amount: 6 }),
+    xpRecord('x2', { kind: 'xp', ...at('06'), source: 'quick-question', amount: 4 }),
+    xpRecord('x3', { kind: 'xp', ...at('04'), source: 'quick-question', amount: 6 }),
     xpRecord('f2', { kind: 'freeze', ...at('07') }),
     xpRecord('dg', { kind: 'daily-goal', ...at('06'), goal: 50 }),
     xpRecord('gm', { kind: 'goal-met', ...at('06') }),
@@ -160,6 +160,8 @@ test('the Account page folds the XP log as the Core does: only the records after
     expect(progress.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'XP: 4',
       'Рівень: 0 · Новачок',
+      // A reset leaves the Daily Goal set before it, as the Core folds it.
+      'Денна ціль: 25 слів',
       'Денну ціль виконано: 1 дн.',
       'Серія: 0 дн.',
       'Найкраща серія: 1 дн.',
@@ -280,9 +282,9 @@ test('the Account page reads the XP days the Core folds old records into, beside
         date: '2026-10-01',
         rows: {
           // Before the reset marker of the day: it no longer counts.
-          x0: { at: '2026-10-01T00:30:00.000Z', amount: 50 },
+          x0: { at: '2026-10-01T00:30:00.000Z', source: 'quick-question', amount: 50 },
           r1: { kind: 'reset', t: hours(1) },
-          x1: { t: hours(10), amount: 9 },
+          x1: { t: hours(10), source: 'quick-question', amount: 9 },
           f1: { kind: 'freeze', t: hours(11) },
           b1: { kind: 'badge', t: hours(12), badge: 'streak-7' },
           // No record of the log: left out, as the Core leaves it out.
@@ -292,14 +294,23 @@ test('the Account page reads the XP days the Core folds old records into, beside
     },
     {
       key: 'xpDay.2026-11-06-1-def',
-      value: { date: '2026-11-06', rows: { x2: { t: hours(10), amount: 4 } } },
+      value: {
+        date: '2026-11-06',
+        rows: { x2: { t: hours(10), source: 'quick-question', amount: 4 } },
+      },
     },
     // The records folded leave tombstones; one is kept beside its XP day too.
     { key: 'xp.x1', value: null },
     { key: 'xp.f1', value: null },
     {
       key: 'xp.x2',
-      value: { kind: 'xp', date: '2026-11-06', at: '2026-11-06T10:00:00.000Z', amount: 4 },
+      value: {
+        kind: 'xp',
+        date: '2026-11-06',
+        at: '2026-11-06T10:00:00.000Z',
+        source: 'quick-question',
+        amount: 4,
+      },
     },
     { key: 'game.bestRight.guess-word~r1', value: 12 },
   ]);

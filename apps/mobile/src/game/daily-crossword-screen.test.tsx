@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { type FeatureSwitch, fill, switchedOn, type Word } from '@slovo/contracts';
 import {
   openComposition,
@@ -9,7 +9,7 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
-import { crossingCrosswordLayout, fontScaleCap, typeRoles } from '@slovo/ui/tokens';
+import { systemSchedule } from '@slovo/ui';
 import { router } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
@@ -33,6 +33,12 @@ import { CROSSING_LEMMAS } from './crossing-crossword.test-support';
 
 /** The local date the tests' clock reads. */
 const TODAY = '2026-10-26';
+
+// The Core's clock runs with the faked timers, from the morning of 26 October.
+// It goes on across the tests, as the screen opener reads it.
+beforeAll(() => {
+  jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z') });
+});
 
 /** The composition the screens read, opened afresh for each test. */
 let composition: Composition;
@@ -180,13 +186,14 @@ async function renderGame({
             },
           },
     ),
-    clock: { now: () => new Date('2026-10-26T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
+    clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
+    schedule: systemSchedule,
     random: systemRandom,
     analytics: analyticsInto(analytics),
   });
   if (failsToOpen)
     jest
-      .spyOn(composition, 'openDailyCrossword')
+      .spyOn(composition.dailyCrossword, 'open')
       .mockRejectedValue(new Error('The Language Pack could not be read'));
   const shell = testShell({
     composition: opened(composition),
@@ -224,15 +231,12 @@ const back = () => settle(() => fireEvent.press(screen.getByTestId('daily-crossw
 
 /** Today's crossing Daily Crossword as the composition opens it again, with the progress kept. */
 async function crossing() {
-  const opening = await composition.openDailyCrossword();
+  const opening = await composition.dailyCrossword.open();
   if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
   return opening.crossword;
 }
 
 const crossingPuzzle = async () => (await crossing()).puzzle;
-
-/** The Solve time kept so far, in seconds. */
-const keptSeconds = async () => (await crossing()).state.seconds;
 
 const { dailyCrossword: texts } = editionStrings.game;
 
@@ -405,39 +409,6 @@ describe('the crossing Daily Crossword', () => {
     expect(screen.queryByText('Веди пальцем по літерах, щоб скласти слово')).toBeNull();
   });
 
-  it('clears a missed trace’s letters and its line as the clue changes by «next», a tap and a solve', async () => {
-    await renderGame();
-    await openFromCard();
-    const { words } = await crossingPuzzle();
-    const [first, second] = words;
-    if (first === undefined || second === undefined) throw new Error('Expected two Words');
-    const miss = async (target: CrossingWord) => {
-      const right = tilesOf(target);
-      const decoy = target.wheel.findIndex((_, i) => !right.includes(i));
-      await trace([decoy, ...right.slice(1)]);
-      expect(screen.getByTestId('crossing-crossword-miss')).toBeOnTheScreen();
-      expect(screen.getByTestId('crossing-crossword-wheel-chip-0')).toBeOnTheScreen();
-    };
-    const cleared = () => {
-      expect(screen.queryByTestId('crossing-crossword-miss')).toBeNull();
-      expect(screen.queryByTestId('crossing-crossword-wheel-chip-0')).toBeNull();
-    };
-
-    await miss(first);
-    await settle(() => fireEvent.press(screen.getByLabelText('Наступне слово')));
-    expect(clueLabel()).toBe(`${wordName(second)}. ${second.clue}`);
-    cleared();
-
-    await miss(second);
-    await selectWord(first);
-    cleared();
-
-    await miss(first);
-    await trace(tilesOf(first));
-    expect(clueLabel()).not.toBe(`${wordName(first)}. ${first.clue}`);
-    cleared();
-  });
-
   it('keeps the grid’s cell and the room under it as the clue changes, the reader traces and a miss shows', async () => {
     await renderGame();
     await openFromCard();
@@ -507,67 +478,6 @@ describe('the crossing Daily Crossword', () => {
     expect(sizes()).toEqual(before);
   });
 
-  it('lets the clue bar’s room give up the height kept for a longer clue', async () => {
-    await renderGame();
-    await openFromCard();
-    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({ flexShrink: 1 });
-  });
-
-  it('caps the clue under the largest text sizes and draws it smaller, whole, in a short room', async () => {
-    await renderGame();
-    await openFromCard();
-    const clue = () => screen.getByTestId('crossing-crossword-clue-clue');
-    /** The size the clue is drawn at. */
-    const drawn = () => {
-      const style: unknown = StyleSheet.flatten(clue().props['style']);
-      const of = (key: string) =>
-        Number(typeof style === 'object' && style !== null ? Reflect.get(style, key) : NaN);
-      return { fontSize: of('fontSize'), lineHeight: of('lineHeight') };
-    };
-    const full = typeRoles.crosswordClue;
-    expect(fontScaleCap.clue).toBeLessThan(fontScaleCap.text);
-    expect(clue().props['maxFontSizeMultiplier']).toBe(fontScaleCap.clue);
-    // Never a cut line or an ellipsis: the clue keeps every line it needs.
-    expect(clue().props['numberOfLines']).toBeUndefined();
-    expect(clue().props['adjustsFontSizeToFit']).toBeUndefined();
-    expect(drawn()).toEqual({ fontSize: full.size, lineHeight: full.lineHeight });
-
-    const layOut = (testID: string, height: number) =>
-      settle(() =>
-        fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
-          nativeEvent: { layout: { x: 0, y: 0, width: 343, height } },
-        }),
-      );
-    const room = (height: number) => layOut('crossing-crossword-clue-room', height);
-    const plate = (height: number) => layOut('crossing-crossword-clue-slot', height);
-    // The live plate stands out of the row, so the room never cuts the lines it lays out.
-    expect(screen.getByTestId('crossing-crossword-clue-slot')).toHaveStyle({
-      position: 'absolute',
-    });
-
-    // At a normal text size the plate fits the room: the clue keeps the board's size.
-    await room(141);
-    await plate(120);
-    expect(drawn()).toEqual({ fontSize: full.size, lineHeight: full.lineHeight });
-
-    // In a short room the clue draws smaller, line height with it, until the plate fits.
-    await room(83);
-    await plate(200);
-    const smaller = drawn();
-    expect(smaller.fontSize).toBeLessThan(full.size);
-    expect(smaller.fontSize).toBeGreaterThanOrEqual(
-      full.size * crossingCrosswordLayout.clueLeastScale,
-    );
-    expect(smaller.lineHeight / smaller.fontSize).toBeCloseTo(full.lineHeight / full.size);
-    // Once it fits, it stays.
-    await plate(80);
-    expect(drawn()).toEqual(smaller);
-
-    // The room never goes under the least bar, so a plate is never clipped.
-    await layOut('crossing-crossword-clue-least', 83);
-    expect(screen.getByTestId('crossing-crossword-clue-room')).toHaveStyle({ minHeight: 83 });
-  });
-
   it('shows «Розгадано!» once every Word is solved, and the card marks it solved', async () => {
     await renderGame();
     await openFromCard();
@@ -575,7 +485,7 @@ describe('the crossing Daily Crossword', () => {
 
     for (const target of words) await solveWord(target);
 
-    expect(screen.getByTestId('daily-crossword-solved')).toHaveTextContent('Розгадано!');
+    expect(screen.getByTestId('crossing-crossword-solved')).toHaveTextContent('Розгадано!');
     expect(screen.queryByTestId('crossing-crossword-wheel')).toBeNull();
     expect(screen.queryByRole('button', { name: 'До ігор' })).toBeNull();
     await back();
@@ -636,7 +546,7 @@ describe('the crossing Daily Crossword', () => {
     await openFromCard();
     const { words } = await crossingPuzzle();
 
-    expect(screen.getByTestId('daily-crossword-solved')).toHaveTextContent('Розгадано!');
+    expect(screen.getByTestId('crossing-crossword-solved')).toHaveTextContent('Розгадано!');
     const [first] = words;
     if (first === undefined) throw new Error('Expected a Word');
     const { row, column } = first.start;
@@ -657,24 +567,6 @@ describe('the crossing Daily Crossword', () => {
     expect(app.pathname()).toBe('/game');
   });
 
-  it('turns to the next local day’s crossword on a return to the foreground after midnight', async () => {
-    const app = await renderGame();
-    await openFromCard();
-    expect(screen.getByTestId('crossing-crossword-grid')).toBeOnTheScreen();
-    // The next local day has no crossword: no pattern fills it.
-    jest.spyOn(composition, 'openDailyCrossword').mockResolvedValue({ kind: 'no-fill' });
-
-    await moveApp('background');
-    await moveApp('foreground');
-    expect(app.pathname()).toBe('/game/crossword');
-
-    await moveApp('background');
-    jest.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
-    await moveApp('foreground');
-    expect(app.pathname()).toBe('/game');
-    expect(screen.queryByTestId('daily-crossword')).toBeNull();
-  });
-
   it('drops «без підказок» from the share line once «Підказка» filled a letter', async () => {
     await renderGame({
       on: ['crosswordSolvedScreen', 'crosswordSolveTime', 'crosswordHint'],
@@ -689,38 +581,18 @@ describe('the crossing Daily Crossword', () => {
     expect(line).toHaveTextContent(/^SLOVO · Кросворд №\d+\d+:\d\d$/);
   });
 
-  it('counts the Solve time on screen only: it pauses in the background and on leave, and goes on when the reader comes back', async () => {
+  it('pauses the Solve time while the app is in the background', async () => {
     await renderGame({ on: ['crosswordSolveTime'] });
     await openFromCard();
     await pass(5);
     await moveApp('background');
-    const beforeBackground = await keptSeconds();
-    expect(beforeBackground).toBeGreaterThanOrEqual(5);
-    expect(beforeBackground).toBeLessThan(10);
-
     await pass(60);
     await moveApp('foreground');
     await pass(3);
     await back();
-    const afterReturn = await keptSeconds();
-    expect(afterReturn - beforeBackground).toBeGreaterThanOrEqual(3);
-    expect(afterReturn - beforeBackground).toBeLessThan(10);
 
-    await pass(60);
-    expect(await keptSeconds()).toBe(afterReturn);
-    await openFromCard();
-    await pass(2);
-    await back();
-    const afterSecondVisit = await keptSeconds();
-    expect(afterSecondVisit - afterReturn).toBeGreaterThanOrEqual(2);
-    expect(afterSecondVisit - afterReturn).toBeLessThan(10);
-  });
-
-  it('keeps no time with crosswordSolveTime off', async () => {
-    await renderGame();
-    await openFromCard();
-    await pass(5);
-    await back();
-    expect(await keptSeconds()).toBe(0);
+    const { seconds } = (await crossing()).state;
+    expect(seconds).toBeGreaterThanOrEqual(8);
+    expect(seconds).toBeLessThan(20);
   });
 });

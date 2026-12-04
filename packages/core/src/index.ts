@@ -134,17 +134,13 @@ export {
 } from './local-date';
 export { type PuzzlePlace } from './game/crossword-puzzle';
 export { type CrossingPuzzle, type CrossingWord } from './game/crossing-crossword';
-export {
-  crossingCellKey,
-  crossingGridOf,
-  type CrossingAction,
-  type CrossingPlay,
-} from './game/crossing-play';
+export { crossingCellKey, crossingGridOf, type CrossingPlay } from './game/crossing-play';
 export {
   type CrossingCrossword,
   type CrossingCrosswordOpening,
+  type CrossingReaderAction,
   type DailyCrosswordProgress,
-} from './game/crossing-crossword-progress';
+} from './game/daily-crossword';
 export { decorOf, loadSeasonalMotifs } from './decor/decor-of';
 export { inEffectWithoutRules, loadShippedEdition, type Edition } from './edition/edition';
 export { openRemoteSwitches, type ReaderFacts } from './edition/remote-switches';

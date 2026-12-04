@@ -72,20 +72,14 @@ const byInstant = ([oneId, one]: [string, XpRecord], [otherId, other]: [string, 
 
 /** The XP log as the user state keeps it (ADR 0205). */
 interface KeptXpLog {
-  /**
-   * Every record of the log, by id: those folded into XP days first, by day
-   * and instant, then those kept as records. A record under one id in several
-   * places counts once: the one with the latest instant, the record kept as
-   * one on a tie.
-   */
+  /** Every record of the log, by id, as `xpLogOf` reads them. */
   readonly records: ReadonlyMap<string, XpRecord>;
   /** The changes that fold the log as of `today`; none when nothing is left to fold. */
   foldChanges(today: string): UserStateChanges;
 }
 
-/** Reads the XP log, the records and the XP days, from the user state. */
-export async function readXpLog(userState: Pick<UserState, 'list'>): Promise<KeptXpLog> {
-  const [live, days] = await Promise.all([userState.list(xpLog), userState.list(xpDays)]);
+/** The records folded into XP days, by id: by day and instant, a record under one id in several days counting once, the one with the latest instant. */
+function foldedOf(days: Iterable<[string, XpDay]>): Map<string, XpRecord> {
   const folded = new Map<string, XpRecord>();
   for (const [, { date, rows }] of [...days].sort(([one], [other]) => (one < other ? -1 : 1))) {
     const ofDay = Object.entries(rows).flatMap(([id, row]): [string, XpRecord][] => {
@@ -97,11 +91,40 @@ export async function readXpLog(userState: Pick<UserState, 'list'>): Promise<Kep
       if (before === undefined || record.at > before.at) folded.set(id, record);
     }
   }
+  return folded;
+}
+
+/** The folded records with those kept as records after them: a kept record wins a tie of instants. */
+function withKept(
+  folded: ReadonlyMap<string, XpRecord>,
+  live: Iterable<[string, XpRecord]>,
+): Map<string, XpRecord> {
   const records = new Map(folded);
   for (const [id, record] of live) {
     const before = folded.get(id);
     if (before === undefined || record.at >= before.at) records.set(id, record);
   }
+  return records;
+}
+
+/**
+ * Every record of the XP log, by id, from its records and its XP days:
+ * those folded into XP days first, by day and instant, then those kept as
+ * records. A record under one id in several places counts once: the one
+ * with the latest instant, the record kept as one on a tie.
+ */
+export function xpLogOf(
+  live: Iterable<[string, XpRecord]>,
+  days: Iterable<[string, XpDay]>,
+): Map<string, XpRecord> {
+  return withKept(foldedOf(days), live);
+}
+
+/** Reads the XP log, the records and the XP days, from the user state. */
+export async function readXpLog(userState: Pick<UserState, 'list'>): Promise<KeptXpLog> {
+  const [live, days] = await Promise.all([userState.list(xpLog), userState.list(xpDays)]);
+  const folded = foldedOf(days);
+  const records = withKept(folded, live);
 
   function foldChanges(today: string): UserStateChanges {
     const changes = new Map<string, string | undefined>();
