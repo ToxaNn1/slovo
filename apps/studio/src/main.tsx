@@ -44,8 +44,26 @@ async function chooseApi(): Promise<StudioApi> {
     post: null,
   });
   if (made.kind === 'ready') await freestyle.requestFreestyleRender(made.item.freestyle.id, '9:16');
+  const { fakePostApi } = await import('./features/post/post-api');
+  const postDrafts = words.map((word, at) => ({
+    wordId: word.wordId,
+    rarity: at + 3,
+    word: {
+      word: word.lemma,
+      stress: 1,
+      pos: 'прикметник',
+      meaning: word.definition,
+      example: '«Він ходив бундючний, як індик.»',
+      author: 'Іван Франко',
+    },
+  }));
+  const post = fakePostApi({
+    drafts: postDrafts,
+    pick: { kind: 'ok', value: { cover: 'Слова, від яких тепліше.', words: postDrafts } },
+  });
   const remembered = rememberedFakeSession();
   const api = fakeStudioApi({
+    post,
     library: { ...fakeHistoryApi({ items: sampleHistory() }), ...fakeMusicApi() },
     freestyle,
     password: 'рупор',

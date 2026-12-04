@@ -11,14 +11,19 @@ import {
   renderStill,
   selectComposition,
 } from '@remotion/renderer';
-import { overlaySeconds } from '@slovo/contracts/studio';
+import { overlaySeconds, type WordPostCarousel } from '@slovo/contracts/studio';
 // The asset-free entry: the package root reaches fonts and sounds that only
 // Remotion's webpack bundle can load, never this Node process.
 import { durationInFrames, FPS } from '@slovo/studio-scenes/timeline';
+import { postSlides } from '@slovo/studio-scenes/post-slides';
 
 import { freestyleInput } from './freestyle/freestyle-piece';
-import type { RenderPiece, Renderer, StillRenderer } from './render-app';
-import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './remotion/composition-id';
+import type { PostStillRenderer, RenderPiece, Renderer, StillRenderer } from './render-app';
+import {
+  COMPOSITION_ID,
+  OVERLAY_COMPOSITION_ID,
+  POST_COMPOSITION_ID,
+} from './remotion/composition-id';
 
 /** The composition, its props and the video's seconds of a piece. */
 function inputOf(piece: RenderPiece): {
@@ -61,11 +66,12 @@ const STILL_SCALE = 0.5;
 
 /**
  * Renders a Scenario, an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4,
- * and stills of a free-style video as JPEGs.
+ * stills of a free-style video as JPEGs and the slides of a «Пост» carousel as PNGs.
  * The composition is bundled once, on the first job, and kept.
  */
 export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): Renderer &
-  StillRenderer {
+  StillRenderer &
+  PostStillRenderer {
   let bundled: Promise<string> | undefined;
   const served = async () => {
     bundled ??= bundle({ entryPoint: ENTRY });
@@ -104,6 +110,38 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
             puppeteerInstance: browser,
           });
           if (buffer === null) throw new Error(`no still of frame ${String(frame)}`);
+          drawn.push(new Uint8Array(buffer));
+        }
+        return drawn;
+      } finally {
+        await browser.close({ silent: true }).catch(() => undefined);
+      }
+    },
+
+    async postStills(carousel: WordPostCarousel) {
+      const serveUrl = await served();
+      const browser = await openBrowser('chrome', { browserExecutable: browserExecutable ?? null });
+      try {
+        const drawn: Uint8Array[] = [];
+        for (const slide of postSlides(carousel)) {
+          const inputProps: Record<string, unknown> = { ...slide };
+          const composition = await selectComposition({
+            serveUrl,
+            id: POST_COMPOSITION_ID,
+            inputProps,
+            browserExecutable: browserExecutable ?? null,
+            puppeteerInstance: browser,
+          });
+          const { buffer } = await renderStill({
+            serveUrl,
+            composition,
+            inputProps,
+            imageFormat: 'png',
+            output: null,
+            browserExecutable: browserExecutable ?? null,
+            puppeteerInstance: browser,
+          });
+          if (buffer === null) throw new Error(`no slide ${String(drawn.length + 1)}`);
           drawn.push(new Uint8Array(buffer));
         }
         return drawn;

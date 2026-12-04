@@ -840,6 +840,9 @@ importers:
       '@slovo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@slovo/studio-scenes':
+        specifier: workspace:*
+        version: link:../../packages/studio-scenes
       react:
         specifier: 19.3.0
         version: 19.3.0

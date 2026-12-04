@@ -344,6 +344,13 @@
       "when": 1796157141259,
       "tag": "0051_studio_freestyle_scenario",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796380141190,
+      "tag": "0052_studio_posts",
+      "breakpoints": true
     }
   ]
 }

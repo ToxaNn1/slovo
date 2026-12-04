@@ -57,3 +57,38 @@ describe.skipIf(process.env['REMOTION_BROWSER'] === undefined)('a real free-styl
     },
   );
 });
+
+describe.skipIf(process.env['REMOTION_BROWSER'] === undefined)('a real «Пост» carousel', () => {
+  it('draws every slide as a 1080×1350 PNG', { timeout: 300_000 }, async () => {
+    const slides = await remotionRenderer({
+      browserExecutable: process.env['REMOTION_BROWSER'],
+    }).postStills({
+      cover: 'Слова, яких тобі бракувало.',
+      words: [
+        {
+          word: 'нехлюй',
+          stress: 4,
+          pos: 'іменник, чоловічий рід',
+          meaning: 'Незібрана, недбала у своїх справах людина; недбайло.',
+          example: '«А ти, Підгайко? Ти ледар, нехлюй і сачок».',
+          author: 'Всеволод Нестайко',
+          band: 'РІДКІСТЬ 4 · 1 / 1',
+        },
+      ],
+      slogan: 'Тримай слово.',
+      date: '15.12.2026',
+    });
+    expect(slides).toHaveLength(3);
+    for (const png of slides) {
+      const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+      expect(Array.from(png.slice(1, 4))).toEqual([0x50, 0x4e, 0x47]);
+      // The IHDR's width and height.
+      expect([view.getUint32(16), view.getUint32(20)]).toEqual([1080, 1350]);
+    }
+    const out = process.env['POST_STILLS_OUT'];
+    if (out !== undefined) {
+      const { writeFile } = await import('node:fs/promises');
+      await Promise.all(slides.map((png, at) => writeFile(`${out}/${String(at + 1)}.png`, png)));
+    }
+  });
+});

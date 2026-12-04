@@ -2,7 +2,10 @@ import { timingSafeEqual } from 'node:crypto';
 
 import {
   FreestyleStillsAskSchema,
-  type FreestyleStillsAsk,
+  POST_STILLS_PATH,
+  type PostStills,
+  type WordPostCarousel,
+  WordPostCarouselSchema,
   RenderJobSchema,
   STILLS_PATH,
   STUDIO_RENDER_SECRET_HEADER,
@@ -55,12 +58,19 @@ export interface StillRenderer {
   stills(video: FreestyleVideo, frames: readonly number[]): Promise<Uint8Array[]>;
 }
 
+/** What draws the slides of a «Пост» carousel: PNGs, in order. */
+export interface PostStillRenderer {
+  postStills(carousel: WordPostCarousel): Promise<Uint8Array[]>;
+}
+
 export interface RenderAppOptions {
   /** The shared secret of `STUDIO_RENDER_SECRET`; without it no job is taken. */
   readonly secret: string | undefined;
   readonly renderer: Renderer;
   /** Without it the service draws no stills. */
   readonly stills?: StillRenderer | undefined;
+  /** Without it the service draws no «Пост» slides. */
+  readonly postStills?: PostStillRenderer | undefined;
   readonly fetch?: typeof fetch;
 }
 
@@ -94,23 +104,23 @@ export function createRenderApp({
   secret,
   renderer,
   stills,
+  postStills,
   fetch: fetcher = fetch,
 }: RenderAppOptions) {
   let current: { controller: AbortController; done: Promise<void> } | undefined;
   /** The ask of stills in hand: the next one waits for it, so Chromes never pile up. */
   let drawing: Promise<unknown> = Promise.resolve();
 
-  /** Draws one ask of stills after those before it, and logs what it took. */
-  function drawStills(ask: FreestyleStillsAsk): Promise<Uint8Array[]> {
+  /** Draws one ask of stills or slides after those before it, and logs what it took. */
+  function oneAtATime(what: string, draw: () => Promise<Uint8Array[]>): Promise<Uint8Array[]> {
     const turn = drawing.then(async () => {
-      if (stills === undefined) throw new Error('no stills');
       const started = Date.now();
       try {
-        const drawn = await stills.stills(ask.freestyle, ask.frames);
-        log(`stills: ${String(drawn.length)} drawn in ${seconds(started)} s`);
+        const drawn = await draw();
+        log(`${what}: ${String(drawn.length)} drawn in ${seconds(started)} s`);
         return drawn;
       } catch (cause) {
-        log(`stills: failed after ${seconds(started)} s: ${messageOf(cause)}`);
+        log(`${what}: failed after ${seconds(started)} s: ${messageOf(cause)}`);
         throw cause;
       }
     });
@@ -183,9 +193,29 @@ export function createRenderApp({
       const read = FreestyleStillsAskSchema.safeParse(await c.req.json().catch(() => undefined));
       if (!read.success) return c.json({ code: 'BAD_REQUEST' }, 400);
       try {
-        const drawn = await drawStills(read.data);
+        const drawn = await oneAtATime('stills', () =>
+          stills.stills(read.data.freestyle, read.data.frames),
+        );
         const answer: FreestyleStills = {
           stills: drawn.map((jpeg) => Buffer.from(jpeg).toString('base64')),
+        };
+        return c.json(answer);
+      } catch (cause) {
+        return c.json({ code: 'STILLS_FAILED', message: messageOf(cause) }, 502);
+      }
+    })
+    // A carousel's slides take the same turn as the stills: one Chrome at a time.
+    .post(POST_STILLS_PATH, async (c) => {
+      if (secret === undefined || postStills === undefined)
+        return c.json({ code: 'NOT_CONFIGURED' }, 503);
+      if (!isSecret(c.req.header(STUDIO_RENDER_SECRET_HEADER), secret))
+        return c.json({ code: 'UNAUTHORIZED' }, 401);
+      const read = WordPostCarouselSchema.safeParse(await c.req.json().catch(() => undefined));
+      if (!read.success) return c.json({ code: 'BAD_REQUEST' }, 400);
+      try {
+        const drawn = await oneAtATime('post', () => postStills.postStills(read.data));
+        const answer: PostStills = {
+          stills: drawn.map((png) => Buffer.from(png).toString('base64')),
         };
         return c.json(answer);
       } catch (cause) {

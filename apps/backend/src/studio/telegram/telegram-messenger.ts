@@ -1,5 +1,5 @@
 import type { TelegramPort } from '../../alerts/telegram-bot';
-import type { GroupPost, StudioMessenger } from '../studio-ports';
+import type { GroupAlbum, GroupPost, StudioMessenger } from '../studio-ports';
 
 export interface StudioMessengerOptions {
   /** `TELEGRAM_BOT_TOKEN`: the existing bot posts to the group too. */
@@ -26,7 +26,9 @@ const TIMEOUT_MS = 120_000;
  * caption; a text over Telegram's caption limit follows the video as its own
  * message, and a video over the upload limit is left out (the text keeps the
  * history link). Telegram unreachable or refusing is `failed`, never a throw;
- * with no group set the post is `off`.
+ * with no group set the post is `off`. A «Пост» carousel goes as one album
+ * of documents, so the PNGs reach Instagram lossless (owner, 04.12), its
+ * caption under the last.
  */
 export function createStudioMessenger({
   token,
@@ -65,7 +67,36 @@ export function createStudioMessenger({
     return call('sendVideo', form);
   };
 
+  const sendAlbum = (chatId: string, album: GroupAlbum) => {
+    const form = new FormData();
+    form.set('chat_id', chatId);
+    form.set(
+      'media',
+      JSON.stringify(
+        album.slides.map((_, at) => ({
+          type: 'document',
+          media: `attach://slide${String(at + 1)}`,
+          ...(at === album.slides.length - 1
+            ? { caption: Array.from(album.caption).slice(0, CAPTION_LIMIT).join('') }
+            : {}),
+        })),
+      ),
+    );
+    album.slides.forEach(({ file, fileName }, at) => {
+      form.set(
+        `slide${String(at + 1)}`,
+        new Blob([new Uint8Array(file.bytes)], { type: file.mime }),
+        fileName,
+      );
+    });
+    return call('sendMediaGroup', form);
+  };
+
   return {
+    async postAlbumToGroup(album) {
+      if (groupId === undefined) return 'off';
+      return (await sendAlbum(groupId, album)) ? 'sent' : 'failed';
+    },
     async postToGroup(post) {
       if (groupId === undefined) return 'off';
       const posted =

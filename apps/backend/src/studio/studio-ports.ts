@@ -1,4 +1,9 @@
-import type { FreestyleVideo, GroupPostState, RenderJob } from '@slovo/contracts/studio';
+import type {
+  FreestyleVideo,
+  GroupPostState,
+  RenderJob,
+  WordPostCarousel,
+} from '@slovo/contracts/studio';
 
 /**
  * The ports of Студія Рупора (spec #2242): the model that writes the
@@ -64,6 +69,14 @@ export interface GroupPost {
   readonly text: string;
 }
 
+/** What the bot posts to the shared group for a «Пост» carousel: one album. */
+export interface GroupAlbum {
+  /** The slides' PNGs in order, each with its file name. */
+  readonly slides: readonly { readonly file: StudioFile; readonly fileName: string }[];
+  /** The short text under the album. */
+  readonly caption: string;
+}
+
 /** How one group post ended: posted, failed, or off when no group is set. */
 export type GroupPostOutcome = Exclude<GroupPostState, 'pending'>;
 
@@ -71,6 +84,8 @@ export type GroupPostOutcome = Exclude<GroupPostState, 'pending'>;
 export interface StudioMessenger {
   /** `off` when no group is set; `failed` when Telegram refused or was unreachable. */
   postToGroup(post: GroupPost): Promise<GroupPostOutcome>;
+  /** A «Пост» carousel as one album of documents (lossless PNGs); `off` and `failed` as a video's post. */
+  postAlbumToGroup(album: GroupAlbum): Promise<GroupPostOutcome>;
   /** A personal message to the owner (limit reached, render broken); false when not sent. */
   tellOwner(text: string): Promise<boolean>;
 }
@@ -92,6 +107,8 @@ export interface RenderService {
   start(job: RenderJob): Promise<void>;
   /** Stills of a free-style video at the frames, JPEGs in order; it rejects when none were drawn. */
   stills(video: FreestyleVideo, frames: readonly number[]): Promise<Uint8Array[]>;
+  /** The slides of a «Пост» carousel, PNGs in order; it rejects when none were drawn. */
+  postStills(carousel: WordPostCarousel): Promise<Uint8Array[]>;
 }
 
 /** Every outside port of the studio. */

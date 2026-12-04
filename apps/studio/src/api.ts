@@ -21,6 +21,7 @@ import {
 import { fakeHistoryApi, type HistoryApi, httpHistoryApi } from './features/history/history-api';
 import { fakeMusicApi, httpMusicApi, type MusicApi } from './features/music/music-api';
 import { fakeOverlayApi, httpOverlayApi, type OverlayApi } from './features/overlay/overlay-api';
+import { fakePostApi, httpPostApi, type PostApi } from './features/post/post-api';
 
 /** The owner's session: who may use the studio. */
 export interface SessionApi {
@@ -36,7 +37,8 @@ export type StudioApi = SessionApi &
   HistoryApi &
   MusicApi &
   OverlayApi &
-  FreestyleApi;
+  FreestyleApi &
+  PostApi;
 
 export type SignInResult =
   { kind: 'signed-in'; session: StudioSession } | { kind: 'wrong-password' };
@@ -50,6 +52,7 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
     ...httpMusicApi(fetcher),
     ...httpOverlayApi(fetcher),
     ...httpFreestyleApi(fetcher),
+    ...httpPostApi(fetcher),
   };
 }
 
@@ -90,6 +93,7 @@ export function fakeStudioApi({
   library = { ...fakeHistoryApi({ items: [] }), ...fakeMusicApi() },
   overlay = fakeOverlayApi(),
   freestyle = fakeFreestyleApi(),
+  post = fakePostApi(),
 }: {
   password: string;
   expiresAt?: string;
@@ -98,12 +102,14 @@ export function fakeStudioApi({
   library?: HistoryApi & MusicApi;
   overlay?: OverlayApi;
   freestyle?: FreestyleApi;
+  post?: PostApi;
 }): StudioApi {
   let session: StudioSession | null = signedIn ? { expiresAt } : null;
   return {
     ...library,
     ...overlay,
     ...freestyle,
+    ...post,
     ...generation,
     session: () => Promise.resolve(session),
     signIn(input) {

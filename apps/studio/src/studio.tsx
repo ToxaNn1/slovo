@@ -59,6 +59,8 @@ import {
   type VideoOpener,
 } from './features/overlay/overlay-page';
 import { PlayerOverlayPreview } from './features/overlay/overlay-preview';
+import { PostPage } from './features/post/post-page';
+import { ThumbSlide } from './features/post/post-slide';
 import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
 import { ReadingsPage } from './features/readings/readings-page';
 import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
@@ -174,7 +176,7 @@ function SignInForm() {
 }
 
 const TABS = [
-  { to: '/', label: 'Створити', icon: 'plus', also: ['/overlay', '/freestyle'] },
+  { to: '/', label: 'Створити', icon: 'plus', also: ['/overlay', '/freestyle', '/post'] },
   { to: '/history', label: 'Історія', icon: 'grid', also: [] },
   { to: '/music', label: 'Музика', icon: 'note', also: [] },
 ] as const;
@@ -246,6 +248,7 @@ export function CreateModes() {
     { to: '/', label: 'Рупор' },
     { to: '/overlay', label: 'Логотип' },
     { to: '/freestyle', label: 'AI-відео' },
+    { to: '/post', label: 'Пост' },
   ] as const;
   return (
     <Segments label="Що створити">
@@ -378,6 +381,7 @@ const routeTree = rootRoute.addChildren([
     component: drafted('overlay', OverlayScreen),
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/music', component: MusicScreen }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/post', component: PostScreen }),
 ]);
 
 function NewGenerationScreen() {
@@ -529,6 +533,13 @@ function FreestyleScreen() {
         </Link>
       }
     />
+  );
+}
+
+function PostScreen() {
+  const { api } = useDeps();
+  return (
+    <PostPage api={api} words={(q) => api.words(q)} Slide={ThumbSlide} modes={<CreateModes />} />
   );
 }
 

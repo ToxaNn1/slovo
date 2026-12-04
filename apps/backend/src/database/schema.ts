@@ -25,8 +25,10 @@ import type {
   GenerationRequest,
   GroupPostState,
   Overlay,
+  PostItem,
   Reading,
   Scenario,
+  WordPostCarousel,
 } from '@slovo/contracts/studio';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
@@ -1189,7 +1191,7 @@ export const studioModelCalls = pgTable(
     freestyleId: uuid('freestyle_id').references(() => studioFreestyles.id, {
       onDelete: 'set null',
     }),
-    /** `generation`, `rewrite` or `freestyle`. */
+    /** `generation`, `rewrite`, `freestyle` or `post-pick` (a «Пост» carousel's Words). */
     kind: text('kind').notNull(),
     inputTokens: integer('input_tokens').notNull(),
     outputTokens: integer('output_tokens').notNull(),
@@ -1199,7 +1201,29 @@ export const studioModelCalls = pgTable(
   },
   (table) => [
     index('studio_model_calls_at_idx').on(table.at),
-    check('studio_model_calls_kind', sql`${table.kind} in ('generation', 'rewrite', 'freestyle')`),
+    check(
+      'studio_model_calls_kind',
+      sql`${table.kind} in ('generation', 'rewrite', 'freestyle', 'post-pick')`,
+    ),
+  ],
+);
+
+/**
+ * «Пост» (04.12): one static carousel of our Words, its texts as the owner
+ * edited them. Its slides are PNGs in R2 at `studio/posts/<id>/<n>.png`.
+ */
+export const studioPosts = pgTable(
+  'studio_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdAt: time('created_at'),
+    carousel: jsonb('carousel').$type<WordPostCarousel>().notNull(),
+    /** How the album's group post ended: `sent`, `failed` or `off`. */
+    groupPost: text('group_post').$type<PostItem['group']>().notNull(),
+  },
+  (table) => [
+    index('studio_posts_created_at_idx').on(table.createdAt),
+    check('studio_posts_group_post', sql`${table.groupPost} in ('sent', 'failed', 'off')`),
   ],
 );
 

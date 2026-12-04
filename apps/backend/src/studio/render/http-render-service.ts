@@ -1,5 +1,7 @@
 import {
   FreestyleStillsSchema,
+  POST_STILLS_PATH,
+  PostStillsSchema,
   STILLS_PATH,
   STUDIO_RENDER_SECRET_HEADER,
   type FreestyleStillsAsk,
@@ -113,6 +115,17 @@ export function httpRenderService(
           `studio-render answered ${String(response.status)}${await reasonOf(response)}`,
         );
       const { stills } = FreestyleStillsSchema.parse(await response.json());
+      return stills.map((still) => new Uint8Array(Buffer.from(still, 'base64')));
+    },
+
+    async postStills(carousel) {
+      const url = new URL(POST_STILLS_PATH, baseUrl);
+      const response = await postUntilAwake(url, secret, carousel, STILLS_MS, fetcher, clock);
+      if (!response.ok)
+        throw new Error(
+          `studio-render answered ${String(response.status)}${await reasonOf(response)}`,
+        );
+      const { stills } = PostStillsSchema.parse(await response.json());
       return stills.map((still) => new Uint8Array(Buffer.from(still, 'base64')));
     },
   };
