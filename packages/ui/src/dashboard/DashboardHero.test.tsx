@@ -11,6 +11,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
 import { dashboard, fontScaleCap, typeRoles } from '../tokens';
+import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 
 const strings = testStrings({
   wordOfTheDay: { shout: 'Catch the word!', reveal: 'Reveal' },
@@ -288,13 +289,13 @@ describe('DashboardHero', () => {
     const lemma = screen.getByTestId('dashboard-hero-lemma');
     const line = lemma.parent;
     if (line === null) throw new Error('The Lemma has no line around it');
-    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 151 } } });
+    await layOutRoom(line, 151);
     // The word measured at full size: twice as wide as the line has room for, less a point.
     const measured = screen
       .getAllByText('harbour', { includeHiddenElements: true })
       .find((text) => text !== lemma);
     if (measured === undefined) throw new Error('The Lemma is not measured');
-    await fireEvent(measured, 'textLayout', { nativeEvent: { lines: [{ width: 300 }] } });
+    await measureLines(measured, [300]);
 
     expect(lemma).toHaveStyle({ fontSize: typeRoles.dashboardLemma.size / 2 });
     expect(lemma).not.toHaveStyle({ opacity: 0 });
@@ -305,12 +306,12 @@ describe('DashboardHero', () => {
     const { show } = await renderHero(unrevealed);
     await show(long);
     const room = screen.getByTestId('dashboard-hero-flying', { includeHiddenElements: true });
-    await fireEvent(room, 'layout', { nativeEvent: { layout: { width: 151 } } });
+    await layOutRoom(room, 151);
     const measure = screen.getByTestId('dashboard-hero-flying-measure', {
       includeHiddenElements: true,
     });
     expect(measure).toHaveTextContent('ANTIDISESTABLISHMENTARIANISM');
-    await fireEvent(measure, 'textLayout', { nativeEvent: { lines: [{ width: 600 }] } });
+    await measureLines(measure, [600]);
 
     const row = screen.getByTestId('dashboard-hero-flying-row', { includeHiddenElements: true });
     expect(row).toHaveStyle({ transform: [{ scale: 150 / 600 }] });
@@ -339,13 +340,13 @@ describe('DashboardHero', () => {
     const wordLine = screen.getByText('ha\u0301rbour · n., f.');
     const room = wordLine.parent;
     if (room === null) throw new Error('The word line has no room around it');
-    await fireEvent(room, 'layout', { nativeEvent: { layout: { width: 151 } } });
+    await layOutRoom(room, 151);
     // The line measured at full size: twice as wide as its room, less a point.
     const measured = screen
       .getAllByText('ha\u0301rbour · n., f.', { includeHiddenElements: true })
       .find((text) => text !== wordLine);
     if (measured === undefined) throw new Error('The word line is not measured');
-    await fireEvent(measured, 'textLayout', { nativeEvent: { lines: [{ width: 300 }] } });
+    await measureLines(measured, [300]);
 
     expect(wordLine).toHaveProp('numberOfLines', 1);
     expect(wordLine).toHaveStyle({ fontSize: typeRoles.dashboardWordLine.size / 2 });
@@ -357,7 +358,7 @@ describe('DashboardHero', () => {
     const wordLine = screen.getByText('ha\u0301rbour · n., f.');
     const room = wordLine.parent;
     if (room === null) throw new Error('The word line has no room around it');
-    await fireEvent(room, 'layout', { nativeEvent: { layout: { width: 151 } } });
+    await layOutRoom(room, 151);
     const measured = screen
       .getAllByText('ha\u0301rbour · n., f.', { includeHiddenElements: true })
       .find((text) => text !== wordLine);
