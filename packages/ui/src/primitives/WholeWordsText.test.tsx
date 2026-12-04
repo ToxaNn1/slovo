@@ -15,7 +15,9 @@ async function layOut(testID: string, width: number) {
 
 /** Reports the widest word, at the size the text is tried at, as `width` wide. */
 async function measureWords(testID: string, width: number) {
-  await measureLines(screen.getByTestId(`${testID}-words`, { includeHiddenElements: true }), [width]);
+  await measureLines(screen.getByTestId(`${testID}-words`, { includeHiddenElements: true }), [
+    width,
+  ]);
 }
 
 /** Reports the whole text, at the size it is tried at, as taking `count` lines. */

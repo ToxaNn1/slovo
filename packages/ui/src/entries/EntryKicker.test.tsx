@@ -70,7 +70,10 @@ describe('a card kicker too wide for its line', () => {
     );
     for (const part of parts()) expect(part).toHaveStyle({ opacity: 0 });
     await layOutRoom(screen.getByTestId('kicker'), 151);
-    await measureLines(screen.getByTestId('kicker-parts', { includeHiddenElements: true }), [80, 120]);
+    await measureLines(
+      screen.getByTestId('kicker-parts', { includeHiddenElements: true }),
+      [80, 120],
+    );
     for (const part of parts()) {
       expect(part).not.toHaveStyle({ opacity: 0 });
       expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size });
@@ -84,7 +87,10 @@ describe('a card kicker too wide for its line', () => {
       </EditionProvider>,
     );
     await layOutRoom(screen.getByTestId('kicker'), 151);
-    await measureLines(screen.getByTestId('kicker-parts', { includeHiddenElements: true }), [80, 300]);
+    await measureLines(
+      screen.getByTestId('kicker-parts', { includeHiddenElements: true }),
+      [80, 300],
+    );
     for (const part of parts()) {
       expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size / 2 });
     }

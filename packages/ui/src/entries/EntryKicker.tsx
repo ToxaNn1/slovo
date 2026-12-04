@@ -2,12 +2,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import {
-  entryCardFrame,
-  fontScaleCap,
-  tightLineDrop,
-  typeStyle,
-} from '../tokens';
+import { entryCardFrame, fontScaleCap, tightLineDrop, typeStyle } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { usePlateFit } from './KickerRow';
