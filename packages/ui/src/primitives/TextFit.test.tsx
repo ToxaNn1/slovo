@@ -7,6 +7,7 @@ import {
   areaScale,
   boxScale,
   fitsHeight,
+  fitsWidth,
   UnseenMeasure,
   useShrinkSteps,
   useTextFit,
@@ -43,6 +44,13 @@ describe('widthScale', () => {
 
   it('shrinks a line wider than its room to a point under it', () => {
     expect(widthScale(151, 300)).toBe(0.5);
+  });
+});
+
+describe('fitsWidth', () => {
+  it('needs a point to spare', () => {
+    expect(fitsWidth(150, 151)).toBe(true);
+    expect(fitsWidth(150.5, 151)).toBe(false);
   });
 });
 

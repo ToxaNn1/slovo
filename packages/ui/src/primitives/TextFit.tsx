@@ -25,6 +25,11 @@ export function widthScale(room: number, natural: number): number {
   return natural > room ? (room - fitSlack.width) / natural : 1;
 }
 
+/** Whether a line `natural` wide fits a room `room` wide with the slack to spare. */
+export function fitsWidth(natural: number, room: number): boolean {
+  return natural + fitSlack.width <= room;
+}
+
 /** Whether what was measured `measured` tall fits a room `room` tall. */
 export function fitsHeight(measured: number, room: number): boolean {
   return measured <= room + fitSlack.height;
