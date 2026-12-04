@@ -3,8 +3,8 @@ import {
   crossingCellKey,
   crossingGridOf,
   type CrosswordSolve,
-  type CrossingAction,
   type CrossingCrossword,
+  type CrossingReaderAction,
   type CrossingPlay,
   type CrossingPuzzle,
   type CrossingWord,
@@ -12,17 +12,14 @@ import {
 } from '@slovo/core';
 import type { CrossingGridCell, CrosswordMiniCell, WheelMiss } from '@slovo/ui';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
-import { deviceClock } from '../device/device-clock';
 import { editionStrings } from '../edition/edition';
 import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
+import { useSubscribed } from '../opening';
 
 type Strings = EditionStrings['game']['dailyCrossword'];
-
-/** How often the Solve time reads the clock, in milliseconds, so each second counts on time. */
-const TICK_MS = 1000;
 
 const letterAt = (state: Pick<CrossingPlay, 'cells'>, place: PuzzlePlace) => {
   const cell = state.cells[crossingCellKey(place)];
@@ -124,83 +121,44 @@ const chipOf = ({ number, direction }: Pick<CrossingWord, 'number' | 'direction'
 
 const SUBJECT = 'the crossing Daily Crossword';
 
-/** What the screen holds of the crossword it has open: the play drawn, the last miss and whether the reader traced. */
-interface Opened {
-  readonly crossword: CrossingCrossword;
-  readonly state: CrossingPlay;
-  readonly miss: WheelMiss | undefined;
-  readonly touched: boolean;
-}
-
-const fresh = (crossword: CrossingCrossword): Opened => ({
-  crossword,
-  state: crossword.state,
-  miss: undefined,
-  touched: false,
-});
-
 /**
- * Today's crossing Daily Crossword for its screen, as the Core opened it with
- * the progress this device made, and afresh for another one opened. Each move
- * goes to the Core in turn and the play it answers is the one drawn; a move
- * that answers after another crossword opened is dropped, and a miss the Core
- * answers becomes the `miss` until the current Word changes.
- * The Solve time ticks from the device clock only while the screen is in front
- * and the app in the foreground; as the screen leaves or the app
- * goes to the background the progress is kept and the time pauses, until the
- * reader comes back. A move that fails is logged and changes nothing.
+ * Today's crossing Daily Crossword for its screen, drawn from the Core's
+ * crossword as it tells of each move, miss and solve. The Core counts the
+ * Solve time while the screen is in front and the app in the foreground; as
+ * the screen leaves or the app goes to the background it keeps the progress
+ * and the time pauses, until the reader comes back. Leaving the screen
+ * clears its miss and brings the hand coach back. A move that fails is
+ * logged and changes nothing.
  */
 export function useCrossingCrossword(crossword: CrossingCrossword): CrossingCrosswordPlay {
   const inForeground = useInForeground();
   useFocusEffect(
     useCallback(() => {
       if (!inForeground) return undefined;
-      // The clock's time counted so far: a tick adds the whole seconds since.
-      let counted = deviceClock.now().getTime();
-      const tick = () => {
-        if (crossword.solve !== undefined) return;
-        const seconds = Math.floor((deviceClock.now().getTime() - counted) / 1000);
-        if (seconds <= 0) return;
-        counted += seconds * 1000;
-        void keep(SUBJECT, crossword.play({ type: 'tick', seconds }));
-      };
-      const ticking = setInterval(tick, TICK_MS);
+      crossword.resume();
       return () => {
-        clearInterval(ticking);
-        void keep(SUBJECT, crossword.keep());
+        void keep(SUBJECT, crossword.pause());
       };
     }, [crossword, inForeground]),
   );
+  useEffect(
+    () => () => {
+      crossword.leave();
+    },
+    [crossword],
+  );
 
-  const [opened, setOpened] = useState(() => fresh(crossword));
-  if (opened.crossword !== crossword) setOpened(fresh(crossword));
-  const { state, miss, touched } = opened;
-  const play = (action: CrossingAction) => {
-    void keep(SUBJECT, crossword.play(action)).then((move) => {
-      if (move === undefined) return;
-      setOpened((now) => {
-        if (now.crossword !== crossword) return now;
-        const { outcome } = move;
-        return {
-          crossword,
-          state: move.state,
-          touched: now.touched || action.type === 'extend',
-          // A miss belongs to the Word it was traced on: another clue starts with none.
-          miss:
-            outcome.kind === 'miss'
-              ? { key: (now.miss?.key ?? 0) + 1, letters: outcome.letters }
-              : move.state.current === now.state.current
-                ? now.miss
-                : undefined,
-        };
-      });
-    });
+  const state = useSubscribed(crossword, (it) => it.state);
+  const miss = useSubscribed(crossword, (it) => it.miss);
+  const touched = useSubscribed(crossword, (it) => it.touched);
+  const solve = useSubscribed(crossword, (it) => it.solve);
+  const play = (action: CrossingReaderAction) => {
+    void keep(SUBJECT, crossword.play(action));
   };
 
   const { puzzle } = crossword;
   const strings = editionStrings.game.dailyCrossword;
   const current = puzzle.words[state.current];
-  const { solve } = crossword;
   const { current: currentWord, words, cells: filled } = state;
   // Built again only when what the grid shows changes, not at each letter of a trace.
   const cells = useMemo(
