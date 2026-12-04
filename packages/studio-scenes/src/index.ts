@@ -42,3 +42,5 @@ export { FREESTYLE_AUDIO_TAGS } from './freestyle/freestyle-sound';
 export { SAMPLE_FREESTYLE_MODULE } from './freestyle/sample-module';
 export { type Mood, Rupor } from './rupor';
 export { SlovoWordmark, WORDMARK, wordmarkSizeFor, wordmarkWidth } from './wordmark';
+export { postSlides, type WordPostProps } from './post/post-slides';
+export { WordPost } from './post/word-post';

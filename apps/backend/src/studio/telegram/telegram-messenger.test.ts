@@ -145,3 +145,85 @@ describe('the studio group post', () => {
     expect(await noOwner.tellOwner('Студія: збій')).toBe(false);
   });
 });
+
+describe('a «Пост» carousel in the group', () => {
+  /** A fake Telegram that keeps every file of a call, not only the last. */
+  function albumTelegram(status = 200) {
+    const calls: {
+      method: string;
+      fields: Record<string, string>;
+      files: Record<string, { name: string; type: string; bytes: number[] }>;
+    }[] = [];
+    const fetch: typeof globalThis.fetch = async (url, init) => {
+      const method = url instanceof URL ? (url.pathname.split('/').pop() ?? '') : '';
+      const fields: Record<string, string> = {};
+      const files: (typeof calls)[number]['files'] = {};
+      if (init?.body instanceof FormData)
+        for (const [key, value] of init.body.entries()) {
+          if (typeof value === 'string') fields[key] = value;
+          else
+            files[key] = {
+              name: value.name,
+              type: value.type,
+              bytes: [...new Uint8Array(await value.arrayBuffer())],
+            };
+        }
+      calls.push({ method, fields, files });
+      return new Response('{"ok":true}', { status });
+    };
+    return { calls, fetch };
+  }
+
+  const png = (n: number) => ({ bytes: new Uint8Array([0x89, 0x50, n]), mime: 'image/png' });
+  const album = {
+    slides: [1, 2, 3].map((n) => ({ file: png(n), fileName: `slovo-post-${String(n)}.png` })),
+    caption: '🖼 Пост: нехлюй',
+  };
+
+  const albumMessenger = (telegram: ReturnType<typeof albumTelegram>, groupId?: string) =>
+    createStudioMessenger({
+      token: 'test-token',
+      groupId,
+      owner: undefined,
+      fetch: telegram.fetch,
+    });
+
+  it('sends every slide as one album of documents, lossless, the caption under the last', async () => {
+    const telegram = albumTelegram();
+
+    expect(await albumMessenger(telegram, GROUP).postAlbumToGroup(album)).toBe('sent');
+
+    expect(telegram.calls).toHaveLength(1);
+    const [call] = telegram.calls;
+    expect(call?.method).toBe('sendMediaGroup');
+    expect(call?.fields['chat_id']).toBe(GROUP);
+    expect(JSON.parse(call?.fields['media'] ?? '[]')).toEqual([
+      { type: 'document', media: 'attach://slide1' },
+      { type: 'document', media: 'attach://slide2' },
+      { type: 'document', media: 'attach://slide3', caption: '🖼 Пост: нехлюй' },
+    ]);
+    expect(call?.files['slide2']).toEqual({
+      name: 'slovo-post-2.png',
+      type: 'image/png',
+      bytes: [0x89, 0x50, 2],
+    });
+  });
+
+  it('is off with no group and failed when Telegram refuses', async () => {
+    const none = albumTelegram();
+    expect(await albumMessenger(none).postAlbumToGroup(album)).toBe('off');
+    expect(none.calls).toEqual([]);
+
+    expect(await albumMessenger(albumTelegram(400), GROUP).postAlbumToGroup(album)).toBe('failed');
+  });
+
+  it('cuts a caption to Telegram’s limit', async () => {
+    const telegram = albumTelegram();
+    await albumMessenger(telegram, GROUP).postAlbumToGroup({
+      ...album,
+      caption: 'я'.repeat(CAPTION_LIMIT + 50),
+    });
+    const media: unknown = JSON.parse(telegram.calls[0]?.fields['media'] ?? '[]');
+    expect(media).toMatchObject([{}, {}, { caption: 'я'.repeat(CAPTION_LIMIT) }]);
+  });
+});

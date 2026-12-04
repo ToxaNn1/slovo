@@ -1,6 +1,7 @@
-import type { FreestyleVideo, RenderJob } from '@slovo/contracts/studio';
+import type { FreestyleVideo, RenderJob, WordPostCarousel } from '@slovo/contracts/studio';
 
 import type {
+  GroupAlbum,
   GroupPost,
   GroupPostOutcome,
   RenderService,
@@ -38,6 +39,8 @@ export function createFakeScenarioWriter(): FakeScenarioWriter {
 
 export interface FakeMessenger extends StudioMessenger {
   readonly posts: GroupPost[];
+  /** Every «Пост» album sent to the group. */
+  readonly albums: GroupAlbum[];
   readonly ownerMessages: string[];
   /** How every later group post ends; `sent` until a test says otherwise. */
   groupAnswers(outcome: GroupPostOutcome): void;
@@ -45,16 +48,22 @@ export interface FakeMessenger extends StudioMessenger {
 
 export function createFakeMessenger(): FakeMessenger {
   const posts: GroupPost[] = [];
+  const albums: GroupAlbum[] = [];
   const ownerMessages: string[] = [];
   let outcome: GroupPostOutcome = 'sent';
   return {
     posts,
+    albums,
     ownerMessages,
     groupAnswers: (next) => {
       outcome = next;
     },
     postToGroup(post) {
       posts.push(post);
+      return Promise.resolve(outcome);
+    },
+    postAlbumToGroup(album) {
+      albums.push(album);
       return Promise.resolve(outcome);
     },
     tellOwner(text) {
@@ -90,11 +99,18 @@ export interface FakeRenderService extends RenderService {
   readonly jobs: RenderJob[];
   /** Every ask for stills, as its video and frames. */
   readonly stillAsks: { readonly video: FreestyleVideo; readonly frames: readonly number[] }[];
+  /** Every «Пост» carousel asked to be drawn. */
+  readonly postAsks: WordPostCarousel[];
+  /** Makes every later «Пост» ask reject, as a service that draws none. */
+  failPostStills(reason?: string): void;
   /** Makes the next start reject, as a service that does not answer. */
   failNext(): void;
   /** Makes every later ask for stills reject with this reason, as a service that draws none. */
   failStills(reason?: string): void;
 }
+
+/** The fake's slide of a carousel: a PNG's first bytes and the slide's index. */
+export const fakeSlide = (at: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, at]);
 
 /** The fake's still of a frame: a JPEG's first bytes and the frame. */
 export const fakeStill = (frame: number) => new Uint8Array([0xff, 0xd8, 0xff, frame % 256]);
@@ -103,10 +119,23 @@ export function createFakeRenderService(): FakeRenderService {
   const jobs: RenderJob[] = [];
   const stillAsks: FakeRenderService['stillAsks'] = [];
   let failing = false;
+  const postAsks: WordPostCarousel[] = [];
   let failingStills: string | undefined;
+  let failingPost: string | undefined;
   return {
     jobs,
     stillAsks,
+    postAsks,
+    failPostStills: (reason = 'studio-render drew no slides') => {
+      failingPost = reason;
+    },
+    postStills(carousel) {
+      if (failingPost !== undefined) return Promise.reject(new Error(failingPost));
+      postAsks.push(carousel);
+      return Promise.resolve(
+        Array.from({ length: carousel.words.length + 2 }, (_, at) => fakeSlide(at)),
+      );
+    },
     failNext: () => {
       failing = true;
     },

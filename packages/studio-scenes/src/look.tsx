@@ -1,6 +1,7 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- carries the asset module types to the packages that import the composition
 /// <reference path="./assets.d.ts" />
 import onestBold from './assets/fonts/Onest-Bold.ttf';
+import onestMedium from './assets/fonts/Onest-Medium.ttf';
 import onestSemiBold from './assets/fonts/Onest-SemiBold.ttf';
 import unboundedBlack from './assets/fonts/Unbounded-Black.ttf';
 import unboundedExtraBold from './assets/fonts/Unbounded-ExtraBold.ttf';
@@ -74,6 +75,7 @@ export function Fonts() {
       {[
         face(WORD, unboundedBlack, 900),
         face(WORD, unboundedExtraBold, 800),
+        face(UI, onestMedium, 500),
         face(UI, onestSemiBold, 600),
         face(UI, onestBold, 700),
       ].join('')}

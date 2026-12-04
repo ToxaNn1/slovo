@@ -17,6 +17,7 @@ import {
 } from './studio-freestyle';
 
 export * from './studio-freestyle';
+export * from './studio-post';
 
 export const SCENE_TYPES = [
   'text',

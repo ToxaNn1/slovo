@@ -1,5 +1,6 @@
 import {
   DEFAULT_OVERLAY,
+  POST_SLIDE,
   normScenario,
   type Overlay,
   type Size,
@@ -12,11 +13,13 @@ import {
   OverlayComposition,
   overlayDurationInFrames,
   ScenarioComposition,
+  WordPost,
+  type WordPostProps,
 } from '@slovo/studio-scenes';
-import { Composition, registerRoot } from 'remotion';
+import { Composition, registerRoot, Still } from 'remotion';
 
 import { FreestyleRootComposition } from '../freestyle/freestyle-root';
-import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID } from './composition-id';
+import { COMPOSITION_ID, OVERLAY_COMPOSITION_ID, POST_COMPOSITION_ID } from './composition-id';
 
 /** The compositions' props as plain records, the shape Remotion takes. */
 type ScenarioProps = Record<string, unknown> & {
@@ -30,6 +33,10 @@ type OverlayProps = Record<string, unknown> & {
   size: Size;
 };
 
+type PostProps = Record<string, unknown> & WordPostProps;
+
+const postProps: PostProps = { slide: 'cover', title: 'Слова, яких тобі бракувало.' };
+
 const scenarioProps: ScenarioProps = {
   scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
   size: '9:16',
@@ -41,7 +48,7 @@ const overlayProps: OverlayProps = {
   size: '9:16',
 };
 
-/** The Remotion root the service bundles: a Scenario, an uploaded video with our overlay, a free-style video. */
+/** The Remotion root the service bundles: a Scenario, an uploaded video with our overlay, a free-style video, a «Пост» slide. */
 function Root() {
   return (
     <>
@@ -70,6 +77,12 @@ function Root() {
         })}
       />
       <FreestyleRootComposition />
+      <Still
+        id={POST_COMPOSITION_ID}
+        component={(props: PostProps) => <WordPost {...props} />}
+        {...POST_SLIDE}
+        defaultProps={postProps}
+      />
     </>
   );
 }

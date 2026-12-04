@@ -12,6 +12,7 @@
     "@remotion/cli": "4.0.547",
     "@remotion/fonts": "4.0.547",
     "@slovo/contracts": "workspace:*",
+    "@slovo/studio-scenes": "workspace:*",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "remotion": "4.0.547"

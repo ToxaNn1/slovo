@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./freestyle-frame": "./src/freestyle/freestyle-frame.tsx",
-    "./timeline": "./src/timeline.ts"
+    "./timeline": "./src/timeline.ts",
+    "./post-slides": "./src/post/post-slides.ts"
   },
   "scripts": {
     "lint": "eslint .",

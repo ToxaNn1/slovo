@@ -1,5 +1,8 @@
 import {
   FreestyleStillsSchema,
+  POST_STILLS_PATH,
+  PostStillsSchema,
+  type WordPostCarousel,
   normScenario,
   STILLS_PATH,
   RenderCallbackSchema,
@@ -17,6 +20,7 @@ import {
   createRenderApp,
   HEALTH_PATH,
   JOBS_PATH,
+  type PostStillRenderer,
   type Renderer,
   type StillRenderer,
 } from './render-app';
@@ -477,5 +481,142 @@ describe('stills of a free-style video', () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ code: 'STILLS_FAILED', message: 'the module threw' });
+  });
+});
+
+describe('the slides of a «Пост» carousel', () => {
+  const carousel: WordPostCarousel = {
+    cover: 'Слова, яких тобі бракувало.',
+    words: [
+      {
+        word: 'нехлюй',
+        stress: 4,
+        pos: 'іменник, чоловічий рід',
+        meaning: 'Недбала людина.',
+        example: '«Ти ледар, нехлюй і сачок».',
+        author: 'Всеволод Нестайко',
+        band: 'РІДКІСТЬ 4 · 1 / 1',
+      },
+    ],
+    slogan: 'Тримай слово.',
+    date: '15.12.2026',
+  };
+  const PNG = [0x89, 0x50, 0x4e, 0x47];
+
+  function fakePostStills(outcome: Error | 'slides' = 'slides') {
+    const asked: WordPostCarousel[] = [];
+    const postStills: PostStillRenderer = {
+      postStills(given) {
+        asked.push(given);
+        if (outcome instanceof Error) return Promise.reject(outcome);
+        return Promise.resolve([0, 1, 2].map((slide) => new Uint8Array([...PNG, slide])));
+      },
+    };
+    return { postStills, asked };
+  }
+
+  const ask = (service: ReturnType<typeof createRenderApp>, body: unknown, secret = SECRET) =>
+    service.app.request(POST_STILLS_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: secret },
+      body: JSON.stringify(body),
+    });
+
+  it('draws every slide of the carousel and answers them as PNGs, in order', async () => {
+    const { postStills, asked } = fakePostStills();
+    const service = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer().renderer,
+      postStills,
+    });
+
+    const response = await ask(service, carousel);
+
+    expect(response.status).toBe(200);
+    const answer = PostStillsSchema.parse(await response.json());
+    expect(answer.stills.map((still) => [...Buffer.from(still, 'base64')])).toEqual([
+      [...PNG, 0],
+      [...PNG, 1],
+      [...PNG, 2],
+    ]);
+    expect(asked).toEqual([carousel]);
+  });
+
+  it('refuses a wrong secret, a carousel it cannot read and a service that draws none', async () => {
+    const { postStills, asked } = fakePostStills();
+    const service = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer().renderer,
+      postStills,
+    });
+    expect((await ask(service, carousel, 'wrong')).status).toBe(401);
+    expect((await ask(service, { ...carousel, words: [] })).status).toBe(400);
+    expect(asked).toEqual([]);
+
+    const none = createRenderApp({ secret: SECRET, renderer: fakeRenderer().renderer });
+    expect((await ask(none, carousel)).status).toBe(503);
+  });
+
+  it('waits for the free-style stills in hand: one Chrome at a time', async () => {
+    let inHand = 0;
+    let most = 0;
+    const busy = async () => {
+      inHand += 1;
+      most = Math.max(most, inHand);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inHand -= 1;
+    };
+    const stills: StillRenderer = {
+      async stills(_video, frames) {
+        await busy();
+        return frames.map(() => new Uint8Array([0xff, 0xd8]));
+      },
+    };
+    const postStills: PostStillRenderer = {
+      async postStills() {
+        await busy();
+        return [0, 1, 2].map(() => new Uint8Array(PNG));
+      },
+    };
+    const service = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer().renderer,
+      stills,
+      postStills,
+    });
+    const freestyle: FreestyleVideo = {
+      module: 'function Video({ h }) { return h("svg"); }',
+      seconds: 8,
+      size: '9:16',
+      screenshots: [],
+      endCard: true,
+      look: 'clean',
+    };
+
+    const responses = await Promise.all([
+      service.app.request(STILLS_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [STUDIO_RENDER_SECRET_HEADER]: SECRET },
+        body: JSON.stringify({ freestyle, frames: [1] }),
+      }),
+      ask(service, carousel),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(most).toBe(1);
+  });
+
+  it('answers 502 with the error when the slides fail', async () => {
+    const { postStills } = fakePostStills(new Error('no Chrome'));
+    const service = createRenderApp({
+      secret: SECRET,
+      renderer: fakeRenderer().renderer,
+      postStills,
+    });
+
+    const response = await ask(service, carousel);
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ code: 'STILLS_FAILED', message: 'no Chrome' });
   });
 });

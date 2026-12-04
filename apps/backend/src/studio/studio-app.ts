@@ -17,6 +17,7 @@ import { generationRoutes, settleCutOffGenerations } from './generation/generati
 import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
+import { postRoutes } from './post/post-routes';
 import { createRenderQueue } from './render/render-queue';
 import { renderCallbackRoute, renderRoutes } from './render/render-routes';
 import type { StudioPorts } from './studio-ports';
@@ -134,7 +135,8 @@ export function studioApp({
     .route('/', studioLibraryApi({ database, clock, files: ports.files }))
     .route('/', renderRoutes(queue))
     .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))
-    .route('/', freestyleRoutes({ database, clock, ports, queue }));
+    .route('/', freestyleRoutes({ database, clock, ports, queue }))
+    .route('/', postRoutes({ database, clock, ports }));
 
   const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {

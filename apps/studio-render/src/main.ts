@@ -9,6 +9,7 @@ const { app } = createRenderApp({
   secret: process.env['STUDIO_RENDER_SECRET'],
   renderer,
   stills: renderer,
+  postStills: renderer,
 });
 serve({ fetch: app.fetch, port }, ({ port: listening }) => {
   process.stdout.write(`studio-render listens on ${String(listening)}\n`);
