@@ -1,7 +1,7 @@
 import type { Correction } from '@slovo/contracts';
 import { parseStandardExample } from '@slovo/contracts';
 
-import type { TextComparison } from '../text/text-comparison';
+import type { TextComparison } from '../../text/text-comparison';
 
 /** A Correction's main standard equivalent, the Distractor a Round asking about another Correction may offer. */
 export const mainEquivalentOf = (correction: Correction): string =>

@@ -214,8 +214,14 @@ function synonymRound(
       random,
     );
   const rows = byEnding(others, ending, (row) => freeOf(row)[0]?.text.toLowerCase(), random);
+  /** Each row's free members; the first is the one a pick takes, so it is taken before the next row. */
   function* membersOf() {
-    for (const row of rows) yield freeOf(row).map((member) => ({ key: textOf(member), member }));
+    for (const row of rows) {
+      const free = freeOf(row);
+      yield free.map((member) => ({ key: textOf(member), member }));
+      const [first] = free;
+      if (first !== undefined) taken.add(textOf(first));
+    }
   }
   const picked = pickDistractors(textOf(right), membersOf(), { taken });
   const distractors = picked.map(({ member }) => member);

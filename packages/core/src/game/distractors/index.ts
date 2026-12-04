@@ -4,12 +4,12 @@ import { keptPerEntry } from '../../kept-per-entry';
 import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
-import { ROUND_OPTIONS } from '../game-mode';
 import { ENDING_LETTERS, sharedEnding } from './letters';
 
 export { correctionOptions } from './correction-fit';
-export { optionsOf, pickDistractors, type Offer, type PickedOptions } from './pick';
-import { optionsOf, pickDistractors, type Offer, type PickedOptions } from './pick';
+export { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
+export { standardFormOf } from './standard-form';
+import { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 export type { DistractorTraits } from './grammar';
 
 /**

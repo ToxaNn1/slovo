@@ -4,9 +4,9 @@ import { keptPerEntry } from '../../kept-per-entry';
 import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
-import { mainEquivalentOf, standardFormOf } from '../standard-form';
+import { mainEquivalentOf, standardFormOf } from './standard-form';
 import { grammarOf, type DistractorTraits, type Grammar } from './grammar';
-import { ROUND_OPTIONS } from '../game-mode';
+import { ROUND_OPTIONS } from './pick';
 import { optionsOf, pickDistractors, type PickedOptions } from './pick';
 import { ENDING_LETTERS, sharedEnding } from './letters';
 

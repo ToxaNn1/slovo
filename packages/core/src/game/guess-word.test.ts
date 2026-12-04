@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SynonymRow, Word } from '@slovo/contracts';
+import type { SynonymRow } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
-import { createTextComparison } from '../text/text-comparison';
 import { guessWord } from './guess-word';
 
 /** Seeds far apart, so their first draws differ. */

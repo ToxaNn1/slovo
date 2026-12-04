@@ -1,7 +1,9 @@
 import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
-import { ROUND_OPTIONS } from '../game-mode';
 import { nearlyAlike } from './letters';
+
+/** How many options a Round offers, exactly one of them correct. */
+export const ROUND_OPTIONS = 4;
 
 /**
  * A Distractor a pick may offer: its Comparison Key, which no two options
@@ -40,10 +42,10 @@ export function pickDistractors<T extends Offer>(
   const all = apart ? Array.from(groups) : groups;
   const chosen = new Set<number>();
   for (const closeToo of apart ? [false, true] : [true]) {
+    if (picked.length === count) break;
     let index = -1;
     for (const group of all) {
       index += 1;
-      if (picked.length === count) break;
       if (chosen.has(index)) continue;
       const offer = group.find(
         ({ key, ruledOutBy }) =>
@@ -55,6 +57,8 @@ export function pickDistractors<T extends Offer>(
       keys.add(offer.key);
       optionKeys.push(offer.key);
       picked.push(offer);
+      // Stop before the next group is drawn: a lazy group may draw randomness.
+      if (picked.length === count) break;
     }
   }
   return picked;

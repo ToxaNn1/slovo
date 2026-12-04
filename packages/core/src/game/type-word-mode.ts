@@ -1,5 +1,5 @@
 import { nonStandardSentenceOf, plays } from './correction-mode';
-import { standardFormOf } from './standard-form';
+import { standardFormOf } from './distractors';
 import type { GameMode } from './game-mode';
 
 /**

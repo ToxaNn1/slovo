@@ -102,7 +102,7 @@ describe('the options of a pick', () => {
       right: 'a',
       candidates: ['b', 'c', 'd', 'e'],
       more: { ruledOutBy: (text: string) => (text === 'c' ? 'b' : text === 'd' ? 'a' : '') },
-      expected: ['a', 'b', 'e', undefined],
+      expected: undefined,
     },
     {
       case: 'takes as many Distractors as it is told',
@@ -114,7 +114,7 @@ describe('the options of a pick', () => {
   ])('$case', ({ right, candidates, more, expected }) => {
     for (const seed of SEEDS) {
       const picked = optionsFor(right, candidates, more, seed);
-      if (expected.includes(undefined)) {
+      if (expected === undefined) {
         expect(picked).toBeUndefined();
         continue;
       }
@@ -182,7 +182,10 @@ describe('the items that end most like a text', () => {
     const order = byEnding(
       items,
       'sing',
-      (item) => item.split(':')[2] || undefined,
+      (item) => {
+        const text = item.split(':')[2];
+        return text === '' ? undefined : text;
+      },
       seededRandom(1),
       (item) => Number(item.split(':')[1]),
     );
@@ -1117,6 +1120,129 @@ describe('the Distractors a Round of «Обери правильне» offers by
       expect(roundOf('до речі', pool, seed)).toBe(undefined);
       expect(distractorsOf('до речі', [...pool, 'між іншим', 'загалом'], seed)).toEqual(
         ['загалом', 'між іншим', 'одне слово'].sort(),
+      );
+    }
+  });
+});
+
+describe('the Distractors a Round of «Обери правильне» offers, whatever the case and Stress marks of their words', () => {
+  /** The Edition's language, with the signs and noun classes the words below are read by. */
+  const uk = language({
+    sortLocale: 'uk',
+    partOfSpeechSigns: {
+      verb: { endings: ['ти'] },
+      adjective: { endings: ['ий'] },
+      adverb: { words: ['легко', 'раптом', 'тепер', 'загалом'] },
+    },
+    nounClasses: {
+      masculine: ['відгук', 'знімок', 'кінець', 'приклад'],
+      feminine: ['сторона'],
+    },
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as written. */
+  const of = (main: string): Correction =>
+    marked(`c_${main}`, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${main}** було.`,
+    });
+
+  const distractorsOf = (main: string, pool: readonly string[], seed: number): string[] => {
+    const round = fitRound({
+      answer: of(main),
+      eligible: [of(main), ...pool.map(of)],
+      random: seededRandom(seed),
+      comparison: uk,
+    });
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options
+      .filter((_, place) => place !== round.correct)
+      .map(({ text }) => text)
+      .sort();
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6];
+
+  it('are of the part of speech the signs name, whatever the case and Stress marks', () => {
+    const pool = ['РАПТОМ', 'те́пер', 'Загалом', 'Зручний', 'шукати', 'відгук'];
+    for (const seed of seeds)
+      expect(distractorsOf('Ле́гко', pool, seed)).toEqual(['РАПТОМ', 'Загалом', 'те́пер'].sort());
+  });
+
+  it('are nouns of the class the first listed word of each names, whatever its case and Stress marks', () => {
+    const pool = [
+      'знімок екрана',
+      'щасливий кінець',
+      'ПРИКЛАД',
+      'зацікавлена сторона',
+      'відгуку',
+      'зручний',
+    ];
+    for (const seed of seeds)
+      expect(distractorsOf('Ві́дгук', pool, seed)).toEqual(
+        ['ПРИКЛАД', 'знімок екрана', 'щасливий кінець'].sort(),
+      );
+  });
+});
+
+describe('the Distractors a Round of «Обери правильне» offers for an interjection or an adjective (sim replay 02.12)', () => {
+  /** The Edition's language, with the signs and noun classes the uk Edition gives the words below. */
+  const uk = language({
+    sortLocale: 'uk',
+    partOfSpeechSigns: {
+      adjective: { endings: ['ий', 'ній'] },
+      interjection: { words: ['ого', 'ой', 'вибач', 'дякую'] },
+    },
+    nounClasses: {
+      masculine: ['кінець'],
+      masculineAnimate: ['користувач'],
+      feminine: ['зустріч', 'їжа'],
+    },
+  });
+
+  /** A Correction whose standard sentence marks its main equivalent as written. */
+  const of = (main: string): Correction =>
+    marked(`c_${main}`, 'anglicism', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Тут not ${main}.`,
+      standard: `Тут **${main}**.`,
+    });
+
+  const roundOf = (main: string, pool: readonly string[], seed: number) =>
+    fitRound({
+      answer: of(main),
+      eligible: [of(main), ...pool.map(of)],
+      random: seededRandom(seed),
+      comparison: uk,
+    });
+
+  const optionsOfRound = (main: string, pool: readonly string[], seed: number): string[] => {
+    const round = roundOf(main, pool, seed);
+    if (round?.form !== 'pick') throw new Error('No pick Round');
+    return round.options.map(({ text }) => text).sort();
+  };
+
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  it('are no nouns for an interjection («Сорі, я запізнився» → вибач)', () => {
+    const nouns = ['зустріч', 'користувач', 'їжа нашвидкуруч'];
+    for (const seed of seeds) {
+      expect(roundOf('вибач', nouns, seed)).toBe(undefined);
+      expect(optionsOfRound('вибач', [...nouns, 'ого', 'ой', 'дякую'], seed)).toEqual(
+        ['вибач', 'дякую', 'ого', 'ой'].sort(),
+      );
+    }
+  });
+
+  it('are no noun phrases for an adjective («рандомний» → випадковий)', () => {
+    const pool = ['зручний', 'щасливий кінець', 'ремісничий'];
+    for (const seed of seeds) {
+      expect(roundOf('випадковий', pool, seed)).toBe(undefined);
+      expect(optionsOfRound('випадковий', [...pool, 'цікавий'], seed)).toEqual(
+        ['випадковий', 'зручний', 'ремісничий', 'цікавий'].sort(),
       );
     }
   });
