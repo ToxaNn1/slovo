@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -97,9 +98,17 @@ export interface VerticalPagerProps<Item> {
   /**
    * The pages in order. Pages change or join after the current one; when the
    * current page or one before it changes, `showPage` keeps the page on screen.
+   * With `pageKey`, the pager follows the page on screen itself when pages
+   * before it leave while it rests.
    */
   readonly items: readonly Item[];
   readonly renderPage: (item: Item, index: number) => ReactNode;
+  /**
+   * What an item's page is known by, so a page that moves to another index,
+   * as when a page before it leaves, stays drawn as it is. Without it a page
+   * is known by its index.
+   */
+  readonly pageKey?: (item: Item) => string;
   /** The page shown first. */
   readonly initialIndex?: number;
   /**
@@ -194,6 +203,7 @@ const TurnToNextPageOnUIContext = createContext<(() => void) | undefined>(undefi
 export function VerticalPager<Item>({
   items,
   renderPage,
+  pageKey,
   initialIndex = 0,
   onIndexChange,
   onIndexSettled,
@@ -230,6 +240,40 @@ export function VerticalPager<Item>({
   const turnFrom = useSharedValue(0);
   const scrolls = useSharedValue<Record<number, PageScroll>>({});
   const turning = useSharedValue(false);
+
+  /** Each page's key: its item's, with how many pages before it share it. */
+  const keys = useMemo(() => keysOf(items, pageKey), [items, pageKey]);
+  /** The pages the pager last drew, and their keys. */
+  const [drawn, setDrawn] = useState({ items, keys });
+  /** The item that last took the place of another while the pager stood on its page. */
+  const [takenInPlace, setTakenInPlace] = useState<{ readonly item: Item } | undefined>(undefined);
+  /** The page the pager last followed its page on screen to, for the UI thread. */
+  const [followed, setFollowed] = useState<{ readonly to: number } | undefined>(undefined);
+  if (drawn.keys !== keys) {
+    setDrawn({ items, keys });
+    const was = drawn.keys[index];
+    const movedTo = was === undefined ? -1 : keys.indexOf(was);
+    const now = items[index];
+    if (movedTo !== -1 && movedTo < index && index === rested && index === nearest) {
+      // Pages before the one on screen left and it stands at rest: it stays
+      // on screen, at its new index, drawn as it is.
+      setIndex(movedTo);
+      setNearest(movedTo);
+      setRested(movedTo);
+      setFollowed({ to: movedTo });
+    } else if (
+      now !== undefined &&
+      (pageKey === undefined ? now !== drawn.items[index] : keys[index] !== was)
+    ) {
+      // Another item came to the page the pager stands on, with no turn.
+      setTakenInPlace({ item: now });
+    }
+  }
+  useLayoutEffect(() => {
+    if (followed === undefined) return;
+    turnedTo.value = followed.to;
+    position.value = followed.to;
+  }, [followed, turnedTo, position]);
 
   useEffect(() => {
     lastIndex.value = lastPage;
@@ -485,8 +529,8 @@ export function VerticalPager<Item>({
             {height > 0 &&
               visible.map((item, offset) => (
                 <Page
-                  key={first + offset}
-                  item={item}
+                  key={keys[first + offset]}
+                  takenInPlace={item === takenInPlace?.item}
                   index={first + offset}
                   current={first + offset === index}
                   onScreen={first + offset === index || first + offset === rested}
@@ -508,7 +552,7 @@ export function VerticalPager<Item>({
 }
 
 function Page({
-  item,
+  takenInPlace,
   index,
   current,
   onScreen,
@@ -520,8 +564,11 @@ function Page({
   crossFade,
   children,
 }: {
-  /** What the page shows, only ever compared with what it showed before. */
-  item: unknown;
+  /**
+   * Whether the page's item took the place of another while the pager stood
+   * on the page, with no turn to it, as when the Feed drops the card on screen.
+   */
+  takenInPlace: boolean;
   index: number;
   current: boolean;
   /** Current, or still moving off screen after a turn. */
@@ -535,15 +582,6 @@ function Page({
   crossFade: boolean;
   children: ReactNode;
 }) {
-  // An item that comes while the page was and stays current took the place of
-  // the one before the reader, as when the Feed drops the card on screen.
-  const [shown, setShown] = useState({ item, current, takenInPlace: false });
-  if (shown.item !== item || shown.current !== current)
-    setShown({
-      item,
-      current,
-      takenInPlace: shown.item === item ? shown.takenInPlace : shown.current && current,
-    });
   const style = useAnimatedStyle(() =>
     crossFade
       ? { opacity: Math.max(1 - Math.abs(index - position.value), 0), transform: [] }
@@ -561,7 +599,7 @@ function Page({
       <PageIndexContext value={index}>
         <PageOnScreenContext value={onScreen}>
           <PageCurrentContext value={current}>
-            <PageTakenInPlaceContext value={shown.takenInPlace}>
+            <PageTakenInPlaceContext value={takenInPlace}>
               <PageTurnActionsContext value={turnActions}>
                 <TurnToNextPageContext value={turnToNext}>
                   <TurnToNextPageOnUIContext value={turnToNextOnUI}>
@@ -728,6 +766,17 @@ function keepMax(scrolls: SharedValue<Record<number, PageScroll>>, index: number
   scrolls.value = { ...scrolls.value, [index]: { y, max } };
 }
 
+/** Keeps where `index`'s page stands, `y`, once the page came to that index from another. */
+function keepAt(
+  scrolls: SharedValue<Record<number, PageScroll>>,
+  index: number,
+  y: SharedValue<number>,
+  max: number,
+) {
+  'worklet';
+  scrolls.value = { ...scrolls.value, [index]: { y: Math.min(y.value, max), max } };
+}
+
 /** Forgets the scroll of `index`'s page, once that page is no longer drawn. */
 function forget(scrolls: SharedValue<Record<number, PageScroll>>, index: number) {
   'worklet';
@@ -831,11 +880,14 @@ function PageScrollView({
 
   useEffect(() => {
     const handBack = outer?.();
+    // A page that moved to another index keeps its scroll there.
+    if (nested.current === 0 && content.current > 0)
+      scheduleOnUI(keepAt, scrolls, index, heldAt, Math.max(content.current - viewport.current, 0));
     return () => {
       scheduleOnUI(forget, scrolls, index);
       handBack?.();
     };
-  }, [index, scrolls, outer]);
+  }, [index, scrolls, outer, heldAt]);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
@@ -885,6 +937,24 @@ function PageScrollView({
       </AnimatedScrollView>
     </NestScrollContext>
   );
+}
+
+/**
+ * Each page's key: by `pageKey`, with how many pages before it share it, so
+ * two pages of one key stay apart; else by its index.
+ */
+function keysOf<Item>(
+  items: readonly Item[],
+  pageKey: ((item: Item) => string) | undefined,
+): readonly string[] {
+  if (pageKey === undefined) return items.map((_, index) => String(index));
+  const seen = new Map<string, number>();
+  return items.map((item) => {
+    const key = pageKey(item);
+    const before = seen.get(key) ?? 0;
+    seen.set(key, before + 1);
+    return `${key}#${String(before)}`;
+  });
 }
 
 const styles = StyleSheet.create({

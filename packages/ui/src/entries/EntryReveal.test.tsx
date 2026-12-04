@@ -7,10 +7,11 @@ import {
   ReduceMotionProvider,
   RevealPace,
   VerticalPager,
+  type VerticalPagerHandle,
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { createRef, type ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -259,8 +260,12 @@ describe('the pace of the Entry card reveal in one visit to the Feed', () => {
 const LEMMAS = ['first', 'second', 'third', 'fourth'];
 const hidden = { includeHiddenElements: true };
 
-/** The Feed's pager of Word cards, one per Lemma, under the reader's Reduce Motion setting. */
+/**
+ * The Feed's pager of Word cards, one per Lemma, under the reader's Reduce
+ * Motion setting; its pages are keyed by their Lemma, as the Feed keys them.
+ */
 async function renderPager(reduceMotion = false, items: readonly string[] = LEMMAS) {
+  const handle = createRef<VerticalPagerHandle>();
   const haptics: Haptics = {
     selection: jest.fn(),
     impactLight: jest.fn(),
@@ -273,8 +278,10 @@ async function renderPager(reduceMotion = false, items: readonly string[] = LEMM
       <ReduceMotionProvider reduceMotion={reduceMotion}>
         <HapticsProvider haptics={haptics}>
           <VerticalPager
+            ref={handle}
             testID="feed"
             items={shown}
+            pageKey={(lemma) => lemma}
             onIndexChange={jest.fn()}
             renderPage={(lemma) => (
               <EntryCard
@@ -294,11 +301,18 @@ async function renderPager(reduceMotion = false, items: readonly string[] = LEMM
   await act(async () => {
     await Promise.resolve();
   });
-  /** The pager with other cards, as when the Feed drops or puts back some. */
-  return async (shown: readonly string[]) => {
+  /**
+   * The pager with other cards, as when the Feed drops or puts back some, and
+   * then, as the Feed does, the page of the reader's card at `readerAt`.
+   */
+  return async (shown: readonly string[], readerAt?: number) => {
     await rendered.rerender(pager(shown));
     await act(async () => {
       await Promise.resolve();
+    });
+    if (readerAt === undefined) return;
+    await act(() => {
+      handle.current?.showPage(readerAt);
     });
   };
 }
@@ -407,6 +421,21 @@ describe('the Entry card reveal in the Feed', () => {
     await wait(200);
     expect(cardPart('third', 'word-lemma-flying').opacity).toBeGreaterThan(0);
     expect(cardPart('third', 'word-details').opacity).toBeLessThan(1);
+  });
+
+  it('keeps the card on screen as it is when a card before it leaves', async () => {
+    const showCards = await renderPager();
+    await wait(1000);
+    await flickUp();
+    await wait(300 + 1000);
+
+    // The card the reader passed leaves the Feed, as a Word of the Day landing's card does.
+    await showCards(LEMMAS.slice(1), 0);
+    for (const ms of [0, 50, 200]) {
+      await wait(ms);
+      expect(cardPart('second', 'word-lemma-flying')).toEqual(revealed);
+      expect(cardPart('second', 'word-details')).toEqual(revealed);
+    }
   });
 
   it('plays the reveal once, and shows it whole when the reader comes back', async () => {

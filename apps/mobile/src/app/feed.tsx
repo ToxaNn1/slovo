@@ -149,6 +149,8 @@ function FeedScreen() {
               items={cards}
               initialIndex={feed.startPosition}
               renderPage={renderPage}
+              // A card's page stays drawn as it is when a card before it leaves.
+              pageKey={pageKey}
               onIndexChange={onIndexChange}
               // The reader's place hears of a turn once the page rests (27.11 pass).
               onIndexSettled={onCardChange}

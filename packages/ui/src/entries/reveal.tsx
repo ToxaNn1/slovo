@@ -1,7 +1,15 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { createContext, useContext, useEffect, useMemo, type ReactNode, type Ref } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { type HostInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -141,12 +149,26 @@ function useEntryReveal() {
     return headlineEasing(stepOf(elapsed.value, delay, duration));
   });
 
+  // A card drawn beside the one on screen that took its place is whole at
+  // once, before the screen draws it: the screen never goes blank under the reader.
+  useLayoutEffect(() => {
+    if (!takenInPlace || started.value) return;
+    started.value = true;
+    elapsed.value = FULL_END;
+  }, [takenInPlace, started, elapsed]);
+
   const known = reduceMotion === false;
   // Plays once the card is in view: resting on screen, or partly there as a swipe moves it.
   useAnimatedReaction(
     () => known && (settle === undefined || Math.abs(settle.position.value - settle.page) < 1),
     (inView) => {
       if (!inView || started.value) return;
+      if (takenInPlace) {
+        // Drawn beside the card on screen, it took that card's place: whole at once.
+        started.set(true);
+        elapsed.set(FULL_END);
+        return;
+      }
       const playFast = playsFast(pacer);
       const end = playFast ? FAST_END : FULL_END;
       started.set(true);
@@ -159,7 +181,7 @@ function useEntryReveal() {
         }),
       );
     },
-    [known, settle, pacer],
+    [known, settle, pacer, takenInPlace],
   );
   useAnimatedReaction(
     (): Towards | undefined => {
@@ -190,14 +212,16 @@ function useEntryReveal() {
     // With motion the headline and details carry the entrance; the card is there at once.
     faded.value = reduceMotion
       ? onScreen
-        ? withTiming(1, {
-            duration: motion.reduceMotion.duration,
-            easing: fadeEasing,
-            reduceMotion: ReduceMotion.Never,
-          })
+        ? takenInPlace
+          ? 1
+          : withTiming(1, {
+              duration: motion.reduceMotion.duration,
+              easing: fadeEasing,
+              reduceMotion: ReduceMotion.Never,
+            })
         : 0
       : 1;
-  }, [reduceMotion, onScreen, faded]);
+  }, [reduceMotion, onScreen, takenInPlace, faded]);
   const fade = useAnimatedStyle(() => ({ opacity: faded.value }));
   return { fade, reveal };
 }
