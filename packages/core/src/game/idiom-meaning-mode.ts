@@ -1,11 +1,7 @@
 import type { Idiom } from '@slovo/contracts';
 
-import { ROUND_OPTIONS, type GameMode, type RoundOption } from './game-mode';
-import { byFit, sharedEnding } from '../entries/form-fit';
-import { shuffled } from '../shuffled';
-
-/** How many last letters of a Definition's first word count towards its fit with the right one's. */
-const ENDING_LETTERS = 3;
+import { byEnding, pickOptions } from './distractors';
+import type { GameMode, RoundOption } from './game-mode';
 
 /** A Definition's first word in lower case, a rough sign of its grammatical class. */
 const firstWordOf = (text: string): string =>
@@ -39,35 +35,30 @@ export const idiomMeaningMode: GameMode = {
     if (answer.kind !== 'idiom' || !plays(answer)) return undefined;
     const right = answer.primaryDefinition;
     const keyOf = (text: string) => comparison.key(text, 'definition');
-    const taken = new Set([right, ...answer.extraDefinitions].map(keyOf));
     const others = eligible.filter(
       (entry): entry is Idiom => entry.kind === 'idiom' && entry.id !== answer.id && plays(entry),
     );
-    const distractors: string[] = [];
-    const ending = firstWordOf(right);
-    const order = byFit(
+    const order = byEnding(
       others,
-      ({ idiomType, primaryDefinition }) =>
-        (idiomType === answer.idiomType ? 0 : ENDING_LETTERS + 1) +
-        ENDING_LETTERS -
-        sharedEnding(ending, firstWordOf(primaryDefinition), ENDING_LETTERS),
+      firstWordOf(right),
+      ({ primaryDefinition }) => firstWordOf(primaryDefinition),
+      random,
+      ({ idiomType }) => (idiomType === answer.idiomType ? 0 : 1),
+    );
+    const picked = pickOptions(
+      right,
+      order.map(({ primaryDefinition }) => primaryDefinition),
+      { keyOf, taken: answer.extraDefinitions.map(keyOf) },
       random,
     );
-    for (const other of order) {
-      if (distractors.length === ROUND_OPTIONS - 1) break;
-      const text = other.primaryDefinition;
-      if (taken.has(keyOf(text))) continue;
-      taken.add(keyOf(text));
-      distractors.push(text);
-    }
-    if (distractors.length < ROUND_OPTIONS - 1) return undefined;
-    const options = shuffled([right, ...distractors], random);
+    if (picked === undefined) return undefined;
+    const { options, correct } = picked;
     return {
       form: 'pick',
       prompt: answer.expression,
       labelKind: 'meaning',
       options: options.map(optionOf),
-      correct: options.indexOf(right),
+      correct,
       sheet: { answer: optionOf(right), example: answer.examples[0] },
     };
   },

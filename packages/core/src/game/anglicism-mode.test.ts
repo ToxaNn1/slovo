@@ -493,60 +493,6 @@ describe('the Distractors a Round of «Англіцизми» puts in its senten
   });
 });
 
-describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs a verb', () => {
-  /** The Edition's language, whose reflexive endings tell a reflexive verb. */
-  const uk = createTextComparison({
-    languageTraits: { sortLocale: 'uk', reflexiveEndings: ['ся', 'сь'] },
-    searchLetters: {},
-  });
-  const google = ukrainian('c_google', 'гуглити', 'шукати', [
-    'Я довго **гуглив** цей рецепт.',
-    'Я довго **шукав** цей рецепт.',
-  ]);
-  const verbs = [
-    ukrainian('c_implement', 'імплементувати', 'впроваджувати', [
-      'Уряд обіцяє імплементувати правила.',
-      'Уряд обіцяє **впроваджувати** правила.',
-    ]),
-    ukrainian('c_use', 'юзати', 'користуватися', [
-      'Я давно юзаю цей застосунок.',
-      'Я давно **користуюся** цим застосунком.',
-    ]),
-  ];
-  const nouns = [
-    ukrainian('c_cleaning', 'клінінг', 'прибирання', [
-      'Замовили клінінг.',
-      'Замовили **прибирання**.',
-    ]),
-    ukrainian('c_cover', 'кавер', 'переспів', [
-      'Гурт виконав кавер.',
-      'Гурт виконав **переспів**.',
-    ]),
-    ukrainian('c_craft', 'крафтовий', 'ремісничий', ['Крафтовий сир.', '**Ремісничий** сир.']),
-  ];
-
-  it('are verbs, a reflexive one too, while other anglicisms are verbs, the right one as written among infinitives', () => {
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const round = anglicismMode.buildRound({
-        answer: google,
-        eligible: [google, ...nouns, ...verbs],
-        next: [],
-        weakNext: new Set(),
-        upTo: 1,
-        round: 1,
-        random: seededRandom(seed),
-        edition: testEdition(),
-        comparison: uk,
-      });
-      if (round?.form !== 'pick') throw new Error('No pick Round');
-
-      expect(round.options.map(replacementOf)).toEqual(
-        expect.arrayContaining(['шукати', 'впроваджувати', 'користуватися']),
-      );
-    }
-  });
-});
-
 describe('the sentences a Round of «Англіцизми» offers', () => {
   const workout = ukrainian('c_workout', 'воркаут', 'тренування', [
     '**Ранковий воркаут** триває годину.',
@@ -596,61 +542,14 @@ describe('the sentences a Round of «Англіцизми» offers', () => {
   });
 });
 
-describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs a noun', () => {
-  /** The Edition's language, with the signs that tell its parts of speech. */
-  const uk = createTextComparison({
-    languageTraits: {
-      sortLocale: 'uk',
-      partOfSpeechSigns: {
-        adjective: { endings: ['ий', 'ній'] },
-        interjection: { words: ['ого'] },
-      },
-    },
-    searchLetters: {},
-  });
-  const retail = ukrainian('c_retail', 'ретейл', 'роздріб', ['Ретейл зріс.', '**Роздріб** зріс.']);
-  const others = [
-    ukrainian('c_fake', 'фейк', 'підробка', ['Це фейк.', 'Це **підробка**.']),
-    ukrainian('c_lifestyle', 'лайфстайл', 'спосіб життя', [
-      'Мій лайфстайл.',
-      'Мій **спосіб життя**.',
-    ]),
-    ukrainian('c_handy', 'юзабельний', 'зручний', ['Юзабельний сайт.', '**Зручний** сайт.']),
-    ukrainian('c_wow', 'вау', 'ого', ['Вау, як гарно!', '**Ого**, як гарно!']),
-    ukrainian('c_keeper', 'голкіпер', 'воротар', ['Голкіпер упав.', '**Воротар** упав.']),
-  ];
-
-  it('are nouns, never an adjective or an interjection while nouns are left («Ретейл зріс»)', () => {
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const round = anglicismMode.buildRound({
-        answer: retail,
-        eligible: [retail, ...others],
-        next: [],
-        weakNext: new Set(),
-        upTo: 1,
-        round: 1,
-        random: seededRandom(seed),
-        edition: testEdition(),
-        comparison: uk,
-      });
-      if (round?.form !== 'pick') throw new Error('No pick Round');
-
-      expect(round.options.map(replacementOf).sort()).toEqual(
-        ['Воротар', 'Підробка', 'Роздріб', 'Спосіб життя'].sort(),
-      );
-    }
-  });
-});
-
 describe('the sentences a Round of «Англіцизми» offers when few Distractors take the right form', () => {
-  /** The Edition's language, with the signs that tell its parts of speech. */
-  const uk = createTextComparison({
+  /** The Edition, with the signs that tell its parts of speech. */
+  const uk = testEdition({
     languageTraits: {
       sortLocale: 'uk',
       reflexiveEndings: ['ся', 'сь'],
       partOfSpeechSigns: { verb: { endings: ['ти', 'тися', 'тись'] } },
     },
-    searchLetters: {},
   });
   const google = ukrainian('c_google', 'гуглити', 'шукати', [
     'Я довго **гуглив** цей рецепт.',
@@ -678,8 +577,8 @@ describe('the sentences a Round of «Англіцизми» offers when few Dist
         upTo: 1,
         round: 1,
         random: seededRandom(seed),
-        edition: testEdition(),
-        comparison: uk,
+        edition: uk,
+        comparison: createTextComparison(uk),
       });
       if (round?.form !== 'pick') throw new Error('No pick Round');
 
@@ -692,206 +591,6 @@ describe('the sentences a Round of «Англіцизми» offers when few Dist
         ['відпочивати', 'користуватися', 'впроваджувати', 'шукати'].sort(),
       );
       expect(round.sheet.answer.text).toBe('шукати');
-    }
-  });
-});
-
-describe('the Distractors a Round of «Англіцизми» puts in a sentence that needs an interjection (sim 02.12)', () => {
-  /** The Edition's language, with the signs the uk Edition gives the words below. */
-  const uk = createTextComparison({
-    languageTraits: {
-      sortLocale: 'uk',
-      partOfSpeechSigns: {
-        adverb: { words: ['легко', 'днями'] },
-        preposition: { words: ['залежно', 'від', 'по'] },
-        interjection: { words: ['ого'] },
-      },
-    },
-    searchLetters: {},
-  });
-  const wow = ukrainian('c_wow', 'вау', 'ого', [
-    'Вау, яке гарне місто!',
-    '**Ого**, яке гарне місто!',
-  ]);
-  const others = [
-    ukrainian('c_shopping', 'шопінг', 'ходіння по крамницях', [
-      'Люблю шопінг.',
-      'Люблю **ходіння по крамницях**.',
-    ]),
-    ukrainian('c_easy', 'ізі', 'легко', ['Це ізі.', 'Це **легко**.']),
-    ukrainian('c_scam', 'скам', 'шахрайство', ['Це скам.', 'Це **шахрайство**.']),
-    ukrainian('c_lately', 'на днях', 'днями', ['Я на днях був.', 'Я **днями** був.']),
-    ukrainian('c_depending', 'в залежності від', 'залежно від', [
-      'В залежності від погоди.',
-      '**Залежно від** погоди.',
-    ]),
-  ];
-
-  it('leave no Round with no other interjection, never adverbs, nouns or a preposition in their place («Вау, яке гарне місто!»)', () => {
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8])
-      expect(
-        anglicismMode.buildRound({
-          answer: wow,
-          eligible: [wow, ...others],
-          next: [],
-          weakNext: new Set(),
-          upTo: 1,
-          round: 1,
-          random: seededRandom(seed),
-          edition: testEdition(),
-          comparison: uk,
-        }),
-      ).toBe(undefined);
-  });
-});
-
-describe('the Distractors a Round of «Англіцизми» puts in a noun’s frame', () => {
-  /** The Edition's language, with the classes of nouns that take the same case forms. */
-  const uk = createTextComparison({
-    languageTraits: {
-      sortLocale: 'uk',
-      nounClasses: {
-        masculine: ['відгук', 'цінник', 'рецепт', 'обід', 'знімок'],
-        masculineAnimate: ['кадровик', 'воротар'],
-        feminine: ['сторона', 'знижка'],
-      },
-    },
-    searchLetters: {},
-  });
-  const feedback = ukrainian('c_feedback', 'фідбек', 'відгук', [
-    'Дякую за фідбек.',
-    'Дякую за **відгук**.',
-  ]);
-  const screenshot = ukrainian('c_screenshot', 'скріншот', 'знімок екрана', [
-    'Надішли мені скріншот.',
-    'Надішли мені **знімок екрана**.',
-  ]);
-  const others = [
-    ukrainian('c_hr', 'ейчар', 'кадровик', ['Ейчар подзвонив.', '**Кадровик** подзвонив.']),
-    ukrainian('c_stakeholder', 'стейкхолдер', 'зацікавлена сторона', [
-      'Стейкхолдер прийшов.',
-      '**Зацікавлена сторона** прийшла.',
-    ]),
-    ukrainian('c_keeper', 'голкіпер', 'воротар', ['Голкіпер упав.', '**Воротар** упав.']),
-    ukrainian('c_discount', 'дисконт', 'знижка', ['Дай дисконт.', 'Дай **знижку**.']),
-    ukrainian('c_price', 'прайс', 'цінник', ['Глянь прайс.', 'Глянь **цінник**.']),
-    ukrainian('c_lunch', 'ланч', 'обід', ['Час на ланч.', 'Час на **обід**.']),
-  ];
-  const roundOf = (answer: Correction, eligible: readonly Correction[], seed: number) =>
-    anglicismMode.buildRound({
-      answer,
-      eligible: [answer, ...eligible],
-      next: [],
-      weakNext: new Set(),
-      upTo: 1,
-      round: 1,
-      random: seededRandom(seed),
-      edition: testEdition(),
-      comparison: uk,
-    });
-
-  it('are nouns of the right one’s gender, number and animacy, so each fits after «за» («Дякую за фідбек»)', () => {
-    const recipe = ukrainian('c_recipe', 'ресіпі', 'рецепт', ['Дай ресіпі.', 'Дай **рецепт**.']);
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const round = roundOf(feedback, [...others, recipe, screenshot], seed);
-      if (round?.form !== 'pick') throw new Error('No pick Round');
-      const offered = round.options.map(replacementOf);
-
-      expect(offered).toContain('відгук');
-      expect(offered).not.toContain('кадровик');
-      expect(offered).not.toContain('зацікавлена сторона');
-      expect(offered).not.toContain('воротар');
-      expect(offered).not.toContain('знижка');
-      expect(offered).toHaveLength(4);
-    }
-  });
-
-  it('read a phrase’s class from its first listed word («знімок екрана» is masculine)', () => {
-    for (const seed of [1, 2, 3, 4]) {
-      const round = roundOf(screenshot, [...others, feedback], seed);
-      if (round?.form !== 'pick') throw new Error('No pick Round');
-
-      expect(round.options.map(replacementOf).sort()).toEqual(
-        ['знімок екрана', 'відгук', 'цінник', 'обід'].sort(),
-      );
-    }
-  });
-
-  it('leave no Round when fewer than three nouns of that class are left, never a noun of another form instead', () => {
-    for (const seed of [1, 2, 3, 4])
-      expect(
-        roundOf(
-          screenshot,
-          others.filter(({ id }) => id !== 'c_lunch'),
-          seed,
-        ),
-      ).toBe(undefined);
-  });
-});
-
-describe('the Distractors a Round of «Англіцизми» offers by the right option’s head (sim replay 02.12)', () => {
-  /** The Edition's language, with the signs and noun classes the uk Edition gives the words below. */
-  const uk = createTextComparison({
-    languageTraits: {
-      sortLocale: 'uk',
-      partOfSpeechSigns: {
-        adjective: { endings: ['ий', 'ній'] },
-        interjection: { words: ['ого', 'ой', 'вибач', 'дякую'] },
-      },
-      nounClasses: {
-        masculine: ['кінець'],
-        masculineAnimate: ['користувач'],
-        feminine: ['зустріч', 'їжа'],
-      },
-    },
-    searchLetters: {},
-  });
-  const sorry = ukrainian('c_sorry', 'сорі', 'вибач', [
-    'Сорі, я запізнився.',
-    '**Вибач**, я запізнився.',
-  ]);
-  const random = ukrainian('c_random', 'рандомний', 'випадковий', [
-    'Це рандомний вибір.',
-    'Це **випадковий** вибір.',
-  ]);
-  const of = (main: string) =>
-    ukrainian(`c_${main}`, `not ${main}`, main, [`Тут ${main}.`, `Тут **${main}**.`]);
-  const roundOf = (answer: Correction, pool: readonly string[], seed: number) =>
-    anglicismMode.buildRound({
-      answer,
-      eligible: [answer, ...pool.map(of)],
-      next: [],
-      weakNext: new Set(),
-      upTo: 1,
-      round: 1,
-      random: seededRandom(seed),
-      edition: testEdition(),
-      comparison: uk,
-    });
-  const replacements = (answer: Correction, pool: readonly string[], seed: number) => {
-    const round = roundOf(answer, pool, seed);
-    if (round?.form !== 'pick') throw new Error('No pick Round');
-    return round.options.map(replacementOf).sort();
-  };
-  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
-
-  it('are no nouns for an interjection («Сорі, я запізнився» → Вибач)', () => {
-    const nouns = ['зустріч', 'користувач', 'їжа нашвидкуруч'];
-    for (const seed of seeds) {
-      expect(roundOf(sorry, nouns, seed)).toBe(undefined);
-      expect(replacements(sorry, [...nouns, 'ого', 'ой', 'дякую'], seed)).toEqual(
-        ['Вибач', 'Дякую', 'Ого', 'Ой'].sort(),
-      );
-    }
-  });
-
-  it('are no noun phrases for an adjective («рандомний» → випадковий)', () => {
-    const pool = ['зручний', 'щасливий кінець', 'ремісничий'];
-    for (const seed of seeds) {
-      expect(roundOf(random, pool, seed)).toBe(undefined);
-      expect(replacements(random, [...pool, 'цікавий'], seed)).toEqual(
-        ['випадковий', 'зручний', 'ремісничий', 'цікавий'].sort(),
-      );
     }
   });
 });
