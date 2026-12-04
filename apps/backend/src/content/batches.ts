@@ -497,7 +497,7 @@ export function createBatches({
             contentVersion,
             changedBy,
           });
-          return { ok: true, written: { status: 'held', ...held }, keep: () => {} } as const;
+          return { ok: true, written: { status: 'held', ...held }, keep: undefined } as const;
         }
         let current: StoredRecord | undefined;
         if (change.op !== 'create') {
@@ -537,7 +537,7 @@ export function createBatches({
         } as const;
       });
       if (!result.ok) return result;
-      result.keep();
+      result.keep?.();
       return { ok: true, written: result.written };
     } catch (error) {
       if (error instanceof Refused) return error.refusal;
