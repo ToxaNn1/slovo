@@ -14,16 +14,11 @@ import {
 import { overlaySeconds, type WordPostCarousel } from '@slovo/contracts/studio';
 // The asset-free entry: the package root reaches fonts and sounds that only
 // Remotion's webpack bundle can load, never this Node process.
-import { durationInFrames, FPS } from '@slovo/studio-scenes/timeline';
 import { postSlides } from '@slovo/studio-scenes/post-slides';
 
 import { freestyleInput } from './freestyle/freestyle-piece';
 import type { PostStillRenderer, RenderPiece, Renderer, StillRenderer } from './render-app';
-import {
-  COMPOSITION_ID,
-  OVERLAY_COMPOSITION_ID,
-  POST_COMPOSITION_ID,
-} from './remotion/composition-id';
+import { OVERLAY_COMPOSITION_ID, POST_COMPOSITION_ID } from './remotion/composition-id';
 
 /** The composition, its props and the video's seconds of a piece. */
 function inputOf(piece: RenderPiece): {
@@ -31,24 +26,21 @@ function inputOf(piece: RenderPiece): {
   readonly inputProps: Record<string, unknown>;
   readonly seconds: number;
 } {
-  if ('freestyle' in piece) return freestyleInput(piece.freestyle);
-  if ('overlay' in piece) {
-    return {
-      id: OVERLAY_COMPOSITION_ID,
-      inputProps: {
-        sourceUrl: piece.source.url,
-        source: piece.source,
-        overlay: piece.overlay,
-        size: piece.size,
-      },
-      seconds: overlaySeconds(piece.source, piece.overlay),
-    };
+  switch (piece.kind) {
+    case 'freestyle':
+      return freestyleInput(piece.freestyle);
+    case 'overlay':
+      return {
+        id: OVERLAY_COMPOSITION_ID,
+        inputProps: {
+          sourceUrl: piece.source.url,
+          source: piece.source,
+          overlay: piece.overlay,
+          size: piece.size,
+        },
+        seconds: overlaySeconds(piece.source, piece.overlay),
+      };
   }
-  return {
-    id: COMPOSITION_ID,
-    inputProps: { scenario: piece.scenario, size: piece.size },
-    seconds: durationInFrames(piece.scenario) / FPS,
-  };
 }
 
 const ENTRY = fileURLToPath(new URL('./remotion/root.tsx', import.meta.url));

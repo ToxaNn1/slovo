@@ -1,8 +1,7 @@
 import { access, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-import { DEFAULT_OVERLAY, normScenario } from '@slovo/contracts/studio';
-import { durationInFrames, FPS } from '@slovo/studio-scenes/timeline';
+import { DEFAULT_OVERLAY } from '@slovo/contracts/studio';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RenderPiece } from './render-app';
@@ -31,19 +30,15 @@ vi.mock('@remotion/renderer', () => ({
 
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
 
-const scenarioPiece: RenderPiece = {
-  scenario: normScenario({ title: 'Лабардан', scenes: [{ type: 'end', dur: 3 }] }),
-  size: '1:1',
-  music: null,
-};
-
-const overlayPiece: RenderPiece = {
+const overlayPiece = {
+  kind: 'overlay',
   overlay: DEFAULT_OVERLAY,
   source: { url: 'https://r2.studio.test/get/a.mp4', seconds: 8, width: 720, height: 1280 },
   size: '9:16',
-};
+} satisfies RenderPiece;
 
-const freestylePiece: RenderPiece = {
+const freestylePiece = {
+  kind: 'freestyle',
   freestyle: {
     module: 'function Video({ h }) { return h("svg"); }',
     seconds: 6,
@@ -52,7 +47,7 @@ const freestylePiece: RenderPiece = {
     endCard: true,
     look: 'clean',
   },
-};
+} satisfies RenderPiece;
 
 /** The one Chrome the fake `openBrowser` hands out. */
 const theBrowser = { name: 'the-browser', close: remotion.closeBrowser };
@@ -81,26 +76,23 @@ beforeEach(() => {
 });
 
 describe('the Remotion renderer', () => {
-  it('renders a Scenario into the MP4 Remotion wrote, with its seconds and progress', async () => {
+  it('renders a piece into the MP4 Remotion wrote, with its seconds and progress', async () => {
     const progress: number[] = [];
     const video = await remotionRenderer({ browserExecutable: '/opt/chrome' }).render(
-      scenarioPiece,
+      overlayPiece,
       (step) => progress.push(step),
       new AbortController().signal,
     );
 
     expect(video.bytes).toEqual(MP4);
-    expect(video.seconds).toBe(durationInFrames(scenarioPiece.scenario) / FPS);
+    expect(video.seconds).toBe(8);
     expect(progress).toEqual([0.5, 1]);
-    expect(remotion.selectComposition).toHaveBeenCalledWith({
-      serveUrl: 'file:///bundle',
-      id: 'Scenario',
-      inputProps: { scenario: scenarioPiece.scenario, size: '1:1' },
-      browserExecutable: '/opt/chrome',
-    });
+    expect(remotion.selectComposition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'Overlay', browserExecutable: '/opt/chrome' }),
+    );
     expect(renderOptions()).toMatchObject({
       serveUrl: 'file:///bundle',
-      composition: { id: 'Scenario' },
+      composition: { id: 'Overlay' },
       codec: 'h264',
       cancelSignal: 'the-cancel-signal',
       timeoutInMilliseconds: 600_000,
@@ -148,7 +140,7 @@ describe('the Remotion renderer', () => {
 
   it('bundles the composition once and keeps it for the next jobs', async () => {
     const renderer = remotionRenderer();
-    await renderer.render(scenarioPiece, () => undefined, new AbortController().signal);
+    await renderer.render(overlayPiece, () => undefined, new AbortController().signal);
     await renderer.render(overlayPiece, () => undefined, new AbortController().signal);
 
     expect(remotion.bundle).toHaveBeenCalledTimes(1);
@@ -161,12 +153,12 @@ describe('the Remotion renderer', () => {
     const renderer = remotionRenderer();
 
     await expect(
-      renderer.render(scenarioPiece, () => undefined, new AbortController().signal),
+      renderer.render(overlayPiece, () => undefined, new AbortController().signal),
     ).rejects.toThrow('webpack failed');
     expect(remotion.renderMedia).not.toHaveBeenCalled();
 
     const video = await renderer.render(
-      scenarioPiece,
+      overlayPiece,
       () => undefined,
       new AbortController().signal,
     );
@@ -181,18 +173,18 @@ describe('the Remotion renderer', () => {
       await writeFile(String(options['outputLocation']), MP4);
     });
     const renderer = remotionRenderer();
-    await renderer.render(scenarioPiece, () => undefined, controller.signal);
+    await renderer.render(overlayPiece, () => undefined, controller.signal);
     expect(remotion.cancel).toHaveBeenCalledTimes(1);
 
     const later = new AbortController();
-    await renderer.render(scenarioPiece, () => undefined, later.signal);
+    await renderer.render(overlayPiece, () => undefined, later.signal);
     later.abort();
     expect(remotion.cancel).toHaveBeenCalledTimes(1);
   });
 
   it('removes its temporary folder after a render and after a failed one', async () => {
     const renderer = remotionRenderer();
-    await renderer.render(scenarioPiece, () => undefined, new AbortController().signal);
+    await renderer.render(overlayPiece, () => undefined, new AbortController().signal);
     const done = dirname(String(renderOptions()['outputLocation']));
     expect(await exists(done)).toBe(false);
 
@@ -201,7 +193,7 @@ describe('the Remotion renderer', () => {
       throw new Error('ffmpeg crashed');
     });
     await expect(
-      renderer.render(scenarioPiece, () => undefined, new AbortController().signal),
+      renderer.render(overlayPiece, () => undefined, new AbortController().signal),
     ).rejects.toThrow('ffmpeg crashed');
     const failed = dirname(String(renderOptions()['outputLocation']));
     expect(failed).not.toBe(done);
@@ -211,7 +203,7 @@ describe('the Remotion renderer', () => {
   it('fails when Remotion wrote no video', async () => {
     remotion.renderMedia.mockResolvedValueOnce(undefined);
     await expect(
-      remotionRenderer().render(scenarioPiece, () => undefined, new AbortController().signal),
+      remotionRenderer().render(overlayPiece, () => undefined, new AbortController().signal),
     ).rejects.toThrow(/ENOENT/);
   });
 });
@@ -221,7 +213,6 @@ describe('the Remotion stills', () => {
     remotion.renderStill.mockImplementation((options) =>
       Promise.resolve({ buffer: Buffer.from([0xff, 0xd8, Number(options['frame'])]) }),
     );
-    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
 
     const stills = await remotionRenderer({ browserExecutable: '/opt/chrome' }).stills(
       freestylePiece.freestyle,
@@ -253,7 +244,6 @@ describe('the Remotion stills', () => {
 
   it('draws every frame of an ask in one browser, closed afterwards', async () => {
     remotion.renderStill.mockResolvedValue({ buffer: Buffer.from([0xff, 0xd8]) });
-    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
 
     await remotionRenderer({ browserExecutable: '/opt/chrome' }).stills(
       freestylePiece.freestyle,
@@ -277,7 +267,6 @@ describe('the Remotion stills', () => {
 
   it('fails when Remotion handed back no picture, and still closes its browser', async () => {
     remotion.renderStill.mockResolvedValueOnce({ buffer: null });
-    if (!('freestyle' in freestylePiece)) throw new Error('not a free-style piece');
     await expect(remotionRenderer().stills(freestylePiece.freestyle, [0])).rejects.toThrow(
       'no still',
     );

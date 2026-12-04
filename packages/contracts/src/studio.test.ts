@@ -8,6 +8,7 @@ import {
   normScene,
   readScenarios,
   RenderCallbackSchema,
+  DEFAULT_OVERLAY,
   RenderJobSchema,
   RenderSchema,
   ScenarioSchema,
@@ -188,14 +189,25 @@ describe('the studio readers at the edges', () => {
   it('reads the sign-in, the render job and its callback', () => {
     expect(SignInSchema.safeParse({ password: '' }).success).toBe(false);
     const job = RenderJobSchema.parse({
+      kind: 'overlay',
       renderId: '00000000-0000-4000-8000-000000000001',
-      scenario: normScenario(scenario),
+      overlay: DEFAULT_OVERLAY,
+      source: { url: 'https://r2.example/get', seconds: 4, width: 1080, height: 1920 },
       size: '16:9',
-      music: null,
       uploadUrl: 'https://r2.example/put',
       callbackUrl: 'https://api.slovoapp.org/studio/api/render-callback',
     });
-    expect('scenario' in job && job.size).toBe('16:9');
+    expect(job.kind === 'overlay' && job.size).toBe('16:9');
+    expect(
+      RenderJobSchema.safeParse({
+        renderId: job.renderId,
+        scenario: normScenario(scenario),
+        size: '16:9',
+        music: null,
+        uploadUrl: job.uploadUrl,
+        callbackUrl: job.callbackUrl,
+      }).success,
+    ).toBe(false);
     expect(
       RenderCallbackSchema.parse({
         renderId: job.renderId,

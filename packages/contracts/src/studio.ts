@@ -740,29 +740,12 @@ export type AdminStudioLimit = z.infer<typeof AdminStudioLimitSchema>;
 /** The header with the shared secret on every call between the backend and `studio-render`. */
 export const STUDIO_RENDER_SECRET_HEADER = 'x-studio-render-secret';
 
-/** A job of a Scenario: what the backend asks `studio-render` to render; the service keeps nothing. */
-export const ScenarioJobSchema = z.strictObject({
-  renderId: z.uuid(),
-  scenario: ScenarioSchema,
-  size: z.enum(SIZES),
-  /** The trimmed music under the video, with a URL the service may read it from. */
-  music: z
-    .strictObject({
-      url: z.url(),
-      from: z.number().min(0),
-      to: z.number().min(0),
-      volume: z.number().min(0).max(1),
-    })
-    .nullable(),
-  /** Where the service PUTs the finished MP4. */
-  uploadUrl: z.url(),
-  /** Where the service reports progress and the outcome. */
-  callbackUrl: z.url(),
-});
-export type ScenarioJob = z.infer<typeof ScenarioJobSchema>;
-
-/** A job of an uploaded video with our overlay (#2255). */
+/**
+ * A job of an uploaded video with our overlay (#2255): what the backend asks
+ * `studio-render` to render; the service keeps nothing.
+ */
 export const OverlayJobSchema = z.strictObject({
+  kind: z.literal('overlay'),
   renderId: z.uuid(),
   overlay: OverlaySchema,
   /** The uploaded video, with a URL the service may read it from. */
@@ -773,13 +756,16 @@ export const OverlayJobSchema = z.strictObject({
     height: z.int().min(16).max(8192),
   }),
   size: z.enum(SIZES),
+  /** Where the service PUTs the finished MP4. */
   uploadUrl: z.url(),
+  /** Where the service reports progress and the outcome. */
   callbackUrl: z.url(),
 });
 export type OverlayJob = z.infer<typeof OverlayJobSchema>;
 
 /** A free-style video's job (#2256): its module runs in the service's render browser only. */
 export const FreestyleJobSchema = z.strictObject({
+  kind: z.literal('freestyle'),
   renderId: z.uuid(),
   freestyle: FreestyleVideoSchema,
   uploadUrl: z.url(),
@@ -806,8 +792,8 @@ export const FreestyleStillsSchema = z.strictObject({
 });
 export type FreestyleStills = z.infer<typeof FreestyleStillsSchema>;
 
-/** Every job `studio-render` takes; the strict shapes tell them apart (`'overlay' in job`, `'freestyle' in job`). */
-export const RenderJobSchema = z.union([ScenarioJobSchema, OverlayJobSchema, FreestyleJobSchema]);
+/** Every job `studio-render` takes, told apart by its kind. */
+export const RenderJobSchema = z.discriminatedUnion('kind', [OverlayJobSchema, FreestyleJobSchema]);
 export type RenderJob = z.infer<typeof RenderJobSchema>;
 
 export const RenderCallbackSchema = z.strictObject({

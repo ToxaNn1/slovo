@@ -149,6 +149,7 @@ export function renderSubjects({
       if (source === undefined || row.overlay === null)
         throw new Error(`the source of Render ${row.id} is gone`);
       return {
+        kind: 'overlay',
         overlay: row.overlay,
         source: {
           url: await ports.files.readUrl(source.key),
@@ -214,7 +215,7 @@ export function renderSubjects({
           ? undefined
           : await freestyleVideoOf({ db: tx }, ports.files, found, sizeOf(row.size));
       if (video === undefined) throw new Error(`the free-style video of Render ${row.id} is gone`);
-      return { freestyle: video };
+      return { kind: 'freestyle', freestyle: video };
     },
     async seconds(row) {
       const [found] = await db
