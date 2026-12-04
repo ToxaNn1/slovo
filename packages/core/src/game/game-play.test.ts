@@ -642,35 +642,36 @@ describe('the answer banner', () => {
     expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1 });
   });
 
-  it('moves on in a mode with a time limit after 550 ms right and 3 s wrong, its clock running under the banner', async () => {
+  it('moves on in a mode with a time limit after 550 ms right and 3 s wrong, its clock stopped under the banner', async () => {
     const { game, advance } = await start(pick, {
       lives: 'none',
       roundLimit: 'none',
       timeLimit: 20_000,
       movesOn: true,
     });
-    const endsAt = now(game).time?.endsAt;
+    await advance(1000);
 
     expect(await answer(game, pickAnswer(true))).toMatchObject({
       status: 'answered',
       answered: { kind: 'right' },
+      time: { left: 19_000, endsAt: undefined },
     });
-    expect(now(game).time?.endsAt).toBe(endsAt);
     await advance(549);
     expect(now(game).status).toBe('answered');
     await advance(1);
-    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1 });
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1, time: { left: 19_000 } });
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
 
     await game.answer(pickAnswer(false));
     expect(answerBannerDelay(now(game))).toBe(3000);
+    expect(now(game).time).toEqual({ left: 19_000, endsAt: undefined });
     await advance(2999);
     expect(now(game).status).toBe('answered');
     await advance(1);
-    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 2 });
-    expect(now(game).time?.endsAt).toBe(endsAt);
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 2, time: { left: 19_000 } });
   });
 
-  it('ends a timed Game whose time is up under the banner', async () => {
+  it('loses no play time of a timed Game under the banner, however long it shows', async () => {
     const { game, advance } = await start(pick, {
       lives: 'none',
       roundLimit: 'none',
@@ -680,11 +681,42 @@ describe('the answer banner', () => {
     await advance(19_800);
     await game.answer(pickAnswer(false));
 
-    await advance(200);
+    await advance(3000);
 
-    expect(now(game)).toMatchObject({ status: 'time-up' });
-    await advance(1000);
-    expect(now(game)).toMatchObject({ status: 'time-up', roundsPassed: 0 });
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1, time: { left: 200 } });
+    await advance(199);
+    expect(now(game).status).toBe('playing');
+    await advance(1);
+    expect(now(game)).toMatchObject({ status: 'time-up', roundsPassed: 1 });
+  });
+
+  it('moves on at once on «Далі» under the banner, and only once, the time limit or none', async () => {
+    const untimed = await start(pick);
+    await untimed.game.answer(pickAnswer(false));
+    await untimed.game.next();
+    expect(now(untimed.game)).toMatchObject({ status: 'playing', roundsPassed: 1 });
+
+    const timed = await start(pick, {
+      lives: 'none',
+      roundLimit: 'none',
+      timeLimit: 20_000,
+      movesOn: true,
+    });
+    await timed.game.answer(pickAnswer(false));
+    await timed.game.next();
+    expect(now(timed.game)).toMatchObject({
+      status: 'playing',
+      roundsPassed: 1,
+      time: { left: 20_000 },
+    });
+    await timed.advance(1000);
+    await timed.game.answer(pickAnswer(false));
+
+    // The move on of the Round before, due now, moves this one on no sooner.
+    await timed.advance(2000);
+    expect(now(timed.game)).toMatchObject({ status: 'answered', roundsPassed: 1 });
+    await timed.advance(1000);
+    expect(now(timed.game)).toMatchObject({ status: 'playing', roundsPassed: 2 });
   });
 
   it('waits for what the screen waits for, such as VoiceOver reading the banner, when it takes longer than the delay', async () => {

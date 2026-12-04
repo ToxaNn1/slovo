@@ -4,9 +4,9 @@ import type { GameOverStatus, PlayingGame } from './round-machine';
 /**
  * How long the answer banner shows before the Game moves on by itself, in
  * milliseconds: after a right and a wrong answer, and in a
- * Game Mode with a time limit, whose clock keeps running under it. A wrong
- * answer in a Game with no time limit keeps its banner, with the right
- * answer, until «Далі».
+ * Game Mode with a time limit, whose clock stops under it. A wrong answer in
+ * a Game with no time limit keeps its banner, with the right answer, until
+ * «Далі». A tap on the banner moves the Game on sooner in either.
  */
 const ANSWER_BANNER_DELAYS = {
   untimed: { right: 950, wrong: undefined },

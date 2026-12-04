@@ -1470,6 +1470,65 @@ describe('GameRound', () => {
       );
     }
 
+    /** An answered Round under its banner, the Game's own or with a time limit, `onNext` its move on. */
+    async function renderTapped(onNext: () => void, right: boolean, timed = false) {
+      const shown = answeredPick(first, { form: 'pick', option: right ? CORRECT : 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      const game: PlayingGame = timed
+        ? { ...shown, banner: true, timeLimit: 60_000, time: { left: 50_000, endsAt: undefined } }
+        : { ...shown, banner: true };
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <HapticsProvider haptics={haptics}>
+              <InterfaceSoundsProvider sounds={{ play }}>
+                <GameRound
+                  game={game}
+                  title="Definitions"
+                  label="Definition"
+                  onAnswer={jest.fn()}
+                  onNext={onNext}
+                  onLeave={jest.fn()}
+                  onOpenLetter={jest.fn()}
+                />
+              </InterfaceSoundsProvider>
+            </HapticsProvider>
+          </EditionProvider>
+        </SafeAreaProvider>,
+      );
+    }
+
+    it.each([
+      ['a right answer', true, false],
+      ['a wrong answer with Next →', false, false],
+      ['a right answer against the clock', true, true],
+      ['a wrong answer against the clock', false, true],
+    ])(
+      'moves on at once at a tap anywhere on the screen under the banner of %s',
+      async (_, right, timed) => {
+        jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+        const onNext = jest.fn();
+        await renderTapped(onNext, right, timed);
+
+        await fireEvent.press(await screen.findByTestId('game-answer-banner-tap'));
+
+        expect(onNext).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('takes no tap anywhere with VoiceOver on: the banner moves on by itself or on Next → alone', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+      const onNext = jest.fn();
+      await renderTapped(onNext, false);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(screen.queryByTestId('game-answer-banner-tap')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Next →' })).toBeOnTheScreen();
+      expect(onNext).not.toHaveBeenCalled();
+    });
+
     it('lets the Round move on when the check for VoiceOver fails', async () => {
       jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockRejectedValue(new Error('no'));
       const waited: Promise<unknown>[] = [];
