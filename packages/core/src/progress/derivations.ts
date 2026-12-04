@@ -11,7 +11,7 @@ export { savedRecords } from '../saved/records';
 export { levelOf, type LevelState } from './levels';
 export { progressRecords, type XpRecord } from './records';
 export { deriveStreak, type StreakState } from './streak';
-export { readRecord, readRecords, xpLogOfSynced, type SyncedRecord } from './synced-records';
+export { readRecord, readRecords, xpLogOfSynced, type RecordRead, type SyncedRecord } from './synced-records';
 export {
   activeDaysOf,
   foldXpLog,

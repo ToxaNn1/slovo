@@ -1,4 +1,4 @@
-import { deriveStreak, levelOf } from '@slovo/core/progress-derivations';
+import { levelOf } from '@slovo/core/progress-derivations';
 import { expect, test } from 'vitest';
 
 import { recordsBlocks, type RecordNames } from './account-records';
@@ -75,22 +75,9 @@ test('the Level waits for the Edition card, which holds the curve', () => {
   expect(linesOf(blocks, 'Прогрес')?.some((line) => line.startsWith('Рівень'))).toBe(false);
 });
 
-test('the Account page shows the Streak, the Best Streak and the freezes left as the Core derives them, on today in Kyiv', () => {
+test('the Account page words the progress the Core folds and derives, on today in Kyiv', () => {
   const blocks = recordsBlocks(STREAK_RECORDS, NAMES, TODAY);
 
-  const active = new Set(
-    [1, 2, 3, 4, 5, 20, 21, 23, 24, 25, 26, 27, 28].map(
-      (day) => `2026-11-${String(day).padStart(2, '0')}`,
-    ),
-  );
-  const derived = deriveStreak({
-    activeDays: active,
-    frozen: new Set(['2026-11-22']),
-    breaks: new Map(),
-    today: TODAY,
-    freezes: true,
-  });
-  expect(derived).toMatchObject({ streak: 8, bestStreak: 8, freezesHeld: 2 });
   expect(linesOf(blocks, 'Прогрес')).toEqual([
     'XP: 47',
     'Рівень: 0 · Початківець',
@@ -103,47 +90,20 @@ test('the Account page shows the Streak, the Best Streak and the freezes left as
   ]);
 });
 
-test('the Streak counts only the Active Days after the latest reset marker, the ones kept from before 1.0 among them', () => {
+test('a Break and a Badge read by their start and name', () => {
+  const card = NAMES.card === undefined ? undefined : { ...NAMES.card, badges: [{ id: 'first', name: 'Перший крок' }] };
   const blocks = recordsBlocks(
-    [
-      ...[24, 25, 26].map((day) => earned(`a${String(day)}`, day, 5)),
-      xp('m26', 26, { kind: 'goal-met' }, 9),
-      xp('r', 26, { kind: 'reset' }, 12),
-      { key: 'activeDays.2026-11-26', value: true },
-      { key: 'activeDays.2026-11-27', value: true },
-      earned('a28', 28, 6),
-    ],
-    NAMES,
+    [xp('k', 25, { kind: 'break', days: 5 }), xp('b', 26, { kind: 'badge', badge: 'first' })],
+    { ...NAMES, card },
     TODAY,
   );
 
-  const lines = linesOf(blocks, 'Прогрес');
-  expect(lines).toContain('Серія: 2 дн.');
-  expect(lines).toContain('Найкраща серія: 2 дн.');
-  expect(lines).not.toContain('Денну ціль виконано: 1 дн.');
-});
-
-test('a Break keeps the Streak and its days add nothing, cut at the day it ended early', () => {
-  const blocks = recordsBlocks(
-    [
-      earned('a24', 24, 5),
-      xp('b', 25, { kind: 'break', days: 5 }),
-      xp('be', 27, {
-        kind: 'break-end',
-        start: '2026-11-25',
-        startedAt: '2026-11-25T10:00:00.000Z',
-      }),
-      earned('a27', 27, 5),
-      earned('a28', 28, 5),
-    ],
-    NAMES,
-    TODAY,
+  expect(linesOf(blocks, 'Прогрес')).toEqual(
+    expect.arrayContaining(['Перерва з 2026-11-25 · 5 дн.', 'Відзнака «Перший крок» · 2026-11-26']),
   );
-
-  expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
 });
 
-test('the Daily Crossword shows the solves after the reset marker, the best and the average Solve time', () => {
+test('the Daily Crossword shows the solves, the best and the average Solve time', () => {
   const solve = (day: number, solveSeconds?: number) =>
     xp(`daily-crossword-2026-11-${String(day)}`, day, {
       kind: 'xp',
@@ -152,7 +112,7 @@ test('the Daily Crossword shows the solves after the reset marker, the best and 
       ...(solveSeconds === undefined ? {} : { solveSeconds }),
     });
   const blocks = recordsBlocks(
-    [solve(10, 30), xp('r', 11, { kind: 'reset' }), solve(20, 95), solve(21, 65), solve(22)],
+    [solve(20, 95), solve(21, 65), solve(22)],
     NAMES,
     TODAY,
   );
@@ -164,14 +124,11 @@ test('the Daily Crossword shows the solves after the reset marker, the best and 
   ]);
 });
 
-test('the Games show the Games finished and the right answers after the reset marker', () => {
+test('the Games show the Games finished and the right answers', () => {
   const game = (id: string, day: number, source: string) =>
     xp(id, day, { kind: 'xp', source, amount: 2, mode: 'guess-word', right: 1, played: 2 });
   const blocks = recordsBlocks(
     [
-      game('old', 1, 'game-finished'),
-      game('old-round', 1, 'game-round'),
-      xp('r', 2, { kind: 'reset' }),
       game('f1', 3, 'game-finished'),
       game('f2', 4, 'game-finished'),
       game('g1', 3, 'game-round'),

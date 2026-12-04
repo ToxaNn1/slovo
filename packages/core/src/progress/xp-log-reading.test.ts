@@ -223,28 +223,33 @@ describe('the readers of an Account’s synced records', () => {
     };
 
     expect(readRecords(savedRecords.favorites, favorite)).toEqual({
+      kind: 'read',
       id: 'w_1',
       value: '2026-10-01T10:00:00.000Z',
     });
-    expect(readRecords(savedRecords.favorites, { ...favorite, value: 3 })).toBeUndefined();
+    expect(readRecords(savedRecords.favorites, { ...favorite, value: 3 })).toEqual({
+      kind: 'unread',
+    });
     expect(
       readRecords(savedRecords.favorites, { key: 'favorites.', value: 'x' }),
     ).toBeUndefined();
-    expect(readRecords(knowledgeRecords.knowledge, knowledge)?.value).toMatchObject({
-      mark: 'known',
+    expect(readRecords(knowledgeRecords.knowledge, knowledge)).toMatchObject({
+      kind: 'read',
+      id: 'w_2',
+      value: { mark: 'known' },
     });
     expect(readRecords(savedRecords.collections, favorite)).toBeUndefined();
   });
 
   it('reads a record kept under one key', () => {
-    expect(
-      readRecord(mixRecords.mixQuickQuestion, { key: 'mix.quickQuestion', value: 10 }),
-    ).toBe(10);
-    expect(readRecord(mixRecords.mixQuickQuestion, { key: 'mix.quickQuestion', value: 7 })).toBe(
-      undefined,
-    );
-    expect(readRecord(mixRecords.mixQuickQuestion, { key: 'mix.idioms', value: 10 })).toBe(
-      undefined,
-    );
+    const quick = mixRecords.mixQuickQuestion;
+
+    expect(readRecord(quick, { key: 'mix.quickQuestion', value: 10 })).toEqual({
+      kind: 'read',
+      id: 'mix.quickQuestion',
+      value: 10,
+    });
+    expect(readRecord(quick, { key: 'mix.quickQuestion', value: 7 })).toEqual({ kind: 'unread' });
+    expect(readRecord(quick, { key: 'mix.idioms', value: 10 })).toBeUndefined();
   });
 });
