@@ -88,16 +88,12 @@ export const roundProgress = { gap: 4, skew: '-20deg' } as const;
 /**
  * Gaps and paddings of the Game's Round off the 4-pt grid, from the design:
  * between the options and between the header's parts, a tight one (the
- * progress label over its bar, «Далі» under the sheet), the sheet's own;
- * and how far
- * the largest text sizes of iOS may scale the Round's smaller text, so it
- * never breaks a word.
+ * progress label over its bar, «Далі» under the sheet), the sheet's own.
  */
 export const roundLayout = {
   gap: 10,
   tightGap: 6,
   sheetGap: 14,
-  textMaxFontScale: 1.5,
   /** The most lines a Round's prompt takes, stepping down the cards' title scale to fit. */
   promptLines: 4,
   /** The full-width tile of the Word in «Звідки слово» on the ground (board g4). */

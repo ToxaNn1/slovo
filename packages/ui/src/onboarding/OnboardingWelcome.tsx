@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { fontScaleCap, space, typeStyle } from '../tokens';
+import { space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { OnboardingStep } from './OnboardingStep';
 
@@ -59,22 +59,22 @@ export function OnboardingWelcome({
       {hero === undefined ? null : (
         <View style={styles.hero}>
           <WholeWordsText
+            {...roleTextSize('heroLemma')}
             text={hero.lemma}
             typeRole="heroLemma"
             tracking={-0.02}
             testID="onboarding-hero-lemma"
             accessibilityLabel={hero.accessibilityLabel}
             {...voice}
-            maxFontSizeMultiplier={fontScaleCap.number}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.5}
             style={[typeStyle('heroLemma', tokens), { color: colors.ink }]}
           />
           <Text
+            {...roleTextSize('heroDefinition')}
             testID="onboarding-hero-definition"
             {...voice}
-            maxFontSizeMultiplier={fontScaleCap.text}
             style={[typeStyle('heroDefinition', tokens), { color: colors.ink }]}
           >
             {hero.definition}
@@ -82,25 +82,25 @@ export function OnboardingWelcome({
         </View>
       )}
       <Text
+        {...roleTextSize('stepTitle')}
         accessibilityRole="header"
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('stepTitle', tokens), { color: colors.ink }]}
       >
         {welcome.title}
       </Text>
       <Text
+        {...roleTextSize('stepText')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('stepText', tokens), { color: colors.muted }]}
       >
         {welcome.subtitle}
       </Text>
       {statisticsLine && (
         <Text
+          {...roleTextSize('stepText')}
           testID="onboarding-statistics-line"
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('stepText', tokens), { color: colors.muted }]}
         >
           {welcome.statistics}

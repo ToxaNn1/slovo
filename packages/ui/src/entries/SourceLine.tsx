@@ -1,6 +1,6 @@
 import { WholeLinesText } from '../primitives/WholeLines';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /** What sits between the titles of an Entry's sources on its source line. */
@@ -23,6 +23,7 @@ export function SourceLine({
   const { voice } = useEdition();
   return sourceNames.length === 0 ? null : (
     <WholeLinesText
+      {...roleTextSize('meta')}
       testID={testID}
       {...voice}
       style={[typeStyle('meta', tokens), { color: tokens.colors.muted }]}

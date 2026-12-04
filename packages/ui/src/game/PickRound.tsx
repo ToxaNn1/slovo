@@ -34,6 +34,7 @@ import {
   space,
   typeStyle,
   type TypeRole,
+  roleTextSize,
 } from '../tokens';
 import { RoundCard, type RoundFace } from './RoundCard';
 import { useRoundLook } from './round-look';
@@ -300,6 +301,7 @@ function AnswerOption({
               </Svg>
             ) : (
               <Text
+                {...roleTextSize('roundOptionKey')}
                 style={[
                   typeStyle('roundOptionKey', tokens),
                   { color: look === 'right' ? keyInk : colors.ink },

@@ -19,12 +19,12 @@ import { LabelChip } from '../primitives/LabelChip';
 import { Wedge } from '../primitives/Wedge';
 import {
   entryCardFrame,
-  fontScaleCap,
   illustrationHeight,
   space,
   typeStyle,
   wedges,
   wordCardControls,
+  roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useOnAccent } from './on-accent';
@@ -88,12 +88,12 @@ export function WordHeadline({
   const grammarLine = (
     <>
       <Text
+        {...roleTextSize('cardPartOfSpeech')}
         testID="word-part-of-speech"
         accessibilityLabel={grammar('full')}
         {...voice}
         // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
-        maxFontSizeMultiplier={fontScaleCap.number}
-        style={[typeStyle('partOfSpeech', tokens), { color: colors.muted }]}
+        style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
       >
         {capitalised(grammar('short'), voice.accessibilityLanguage)}
       </Text>
@@ -117,13 +117,12 @@ export function WordHeadline({
     <View style={styles.header}>
       <View style={styles.headline}>
         <WholeWordsText
+          {...roleTextSize('heroWord')}
           flying={flying}
           text={capitalised(card.lemma, voice.accessibilityLanguage)}
           size={lemmaSize}
           typeRole="heroWord"
           testID="word-lemma"
-          // A title of 36 or more keeps its size at every OS text size.
-          allowFontScaling={false}
           falling={falling}
           accessibilityRole="header"
           // The voices skip the Stress mark, so VoiceOver also says where it falls.
@@ -203,6 +202,7 @@ export function WordDefinition({ card }: { card: WordCardModel }) {
   const turnActions = usePageTurnActions();
   return (
     <WholeLinesText
+      {...roleTextSize('definition')}
       testID="word-definition"
       // The voices break a word at its Stress mark, so VoiceOver reads the text without it.
       accessibilityLabel={withoutStress(card.primaryDefinition)}
@@ -249,6 +249,7 @@ export function OftenSaid({
       <View style={styles.oftenSaidLine}>
         {/* Each form below says the label for VoiceOver. */}
         <Text
+          {...roleTextSize('meta')}
           accessibilityElementsHidden
           importantForAccessibility="no"
           style={[typeStyle('meta', tokens), { color: colors.muted }]}
@@ -269,6 +270,7 @@ export function OftenSaid({
             onPress={() => onOpenCorrection?.(correctionId)}
           >
             <Text
+              {...roleTextSize('oftenSaidForm')}
               style={[typeStyle('oftenSaidForm', tokens), styles.italic, { color: colors.ink }]}
             >
               {index < card.linkedCorrections.length - 1
@@ -303,6 +305,7 @@ export function WordHistory({
     <DetailSection testID="word-history" title={strings.wordCard.history} onLayout={onLayout}>
       {/* Its lines are reported, so a tab clamped inside it is cut between them and fades, under «Детальніше». */}
       <WholeLinesText
+        {...roleTextSize('sectionText')}
         accessibilityLabel={withoutStress(history)}
         {...voice}
         style={[typeStyle('sectionText', tokens), { color: colors.ink }]}
@@ -344,9 +347,12 @@ export function SynonymRowLine({
       onPress={() => onOpen?.(synonymRowId)}
       style={styles.synonymRow}
     >
-      <Text style={[typeStyle('sub', tokens), { color: colors.muted }]}>
+      <Text {...roleTextSize('sub')} style={[typeStyle('sub', tokens), { color: colors.muted }]}>
         {before}
-        <Text style={[typeStyle('linkWord', tokens), { color: colors.accentText }]}>
+        <Text
+          {...roleTextSize('linkWord')}
+          style={[typeStyle('linkWord', tokens), { color: colors.accentText }]}
+        >
           {capitalised(dominant.text, voice.accessibilityLanguage)}
         </Text>
         {after}
@@ -392,12 +398,16 @@ export function ExampleText({
       {...voice}
     >
       <WholeLinesText
+        {...roleTextSize('example')}
         style={[typeStyle('example', tokens), size, styles.italic, { color: colors.ink }]}
       >
         {capitalised(text, voice.accessibilityLanguage)}
       </WholeLinesText>
       {author === undefined ? null : (
-        <WholeLinesText style={[typeStyle('meta', tokens), styles.author, { color: colors.muted }]}>
+        <WholeLinesText
+          {...roleTextSize('meta')}
+          style={[typeStyle('meta', tokens), styles.author, { color: colors.muted }]}
+        >
           {capitalised(author, voice.accessibilityLanguage)}
         </WholeLinesText>
       )}

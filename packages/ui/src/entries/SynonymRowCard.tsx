@@ -24,6 +24,7 @@ import {
   typeRoles,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
@@ -108,14 +109,13 @@ export function SynonymRowCardBody({
             style={styles.header}
           >
             <WholeWordsText
+              {...roleTextSize('synonymDominant')}
               flying={flying}
               text={capitalised(shown.card.dominant.text, voice.accessibilityLanguage)}
               size={dominantSize}
               typeRole="synonymDominant"
               testID="synonym-row-dominant"
               stepped
-              // A title of 36 or more keeps its size at every OS text size.
-              allowFontScaling={false}
               // The dominant stays on one line and shrinks rather than wrap (board e8).
               lines={1}
               falling={undefined}
@@ -189,6 +189,7 @@ function SynonymRowContent({
     <>
       {first && (
         <WholeLinesText
+          {...roleTextSize('definition')}
           testID="synonym-row-meaning"
           // The voices break a word at its Stress mark, so VoiceOver reads the text without it.
           accessibilityLabel={withoutStress(card.meaning)}
@@ -261,6 +262,7 @@ function Member({
     <>
       <View style={styles.memberText}>
         <WholeWordsText
+          {...roleTextSize('synonymMember')}
           testID={`${testID}-text`}
           text={capitalised(member.text, voice.accessibilityLanguage)}
           typeRole="synonymMember"
@@ -273,6 +275,7 @@ function Member({
       </View>
       {shadeNote === undefined ? null : (
         <WholeLinesText
+          {...roleTextSize('shadeNote')}
           testID={`${testID}-shade`}
           style={[typeStyle('shadeNote', tokens), styles.shade, { color: colors.muted }]}
         >

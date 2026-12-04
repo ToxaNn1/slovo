@@ -24,7 +24,7 @@ import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { motion, roundLayout, space, typeStyle, wedges } from '../tokens';
+import { motion, space, typeStyle, wedges, roleTextSize } from '../tokens';
 import { NextButton, VerdictTitle } from './AnswerCard';
 
 /** What the answer banner shows: the Core's answered state. */
@@ -196,8 +196,8 @@ function BannerLine({ text }: { text: string }) {
   const { voice } = useEdition();
   return (
     <Text
+      {...roleTextSize('roundExplanation')}
       testID="game-answer-banner-line"
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
       {...voice}
       style={[typeStyle('roundExplanation', tokens), { color: tokens.colors.ink }]}
     >

@@ -8,13 +8,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import {
-  fontScaleCap,
-  mixCoverPictograms,
-  mixScreenDrawing,
-  typeStyle,
-  withAlpha,
-} from '../tokens';
+import { mixCoverPictograms, mixScreenDrawing, roleTextSize, typeStyle, withAlpha } from '../tokens';
 
 const { cover } = mixScreenDrawing;
 
@@ -240,7 +234,7 @@ export const MixCategoryCover = memo(function MixCategoryCover({
         <WholeWordsText
           {...voice}
           lines={NAME_LINES}
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize(nameRole)}
           text={name}
           typeRole={nameRole}
           style={[nameType, { color: colors.ink }]}

@@ -21,11 +21,11 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   minTouchTarget,
   roundHeader,
-  roundLayout,
   roundProgress,
   space,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { GameTimer } from './GameTimer';
 import { ease } from './round-motion';
@@ -98,9 +98,9 @@ export function GameHeader({
   const bar =
     roundLimit === undefined ? (
       <Text
+        {...roleTextSize('roundLives')}
         testID="game-progress"
         accessibilityLabel={fill(words.passedLabel, progress)}
-        maxFontSizeMultiplier={roundLayout.textMaxFontScale}
         {...voice}
         style={[typeStyle('roundLives', tokens), { color: colors.ink }]}
       >

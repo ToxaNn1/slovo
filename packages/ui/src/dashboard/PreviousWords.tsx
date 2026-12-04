@@ -17,11 +17,11 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
   dashboard,
-  fontScaleCap,
   pressedFade,
   previousWordRow,
   STACK_AT_FONT_SCALE,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { BlockTitle } from './BlockTitle';
@@ -74,9 +74,9 @@ function PreviousWordRow({
   const stacked = useTextScale() >= STACK_AT_FONT_SCALE;
   const day = (
     <Text
+      {...roleTextSize('previousDate')}
       {...voice}
       numberOfLines={1}
-      maxFontSizeMultiplier={fontScaleCap.number}
       style={[styles.date, typeStyle('previousDate', tokens), { color: colors.muted }]}
     >
       {fill(strings.dates.tight, dateParts(strings.dates, date, 'tight'))}
@@ -102,14 +102,15 @@ function PreviousWordRow({
         <View style={styles.text}>
           {stacked && day}
           <Text
+            {...roleTextSize('previousWord')}
             {...voice}
             numberOfLines={stacked ? undefined : 1}
-            maxFontSizeMultiplier={fontScaleCap.text}
             style={[typeStyle('previousWord', tokens), { color: colors.ink }]}
           >
             {lemma}
           </Text>
           <Text
+            {...roleTextSize('previousDefinition')}
             {...voice}
             numberOfLines={stacked ? undefined : 1}
             style={[typeStyle('previousDefinition', tokens), { color: colors.muted }]}

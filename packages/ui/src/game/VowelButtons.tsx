@@ -16,13 +16,13 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { PressedTile } from '../primitives/PressedTile';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
-  fontScaleCap,
   minTouchTarget,
   roleAt,
   roleSize,
   space,
   typeStyle,
   vowelButtonsLayout,
+  roleTextSize,
 } from '../tokens';
 import { useAnswerMotion, type AnswerDrop } from './useAnswerMotion';
 
@@ -100,10 +100,10 @@ export function VowelButtons({
         if (!vowels.includes(position))
           return (
             <Text
+              {...roleTextSize('vowelCell')}
               key={position}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              maxFontSizeMultiplier={fontScaleCap.number}
               style={letterStyle}
             >
               {letter}
@@ -196,7 +196,7 @@ function Vowel({
         ]}
       >
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('vowelCell')}
           style={[
             typeStyle('vowelCell', tokens),
             roleAt('vowelCell', cell.fontSize),

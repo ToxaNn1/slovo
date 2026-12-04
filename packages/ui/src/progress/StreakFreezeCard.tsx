@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, freezeCard, typeStyle } from '../tokens';
+import { freezeCard, typeStyle, roleTextSize } from '../tokens';
 import { Frost } from './Frost';
 import { dayLabel } from './day-label';
 
@@ -38,7 +38,7 @@ function Day({ day }: { day: CalendarDay }) {
     >
       {day.state === 'frozen' && <Frost />}
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('freezeDay')}
         style={[typeStyle('freezeDay', tokens), { color: look.number }]}
       >
         {day.day}
@@ -81,10 +81,18 @@ export function StreakFreezeCard({
       {...voice}
       style={[styles.tile, { backgroundColor: colors.surfaceSunken }]}
     >
-      <Text maxFontSizeMultiplier={1.4} style={[typeStyle('freezeNumber', tokens), { color }]}>
+      <Text
+        {...roleTextSize('freezeNumber')}
+        style={[typeStyle('freezeNumber', tokens), { color }]}
+      >
         {String(number)}
       </Text>
-      <Text style={[typeStyle('freezeCaption', tokens), { color: colors.muted }]}>{caption}</Text>
+      <Text
+        {...roleTextSize('freezeCaption')}
+        style={[typeStyle('freezeCaption', tokens), { color: colors.muted }]}
+      >
+        {caption}
+      </Text>
     </View>
   );
   return (
@@ -92,6 +100,7 @@ export function StreakFreezeCard({
       <View style={[styles.card, { backgroundColor: colors.ink }]}>
         <View style={styles.head}>
           <Text
+            {...roleTextSize('freezeTitle')}
             accessibilityRole="header"
             {...voice}
             style={[typeStyle('freezeTitle', tokens), styles.title, { color: colors.background }]}
@@ -100,8 +109,8 @@ export function StreakFreezeCard({
           </Text>
           <View style={[styles.chip, { backgroundColor: key.background }]}>
             <Text
+              {...roleTextSize('freezeChip')}
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.number}
               style={[typeStyle('freezeChip', tokens), { color: key.ink }]}
             >
               {fill(words.held, { count: String(held) })}
@@ -109,6 +118,7 @@ export function StreakFreezeCard({
           </View>
         </View>
         <Text
+          {...roleTextSize('freezeText')}
           {...voice}
           style={[typeStyle('freezeText', tokens), styles.text, { color: colors.background }]}
         >

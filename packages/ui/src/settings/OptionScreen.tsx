@@ -8,11 +8,11 @@ import { useEdition } from '../providers/EditionProvider';
 import { useLemmaSize, useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
-  fontScaleCap,
   minTouchTarget,
   optionScreenDrawing as drawing,
   space,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { SettingsGroup } from './SettingsRows';
 
@@ -67,7 +67,11 @@ export function OptionScreen<T extends string>({
         testID={testID === undefined ? undefined : `${testID}-list`}
         contentContainerStyle={styles.content}
       >
-        <Text {...voice} style={[typeStyle('sub', tokens), { color: colors.muted }]}>
+        <Text
+          {...roleTextSize('sub')}
+          {...voice}
+          style={[typeStyle('sub', tokens), { color: colors.muted }]}
+        >
           {subtitle}
         </Text>
         <View
@@ -76,6 +80,7 @@ export function OptionScreen<T extends string>({
         >
           {sample}
           <Text
+            {...roleTextSize('sub')}
             {...voice}
             testID={testID === undefined ? undefined : `${testID}-explanation`}
             style={[styles.explanation, typeStyle('sub', tokens), { color: colors.muted }]}
@@ -106,7 +111,7 @@ export function OptionSampleNumber({ value }: { value: string }) {
   const tokens = useTokens();
   return (
     <Text
-      maxFontSizeMultiplier={fontScaleCap.number}
+      {...roleTextSize('optionSample')}
       style={[typeStyle('optionSample', tokens), { color: tokens.colors.accent }]}
     >
       {value}
@@ -126,16 +131,16 @@ export function OptionSampleWord({ lemma, definition }: { lemma: string; definit
   return (
     <View style={styles.word}>
       <WholeWordsText
+        {...roleTextSize('heroWord')}
         testID="option-sample-lemma"
         text={lemma}
         size={lemmaSize}
-        // The Lemma keeps its size at every OS text size, as on the cards.
-        allowFontScaling={false}
         stepped
         typeRole="heroWord"
         style={[typeStyle('heroWord', tokens), { color: tokens.colors.ink }]}
       />
       <Text
+        {...roleTextSize('definition')}
         testID="option-sample-definition"
         style={[typeStyle('definition', tokens), definitionSize, { color: tokens.colors.ink }]}
       >
@@ -170,7 +175,10 @@ function Option({
       onPress={onPress}
       style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.surfaceSunken }]}
     >
-      <Text style={[styles.label, typeStyle('optionLabel', tokens), { color: colors.ink }]}>
+      <Text
+        {...roleTextSize('optionLabel')}
+        style={[styles.label, typeStyle('optionLabel', tokens), { color: colors.ink }]}
+      >
         {label}
       </Text>
       <ChoiceMark kind="checkbox" on={on} />

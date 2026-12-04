@@ -11,7 +11,7 @@ import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, gesturesHint, space, typeStyle } from '../tokens';
+import { gesturesHint, space, typeStyle, roleTextSize } from '../tokens';
 import { demoFinger, demoRow, type SwipeDemo } from '../entries/swipe-demo';
 
 /** A row of the sheet: what one gesture does. */
@@ -127,12 +127,14 @@ function Row({
       <View style={styles.rowText}>
         {/* Capped, so the title's words fit beside the key and never break inside. */}
         <Text
-          maxFontSizeMultiplier={fontScaleCap.text}
+          {...roleTextSize('hintRowTitle')}
           style={[typeStyle('hintRowTitle', tokens), { color: colors.ink }]}
         >
           {row.title}
         </Text>
-        <Text style={[typeStyle('meta', tokens), { color: colors.ink }]}>{row.body}</Text>
+        <Text {...roleTextSize('meta')} style={[typeStyle('meta', tokens), { color: colors.ink }]}>
+          {row.body}
+        </Text>
       </View>
     </View>
   );

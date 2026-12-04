@@ -11,7 +11,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useCascade, type Cascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { railScreen as place, typeStyle } from '../tokens';
+import { railScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 const RARITY_BARS = [1, 2, 3, 4, 5] as const;
 /** The cards rise in one after another. */
@@ -61,6 +61,7 @@ export function RailScreenCard({
       >
         <View style={styles.head}>
           <Text
+            {...roleTextSize('railWord')}
             {...voice}
             style={[styles.word, typeStyle('railWord', tokens), { color: colors.ink }]}
           >
@@ -72,6 +73,7 @@ export function RailScreenCard({
               style={[styles.known, { backgroundColor: colors.ink }]}
             >
               <Text
+                {...roleTextSize('railKnown')}
                 {...voice}
                 style={[typeStyle('railKnown', tokens), { color: colors.background }]}
               >
@@ -81,7 +83,11 @@ export function RailScreenCard({
           )}
         </View>
         <View style={styles.metaRow}>
-          <Text {...voice} style={[typeStyle('railMeta', tokens), { color: colors.muted }]}>
+          <Text
+            {...roleTextSize('railMeta')}
+            {...voice}
+            style={[typeStyle('railMeta', tokens), { color: colors.muted }]}
+          >
             {meta}
           </Text>
           {row.kind === 'word' && (
@@ -101,7 +107,11 @@ export function RailScreenCard({
             </View>
           )}
         </View>
-        <Text {...voice} style={[typeStyle('railMeaning', tokens), { color: colors.ink }]}>
+        <Text
+          {...roleTextSize('railMeaning')}
+          {...voice}
+          style={[typeStyle('railMeaning', tokens), { color: colors.ink }]}
+        >
           {definition}
         </Text>
       </PressedTile>

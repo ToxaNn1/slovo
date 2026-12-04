@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { Button } from './Button';
-import { emptyState, fontScaleCap, space, typeStyle } from '../tokens';
+import { emptyState, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -40,13 +40,15 @@ export function EmptyState({
       {mascotShown && mascot?.(emptyState.mascotWidth)}
       <View accessible accessibilityLabel={`${title}. ${message}`} {...voice} style={styles.text}>
         <Text
-          // A 22 pt title at the largest accessibility sizes would break a word across lines.
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('emptyTitle')}
           style={[typeStyle('emptyTitle', tokens), styles.centered, { color: colors.ink }]}
         >
           {title}
         </Text>
-        <Text style={[typeStyle('emptyText', tokens), styles.centered, { color: colors.muted }]}>
+        <Text
+          {...roleTextSize('emptyText')}
+          style={[typeStyle('emptyText', tokens), styles.centered, { color: colors.muted }]}
+        >
           {message}
         </Text>
       </View>

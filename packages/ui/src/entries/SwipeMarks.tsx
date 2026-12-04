@@ -36,7 +36,14 @@ import { useEdition } from '../providers/EditionProvider';
 import { useHaptics } from '../providers/HapticsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { swipeEdgeLayout, swipeMarkLayout, swipeStampLayout, typeStyle, wedges } from '../tokens';
+import {
+  swipeEdgeLayout,
+  swipeMarkLayout,
+  swipeStampLayout,
+  typeStyle,
+  wedges,
+  roleTextSize,
+} from '../tokens';
 
 /** The side swipes of an Entry card. */
 export interface EntrySwipe {
@@ -452,7 +459,12 @@ export function SwipeMarks({
                 >
                   <Polygon points={checkPoints} fill={colors.accent} />
                 </Svg>
-                <Text style={[edgeText, { color: colors.background }]}>{texts.edges.known}</Text>
+                <Text
+                  {...roleTextSize('swipeEdge')}
+                  style={[edgeText, { color: colors.background }]}
+                >
+                  {texts.edges.known}
+                </Text>
               </Animated.View>
               <Animated.View
                 testID="swipe-edge-unknown"
@@ -478,7 +490,9 @@ export function SwipeMarks({
                     height="100%"
                   />
                 </View>
-                <Text style={[edgeText, { color: colors.ink }]}>{texts.edges.unknown}</Text>
+                <Text {...roleTextSize('swipeEdge')} style={[edgeText, { color: colors.ink }]}>
+                  {texts.edges.unknown}
+                </Text>
                 <Svg
                   width={swipeEdgeLayout.bookmark.width}
                   height={swipeEdgeLayout.bookmark.height}
@@ -506,7 +520,10 @@ export function SwipeMarks({
                   stampStyle,
                 ]}
               >
-                <Text style={[typeStyle('swipeStamp', tokens), { color: colors.ink }]}>
+                <Text
+                  {...roleTextSize('swipeStamp')}
+                  style={[typeStyle('swipeStamp', tokens), { color: colors.ink }]}
+                >
                   {textOf(texts.stamps, mark)}
                 </Text>
               </Animated.View>

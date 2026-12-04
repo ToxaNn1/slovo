@@ -9,7 +9,7 @@ import type { ListScroll } from '../primitives/ScrollToTop';
 import { CascadeList, useCascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { categoryGrid as place, fontScaleCap, typeStyle } from '../tokens';
+import { categoryGrid as place, typeStyle, roleTextSize } from '../tokens';
 import {
   CategoryTile,
   shapeAt,
@@ -149,13 +149,17 @@ export function GridTitle({
       style={styles.title}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('gridTitle')}
         {...voice}
         style={[typeStyle('gridTitle', tokens), styles.titleText, { color: colors.ink }]}
       >
         {title}
       </Text>
-      <Text {...voice} style={[typeStyle('gridCount', tokens), { color: colors.muted }]}>
+      <Text
+        {...roleTextSize('gridCount')}
+        {...voice}
+        style={[typeStyle('gridCount', tokens), { color: colors.muted }]}
+      >
         {count}
       </Text>
     </View>

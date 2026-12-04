@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, minTouchTarget, reviewMark, space, typeStyle } from '../tokens';
+import { minTouchTarget, reviewMark, space, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The Game Review under the result, «Огляд раундів» (spec #1880, D11): every Round of the
@@ -21,8 +21,8 @@ export function GameReview({ rounds }: { rounds: readonly PlayedRound[] }) {
   return (
     <View testID="game-review" style={styles.review}>
       <Text
+        {...roleTextSize('reviewTitle')}
         accessibilityRole="header"
-        maxFontSizeMultiplier={fontScaleCap.text}
         {...voice}
         style={[typeStyle('reviewTitle', tokens), styles.title, { color: colors.ink }]}
       >
@@ -43,7 +43,7 @@ export function GameReview({ rounds }: { rounds: readonly PlayedRound[] }) {
         >
           <ReviewMark number={number} right={right} />
           <Text
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize('reviewWord')}
             style={[typeStyle('reviewWord', tokens), styles.text, { color: colors.ink }]}
           >
             {word.text}
@@ -65,7 +65,7 @@ function ReviewMark({ number, right }: { number: number; right: boolean }) {
       style={[styles.mark, { backgroundColor: right ? colors.accent : colors.ink }]}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('reviewMark')}
         style={[typeStyle('reviewMark', tokens), { color: right ? keyInk : colors.background }]}
       >
         {right ? '✓' : '✗'}

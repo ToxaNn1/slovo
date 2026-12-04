@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { breakCard, fontScaleCap, typeStyle } from '../tokens';
+import { breakCard, typeStyle, roleTextSize } from '../tokens';
 import { CalendarDayTile } from './ActiveDaysCalendar';
 
 /**
@@ -42,9 +42,9 @@ export function BreakCard({
     <View testID={testID} style={styles.block}>
       <View style={[styles.card, { backgroundColor: colors.surfaceSunken }]}>
         <Text
+          {...roleTextSize('breakGhost')}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          maxFontSizeMultiplier={1}
           style={[typeStyle('breakGhost', tokens), styles.ghost, { color: colors.muted }]}
         >
           {String(streak)}
@@ -55,6 +55,7 @@ export function BreakCard({
             <View style={[styles.bar, { backgroundColor: colors.ink }]} />
           </View>
           <Text
+            {...roleTextSize('breakKicker')}
             accessibilityRole="header"
             {...voice}
             style={[typeStyle('breakKicker', tokens), { color: colors.ink }]}
@@ -63,13 +64,17 @@ export function BreakCard({
           </Text>
         </View>
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('breakPaused')}
           {...voice}
           style={[typeStyle('breakPaused', tokens), styles.paused, { color: colors.ink }]}
         >
           {paused}
         </Text>
-        <Text {...voice} style={[typeStyle('breakUntil', tokens), { color: colors.muted }]}>
+        <Text
+          {...roleTextSize('breakUntil')}
+          {...voice}
+          style={[typeStyle('breakUntil', tokens), { color: colors.muted }]}
+        >
           {until}
         </Text>
       </View>
@@ -83,6 +88,7 @@ export function BreakCard({
         ))}
       </View>
       <Text
+        {...roleTextSize('breakNext')}
         {...voice}
         style={[typeStyle('breakNext', tokens), styles.next, { color: colors.muted }]}
       >

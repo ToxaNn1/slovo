@@ -6,7 +6,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { correctionTile, typeStyle } from '../tokens';
+import { correctionTile, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * One Correction Type's tile: its name under a red glyph, the
@@ -56,6 +56,7 @@ export function CorrectionTypeTile({
         />
       )}
       <WholeWordsText
+        {...roleTextSize('correctionName')}
         {...voice}
         testID={`${testID}-name`}
         text={name}

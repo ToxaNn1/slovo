@@ -14,10 +14,10 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   chipDrawing,
   disabledOpacity,
-  fontScaleCap,
   minTouchTarget,
   motion,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 
 /** The slack around the chip up to the smallest tap area. */
@@ -101,7 +101,7 @@ export function Chip({
       >
         {/* The chip keeps its height, so its text is capped at the largest text sizes (#2257). */}
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('chipLabel')}
           numberOfLines={1}
           style={[typeStyle('chipLabel', tokens), text]}
         >
@@ -109,7 +109,7 @@ export function Chip({
         </Text>
         {count === undefined ? null : (
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('chipCount')}
             style={[typeStyle('chipCount', tokens), styles.count, text]}
           >
             {count}

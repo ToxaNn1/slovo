@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Icon } from '../primitives/Icon';
-import { fontScaleCap, profileHeader, typeStyle } from '../tokens';
+import { profileHeader, typeStyle, roleTextSize } from '../tokens';
 
 /** Who the Profile header greets: the reader by name, or no one yet, with the invitation to add a name. */
 export type ProfileReader =
@@ -48,7 +48,7 @@ export function ProfileHeader({
       {reader?.kind === 'named' && (
         <View testID="profile-avatar" style={[styles.avatar, { backgroundColor: colors.accent }]}>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.fixed}
+            {...roleTextSize('profileAvatarLetter')}
             testID="profile-avatar-letter"
             {...voice}
             style={[typeStyle('profileAvatarLetter', tokens), { color: colors.onAccent }]}
@@ -68,6 +68,7 @@ export function ProfileHeader({
       <View style={styles.lines}>
         {reader !== undefined && (
           <Text
+            {...roleTextSize('profileName')}
             {...voice}
             testID={reader.kind === 'named' ? 'profile-name' : 'profile-invitation'}
             // The invitation wraps whole words at every text size; a name stays on one line.

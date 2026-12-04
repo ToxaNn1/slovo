@@ -5,7 +5,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { Mascot } from '../primitives/Mascot';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { Wedge } from '../primitives/Wedge';
-import { endOfCycleCard, fontScaleCap, typeStyle, wedges } from '../tokens';
+import { endOfCycleCard, typeStyle, wedges, roleTextSize } from '../tokens';
 
 /**
  * The end-of-Cycle card: the waiting Mascot over a title and one line of
@@ -33,7 +33,7 @@ export function EndOfCycleCard() {
       style={styles.card}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.fixed}
+        {...roleTextSize('endOfCycleInfinity')}
         style={[
           typeStyle('endOfCycleInfinity', tokens),
           styles.infinity,
@@ -44,12 +44,15 @@ export function EndOfCycleCard() {
       </Text>
       <Mascot state="waits" />
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('endOfCycleTitle')}
         style={[typeStyle('endOfCycleTitle', tokens), styles.text, { color: colors.ink }]}
       >
         {title}
       </Text>
-      <Text style={[typeStyle('stepText', tokens), styles.text, { color: colors.muted }]}>
+      <Text
+        {...roleTextSize('stepText')}
+        style={[typeStyle('stepText', tokens), styles.text, { color: colors.muted }]}
+      >
         {message}
       </Text>
       <View style={{ width, height }}>

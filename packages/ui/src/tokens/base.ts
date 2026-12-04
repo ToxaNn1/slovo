@@ -109,6 +109,8 @@ export const typeRoles = {
   screenTitle: withTextSize('number', role('word', '900', 26, 26, -1, 'uppercase')),
   heading: role('word', '800', 19, 21.1, 0.5),
   eyebrow: role('word', '700', 12, 14.2, 2, 'uppercase'),
+  /** `eyebrow` whose text grows up to the number cap with the phone's text size. */
+  wordOfTheDayEyebrow: withTextSize('number', role('word', '700', 12, 14.2, 2, 'uppercase')),
   buttonLabel: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
   listWord: withTextSize('number', role('word', '800', 19, 22.4)),
   /** Reading text: a Definition. */
@@ -271,7 +273,7 @@ export const typeRoles = {
   /** The Daily Crossword's name on its red card. */
   crosswordTitle: role('word', '900', 19, 20, 0, 'uppercase'),
   /** The Daily Crossword's name in its screen's header, beside the back tile. */
-  crosswordHeader: role('word', '900', 19, 19, 0, 'uppercase'),
+  crosswordHeader: withTextSize('number', role('word', '900', 19, 19, 0, 'uppercase')),
   /** A screen's own action at the far end of its header, as the Daily Crossword's «Підказка». */
   headerAction: withTextSize('number', role('ui', '700', 15, 15)),
   /** How far today's Daily Crossword has come, on its red card. */
@@ -345,9 +347,9 @@ export const typeRoles = {
   /** The mode over the Lemma on a widget of the widget guide's drawing (board 15: 8 and 9). */
   widgetMode: withTextSize('still', role('word', '800', 8, 10, 1.2, 'uppercase')),
   /** The Lemma on the drawing's small widget (board 15: 19 at 158 wide). */
-  widgetSmallLemma: role('word', '500', 19, 23),
+  widgetSmallLemma: withTextSize('still', role('word', '500', 19, 23)),
   /** The Lemma on the drawing's medium widget (board 15: 26 at 346 wide, 24 at the drawing's width). */
-  widgetLemma: role('word', '500', 24, 29),
+  widgetLemma: withTextSize('still', role('word', '500', 24, 29)),
   /** The short line under the Lemma on the drawing's medium widget. */
   widgetLine: withTextSize('still', role('word', '500', 12, 15)),
   /** An Idiom's «Походження», the tab «Звідки» (XEntry2 e7). */
@@ -451,13 +453,13 @@ export const typeRoles = {
   /** The Category's name on its filled chip of a Word card. */
   categoryChip: withTextSize('number', role('ui', '600', 12, 14.4)),
   /** The name of an unselected tab in an Entry card's tab bar (board XEntry2). */
-  cardTab: role('ui', '600', 15, 15),
+  cardTab: withTextSize('number', role('ui', '600', 15, 15)),
   /**
    * The name of the selected tab in an Entry card's tab bar. The board sets
    * it in Onest 800, which the Edition does not ship (400 to 700), so it takes
    * the heaviest Onest there is.
    */
-  cardTabSelected: role('ui', '700', 15, 15),
+  cardTabSelected: withTextSize('number', role('ui', '700', 15, 15)),
   /** A chip's label: a Category of the Mix, a tab of the Saved screen. */
   chipLabel: withTextSize('number', role('ui', '700', 15, 18.2)),
   /** The count beside a chip's label. */
@@ -521,9 +523,9 @@ export const typeRoles = {
   /** A group's heading on «Мої Теми», «Світ навколо». */
   mixGroupName: withTextSize('number', role('word', '900', 19, 21, -0.4)),
   /** A Category's name under its cover in a two-column group. */
-  mixCoverName: role('word', '800', 15, 17.3),
+  mixCoverName: withTextSize('number', role('word', '800', 15, 17.3)),
   /** A Category's name under its cover in a three-column group. */
-  mixCoverNameSmall: role('ui', '700', 12, 14.4),
+  mixCoverNameSmall: withTextSize('number', role('ui', '700', 12, 14.4)),
   /** A Badge's date or progress under its mark on the Badges screen. */
   badgeProgress: role('ui', '500', 12, 14.2),
   /** A Badge's name under its title on the stamp of a newly earned Badge. */
@@ -535,7 +537,7 @@ export const typeRoles = {
   /** The line of a Badge's toast. */
   badgeToastLine: role('ui', '500', 15, 19.6),
   /** A Badge family's name over its cards on the Badges screen. */
-  badgeScreenFamily: role('word', '900', 19, 19),
+  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 19)),
   /** A Badge's name on its card of the Badges screen. */
   badgeCardName: withTextSize('number', role('word', '800', 15, 18.5)),
   /** A Badge's condition on its card of the Badges screen. */
@@ -551,7 +553,7 @@ export const typeRoles = {
   /** A Badge's name under its mark in the Badge sheet (`XSaved` p3/p4). */
   badgeSheetName: withTextSize('number', role('word', '900', 26, 28.6)),
   /** The name and the count over a Badge family's row of marks on the Profile (`SlovoApp` profile). */
-  badgeFamily: role('ui', '600', 12, 12),
+  badgeFamily: withTextSize('number', role('ui', '600', 12, 12)),
   /** The first letter of the reader's name in the Profile header's avatar. */
   profileAvatarLetter: withTextSize('fixed', role('word', '900', 26, 26)),
   /** The reader's name, or the invitation to add one, in the Profile header. */
@@ -645,11 +647,11 @@ export const typeRoles = {
   /** A Share Card's headline, with room above its glyphs for a Stress mark over a tall vowel. */
   shareHeadline: withTextSize('still', role('word', '900', 44, 48.4, -1)),
   /** A Share Card's reading text. */
-  shareSub: role('ui', '500', 12, 16.8),
+  shareSub: withTextSize('still', role('ui', '500', 12, 16.8)),
   /** A label of a Share Card: over a form, under a stat. */
-  shareLabel: role('ui', '600', 12, 16.8),
+  shareLabel: withTextSize('still', role('ui', '600', 12, 16.8)),
   /** A form on a Share Card under its label, such as the non-standard form. */
-  shareForm: role('word', '500', 19, 26.6),
+  shareForm: withTextSize('still', role('word', '500', 19, 26.6)),
   /** A number of the Weekly Recap on its Share Card. */
   shareStat: withTextSize('still', role('word', '900', 19, 23.2)),
   /** The watermark at the foot of a Share Card. */
@@ -661,9 +663,9 @@ export const typeRoles = {
   /** What SLOVO is, on the About screen's card. */
   aboutDescription: role('word', '500', 19, 25.9),
   /** Settings' title beside its back tile (design `SlovoApp`, Settings). */
-  settingsTitle: role('word', '800', 19, 19),
+  settingsTitle: withTextSize('number', role('word', '800', 19, 19)),
   /** The title of a screen that a Settings row opens, beside its back tile. */
-  settingsSubTitle: role('word', '800', 19, 20.9),
+  settingsSubTitle: withTextSize('number', role('word', '800', 19, 20.9)),
   /** The number between a stepper's − and + (board 11, 90). */
   stepperValue: withTextSize('number', role('word', '900', 64, 64, -2)),
   /** The − or + on a stepper's tile. */
@@ -677,7 +679,7 @@ export const typeRoles = {
   /** A weekday's letters over a column of the Active Days calendar. */
   calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
   /** A day's number on its tile of the Active Days calendar. */
-  calendarDay: role('word', '800', 15, 18.5),
+  calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
   /** A hint under a control: why it is off, or what was refused. */
   hint: role('ui', '400', 15, 22),
   /** A letter on its chip of a Round's chips form. */
@@ -695,7 +697,7 @@ export const typeRoles = {
   /** The shout on the closed card of the Word of the Day, «ЛОВИ СЛОВО!». */
   heroShout: withTextSize('number', role('word', '900', 44, 41.8, -1.5, 'uppercase')),
   /** The kicker over the Lemma of the Word of the Day on a red ground, such as «СЛОВО ДНЯ · 3 ЛИСТОПАДА». */
-  heroKicker: role('word', '800', 12, 12, 2, 'uppercase'),
+  heroKicker: withTextSize('number', role('word', '800', 12, 12, 2, 'uppercase')),
   /** The kicker of a tabbed Entry card, «СЛОВО ДНЯ · 7.11», «ВИПРАВЛЕННЯ» (boards p1, XEntry2). */
   cardKicker: withTextSize('number', role('word', '800', 12, 14.8, 1.5, 'uppercase')),
   /** The label over a form on a Correction card: «Так часто кажуть · калька», «Українською краще» (XEntry2 e6). */
@@ -726,23 +728,23 @@ export const typeRoles = {
   /** The Dashboard's giant «?» behind the hero while it is closed. */
   dashboardQuestion: role('word', '900', 560, 560),
   /** The Dashboard hero's kicker, such as «СЛОВО ДНЯ · 2.11». */
-  dashboardKicker: role('word', '800', 12, 12, 2, 'uppercase'),
+  dashboardKicker: withTextSize('number', role('word', '800', 12, 12, 2, 'uppercase')),
   /** The Dashboard hero's shout, «ЛОВИ СЛОВО!», on two lines. */
-  dashboardShout: role('word', '900', 50, 47.5, -2, 'uppercase'),
+  dashboardShout: withTextSize('fixed', role('word', '900', 50, 47.5, -2, 'uppercase')),
   /** The Lemma in capitals on the open Dashboard hero. */
   dashboardLemma: withTextSize('fixed', role('word', '900', 50, 50, -1.5, 'uppercase')),
   /** The line under the shout or the Lemma on the Dashboard hero. */
-  dashboardSubtitle: role('ui', '600', 15, 20.25),
+  dashboardSubtitle: withTextSize('number', role('ui', '600', 15, 20.25)),
   /** The Stress and part of speech on the open Dashboard hero's card. */
   dashboardWordLine: withTextSize('number', role('ui', '600', 15, 15)),
   /** «РІДКІСТЬ 3 З 5» at the foot of the open Dashboard hero's card. */
   dashboardRarity: withTextSize('number', role('word', '700', 12, 12, 1.5, 'uppercase')),
   /** The short Definition on the open Dashboard hero's card. */
-  dashboardDefinition: role('ui', '600', 19, 26.6),
+  dashboardDefinition: withTextSize('fixed', role('ui', '600', 19, 26.6)),
   /** The closed Dashboard hero's ink button, «РОЗКРИЙ СЛОВО». */
-  dashboardButton: role('word', '900', 15, 15, 0.5, 'uppercase'),
+  dashboardButton: withTextSize('number', role('word', '900', 15, 15, 0.5, 'uppercase')),
   /** The open Dashboard hero's «ЩЕ ПРО СЛОВО →», a size under «РОЗКРИЙ СЛОВО». */
-  dashboardToCardButton: role('word', '900', 15, 15, 0.5, 'uppercase'),
+  dashboardToCardButton: withTextSize('number', role('word', '900', 15, 15, 0.5, 'uppercase')),
   /** A block's title on the Dashboard, such as «Як настрій?». */
   blockTitle: withTextSize('number', role('word', '800', 15, 15)),
   /** The count or note at the end of a block's title on the Dashboard. */
@@ -758,7 +760,7 @@ export const typeRoles = {
   /** The short Definition of a row of «Попередні слова». */
   previousDefinition: role('ui', '400', 15, 19.5),
   /** A Curated Collection's name on its tile of the Categories rail. */
-  categoryName: role('word', '800', 12, 13.8),
+  categoryName: withTextSize('number', role('word', '800', 12, 13.8)),
   /** «24 слова» on a tile of the Categories rail. */
   categoryCount: withTextSize('number', role('ui', '500', 12, 12)),
   /** A grid screen's title, «Категорії» (board 05.2 k1). */
@@ -766,13 +768,13 @@ export const typeRoles = {
   /** The count on a grid screen title's baseline, «16». */
   gridCount: role('ui', '600', 15, 15),
   /** A Category's name on its tile of the k1 grid, hyphenated. */
-  gridTileName: role('word', '800', 12, 13.8),
+  gridTileName: withTextSize('number', role('word', '800', 12, 13.8)),
   /** A Correction Type's name on its tile of the Corrections rail. */
   correctionName: role('word', '800', 15, 17.3),
   /** The kicker beside the icon tile on a rail screen's hero, «ВИПРАВЛЕННЯ · 4 приклади». */
   railKicker: role('word', '700', 12, 12, 2),
   /** A rail screen's title on its hero, «Суржик». */
-  railTitle: role('word', '900', 44, 44.9, -1),
+  railTitle: withTextSize('number', role('word', '900', 44, 44.9, -1)),
   /** The line under a rail screen's title. */
   railDescription: role('ui', '500', 15, 21),
   /** «РОЗІБРАНО 0 З 4» over a rail screen's progress bar. */
@@ -909,7 +911,9 @@ export function roleTextSize(
   name: TypeRole,
 ): { readonly maxFontSizeMultiplier: number } | { readonly allowFontScaling: false } {
   const rule = typeRoles[name].textSize;
-  return rule === 'still' ? { allowFontScaling: false } : { maxFontSizeMultiplier: fontScaleCap[rule] };
+  return rule === 'still'
+    ? { allowFontScaling: false }
+    : { maxFontSizeMultiplier: fontScaleCap[rule] };
 }
 
 /**
@@ -1457,7 +1461,6 @@ export const emptyState = {
   paddingTop: 40,
   paddingBottom: 120,
 } as const;
-
 
 /** The text size scale above which a row puts its value, button or switch under its label, so no word breaks. */
 export const STACK_AT_FONT_SCALE = 1.3;

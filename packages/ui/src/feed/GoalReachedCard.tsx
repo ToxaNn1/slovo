@@ -19,11 +19,11 @@ import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   flameIcon,
-  fontScaleCap,
   goalReachedCard as card,
   motion,
   tightLineDrop,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { boxScale } from '../primitives/TextFit';
@@ -273,16 +273,24 @@ export function GoalReachedCard({
               }}
             >
               <Animated.View testID="goal-reached-top" style={[styles.top, topStyle]}>
-                <Text style={[typeStyle('goalReachedLabel', tokens), { color: ink }]}>{label}</Text>
+                <Text
+                  {...roleTextSize('goalReachedLabel')}
+                  style={[typeStyle('goalReachedLabel', tokens), { color: ink }]}
+                >
+                  {label}
+                </Text>
                 <View style={[styles.plate, { backgroundColor: ink }]}>
-                  <DigitText style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}>
+                  <DigitText
+                    {...roleTextSize('goalReachedPlate')}
+                    style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}
+                  >
                     {count(plate, goal)}
                   </DigitText>
                 </View>
               </Animated.View>
               <Animated.View testID="goal-reached-title" style={[styles.title, titleStyle]}>
                 <Text
-                  maxFontSizeMultiplier={fontScaleCap.number}
+                  {...roleTextSize('goalReachedTitle')}
                   accessibilityRole="header"
                   numberOfLines={2}
                   adjustsFontSizeToFit
@@ -292,14 +300,20 @@ export function GoalReachedCard({
                 </Text>
               </Animated.View>
               <Animated.View style={[styles.text, messageStyle]}>
-                <Text style={[typeStyle('goalReachedText', tokens), { color: ink }]}>
+                <Text
+                  {...roleTextSize('goalReachedText')}
+                  style={[typeStyle('goalReachedText', tokens), { color: ink }]}
+                >
                   {message}
                 </Text>
               </Animated.View>
               {plates.length > 0 && (
                 <View style={styles.words}>
                   <Animated.View style={captionStyle}>
-                    <Text style={[typeStyle('goalReachedCaption', tokens), { color: ink }]}>
+                    <Text
+                      {...roleTextSize('goalReachedCaption')}
+                      style={[typeStyle('goalReachedCaption', tokens), { color: ink }]}
+                    >
                       {collected}
                     </Text>
                   </Animated.View>
@@ -308,6 +322,7 @@ export function GoalReachedCard({
                     return (
                       <WordPlate key={text} index={index} clock={clock} ground={last ? ink : cream}>
                         <Text
+                          {...roleTextSize('goalReachedWord')}
                           {...(word ? voice : {})}
                           style={[
                             typeStyle('goalReachedWord', tokens),
@@ -345,13 +360,14 @@ export function GoalReachedCard({
                         <Path d={flameIcon.path} fill={cream} />
                       </Svg>
                       <DigitText
-                        maxFontSizeMultiplier={fontScaleCap.number}
+                        {...roleTextSize('goalReachedStreak')}
                         style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}
                       >
                         {streak}
                       </DigitText>
                     </View>
                     <Text
+                      {...roleTextSize('goalReachedCaption')}
                       style={[
                         typeStyle('goalReachedCaption', tokens),
                         styles.right,
@@ -391,6 +407,7 @@ export function GoalReachedCard({
                     ]}
                   >
                     <Text
+                      {...roleTextSize('goalReachedButton')}
                       style={[typeStyle('goalReachedButton', tokens), labelLevel, { color: cream }]}
                     >
                       {next}

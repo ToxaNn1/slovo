@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, minTouchTarget, segmentedDrawing, space, typeStyle } from '../tokens';
+import { minTouchTarget, segmentedDrawing, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /** The slack above and below a segment up to the smallest tap area. */
@@ -69,10 +69,10 @@ export function SegmentedControl<Value extends string>({
           >
             {/* A label too long for the track shrinks rather than breaking onto a second line. */}
             <Text
+              {...roleTextSize('segment')}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              maxFontSizeMultiplier={fontScaleCap.number}
               style={[
                 typeStyle('segment', tokens),
                 { color: isSelected ? colors.background : colors.ink },

@@ -18,7 +18,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { capitalMarkRoom, fontScaleCap, newLevelStamp, typeRoles, typeStyle } from '../tokens';
+import { capitalMarkRoom, newLevelStamp, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { StampHalftone } from './StampHalftone';
 import { bezierFn, REDUCED_FADE } from '../primitives/timing';
 
@@ -112,7 +112,7 @@ export function NewLevelScreen({
       >
         <StampHalftone id={`${testID}-halftone`} />
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('newLevelKicker')}
           {...voice}
           numberOfLines={1}
           style={[
@@ -136,14 +136,14 @@ export function NewLevelScreen({
             style={[{ marginTop: gap(newLevelStamp.numberTop) }, numberStyle]}
           >
             <Text
-              maxFontSizeMultiplier={fontScaleCap.fixed}
+              {...roleTextSize('newLevelNumber')}
               style={[typeStyle('newLevelNumber', tokens), numberSize(fit), { color: key.ink }]}
             >
               {String(level)}
             </Text>
           </Animated.View>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('newLevelTitle')}
             {...voice}
             accessibilityRole="header"
             style={[
@@ -158,6 +158,7 @@ export function NewLevelScreen({
             {title}
           </Text>
           <Text
+            {...roleTextSize('newLevelLine')}
             {...voice}
             testID={`${testID}-line`}
             style={[

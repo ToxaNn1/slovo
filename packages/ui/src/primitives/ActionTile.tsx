@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { actionTile, cornerTile, pressedFade, typeStyle } from '../tokens';
+import { actionTile, cornerTile, pressedFade, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
@@ -182,6 +182,7 @@ export function ActionTile({
         innerColor: mark === 'filed' ? colors.ink : color,
       })}
       <Text
+        {...roleTextSize('actionLabel')}
         {...voice}
         numberOfLines={1}
         adjustsFontSizeToFit

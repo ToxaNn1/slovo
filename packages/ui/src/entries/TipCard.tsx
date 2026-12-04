@@ -10,7 +10,7 @@ import { LinkChips } from './LinkChips';
 import { fill, useEdition } from '../providers/EditionProvider';
 import type { TextSize } from '../providers/FontSizeProvider';
 import { Wedge } from '../primitives/Wedge';
-import { entryCardFrame, space, titleSize, typeStyle, wedges } from '../tokens';
+import { entryCardFrame, space, titleSize, typeStyle, wedges, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { NonStandardForm } from './CorrectionCard';
@@ -78,13 +78,12 @@ export function TipCardBody({
             style={styles.header}
           >
             <WholeWordsText
+              {...roleTextSize('tipTitle')}
               testID="tip-title"
               text={capitalised(card.title, voice.accessibilityLanguage)}
               typeRole="tipTitle"
               size={titleSize('tipTitle', lemmaSize)}
               stepped
-              // A title of 36 or more keeps its size at every OS text size.
-              allowFontScaling={false}
               lines={3}
               style={[typeStyle('tipTitle', tokens), { color: colors.ink }]}
             />
@@ -130,6 +129,7 @@ function TipRule({ tab, sourceLine }: { tab: TipTab; sourceLine: boolean }) {
   return (
     <>
       <WholeLinesText
+        {...roleTextSize('tipRule')}
         testID={tab.key === 'rule' ? 'tip-explanation' : 'tip-exceptions'}
         accessibilityLabel={withoutStress(tab.explanation)}
         {...voice}

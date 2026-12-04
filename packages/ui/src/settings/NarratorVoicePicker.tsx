@@ -20,7 +20,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { fontScaleCap, narratorVoiceDrawing as drawing, typeStyle } from '../tokens';
+import { narratorVoiceDrawing as drawing, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The Narrator Voice screen's body (design `XVoice`): the red scene where the
@@ -68,7 +68,11 @@ export function NarratorVoicePicker({
     <View testID={testID}>
       <View style={[styles.scene, { backgroundColor: colors.accent }]}>
         <Halftone />
-        <Text {...voice} style={[typeStyle('voiceLabel', tokens), { color: light.ink }]}>
+        <Text
+          {...roleTextSize('voiceLabel')}
+          {...voice}
+          style={[typeStyle('voiceLabel', tokens), { color: light.ink }]}
+        >
           {fill(texts.reading, {
             name: (reading?.name ?? '').toLocaleUpperCase(voice.accessibilityLanguage),
           })}
@@ -91,7 +95,11 @@ export function NarratorVoicePicker({
             />
           ))}
         </View>
-        <Text {...voice} style={[typeStyle('voiceCaption', tokens), { color: light.ink }]}>
+        <Text
+          {...roleTextSize('voiceCaption')}
+          {...voice}
+          style={[typeStyle('voiceCaption', tokens), { color: light.ink }]}
+        >
           {sample.caption}
         </Text>
         <View style={styles.player}>
@@ -124,6 +132,7 @@ export function NarratorVoicePicker({
         </View>
       </View>
       <Text
+        {...roleTextSize('voiceLabel')}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('voiceLabel', tokens), styles.choose, { color: colors.muted }]}
@@ -155,15 +164,15 @@ export function NarratorVoicePicker({
                     testID={testID === undefined ? undefined : `${testID}-voice-${option.id}`}
                   >
                     <Text
+                      {...roleTextSize('voiceName')}
                       {...voice}
-                      maxFontSizeMultiplier={fontScaleCap.text}
                       style={[typeStyle('voiceName', tokens), { color: ink }]}
                     >
                       {option.name}
                     </Text>
                     <Text
+                      {...roleTextSize('voiceDescription')}
                       {...voice}
-                      maxFontSizeMultiplier={fontScaleCap.text}
                       style={[
                         typeStyle('voiceDescription', tokens),
                         styles.description,
@@ -244,7 +253,7 @@ function Syllable({
   });
   return (
     <Animated.Text
-      allowFontScaling={false}
+      {...roleTextSize('voiceSample')}
       importantForAccessibility="no"
       style={[typeStyle('voiceSample', tokens), { color }, motion]}
     >

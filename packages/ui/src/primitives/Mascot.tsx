@@ -32,6 +32,7 @@ import {
   space,
   typeStyle,
   type MascotFrame,
+  roleTextSize,
 } from '../tokens';
 import { bezier, REDUCED_FADE } from './timing';
 import { useIsPageOnScreen } from './VerticalPager';
@@ -81,6 +82,7 @@ export function Mascot({
           }
         >
           <Text
+            {...roleTextSize('sub')}
             {...voice}
             testID={`${testID}-line-text`}
             style={[

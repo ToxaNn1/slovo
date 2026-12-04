@@ -5,7 +5,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, quietScreen as place, space, typeStyle } from '../tokens';
+import { quietScreen as place, space, typeStyle, roleTextSize } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
 
 /**
@@ -61,6 +61,7 @@ export function QuietScreenHero({
         ink={colors.ink}
       />
       <Text
+        {...roleTextSize('quietLabel')}
         {...voice}
         testID={`${id}-label`}
         style={[typeStyle('quietLabel', tokens), { color: colors.muted }]}
@@ -68,7 +69,7 @@ export function QuietScreenHero({
         {label}
       </Text>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('quietTitle')}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('quietTitle', tokens), styles.title, { color: colors.ink }]}
@@ -76,6 +77,7 @@ export function QuietScreenHero({
         {title}
       </Text>
       <Text
+        {...roleTextSize('quietDescription')}
         {...voice}
         testID={`${id}-description`}
         style={[typeStyle('quietDescription', tokens), styles.description, { color: colors.muted }]}
