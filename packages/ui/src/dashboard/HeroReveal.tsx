@@ -22,7 +22,7 @@ import Animated, {
 import { flyInStyle } from '../primitives/FlyingText';
 import { useCascade } from '../primitives/useCascade';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { dashboard, entryReveal, fontScaleCap, motion } from '../tokens';
+import { dashboard, entryReveal, motion, roleTextSize } from '../tokens';
 import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 
 const { reveal } = dashboard.hero;
@@ -65,7 +65,7 @@ export function FlyingLemma({ text, style }: { text: string; style: StyleProp<Te
       <UnseenMeasure>
         <Text
           testID="dashboard-hero-flying-measure"
-          maxFontSizeMultiplier={fontScaleCap.fixed}
+          {...roleTextSize('dashboardLemma')}
           onTextLayout={onMeasureLayout}
           style={style}
         >
@@ -113,8 +113,7 @@ function FlyingLetter({
     <Animated.View style={[styles.letter, fly]}>
       <Text
         testID="dashboard-hero-flying-letter"
-        // The Lemma it flies in over keeps the board's size at every text size.
-        maxFontSizeMultiplier={fontScaleCap.fixed}
+        {...roleTextSize('dashboardLemma')}
         style={style}
       >
         {letter}
