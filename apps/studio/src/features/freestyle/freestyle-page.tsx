@@ -1,11 +1,9 @@
 import {
-  BROWSER_FALLBACK_AFTER_SECONDS,
   FREESTYLE_END_CARD_SECONDS,
   FREESTYLE_MAX_SECONDS,
   FREESTYLE_MIN_SECONDS,
   FREESTYLE_SCREENSHOTS,
   type FreestyleItem,
-  type FreestyleRender,
   type FreestyleVideo,
   type Post,
   REFERENCE_BYTES,
@@ -27,9 +25,8 @@ import {
 } from '../../lib/drafts';
 import type { GenerationApi } from '../generation/generation-api';
 import { fieldClass, Writing } from '../generation/new-generation';
-import { Choices, Progress, SizeName, Slider, Toggle } from '../overlay/overlay-page';
-import { NoRecorderError } from '../render/browser-render';
-import { GroupPost, groupPending } from '../render/group-post';
+import { Choices, SizeName, Slider, Toggle } from '../overlay/overlay-page';
+import { RenderStatus, useRender } from '../render/render-life';
 import { SPEND_KEY } from '../spend/spend-line';
 import { FREESTYLE_LIST_KEY, type FreestyleApi, type FreestyleResult } from './freestyle-api';
 import type { FreestylePreview } from './freestyle-preview';
@@ -43,14 +40,6 @@ export interface FreestyleRecorder {
 export type FreestylePageApi = FreestyleApi & Pick<GenerationApi, 'uploadReference'>;
 
 const usd = (value: number) => `$${String(Math.round(value * 100) / 100).replace('.', ',')}`;
-
-const eta = (seconds: number) =>
-  seconds < 60 ? 'ще < 1 хв' : `ще ≈ ${String(Math.ceil(seconds / 60))} хв`;
-
-const renderKey = (renderId: string) => ['studio', 'freestyle-render', renderId] as const;
-
-const inProgress = (render: FreestyleRender | undefined) =>
-  render?.state.status === 'queued' || render?.state.status === 'rendering';
 
 export const alertClass =
   'rounded-[18px] bg-[color-mix(in_oklch,var(--destructive)_14%,var(--surface))] px-3.5 py-3 text-sm text-destructive';
@@ -378,134 +367,6 @@ function NewFreestyle({
   );
 }
 
-function BrowserFallback({
-  api,
-  render,
-  video,
-  recorder,
-  reason,
-}: {
-  api: FreestyleApi;
-  render: FreestyleRender;
-  video: FreestyleVideo;
-  recorder: FreestyleRecorder;
-  reason: string;
-}) {
-  const queryClient = useQueryClient();
-  const [progress, setProgress] = useState(0);
-  const record = useMutation({
-    mutationFn: async () =>
-      api.uploadFreestyleVideo(render.id, await recorder.render(video, setProgress)),
-    onSuccess: (done) => {
-      queryClient.setQueryData(renderKey(done.id), done);
-    },
-  });
-  if (record.isPending) {
-    return (
-      <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
-        <p className="font-semibold">Записуємо в браузері: {Math.round(progress * 100)} %</p>
-        <Progress value={progress} />
-        <p className="text-sm text-muted-foreground">Не закривай сторінку, поки йде запис.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4">
-      <p className="text-[15px]">{reason}</p>
-      {record.error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {record.error instanceof NoRecorderError
-            ? 'Цей браузер не вміє записувати відео. Відкрий студію в Safari або Chrome.'
-            : `Не вдалося зробити відео в браузері: ${record.error.message}`}
-        </p>
-      )}
-      <SoftButton
-        type="button"
-        className="h-12 w-full"
-        onClick={() => {
-          record.mutate();
-        }}
-      >
-        Зробити в браузері
-      </SoftButton>
-    </div>
-  );
-}
-
-function RenderStatus({
-  api,
-  render,
-  late,
-  video,
-  recorder,
-}: {
-  api: FreestyleApi;
-  render: FreestyleRender;
-  late: boolean;
-  video: FreestyleVideo;
-  recorder: FreestyleRecorder;
-}) {
-  const fallback = (reason: string) => (
-    <BrowserFallback api={api} render={render} video={video} recorder={recorder} reason={reason} />
-  );
-  const { state } = render;
-  switch (state.status) {
-    case 'queued':
-    case 'rendering':
-      return (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
-            {state.status === 'queued' ? (
-              <p className="font-semibold">
-                У черзі: місце {state.position} · {eta(state.etaSeconds)}
-              </p>
-            ) : (
-              <>
-                <p className="font-semibold">
-                  Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
-                </p>
-                <Progress value={state.progress} />
-              </>
-            )}
-          </div>
-          {late && fallback('Сервер затримується понад 5 хв. Можна зробити відео в браузері.')}
-        </div>
-      );
-    case 'failed':
-      return fallback('Сервер не впорався. Зробимо це відео в браузері.');
-    case 'done':
-      return (
-        <div className="flex flex-col gap-3">
-          <video
-            aria-label="Готове відео"
-            src={state.url}
-            controls
-            playsInline
-            className="max-h-[60vh] w-full rounded-[20px] bg-sunk"
-          />
-          {state.by === 'browser' && (
-            <p className="self-start rounded-full bg-warn-soft px-3 py-1 text-sm text-warn">
-              Зроблено в браузері
-            </p>
-          )}
-          <GroupPost
-            group={state.group}
-            send={() => api.sendToGroup(render.id)}
-            queryKey={renderKey(render.id)}
-            buttonClassName="h-12 rounded-xl bg-sunk text-[15px]"
-          />
-          <a
-            href={state.url}
-            download
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-sunk text-[15px] font-semibold"
-          >
-            Завантажити
-          </a>
-        </div>
-      );
-  }
-}
-
 /** The words of a refused or failed call to Claude, or null when it wrote a module. */
 const problemOf = (result: FreestyleResult | undefined) =>
   result === undefined || result.kind === 'ready' ? null : result.message;
@@ -608,7 +469,6 @@ function FreestyleEditor({
   );
   const [note, setNote] = useDraftState(form, 'note', '', text);
   const [repairedNow, setRepairedNow] = useState(false);
-  const [renderId, setRenderId] = useState<string | null>(null);
   const reported = useRef(new Set<number>());
   const noteId = useId();
   const { freestyle } = item;
@@ -646,30 +506,14 @@ function FreestyleEditor({
     repair.mutate(error.slice(0, 2000));
   };
 
-  const request = useMutation({
-    mutationFn: () => api.requestFreestyleRender(freestyle.id, size),
-    onSuccess: (render) => {
-      queryClient.setQueryData(renderKey(render.id), render);
-      setRenderId(render.id);
-    },
+  const life = useRender({
+    key: 'freestyle-render',
+    read: (renderId) => api.freestyleRender(renderId),
+    upload: (renderId, video) => api.uploadFreestyleVideo(renderId, video),
+    sendToGroup: (renderId) => api.sendToGroup(renderId),
+    now,
+    pollMs,
   });
-  const query = useQuery({
-    queryKey: renderKey(renderId ?? ''),
-    queryFn: () =>
-      renderId === null
-        ? Promise.reject(new Error('no render yet'))
-        : api.freestyleRender(renderId),
-    enabled: renderId !== null,
-    staleTime: pollMs,
-    refetchInterval: (q) =>
-      inProgress(q.state.data) || groupPending(q.state.data?.state) ? pollMs : false,
-  });
-  const render = query.data;
-  // Checked again on every poll (dataUpdatedAt changes each time).
-  const late =
-    render !== undefined &&
-    query.dataUpdatedAt > 0 &&
-    (now() - Date.parse(render.createdAt)) / 1000 > BROWSER_FALLBACK_AFTER_SECONDS;
 
   const screen = (bar: ReactNode, children: ReactNode) => (
     <Screen title="AI-відео" sub={freestyle.request.prompt} onBack={onNew} bar={bar}>
@@ -693,9 +537,9 @@ function FreestyleEditor({
   return screen(
     <BigButton
       type="button"
-      disabled={busy || request.isPending || inProgress(render)}
+      disabled={busy || life.busy}
       onClick={() => {
-        request.mutate();
+        life.request(() => api.requestFreestyleRender(freestyle.id, size));
       }}
     >
       Зробити відео
@@ -760,21 +604,12 @@ function FreestyleEditor({
         onChange={setSize}
         columns="grid-cols-4"
       />
-      {render !== undefined && (
-        <RenderStatus
-          key={render.id}
-          api={api}
-          render={render}
-          late={late}
-          video={{ ...item.video, size: render.size }}
-          recorder={recorder}
-        />
-      )}
-      {request.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          Не вдалося поставити відео в чергу. Спробуй ще раз.
-        </p>
-      )}
+      <RenderStatus
+        life={life}
+        record={(render, onProgress) =>
+          recorder.render({ ...video, size: render.size }, onProgress)
+        }
+      />
     </>,
   );
 }
