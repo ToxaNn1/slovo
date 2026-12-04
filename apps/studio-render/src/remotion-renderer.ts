@@ -57,7 +57,7 @@ export interface RemotionOptions {
 const STILL_SCALE = 0.5;
 
 /**
- * Renders a Scenario, an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4,
+ * Renders an overlay or a free-style video with Remotion and its own ffmpeg into an H.264 MP4,
  * stills of a free-style video as JPEGs and the slides of a «Пост» carousel as PNGs.
  * The composition is bundled once, on the first job, and kept.
  */
@@ -161,7 +161,7 @@ export function remotionRenderer({ browserExecutable }: RemotionOptions = {}): R
           composition,
           inputProps,
           codec: 'h264',
-          // The sound (a free-style video's bed and cues, a Scenario's sounds) as AAC in the MP4.
+          // The sound (a free-style video's bed and cues) as AAC in the MP4.
           audioCodec: 'aac',
           outputLocation,
           cancelSignal,

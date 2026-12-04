@@ -1,25 +1,15 @@
 export { type Box, type Layout, layout } from './layout';
 export { FPS, FRAME_SIZES, SOUND_IDS, type SoundId } from './timeline';
 export {
-  Logo,
-  OverlayComposition,
-  type OverlayCompositionProps,
-} from './overlay/overlay-composition';
-export {
-  LOGO_ASPECT,
-  overlayDurationInFrames,
-  type OverlayLayout,
-  overlayLayout,
-} from './overlay/overlay-layout';
-export {
-  COLORS as FREESTYLE_COLORS,
-  endCardFrom,
-  freestyleDurationInFrames,
-} from './freestyle/freestyle-api';
-export {
-  FreestyleComposition,
-  type FreestyleCompositionProps,
-} from './freestyle/freestyle-composition';
+  type FreestylePieceProps,
+  freestylePiece,
+  type OverlayPieceProps,
+  overlayPiece,
+  type VideoPiece,
+} from './piece';
+export { Logo, type OverlayCompositionProps } from './overlay/overlay-composition';
+export { LOGO_ASPECT, type OverlayLayout, overlayLayout } from './overlay/overlay-layout';
+export { COLORS as FREESTYLE_COLORS, endCardFrom } from './freestyle/freestyle-api';
 export {
   FREESTYLE_FRAME_CSP,
   FREESTYLE_FRAME_PATH,
