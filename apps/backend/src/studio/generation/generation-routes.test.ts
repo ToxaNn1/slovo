@@ -23,7 +23,6 @@ import {
   studioSettings,
 } from '../../database/schema';
 import { testApp } from '../../test-support';
-import { settleCutOffWork } from '../studio-app';
 import { studio as signedInStudio } from '../auth/studio-test-support';
 import type { TokenUsage } from '../studio-ports';
 import { referenceFrameKey } from './generation-routes';
@@ -519,33 +518,6 @@ describe('reading and editing a Generation', () => {
     expect((await put(`/generations/${id}/scenarios/3`, edit)).status).toBe(404);
     const other = crypto.randomUUID();
     expect((await put(`/generations/${other}/scenarios/0`, edit)).status).toBe(404);
-  });
-});
-
-describe('a Generation a restart cut off', () => {
-  it('fails at boot with the studio’s wording and leaves a finished one as it was', async () => {
-    const { backend, writer, generate, call } = await studio();
-    writer.answer(three());
-    const kept = GenerationSchema.parse(await (await generate()).json());
-    // The deploy stops the process mid-call: the row stays as POST /generations wrote it.
-    const [cut] = await backend.database.db
-      .insert(studioGenerations)
-      .values({
-        createdAt: NOON,
-        request: kept.request,
-        wordId: 'uk-missing',
-        status: 'generating',
-      })
-      .returning();
-    if (cut === undefined) throw new Error('the row was not stored');
-
-    await settleCutOffWork(backend.database);
-
-    const failed = GenerationSchema.parse(await (await call(`/generations/${cut.id}`)).json());
-    expect(failed.status).toBe('failed');
-    expect(failed.error).toBe('Claude не відповів. Спробуй ще раз за хвилину.');
-    const untouched = GenerationSchema.parse(await (await call(`/generations/${kept.id}`)).json());
-    expect(untouched).toEqual(kept);
   });
 });
 
