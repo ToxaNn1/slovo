@@ -14,6 +14,7 @@ import { IllustrationUpload } from './illustration';
 import { CONTENT_KINDS, type ContentKind, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
+import { OtherVoicesBatch, takesOtherVoices } from './other-voices';
 import { RecordingsCell } from './recordings-cell';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -88,9 +89,13 @@ export function ContentEditor({
   const [written, setWritten] = useState<Written>();
   const kind = editor.kind;
   const recordings = kind === 'word' ? voiced : undefined;
+  // The Words picked for «Додати інші голоси» belong to the list they were picked on:
+  // another page, kind, query or filter starts with none, so a batch is at most a page.
+  const [pick, setPick] = useState<{ readonly list: string; readonly ids: ReadonlySet<string> }>();
 
+  const listKey = ['content', 'records', editionId, kind, query, recordings, page] as const;
   const records = useQuery({
-    queryKey: ['content', 'records', editionId, kind, query, recordings, page],
+    queryKey: listKey,
     queryFn: () =>
       adminApi.content.records({
         editionId,
@@ -101,6 +106,11 @@ export function ContentEditor({
       }),
     placeholderData: keepPreviousData,
   });
+  const list = JSON.stringify(listKey);
+  const picked = pick?.list === list ? pick.ids : new Set<string>();
+  const onPick = (ids: ReadonlySet<string>) => {
+    setPick({ list, ids });
+  };
   const openId = open.at === 'edit' ? open.id : undefined;
   const record = useQuery({
     ...recordQuery(editionId, kind, openId ?? ''),
@@ -186,6 +196,14 @@ export function ContentEditor({
               Додати
             </Button>
           </div>
+          {kind === 'word' && records.data !== undefined && (
+            <OtherVoicesBatch
+              editionId={editionId}
+              page={records.data.records}
+              picked={picked}
+              onPick={onPick}
+            />
+          )}
           <div className="silk-scroll min-h-[160px] flex-1">
             <table aria-label="Записи" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
@@ -235,6 +253,19 @@ export function ContentEditor({
                     )}
                   >
                     <td className="px-2.5">
+                      {kind === 'word' && takesOtherVoices(each) && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Вибрати: ${each.label}`}
+                          className="mr-2 size-4 align-middle accent-primary"
+                          checked={picked.has(each.id)}
+                          onChange={() => {
+                            const next = new Set(picked);
+                            if (!next.delete(each.id)) next.add(each.id);
+                            onPick(next);
+                          }}
+                        />
+                      )}
                       <Button
                         variant="bare"
                         type="button"
