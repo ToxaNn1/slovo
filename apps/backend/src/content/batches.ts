@@ -36,7 +36,7 @@ import {
   type Writer,
   type WriteRefusal,
   type WriteResult,
-} from './content-writes';
+} from './content-write';
 
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 type LoggedFields = Readonly<Record<string, unknown>>;

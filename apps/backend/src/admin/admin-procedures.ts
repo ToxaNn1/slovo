@@ -42,7 +42,8 @@ import type {
 
 import { alertText } from '../alerts/owner-chat';
 import type { ContentQueue } from '../content/content-queue';
-import type { ContentWrites, WriteRefusal } from '../content/content-writes';
+import type { WriteRefusal } from '../content/content-write';
+import type { ContentWrites } from '../content/content-writes';
 import { servicesProcedures } from '../services/services-procedures';
 import type { StudioAdmin } from '../studio/admin/studio-admin';
 import { adminInviteEmail } from './admin-mail';
