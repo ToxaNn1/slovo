@@ -143,8 +143,11 @@ export {
 export {
   type CrossingCrossword,
   type CrossingCrosswordOpening,
+  type CrossingMiss,
+  type CrossingReaderAction,
+  type DailyCrossword,
   type DailyCrosswordProgress,
-} from './game/crossing-crossword-progress';
+} from './game/daily-crossword';
 export { decorOf, loadSeasonalMotifs } from './decor/decor-of';
 export { inEffectWithoutRules, loadShippedEdition, type Edition } from './edition/edition';
 export { openRemoteSwitches, type ReaderFacts } from './edition/remote-switches';

@@ -59,7 +59,7 @@ type App = Awaited<ReturnType<typeof run>>['app'];
 
 /** Opens today's Daily Crossword. */
 async function daily(app: App) {
-  const opening = await app.openDailyCrossword();
+  const opening = await app.dailyCrossword.open();
   if (opening.kind !== 'open') throw new Error(`No Daily Crossword today: ${opening.kind}`);
   return opening.crossword;
 }
