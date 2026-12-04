@@ -119,16 +119,19 @@ export function studioApp({
     writer: ports.writer,
     messenger: ports.messenger,
   });
-  // The steps a stopped process cut off are settled before the studio answers.
-  // Renders need nothing: their state is the database's and every poll times
-  // out a server render that stopped reporting.
-  const settled = settleCutOffSteps(database);
-  settled.catch((cause: unknown) => {
-    console.error('the studio could not settle the steps a restart cut off', cause);
-  });
+  // The steps a stopped process cut off are settled before the studio first
+  // answers, so before any step of this process begins. Renders need nothing:
+  // their state is the database's and every poll times out a server render
+  // that stopped reporting.
+  let settled: Promise<void> | undefined;
+  const settle = () =>
+    (settled ??= settleCutOffSteps(database).catch((cause: unknown) => {
+      settled = undefined;
+      throw cause;
+    }));
 
   const api = new Hono<StudioEnv>().use('/*', async (c, next) => {
-    await settled;
+    await settle();
     await next();
     c.header('cache-control', 'no-store');
   });
