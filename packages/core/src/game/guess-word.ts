@@ -8,22 +8,14 @@ import type {
   Word,
 } from '@slovo/contracts';
 
-import {
-  ROUND_OPTIONS,
-  type GameMode,
-  type RoundContent,
-  type RoundOption,
-  type TextRange,
-} from './game-mode';
-import { byFit, distractorOrder, ENDING_LETTERS, sharedEnding } from '../entries/form-fit';
+import { byEnding, distractorOrder, optionsOf, pickDistractors, pickOptions } from './distractors';
+import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
 import { keptPerEntry } from '../kept-per-entry';
 import { shuffled } from '../shuffled';
 import type { AskableEntry } from '../entries/entries';
 import type { Random } from '../ports';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
 import type { TextComparison } from '../text/text-comparison';
-
-export { distractorOrder } from '../entries/form-fit';
 
 /**
  * What a Round reads of a Word or an idiom, as Comparison Keys: its primary
@@ -158,16 +150,9 @@ function roundOf<T extends Word | Idiom>(
   random: Random,
   gap?: ReturnType<typeof gapIn>,
 ): RoundContent | undefined {
-  const distractors: T[] = [];
-  const keys = new Set([keyOf(answer)]);
-  for (const candidate of candidates) {
-    if (distractors.length === ROUND_OPTIONS - 1) break;
-    if (keys.has(keyOf(candidate))) continue;
-    keys.add(keyOf(candidate));
-    distractors.push(candidate);
-  }
-  if (distractors.length < ROUND_OPTIONS - 1) return undefined;
-  const options = shuffled([answer, ...distractors], random);
+  const picked = pickOptions(answer, candidates, { keyOf }, random);
+  if (picked === undefined) return undefined;
+  const { options, correct } = picked;
   return {
     form: 'pick',
     prompt: gap?.prompt ?? answer.primaryDefinition,
@@ -175,7 +160,7 @@ function roundOf<T extends Word | Idiom>(
       ? {}
       : { highlight: gap.highlight, gap: gap.highlight, labelKind: 'gap' as const }),
     options: options.map(optionOf),
-    correct: options.indexOf(answer),
+    correct,
     sheet: { answer: optionOf(answer), example: gap?.example ?? answer.examples[0] },
   };
 }
@@ -218,40 +203,31 @@ function synonymRound(
   const [right] = shuffled(answer.members, random);
   if (right === undefined) return undefined;
   const ending = right.text.toLowerCase();
-  const fitOf = (member: SynonymRowDominant) =>
-    sharedEnding(ending, member.text.toLowerCase(), ENDING_LETTERS);
+  const textOfMember = (member: SynonymRowDominant) => member.text.toLowerCase();
   const taken = new Set([answer.dominant, ...answer.members].map(textOf));
   /** The row's members not yet taken, the best fit first, random within a tier. */
   const freeOf = (row: SynonymRow) =>
-    byFit(
+    byEnding(
       row.members.filter((each) => !taken.has(textOf(each))),
-      (member) => ENDING_LETTERS - fitOf(member),
+      ending,
+      textOfMember,
       random,
     );
-  const rows = byFit(
-    others,
-    (row) => {
-      const [best] = freeOf(row);
-      return best === undefined ? ENDING_LETTERS + 1 : ENDING_LETTERS - fitOf(best);
-    },
-    random,
-  );
-  const distractors: SynonymRowDominant[] = [];
-  for (const row of rows) {
-    if (distractors.length === ROUND_OPTIONS - 1) break;
-    const [member] = freeOf(row);
-    if (member === undefined) continue;
-    taken.add(textOf(member));
-    distractors.push(member);
+  const rows = byEnding(others, ending, (row) => freeOf(row)[0]?.text.toLowerCase(), random);
+  function* membersOf() {
+    for (const row of rows) yield freeOf(row).map((member) => ({ key: textOf(member), member }));
   }
-  if (distractors.length < ROUND_OPTIONS - 1) return undefined;
-  const options = shuffled([right, ...distractors], random);
+  const picked = pickDistractors(textOf(right), membersOf(), { taken });
+  const distractors = picked.map(({ member }) => member);
+  const chosen = optionsOf(right, distractors, random);
+  if (chosen === undefined) return undefined;
+  const { options, correct } = chosen;
   return {
     form: 'pick',
     prompt: rowWordOption(answer.dominant).text,
     labelKind: 'synonymRow',
     options: options.map(rowWordOption),
-    correct: options.indexOf(right),
+    correct,
     sheet: { answer: rowWordOption(right), example: answer.example },
   };
 }

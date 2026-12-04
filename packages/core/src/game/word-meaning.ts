@@ -2,10 +2,10 @@ import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
-import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
-import { ROUND_OPTIONS, type RoundContent, type RoundOption } from './game-mode';
-import { areSynonyms, definitionOfEntry, distractorOrder } from './guess-word';
+import { distractorOrder, optionsOf, pickDistractors } from './distractors';
+import type { RoundContent, RoundOption } from './game-mode';
+import { areSynonyms, definitionOfEntry } from './guess-word';
 
 /** The stable id analytics name the Word Meaning question by, where a Game Mode has its own. */
 export const WORD_MEANING_ID = 'word-meaning';
@@ -47,7 +47,7 @@ export function wordMeaningRound({
 }): Extract<RoundContent, { readonly form: 'pick' }> | undefined {
   const keyOf = (text: string) => comparison.key(text, 'definition');
   const right = definitionAmongSeveral(answer);
-  const taken = new Set([right, answer.primaryDefinition, ...answer.extraDefinitions].map(keyOf));
+  const taken = [answer.primaryDefinition, ...answer.extraDefinitions].map(keyOf);
   // A homonym shares the Lemma and a synonym the meaning, so either's Definition would be right too.
   const others = eligible.filter(
     (word) =>
@@ -55,23 +55,27 @@ export function wordMeaningRound({
       !comparison.same(word.lemma, answer.lemma, 'typedAnswer') &&
       !areSynonyms(comparison, answer, word),
   );
-  const distractors: string[] = [];
-  for (const other of distractorOrder(answer, others, random, comparison)) {
-    if (distractors.length === ROUND_OPTIONS - 1) break;
-    const shown = definitionAmongSeveral(other);
-    const key = keyOf(shown);
-    if (taken.has(key) || taken.has(definitionOfEntry(comparison, other))) continue;
-    taken.add(key);
-    distractors.push(shown);
-  }
-  if (distractors.length < ROUND_OPTIONS - 1) return undefined;
-  const options = shuffled([right, ...distractors], random);
+  /** Another Word's shown Definition, ruled out where its primary Definition is one of the answer's. */
+  const offers = function* () {
+    for (const other of distractorOrder(answer, others, random, comparison)) {
+      const shown = definitionAmongSeveral(other);
+      yield [{ key: keyOf(shown), ruledOutBy: definitionOfEntry(comparison, other), shown }];
+    }
+  };
+  const picked = pickDistractors(keyOf(right), offers(), { taken });
+  const chosen = optionsOf(
+    right,
+    picked.map(({ shown }) => shown),
+    random,
+  );
+  if (chosen === undefined) return undefined;
+  const { options, correct } = chosen;
   return {
     form: 'pick',
     prompt: answer.lemma,
     labelKind: 'meaning',
     options: options.map(optionOf),
-    correct: options.indexOf(right),
+    correct,
     sheet: { answer: optionOf(answer.primaryDefinition), example: answer.examples[0] },
   };
 }
