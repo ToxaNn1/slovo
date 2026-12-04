@@ -27,6 +27,7 @@ import {
   studioSettings,
   studioSources,
 } from '../../database/schema';
+import { freestyleCaption } from '../freestyle/caption';
 import { freestyleVideoOf } from '../freestyle/video';
 import type { GroupPostOutcome, StudioPorts } from '../studio-ports';
 import { type FinishedRender, groupPost, plainCaption, sourceTitle } from '../telegram/group-post';
@@ -56,7 +57,8 @@ export const RENDER_ERRORS = {
 export interface RenderQueueDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'files' | 'renderer' | 'messenger'>;
+  /** The writer writes a free-style video's caption for its group post. */
+  readonly ports: Pick<StudioPorts, 'files' | 'renderer' | 'messenger' | 'writer'>;
   /** The owner hears of a failed render, the lock and the month's minutes, once a Kyiv day each. */
   readonly alerts: StudioOwnerAlerts;
   /** The URL `studio-render` reports progress and the outcome to. */
@@ -557,7 +559,7 @@ export function createRenderQueue({
       }
       case 'freestyle': {
         const [freestyle] = await db
-          .select({ request: studioFreestyles.request })
+          .select({ request: studioFreestyles.request, caption: studioFreestyles.caption })
           .from(studioFreestyles)
           .where(eq(studioFreestyles.id, of.freestyleId));
         if (freestyle === undefined) return undefined;
@@ -572,9 +574,13 @@ export function createRenderQueue({
           };
         }
         const title = prompt.slice(0, WORD_CHARACTERS);
+        const ready = await freestyleCaption(
+          { database, writer: ports.writer, now: () => clock.now() },
+          { id: of.freestyleId, prompt, caption: freestyle.caption },
+        ).catch(() => undefined);
         return {
           title,
-          scenario: plainCaption(title === prompt ? '' : prompt),
+          scenario: ready === undefined ? plainCaption(title === prompt ? '' : prompt) : { ready },
           historyUrl: studioUrl('/history'),
         };
       }

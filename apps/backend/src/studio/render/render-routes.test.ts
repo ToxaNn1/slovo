@@ -14,10 +14,12 @@ import { createDatabase } from '../../database/database';
 import {
   studioFreestyles,
   studioGenerations,
+  studioModelCalls,
   studioOwnerAlerts,
   studioRenders,
   studioSettings,
 } from '../../database/schema';
+import { readSpend } from '../generation/spend';
 import { passTime, silentLogger, testDatabaseUrl } from '../../test-support';
 import { createFakeStudioPorts, type FakeStudioPorts } from '../studio-fakes';
 import type { StudioPorts } from '../studio-ports';
@@ -104,6 +106,7 @@ function studio(
 beforeEach(async () => {
   const database = createDatabase(testDatabaseUrl(), silentLogger);
   await database.db.delete(studioRenders);
+  await database.db.delete(studioModelCalls);
   await database.db.delete(studioGenerations);
   await database.db.delete(studioFreestyles);
   await database.db.delete(studioSettings);
@@ -536,6 +539,135 @@ describe('the group post of a finished Render', () => {
     expect(none.status).toBe(404);
     expect((await s.api.request('/renders/nope/group', { method: 'POST' })).status).toBe(404);
     expect(s.fakes.messenger.posts).toEqual([]);
+  });
+});
+
+describe("the caption of a free-style video's group post", () => {
+  const mp4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
+  const USAGE = { input: 1500, output: 500, cacheRead: 0, cacheWrite: 0 };
+  const ANSWER = {
+    hook: 'Що таке «пра\u0301щур» і чому він тут ні до чого?',
+    words: [
+      { word: 'пращур', meaning: 'далекий предок' },
+      { word: 'нащадок', meaning: 'той, хто походить від когось' },
+    ],
+    question: 'Хто з ваших пращурів жив найдалі звідси?',
+    action: 'Збережи, щоб не забути.',
+    tags: ['#Пращур', 'предки', 'родовід', "пам'ять", 'історія', '#FYP', 'рек', 'сімя', 'рід'],
+    instagram: ['пращур', 'родовід'],
+    telegram: 'предки',
+  };
+  const CAPTION = [
+    'Що таке «пращур» і чому він тут ні до чого?',
+    'пращур — далекий предок\nнащадок — той, хто походить від когось',
+    'Хто з ваших пращурів жив найдалі звідси?\nЗбережи, щоб не забути.',
+    'SLOVO — безкоштовний застосунок рідкісних українських слів. Скоро в App Store.',
+    'TikTok / YouTube:\n#українськамова #рідкісніслова #slovoapp #пращур #предки #родовід #память #історія #сімя #рід',
+    'Instagram (5):\n#українськамова #рідкісніслова #slovoapp #пращур #родовід',
+    'Telegram-канал:\n#слово #предки',
+  ].join('\n\n');
+
+  async function finished(s: ReturnType<typeof studio>, freestyleId?: string) {
+    const { render } = await s.ask(freestyleId ?? (await s.freestyle()));
+    await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
+    await s.done(render.id);
+    return render.id;
+  }
+
+  it('posts the caption the model wrote from the prompt, ready to copy, with the size and history link', async () => {
+    const s = studio();
+    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
+    await finished(s);
+
+    expect(s.fakes.writer.asks).toHaveLength(1);
+    expect(s.fakes.writer.asks[0]?.prompt).toContain(PROMPT);
+    expect(s.fakes.messenger.posts.map((post) => post.text)).toEqual([
+      `${CAPTION}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
+    ]);
+  });
+
+  it('counts the call toward the month, not toward the day of generations', async () => {
+    const s = studio();
+    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
+    await finished(s);
+
+    const calls = await s.database.db.select().from(studioModelCalls);
+    expect(calls).toMatchObject([{ kind: 'caption', inputTokens: 1500, outputTokens: 500 }]);
+    const spend = await readSpend(s.database, new Date());
+    expect(spend.monthUsd).toBeGreaterThan(0);
+    expect(spend.generationsToday).toBe(0);
+  });
+
+  it('writes the caption once and posts the same one again on «Надіслати ще раз»', async () => {
+    const s = studio();
+    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
+    const renderId = await finished(s);
+    await s.api.request(`/renders/${renderId}/group`, { method: 'POST' });
+
+    expect(s.fakes.writer.asks).toHaveLength(1);
+    const [first, again] = s.fakes.messenger.posts;
+    expect(again?.text).toBe(first?.text);
+    expect(again?.text).toContain(CAPTION);
+  });
+
+  it('asks once more for an answer it cannot take, then posts as before', async () => {
+    const s = studio();
+    const long = { ...ANSWER, hook: 'д'.repeat(81) };
+    s.fakes.writer.answer({ text: JSON.stringify(long), usage: USAGE });
+    s.fakes.writer.answer({ text: 'not json', usage: USAGE });
+    await finished(s);
+
+    expect(s.fakes.writer.asks).toHaveLength(2);
+    expect(s.fakes.writer.asks[1]?.prompt).toContain('80');
+    expect(s.fakes.messenger.posts.map((post) => post.text)).toEqual([
+      `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
+    ]);
+    expect(await s.database.db.select().from(studioModelCalls)).toHaveLength(2);
+  });
+
+  it('never blocks the video: a failing model call posts as before', async () => {
+    const s = studio();
+    s.fakes.writer.answer(new Error('Anthropic is down'));
+    const renderId = await finished(s);
+
+    expect(s.fakes.messenger.posts.map((post) => post.text)).toEqual([
+      `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
+    ]);
+    expect((await s.render(renderId)).state).toMatchObject({ group: 'sent' });
+  });
+
+  it('asks nothing once the month budget is spent', async () => {
+    const s = studio();
+    await s.database.db.insert(studioSettings).values({ id: 1, monthlyUsd: 0 });
+    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
+    await finished(s);
+
+    expect(s.fakes.writer.asks).toEqual([]);
+    expect(s.fakes.messenger.posts[0]?.text).toBe(
+      `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
+    );
+  });
+
+  it("keeps a Reading's own caption and asks nothing", async () => {
+    const s = studio();
+    const [row] = await s.database.db
+      .insert(studioFreestyles)
+      .values({
+        createdAt: new Date(),
+        request: FreestyleRequestSchema.parse({
+          prompt: `${PROMPT}\nміж рядків`,
+          seconds: 8,
+          post: { caption: 'Підпис Читання', hashtags: ['слово'], emoji: [] },
+        }),
+        status: 'ready',
+        module: MODULE,
+        version: 1,
+      })
+      .returning({ id: studioFreestyles.id });
+    await finished(s, row?.id);
+
+    expect(s.fakes.writer.asks).toEqual([]);
+    expect(s.fakes.messenger.posts[0]?.text).toContain('Підпис Читання\n\n#слово');
   });
 });
 

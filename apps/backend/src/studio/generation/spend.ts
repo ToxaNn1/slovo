@@ -49,7 +49,8 @@ export async function readSpend(database: Database, now: Date): Promise<Spend> {
   const [settings] = await db.select().from(studioSettings).where(eq(studioSettings.id, 1));
   const [calls] = await db
     .select({
-      today: sql<number>`count(*) filter (where ${studioModelCalls.at} >= ${dayStart})::int`,
+      // A group post's caption is no generation: it counts toward the month only.
+      today: sql<number>`count(*) filter (where ${studioModelCalls.at} >= ${dayStart} and ${studioModelCalls.kind} <> 'caption')::int`,
       month: sql<number>`coalesce(sum(${studioModelCalls.costUsd}), 0)::float8`,
     })
     .from(studioModelCalls)

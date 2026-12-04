@@ -351,6 +351,13 @@
       "when": 1796380141190,
       "tag": "0052_studio_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796385035835,
+      "tag": "0053_studio_captions",
+      "breakpoints": true
     }
   ]
 }
