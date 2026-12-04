@@ -21,82 +21,33 @@ import { tipTabsOf, type TipTab } from './tip-tabs';
 import { useCardFeatures } from './card-features';
 
 /**
- * The Tip card's blocks inside the Entry card's frame (board XEntry2 e9): the
- * red kicker «ПОРАДА», the title, the rule in a few words, over the red bar,
+ * The Tip card's blocks inside the Entry card's frame (board XEntry2 e9), under
+ * its head (`EntryCardHead`, the kicker «ПОРАДА» and the title over the red bar):
  * the non-standard form under «Так часто кажуть» when the Tip has one (kept
  * though the board has none, owner 13.11), then the rest: the one tab
  * «Правило», so no tab bar: the
  * explanation, the standard form and the Example's text in chips, and the
  * source line; with the card's `sourceTab` the sources leave it for a last tab «Джерело»,
  * and with its `tipExceptions` a Tip with exceptions gets «Винятки»
- * after it, their text and words in chips. VoiceOver reads the title as «Порада: …», then each form with
- * its label. Under Self-check it keeps the kicker, the title and the
- * non-standard form; the Entry card draws the button that reveals
+ * after it, their text and words in chips. VoiceOver reads each form with
+ * its label. Under Self-check it keeps the non-standard form; the Entry card draws the button that reveals
  * the rest under them.
  */
 export function TipCardBody({
   card,
-  lemmaSize,
   concealed,
-  corner,
-  headless = false,
 }: {
   card: TipCardModel;
-  /** The Lemma's size at the user's font size, a share of which the standard form takes. */
-  lemmaSize: TextSize;
-  /** Self-check: only the kicker, the title and the non-standard form. */
+  /** Self-check: only the non-standard form under the head. */
   concealed: boolean;
-  /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
-  corner: ReactNode | undefined;
-  /** The kicker and the headline are drawn in Entry details' red panel, so the body leaves them out. */
-  headless?: boolean;
 }) {
   const { sourceTab, tipExceptions } = useCardFeatures();
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const edition = useEdition();
-  const { voice } = edition;
-  const strings = edition.strings.tipCard;
-  // In the Feed, VoiceOver turns to the next or previous card from the title.
-  const turnActions = usePageTurnActions();
+  const strings = useEdition().strings.tipCard;
   const shown = selfCheckTipCard({ card, concealed });
   const { nonStandardForm } = shown.card;
 
   return (
     <>
-      {headless ? null : (
-        <>
-          <KickerRow testID="tip-kicker-row" corner={corner}>
-            <EntryKicker testID="tip-kicker" label={strings.chip} />
-          </KickerRow>
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={fill(strings.heading, { title: withoutStress(card.title) })}
-            {...voice}
-            {...turnActions}
-            style={styles.header}
-          >
-            <WholeWordsText
-              {...roleTextSize('tipTitle')}
-              testID="tip-title"
-              text={capitalised(card.title, voice.accessibilityLanguage)}
-              typeRole="tipTitle"
-              size={titleSize('tipTitle', lemmaSize)}
-              stepped
-              lines={3}
-              style={[typeStyle('tipTitle', tokens), { color: colors.ink }]}
-            />
-            <Wedge
-              testID="tip-rule"
-              points={wedges.slant}
-              color={colors.accent}
-              width={entryCardFrame.rule.width}
-              height={entryCardFrame.rule.height}
-            />
-          </View>
-        </>
-      )}
       {nonStandardForm === undefined ? null : (
         <NonStandardForm
           testID="tip-non-standard"

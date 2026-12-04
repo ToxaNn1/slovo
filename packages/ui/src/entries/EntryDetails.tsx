@@ -13,15 +13,13 @@ import { useCardFeatures } from './card-features';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
 import type { EntryCardProps } from './EntryCard';
 import { CorrectionCardBody } from './CorrectionCard';
-import { EntryPanelHeadline, headlineOf, type OtherKindCard } from './EntryPanelHeadline';
+import { EntryCardHead, headlineOf } from './EntryCardHead';
 import { IdiomCardBody } from './IdiomCard';
 import { SynonymRowCardBody } from './SynonymRowCard';
 import { TipCardBody } from './TipCard';
 import { EntryReveal } from './reveal';
-import { WordHeadline } from './WordCard';
 import { WordTabs } from './WordTabs';
 import { firstLetter } from './WordHero';
-import { WordOfTheDayBadge } from './WordOfTheDayBadge';
 
 /**
  * Entry details (XActions a4): the red panel on top, cut by a slanted bottom
@@ -74,9 +72,7 @@ export function EntryDetails({
       <AccentGround
         id="entry-panel"
         testID="entry-panel"
-        letter={
-          card.kind === 'word' ? firstLetter(card.model.lemma) : firstLetter(headlineOf(card))
-        }
+        letter={firstLetter(headlineOf(card))}
         letterRole="panelLetter"
         letterAt={entryPanel.letter}
         points={wedges.panel}
@@ -93,20 +89,7 @@ export function EntryDetails({
           </View>
         )}
         <View style={styles.panelText}>
-          {card.kind !== 'word' ? (
-            <EntryPanelHeadline card={card} />
-          ) : (
-            <>
-              {card.wordOfTheDay !== undefined && <WordOfTheDayBadge day={card.wordOfTheDay} />}
-              <WordHeadline
-                card={card.model}
-                lemmaSize={lemmaSize}
-                concealed={false}
-                wordOfTheDay={false}
-                tabbed={false}
-              />
-            </>
-          )}
+          <EntryCardHead look="panel" card={card} lemmaSize={lemmaSize} />
         </View>
       </AccentGround>
       {card.kind !== 'word' ? (
@@ -168,25 +151,19 @@ function OtherKindBody({
   card,
   onOpenWord,
 }: {
-  card: OtherKindCard;
+  card: Exclude<EntryCardProps['card'], { kind: 'word' }>;
   onOpenWord: ((wordId: string) => void) | undefined;
 }) {
   const lemmaSize = useLemmaSize();
-  const shared = {
-    lemmaSize,
-    concealed: false,
-    corner: undefined,
-    headless: true,
-  };
   switch (card.kind) {
     case 'correction':
-      return <CorrectionCardBody card={card.model} {...shared} />;
+      return <CorrectionCardBody card={card.model} lemmaSize={lemmaSize} concealed={false} />;
     case 'idiom':
-      return <IdiomCardBody card={card.model} {...shared} />;
+      return <IdiomCardBody card={card.model} concealed={false} />;
     case 'synonymRow':
-      return <SynonymRowCardBody card={card.model} onOpenWord={onOpenWord} {...shared} />;
+      return <SynonymRowCardBody card={card.model} onOpenWord={onOpenWord} concealed={false} />;
     case 'tip':
-      return <TipCardBody card={card.model} {...shared} />;
+      return <TipCardBody card={card.model} concealed={false} />;
   }
 }
 

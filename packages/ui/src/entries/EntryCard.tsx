@@ -7,7 +7,7 @@ import { CardPage, type EntryCardPage } from './CardPage';
 import { CorrectionCardBody } from './CorrectionCard';
 import { IdiomCardBody } from './IdiomCard';
 import { useCardFeatures } from './card-features';
-import { CardKicker } from './EntryKicker';
+import { EntryCardHead } from './EntryCardHead';
 import { KickerRow } from './KickerRow';
 import { ConcealedProvider, useSelfCheck } from './self-check';
 import { SynonymRowCardBody } from './SynonymRowCard';
@@ -21,7 +21,7 @@ import { EntryReveal, RevealFrame } from './reveal';
 import { useCompactLayout, useLemmaSize } from '../providers/FontSizeProvider';
 import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
-import { WordCardBody } from './WordCardBody';
+import { WordTabs } from './WordTabs';
 import { WordHero } from './WordHero';
 
 export interface EntryCardProps {
@@ -133,6 +133,7 @@ function EntryCardFace({
   const { strings } = useEdition();
   const { colors } = useTokens();
   const lemmaSize = useLemmaSize();
+  const { sourceTab } = useCardFeatures();
   const frameRef = useOverCardFrameRef();
   const compact = useCompactLayout();
   const padding = compact ? compactCardPadding : 1;
@@ -202,51 +203,31 @@ function EntryCardFace({
               <ReviewLabel />
             </KickerRow>
           )}
-          {/* A Word draws its kicker beside its corner; the other kinds over their own kicker. */}
-          {card.kind !== 'word' && kicker !== undefined && (
-            <CardKicker testID={`${card.kind}-card-kicker`} text={kicker} />
-          )}
+          <EntryCardHead
+            look="card"
+            card={card}
+            lemmaSize={lemmaSize}
+            concealed={concealed}
+            corner={bodyCorner}
+            kicker={kicker}
+          />
           {card.kind === 'word' ? (
-            <WordCardBody
+            <WordTabs
               card={card.model}
-              wordOfTheDay={card.wordOfTheDay}
-              lemmaSize={lemmaSize}
               onOpenCorrection={onOpenCorrection}
               onOpenSynonymRow={onOpenSynonymRow}
               onHistoryShown={onWordHistoryShown}
-              concealed={concealed}
-              corner={bodyCorner}
-              kicker={kicker}
+              sources={sourceTab ? card.model.sourceNames : undefined}
+              disabled={concealed}
             />
           ) : card.kind === 'correction' ? (
-            <CorrectionCardBody
-              card={card.model}
-              lemmaSize={lemmaSize}
-              concealed={concealed}
-              corner={bodyCorner}
-            />
+            <CorrectionCardBody card={card.model} lemmaSize={lemmaSize} concealed={concealed} />
           ) : card.kind === 'idiom' ? (
-            <IdiomCardBody
-              card={card.model}
-              lemmaSize={lemmaSize}
-              concealed={concealed}
-              corner={bodyCorner}
-            />
+            <IdiomCardBody card={card.model} concealed={concealed} />
           ) : card.kind === 'synonymRow' ? (
-            <SynonymRowCardBody
-              card={card.model}
-              lemmaSize={lemmaSize}
-              concealed={concealed}
-              onOpenWord={onOpenWord}
-              corner={bodyCorner}
-            />
+            <SynonymRowCardBody card={card.model} concealed={concealed} onOpenWord={onOpenWord} />
           ) : (
-            <TipCardBody
-              card={card.model}
-              lemmaSize={lemmaSize}
-              concealed={concealed}
-              corner={bodyCorner}
-            />
+            <TipCardBody card={card.model} concealed={concealed} />
           )}
           {concealed && (
             <Button

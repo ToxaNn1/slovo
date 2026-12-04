@@ -33,85 +33,27 @@ import { idiomTabsOf, type IdiomTab } from './word-tabs';
 import { useCardFeatures } from './card-features';
 
 /**
- * The Idiom card's blocks inside the Entry card's frame: the red kicker of
- * its Idiom Type («ФРАЗЕОЛОГІЗМ» or «ТОПОНІМ»), the expression at the
- * Lemma's size over the red bar (board XEntry2 e7), the primary Definition and the others, the Examples,
+ * The Idiom card's blocks inside the Entry card's frame, under its head
+ * (`EntryCardHead`: the kicker of its Idiom Type, «ФРАЗЕОЛОГІЗМ» or «ТОПОНІМ»,
+ * over the expression and the red bar, board XEntry2 e7): the primary Definition and the others, the Examples,
  * «Походження» and, when the Idiom has sources, a line naming them. It draws
- * only the sections the Core put in the card. VoiceOver reads the expression
- * with its kind, then its Definition. Under Self-check it keeps the
- * kicker and the expression; the Entry card draws the button that reveals the
+ * only the sections the Core put in the card. VoiceOver reads its
+ * Definition after the head. Under Self-check it keeps only the head; the Entry card draws the button that reveals the
  * rest under them. The rest sits in the tabs «Суть», «Звідки» and «Приклад».
  */
 export function IdiomCardBody({
   card,
-  lemmaSize,
   concealed,
-  corner,
-  headless = false,
 }: {
   card: IdiomCardModel;
-  /** The Lemma's size at the user's font size, which the expression takes. */
-  lemmaSize: TextSize;
-  /** Self-check: only the kicker and the expression. */
+  /** Self-check: nothing under the head. */
   concealed: boolean;
-  /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
-  corner: ReactNode | undefined;
-  /** The kicker and the headline are drawn in Entry details' red panel, so the body leaves them out. */
-  headless?: boolean;
 }) {
   const { sourceTab } = useCardFeatures();
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const edition = useEdition();
-  const { voice } = edition;
-  const strings = edition.strings.idiomCard;
-  // In the Feed, VoiceOver turns to the next or previous card from the expression and the Definition.
-  const turnActions = usePageTurnActions();
-  // The headline's letters fly in as the card reveals.
-  const flying = useFlyingText();
-  const idiomType = strings.idiomTypes[card.idiomType];
-  // The expression starts at its step of the cards' one title scale.
-  const expressionSize = titleSize('idiomExpression', lemmaSize);
+  const strings = useEdition().strings.idiomCard;
 
   return (
     <>
-      {headless ? null : (
-        <>
-          <KickerRow testID="idiom-kicker-row" corner={corner}>
-            <EntryKicker testID="idiom-type" label={idiomType} />
-          </KickerRow>
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={fill(strings.heading, {
-              expression: withoutStress(card.expression),
-              type: idiomType,
-            })}
-            {...voice}
-            {...turnActions}
-            style={styles.header}
-          >
-            <WholeWordsText
-              {...roleTextSize('idiomExpression')}
-              flying={flying}
-              text={capitalised(card.expression, voice.accessibilityLanguage)}
-              size={expressionSize}
-              typeRole="idiomExpression"
-              testID="idiom-expression"
-              stepped
-              lines={3}
-              style={[typeStyle('idiomExpression', tokens), { color: colors.ink }]}
-            />
-            <Wedge
-              testID="idiom-rule"
-              points={wedges.slant}
-              color={colors.accent}
-              width={entryCardFrame.rule.width}
-              height={entryCardFrame.rule.height}
-            />
-          </View>
-        </>
-      )}
       <CardTabs
         testID="idiom"
         tabs={idiomTabsOf(card)}
