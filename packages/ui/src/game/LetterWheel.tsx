@@ -227,7 +227,7 @@ export function LetterWheel({
               numberOfLines={HELP_LINES}
               adjustsFontSizeToFit
               minimumFontScale={HELP_SHRINK}
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('hint')}
               style={[
                 typeStyle('hint', tokens),
                 styles.helpText,

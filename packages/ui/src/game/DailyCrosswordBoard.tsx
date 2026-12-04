@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, space, typeStyle } from '../tokens';
+import { roleTextSize, space, typeStyle } from '../tokens';
 import {
   CrossingClueBar,
   CrossingGrid,
@@ -113,7 +113,7 @@ export function DailyCrosswordBoard({
           <Text
             testID={`${testID}-solved`}
             {...voice}
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize('crosswordSolved')}
             style={[typeStyle('crosswordSolved', tokens), styles.solved, { color: colors.correct }]}
           >
             {texts.solved}

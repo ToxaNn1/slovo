@@ -111,11 +111,7 @@ function FlyingLetter({
   );
   return (
     <Animated.View style={[styles.letter, fly]}>
-      <Text
-        testID="dashboard-hero-flying-letter"
-        {...roleTextSize('dashboardLemma')}
-        style={style}
-      >
+      <Text testID="dashboard-hero-flying-letter" {...roleTextSize('dashboardLemma')} style={style}>
         {letter}
       </Text>
     </Animated.View>
