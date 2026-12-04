@@ -8,7 +8,6 @@ import { and, eq, gt, inArray } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
 import {
-  contentBatches,
   contentCorrections,
   contentCrosswordDays,
   contentCuratedCollections,
@@ -30,6 +29,7 @@ import {
   retireUnheld,
   TABLES,
 } from './content-records';
+import { newBatch } from './batches';
 import { readMediaRows } from './media-rows';
 
 /** How many records of each kind an import wrote. */
@@ -140,17 +140,13 @@ export function createContentStore({
       }
       const recordVersionOf = (kind: RecordKind, id: string) =>
         (versionsOf.get(kind)?.get(id) ?? 0) + 1;
-      const [batch] = await tx
-        .insert(contentBatches)
-        .values({ editionId, changedBy: 'import', createdAt: now })
-        .returning({ id: contentBatches.id });
-      if (batch === undefined) throw new Error('the batch of the import was not written');
+      const batchId = await newBatch(tx, { editionId, changedBy: 'import', createdAt: now });
       const common = {
         editionId,
         contentVersion,
         changedBy: 'import' as const,
         changedAt: now,
-        batchId: batch.id,
+        batchId,
       };
       const rowsOf = <T extends { readonly id: string; readonly retired?: boolean }>(
         kind: RecordKind,
