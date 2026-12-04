@@ -143,26 +143,29 @@ export function GameRound({
 
   return (
     <View testID="game-round" style={styles.screen}>
-      <GameHeader
-        roundsPassed={game.roundsPassed}
-        missed={new Set(game.played.filter(({ right }) => !right).map(({ number }) => number))}
-        roundLimit={game.roundLimit}
-        lives={game.lives}
-        livesAtStart={game.livesAtStart}
-        lifeLostAfter={round.lifeLostAfter}
-        time={
-          game.time === undefined || game.timeLimit === undefined
-            ? undefined
-            : {
-                left: timeLeft ?? game.time.left,
-                limit: game.timeLimit,
-                running: game.time.endsAt !== undefined,
-              }
-        }
-        onExit={() => {
-          setAsking(true);
-        }}
-      />
+      {/* Above the answer banner's tap anywhere, so the ✕ still asks to leave under it. */}
+      <View style={styles.header}>
+        <GameHeader
+          roundsPassed={game.roundsPassed}
+          missed={new Set(game.played.filter(({ right }) => !right).map(({ number }) => number))}
+          roundLimit={game.roundLimit}
+          lives={game.lives}
+          livesAtStart={game.livesAtStart}
+          lifeLostAfter={round.lifeLostAfter}
+          time={
+            game.time === undefined || game.timeLimit === undefined
+              ? undefined
+              : {
+                  left: timeLeft ?? game.time.left,
+                  limit: game.timeLimit,
+                  running: game.time.endsAt !== undefined,
+                }
+          }
+          onExit={() => {
+            setAsking(true);
+          }}
+        />
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -193,6 +196,7 @@ export function GameRound({
           praise={game.played.filter(({ right }) => right).length - 1}
           onWaitFor={onWaitFor}
           onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
+          onTap={onNext}
         />
       ) : (
         <AnswerSheet
@@ -400,6 +404,7 @@ export function QuickQuestionRound({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  header: { zIndex: 1 },
   // The Round fills the screen, so its options sit at the bottom.
   round: { flexGrow: 1, gap: space[5], padding: space[6] },
   // The Feed's page frames the Quick Question's card as it does a Word card (owner 16.11).

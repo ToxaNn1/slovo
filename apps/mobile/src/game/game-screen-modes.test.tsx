@@ -647,7 +647,7 @@ describe('the Game screen', () => {
       ).toBeOnTheScreen();
       for (let answered = 0; answered < 3; answered += 1) {
         await pickTheWordOfThePrompt();
-        // The banner shows with no sheet, and the next Round comes 550 ms on, the time running under it.
+        // The banner shows with no sheet, and the next Round comes 550 ms on, the clock stopped under it.
         expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
         expect(screen.queryByTestId('game-next')).toBeNull();
         await pass(550);
@@ -655,13 +655,18 @@ describe('the Game screen', () => {
       }
       warning.mockClear();
       await pickAnotherWord();
-      // The wrong answer's banner shows no «Далі» in «На час» and moves on after 3 s.
+      // The wrong answer's banner shows no «Далі» in «На час»; a tap anywhere moves on before its 3 s.
       expect(warning).toHaveBeenCalled();
       expect(screen.queryByTestId('game-next')).toBeNull();
-      await pass(3_000);
+      await fireEvent.press(await screen.findByTestId('game-answer-banner-tap'));
+      await waitFor(() => {
+        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+      });
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
+      // No play time went under the banners.
+      expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
 
-      await pass(5_000 - 3 * 550 - 3_000);
+      await pass(5_000);
 
       expect(timerLabel()).toBe('лишилося 55 секунд');
       expect(screen.getByTestId('game-timer')).toHaveTextContent('55 с');
@@ -691,7 +696,8 @@ describe('the Game screen', () => {
       await pickAnotherWord();
       await pass(3_000);
       await pickAnotherWord();
-      await pass(60_000 - 550 - 3_000);
+      await pass(3_000);
+      await pass(60_000);
 
       await waitFor(() => {
         expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();

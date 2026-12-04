@@ -3,7 +3,14 @@
 
 import type { CurrentGame } from '@slovo/core';
 import { type ReactNode, useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -33,15 +40,18 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * «МИМО», or «ЖИТТЯ ВСЕ» when it took the last Life, and the right answer.
  * The Game moves on by itself after its delay, or, when the Core gives none
  * (a wrong answer with no time limit), on the banner's «Далі →»,
- * which `onNext` names. With «Менше руху» it shows without
+ * which `onNext` names. A tap anywhere below the header while it shows moves
+ * the Game on at once, by `onTap`. With «Менше руху» it shows without
  * sliding. With VoiceOver on it is announced, and `onWaitFor` gets the
- * announcement, so the Game holds the Round until VoiceOver has read it.
+ * announcement, so the Game holds the Round until VoiceOver has read it; the
+ * screen then takes no tap, so VoiceOver's own taps never move the Game on.
  */
 export function AnswerBanner({
   answered,
   praise,
   onWaitFor,
   onNext,
+  onTap,
 }: {
   answered: AnsweredRound;
   /** Which praise a right answer takes: the praises go in turn, one per right answer. */
@@ -50,6 +60,8 @@ export function AnswerBanner({
   onWaitFor: (done: Promise<unknown>) => void;
   /** «Далі →» on the banner, for a Round that waits for it; left out, the Game moves on by itself. */
   onNext?: (() => void) | undefined;
+  /** A tap anywhere below the header while the banner shows: the Game moves on at once. */
+  onTap: () => void;
 }) {
   const { strings } = useEdition();
   const texts = strings.game.round.banner;
@@ -74,6 +86,8 @@ export function AnswerBanner({
         .then((on) => (on ? announced(shown.announcement) : undefined)),
     );
   }, [shown]);
+
+  const tappable = useTapAnywhere();
 
   // Unknown until the system answers: a slide started before then would show in part.
   const reduceMotion = useReduceMotionKnown();
@@ -101,7 +115,7 @@ export function AnswerBanner({
   const right = answered.kind === 'right';
   const { colors } = useTokens();
   const Scheme = right ? LightTokens : InvertedTokens;
-  return (
+  const banner = (
     <Animated.View
       testID="game-answer-banner"
       pointerEvents={onNext === undefined ? 'none' : 'box-none'}
@@ -130,6 +144,45 @@ export function AnswerBanner({
       </Scheme>
     </Animated.View>
   );
+  if (!tappable) return banner;
+  return (
+    // The whole screen moves the Game on; «Далі →» on the banner presses as its own button.
+    <Pressable
+      testID="game-answer-banner-tap"
+      accessible={false}
+      style={StyleSheet.absoluteFill}
+      onPress={onTap}
+    >
+      {banner}
+    </Pressable>
+  );
+}
+
+/**
+ * Whether a tap anywhere moves the Game on: only with no screen reader on,
+ * and not before the system has said so.
+ */
+function useTapAnywhere(): boolean {
+  const [tappable, setTappable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled().then(
+      (on) => {
+        if (active) setTappable(!on);
+      },
+      () => {
+        if (active) setTappable(true);
+      },
+    );
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => {
+      setTappable(!on);
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+  return tappable;
 }
 
 /** The light scheme's tokens, which the accent of a right answer carries in both Themes. */

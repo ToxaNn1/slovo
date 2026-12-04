@@ -162,7 +162,9 @@ export interface Game {
    * a pair matched, chips in order or typed text. A wrong answer costs a Life
    * at once and marks the Round's Entry «Не знаю» in the background, before
    * the next «Далі» goes on. In a mode that moves on, the next Round comes at
-   * once. Once the play time of a timed Game is up, the answer counts for
+   * once. The clock of a timed Game stops while the answered Round shows,
+   * and runs again as the Game moves on, so the answer banner takes no play
+   * time. Once the play time of a timed Game is up, the answer counts for
    * nothing and the Game ends, should its schedule not have ended it yet.
    * Resolves once the mark is written; a mark that fails to write rejects,
    * for the shell to log, and the Game goes on.
@@ -171,7 +173,8 @@ export interface Game {
    */
   answer(given: GivenAnswer): Promise<void>;
   /**
-   * «Далі» after an answer: at 0 Lives the Game is lost; after the last Round
+   * «Далі» after an answer, or a tap on the answer banner before its delay
+   * has passed, which moves the Game on at once: at 0 Lives the Game is lost; after the last Round
    * of the mode's limit, or the last one it has, it is won; otherwise the next Round comes. A Game that ends with more
    * right answers than the best result makes them it, kept before it shows; when
    * that write fails, nothing changes. Nothing changes before an answer.
@@ -201,7 +204,8 @@ export interface Game {
   /**
    * Runs the clock of a paused timed Game again, as the app comes back from
    * the background, from the play time it had left. Nothing changes in
-   * another Game or one whose clock runs.
+   * another Game, one whose clock runs or one whose answered Round shows:
+   * its clock runs again as it moves on.
    */
   resume(): Promise<void>;
 }
@@ -400,6 +404,9 @@ export async function openGame({
       }),
   });
 
+  /** Whether the app is in the background, where the clock of a timed Game stays stopped. */
+  let away = false;
+
   /** The play time of a timed Game, which ends it once it has run out. */
   const time = createGameClock({
     clock,
@@ -409,6 +416,22 @@ export async function openGame({
       inTurn(() => timeUp(ran)).catch(() => undefined);
     },
   });
+
+  /**
+   * The Game with the clock of its play time stopped while its answered
+   * Round shows, and run again as it moves on, unless the app is away: so
+   * the answer banner takes no play time. Nothing changes in another Game.
+   */
+  function clocked(game: PlayingGame): PlayingGame {
+    if (game.time === undefined) return game;
+    const changed =
+      game.status === 'answered'
+        ? time.paused(game.time)
+        : away
+          ? undefined
+          : time.resumed(game.time);
+    return changed === undefined ? game : { ...game, time: changed };
+  }
 
   /**
    * The move on from an answered Round by itself, unless the Game moved on,
@@ -507,10 +530,11 @@ export async function openGame({
     const award = round && awards.round(game.modeId, round);
     if (inPlay(answered)) {
       const xpShown = award !== undefined && award.amount > 0 ? award.amount : undefined;
-      const shown: PlayingGame =
+      const shown = clocked(
         answered.status === 'answered' && answered.answered.kind === 'right'
           ? { ...answered, answered: { kind: 'right', xp: xpShown } }
-          : answered;
+          : answered,
+      );
       changeCurrent(shown);
       moveOn.later(shown);
       try {
@@ -544,7 +568,7 @@ export async function openGame({
     if (game === undefined || !inPlay(game)) return;
     const after = moved(played && nextRound(played.rules, played.plan, game));
     if (after === undefined) return;
-    if (inPlay(after)) changeCurrent(after);
+    if (inPlay(after)) changeCurrent(clocked(after));
     else await finish(game, after);
   }
 
@@ -590,16 +614,18 @@ export async function openGame({
 
   /** Stops the clock of the timed Game in play while it runs. */
   function pause(): void {
+    away = true;
     const game = state.current;
     if (game === undefined || !inPlay(game)) return;
     const paused = time.paused(game.time);
     if (paused !== undefined) changeCurrent({ ...game, time: paused });
   }
 
-  /** Runs the clock of the paused timed Game in play again. */
+  /** Runs the clock of the paused timed Game in play again, unless its answered Round shows. */
   function resume(): void {
+    away = false;
     const game = state.current;
-    if (game === undefined || !inPlay(game)) return;
+    if (game?.status !== 'playing') return;
     const resumed = time.resumed(game.time);
     if (resumed !== undefined) changeCurrent({ ...game, time: resumed });
   }

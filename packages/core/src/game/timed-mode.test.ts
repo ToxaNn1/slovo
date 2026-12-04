@@ -295,6 +295,67 @@ describe('a Game of «На час»', () => {
     expect(current(app).status).toBe('time-up');
   });
 
+  it('stops its clock while the answer banner shows and runs it again as the Game moves on', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pass(app, time, 5_000);
+    const { round } = current(app);
+
+    await app.game.answer({ form: 'pick', option: wrongOf(round) });
+
+    expect(current(app)).toMatchObject({
+      status: 'answered',
+      time: { left: 55_000, endsAt: undefined },
+    });
+
+    await pass(app, time, 3_000);
+
+    expect(current(app)).not.toHaveProperty('answered');
+    expect(current(app).round.number).toBe(2);
+    expect(current(app).time?.left).toBe(55_000);
+
+    await pass(app, time, 54_999);
+
+    expect(current(app).status).toBe('playing');
+
+    await pass(app, time, 1);
+
+    expect(current(app).status).toBe('time-up');
+  });
+
+  it('keeps its clock stopped when the app leaves and comes back under the answer banner', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pass(app, time, 5_000);
+    await app.game.answer({ form: 'pick', option: wrongOf(current(app).round) });
+
+    await app.game.pause();
+    await app.game.resume();
+
+    expect(current(app)).toMatchObject({
+      status: 'answered',
+      time: { left: 55_000, endsAt: undefined },
+    });
+
+    await app.game.pause();
+    await pass(app, time, 60_000);
+
+    expect(current(app)).toMatchObject({
+      status: 'playing',
+      round: { number: 2 },
+      time: { left: 55_000, endsAt: undefined },
+    });
+
+    await app.game.resume();
+
+    expect(current(app).time).toEqual({
+      left: 55_000,
+      endsAt: new Date(time.clock.now().getTime() + 55_000),
+    });
+  });
+
   it('takes no answer once its time is up, even before the schedule ends it', async () => {
     const time = handTime();
     const app = await run({ time });

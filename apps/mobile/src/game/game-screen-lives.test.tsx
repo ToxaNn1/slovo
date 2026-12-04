@@ -60,6 +60,9 @@ describe('the Games boards’ Lives and time', () => {
       });
       expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
       await pickTheWordOfThePrompt();
+      // The banner's 550 ms take no play time.
+      await pass(550);
+      expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
       await pass(5_000);
       expect(screen.getByTestId('game-timer')).toHaveTextContent('55 с');
       expect(timerLabel()).toBe('лишилося 55 секунд');
