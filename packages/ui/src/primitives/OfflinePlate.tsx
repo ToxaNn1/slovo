@@ -26,7 +26,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { systemSchedule } from '../providers/system-schedule';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { fontScaleCap, motion, offlinePlate, typeStyle } from '../tokens';
+import { motion, offlinePlate, typeStyle, roleTextSize } from '../tokens';
 import { Wedge } from './Wedge';
 import { bezier } from './timing';
 
@@ -168,8 +168,8 @@ function Plate({
         />
         <NoSignal color={colors.background} cross={colors.accent} />
         <Text
+          {...roleTextSize('toast')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           style={[styles.message, typeStyle('toast', tokens), { color: colors.background }]}
         >
           {message}

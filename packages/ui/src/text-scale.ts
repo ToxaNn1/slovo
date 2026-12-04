@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { fontScaleCap } from './tokens/base';
+import { fontScaleCap } from './tokens/type-role';
 
 /**
  * The scale text is drawn at for the OS text size `fontScale`: the system's,

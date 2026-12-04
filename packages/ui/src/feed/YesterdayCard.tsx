@@ -15,10 +15,10 @@ import { useCascade } from '../primitives/useCascade';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import {
   entryCardFrame,
-  fontScaleCap,
   swipeStampLayout,
   typeStyle,
   yesterdayCard,
+  roleTextSize,
 } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
 
@@ -118,6 +118,7 @@ export function YesterdayCard({
       <FeedNoticeCard notice="yesterday" gap={yesterdayCard.gap} fill={fill}>
         <View style={styles.part}>
           <Text
+            {...roleTextSize('yesterdayTitle')}
             accessibilityRole="header"
             {...voice}
             {...turnActions}
@@ -126,7 +127,7 @@ export function YesterdayCard({
             {title}
           </Text>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('yesterdayLemma')}
             {...voice}
             accessibilityLabel={stressLabel(strings.wordCard, word.lemma, word.stressedVowels)}
             style={[typeStyle('yesterdayLemma', tokens), { color: colors.accent }]}
@@ -151,6 +152,7 @@ export function YesterdayCard({
             ))}
           </View>
           <Text
+            {...roleTextSize('yesterdayVerdict')}
             testID="yesterday-verdict"
             accessibilityLiveRegion="polite"
             {...voice}

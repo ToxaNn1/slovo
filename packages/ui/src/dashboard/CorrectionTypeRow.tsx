@@ -20,7 +20,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { motion, railScreen as place, typeStyle } from '../tokens';
+import { motion, railScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 /** The cards rise in one after another, the first a moment after the screen opens. */
 const cascade: Cascade = { variant: 'rise', ...place.cascade, delay: place.cascadeDelay };
@@ -70,22 +70,35 @@ export function CorrectionTypeRow({
         ]}
       >
         <View style={[styles.chip, { backgroundColor: colors.surfaceSunken }]}>
-          <Text {...voice} style={[typeStyle('railChip', tokens), { color: colors.ink }]}>
+          <Text
+            {...roleTextSize('railChip')}
+            {...voice}
+            style={[typeStyle('railChip', tokens), { color: colors.ink }]}
+          >
             {card.correctionTypes[correctionType]}
           </Text>
         </View>
         <View style={styles.said}>
-          <Text {...voice} style={[typeStyle('railLabel', tokens), { color: colors.muted }]}>
+          <Text
+            {...roleTextSize('railLabel')}
+            {...voice}
+            style={[typeStyle('railLabel', tokens), { color: colors.muted }]}
+          >
             {card.nonStandard}
           </Text>
           <Struck label={withoutStress(nonStandardForm)}>{nonStandardForm}</Struck>
         </View>
         {workedThrough ? (
           <Revealed testID={`correction-type-revealed-${id}`}>
-            <Text {...voice} style={[typeStyle('railLabel', tokens), { color: keyInk }]}>
+            <Text
+              {...roleTextSize('railLabel')}
+              {...voice}
+              style={[typeStyle('railLabel', tokens), { color: keyInk }]}
+            >
               {card.standard}
             </Text>
             <Text
+              {...roleTextSize('railStandard')}
               {...voice}
               accessibilityLabel={withoutStress(main)}
               style={[typeStyle('railStandard', tokens), { color: keyInk }]}
@@ -93,11 +106,19 @@ export function CorrectionTypeRow({
               {main}
             </Text>
             {others.length > 0 && (
-              <Text {...voice} style={[typeStyle('railNote', tokens), { color: keyInk }]}>
+              <Text
+                {...roleTextSize('railNote')}
+                {...voice}
+                style={[typeStyle('railNote', tokens), { color: keyInk }]}
+              >
                 {fill(card.otherEquivalents, { equivalents: others.join(', ') })}
               </Text>
             )}
-            <Text {...voice} style={[typeStyle('railNote', tokens), { color: keyInk }]}>
+            <Text
+              {...roleTextSize('railNote')}
+              {...voice}
+              style={[typeStyle('railNote', tokens), { color: keyInk }]}
+            >
               {explanation}
             </Text>
           </Revealed>
@@ -113,6 +134,7 @@ export function CorrectionTypeRow({
             faceStyle={styles.button}
           >
             <Text
+              {...roleTextSize('railButton')}
               {...voice}
               style={[typeStyle('railButton', tokens), { color: colors.background }]}
             >
@@ -181,6 +203,7 @@ function Struck({ label, children }: { label: string; children: string }) {
   return (
     <View>
       <Text
+        {...roleTextSize('railStruck')}
         {...voice}
         accessibilityLabel={label}
         onTextLayout={({ nativeEvent }) => {

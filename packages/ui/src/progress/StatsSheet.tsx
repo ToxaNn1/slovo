@@ -7,7 +7,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { knownLine } from './known-line';
 import { moodLine, type MoodDays } from './mood-line';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, space, STACK_AT_FONT_SCALE, statsSheetLayout, typeStyle } from '../tokens';
+import { space, STACK_AT_FONT_SCALE, statsSheetLayout, typeStyle, roleTextSize } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { useTokens } from '../providers/TokensProvider';
 
@@ -43,12 +43,17 @@ function Count({
       ]}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('statsCount')}
         style={[typeStyle('statsCount', tokens), { color: colors.ink }]}
       >
         {value}
       </Text>
-      <Text style={[typeStyle('statsCountLabel', tokens), { color: colors.muted }]}>{label}</Text>
+      <Text
+        {...roleTextSize('statsCountLabel')}
+        style={[typeStyle('statsCountLabel', tokens), { color: colors.muted }]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -116,7 +121,7 @@ export function StatsSheet({
             ]}
           >
             <Text
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('statsStreak')}
               style={[typeStyle('statsStreak', tokens), { color: colors.accent }]}
             >
               {stats.streak}
@@ -124,13 +129,13 @@ export function StatsSheet({
             <View style={stacked ? styles.streakWordsStacked : styles.streakWords}>
               {/* «днів поспіль» keeps whole words: capped, and shrunk to its widest word. */}
               <WholeWordsText
-                maxFontSizeMultiplier={fontScaleCap.number}
+                {...roleTextSize('statsStreakLabel')}
                 text={streak}
                 typeRole="statsStreakLabel"
                 style={[typeStyle('statsStreakLabel', tokens), { color: colors.background }]}
               />
               <Text
-                maxFontSizeMultiplier={fontScaleCap.text}
+                {...roleTextSize('statsNote')}
                 style={[
                   typeStyle('statsNote', tokens),
                   styles.bestStreak,
@@ -185,6 +190,7 @@ export function StatsSheet({
             style={[styles.lines, { backgroundColor: colors.surfaceSunken }]}
           >
             <Text
+              {...roleTextSize('statsKicker')}
               style={[typeStyle('statsKicker', tokens), styles.kicker, { color: colors.muted }]}
             >
               {fill(words.known, { counts: '' }).trim()}
@@ -193,12 +199,15 @@ export function StatsSheet({
               {knowledge.map((kind) => (
                 <View key={kind} style={[styles.kind, stacked && styles.countStacked]}>
                   <Text
-                    maxFontSizeMultiplier={fontScaleCap.text}
+                    {...roleTextSize('statsKnownCount')}
                     style={[typeStyle('statsKnownCount', tokens), { color: colors.ink }]}
                   >
                     {stats.known[kind]}
                   </Text>
-                  <Text style={[typeStyle('statsCountLabel', tokens), { color: colors.muted }]}>
+                  <Text
+                    {...roleTextSize('statsCountLabel')}
+                    style={[typeStyle('statsCountLabel', tokens), { color: colors.muted }]}
+                  >
                     {fill(form(words.knownByKind[kind], stats.known[kind]), { count: '' }).trim()}
                   </Text>
                 </View>
@@ -210,6 +219,7 @@ export function StatsSheet({
           <View style={[styles.lines, { backgroundColor: colors.surfaceSunken }]}>
             {knowledge !== 'none' && (
               <Text
+                {...roleTextSize('statsLine')}
                 testID="stats-due-today"
                 {...voice}
                 style={[typeStyle('statsLine', tokens), { color: colors.ink }]}
@@ -219,6 +229,7 @@ export function StatsSheet({
             )}
             {moods !== undefined && (
               <Text
+                {...roleTextSize('statsLine')}
                 testID="stats-moods"
                 {...voice}
                 style={[typeStyle('statsLine', tokens), { color: colors.ink }]}

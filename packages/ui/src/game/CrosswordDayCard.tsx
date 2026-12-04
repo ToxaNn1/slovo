@@ -7,10 +7,10 @@ import {
   crosswordDayCard,
   crosswordHubCard,
   gameHub,
-  fontScaleCap,
   pressedFade,
   STACK_AT_FONT_SCALE,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { DigitText } from '../primitives/DigitText';
@@ -156,14 +156,14 @@ function HubBody({
           <View style={styles.hubLines}>
             <View style={[styles.kicker, { backgroundColor: colors.accent }]}>
               <Text
-                maxFontSizeMultiplier={fontScaleCap.number}
+                {...roleTextSize('hubTag')}
                 style={[typeStyle('hubTag', tokens), { color: keyInk }]}
               >
                 {kicker}
               </Text>
             </View>
             <Text
-              maxFontSizeMultiplier={fontScaleCap.number}
+              {...roleTextSize('crosswordHubTitle')}
               style={[
                 typeStyle('crosswordHubTitle', tokens),
                 styles.slanted,
@@ -173,8 +173,8 @@ function HubBody({
               {title}
             </Text>
             <Text
-              maxFontSizeMultiplier={fontScaleCap.number}
-              style={[typeStyle('hubCardLine', tokens), { color: colors.muted }]}
+              {...roleTextSize('crosswordDayLine')}
+              style={[typeStyle('crosswordDayLine', tokens), { color: colors.muted }]}
             >
               {state.line}
             </Text>
@@ -203,7 +203,7 @@ function HubBody({
             ]}
           >
             <DigitText
-              maxFontSizeMultiplier={fontScaleCap.number}
+              {...roleTextSize('hubButton')}
               style={[typeStyle('hubButton', tokens), { color: keyInk }]}
             >
               {state.action}
@@ -254,7 +254,7 @@ function SolvedBody({
   return (
     <View style={styles.solved}>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('crosswordCardTitle')}
         style={[typeStyle('crosswordCardTitle', tokens), { color: colors.background }]}
       >
         {title}
@@ -287,14 +287,14 @@ function SolvedBody({
         </View>
         <View style={styles.lines}>
           <DigitText
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('crosswordCardMark')}
             style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
           >
             {state.mark}
           </DigitText>
           {state.result === undefined ? null : (
             <Text
-              maxFontSizeMultiplier={fontScaleCap.number}
+              {...roleTextSize('crosswordCardLine')}
               style={[
                 typeStyle('crosswordCardLine', tokens),
                 styles.result,

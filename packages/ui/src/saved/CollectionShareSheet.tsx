@@ -4,7 +4,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { collectionLinkBox, typeStyle } from '../tokens';
+import { collectionLinkBox, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The share sheet of a Collection (board 09): «share a link» on the ink plate,
@@ -50,6 +50,7 @@ export function CollectionShareSheet({
       {url !== '' && (
         <>
           <Text
+            {...roleTextSize('collectionSheetNote')}
             {...voice}
             style={[typeStyle('collectionSheetNote', tokens), { color: colors.muted }]}
           >
@@ -57,6 +58,7 @@ export function CollectionShareSheet({
           </Text>
           <View style={[styles.link, { backgroundColor: colors.surfaceSunken }]}>
             <Text
+              {...roleTextSize('collectionLink')}
               {...voice}
               testID={id('link')}
               numberOfLines={1}

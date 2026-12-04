@@ -8,11 +8,11 @@ import { entryRowSubtitle } from './entry-row-text';
 import { useEdition } from '../providers/EditionProvider';
 import {
   entryRow,
-  fontScaleCap,
   rowPadding,
   space,
   STACK_AT_FONT_SCALE,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { rowActionProps, SwipeableRow, type RowAction } from '../primitives/SwipeableRow';
@@ -87,7 +87,7 @@ export function EntryRow({
         {/* The Lemma stops growing at 1.3× and shrinks to its widest word, so it never breaks one. */}
         <View style={styles.title}>
           <WholeWordsText
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('listWord')}
             text={lowercased(row.title, voice.accessibilityLanguage)}
             typeRole="listWord"
             style={[typeStyle('listWord', tokens), { color: colors.ink }]}
@@ -95,7 +95,7 @@ export function EntryRow({
         </View>
         {trailing !== undefined && (
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('rowTrailing')}
             style={[typeStyle('rowTrailing', tokens), styles.trailing, { color: colors.muted }]}
           >
             {trailing}
@@ -103,8 +103,7 @@ export function EntryRow({
         )}
       </View>
       <Text
-        // At 3.1× the meaning took 46 pt letters and broke its words beside the day's chip (#2257).
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('rowSub')}
         style={[typeStyle('rowSub', tokens), { color: colors.muted }]}
         numberOfLines={hasAccessory || day !== undefined ? undefined : 1}
       >
@@ -126,7 +125,7 @@ export function EntryRow({
           ]}
         >
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('rowTrailing')}
             style={[
               typeStyle('rowTrailing', tokens),
               { color: day.today ? colors.onAccent : colors.ink },

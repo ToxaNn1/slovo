@@ -32,7 +32,6 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import {
   entryCardFrame,
-  fontScaleCap,
   minTouchTarget,
   motion,
   plateToast,
@@ -41,6 +40,7 @@ import {
   typeStyle,
   undoToast,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { systemSchedule } from '../providers/system-schedule';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -554,10 +554,10 @@ export function ToastFace({
       />
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
       <Text
+        {...roleTextSize('toast')}
         ref={messageRef}
         testID="undo-toast-message"
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[styles.message, typeStyle('toast', tokens), { color: colors.background }]}
       >
         {message}
@@ -588,10 +588,10 @@ function PlateFace({
   return (
     <View style={[styles.plate, { backgroundColor: key.ink }]}>
       <Text
+        {...roleTextSize('toast')}
         ref={messageRef}
         testID="undo-toast-message"
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[styles.message, typeStyle('toast', tokens), { color: key.background }]}
       >
         {content.message}
@@ -610,7 +610,7 @@ function PlateFace({
           style={({ pressed }) => ({ opacity: pressed ? pressedFade : 1 })}
         >
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('toastAction')}
             style={[typeStyle('toastAction', tokens), { color: key.accent }]}
           >
             {action.label}
@@ -647,7 +647,7 @@ function UndoButton({ undoLabel, onUndo, onPress }: UndoToastContent & { onPress
       ]}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('toastAction')}
         style={[typeStyle('toastAction', tokens), { color: key.ink }]}
       >
         {undoLabel}

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, mixScreenDrawing, typeStyle } from '../tokens';
+import { mixScreenDrawing, typeStyle, roleTextSize } from '../tokens';
 
 const { tile, bar } = mixScreenDrawing;
 
@@ -47,12 +47,11 @@ export function MixSettingTile({
       faceStyle={styles.face}
     >
       <Text
+        {...roleTextSize('mixSettingLabel')}
         {...voice}
         // A name is one word, «ПИТАННЯ»: on a 375 pt tile it shrinks rather than break inside (#2257).
         numberOfLines={1}
         adjustsFontSizeToFit
-        // The tile keeps its height, so its texts stop growing at 1.3× and leave the bars their room.
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('mixSettingLabel', tokens), { color: colors.ink }]}
       >
         {label}
@@ -73,12 +72,12 @@ export function MixSettingTile({
         ))}
       </View>
       <Text
+        {...roleTextSize('mixSettingValue')}
         {...voice}
         testID={`${testID}-value`}
         // A value is one word, «Помірно»: it shrinks to the tile rather than lose its end.
         numberOfLines={1}
         adjustsFontSizeToFit
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('mixSettingValue', tokens), { color: colors.ink }]}
       >
         {value}

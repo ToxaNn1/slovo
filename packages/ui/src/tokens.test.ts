@@ -5,6 +5,8 @@ import { EditionTokensSchema } from '@slovo/contracts';
 import {
   coreTokens,
   designTokens,
+  fontScaleCap,
+  roleTextSize,
   textSizeSteps,
   halftone,
   motion,
@@ -233,6 +235,49 @@ describe('the Core’s shape, type and motion roles', () => {
     expect(motion.press.duration).toBe(80);
     expect(motion.reduceMotion.duration).toBe(300);
     expect(halftone).toEqual({ dot: 'rgba(20, 12, 10, 0.22)', radius: 1.1, cell: 6 });
+  });
+});
+
+describe('a type role’s Text size rule', () => {
+  it('lets reading text grow with the phone’s text size up to the text cap', () => {
+    expect(roleTextSize('definition')).toEqual({ maxFontSizeMultiplier: fontScaleCap.text });
+  });
+
+  it('holds a title and a count to the number cap, and a quiz clue to the clue cap', () => {
+    expect([roleTextSize('screenTitle'), roleTextSize('progressCount')]).toEqual([
+      { maxFontSizeMultiplier: fontScaleCap.number },
+      { maxFontSizeMultiplier: fontScaleCap.number },
+    ]);
+    expect(roleTextSize('crosswordClue')).toEqual({ maxFontSizeMultiplier: fontScaleCap.clue });
+  });
+
+  it('never grows a giant number above its size, and keeps a streak-freeze number in its tile', () => {
+    expect(roleTextSize('levelNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.fixed });
+    expect(roleTextSize('freezeNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.tile });
+  });
+
+  it('keeps a title of 36 or more at its size at every phone text size', () => {
+    expect([roleTextSize('heroWord'), roleTextSize('tipTitle')]).toEqual([
+      { allowFontScaling: false },
+      { allowFontScaling: false },
+    ]);
+  });
+
+  it('gives the same size two rules only as two roles', () => {
+    expect(roleTextSize('toast')).toEqual({ maxFontSizeMultiplier: fontScaleCap.number });
+    expect(roleTextSize('pronunciationToast')).toEqual({
+      maxFontSizeMultiplier: fontScaleCap.text,
+    });
+    expect(typeStyle('pronunciationToast', coreTokens)).toEqual(typeStyle('toast', coreTokens));
+  });
+
+  it('never lets a role grow past the text cap', () => {
+    for (const name of Object.keys(typeRoles).filter((key): key is TypeRole => key in typeRoles)) {
+      const rule = roleTextSize(name);
+      if ('maxFontSizeMultiplier' in rule) {
+        expect(rule.maxFontSizeMultiplier).toBeLessThanOrEqual(fontScaleCap.text);
+      }
+    }
   });
 });
 

@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, stepperDrawing, typeStyle } from '../tokens';
+import { stepperDrawing, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile } from './PressedTile';
 
 /**
@@ -46,11 +46,7 @@ export function Stepper({
         onChange(next);
       }}
     >
-      <Text
-        style={glyph}
-        maxFontSizeMultiplier={fontScaleCap.number}
-        importantForAccessibility="no"
-      >
+      <Text {...roleTextSize('stepperGlyph')} style={glyph} importantForAccessibility="no">
         {mark}
       </Text>
     </PressedTile>
@@ -64,10 +60,10 @@ export function Stepper({
     >
       {tile(fewerLabel, '−', Math.max(min, value - 1), value <= min)}
       <Text
+        {...roleTextSize('stepperValue')}
         testID={testID === undefined ? undefined : `${testID}-value`}
         accessibilityLabel={`${accessibilityLabel}: ${String(value)}`}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('stepperValue', tokens), { color: colors.ink }]}
       >
         {value}

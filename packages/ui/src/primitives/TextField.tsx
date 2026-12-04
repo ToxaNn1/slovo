@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { space, textFieldDrawing, typeStyle } from '../tokens';
+import { space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -55,7 +55,11 @@ export function TextField({
   const { voice } = useEdition();
   return (
     <View style={styles.field}>
-      <Text {...voice} style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}>
+      <Text
+        {...roleTextSize('fieldLabel')}
+        {...voice}
+        style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
+      >
         {label}
       </Text>
       <View
@@ -68,6 +72,7 @@ export function TextField({
         ]}
       >
         <TextInput
+          {...roleTextSize('fieldText')}
           testID={testID}
           accessibilityLabel={label}
           accessibilityState={{ busy, disabled: !editable }}
@@ -119,6 +124,7 @@ export function ProblemLine({
   if (problem === undefined) return null;
   return (
     <Text
+      {...roleTextSize('fieldProblem')}
       testID={testID}
       {...voice}
       style={[typeStyle('fieldProblem', tokens), { color: colors.accentText }]}

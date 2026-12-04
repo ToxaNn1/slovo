@@ -4,7 +4,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { backHeader, fontScaleCap, pressedFade, type TypeRole, typeStyle } from '../tokens';
+import { backHeader, pressedFade, type TypeRole, typeStyle, roleTextSize } from '../tokens';
 import { IconButton } from './IconButton';
 import { WholeWordsText } from './WholeWordsText';
 
@@ -47,7 +47,7 @@ export function BackHeader({
           accessibilityRole="header"
           {...voice}
           lines={action === undefined ? undefined : 1}
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize(titleRole)}
           text={title}
           typeRole={titleRole}
           style={[typeStyle(titleRole, tokens), { color: tokens.colors.ink }]}
@@ -91,9 +91,9 @@ function HeaderAction({
       ]}
     >
       <Text
+        {...roleTextSize('headerAction')}
         {...voice}
         numberOfLines={1}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('headerAction', tokens), { color: colors.background }]}
       >
         {label}

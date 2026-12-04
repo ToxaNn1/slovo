@@ -8,13 +8,13 @@ import { rowActionProps, SwipeableRow, type RowAction } from '../primitives/Swip
 import { SegmentedControl, type Segment } from '../primitives/SegmentedControl';
 import { Switch } from '../primitives/Switch';
 import {
-  fontScaleCap,
   minTouchTarget,
   onFill,
   settingsRowDrawing,
   space,
   STACK_AT_FONT_SCALE,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { useTokens } from '../providers/TokensProvider';
@@ -32,6 +32,7 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
     <View style={styles.titled}>
       {title !== undefined && (
         <Text
+          {...roleTextSize('eyebrow')}
           accessibilityRole="header"
           {...voice}
           style={[styles.title, typeStyle('eyebrow', tokens), { color: colors.muted }]}
@@ -256,16 +257,16 @@ function PressRow({
       {icon !== undefined && <IconTile icon={icon} />}
       {stacked ? (
         <View style={styles.grow}>
-          <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+          <Text {...roleTextSize('rowLabel')} style={look.label}>
             {label}
           </Text>
           {subtitle !== undefined && (
-            <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+            <Text {...roleTextSize('rowSub')} style={look.value}>
               {subtitle}
             </Text>
           )}
           {value !== undefined && (
-            <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+            <Text {...roleTextSize('rowSub')} style={look.value}>
               {value}
             </Text>
           )}
@@ -275,7 +276,7 @@ function PressRow({
           <RowText look={look} label={label} subtitle={subtitle} />
           {value !== undefined && (
             <Text
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('rowSub')}
               numberOfLines={1}
               ellipsizeMode="middle"
               style={[look.value, styles.trailing]}
@@ -383,11 +384,11 @@ function RowText({
 }) {
   return (
     <View style={styles.text}>
-      <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+      <Text {...roleTextSize('rowLabel')} style={look.label}>
         {label}
       </Text>
       {subtitle !== undefined && (
-        <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.value}>
+        <Text {...roleTextSize('rowSub')} style={look.value}>
           {subtitle}
         </Text>
       )}
@@ -479,6 +480,7 @@ export function TimeRow({
         ]}
       >
         <DigitText
+          {...roleTextSize('reminderTime')}
           style={[typeStyle('reminderTime', look.tokens), styles.grow, { color: look.colors.ink }]}
         >
           {time}
@@ -534,7 +536,7 @@ export function SettingsActionCard({
           <Polygon points={CROSS} fill={onFill} />
         </Svg>
       </View>
-      <Text maxFontSizeMultiplier={fontScaleCap.text} style={look.label}>
+      <Text {...roleTextSize('rowLabel')} style={look.label}>
         {label}
       </Text>
     </Pressable>

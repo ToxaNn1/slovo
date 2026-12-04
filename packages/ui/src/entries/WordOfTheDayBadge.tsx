@@ -3,7 +3,7 @@ import type { LocalDate } from '@slovo/core';
 import { StyleSheet, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
-import { badgePadding, fontScaleCap, space, typeStyle } from '../tokens';
+import { badgePadding, space, roleTextSize, typeStyle } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { EntryKicker } from './EntryKicker';
 import { useOnAccent } from './on-accent';
@@ -35,11 +35,11 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
       }
     >
       <DigitText
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize(onAccent ? 'heroKicker' : 'wordOfTheDayEyebrow')}
         style={
           onAccent
             ? [typeStyle('heroKicker', tokens), { color: keyInk }]
-            : [typeStyle('eyebrow', tokens), { color: colors.background }]
+            : [typeStyle('wordOfTheDayEyebrow', tokens), { color: colors.background }]
         }
       >
         {label}

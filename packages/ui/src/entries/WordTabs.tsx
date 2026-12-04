@@ -5,7 +5,7 @@ import { WholeLinesText } from '../primitives/WholeLines';
 import { useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { exampleMark, space, typeStyle } from '../tokens';
+import { exampleMark, space, typeStyle, roleTextSize } from '../tokens';
 import { capitalised } from './capitalised';
 import { NumberedDefinitions } from './NumberedDefinitions';
 import { CardTabs } from './CardTabs';
@@ -139,6 +139,7 @@ function TabContent({
             .map(({ key, words, one, many }) => (
               <View key={key} testID={`word-${key}`} style={styles.links}>
                 <WholeLinesText
+                  {...roleTextSize('linksLabel')}
                   style={[typeStyle('linksLabel', tokens), { color: colors.muted }]}
                   {...voice}
                 >
@@ -157,6 +158,7 @@ function TabContent({
             <View style={styles.paragraphs}>
               {tab.etymology.map((paragraph, index) => (
                 <WholeLinesText
+                  {...roleTextSize('sectionText')}
                   key={index}
                   accessibilityLabel={withoutStress(paragraph)}
                   {...voice}

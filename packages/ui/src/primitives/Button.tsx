@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { buttonHeight, buttonHeightInSheet, fontScaleCap, space, typeStyle } from '../tokens';
+import { buttonHeight, buttonHeightInSheet, space, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
@@ -115,8 +115,8 @@ export function Button({
         {busy && <ActivityIndicator color={labelColor} />}
         {mark}
         <Text
+          {...roleTextSize('buttonLabel')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
           style={[styles.label, typeStyle('buttonLabel', tokens), { color: labelColor }]}
         >

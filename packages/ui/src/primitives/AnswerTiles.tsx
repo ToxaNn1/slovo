@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PressedTile } from './PressedTile';
 import { WholeWordsText } from './WholeWordsText';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { answerOption, roundLayout, space, typeStyle } from '../tokens';
+import { answerOption, roundLayout, space, typeStyle, roleTextSize } from '../tokens';
 
 /** One answer of `AnswerTiles`. */
 export interface AnswerTile {
@@ -47,6 +47,7 @@ export function AnswerTiles({
             faceStyle={styles.tile}
           >
             <WholeWordsText
+              {...roleTextSize('roundOptionSentence')}
               text={label}
               typeRole="roundOptionSentence"
               style={[

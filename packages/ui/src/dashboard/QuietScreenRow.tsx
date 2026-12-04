@@ -8,7 +8,7 @@ import Animated from 'react-native-reanimated';
 import { useCascade, type Cascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { pressedFade, quietScreen as place, typeStyle } from '../tokens';
+import { pressedFade, quietScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 /** The rows fade in one after another. */
 const cascade: Cascade = { variant: 'fade', ...place.fade };
@@ -49,10 +49,18 @@ export function QuietScreenRow({
           pressed && styles.pressed,
         ]}
       >
-        <Text {...voice} style={[typeStyle('quietWord', tokens), { color: colors.ink }]}>
+        <Text
+          {...roleTextSize('quietWord')}
+          {...voice}
+          style={[typeStyle('quietWord', tokens), { color: colors.ink }]}
+        >
           {withoutStress(row.title)}
         </Text>
-        <Text {...voice} style={[typeStyle('quietGloss', tokens), { color: colors.muted }]}>
+        <Text
+          {...roleTextSize('quietGloss')}
+          {...voice}
+          style={[typeStyle('quietGloss', tokens), { color: colors.muted }]}
+        >
           {row.secondLine}
         </Text>
       </Pressable>

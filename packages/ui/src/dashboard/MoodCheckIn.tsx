@@ -7,7 +7,7 @@ import { useUndoToast } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { dashboard, fontScaleCap, moodTile, typeStyle } from '../tokens';
+import { dashboard, moodTile, typeStyle, roleTextSize } from '../tokens';
 import { BlockTitle } from './BlockTitle';
 
 /**
@@ -70,9 +70,10 @@ export function MoodCheckIn({
         ))}
         {effect !== undefined && (
           <Text
+            {...roleTextSize('moodNote')}
             {...voice}
             testID="dashboard-mood-effect"
-            style={[typeStyle('blockNote', tokens), styles.effect, { color: tokens.colors.muted }]}
+            style={[typeStyle('moodNote', tokens), styles.effect, { color: tokens.colors.muted }]}
           >
             {effect}
           </Text>
@@ -124,8 +125,8 @@ function MoodTile({
         />
         {/* The tile keeps its height: the name is capped and shrinks to its line (#2257). */}
         <Text
+          {...roleTextSize('moodName')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           numberOfLines={1}
           adjustsFontSizeToFit
           style={[typeStyle('moodName', tokens), styles.name, { color: ink }]}

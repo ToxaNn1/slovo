@@ -1,4 +1,5 @@
 import type { Easing } from './base';
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Entry: the Word card, its reveal, panels and rows. */
 
@@ -257,3 +258,102 @@ export const voiceMessage = { maxWidth: 260, margin: 64 } as const;
  * back from (board 04).
  */
 export const swipeMarkLayout = { unmeasuredWidth: 360, offScreen: 520 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const entryTypeRoles = {
+  /** `heroWord` whose text grows up to the text cap with the phone's text size. */
+  panelHeroWord: role('word', '900', 44, 46, -1.3),
+  /** `eyebrow` whose text grows up to the number cap with the phone's text size. */
+  wordOfTheDayEyebrow: withTextSize('number', role('word', '700', 12, 14.2, 2, 'uppercase')),
+  listWord: withTextSize('number', role('word', '800', 19, 22.4)),
+  /** Reading text: an Example. */
+  example: role('ui', '400', 19, 27.9),
+  /** `toast` whose text grows up to the text cap with the phone's text size. */
+  pronunciationToast: role('ui', '600', 15, 20.4),
+  /** The mark's label in the wedge at the edge a swiped Entry card leaves (board 04). */
+  swipeEdge: role('word', '900', 26, 26, -0.5, 'uppercase'),
+  /** The stamp a swipe leaves on a marked Entry card. */
+  swipeStamp: role('word', '800', 19, 23.2, 2, 'uppercase'),
+  /** An Idiom's «Походження», the tab «Звідки» (XEntry2 e7). */
+  idiomEtymology: role('ui', '500', 19, 28.5),
+  /** An Idiom's expression, from 26 on `titleScale` (XEntry2 e7: line 1.02, tracking −1 at 40). */
+  idiomExpression: withTextSize('still', role('word', '900', 26, 27.2, -0.8)),
+  /** An Idiom's primary Definition in the tab «Суть», at the user's font size (XEntry2 e7). */
+  idiomEssence: role('ui', '500', 19, 26.8),
+  /** A Synonym Row's dominant, on one line at the Lemma's size (XEntry2 e8: line 1). */
+  synonymDominant: withTextSize('still', role('word', '900', 44, 46, -1.3)),
+  /** A Synonym Row's member, one per row, at the user's font size (XEntry2 e8). */
+  synonymMember: role('word', '800', 19, 20.9),
+  /**
+   * The part of speech beside the Lemma on a Word card. A line of the font's own height keeps the
+   * letters in the middle of the line on iOS, level with the register chip beside them (owner 16.11).
+   */
+  partOfSpeech: role('ui', '600', 15, 18),
+  /** `partOfSpeech` whose text grows up to the number cap with the phone's text size. */
+  cardPartOfSpeech: withTextSize('number', role('ui', '600', 15, 18)),
+  /** A Word named as a link inside a line of reading text, such as a Synonym Row's dominant. */
+  linkWord: role('word', '800', 15, 21),
+  /** An accent text button's label, such as «Детальніше» under a long tab. */
+  textLink: role('ui', '700', 15, 15),
+  /** The text under a section heading of a card: the Word History, the etymology. */
+  sectionText: role('ui', '400', 15, 22),
+  /** A non-standard form a Word card links to a Correction, in italics. */
+  oftenSaidForm: role('word', '400', 15, 19.3),
+  /** A Synonym Row member's shade note, upright at the right end of its row (XEntry2 e8). */
+  shadeNote: role('ui', '500', 15, 19.5),
+  /** The Category's name on its filled chip of a Word card. */
+  categoryChip: withTextSize('number', role('ui', '600', 12, 14.4)),
+  /** The name of an unselected tab in an Entry card's tab bar (board XEntry2). */
+  cardTab: withTextSize('number', role('ui', '600', 15, 15)),
+  /**
+   * The name of the selected tab in an Entry card's tab bar. The board sets
+   * it in Onest 800, which the Edition does not ship (400 to 700), so it takes
+   * the heaviest Onest there is.
+   */
+  cardTabSelected: withTextSize('number', role('ui', '700', 15, 15)),
+  /** A Tip's title, from 26 on `titleScale` (board XEntry2 e9: line 1.1). */
+  tipTitle: withTextSize('still', role('word', '900', 26, 27.2, -0.8)),
+  /** A Tip's rule on its card's «Правило» tab (board XEntry2 e9). */
+  tipRule: role('ui', '500', 19, 26.6),
+  /** The trailing text of a list row, such as when it was saved. */
+  rowTrailing: withTextSize('number', role('ui', '700', 12, 12)),
+  /** The «Повторити» tag of an Entry due for review. */
+  reviewTag: withTextSize('number', role('word', '800', 12, 12, 1, 'uppercase')),
+  /** The label over a form of a Correction: «Так часто кажуть», «Українською краще». */
+  formLabel: role('ui', '600', 12, 12, 0.5),
+  /** A Correction's non-standard form, struck through, from 26 on `titleScale`. */
+  nonStandardForm: role('word', '800', 26, 28.17),
+  /** A Correction's explanation, also in an expanded Round of the Game Review. */
+  explanation: role('ui', '400', 15, 22),
+  /** The shout on the closed card of the Word of the Day, «ЛОВИ СЛОВО!». */
+  heroShout: withTextSize('number', role('word', '900', 44, 41.8, -1.5, 'uppercase')),
+  /** The kicker over the Lemma of the Word of the Day on a red ground, such as «СЛОВО ДНЯ · 3 ЛИСТОПАДА». */
+  heroKicker: withTextSize('number', role('word', '800', 12, 12, 2, 'uppercase')),
+  /** The kicker of a tabbed Entry card, «СЛОВО ДНЯ · 7.11», «ВИПРАВЛЕННЯ» (boards p1, XEntry2). */
+  cardKicker: withTextSize('number', role('word', '800', 12, 14.8, 1.5, 'uppercase')),
+  /** The label over a form on a Correction card: «Так часто кажуть · калька», «Українською краще» (XEntry2 e6). */
+  correctionFormLabel: role('ui', '700', 12, 12),
+  /** A Correction's non-standard form on its card, under the red strike, from 26 on `titleScale` (XEntry2 e6). */
+  correctionStruck: role('word', '800', 26, 28.6),
+  /** A Correction's standard form in «Як краще», from 32 on `titleScale` (XEntry2 e6: line 1.05). */
+  correctionStandard: role('word', '900', 32, 33.5, -0.9),
+  /** A Correction's explanation in «Чому» (XEntry2 e6). */
+  correctionWhy: role('ui', '500', 19, 27.6),
+  /** A sentence of a Correction's example pair in «Приклади» (XEntry2 e6). */
+  correctionExample: role('ui', '500', 19, 27.9),
+  /**
+   * The marked standard form in the standard sentence of «Приклади».
+   * The board sets it in bold; the Edition ships Onest up to 700.
+   */
+  correctionExampleStrong: role('ui', '700', 19, 27.9),
+  /** The big red opening quote mark over the Example in the tabbed Word card's «Приклад» (board p1). */
+  exampleMark: withTextSize('still', role('word', '900', 54, 26)),
+  /** The small label over the chips in the tabbed Word card's «Звʼязки», «Синоніми» (board p1). */
+  linksLabel: role('ui', '700', 12, 12),
+  /** A Synonym or an antonym on its chip in the tabbed Word card's «Звʼязки» (board p1). */
+  linkChip: role('ui', '700', 15, 15),
+  /** The giant letter behind the card of the Word of the Day: the Lemma's first, or «?» while it is closed. */
+  giantLetter: role('word', '900', 360, 360),
+  /** The giant letter behind the red panel on top of Entry details. */
+  panelLetter: role('word', '900', 420, 420),
+} as const satisfies Record<string, TypeRoleSpec>;

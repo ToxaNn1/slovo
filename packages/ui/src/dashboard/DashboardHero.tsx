@@ -29,13 +29,13 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   capitalMarkRoom,
   dashboard,
-  fontScaleCap,
   roleSize,
   space,
   typeStyle,
   wedges,
   withAlpha,
   type TypeRole,
+  roleTextSize,
 } from '../tokens';
 import { FlyingLemma, RisesIn } from './HeroReveal';
 import { HeroSparks } from './HeroSparks';
@@ -121,12 +121,7 @@ function HeroOfTheDay({
         <RevealedWord hero={hero} plays={plays} />
       ) : (
         <>
-          {/* The shout is a headline drawn on the hero's fixed board: it keeps its size (#2257). */}
-          <HeroText
-            role="dashboardShout"
-            style={styles.shout}
-            maxFontSizeMultiplier={fontScaleCap.fixed}
-          >
+          <HeroText role="dashboardShout" style={styles.shout}>
             {strings.wordOfTheDay.shout}
           </HeroText>
           <HeroText role="dashboardSubtitle" style={styles.subtitle}>
@@ -251,13 +246,12 @@ function RevealedWord({
         numberOfLines={card.definitionLines}
         adjustsFontSizeToFit
         minimumFontScale={card.definitionMinScale}
-        maxFontSizeMultiplier={fontScaleCap.fixed}
       >
         {hero.definition}
       </HeroText>
       <Text
+        {...roleTextSize('dashboardRarity')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         importantForAccessibility="no"
         accessibilityElementsHidden
         style={[typeStyle('dashboardRarity', tokens), { color: accentText }]}
@@ -278,14 +272,12 @@ function RevealedWord({
       >
         <View style={plays && styles.clear}>
           <WholeWordsText
+            {...roleTextSize('dashboardLemma')}
             testID="dashboard-hero-lemma"
             {...voice}
             text={lemma}
             typeRole="dashboardLemma"
             numberOfLines={1}
-            // The Lemma sits on the hero's fixed board over the card: at 3.1× its 50 pt took 155 pt
-            // and clipped («Лам…»), so it keeps the board's size and shrinks a long Lemma (#2257).
-            maxFontSizeMultiplier={fontScaleCap.fixed}
             accessibilityLabel={stressLabel(
               strings.wordCard,
               hero.lemmaWithStress,
@@ -323,9 +315,9 @@ function WordLine({ text }: { text: string }) {
   return (
     <View style={styles.wordLine} onLayout={onRoomLayout}>
       <Text
+        {...roleTextSize('dashboardWordLine')}
         {...voice}
         numberOfLines={1}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[
           lineStyle,
           { fontSize: full.fontSize * (scale ?? 1), lineHeight: full.lineHeight * (scale ?? 1) },
@@ -336,8 +328,8 @@ function WordLine({ text }: { text: string }) {
       </Text>
       <UnseenMeasure>
         <Text
+          {...roleTextSize('dashboardWordLine')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           onTextLayout={onMeasureLayout}
           style={lineStyle}
         >
@@ -364,23 +356,19 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
 
 /**
  * A text of the hero in the key ink, at its place on the red ground. The hero
- * keeps its height, so its text grows with the OS text size only up to
- * `fontScaleCap.number` unless `maxFontSizeMultiplier` says otherwise.
+ * keeps its height, so its roles hold its text to the number cap, or, on its
+ * fixed board, to its size.
  */
 function HeroText({
   role,
   style,
   children,
-  maxFontSizeMultiplier = fontScaleCap.number,
   ...fit
 }: {
   role: TypeRole;
   style?: StyleProp<TextStyle>;
   children: string;
-} & Pick<
-  TextProps,
-  'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale' | 'maxFontSizeMultiplier'
->) {
+} & Pick<TextProps, 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'>) {
   const tokens = useTokens();
   const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
@@ -388,7 +376,7 @@ function HeroText({
     <Text
       {...voice}
       {...fit}
-      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      {...roleTextSize(role)}
       style={[typeStyle(role, tokens), style, { color: keyInk }]}
     >
       {children}
@@ -430,7 +418,7 @@ function HeroButton({
     >
       <Text
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize(role)}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[typeStyle(role, tokens), { color: cream }]}

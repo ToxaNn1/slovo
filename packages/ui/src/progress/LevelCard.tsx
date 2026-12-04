@@ -16,7 +16,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { fontScaleCap, levelCard, motion, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
+import { levelCard, motion, STACK_AT_FONT_SCALE, typeStyle, roleTextSize } from '../tokens';
 import { useTextScale } from '../text-scale';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -115,14 +115,14 @@ export function LevelCard({
         </Svg>
         <View accessible style={[StyleSheet.absoluteFill, styles.centre]} {...voice}>
           <Text
+            {...roleTextSize('levelNumber')}
             testID={testID === undefined ? undefined : `${testID}-number`}
-            maxFontSizeMultiplier={1}
             style={[typeStyle('levelNumber', tokens), { color: colors.ink }]}
           >
             {String(number)}
           </Text>
           <Text
-            maxFontSizeMultiplier={1}
+            {...roleTextSize('levelLabel')}
             style={[typeStyle('levelLabel', tokens), { color: colors.ink }]}
           >
             {label}
@@ -131,12 +131,12 @@ export function LevelCard({
       </View>
       <View style={[styles.lines, stacked && styles.stackedLines]}>
         <Text
+          {...roleTextSize('levelName')}
           {...voice}
           testID={testID === undefined ? undefined : `${testID}-name`}
           // A Level name is one word: it shrinks to the line rather than break mid-word.
           numberOfLines={1}
           adjustsFontSizeToFit
-          maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('levelName', tokens), { color: colors.ink }]}
         >
           {name}
@@ -146,7 +146,7 @@ export function LevelCard({
             {...voice}
             key={line.testID}
             testID={line.testID}
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize(index === 0 ? 'levelXp' : 'meta')}
             style={[
               index === 0 ? typeStyle('levelXp', tokens) : typeStyle('meta', tokens),
               { color: colors.ink },

@@ -8,7 +8,7 @@ import ReanimatedSwipeable, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, onFill, space, swipeActionWidth, typeStyle } from '../tokens';
+import { onFill, space, swipeActionWidth, typeStyle, roleTextSize } from '../tokens';
 
 /** An action a row offers behind a swipe to the left, and to VoiceOver as a custom action. */
 export interface RowAction {
@@ -98,8 +98,7 @@ export function SwipeableRow({
               ]}
             >
               <Text
-                // A fixed 96 pt action: the label scales a little, then shrinks to fit, never breaking a word.
-                maxFontSizeMultiplier={fontScaleCap.number}
+                {...roleTextSize('swipeAction')}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 style={[

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, space, streakPill, typeStyle } from '../tokens';
+import { space, streakPill, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /**
@@ -23,7 +23,7 @@ export function XpPill({ text, label, testID }: { text: string; label: string; t
       style={[styles.pill, { backgroundColor: colors.surfaceSunken }]}
     >
       <DigitText
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('xpPill')}
         style={[typeStyle('xpPill', tokens), { color: colors.ink }]}
       >
         {text}

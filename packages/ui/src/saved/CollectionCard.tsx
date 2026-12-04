@@ -6,7 +6,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { rowActionProps, type RowAction } from '../primitives/SwipeableRow';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { collectionCard, collectionMarks, entryRow, fontScaleCap, typeStyle } from '../tokens';
+import { collectionCard, collectionMarks, entryRow, typeStyle, roleTextSize } from '../tokens';
 
 /** The fills of the cards in turn: red, ink, sunken. */
 const FILLS = ['accent', 'ink', 'sunken'] as const;
@@ -94,15 +94,15 @@ export function CollectionCard({
       <View style={styles.text}>
         {/* The name shrinks to two lines of whole words; the card grows with a larger text (#2257). */}
         <WholeWordsText
+          {...roleTextSize('collectionCardName')}
           text={name}
           typeRole="collectionCardName"
           lines={2}
-          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('collectionCardName', tokens), { color: paint.ink }]}
         />
         <Text
+          {...roleTextSize('collectionCardCount')}
           numberOfLines={1}
-          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('collectionCardCount', tokens), styles.count, { color: paint.ink }]}
         >
           {count}
@@ -156,10 +156,10 @@ export function NewCollectionCard({
         </View>
       </View>
       <WholeWordsText
+        {...roleTextSize('collectionCardName')}
         text={label}
         typeRole="collectionCardName"
         lines={2}
-        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('collectionCardName', tokens), { color: colors.ink }]}
       />
     </Pressable>

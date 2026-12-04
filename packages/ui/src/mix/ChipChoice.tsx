@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, typeStyle } from '../tokens';
+import { space, typeStyle, roleTextSize } from '../tokens';
 import { Chip } from '../primitives/Chip';
 
 /**
@@ -31,13 +31,18 @@ export function ChipChoice<Value extends number | string>({
   return (
     <View testID={testID} style={styles.group}>
       <Text
+        {...roleTextSize('rowLabel')}
         accessibilityRole="header"
         {...voice}
         style={[typeStyle('rowLabel', tokens), { color: colors.ink }]}
       >
         {title}
       </Text>
-      <Text {...voice} style={[typeStyle('sub', tokens), { color: colors.muted }]}>
+      <Text
+        {...roleTextSize('sub')}
+        {...voice}
+        style={[typeStyle('sub', tokens), { color: colors.muted }]}
+      >
         {subtitle}
       </Text>
       <View style={styles.chips}>

@@ -9,7 +9,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { dueQuiz, fontScaleCap, space, typeStyle } from '../tokens';
+import { dueQuiz, space, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 
@@ -31,9 +31,9 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
       style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.accent }]}
     >
       <DigitText
+        {...roleTextSize('dueQuizCount')}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('dueQuizCount', tokens), styles.count, { color: keyColors.background }]}
       >
         {String(count)}
@@ -46,15 +46,15 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
         {/* Beside the count and the button the column is narrow at the largest text size: the title
             shrinks to fit its widest word rather than break inside it (#2257). */}
         <WholeWordsText
+          {...roleTextSize('dueQuizTitle')}
           {...voice}
           text={texts.title}
           typeRole="dueQuizTitle"
-          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('dueQuizTitle', tokens), { color: keyColors.ink }]}
         />
         <Text
+          {...roleTextSize('dueQuizLine')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.text}
           style={[typeStyle('dueQuizLine', tokens), { color: keyColors.ink }]}
         >
           {line}
@@ -167,6 +167,7 @@ export function DueQuizSheet({
         <>
           <View style={styles.progress}>
             <DigitText
+              {...roleTextSize('dueQuizProgress')}
               {...voice}
               testID="due-quiz-progress"
               style={[typeStyle('dueQuizProgress', tokens), { color: colors.muted }]}
@@ -192,7 +193,7 @@ export function DueQuizSheet({
             </View>
           </View>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('dueQuizLemma')}
             {...voice}
             accessibilityRole="header"
             testID="due-quiz-lemma"
@@ -200,7 +201,11 @@ export function DueQuizSheet({
           >
             {capitalised(question.lemma, voice.accessibilityLanguage)}
           </Text>
-          <Text {...voice} style={[typeStyle('dueQuizQuestion', tokens), { color: colors.muted }]}>
+          <Text
+            {...roleTextSize('dueQuizQuestion')}
+            {...voice}
+            style={[typeStyle('dueQuizQuestion', tokens), { color: colors.muted }]}
+          >
             {texts.question}
           </Text>
           <View style={styles.options}>

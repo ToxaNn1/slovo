@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fill as fillIn, useEdition } from '../providers/EditionProvider';
 import { useWholeBlock } from '../primitives/WholeLines';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, space, typeStyle, withAlpha, wordCardControls, wordHero } from '../tokens';
+import { space, typeStyle, withAlpha, wordCardControls, wordHero, roleTextSize } from '../tokens';
 import { capitalised } from './capitalised';
 import { useOnAccent } from './on-accent';
 
@@ -31,8 +31,7 @@ export function CategoryChip({ testID, name }: { testID: string; name: string })
       style={[styles.chip, { backgroundColor: fill, borderRadius: radii.chip }]}
     >
       <Text
-        // Capped with the card's head; a long name shrinks to the line rather than run past it.
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('categoryChip')}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[typeStyle('categoryChip', tokens), { color: onAccent ? key.ink : colors.ink }]}

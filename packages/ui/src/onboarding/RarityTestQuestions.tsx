@@ -7,7 +7,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { rarityRangeLabel } from '../settings/rarity-range-label';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { fontScaleCap, minTouchTarget, rarityTestLayout, space, typeStyle } from '../tokens';
+import { minTouchTarget, rarityTestLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
 
@@ -194,11 +194,11 @@ export function RarityTestQuestions({
             {[progressOf(phase.answers.length), '·', strings.rarityTest.question].map(
               (part, index) => (
                 <Text
+                  {...roleTextSize('rarityTestCount')}
                   key={index}
                   testID={index === 0 ? `${testID}-progress` : undefined}
                   {...voice}
-                  maxFontSizeMultiplier={fontScaleCap.text}
-                  style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
+                  style={[typeStyle('rarityTestCount', tokens), { color: colors.muted }]}
                 >
                   {part}
                 </Text>
@@ -207,12 +207,12 @@ export function RarityTestQuestions({
           </View>
         </View>
         <WholeWordsText
+          {...roleTextSize('heroLemma')}
           text={word.lemma}
           typeRole="heroLemma"
           testID={`${testID}-lemma`}
           accessibilityLabel={word.accessibilityLabel}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.5}
@@ -270,15 +270,16 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
       ]}
     >
       <DigitText
+        {...roleTextSize('rarityTestNumber')}
         accessibilityElementsHidden
         importantForAccessibility="no"
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('rarityTestNumber', tokens), styles.number, { color: colors.accent }]}
       >
         {String(result.top)}
       </DigitText>
       <View style={styles.outcomeLine}>
         <WholeWordsText
+          {...roleTextSize('rarityTestResult')}
           text={fill(
             result.changed ? strings.rarityTest.resultChanged : strings.rarityTest.resultKept,
             { range },
@@ -286,7 +287,6 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
           typeRole="rarityTestResult"
           accessibilityRole="header"
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('rarityTestResult', tokens), { color: colors.ink }]}
         />
       </View>
@@ -299,8 +299,8 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
         />
       </View>
       <Text
+        {...roleTextSize('rarityTestNote')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('rarityTestNote', tokens), styles.outcomeNote, { color: colors.muted }]}
       >
         {fill(strings.rarityTest.known[mixPlace], {
@@ -334,7 +334,7 @@ function QuietButton({
       style={styles.quiet}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('quietAction')}
         style={[typeStyle('quietAction', tokens), { color: tokens.colors.ink }]}
       >
         {label}

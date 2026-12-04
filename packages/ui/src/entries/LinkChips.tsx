@@ -5,7 +5,7 @@ import { capitalised } from './capitalised';
 import { useWholeBlock } from '../primitives/WholeLines';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { linkChip, space, typeStyle } from '../tokens';
+import { linkChip, space, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * Words in raised chips that wrap to the next line (boards p1 «Звʼязки»,
@@ -59,7 +59,10 @@ function LinkChip({ testID, word }: { testID: string; word: string }) {
         },
       ]}
     >
-      <Text style={[typeStyle('linkChip', tokens), { color: colors.ink }]}>
+      <Text
+        {...roleTextSize('linkChip')}
+        style={[typeStyle('linkChip', tokens), { color: colors.ink }]}
+      >
         {capitalised(word, voice.accessibilityLanguage)}
       </Text>
     </View>

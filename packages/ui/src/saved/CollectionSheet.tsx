@@ -17,7 +17,7 @@ import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { fitsWidth, UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { fontScaleCap, minTouchTarget, sheetLayout, space, typeStyle } from '../tokens';
+import { minTouchTarget, sheetLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useNameSubmit } from '../primitives/useNameSubmit';
 
@@ -114,11 +114,11 @@ function SheetContent({
             it never breaks inside a word (#2257). Hidden until the place is known. */}
         <View style={[styles.entry, placement.beside === undefined && styles.hidden]}>
           <WholeWordsText
+            {...roleTextSize('sheetLemma')}
             {...voice}
             text={entryTitle}
             typeRole="sheetLemma"
             lines={2}
-            maxFontSizeMultiplier={fontScaleCap.text}
             style={[
               typeStyle('sheetLemma', tokens),
               styles.entryText,
@@ -129,8 +129,8 @@ function SheetContent({
         {/* Every word of the title on its own line, at the size it is drawn at, to find the widest. */}
         <UnseenMeasure>
           <Text
+            {...roleTextSize('sheetLemma')}
             testID="collection-sheet-entry-words"
-            maxFontSizeMultiplier={fontScaleCap.text}
             onTextLayout={placement.onWordsLayout}
             style={typeStyle('sheetLemma', tokens)}
           >
@@ -169,6 +169,7 @@ function SheetContent({
               {/* At the largest text size the name keeps whole words, shrinking to fit (#2257). */}
               <View style={styles.name}>
                 <WholeWordsText
+                  {...roleTextSize('rowLabel')}
                   {...voice}
                   text={collection.name}
                   typeRole="rowLabel"
@@ -176,7 +177,7 @@ function SheetContent({
                 />
               </View>
               <Text
-                maxFontSizeMultiplier={fontScaleCap.text}
+                {...roleTextSize('rowSub')}
                 style={[typeStyle('rowSub', tokens), styles.count, { color: colors.muted }]}
                 {...voice}
               >
@@ -189,6 +190,7 @@ function SheetContent({
           <View style={styles.creation}>
             <View style={styles.creationRow}>
               <TextInput
+                {...roleTextSize('fieldText')}
                 testID="collection-name"
                 accessibilityLabel={sheet.namePlaceholder}
                 {...voice}
@@ -226,13 +228,17 @@ function SheetContent({
                   { backgroundColor: colors.accent, borderRadius: radii.button },
                 ]}
               >
-                <Text style={[typeStyle('textButton', tokens), { color: colors.background }]}>
+                <Text
+                  {...roleTextSize('textButton')}
+                  style={[typeStyle('textButton', tokens), { color: colors.background }]}
+                >
                   {sheet.create}
                 </Text>
               </Pressable>
             </View>
             {refusal !== undefined && (
               <Text
+                {...roleTextSize('fieldProblem')}
                 testID="collection-refusal"
                 {...voice}
                 style={[typeStyle('fieldProblem', tokens), { color: colors.ink }]}
@@ -251,7 +257,10 @@ function SheetContent({
             }}
             style={styles.newCollection}
           >
-            <Text style={[typeStyle('textButton', tokens), { color: colors.accentText }]}>
+            <Text
+              {...roleTextSize('textButton')}
+              style={[typeStyle('textButton', tokens), { color: colors.accentText }]}
+            >
               {sheet.newCollection}
             </Text>
           </Pressable>

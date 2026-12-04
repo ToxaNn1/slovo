@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { entryCardFrame, fontScaleCap, tightLineDrop, typeStyle } from '../tokens';
+import { entryCardFrame, tightLineDrop, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { usePlateFit } from './KickerRow';
@@ -36,7 +36,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
       style={[styles.plate, { backgroundColor: tokens.colors.accent }]}
     >
       <DigitText
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('cardKicker')}
         {...fit}
         style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
       >
@@ -79,9 +79,8 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
       >
         {parts.map((part, index) => (
           <DigitText
+            {...roleTextSize('cardKicker')}
             key={index}
-            // At the largest text size a narrow column broke its words and filled the screen (#2257).
-            maxFontSizeMultiplier={fontScaleCap.number}
             style={[look, sized, styles.part, !settled && styles.hidden]}
           >
             {part}
@@ -91,8 +90,8 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
       {/* Each part at its full width on a line of its own, which tells how far to shrink. */}
       <UnseenMeasure>
         <DigitText
+          {...roleTextSize('cardKicker')}
           testID={`${testID}-parts`}
-          maxFontSizeMultiplier={fontScaleCap.number}
           onTextLayout={onMeasureLayout}
           style={look}
         >

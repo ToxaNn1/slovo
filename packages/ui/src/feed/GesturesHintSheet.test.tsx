@@ -117,12 +117,6 @@ describe('GesturesHintSheet', () => {
     expect(within(rows).queryByTestId('gestures-hint-dismiss')).toBeNull();
     expect(screen.getByTestId('gestures-hint-dismiss')).toBeOnTheScreen();
   });
-
-  it('caps the text size of the row titles, so no word breaks inside', async () => {
-    await draw({});
-    expect(screen.getByText('Right')).toHaveProp('maxFontSizeMultiplier', 1.5);
-  });
-
   it('calls onShown once it is drawn', async () => {
     const onShown = jest.fn();
     await draw({ onShown });

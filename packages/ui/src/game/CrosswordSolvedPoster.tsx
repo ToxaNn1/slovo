@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { blockGap, dailyCrosswordCard, fontScaleCap, space, typeStyle } from '../tokens';
+import { blockGap, dailyCrosswordCard, space, typeStyle, roleTextSize } from '../tokens';
 import { ResultButtons, ResultPanel } from './ResultPanel';
 
 const { mini } = dailyCrosswordCard;
@@ -57,8 +57,8 @@ export function CrosswordSolvedPoster({
       />
       <View style={styles.body}>
         <Text
+          {...roleTextSize('eyebrow')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.text}
           accessibilityRole="header"
           style={[typeStyle('eyebrow', tokens), { color: colors.muted }]}
         >
@@ -83,14 +83,14 @@ export function CrosswordSolvedPoster({
         </View>
         <View testID="crossword-solved-share-line" accessible {...voice} style={styles.line}>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize('resultLine')}
             style={[typeStyle('resultLine', tokens), { color: colors.ink }]}
           >
             {share.title}
           </Text>
           {share.line === undefined ? null : (
             <Text
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('hint')}
               style={[typeStyle('hint', tokens), { color: colors.muted }]}
             >
               {share.line}

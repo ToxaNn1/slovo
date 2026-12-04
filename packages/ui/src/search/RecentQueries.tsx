@@ -9,7 +9,7 @@ import { useCascade } from '../primitives/useCascade';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, recentQueryDrawing, space, typeStyle } from '../tokens';
+import { minTouchTarget, recentQueryDrawing, space, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The recent queries of Search, under its empty field and its «Нещодавно»
@@ -52,7 +52,10 @@ function RecentQuery({ query, index, onRun }: { query: string; index: number; on
         style={styles.row}
       >
         <Clock color={colors.muted} />
-        <Text style={[typeStyle('recentQuery', tokens), styles.query, { color: colors.ink }]}>
+        <Text
+          {...roleTextSize('recentQuery')}
+          style={[typeStyle('recentQuery', tokens), styles.query, { color: colors.ink }]}
+        >
           {query}
         </Text>
       </Pressable>

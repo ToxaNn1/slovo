@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, labelChipPadding, typeStyle } from '../tokens';
+import { labelChipPadding, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -40,7 +40,7 @@ export function LabelChip({
       ]}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('labelChip')}
         style={[typeStyle('labelChip', tokens), { color: colors.ink }]}
       >
         {text}

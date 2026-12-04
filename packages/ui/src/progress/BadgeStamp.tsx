@@ -19,7 +19,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { badgeStamp, capitalMarkRoom, fontScaleCap, motion, typeStyle } from '../tokens';
+import { badgeStamp, capitalMarkRoom, motion, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { StampHalftone } from './StampHalftone';
 import { bezier, REDUCED_FADE } from '../primitives/timing';
@@ -153,7 +153,7 @@ export function BadgeStamp({
     <>
       {kicker !== undefined && (
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('shout')}
           {...voice}
           adjustsFontSizeToFit
           numberOfLines={1}
@@ -183,14 +183,18 @@ export function BadgeStamp({
         </Animated.View>
       </View>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('screenTitle')}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('screenTitle', tokens), styles.name, { color: key.ink }]}
       >
         {name}
       </Text>
-      <Text {...voice} style={[typeStyle('stampName', tokens), styles.line, { color: key.ink }]}>
+      <Text
+        {...roleTextSize('stampName')}
+        {...voice}
+        style={[typeStyle('stampName', tokens), styles.line, { color: key.ink }]}
+      >
         {line}
       </Text>
       <View style={styles.spring} />
@@ -212,7 +216,11 @@ export function BadgeStamp({
   function ribbonView(text: string) {
     return (
       <View style={[styles.ribbon, { backgroundColor: key.ink }]}>
-        <Text {...voice} style={[typeStyle('stampRibbon', tokens), { color: key.background }]}>
+        <Text
+          {...roleTextSize('stampRibbon')}
+          {...voice}
+          style={[typeStyle('stampRibbon', tokens), { color: key.background }]}
+        >
           {text}
         </Text>
       </View>

@@ -15,7 +15,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { motion, quizOption, typeStyle } from '../tokens';
+import { motion, quizOption, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile } from './PressedTile';
 import { bezier } from './timing';
 
@@ -113,6 +113,7 @@ export function QuizOption({
           ]}
         >
           <Text
+            {...roleTextSize('yesterdayOption')}
             {...voice}
             style={[
               typeStyle('yesterdayOption', tokens),
@@ -148,6 +149,7 @@ export function QuizOption({
           )}
           {(look === 'rest' || look === 'dimmed') && mark !== undefined && (
             <Text
+              {...roleTextSize('dueQuizMark')}
               {...voice}
               importantForAccessibility="no"
               style={[typeStyle('dueQuizMark', tokens), { color: ink }]}

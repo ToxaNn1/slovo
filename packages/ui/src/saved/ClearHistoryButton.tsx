@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The «Очистити» button of the History screen. A press asks first, with the
@@ -42,7 +42,10 @@ export function ClearHistoryButton({
         }}
         style={styles.button}
       >
-        <Text style={[typeStyle('historyClear', tokens), { color: tokens.colors.ink }]}>
+        <Text
+          {...roleTextSize('historyClear')}
+          style={[typeStyle('historyClear', tokens), { color: tokens.colors.ink }]}
+        >
           {copy.action}
         </Text>
       </Pressable>

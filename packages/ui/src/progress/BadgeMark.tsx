@@ -12,11 +12,11 @@ import {
   badgeStamp,
   badgeTile,
   badgeWedge,
-  fontScaleCap,
   roleAt,
   typeStyle,
   wedges,
   type Wedge,
+  roleTextSize,
 } from '../tokens';
 
 /** The outline of each Badge family shape; `circle` is drawn as a circle. */
@@ -259,6 +259,7 @@ export function BadgeMark({
       ) : (
         <View style={[styles.symbol, { width: size, height: size }]}>
           <Text
+            {...roleTextSize('badgeSymbol')}
             testID={part('symbol')}
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -275,11 +276,10 @@ export function BadgeMark({
         // The span reaches left past a small mark, so the tag keeps one line.
         <View style={styles.tagSpan} pointerEvents="none">
           <Text
+            {...roleTextSize('badgeNewTag')}
             testID={part('new')}
             {...voice}
             numberOfLines={1}
-            // A stamp sized to the mark it sits on: at the largest text sizes it would cover the marks beside it.
-            maxFontSizeMultiplier={fontScaleCap.fixed}
             style={[
               typeStyle('badgeNewTag', tokens),
               styles.tag,

@@ -1,3 +1,5 @@
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
+
 /** The tokens of the splash and onboarding. */
 
 import type { Easing } from './base';
@@ -282,3 +284,33 @@ export const onboardingVoiceLayout = {
   /** A syllable lights up for `lit` ms, `step` ms after the one before, once every `cycle` ms. */
   syllable: { cycle: 1800, step: 320, rise: 144, lit: 108 },
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const onboardingTypeRoles = {
+  /** `meta` whose text grows up to the number cap with the phone's text size. */
+  onboardingMeta: withTextSize('number', role('ui', '500', 15, 19.6)),
+  /** The word an onboarding step shouts on its red top. */
+  stepShout: withTextSize('fixed', role('word', '900', 168, 151, -8)),
+  /** An onboarding step's title. */
+  stepTitle: withTextSize('number', role('word', '800', 26, 28.8, -0.5)),
+  /** The unit under a Daily Goal tile's number. */
+  goalUnit: role('ui', '600', 12, 12),
+  /** `Lemma, hero`: the onboarding welcome's Lemma. */
+  heroLemma: withTextSize('number', role('word', '900', 76, 76)),
+  /** The Rarity Range's big number behind the Rarity Test's result (board 11, screen 93). */
+  rarityTestNumber: withTextSize('number', role('word', '900', 200, 200)),
+  /** The line over the Rarity Test's result, «Твоя рідкість — до {n}…» (XSettings t7). */
+  rarityTestResult: withTextSize('number', role('word', '900', 30, 31.5)),
+  /** The note under the Rarity Test result's bars, «{known} з {total} слів знайомі…». */
+  rarityTestNote: role('ui', '400', 17, 22),
+  /** A quiet text button of the onboarding, such as «Пропустити» and «Пізніше». */
+  quietAction: withTextSize('number', role('ui', '700', 15, 18.2)),
+  /** A letter of the wordmark popping up on the splash, on its 390-wide frame; the splash scales it. */
+  splashLetter: withTextSize('fixed', role('word', '900', 58, 58, -2)),
+  /** The tagline under the splash's wordmark, on its 390-wide frame; the splash scales it. */
+  splashTagline: withTextSize('fixed', role('ui', '500', 19, 19)),
+  /** `progressCount` whose text grows up to the text cap with the phone's text size. */
+  rarityTestCount: role('ui', '600', 15, 15),
+  /** The hero Word's Definition under its Lemma on the onboarding welcome. */
+  heroDefinition: role('word', '500', 19, 25),
+} as const satisfies Record<string, TypeRoleSpec>;

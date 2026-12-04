@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, iconButton, pressedFade, space, typeStyle } from '../tokens';
+import { iconButton, pressedFade, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { Icon } from './Icon';
 
@@ -36,8 +36,7 @@ export function BackLink({
         <Icon name="back" size={iconButton.icon} color={colors.ink} />
       </View>
       <Text
-        // At the largest accessibility sizes the screen's name would break across lines.
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('backLink')}
         numberOfLines={1}
         style={[styles.label, typeStyle('backLink', tokens), { color: colors.muted }]}
       >
