@@ -51,8 +51,10 @@ export interface Feed {
    */
   readonly cards: readonly FeedCard[];
   /**
-   * The position of the card the Feed opens on: the card the reader was on,
-   * after today's Word of the Day, when they come back the same local day.
+   * The position of the card the Feed opens on: the card the reader was on
+   * when they come back the same local day, with the cards before it and
+   * after it as they were (today's Word of the Day first when it was not
+   * among them), and otherwise today's Word of the Day.
    */
   readonly startPosition: number;
   /**
@@ -143,6 +145,19 @@ export interface Feed {
    */
   seeWordOfTheDay(): Promise<void>;
   /**
+   * Lands the reader on today's Word of the Day, such as for «До картки →»
+   * or the «Слово дня» App Intent, and resolves the position of its card.
+   * When the reader is on its card, on the card right after it or before it,
+   * that is its own card. Further on, the Feed puts a second card of it right
+   * before the reader's card for the landing, so the next swipe goes on from
+   * the card the reader stopped on; once the reader is on another card, that
+   * card leaves the Feed, as a dropped card does. The reader's place goes to
+   * the card landed on: through `show` while a card is on screen, at once
+   * while none is. Nothing while the Feed has no card of today's Word of the
+   * Day yet, such as before it opens a new local day.
+   */
+  landOnWordOfTheDay(): Promise<number | undefined>;
+  /**
    * Tells the Feed which card of a Category's Feed is on screen now, or that
    * none is (the reader left it, or it is out of sight). The card that leaves
    * the screen makes its Entry Seen through the Feed's own Seen, as a dwell
@@ -217,6 +232,13 @@ export async function buildFeedCard(
 }
 
 const { feedPosition } = userStateRecords;
+
+/**
+ * How many cards before the reader's the reader's place keeps, the nearest
+ * ones: enough to go back a long way after a reopen, few enough to read back
+ * quickly as the Feed opens.
+ */
+const KEPT_BEFORE = 100;
 
 /**
  * The Entries due for Review that the Cycle covers, so neither Hidden nor out
@@ -376,26 +398,53 @@ export async function openFeed({
 
   /**
    * Opens on the card the reader was on, if it was today and the Cycle still
-   * covers its Entry, after today's Word of the Day, so the reader can go back
-   * to it. Without that card, such as when today's Word is Hidden since, the
-   * day isn't opened, so its Word of the Day, chosen again, comes next.
+   * covers its Entry, with the cards that were before it, so the reader can
+   * go back to them; their Entries the Cycle no longer covers are left out.
+   * Today's Word of the Day keeps its own card among them, else comes first,
+   * so the reader can go back to it. Without the reader's card, such as when
+   * today's Word is Hidden since, the day isn't opened, so its Word of the
+   * Day, chosen again, comes next. Returns the reader's position, or nothing
+   * when it doesn't open on it.
    */
-  async function restore(): Promise<boolean> {
+  async function restore(): Promise<number | undefined> {
     const position = await userState.read(feedPosition);
-    if (position?.date !== todayKey(clock)) return false;
-    if (!cycle.covers(position.entryId)) return false;
-    const card = await buildFeedCard(entries, position.entryId);
-    if (card === undefined) return false;
+    if (position?.date !== todayKey(clock)) return undefined;
+    if (!cycle.covers(position.entryId)) return undefined;
     const today = wordOfTheDay.chosen();
-    const openingCard =
-      today !== undefined && cycle.covers(today.wordId) ? await wordOfTheDayCard(today) : undefined;
-    if (openingCard !== undefined) opening = today;
-    const restored =
-      openingCard?.entryId === card.entryId ? undefined : asReviewIfDue(card, knowledge);
-    if (openingCard !== undefined) session.add(openingCard);
-    if (restored !== undefined) session.add(restored);
+    const todays = today !== undefined && cycle.covers(today.wordId) ? today : undefined;
+    const { before = [], cycleFrom = 0 } = position;
+    /** The cards of the Entries the Cycle covers, today's Word of the Day's as its card. */
+    const cardsOf = async (ids: readonly string[]) =>
+      (
+        await Promise.all(
+          ids
+            .filter((id) => cycle.covers(id))
+            .map(async (id): Promise<FeedCard | undefined> => {
+              if (todays?.wordId === id) return wordOfTheDayCard(todays);
+              const card = await buildFeedCard(entries, id);
+              return card && asReviewIfDue(card, knowledge);
+            }),
+        )
+      ).filter((card) => card !== undefined);
+    const [earlier, current, [reader]] = await Promise.all([
+      cardsOf(before.slice(0, cycleFrom)),
+      cardsOf(before.slice(cycleFrom)),
+      cardsOf([position.entryId]),
+    ]);
+    if (reader === undefined) return undefined;
+    const isTodays = (card: FeedCard) => card.entryId === todays?.wordId;
+    const opensTheDay =
+      todays === undefined || [...earlier, ...current, reader].some(isTodays)
+        ? undefined
+        : await wordOfTheDayCard(todays);
+    if (opensTheDay !== undefined) session.add(opensTheDay);
+    for (const card of earlier) session.add(card);
+    // The cards after an earlier Cycle's are the current Cycle's.
+    if (earlier.length > 0) session.startCycle();
+    for (const card of [...current, reader]) session.add(card);
+    if (todays !== undefined && session.cards.some(isTodays)) opening = todays;
     subscribers.tell();
-    return true;
+    return session.cards.length - 1;
   }
 
   // One request at a time, so two requests never pick the same Entry.
@@ -787,10 +836,34 @@ export async function openFeed({
       seenId === undefined
         ? undefined
         : { entryId: seenId, seenAt: new Date(now), wordOfTheDay: leftWordOfTheDay },
-      [
-        staged(closed),
-        entryId === undefined ? undefined : staged(feedPosition.change({ entryId, date })),
-      ],
+      [staged(closed), entryId === undefined ? undefined : placeToKeep(date)],
+    );
+  }
+
+  /**
+   * The reader's place as the Feed keeps it on `date`: the Entry of the
+   * reader's card, and of the cards before it and after it, so the Feed
+   * reopens on it with the same cards around it. On a landing's card, the
+   * card the reader stopped on before it, and the landing's card is left out.
+   * Nothing on a card that is no Entry's.
+   */
+  function placeToKeep(date: string): StagedPiece | undefined {
+    const { cards, visit } = session;
+    const at = cards[session.position] === visit ? session.position + 1 : session.position;
+    const entryId = cards[at]?.entryId;
+    if (entryId === undefined) return undefined;
+    const before = cards
+      .slice(0, at)
+      .filter((card) => card !== visit && card.entryId !== undefined)
+      .slice(-KEPT_BEFORE);
+    const earlier = before.filter((card) => !session.inCurrentCycle(card)).length;
+    return staged(
+      feedPosition.change({
+        entryId,
+        date,
+        before: before.flatMap((card) => card.entryId ?? []),
+        cycleFrom: earlier,
+      }),
     );
   }
 
@@ -849,10 +922,57 @@ export async function openFeed({
     // In turn with the requests that change the cards, so a new Cycle never
     // starts between the card leaving the screen and its Entry becoming Seen.
     const swiped = left !== undefined && shown !== undefined;
-    const kept = inTurnTellingSeen(() =>
-      keepScreenChange({ left, stayed, entryId, shown: onScreenCard, now, date, swiped }),
-    );
+    const kept = inTurnTellingSeen(async () => {
+      const seenId = await keepScreenChange({
+        left,
+        stayed,
+        entryId,
+        shown: onScreenCard,
+        now,
+        date,
+        swiped,
+      });
+      // A landing's card leaves once the reader is on another card, after
+      // its dwell is kept.
+      if (session.leaveVisit()) subscribers.tell();
+      return seenId;
+    });
     await Promise.all([kept, keepNextCardReady()]);
+  }
+
+  /** Whether the card is the card of today's Word of the Day. */
+  const isTodays = (card: FeedCard | undefined) =>
+    card?.kind === 'word' && isTodaysWordOfTheDay(card, clock);
+
+  /**
+   * The position of the card a landing goes to, putting today's Word of the
+   * Day right before the reader's card when its own card is further back.
+   * While no card is on screen, the reader's place goes to it at once.
+   */
+  function landingPosition(): Promise<number | undefined> {
+    if (session.leaveVisit()) subscribers.tell();
+    const position = session.position;
+    const own = session.cards.findIndex(isTodays);
+    const card = session.cards[own];
+    let at: number | undefined = card === undefined ? undefined : own;
+    if (isTodays(session.readerCard)) at = position;
+    else if (card !== undefined && own < position - 1) {
+      // A card of its own, as the session tells its cards apart by identity.
+      session.visitBefore({ ...card });
+      subscribers.tell();
+      at = position;
+    }
+    if (at !== undefined && onScreenSince === undefined) {
+      session.moveTo(session.placeOf(at));
+      subscribers.tell();
+    }
+    return Promise.resolve(at);
+  }
+
+  async function landOnWordOfTheDay(): Promise<number | undefined> {
+    const at = await inTurn(landingPosition);
+    if (at !== undefined && onScreenSince !== undefined) await show(at);
+    return at;
   }
 
   /** The Corrections and the Synonym Rows the Cycle covers: those a Word card may link. */
@@ -1012,8 +1132,9 @@ export async function openFeed({
     if (readyCardStale()) await keepNextCardReady();
   }
 
-  if (!(await restore())) await addWordOfTheDay();
-  const startPosition = Math.max(session.cards.length - 1, 0);
+  const restoredAt = await restore();
+  if (restoredAt === undefined) await addWordOfTheDay();
+  const startPosition = restoredAt ?? Math.max(session.cards.length - 1, 0);
   session.moveTo(session.placeOf(startPosition));
   eligibility.subscribe(followEligibility);
   dayTurned.subscribe(openDay);
@@ -1048,6 +1169,7 @@ export async function openFeed({
         ? Promise.resolve()
         : inTurnTellingSeen(() => markOpenedSeen(chosen.wordId));
     },
+    landOnWordOfTheDay,
     showInCategoryFeed,
   };
 }

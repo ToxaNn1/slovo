@@ -260,6 +260,42 @@ describe('the «Слово дня» intent', () => {
     expect(landing.asked()).toBeUndefined();
   });
 
+  it("shows the Word of the Day right before the reader's card, and the next swipe goes on from there", async () => {
+    const clock = clockAt('2026-10-26T09:00:00Z');
+    const { feed, pager, landing } = await openFeed(clock);
+    // The reader swipes on to the 5th card.
+    for (let position = 1; position <= 4; position++) {
+      await act(() => {
+        feed.result.current.onCardChange(position);
+      });
+      await waitFor(() => {
+        expect(feed.result.current.cards.length).toBeGreaterThan(position + 1);
+      });
+    }
+    pager.page = 4;
+    const read = feed.result.current.cards.slice(0, 5).map((card) => card.entryId);
+
+    await ask(landing);
+
+    await waitFor(() => {
+      expect(pager.page).toBe(4);
+      expect(wordOfTheDayOn(feed.result.current.cards[4])).toBe('2026-10-26');
+    });
+    expect(feed.result.current.cards[5]?.entryId).toBe(read[4]);
+    expect(composition.feed.position).toBe(4);
+
+    // The swipe after it: the reader's card, and the landing's card is gone.
+    await act(() => {
+      feed.result.current.onCardChange(5);
+    });
+    await waitFor(() => {
+      expect(feed.result.current.cards.filter((card) => wordOfTheDayOn(card))).toHaveLength(1);
+    });
+    expect(pager.page).toBe(4);
+    expect(feed.result.current.cards[4]?.entryId).toBe(read[4]);
+    expect(feed.result.current.cards.slice(0, 5).map((card) => card.entryId)).toEqual(read);
+  });
+
   it('lands each time it is asked', async () => {
     const clock = clockAt('2026-10-26T09:00:00Z');
     const { feed, pager, landing } = await openFeed(clock);

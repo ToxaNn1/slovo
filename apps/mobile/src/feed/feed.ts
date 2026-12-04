@@ -43,9 +43,11 @@ export interface FeedState {
  * It tells `place` the Feed and whether it is in sight, and the pages the
  * reader turns to; the pager follows the reader's card. An ask of `landing`
  * puts today's Word of the Day card on screen, by `clock`, once the Feed has
- * it. Out of focus the Feed waits in a hidden Activity, and back in sight its
- * effects run again: each takes only what is still asked, so a turn or a
- * landing already taken never takes the reader back to its page.
+ * it: further on in the Feed, right before the reader's card
+ * (`Feed.landOnWordOfTheDay`). Out of focus the Feed waits in a hidden
+ * Activity, and back in sight its effects run again: each takes only what is
+ * still asked, so a turn or a landing already taken never takes the reader
+ * back to its page.
  */
 export function useFeed(
   pager: RefObject<VerticalPagerHandle | null>,
@@ -150,17 +152,21 @@ export function useFeed(
   }, [place, feed, cards, pager]);
 
   const asked = useSyncExternalStore(landing.subscribe, landing.asked);
-  const landingPage =
-    asked === undefined
-      ? -1
-      : cards.findIndex((card) => card.kind === 'word' && isTodaysWordOfTheDay(card, clock));
-  // Lands once per ask: landed, the ask is gone.
+  // The ask waits until the Feed has today's Word of the Day card.
+  const canLand =
+    asked !== undefined &&
+    cards.some((card) => card.kind === 'word' && isTodaysWordOfTheDay(card, clock));
+  // Lands once per ask: landed, the ask is gone. The Feed puts the card
+  // right before the reader's card, so the reader's place stays behind it.
   useEffect(() => {
-    if (landingPage === -1) return;
+    if (!canLand) return;
     landing.landed();
-    pager.current?.showPage(landingPage);
-    place.turn(landingPage);
-  }, [landingPage, asked, landing, pager, place]);
+    void keep('the landing on the Word of the Day', feed.landOnWordOfTheDay()).then((at) => {
+      if (at === undefined) return;
+      pager.current?.showPage(at);
+      place.turn(at);
+    });
+  }, [canLand, asked, landing, feed, pager, place]);
 
   return {
     cards,
