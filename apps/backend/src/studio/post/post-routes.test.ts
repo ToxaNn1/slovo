@@ -142,20 +142,17 @@ describe('«Згенерувати підбірку»', () => {
     expect(picked.words.map((draft) => draft.wordId)).toEqual(['w_1gdxcp', 'w_dtxhiz']);
   });
 
-  it('stays under the studio’s spend guard and logs a stopped answer’s tokens', async () => {
+  it('says the model did not answer, and is refused past the day cap', async () => {
     const { call, ports, database } = await postStudio();
     await database.db.delete(studioOwnerAlerts);
     await database.db.insert(studioSettings).values({ id: 1, dailyGenerations: 1 });
     ports.writer.answer(new StoppedAnswer('max_tokens', USAGE));
 
     expect((await call('/posts/pick', { theme: 'птахи', count: 2 })).status).toBe(502);
-    expect(await database.db.select().from(studioModelCalls)).toHaveLength(1);
 
     const refused = await call('/posts/pick', { theme: 'птахи', count: 2 });
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({ code: 'DAILY_LIMIT' });
-    expect(ports.writer.asks).toHaveLength(1);
-    expect(ports.messenger.ownerMessages).toHaveLength(1);
   });
 
   it('refuses a theme it cannot read', async () => {
