@@ -154,8 +154,7 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
   };
   /** Today's opening, by its date; `stale` once the eligible Words changed, so it is made again. */
   let today:
-    | { date: string; stale: boolean; opening: Promise<CrossingCrosswordOpening> }
-    | undefined;
+    { date: string; stale: boolean; opening: Promise<CrossingCrosswordOpening> } | undefined;
 
   async function openOn(
     date: string,
@@ -189,7 +188,7 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
     open: async () => {
       if (!edition.isFeatureEnabled('dailyCrossword')) return { kind: 'off' };
       const date = todayKey(clock);
-      if (today === undefined || today.date !== date || today.stale) {
+      if (today?.date !== date || today.stale) {
         const before = today?.date === date ? today.opening : undefined;
         const opening = (async () =>
           openOn(date, before === undefined ? undefined : await before.catch(() => undefined)))();
@@ -215,14 +214,7 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
 async function crosswordOf(
   date: string,
   puzzle: CrossingPuzzle,
-  {
-    userState,
-    clock,
-    edition,
-    schedule,
-    xp = noXp,
-    analytics,
-  }: DailyCrosswordPorts,
+  { userState, clock, edition, schedule, xp = noXp, analytics }: DailyCrosswordPorts,
 ): Promise<CrossingCrossword> {
   const timed = edition.isFeatureEnabled('crosswordSolveTime');
   const hint = edition.isFeatureEnabled('crosswordHint');

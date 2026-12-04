@@ -6,7 +6,7 @@ import type { FeatureSwitch } from '../index';
 import { type Word } from '@slovo/contracts';
 import { createMemoryContentPort } from '../testing';
 import { parseLocalDate, type LocalDate } from '../local-date';
-import { createSubject } from '../subject';
+import { createSubject, type Subject } from '../subject';
 import { fakeClock, seededRandom, testEdition, testSchedule, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { openDailyCrossword, type CrossingCrossword } from './daily-crossword';
@@ -67,7 +67,7 @@ async function daily({
   const time = fakeClock(start);
   const { schedule, advance } = testSchedule(time);
   const dayTurned = createSubject<LocalDate>();
-  const eligibility = createSubject<void>();
+  const eligibility: Subject<void> = createSubject();
   const words = { under };
   const crosswords = openDailyCrossword({
     entries: { wordsInRarityRange: () => Promise.resolve(words.under) },
@@ -486,7 +486,10 @@ describe('the Daily Crossword of the day', () => {
     const again = crossword.miss?.key ?? 0;
     await miss(1);
     expect(crossword.miss?.key).toBe(again + 1);
-    await crossword.play({ type: 'select', place: crossword.puzzle.words[0]?.start ?? { row: 0, column: 0 } });
+    await crossword.play({
+      type: 'select',
+      place: crossword.puzzle.words[0]?.start ?? { row: 0, column: 0 },
+    });
     expect(crossword.miss).toBeUndefined();
 
     await miss(0);
