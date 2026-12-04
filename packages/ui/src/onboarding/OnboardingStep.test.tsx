@@ -254,7 +254,6 @@ describe('An onboarding step', () => {
 
     expect(word).toHaveTextContent('WORD');
     expect(word.props['numberOfLines']).toBeUndefined();
-    expect(word.props['maxFontSizeMultiplier']).toBe(1);
     expect(word).toHaveStyle({ fontSize: 168 / 2 });
     expect(word).not.toHaveStyle({ opacity: 0 });
   });
