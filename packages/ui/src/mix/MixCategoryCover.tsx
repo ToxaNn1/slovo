@@ -8,7 +8,13 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { mixCoverPictograms, mixScreenDrawing, roleTextSize, typeStyle, withAlpha } from '../tokens';
+import {
+  mixCoverPictograms,
+  mixScreenDrawing,
+  roleTextSize,
+  typeStyle,
+  withAlpha,
+} from '../tokens';
 
 const { cover } = mixScreenDrawing;
 

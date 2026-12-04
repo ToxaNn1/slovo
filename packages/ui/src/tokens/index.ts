@@ -7,6 +7,7 @@
 
 export * from './type-role';
 export * from './base';
+export * from './type';
 export * from './chrome';
 export * from './feed';
 export * from './entry';

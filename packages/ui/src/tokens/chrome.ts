@@ -1,4 +1,5 @@
 import { shadowColor, space } from './base';
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the navigation chrome, sheets, toasts and the shared controls. */
 
@@ -283,3 +284,47 @@ export const fallingMarkHeight = 0.4;
  * whatever its length.
  */
 export const pageTurn = { distance: 0.2, velocity: 500 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const chromeTypeRoles = {
+  /** `sub` whose text grows up to the number cap with the phone's text size. */
+  dialogSub: withTextSize('number', role('ui', '500', 15, 21)),
+  /** A tab's label under its icon. */
+  tabLabel: withTextSize('number', role('ui', '600', 12, 12)),
+  /** The rotated black title of a bottom sheet. */
+  sheetTitle: withTextSize('number', role('word', '900', 19, 23, 0.5, 'uppercase')),
+  /** The label of a toast's button. */
+  toastAction: withTextSize('number', role('word', '800', 12, 12, 0, 'uppercase')),
+  /** A meaning on its option of Yesterday's quiz (board f5). */
+  yesterdayOption: role('ui', '600', 15, 19),
+  /** The mark of a meaning on the Due Quiz sheet, «А», «Б», «В» (board 09). */
+  dueQuizMark: role('word', '900', 15, 15),
+  /** A recent query of Search. */
+  recentQuery: role('ui', '600', 15, 17.8),
+  /** The text button that clears the recent queries of Search, smaller than the label beside it (board 09). */
+  recentClear: role('ui', '600', 15, 18.2),
+  /** What the reader types in the Search field (board 09, screen 78). */
+  searchText: role('ui', '600', 15, 18.8),
+  /** «Скасувати» beside the Search field, which closes Search (board 09, screen 78). */
+  searchCancel: role('ui', '600', 15, 18),
+  /** A segment's label in a segmented control. */
+  segment: withTextSize('number', role('ui', '700', 15, 18.5)),
+  /** An empty state's title. */
+  emptyTitle: withTextSize('number', role('word', '900', 19, 21.6)),
+  /** An empty state's line of muted text under its title. */
+  emptyText: role('ui', '400', 15, 22),
+  /** A chip's label: a Category of the Mix, a tab of the Saved screen. */
+  chipLabel: withTextSize('number', role('ui', '700', 15, 18.2)),
+  /** The count beside a chip's label. */
+  chipCount: withTextSize('number', role('ui', '600', 12, 14)),
+  /** The name of the screen before, beside the back tile that returns to it. */
+  backLink: withTextSize('number', role('ui', '500', 15, 18.2)),
+  /** The label of an action a list row's swipe shows. */
+  swipeAction: withTextSize('number', role('ui', '700', 15, 18.2)),
+  /** The number between a stepper's − and + (board 11, 90). */
+  stepperValue: withTextSize('number', role('word', '900', 64, 64, -2)),
+  /** The − or + on a stepper's tile. */
+  stepperGlyph: withTextSize('number', role('word', '900', 26, 26)),
+  /** The label under the icon of a tile of an Entry's action row, «Улюблене». */
+  actionLabel: role('ui', '600', 12, 12),
+} as const satisfies Record<string, TypeRoleSpec>;
