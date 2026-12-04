@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
@@ -1029,6 +1030,27 @@ describe('app config', () => {
         .map((line) => line.trim());
 
       expect(ignored).toEqual(expect.arrayContaining(['ios/**/*', 'android/**/*']));
+    });
+
+    it('leaves the workspace packages TypeScript the config loads out of the fingerprint, so an update reaches builds after a Core-only change', () => {
+      const ignored = readFileSync(join(context.projectRoot, '.fingerprintignore'), 'utf8')
+        .split('\n')
+        .map((line) => line.trim());
+
+      expect(ignored).toContain('../../packages/*/src/**/*');
+      expect(ignored).toEqual(
+        expect.arrayContaining(['../widget/Generated/**/*', '../widget/Info.plist']),
+      );
+    });
+
+    it('fingerprints the widget extension Swift, which lives outside the project', () => {
+      const config = createRequire(import.meta.url)(
+        join(context.projectRoot, 'fingerprint.config.cjs'),
+      ) as { extraSources: { type: string; filePath: string }[] };
+
+      expect(config.extraSources).toContainEqual(
+        expect.objectContaining({ type: 'dir', filePath: '../widget' }),
+      );
     });
   });
 });

@@ -4,3 +4,16 @@
 # modules that make them are fingerprinted instead.
 ios/**/*
 android/**/*
+
+# The app config reads the workspace packages' TypeScript (the Edition reader,
+# the Core, the contracts, the design tokens) to build itself, and the
+# fingerprint hashes every module it loads. That code runs in the JavaScript
+# bundle, which an update replaces, so a change to it alone must not change
+# the runtime version. What it puts into the native project lands in the
+# hashed app config, the config plugins in ./plugins, or the widget's Swift.
+../../packages/*/src/**/*
+
+# Written into the widget folder by the prebuild (plugins/widget-extension.ts),
+# so present on EAS and not on the laptop, like ios and android.
+../widget/Generated/**/*
+../widget/Info.plist
