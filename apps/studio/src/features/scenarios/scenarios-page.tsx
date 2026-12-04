@@ -6,19 +6,10 @@ import {
   type Scenario,
   ScenarioSchema,
   scenarioSeconds,
-  type Size,
   type WordGeneration,
 } from '@slovo/contracts/studio';
-import { Player } from '@remotion/player';
-import {
-  durationInFrames,
-  FPS,
-  FRAME_SIZES,
-  ScenarioComposition,
-  soundCues,
-} from '@slovo/studio-scenes';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type ComponentType, useState } from 'react';
+import { useState } from 'react';
 
 import { Banner, BigButton, Screen, Sheet, SoftButton } from '../../components/kit';
 import { ClearDraft, type DraftParse, schema, text, useDraftState } from '../../lib/drafts';
@@ -54,43 +45,6 @@ export const MOOD_NAMES: Record<MascotMood, string> = {
 
 /** A scene's seconds to pick from: 1 to 9 by half a second. */
 const DURATIONS = Array.from({ length: 17 }, (_, at) => 1 + at / 2);
-
-/** A Scenario's moving preview: the studio-scenes composition on Remotion's player. */
-export type Preview = ComponentType<{ scenario: Scenario }>;
-
-/** The composition's props as a plain record, the shape Remotion's player takes. */
-interface PreviewProps extends Record<string, unknown> {
-  scenario: Scenario;
-  size: Size;
-}
-
-function PreviewComposition(props: PreviewProps) {
-  return <ScenarioComposition {...props} />;
-}
-
-export const PlayerPreview: Preview = ({ scenario }) => {
-  const size = FRAME_SIZES['9:16'];
-  const inputProps: PreviewProps = { scenario, size: '9:16' };
-  // Every sound cue stays mounted, plus the bed and the music: past the
-  // Player's shared audio tags it throws and shows nothing. The count is
-  // fixed once the Player mounts, so a new count mounts a new Player.
-  const audioTags = soundCues(scenario).length + 2;
-  return (
-    <Player
-      key={audioTags}
-      component={PreviewComposition}
-      inputProps={inputProps}
-      durationInFrames={durationInFrames(scenario)}
-      fps={FPS}
-      compositionWidth={size.width}
-      compositionHeight={size.height}
-      style={{ width: '100%', aspectRatio: '9 / 16' }}
-      numberOfSharedAudioTags={audioTags}
-      controls
-      loop
-    />
-  );
-};
 
 const seconds = (scenario: Scenario) =>
   `${String(Math.round(scenarioSeconds(scenario) * 10) / 10).replace('.', ',')} с`;
@@ -333,7 +287,6 @@ function ScenarioEditor({
   api,
   generation,
   index,
-  preview: Show,
   onGeneration,
   onFreestyle,
   onClose,
@@ -341,7 +294,6 @@ function ScenarioEditor({
   api: ScenariosApi;
   generation: WordGeneration;
   index: number;
-  preview: Preview;
   onGeneration: (generation: Generation) => void;
   onFreestyle: (item: FreestyleItem) => void;
   onClose: () => void;
@@ -385,9 +337,6 @@ function ScenarioEditor({
       }
     >
       <section aria-label="Редактор" className="flex flex-col gap-5">
-        <div className="mx-auto w-[min(100%,calc(46dvh*9/16))] overflow-hidden rounded-[18px] bg-sunk">
-          <Show scenario={saved} />
-        </div>
         <ol className="flex flex-col gap-3">
           {draft.scenes.map((_, at) => (
             <SceneEditor key={at} draft={draft} index={at} onChange={setDraft} />
@@ -483,7 +432,6 @@ export function ScenariosPage({
   onBack,
   onGeneration,
   onFreestyle,
-  preview = PlayerPreview,
 }: {
   api: ScenariosApi;
   generation: WordGeneration;
@@ -491,7 +439,6 @@ export function ScenariosPage({
   onBack: () => void;
   onGeneration: (generation: Generation) => void;
   onFreestyle: (item: FreestyleItem) => void;
-  preview?: Preview;
 }) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState(0);
@@ -526,7 +473,6 @@ export function ScenariosPage({
         api={api}
         generation={generation}
         index={editing}
-        preview={preview}
         onGeneration={onGeneration}
         onFreestyle={onFreestyle}
         onClose={() => {

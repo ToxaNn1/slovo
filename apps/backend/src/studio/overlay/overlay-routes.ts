@@ -12,7 +12,8 @@ import { z } from 'zod';
 
 import type { Database } from '../../database/database';
 import { studioSources } from '../../database/schema';
-import { type RenderQueue, sourceOf } from '../render/render-queue';
+import type { RenderQueue } from '../render/render-queue';
+import { sourceOf } from '../render/render-subjects';
 import { BROWSER_VIDEO_BYTES } from '../render/render-routes';
 import type { StudioFiles } from '../studio-ports';
 
@@ -87,17 +88,18 @@ export function overlayRoutes({
       const raw: unknown = await c.req.json().catch(() => undefined);
       const request = OverlayRenderRequestSchema.safeParse(raw);
       if (!request.success) return c.json(BAD_REQUEST, 400);
-      const made = await queue.requestOverlay(request.data);
+      const { size, ...ask } = request.data;
+      const made = await queue.renders.overlay.request(ask, size);
       if (!made.ok) return c.json(NOT_FOUND, 404);
       return c.json(made.render, made.created ? 201 : 200);
     })
     .get('/overlays/renders', async (c) =>
-      c.json({ items: await queue.overlayRenders(HISTORY_LIMIT) }),
+      c.json({ items: await queue.renders.overlay.list({ limit: HISTORY_LIMIT }) }),
     )
     .get('/overlays/renders/:id', async (c) => {
       const id = Id.safeParse(c.req.param('id'));
       if (!id.success) return c.json(NOT_FOUND, 404);
-      const render = await queue.getOverlay(id.data);
+      const render = await queue.renders.overlay.get(id.data);
       return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
     })
     .put(
@@ -109,7 +111,7 @@ export function overlayRoutes({
         if (mimeOf(c.req.header('content-type')) !== 'video/mp4') return c.json(UNSUPPORTED, 415);
         const bytes = new Uint8Array(await c.req.arrayBuffer());
         if (bytes.byteLength === 0) return c.json(BAD_REQUEST, 400);
-        const render = await queue.browserOverlayVideo(id.data, bytes);
+        const render = await queue.renders.overlay.browserVideo(id.data, bytes);
         return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
       },
     );

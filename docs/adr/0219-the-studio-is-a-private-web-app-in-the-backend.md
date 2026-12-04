@@ -1,5 +1,5 @@
 ---
-summary: Студія Рупора is the private web app `apps/studio`, served built by the backend on its own host (STUDIO_HOST) behind the owner's password with its API under `/api`, never indexed; videos are rendered by the stateless `apps/studio-render` service from the shared `packages/studio-scenes` composition, or in the owner's browser; its data lives in the backend's Postgres in `studio_*` tables.
+summary: Студія Рупора is the private web app `apps/studio`, served built by the backend on its own host (STUDIO_HOST) behind the owner's password with its API under `/api`, never indexed; videos are rendered by the stateless `apps/studio-render` service from the shared `packages/studio-scenes` composition, or in the owner's browser; its data lives in the backend's Postgres in `studio_*` tables. Amended by 0221: a Render is an overlay or a free-style video, no Scenario composition.
 ---
 
 # The studio is a private web app in the backend
@@ -13,7 +13,7 @@ The owner makes the short videos of the social networks by hand: a Word, a few S
 - The Studio is the Vite app `apps/studio`. The backend serves its build on its own host, `STUDIO_HOST`, only while `STUDIO_PASSWORD_HASH` and `STUDIO_ANTHROPIC_API_KEY` are set (a half-set configuration is refused): the page at every path, its API under `/api`, a `robots.txt` that disallows everything and `noindex` on every answer. It is not part of the Owner admin and has no Account: one owner's password, a session cookie of `STUDIO_SESSION_DAYS` and the `x-studio` header on every write.
 - The Studio imports only the contracts (`@slovo/contracts/studio`) and `packages/studio-scenes`, and talks to the backend over HTTP alone, through its `StudioApi` port; `studio-imports-only-contracts-and-scenes` in `.dependency-cruiser.mjs` holds it.
 - The backend keeps the Studio's data, Generations, Scenarios, Renders, music, ratings and spend, in its Postgres in `studio_*` tables, and reaches the model, Telegram, R2 and the render service through ports with fakes.
-- A Scenario is drawn by one Remotion composition in `packages/studio-scenes`: the Studio's player and browser Render and the render service use the same one.
+- A Scenario is drawn by one Remotion composition in `packages/studio-scenes`: the Studio's player and browser Render and the render service use the same one. **Amended by ADR 0221:** no Scenario composition; a Render is made from an uploaded video with our overlay or from a free-style video.
 - `apps/studio-render` is a separate stateless service: the backend asks it for a Render with `STUDIO_RENDER_SECRET`, it renders and reports back to the backend's callback, and it keeps nothing.
 
 ## Consequences

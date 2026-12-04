@@ -1,13 +1,6 @@
 import type { FreestyleVideo } from '@slovo/contracts/studio';
 import { Player, type PlayerRef } from '@remotion/player';
-import {
-  FPS,
-  FREESTYLE_AUDIO_TAGS,
-  FRAME_SIZES,
-  FreestyleComposition,
-  type FreestyleCompositionProps,
-  freestyleDurationInFrames,
-} from '@slovo/studio-scenes';
+import { freestylePiece } from '@slovo/studio-scenes';
 import { createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -102,7 +95,19 @@ function svgImage(svg: SVGSVGElement, inlined: Map<string, string>): Promise<HTM
 }
 
 async function record(video: FreestyleVideo): Promise<Blob> {
-  const { width, height } = FRAME_SIZES[video.size];
+  const failure: { error: string | null } = { error: null };
+  const piece = freestylePiece({
+    video,
+    onModuleError: (error: string) => {
+      failure.error = error;
+    },
+  });
+  const {
+    compositionWidth: width,
+    compositionHeight: height,
+    fps,
+    durationInFrames: frames,
+  } = piece;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -112,33 +117,13 @@ async function record(video: FreestyleVideo): Promise<Blob> {
   stage.style.cssText = `position:fixed;left:0;top:0;width:${String(width)}px;height:${String(height)}px;opacity:0;pointer-events:none`;
   document.body.append(stage);
   const player = createRef<PlayerRef>();
-  const failure: { error: string | null } = { error: null };
-  const inputProps: FreestyleCompositionProps & Record<string, unknown> = {
-    video,
-    onModuleError: (error: string) => {
-      failure.error = error;
-    },
-  };
   const root = createRoot(stage);
   flushSync(() => {
-    root.render(
-      <Player
-        ref={player}
-        component={FreestyleComposition}
-        inputProps={inputProps}
-        durationInFrames={freestyleDurationInFrames(video)}
-        fps={FPS}
-        compositionWidth={width}
-        compositionHeight={height}
-        style={{ width, height }}
-        numberOfSharedAudioTags={FREESTYLE_AUDIO_TAGS}
-      />,
-    );
+    root.render(<Player ref={player} {...piece} style={{ width, height }} />);
   });
   const inlined = await inlineScreenshots(video);
   await nextCommit();
 
-  const frames = freestyleDurationInFrames(video);
   const recording = recordCanvas();
   try {
     recording.start();
@@ -163,7 +148,7 @@ async function record(video: FreestyleVideo): Promise<Blob> {
         c.drawImage(image, box.left - base.left, box.top - base.top, box.width, box.height);
       }
       // Real time: the recorder stamps frames by the clock.
-      const due = start + ((frame + 1) * 1000) / FPS;
+      const due = start + ((frame + 1) * 1000) / fps;
       const wait = due - performance.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       tell({ kind: 'progress', progress: (frame + 1) / frames });

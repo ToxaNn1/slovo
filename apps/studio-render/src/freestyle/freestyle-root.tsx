@@ -1,10 +1,7 @@
-import {
-  FRAME_SIZES,
-  FPS,
-  freestyleDurationInFrames,
-  FreestyleComposition,
-} from '@slovo/studio-scenes';
+import { type FreestylePieceProps, freestylePiece } from '@slovo/studio-scenes';
 import { Composition } from 'remotion';
+
+import { metadataOf } from '../remotion/piece-metadata';
 
 import { FREESTYLE_COMPOSITION_ID, type FreestyleProps } from './freestyle-piece';
 
@@ -22,18 +19,17 @@ const defaults: FreestyleProps = {
 
 /** The free-style composition the service's root registers: the module draws in the render browser. */
 export function FreestyleRootComposition() {
+  const piece = freestylePiece(defaults);
   return (
     <Composition
       id={FREESTYLE_COMPOSITION_ID}
-      component={(props: FreestyleProps) => <FreestyleComposition video={props.video} />}
-      fps={FPS}
-      durationInFrames={freestyleDurationInFrames(defaults.video)}
-      {...FRAME_SIZES[defaults.video.size]}
-      defaultProps={defaults}
-      calculateMetadata={({ props }: { props: FreestyleProps }) => ({
-        durationInFrames: freestyleDurationInFrames(props.video),
-        ...FRAME_SIZES[props.video.size],
-      })}
+      component={piece.component}
+      fps={piece.fps}
+      {...metadataOf(piece)}
+      defaultProps={piece.inputProps}
+      calculateMetadata={({ props }: { props: FreestylePieceProps }) =>
+        metadataOf(freestylePiece(props))
+      }
     />
   );
 }

@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 
 import type { Database } from '../../database/database';
 import type { StudioFiles } from '../studio-ports';
-import { historyPage, readCursor } from './history';
+import { type HistoryRenders, historyPage, readCursor } from './history';
 import { addTrack, deleteTrack, listTracks } from './music';
 import { rateScenario } from './ratings';
 import { searchWords } from './words';
@@ -14,6 +14,7 @@ export interface LibraryDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly files: StudioFiles;
+  readonly renders: HistoryRenders;
 }
 
 const BAD_REQUEST = { code: 'BAD_REQUEST' } as const;
@@ -29,7 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * The studio's library under its `/api` (spec #2242): Word search, the shared
  * history, the ratings and the music library.
  */
-export function studioLibraryApi({ database, clock, files }: LibraryDependencies) {
+export function studioLibraryApi({ database, clock, files, renders }: LibraryDependencies) {
   return new Hono()
     .get('/words', async (c) => {
       const query = WordSearchSchema.safeParse({ q: c.req.query('q') });
@@ -41,7 +42,7 @@ export function studioLibraryApi({ database, clock, files }: LibraryDependencies
       const cursorText = c.req.query('cursor');
       const cursor = cursorText === undefined ? undefined : readCursor(cursorText);
       if (cursorText !== undefined && cursor === undefined) return c.json(BAD_REQUEST, 400);
-      return c.json(await historyPage(database, files, { q: q === '' ? undefined : q, cursor }));
+      return c.json(await historyPage(database, renders, { q: q === '' ? undefined : q, cursor }));
     })
     .put('/generations/:id/ratings/:scenario', async (c) => {
       const id = c.req.param('id');

@@ -1,5 +1,5 @@
 import {
-  normScenario,
+  DEFAULT_OVERLAY,
   STUDIO_RENDER_SECRET_HEADER,
   type FreestyleVideo,
   type RenderJob,
@@ -27,10 +27,11 @@ function fakeClock() {
 const asleep = () => Promise.reject(new TypeError('fetch failed'));
 
 const job: RenderJob = {
+  kind: 'overlay',
   renderId: '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11',
-  scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
+  overlay: DEFAULT_OVERLAY,
+  source: { url: 'https://r2.studio.test/get/source.mp4', seconds: 4, width: 1080, height: 1920 },
   size: '9:16',
-  music: null,
   uploadUrl: 'https://r2.studio.test/put/studio/renders/x.mp4',
   callbackUrl: 'https://studio.slovo.test/api/render-callback',
 };
