@@ -5,6 +5,7 @@
  * seam: `@slovo/ui/tokens` and `@slovo/ui` re-export it whole.
  */
 
+export * from './type-role';
 export * from './base';
 export * from './chrome';
 export * from './feed';
