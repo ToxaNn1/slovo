@@ -13,7 +13,6 @@ import { fakeHistoryApi } from './features/history/history-api';
 import { fakeMusicApi } from './features/music/music-api';
 import { Studio } from './studio';
 
-
 const words = [
   {
     wordId: 'w1',
@@ -29,12 +28,7 @@ function studio(
   freestyle = fakeFreestyleApi(),
 ) {
   const api = fakeStudioApi({ password: 'рупор', signedIn: true, generation, freestyle });
-  render(
-    <Studio
-      api={api}
-      cutFrames={(video) => Promise.resolve([video, video, video])}
-    />,
-  );
+  render(<Studio api={api} cutFrames={(video) => Promise.resolve([video, video, video])} />);
   return { user: userEvent.setup(), generation, freestyle };
 }
 
@@ -395,11 +389,7 @@ test('a tile of an idea Generation in the history opens its Readings', async () 
     ratings: [],
   };
   const library = { ...fakeHistoryApi({ items: [idea] }), ...fakeMusicApi() };
-  render(
-    <Studio
-      api={fakeStudioApi({ password: 'рупор', signedIn: true, library })}
-    />,
-  );
+  render(<Studio api={fakeStudioApi({ password: 'рупор', signedIn: true, library })} />);
   const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
   await user.click(within(tabs).getByRole('link', { name: 'Історія' }));
   await user.click(await screen.findByRole('button', { name: 'Перша чашка' }));
