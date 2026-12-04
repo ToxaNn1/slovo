@@ -26,6 +26,7 @@ import {
   typeStyle,
 } from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
+import { boxScale } from '../primitives/TextFit';
 import { REDUCED_FADE, bezierFn } from '../primitives/timing';
 import { useIsInPager, useIsPageOnScreen, useTurnToNextPage } from '../primitives/VerticalPager';
 import { DigitText } from '../primitives/DigitText';
@@ -163,7 +164,18 @@ export function GoalReachedCard({
   const [foot, setFoot] = useState<number>();
   const { clock, shown, still } = useEntranceClock();
   const height = size?.height ?? 0;
-  const scale = fitScale(size, head, foot);
+  // No larger than the board's, no wider than the card, and the measured head and foot with the
+  // padding no taller than it.
+  const scale =
+    size === undefined
+      ? 1
+      : boxScale(size, {
+          width: card.width,
+          height:
+            head === undefined || foot === undefined
+              ? 0
+              : card.padding.top + head + foot + card.padding.bottom,
+        });
   // The content is laid out at the board's card width, or wider on a page
   // taller than the board's, and drawn at the scale that fits it to the page.
   const drawn =
@@ -422,24 +434,6 @@ export function GoalReachedCard({
       )}
     </View>
   );
-}
-
-/**
- * The scale the card's content is drawn at on a card of `size`: no larger
- * than the board's, no wider than the card, and its measured head and foot
- * with the padding no taller than the card.
- */
-function fitScale(
-  size: { width: number; height: number } | undefined,
-  head: number | undefined,
-  foot: number | undefined,
-) {
-  if (size === undefined) return 1;
-  const natural =
-    head === undefined || foot === undefined
-      ? 0
-      : card.padding.top + head + foot + card.padding.bottom;
-  return Math.min(1, size.width / card.width, natural > 0 ? size.height / natural : 1);
 }
 
 /**

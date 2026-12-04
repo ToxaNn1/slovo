@@ -229,12 +229,6 @@ export const swipeStampLayout = {
   coverReach: 20,
 } as const;
 
-/**
- * The width a card kicker's parts are measured on, unseen, at their full size:
- * wider than any line, so none of them wraps there.
- */
-export const kickerMeasureWidth = 2000;
-
 /** The side of each button of the action row under the Entry card, from the design. */
 export const actionButtonSize = 52;
 

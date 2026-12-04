@@ -1,12 +1,10 @@
 import {
-  BROWSER_FALLBACK_AFTER_SECONDS,
   CORNERS,
   type Corner,
   DEFAULT_OVERLAY,
   MASCOT_MOODS,
   type MascotMood,
   type Overlay,
-  type OverlayRender,
   OverlaySchema,
   type Placement,
   type Size,
@@ -18,15 +16,14 @@ import {
   type SourceMime,
 } from '@slovo/contracts/studio';
 import type { OverlayCompositionProps } from '@slovo/studio-scenes';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { type ChangeEvent, type ComponentType, type ReactNode, useState } from 'react';
 
-import { BigButton, bigButtonClass, Icon, Screen, SoftButton } from '../../components/kit';
+import { BigButton, bigButtonClass, Icon, Screen } from '../../components/kit';
 import { ClearDraft, oneOf, schema, useDraftState } from '../../lib/drafts';
 import { cn } from '../../lib/utils';
 import { fieldClass } from '../generation/new-generation';
-import { NoRecorderError } from '../render/browser-render';
-import { GroupPost, groupPending } from '../render/group-post';
+import { RenderStatus, useRender } from '../render/render-life';
 import { MOOD_NAMES } from '../scenarios/scenarios-page';
 import type { OverlayApi } from './overlay-api';
 
@@ -92,14 +89,6 @@ class Refusal extends Error {}
 const FILE_ID = 'overlay-file';
 
 const SOURCE_MB = Math.floor(SOURCE_BYTES / (1024 * 1024));
-
-const renderKey = (renderId: string) => ['studio', 'overlay-render', renderId] as const;
-
-const eta = (seconds: number) =>
-  seconds < 60 ? 'ще < 1 хв' : `ще ≈ ${String(Math.ceil(seconds / 60))} хв`;
-
-const inProgress = (render: OverlayRender | undefined) =>
-  render?.state.status === 'queued' || render?.state.status === 'rendering';
 
 const CORNER_NAMES: Record<Corner, string> = {
   'top-left': 'Зверху ліворуч',
@@ -243,23 +232,6 @@ export function Toggle({
 }
 
 /** A thin progress line, as the boards draw it. */
-export function Progress({ value }: { value: number }) {
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(value * 100)}
-      className="h-1.5 w-full overflow-hidden rounded-full bg-sunk"
-    >
-      <div
-        className="h-full bg-info transition-[width]"
-        style={{ width: `${String(value * 100)}%` }}
-      />
-    </div>
-  );
-}
-
 const percent = (share: number) => `${String(Math.round(share * 100))} %`;
 
 /** The logo's place: one of four corners, or a free point by two sliders. */
@@ -498,134 +470,6 @@ function OverlayControls({
   );
 }
 
-function BrowserFallback({
-  api,
-  render,
-  input,
-  recorder,
-  reason,
-}: {
-  api: OverlayApi;
-  render: OverlayRender;
-  input: OverlayCompositionProps;
-  recorder: OverlayRecorder;
-  reason: string;
-}) {
-  const queryClient = useQueryClient();
-  const [progress, setProgress] = useState(0);
-  const record = useMutation({
-    mutationFn: async () =>
-      api.uploadOverlayVideo(render.id, await recorder.render(input, setProgress)),
-    onSuccess: (done) => {
-      queryClient.setQueryData(renderKey(done.id), done);
-    },
-  });
-  if (record.isPending) {
-    return (
-      <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
-        <p className="font-semibold">Записуємо в браузері: {Math.round(progress * 100)} %</p>
-        <Progress value={progress} />
-        <p className="text-sm text-muted-foreground">Не закривайте сторінку, поки йде запис.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4">
-      <p className="text-[15px]">{reason}</p>
-      {record.error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {record.error instanceof NoRecorderError
-            ? 'Цей браузер не вміє записувати відео. Відкрийте студію в Safari або Chrome.'
-            : `Не вдалося зробити відео в браузері: ${record.error.message}`}
-        </p>
-      )}
-      <SoftButton
-        type="button"
-        className="h-12 w-full"
-        onClick={() => {
-          record.mutate();
-        }}
-      >
-        Зробити в браузері
-      </SoftButton>
-    </div>
-  );
-}
-
-function RenderStatus({
-  api,
-  render,
-  late,
-  input,
-  recorder,
-}: {
-  api: OverlayApi;
-  render: OverlayRender;
-  late: boolean;
-  input: OverlayCompositionProps;
-  recorder: OverlayRecorder;
-}) {
-  const fallback = (reason: string) => (
-    <BrowserFallback api={api} render={render} input={input} recorder={recorder} reason={reason} />
-  );
-  const { state } = render;
-  switch (state.status) {
-    case 'queued':
-    case 'rendering':
-      return (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 rounded-[18px] bg-surface p-4">
-            {state.status === 'queued' ? (
-              <p className="font-semibold">
-                У черзі: місце {state.position} · {eta(state.etaSeconds)}
-              </p>
-            ) : (
-              <>
-                <p className="font-semibold">
-                  Рендеримо: {Math.round(state.progress * 100)} % · {eta(state.etaSeconds)}
-                </p>
-                <Progress value={state.progress} />
-              </>
-            )}
-          </div>
-          {late && fallback('Сервер затримується понад 5 хв. Можна зробити відео в браузері.')}
-        </div>
-      );
-    case 'failed':
-      return fallback('Сервер не впорався. Зробимо це відео в браузері.');
-    case 'done':
-      return (
-        <div className="flex flex-col gap-3">
-          <video
-            aria-label="Готове відео"
-            src={state.url}
-            controls
-            playsInline
-            className="max-h-[60vh] w-full rounded-[20px] bg-sunk"
-          />
-          {state.by === 'browser' && (
-            <p className="self-start rounded-full bg-warn-soft px-3 py-1 text-sm text-warn">
-              Зроблено в браузері
-            </p>
-          )}
-          <GroupPost
-            group={state.group}
-            send={() => api.sendToGroup(render.id)}
-            queryKey={renderKey(render.id)}
-            buttonClassName="h-12 rounded-xl bg-sunk text-[15px]"
-          />
-          <a
-            href={state.url}
-            download
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-sunk text-[15px] font-semibold"
-          >
-            Завантажити
-          </a>
-        </div>
-      );
-  }
-}
-
 /** The uploaded video the overlay goes over, as the page holds it. */
 interface Picked {
   source: Source;
@@ -654,7 +498,6 @@ export function OverlayPage({
   now?: () => number;
   pollMs?: number;
 }) {
-  const queryClient = useQueryClient();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [overlay, setOverlay] = useDraftState<Overlay>(
     'overlay',
@@ -663,7 +506,14 @@ export function OverlayPage({
     schema(OverlaySchema),
   );
   const [size, setSize] = useDraftState<Size>('overlay', 'size', '9:16', oneOf(SIZES));
-  const [renderId, setRenderId] = useState<string | null>(null);
+  const life = useRender({
+    key: 'overlay-render',
+    read: (renderId) => api.overlayRender(renderId),
+    upload: (renderId, video) => api.uploadOverlayVideo(renderId, video),
+    sendToGroup: (renderId) => api.sendToGroup(renderId),
+    now,
+    pollMs,
+  });
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
@@ -687,7 +537,7 @@ export function OverlayPage({
     },
     onSuccess: (next) => {
       setPicked(next);
-      setRenderId(null);
+      life.forget();
     },
   });
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -696,31 +546,7 @@ export function OverlayPage({
     if (file !== undefined) upload.mutate(file);
   };
 
-  const request = useMutation({
-    mutationFn: (sourceId: string) => api.requestOverlayRender({ sourceId, overlay, size }),
-    onSuccess: (render) => {
-      queryClient.setQueryData(renderKey(render.id), render);
-      setRenderId(render.id);
-    },
-  });
-  const query = useQuery({
-    queryKey: renderKey(renderId ?? ''),
-    queryFn: () =>
-      renderId === null ? Promise.reject(new Error('no render yet')) : api.overlayRender(renderId),
-    enabled: renderId !== null,
-    staleTime: pollMs,
-    refetchInterval: (q) =>
-      inProgress(q.state.data) || groupPending(q.state.data?.state) ? pollMs : false,
-  });
-  const render = query.data;
-  // Checked again on every poll (dataUpdatedAt changes each time).
-  const late =
-    render !== undefined &&
-    query.dataUpdatedAt > 0 &&
-    (now() - Date.parse(render.createdAt)) / 1000 > BROWSER_FALLBACK_AFTER_SECONDS;
-
   const valid = OverlaySchema.safeParse(overlay).success;
-  const busy = request.isPending || inProgress(render);
   const input: OverlayCompositionProps | null =
     picked === null
       ? null
@@ -772,16 +598,17 @@ export function OverlayPage({
           </label>
         ) : (
           <>
-            {renderId === null && (
+            {!life.requested && (
               <p className="text-center text-[13px] text-pretty text-muted-foreground">
                 Налаштуй логотип нижче й натисни «Зробити відео».
               </p>
             )}
             <BigButton
               type="button"
-              disabled={busy || !valid}
+              disabled={life.busy || !valid}
               onClick={() => {
-                request.mutate(picked.source.id);
+                const sourceId = picked.source.id;
+                life.request(() => api.requestOverlayRender({ sourceId, overlay, size }));
               }}
             >
               Зробити відео
@@ -857,21 +684,10 @@ export function OverlayPage({
             />
             <OverlayControls overlay={overlay} onChange={setOverlay} />
             <ClearDraft form="overlay" />
-            {render !== undefined && (
-              <RenderStatus
-                key={render.id}
-                api={api}
-                render={render}
-                late={late}
-                input={input}
-                recorder={recorder}
-              />
-            )}
-            {request.isError && (
-              <p role="alert" className="text-sm text-destructive">
-                Не вдалося поставити відео в чергу. Спробуйте ще раз.
-              </p>
-            )}
+            <RenderStatus
+              life={life}
+              record={(_render, onProgress) => recorder.render(input, onProgress)}
+            />
           </>
         )}
       </div>

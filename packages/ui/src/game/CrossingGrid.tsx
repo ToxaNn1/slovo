@@ -1,6 +1,13 @@
 'use no memo';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type StyleProp,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -10,6 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { PressedTile } from '../primitives/PressedTile';
+import { areaScale } from '../primitives/TextFit';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -62,17 +70,20 @@ const POP_UP = {
  * white cells with their numbers and letters, the current Word's cells
  * highlighted and a solved Word's cells red, with a short pop as they turn,
  * calmed under Reduce Motion. A tap on a white cell asks `onSelect`; the grid
- * holds no rules. It takes the room its owner leaves it, so its cell is the
- * board's, or less on a short screen, but never below the smallest cell that
- * keeps its letter legible; the owner keeps that room steady during play.
+ * holds no rules. Its cell is the board's, or less in the room the Daily
+ * Crossword's board leaves it, but never below the smallest cell that keeps its
+ * letter legible.
  */
 export function CrossingGrid({
   cells,
   onSelect,
+  style,
   testID,
 }: {
   cells: readonly (readonly CrossingGridCell[])[];
   onSelect: (place: CrosswordPlace) => void;
+  /** How its room yields in the board's column. */
+  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
   const { colors, radii } = useTokens();
@@ -107,7 +118,7 @@ export function CrossingGrid({
       onLayout={({ nativeEvent: { layout } }) => {
         setRoom({ width: layout.width, height: layout.height });
       }}
-      style={[styles.room, { flexBasis: span(boardCell), minHeight: span(minCell) }]}
+      style={[styles.room, style, { flexBasis: span(boardCell), minHeight: span(minCell) }]}
     >
       <View testID={testID} style={styles.grid}>
         {cells.map((row, r) => (
@@ -309,10 +320,9 @@ function sameCell(before: CellProps, after: CellProps) {
  * Word's number and direction on a red chip, its clue, read with both, and
  * «next», which moves to the next open Word. Its room is as tall as the bar
  * of the crossword's longest clue at its width, so the grid over it keeps one
- * size for every Word; the ink plate itself hugs the current clue. On a short
- * screen the room gives that height up once the grid has shrunk to its least,
- * so the Letter Wheel under it keeps its size, and iOS shrinks a clue taller
- * than the room left until the whole of it fits: never cut.
+ * size for every Word; the ink plate itself hugs the current clue. When the
+ * board's column gives that height up, it shrinks a clue taller than the room
+ * left until the whole of it fits: never cut.
  */
 export function CrossingClueBar({
   number,
@@ -321,6 +331,7 @@ export function CrossingClueBar({
   label,
   next,
   onNext,
+  style,
   testID,
 }: {
   /** The chip, such as «1→». */
@@ -333,6 +344,8 @@ export function CrossingClueBar({
   /** What VoiceOver reads for «next», such as «Наступне слово». */
   next: string;
   onNext: () => void;
+  /** How its room yields in the board's column. */
+  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
   // The height the room has been left, and the least a bar is (one short line beside its chip
@@ -348,7 +361,14 @@ export function CrossingClueBar({
   const [plate, setPlate] = useState<{ for: string; scale: number; height: number }>();
   useEffect(() => {
     if (plate?.for !== clue || plate.scale !== scale) return;
-    const fits = clueFit(plate.height, room, scale);
+    const fits = areaScale({
+      measured: plate.height,
+      room,
+      scale,
+      padding: 2 * crosswordLayout.cluePadding,
+      floor: crossingCrosswordLayout.clueLeastScale,
+      margin: crossingCrosswordLayout.clueFitMargin,
+    });
     if (fits !== scale) setFit({ for: fitFor, scale: fits });
   }, [plate, clue, room, scale, fitFor]);
   return (
@@ -356,7 +376,7 @@ export function CrossingClueBar({
     // clue past the room's edge. The row is as tall as its tallest bar on any width and font size.
     <View
       testID={`${testID}-room`}
-      style={[styles.clueRoom, least === undefined ? undefined : { minHeight: least }]}
+      style={[styles.clueRoom, style, least === undefined ? undefined : { minHeight: least }]}
       onLayout={({ nativeEvent: { layout } }) => {
         if (layout.height > 0) setRoom(layout.height);
       }}
@@ -401,22 +421,6 @@ export function CrossingClueBar({
       ))}
     </View>
   );
-}
-
-/**
- * The scale a clue drawn at `scale`, on a plate `plate` tall, takes so the plate fits a room
- * `room` tall: the same while it fits, smaller by about the share of the text's area missing
- * when it does not, and never under `clueLeastScale`.
- */
-function clueFit(plate: number, room: number | undefined, scale: number): number {
-  const { clueLeastScale, clueFitMargin } = crossingCrosswordLayout;
-  if (room === undefined || plate <= room + 0.5 || scale <= clueLeastScale) return scale;
-  const pad = 2 * crosswordLayout.cluePadding;
-  const space = room - pad;
-  const text = plate - pad;
-  if (space <= 0 || text <= 0) return scale;
-  // Lines grow with the font size and so does every line's length: the area goes as its square.
-  return Math.max(clueLeastScale, scale * Math.sqrt(space / text) * clueFitMargin);
 }
 
 /**
@@ -515,8 +519,8 @@ function ClueBarFace({
 const noop = () => undefined;
 
 const styles = StyleSheet.create({
-  // The room the grid may take: its full size at most, shrinking when the screen is short.
-  room: { flexShrink: 1, alignSelf: 'stretch', alignItems: 'center' },
+  // The room the grid may take: its full size at most.
+  room: { alignSelf: 'stretch', alignItems: 'center' },
   grid: { gap: crossingCrosswordLayout.cellGap },
   row: { flexDirection: 'row', gap: crossingCrosswordLayout.cellGap },
   cell: {
@@ -525,9 +529,7 @@ const styles = StyleSheet.create({
   },
   cellNumber: { position: 'absolute' },
   cellNumberMiddle: { left: 0, right: 0, textAlign: 'center' },
-  // Gives up the height kept for a longer clue before the Letter Wheel gives up any.
   clueRoom: {
-    flexShrink: 1,
     alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'flex-start',

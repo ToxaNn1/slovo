@@ -2,7 +2,7 @@ import { DEFAULT_OVERLAY, type Overlay } from '@slovo/contracts/studio';
 import type { OverlayCompositionProps } from '@slovo/studio-scenes';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { NoRecorderError } from '../render/browser-render';
+import { NoRecorderError } from '../render/canvas-recording';
 import { canvasOverlayRecorder } from './overlay-recorder';
 
 /** A 2D context that keeps the text it writes and the images it draws. */

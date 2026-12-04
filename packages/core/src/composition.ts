@@ -10,10 +10,7 @@ import { anglicismMode } from './game/anglicism-mode';
 import { buildIdiomMode } from './game/build-idiom-mode';
 import { byLettersMode } from './game/by-letters-mode';
 import { correctionMode } from './game/correction-mode';
-import {
-  openCrossingCrossword,
-  type CrossingCrosswordOpening,
-} from './game/crossing-crossword-progress';
+import { openDailyCrossword, type DailyCrossword } from './game/daily-crossword';
 import { openCycle } from './feed/cycle';
 import { openCorrectionTypes, type CorrectionTypes } from './dashboard/correction-types';
 import { openCuratedCollections, type CuratedCollections } from './dashboard/curated-collections';
@@ -208,12 +205,11 @@ export interface Composition extends Hiding {
   /** The Rarity Range, the one «Рідкість» setting every surface obeys. */
   readonly rarityRange: RarityRangeSetting;
   /**
-   * Opens today's Daily Crossword, the one its card and its screen draw: the
-   * crossing one with the progress this device made in it, or none
-   * on a day no pattern fills or while it is off. Open it again
-   * once the next local day starts.
+   * The Daily Crossword: today's crossing one with the progress this device
+   * made in it, the one its card and its screen both draw, turning with the
+   * day; none on a day no pattern fills or while it is off.
    */
-  openDailyCrossword(): Promise<CrossingCrosswordOpening>;
+  readonly dailyCrossword: DailyCrossword;
   /**
    * The Entry card of any Entry, Retired or not, for a screen that opens a
    * kept Entry or the Synonym Row a Word card links back to; nothing for an id the Language Pack doesn't have. The card of
@@ -868,8 +864,17 @@ export async function openComposition({
     recentQueries: createRecentQueries({ comparison, userState }),
     rarityTest,
     rarityRange,
-    openDailyCrossword: () =>
-      openCrossingCrossword({ entries, userState, clock, edition, xp: xpLog, analytics }),
+    dailyCrossword: openDailyCrossword({
+      entries,
+      userState,
+      clock,
+      schedule,
+      edition,
+      xp: xpLog,
+      analytics,
+      dayTurned,
+      eligibility,
+    }),
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
     openedFromNotification: openedFromOutside,

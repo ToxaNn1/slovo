@@ -1,6 +1,7 @@
 import { dateParts, fill, pluralCount, type EditionStrings } from '@slovo/contracts';
 import type {
   Composition,
+  CrossingCrossword,
   CrossingCrosswordOpening,
   CrossingPlay,
   CrossingPuzzle,
@@ -8,14 +9,10 @@ import type {
   DailyCrosswordProgress,
 } from '@slovo/core';
 import type { CrosswordDayCardState, CrosswordHubCell, CrosswordHubGrid } from '@slovo/ui';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
-import { useComposition, useCompositionRead } from '../composition';
+import { useCompositionRead } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
-import { deviceClock } from '../device/device-clock';
-import { logError } from '../diagnostics/log';
-import { useTodayKey } from '../foreground/today';
 import { crossingMiniGrid } from './crossing-crossword';
 import { solveTimeText } from './crossword-share';
 
@@ -129,68 +126,55 @@ interface CrossingCardState {
   readonly progress: DailyCrosswordProgress;
 }
 
-async function cardState(composition: Composition): Promise<CrossingCardState | undefined> {
-  const opening = await composition.openDailyCrossword();
-  if (opening.kind !== 'open') return undefined;
-  const { puzzle, state, solve, progress } = opening.crossword;
-  return { puzzle, state, solve, progress };
-}
+/** Today's crossword, as the composition's Daily Crossword opens it. */
+const openToday = (composition: Composition) => composition.dailyCrossword.open();
+/** The Daily Crossword, which tells when the crossword to open may be another, such as on a new local day. */
+const todayChanges = (composition: Composition) => composition.dailyCrossword;
+
+const FAILURE = 'Could not open the Daily Crossword';
 
 /** Today's Daily Crossword for its screen: as the Core opened it, or `failed` when the opening failed. */
 export type DailyCrosswordScreenOpening = CrossingCrosswordOpening | { readonly kind: 'failed' };
 
 /**
- * Today's Daily Crossword for its screen, as the Core opened it, opened as the
- * screen opens, again in a composition reopened and again once the next
- * local day has started: `undefined` while it first opens. An opening that
- * fails is logged.
+ * Today's Daily Crossword for its screen, as the composition's Daily
+ * Crossword opens it, opened again in a composition reopened and whenever
+ * the crossword to open may be another: `undefined` while it first opens. An
+ * opening that fails is logged.
  */
 export function useDailyCrossword(): DailyCrosswordScreenOpening | undefined {
-  const today = useTodayKey(deviceClock);
-  const open = useCallback(
-    // Read again for each day: the Core opens the crossword of the day it is.
-    (composition: Composition) => composition.openDailyCrossword(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `today` is the cue to read again
-    [today],
-  );
-  const reading = useCompositionRead(open, 'Could not open the Daily Crossword');
+  const reading = useCompositionRead(openToday, FAILURE, todayChanges);
   if (reading.status === 'loading') return undefined;
   return reading.status === 'ready' ? reading.value : { kind: 'failed' };
 }
 
+const unsubscribed = () => undefined;
+
+/** The crossword's play and solve, kept up to date while there is one. */
+function useCardState(crossword: CrossingCrossword | undefined): CrossingCardState | undefined {
+  const subscribe = useCallback(
+    (listener: () => void) => crossword?.subscribe(listener) ?? unsubscribed,
+    [crossword],
+  );
+  const state = useSyncExternalStore(subscribe, () => crossword?.state);
+  const solve = useSyncExternalStore(subscribe, () => crossword?.solve);
+  if (crossword === undefined || state === undefined) return undefined;
+  return { puzzle: crossword.puzzle, state, solve, progress: crossword.progress };
+}
+
 /**
- * The card of today's Daily Crossword, read each time the screen that shows
- * it comes into view, so it shows what the crossword's screen left, again
- * in a composition reopened and again once the next local day has started; nothing while it is first read, with its Feature
- * Switch off or with no day for the local date in the Language Pack. A read
- * that fails is logged and shows no card.
+ * The card of today's Daily Crossword: the same crossword its screen plays,
+ * so it shows what the screen left, again in a composition reopened and on a
+ * new local day; nothing while it is first read, with its Feature Switch off
+ * or on a day no pattern fills. A read that fails is logged and shows no card.
  */
 export function useDailyCrosswordCard(): DailyCrosswordCardContent | undefined {
-  const composition = useComposition();
-  const today = useTodayKey(deviceClock);
-  const [read, setRead] = useState<{
-    in: Composition;
-    on: string;
-    state: CrossingCardState | undefined;
-  }>();
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      cardState(composition).then(
-        (state) => {
-          if (active) setRead({ in: composition, on: today, state });
-        },
-        (error: unknown) => {
-          logError('Could not open the Daily Crossword', error);
-          if (active) setRead({ in: composition, on: today, state: undefined });
-        },
-      );
-      return () => {
-        active = false;
-      };
-    }, [composition, today]),
-  );
-  const state = read?.in === composition && read.on === today ? read.state : undefined;
+  const reading = useCompositionRead(openToday, FAILURE, todayChanges);
+  const crossword =
+    reading.status === 'ready' && reading.value.kind === 'open'
+      ? reading.value.crossword
+      : undefined;
+  const state = useCardState(crossword);
   if (state === undefined) return undefined;
   const { dailyCrossword: strings } = editionStrings.game;
   return crossingCard(state, strings, editionStrings.dates);

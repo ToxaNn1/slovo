@@ -217,6 +217,28 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     await expect(
       owner.admin.contentQueue.publishBatch({ batchId, records: [], reason: 'Ще раз' }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: first.id,
+        batchId,
+        recordVersion: 2,
+        fields: { ...first, primaryDefinition: 'Пізніше.' },
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      agent.admin.content.flag({
+        editionId: 'uk',
+        kind: 'word',
+        id: first.id,
+        batchId,
+        reason: 'Пізніше',
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      owner.admin.contentQueue.rejectBatch({ batchId, reason: 'Пізніше' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('skips a Draft the checks now refuse: a retire naming a new Word left unticked', async () => {

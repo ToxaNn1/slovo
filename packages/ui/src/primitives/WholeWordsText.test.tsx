@@ -1,32 +1,30 @@
 import { describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 
 import { FontSizeProvider } from '../providers/FontSizeProvider';
 import { coreTokens, titleScale, typeRoles, typeStyle } from '../tokens';
+import { layOutRoom, measureLines } from './text-fit.testing';
 import { WholeWordsText } from './WholeWordsText';
 
 /** Lays the text's line out `width` wide. */
 async function layOut(testID: string, width: number) {
   const line = screen.getByTestId(testID).parent;
   if (line === null) throw new Error('The text has no line around it');
-  await fireEvent(line, 'layout', { nativeEvent: { layout: { width } } });
+  await layOutRoom(line, width);
 }
 
 /** Reports the widest word, at the size the text is tried at, as `width` wide. */
 async function measureWords(testID: string, width: number) {
-  await fireEvent(
-    screen.getByTestId(`${testID}-words`, { includeHiddenElements: true }),
-    'textLayout',
-    { nativeEvent: { lines: [{ width }] } },
-  );
+  await measureLines(screen.getByTestId(`${testID}-words`, { includeHiddenElements: true }), [
+    width,
+  ]);
 }
 
 /** Reports the whole text, at the size it is tried at, as taking `count` lines. */
-async function measureLines(testID: string, count: number) {
-  await fireEvent(
+async function countLines(testID: string, count: number) {
+  await measureLines(
     screen.getByTestId(`${testID}-lines`, { includeHiddenElements: true }),
-    'textLayout',
-    { nativeEvent: { lines: Array.from({ length: count }, () => ({ width: 100 })) } },
+    Array.from({ length: count }, () => 100),
   );
 }
 
@@ -105,12 +103,12 @@ describe('WholeWordsText', () => {
     const shown = screen.getByTestId('word');
     const line = shown.parent;
     if (line === null) throw new Error('The word has no line around it');
-    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 240 } } });
+    await layOutRoom(line, 240);
     const measured = screen
       .getAllByText('Hedgehog', { includeHiddenElements: true })
       .find((element) => element !== shown);
     if (measured === undefined) throw new Error('The word is not measured');
-    await fireEvent(measured, 'textLayout', { nativeEvent: { lines: [{ width: 240 }] } });
+    await measureLines(measured, [240]);
 
     expect(screen.getByTestId('word')).toHaveStyle({ fontSize: 44 });
   });
@@ -220,10 +218,10 @@ describe('WholeWordsText', () => {
     await layOut('phrase', 300);
     await measureWords('phrase', 200);
     // At its start the phrase takes four lines, a step lower three.
-    await measureLines('phrase', 4);
+    await countLines('phrase', 4);
     expect(screen.getByTestId('phrase')).toHaveStyle({ opacity: 0 });
     await measureWords('phrase', 180);
-    await measureLines('phrase', 3);
+    await countLines('phrase', 3);
 
     const phrase = screen.getByTestId('phrase');
     expect(phrase).toHaveStyle({ fontSize: lower });

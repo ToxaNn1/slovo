@@ -13,7 +13,8 @@ import {
 
 import { parseAnswer } from '../../answer';
 
-import { fakeGroupPost, postToGroup, sentState, settled } from '../render/render-api';
+import { fakeRenders } from '../render/fake-renders';
+import { postToGroup } from '../render/render-life';
 
 /** A video file the owner picked, with what the browser read of it. */
 export interface SourceUpload {
@@ -125,28 +126,25 @@ export function fakeOverlayApi({
     /** The next group post waits until the returned function is called. */
     holdGroupNext(): () => void;
   } {
-  const first = states[0];
-  if (first === undefined) throw new Error('fakeOverlayApi needs at least one state');
-  const group = fakeGroupPost();
+  const renders = fakeRenders<OverlayRender>({
+    states,
+    name: 'overlay render',
+    browserMade: (render) => ({
+      url: 'https://r2.test/overlay-browser.mp4',
+      seconds: overlaySeconds(render.source, render.overlay),
+    }),
+  });
   const log: FakeOverlayLog = {
     sources: [],
     requests: [],
-    uploads: [],
-    sentToGroup: group.sentToGroup,
-  };
-  const renders = new Map<string, { render: OverlayRender; step: number }>();
-  const find = (renderId: string) => {
-    const entry = renders.get(renderId);
-    if (entry === undefined) throw new Error(`no overlay render ${renderId}`);
-    return entry;
+    uploads: renders.uploads,
+    sentToGroup: renders.sentToGroup,
   };
   return {
     ...log,
-    advance() {
-      for (const entry of renders.values()) entry.step += 1;
-    },
-    failGroupNext: group.failGroupNext,
-    holdGroupNext: group.holdGroupNext,
+    advance: renders.advance,
+    failGroupNext: renders.failGroupNext,
+    holdGroupNext: renders.holdGroupNext,
     uploadSource({ file, mime, facts }) {
       const source: Source = {
         id: crypto.randomUUID(),
@@ -162,44 +160,19 @@ export function fakeOverlayApi({
       log.requests.push(request);
       const source = log.sources.find(({ id }) => id === request.sourceId);
       if (source === undefined) return Promise.reject(new Error('no such source'));
-      const render: OverlayRender = {
-        id: crypto.randomUUID(),
-        source,
-        overlay: request.overlay,
-        size: request.size,
-        createdAt: new Date(now()).toISOString(),
-        state: first,
-      };
-      renders.set(render.id, { render, step: 0 });
-      return Promise.resolve(render);
+      return Promise.resolve(
+        renders.add((state) => ({
+          id: crypto.randomUUID(),
+          source,
+          overlay: request.overlay,
+          size: request.size,
+          createdAt: new Date(now()).toISOString(),
+          state,
+        })),
+      );
     },
-    overlayRender(renderId) {
-      const entry = find(renderId);
-      const state = states[Math.min(entry.step, states.length - 1)];
-      if (state !== undefined && !settled(entry.render.state)) {
-        entry.render = { ...entry.render, state };
-      }
-      return Promise.resolve(entry.render);
-    },
-    uploadOverlayVideo(renderId, video) {
-      log.uploads.push({ renderId, video });
-      const entry = find(renderId);
-      entry.render = {
-        ...entry.render,
-        state: {
-          status: 'done',
-          by: 'browser',
-          url: 'https://r2.test/overlay-browser.mp4',
-          seconds: overlaySeconds(entry.render.source, entry.render.overlay),
-          group: 'sent',
-        },
-      };
-      return Promise.resolve(entry.render);
-    },
-    async sendToGroup(renderId) {
-      const entry = find(renderId);
-      await group.post(renderId);
-      entry.render = { ...entry.render, state: sentState(entry.render.state) };
-    },
+    overlayRender: renders.read,
+    uploadOverlayVideo: renders.upload,
+    sendToGroup: renders.sendToGroup,
   };
 }
