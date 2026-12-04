@@ -661,13 +661,16 @@ describe('the Feed', () => {
       time.advance(60_000);
       const restarted = await run({ records, clock: time.clock, random: randomOf(0.5) });
 
-      // It reopens on the new Cycle's first card, after today's Word of the Day
-      // of the last Cycle, and goes on in the new Cycle's order.
-      const offered = await walk(restarted);
-      const newOrder = await walk(await run({ random: randomOf(0.75) }));
-      expect(offered.slice(restarted.startPosition)).toEqual(
-        newOrder.filter((id) => id !== offered[0]),
+      // It reopens on the new Cycle's first card, after the last Cycle's cards
+      // from today's Word of the Day on, and goes on in the new Cycle's order.
+      const today = restarted.cards[0]?.entryId;
+      expect(wordOfTheDayOf(restarted.cards[0])).toBeDefined();
+      const offered = await walk(
+        restarted,
+        entryIdsOf(restarted.cards.slice(restarted.startPosition)),
       );
+      const newOrder = await walk(await run({ random: randomOf(0.75) }));
+      expect(offered).toEqual(newOrder.filter((id) => id !== today));
     });
 
     it('leaves the last position on the last Word, so the app reopens there and the end-of-Cycle card follows again', async () => {
@@ -899,9 +902,9 @@ describe('the Word of the Day in the Feed', () => {
 
     const reopened = await run({ records, clock: fakeClock('2026-10-11T21:00:00+03:00').clock });
 
-    expect(entryIdsOf(reopened.cards)).toEqual([first.cards[0]?.entryId, first.cards[2]?.entryId]);
+    expect(entryIdsOf(reopened.cards)).toEqual(entryIdsOf(first.cards.slice(0, 3)));
     expect(wordOfTheDayOf(reopened.cards[0])).toEqual({ year: 2026, month: 10, day: 11 });
-    expect(reopened.startPosition).toBe(1);
+    expect(reopened.startPosition).toBe(2);
   });
 
   it('is chosen again, next after the card the reader was on, when the app reopens the same local day after it was Hidden', async () => {
@@ -2459,5 +2462,171 @@ describe('the Quick Question in the Feed', () => {
       if (at !== position) expect(each).toBe(before[at]);
     });
     expect(told).toEqual([feed.cards]);
+  });
+});
+
+describe('landing on the Word of the Day', () => {
+  /** A Feed whose reader read on to the card at `to`, past today's Word of the Day, which stays on screen. */
+  async function readOn(to: number) {
+    const time = fakeClock('2026-10-11T09:00:00+03:00');
+    const feed = await run({ clock: time.clock });
+    for (let position = 0; position <= to; position++) {
+      await feed.show(position);
+      time.advance(SEEN_DWELL_MS);
+    }
+    return feed;
+  }
+
+  /** How many cards of today's Word of the Day the Feed holds. */
+  const wordOfTheDayCards = (feed: Feed) =>
+    feed.cards.filter((card) => wordOfTheDayOf(card) !== undefined).length;
+
+  it("puts its card right before the reader's card, and the next swipe goes on from the reader's card", async () => {
+    const feed = await readOn(4);
+    const read = entryIdsOf(feed.cards.slice(0, 5));
+    const today = read[0];
+
+    expect(await feed.landOnWordOfTheDay()).toBe(4);
+
+    expect(feed.position).toBe(4);
+    expect(wordOfTheDayOf(feed.cards[4])).toEqual({ year: 2026, month: 10, day: 11 });
+    expect(entryIdsOf(feed.cards.slice(0, 6))).toEqual([...read.slice(0, 4), today, read[4]]);
+    await feed.show(5);
+    expect(feed.cards[feed.position]?.entryId).toBe(read[4]);
+  });
+
+  it('takes its card away once the reader leaves it, so the Feed holds no second one', async () => {
+    const feed = await readOn(4);
+    const read = entryIdsOf(feed.cards.slice(0, 5));
+    await feed.landOnWordOfTheDay();
+
+    await feed.show(5);
+
+    expect(wordOfTheDayCards(feed)).toBe(1);
+    expect(feed.position).toBe(4);
+    expect(entryIdsOf(feed.cards.slice(0, 5))).toEqual(read);
+    // The swipe after the reader's card brings a card they haven't read.
+    await feed.show(5);
+    expect(read).not.toContain(feed.cards[5]?.entryId);
+  });
+
+  it('takes its card away when the reader swipes back from it too', async () => {
+    const feed = await readOn(4);
+    const read = entryIdsOf(feed.cards.slice(0, 5));
+    await feed.landOnWordOfTheDay();
+
+    await feed.show(3);
+
+    expect(wordOfTheDayCards(feed)).toBe(1);
+    expect(feed.position).toBe(3);
+    expect(entryIdsOf(feed.cards.slice(0, 5))).toEqual(read);
+  });
+
+  it('keeps its card while the Feed is out of sight, with the reader on it', async () => {
+    const feed = await readOn(4);
+    const read = entryIdsOf(feed.cards.slice(0, 5));
+    await feed.show(undefined);
+
+    expect(await feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.position).toBe(4);
+
+    await feed.show(4);
+    expect(wordOfTheDayCards(feed)).toBe(2);
+    await feed.show(5);
+    expect(wordOfTheDayCards(feed)).toBe(1);
+    expect(feed.cards[feed.position]?.entryId).toBe(read[4]);
+  });
+
+  it('lands on the card it put there when asked again on it', async () => {
+    const feed = await readOn(4);
+    await feed.landOnWordOfTheDay();
+    const cards = feed.cards;
+
+    expect(await feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.cards).toBe(cards);
+  });
+
+  it('lands on its own card when the reader is on it or on the card right after it', async () => {
+    const feed = await readOn(0);
+    expect(await feed.landOnWordOfTheDay()).toBe(0);
+    expect(feed.position).toBe(0);
+
+    await feed.show(1);
+    const cards = feed.cards;
+    expect(await feed.landOnWordOfTheDay()).toBe(0);
+
+    expect(feed.position).toBe(0);
+    expect(feed.cards).toBe(cards);
+  });
+});
+
+describe("the reader's place after the app reopens", () => {
+  /** The Words of a pack large enough to swipe 50 cards. */
+  const many = Array.from({ length: 80 }, (_, index) => word(`w_many${String(index)}`));
+
+  /** A Feed whose reader swiped on to the card at `to`, each card Seen. */
+  async function swipeTo(to: number, records: Map<string, string>) {
+    const time = fakeClock('2026-10-11T09:00:00+03:00');
+    const feed = await run({ records, words: many, clock: time.clock });
+    for (let position = 0; position <= to; position++) {
+      await feed.show(position);
+      time.advance(SEEN_DWELL_MS);
+    }
+    return feed;
+  }
+
+  it('opens on the card the reader stopped on, with the cards before it as they were', async () => {
+    const records = new Map<string, string>();
+    const first = await swipeTo(50, records);
+    const shown = entryIdsOf(first.cards);
+
+    const reopened = await run({
+      records,
+      words: many,
+      clock: fakeClock('2026-10-11T21:00:00+03:00').clock,
+    });
+
+    expect(reopened.startPosition).toBe(50);
+    expect(entryIdsOf(reopened.cards)).toEqual(shown.slice(0, 51));
+    expect(wordOfTheDayOf(reopened.cards[0])).toEqual({ year: 2026, month: 10, day: 11 });
+    // The swipes after it go on with cards the reader hasn't seen.
+    await reopened.show(50);
+    await reopened.show(51);
+    await reopened.show(52);
+    expect(shown).not.toContain(reopened.cards[52]?.entryId);
+  });
+
+  it("opens on the card the reader stopped on before a landing's card the app was closed on", async () => {
+    const records = new Map<string, string>();
+    const first = await swipeTo(10, records);
+    const shown = entryIdsOf(first.cards);
+    await first.landOnWordOfTheDay();
+
+    const reopened = await run({
+      records,
+      words: many,
+      clock: fakeClock('2026-10-11T21:00:00+03:00').clock,
+    });
+
+    expect(reopened.startPosition).toBe(10);
+    expect(entryIdsOf(reopened.cards)).toEqual(shown.slice(0, 11));
+    expect(reopened.cards.filter((card) => wordOfTheDayOf(card) !== undefined)).toHaveLength(1);
+  });
+
+  it("opens on the new local day's Word of the Day the next day", async () => {
+    const records = new Map<string, string>();
+    const first = await swipeTo(10, records);
+
+    const nextDay = await run({
+      records,
+      words: many,
+      clock: fakeClock('2026-10-12T09:00:00+03:00').clock,
+    });
+
+    expect(nextDay.startPosition).toBe(0);
+    expect(nextDay.cards).toHaveLength(1);
+    expect(wordOfTheDayOf(nextDay.cards[0])).toEqual({ year: 2026, month: 10, day: 12 });
+    // Not one the reader saw: the card they stopped on was never left, so it is not Seen.
+    expect(entryIdsOf(first.cards.slice(0, 10))).not.toContain(nextDay.cards[0]?.entryId);
   });
 });

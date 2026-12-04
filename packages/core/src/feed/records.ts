@@ -65,8 +65,21 @@ export const feedRecords = {
     }),
     { sync: 'device-only' },
   ),
-  /** The card the reader was on last on this device, and the local date they were on it. */
-  feedPosition: declareRecord('feed.position', EntryOnDateSchema, { sync: 'device-only' }),
+  /**
+   * The card the reader was on last on this device, and the local date they
+   * were on it, with the Entries of the Feed's cards before it then, oldest
+   * first, so the Feed reopens the same day with the same cards before it;
+   * the ones from `cycleFrom` on were of the current Cycle, the ones before
+   * it of an earlier one. A record kept before the list has none.
+   */
+  feedPosition: declareRecord(
+    'feed.position',
+    EntryOnDateSchema.extend({
+      before: z.array(z.string()).optional(),
+      cycleFrom: z.number().int().nonnegative().optional(),
+    }),
+    { sync: 'device-only' },
+  ),
   /** The current Cycle: its number and the seed of its shuffle. */
   cycle: declareRecord(
     'feed.cycle',

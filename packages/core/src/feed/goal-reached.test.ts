@@ -212,7 +212,7 @@ describe('«Ціль дня виконано!»', () => {
 
     const goalCardOf = async (records: Map<string, string>) => {
       const later = await run({ records, at: '2026-10-11T20:00:00+03:00' });
-      const at = await readOn(later, 0, 3);
+      const at = await readOn(later, later.feed.startPosition, 3);
       const card = at === undefined ? undefined : later.feed.cards[at];
       return card?.kind === 'notice' && card.notice === 'goalReached' ? card : undefined;
     };

@@ -138,7 +138,8 @@ const entryIdsOf = (cards: readonly FeedCard[]) => cards.flatMap((card) => card.
  * cards so far, until it repeats, reaches the end of the Cycle or runs out.
  */
 async function walk(feed: Feed): Promise<string[]> {
-  const ids = entryIdsOf(feed.cards);
+  // From the card the Feed opens on: a reopened Feed holds the cards before it, of an earlier Cycle too.
+  const ids = entryIdsOf(feed.cards.slice(feed.startPosition));
   for (;;) {
     const id = (await feed.next())?.entryId;
     if (id === undefined || ids.includes(id)) return ids;
