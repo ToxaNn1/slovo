@@ -194,7 +194,6 @@ describe('Settings, as the board', () => {
         'settings-rarity',
         'settings-row-my-mix',
         'settings-row-rarity-test',
-        'settings-row-badges',
         'settings-row-questionnaire',
         'settings-row-streak-break',
         'settings-no-counters',
@@ -586,18 +585,14 @@ describe('Settings › «Без лічильників»', () => {
 });
 
 describe('Settings › Значки', () => {
-  it('shows the «Значки» row while its switch is on, and no «Профіль» row: the Profile is a tab', async () => {
+  it('shows no «Відзнаки» row, no «Показати підказку жестів» row and no «Профіль» row', async () => {
     await renderSettings();
 
-    expect(screen.getByTestId('settings-row-badges')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-row-rarity-test')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-row-badges')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-row-gestures-hint')).not.toBeOnTheScreen();
     // The back tile names the Profile; no row of the list opens it.
     expect(screen.queryByTestId('settings-row-profile')).not.toBeOnTheScreen();
-  });
-
-  it('shows no «Значки» row while the Edition turns the Badges off', async () => {
-    await renderSettings({ badges: false });
-
-    expect(screen.queryByTestId('settings-row-badges')).not.toBeOnTheScreen();
   });
 });
 

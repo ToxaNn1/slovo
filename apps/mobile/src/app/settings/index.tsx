@@ -21,9 +21,7 @@ import { useComposition } from '@/composition';
 import { useAccountInEffect } from '@/account/account';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
-import { useShowGesturesHintAgain } from '@/feed/gestures-hint';
 import { useHiddenSummary } from '@/mix/hidden';
-import { keep } from '@/keep';
 import { useSubscribed } from '@/opening';
 import { dayText } from '@/progress/day-text';
 import { useMixSummary } from '@/mix/mix';
@@ -84,7 +82,6 @@ function SettingsList() {
   const shown = useShown();
   const privacyRows = usePrivacyRows();
   const router = useRouter();
-  const showGesturesHintAgain = useShowGesturesHintAgain();
   const breakLastDay = useSubscribed(useComposition().streakBreak, ({ state }) =>
     state.kind === 'running' ? state.lastDay : undefined,
   );
@@ -290,38 +287,6 @@ function SettingsList() {
                   kind: 'chevron',
                   onPress: () => {
                     openScreen('/settings/rarity-test');
-                  },
-                }}
-              />
-            )}
-            {edition.isFeatureEnabled('badges') && (
-              <SettingsRow
-                testID="settings-row-badges"
-                icon="badges"
-                label={strings.rows.badges}
-                subtitle={subtitles.badges}
-                end={{
-                  kind: 'chevron',
-                  onPress: () => {
-                    openScreen('/settings/badges');
-                  },
-                }}
-              />
-            )}
-            {edition.isFeatureEnabled('gesturesHintAgain') && (
-              <SettingsRow
-                testID="settings-row-gestures-hint"
-                icon="gesturesHint"
-                label={strings.rows.gesturesHint}
-                subtitle={subtitles.gesturesHint}
-                end={{
-                  kind: 'chevron',
-                  onPress: () => {
-                    void keep('showing the gestures hint again', showGesturesHintAgain()).then(
-                      () => {
-                        router.navigate('/feed');
-                      },
-                    );
                   },
                 }}
               />
