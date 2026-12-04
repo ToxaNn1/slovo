@@ -18,8 +18,7 @@ const valueOf = <T>(record: UserStateRecord<T>, value: unknown) =>
  * app drops.
  */
 export type RecordRead<T> =
-  | { readonly kind: 'read'; readonly id: string; readonly value: T }
-  | { readonly kind: 'unread' };
+  { readonly kind: 'read'; readonly id: string; readonly value: T } | { readonly kind: 'unread' };
 
 const readOf = <T>(id: string, value: T | undefined): RecordRead<T> =>
   value === undefined ? { kind: 'unread' } : { kind: 'read', id, value };

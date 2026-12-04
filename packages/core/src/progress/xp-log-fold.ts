@@ -53,11 +53,11 @@ export interface XpLogMilestones {
 /** Counts XP records in turn: Review XP up to the daily cap of its date, Seen-Word records up to the Daily Goal of theirs. */
 export interface XpCounter {
   /** The XP the record counts, given the records counted before it. */
-  count(record: XpEntryRecord): number;
+  readonly count: (record: XpEntryRecord) => number;
   /** The Review XP counted on a local date so far. */
-  reviewXpOf(date: string): number;
+  readonly reviewXpOf: (date: string) => number;
   /** The Seen-Word records counted on a local date so far. */
-  seenWordsOf(date: string): number;
+  readonly seenWordsOf: (date: string) => number;
 }
 
 /**
@@ -74,19 +74,19 @@ export interface XpLogFold {
    * `null` where «Без цілі» turned it off, `undefined` before any. With `at`,
    * the goal set by that instant of the day.
    */
-  goalSetOn(date: string, at?: string): DailyGoal | null | undefined;
+  readonly goalSetOn: (date: string, at?: string) => DailyGoal | null | undefined;
   /** The Daily Goal in force on a local date (at an instant of it): none while it is off or none is set. */
-  goalOf(date: string, at?: string): DailyGoal | undefined;
+  readonly goalOf: (date: string, at?: string) => DailyGoal | undefined;
   /** Whether a record counts: it comes after the latest reset marker, or there is none. */
-  counts(record: XpRecord): boolean;
+  readonly counts: (record: XpRecord) => boolean;
   /** A counter of XP records afresh, by the same caps. */
-  counter(): XpCounter;
+  readonly counter: () => XpCounter;
   /**
    * Folds in a record kept after the fold was made, in the order kept, so an
    * append costs its own record. A record at or before the marker counts
    * nothing; a `word-goal`, a reset or an id kept before needs a fold anew.
    */
-  add(id: string, record: XpRecord): void;
+  readonly add: (id: string, record: XpRecord) => void;
   /** All XP earned after the marker. */
   readonly total: number;
   /** The XP earned on each local date that has any. */
@@ -116,9 +116,9 @@ export interface XpLogFold {
   /** The Daily Goals in XP of ADR 0066, set before the Daily Goal counted Words. */
   readonly xpGoals: readonly XpGoalRecord[];
   /** The Review XP counted on a local date. */
-  reviewXpOf(date: string): number;
+  readonly reviewXpOf: (date: string) => number;
   /** The Seen-Word records counted on a local date. */
-  seenWordsOf(date: string): number;
+  readonly seenWordsOf: (date: string) => number;
 }
 
 /**

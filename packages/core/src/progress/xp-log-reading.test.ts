@@ -230,9 +230,7 @@ describe('the readers of an Account’s synced records', () => {
     expect(readRecords(savedRecords.favorites, { ...favorite, value: 3 })).toEqual({
       kind: 'unread',
     });
-    expect(
-      readRecords(savedRecords.favorites, { key: 'favorites.', value: 'x' }),
-    ).toBeUndefined();
+    expect(readRecords(savedRecords.favorites, { key: 'favorites.', value: 'x' })).toBeUndefined();
     expect(readRecords(knowledgeRecords.knowledge, knowledge)).toMatchObject({
       kind: 'read',
       id: 'w_2',

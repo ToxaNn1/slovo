@@ -91,7 +91,10 @@ test('the Account page words the progress the Core folds and derives, on today i
 });
 
 test('a Break and a Badge read by their start and name', () => {
-  const card = NAMES.card === undefined ? undefined : { ...NAMES.card, badges: [{ id: 'first', name: 'Перший крок' }] };
+  const card =
+    NAMES.card === undefined
+      ? undefined
+      : { ...NAMES.card, badges: [{ id: 'first', name: 'Перший крок' }] };
   const blocks = recordsBlocks(
     [xp('k', 25, { kind: 'break', days: 5 }), xp('b', 26, { kind: 'badge', badge: 'first' })],
     { ...NAMES, card },
@@ -111,11 +114,7 @@ test('the Daily Crossword shows the solves, the best and the average Solve time'
       amount: 10,
       ...(solveSeconds === undefined ? {} : { solveSeconds }),
     });
-  const blocks = recordsBlocks(
-    [solve(20, 95), solve(21, 65), solve(22)],
-    NAMES,
-    TODAY,
-  );
+  const blocks = recordsBlocks([solve(20, 95), solve(21, 65), solve(22)], NAMES, TODAY);
 
   expect(linesOf(blocks, 'Кросворд дня')).toEqual([
     'Розвʼязано: 3',
