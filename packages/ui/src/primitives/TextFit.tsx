@@ -1,0 +1,166 @@
+import { useCallback, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
+
+/**
+ * Drawing a text whole in its room at every Text size: the one rule every
+ * text that measures itself to fit follows. A text that shrinks to fit is
+ * measured in an unseen copy (`UnseenMeasure`), the measure counts only for
+ * what it was taken for (`useTextFit`'s key), a room not laid out yet never
+ * scales a text away, and a text stays hidden until it is settled.
+ */
+
+/**
+ * Slack against rounding: a text shrunk to its room's width is drawn a point
+ * narrower than the room, so rounding never pushes it back over the edge, and
+ * a measured height may run half a point past its room and still fit.
+ */
+export const fitSlack = { width: 1, height: 0.5 } as const;
+
+/**
+ * The scale a line `natural` wide at full size is drawn at in a room `room`
+ * wide: its full size while it fits, else just under the room. A line that
+ * fits keeps its size, so a view that hugs the text never narrows it again.
+ */
+export function widthScale(room: number, natural: number): number {
+  return natural > room ? (room - fitSlack.width) / natural : 1;
+}
+
+/** Whether what was measured `measured` tall fits a room `room` tall. */
+export function fitsHeight(measured: number, room: number): boolean {
+  return measured <= room + fitSlack.height;
+}
+
+/**
+ * The scale content `natural` big at full size is drawn at in a room `room`
+ * big: never above its full size, and no wider or taller than the room. A
+ * side not measured yet (0) does not limit it.
+ */
+export function boxScale(
+  room: { readonly width: number; readonly height: number },
+  natural: { readonly width: number; readonly height: number },
+): number {
+  return Math.min(
+    1,
+    natural.width > 0 ? room.width / natural.width : 1,
+    natural.height > 0 ? room.height / natural.height : 1,
+  );
+}
+
+/**
+ * The scale a wrapping text drawn at `scale`, measured `measured` tall with
+ * `padding` around it, takes to fit a room `room` tall: the same while it
+ * fits, smaller by about the share of its area missing when it does not, by
+ * `margin` more, and never under `floor`. Lines grow with the font size and so
+ * does every line's length: a text's area goes as the square of its scale.
+ */
+export function areaScale({
+  measured,
+  room,
+  scale,
+  padding,
+  floor,
+  margin,
+}: {
+  readonly measured: number;
+  readonly room: number | undefined;
+  readonly scale: number;
+  readonly padding: number;
+  readonly floor: number;
+  readonly margin: number;
+}): number {
+  if (room === undefined || fitsHeight(measured, room) || scale <= floor) return scale;
+  const space = room - padding;
+  const text = measured - padding;
+  if (space <= 0 || text <= 0) return scale;
+  return Math.max(floor, scale * Math.sqrt(space / text) * margin);
+}
+
+/** How far a text that steps down to fit shrinks at a time, as a share of its full size. */
+export const shrinkStep = 0.05;
+
+/**
+ * A scale that steps down by `shrinkStep` while what is drawn at it does not
+ * fit, until `floor`. Each report names the scale it was measured at, so a
+ * stale measure never steps twice.
+ */
+export function useShrinkSteps(
+  floor: number,
+): [scale: number, report: (measuredAt: number, fits: boolean) => void] {
+  const [scale, setScale] = useState(1);
+  const report = useCallback(
+    (measuredAt: number, fits: boolean) => {
+      if (fits) return;
+      setScale((current) =>
+        current === measuredAt && current > floor
+          ? Math.max(floor, Math.round((current - shrinkStep) * 100) / 100)
+          : current,
+      );
+    },
+    [floor],
+  );
+  return [scale, report];
+}
+
+/**
+ * The room a text is drawn in and its widest line as measured, for one
+ * `key`: whatever the measure depends on, such as the text and the size it
+ * was tried at. A measure taken for another key is passed over, and so is a
+ * room not laid out yet, which reports no width. `scale` is `widthScale` of
+ * the two, `undefined` until both are known; the text is settled then.
+ */
+export function useTextFit(key: string): {
+  readonly room: number | undefined;
+  readonly widest: number | undefined;
+  readonly scale: number | undefined;
+  readonly onRoomLayout: (event: LayoutChangeEvent) => void;
+  readonly onMeasureLayout: (event: TextLayoutEvent) => void;
+} {
+  const [room, setRoom] = useState<number>();
+  const [measure, setMeasure] = useState<{ readonly key: string; readonly width: number }>();
+  const widest = measure?.key === key ? measure.width : undefined;
+  return {
+    room,
+    widest,
+    scale: room === undefined || widest === undefined ? undefined : widthScale(room, widest),
+    onRoomLayout: (event) => {
+      const { width } = event.nativeEvent.layout;
+      if (width > 0) setRoom(width);
+    },
+    onMeasureLayout: (event) => {
+      const width = Math.max(0, ...event.nativeEvent.lines.map((line) => line.width));
+      if (Number.isFinite(width)) setMeasure({ key, width });
+    },
+  };
+}
+
+/** A line wide enough that no measured line of a fitting text wraps in it. */
+const unbounded = 10000;
+
+/**
+ * The unseen copy a fitting text is measured in: out of the layout, at the
+ * top left of its parent, so nothing clips it and it moves nothing; never
+ * seen, touched or read by VoiceOver. It is `width` wide, or wide enough that
+ * no line wraps.
+ */
+export function UnseenMeasure({
+  width = unbounded,
+  children,
+}: {
+  width?: number | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.unseen, { width }]}
+    >
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  unseen: { position: 'absolute', top: 0, left: 0, opacity: 0 },
+});
