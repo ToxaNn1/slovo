@@ -74,6 +74,7 @@ import { createApp } from './app';
 import { deleteCollectionLink } from './collection-links/collection-link-delete';
 import { createDatabase, type Database } from './database/database';
 import { migrateDatabase } from './database/migrate';
+import { newBatch } from './content/batches';
 import { createMediaRows } from './content/media-rows';
 import { createContentStore } from './content/content-store';
 import { accounts, contentBatches, contentWords, sessions, signInMethods } from './database/schema';
@@ -1027,11 +1028,7 @@ export async function contentWordsOf(
   { retired = false }: { readonly retired?: boolean } = {},
 ): Promise<void> {
   if (ids.length === 0) return;
-  const [batch] = await db
-    .insert(contentBatches)
-    .values({ editionId, changedBy: 'agent:test', createdAt: new Date() })
-    .returning({ id: contentBatches.id });
-  if (batch === undefined) throw new Error('the batch was not written');
+  const batchId = await newBatch(db, { editionId, changedBy: 'agent:test', createdAt: new Date() });
   await db
     .insert(contentWords)
     .values(
@@ -1044,7 +1041,7 @@ export async function contentWordsOf(
         retired,
         changedBy: 'agent:test' as const,
         changedAt: new Date(),
-        batchId: batch.id,
+        batchId,
         needsNewRecording: false,
       })),
     )
