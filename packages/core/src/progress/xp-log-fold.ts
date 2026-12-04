@@ -1,0 +1,429 @@
+import type { DailyGoal } from '@slovo/contracts';
+
+import { dayNumber, parseLocalDate } from '../local-date';
+import type { XpRecord } from './records';
+import { ACTIVE_DAY_XP } from './streak';
+
+type WordGoalRecord = Extract<XpRecord, { kind: 'word-goal' }>;
+type XpGoalRecord = Extract<XpRecord, { kind: 'daily-goal' }>;
+type XpEntryRecord = Extract<XpRecord, { kind: 'xp' }>;
+
+/** The latest reset marker of a Progress reset: the fold counts only the records after its instant. */
+export interface ResetMarker {
+  readonly id: string;
+  readonly date: string;
+  readonly at: string;
+}
+
+/** The rules of the Edition the fold of the XP log follows. */
+export interface XpLogRules {
+  /** The Review XP a local day counts at most (the Edition's XP table). */
+  readonly reviewDailyCap: number;
+  /** Whether the Daily Goal is on (its Feature Switch): off, no day has a goal in force. */
+  readonly dailyGoal: boolean;
+}
+
+/** A record of the XP log by its id, with its instant, as a day lists them. */
+export interface KeptRecord {
+  readonly at: string;
+  readonly id: string;
+  readonly record: XpRecord;
+}
+
+/** What the XP log holds for the Badges (ADR 0066), derived from its records. */
+export interface XpLogMilestones {
+  /** The Game Modes with a win: a finished Game with at least half the answers right, which earned XP. */
+  readonly wins: ReadonlySet<string>;
+  /** The right Game answers that earned XP, by Game Mode. */
+  readonly rightByMode: ReadonlyMap<string, number>;
+  /** The Game Modes with a finished Game right in every Round. */
+  readonly flawless: ReadonlySet<string>;
+  /** Each Game answer, right (one that earned XP) or wrong, with its Game Mode, in the order given. */
+  readonly answers: readonly { readonly mode: string; readonly right: boolean }[];
+  /** The rarities of the Words with a right Game answer that earned XP. */
+  readonly rightRarities: ReadonlySet<number>;
+  /** The local dates of the Daily Crosswords solved. */
+  readonly crosswords: ReadonlySet<string>;
+  /** The Badges earned: the local date each was earned on, by Badge id. */
+  readonly badges: ReadonlyMap<string, string>;
+  /** The Badges the reader has opened, which ends their «НОВА» mark, by Badge id. */
+  readonly opened: ReadonlySet<string>;
+}
+
+/** Counts XP records in turn: Review XP up to the daily cap of its date, Seen-Word records up to the Daily Goal of theirs. */
+export interface XpCounter {
+  /** The XP the record counts, given the records counted before it. */
+  count(record: XpEntryRecord): number;
+  /** The Review XP counted on a local date so far. */
+  reviewXpOf(date: string): number;
+  /** The Seen-Word records counted on a local date so far. */
+  seenWordsOf(date: string): number;
+}
+
+/**
+ * The XP log folded (ADR 0066): what its records after the latest reset
+ * marker come to. Every progress value the app shows is read off it.
+ */
+export interface XpLogFold {
+  /** The latest reset marker, by instant and then by id; none before the first Progress reset. */
+  readonly marker: ResetMarker | undefined;
+  /** The `word-goal` records by date and instant, a reset leaving them. */
+  readonly wordGoals: readonly WordGoalRecord[];
+  /**
+   * The Daily Goal set on a local date: the last `word-goal` on or before it,
+   * `null` where «Без цілі» turned it off, `undefined` before any. With `at`,
+   * the goal set by that instant of the day.
+   */
+  goalSetOn(date: string, at?: string): DailyGoal | null | undefined;
+  /** The Daily Goal in force on a local date (at an instant of it): none while it is off or none is set. */
+  goalOf(date: string, at?: string): DailyGoal | undefined;
+  /** Whether a record counts: it comes after the latest reset marker, or there is none. */
+  counts(record: XpRecord): boolean;
+  /** A counter of XP records afresh, by the same caps. */
+  counter(): XpCounter;
+  /**
+   * Folds in a record kept after the fold was made, in the order kept, so an
+   * append costs its own record. A record at or before the marker counts
+   * nothing; a `word-goal`, a reset or an id kept before needs a fold anew.
+   */
+  add(id: string, record: XpRecord): void;
+  /** All XP earned after the marker. */
+  readonly total: number;
+  /** The XP earned on each local date that has any. */
+  readonly byDate: ReadonlyMap<string, number>;
+  /**
+   * The Active Days the log makes: a day with a Daily Goal once it is met, a
+   * day without one with at least 5 XP, a day with 5 XP before its goal was set.
+   */
+  readonly active: ReadonlySet<string>;
+  /** The local dates the Daily Goal was met on: their `goal-met` records. */
+  readonly met: ReadonlySet<string>;
+  /** The missed local dates a consumed Streak freeze covers. */
+  readonly frozen: ReadonlySet<string>;
+  /** The length of each Break and when it was started last, by the local date it starts on. */
+  readonly started: ReadonlyMap<string, { readonly days: number; readonly at: string }>;
+  /** The days each Break covers by the local date it starts on, cut at the day it ended early. */
+  readonly breaks: ReadonlyMap<string, number>;
+  /** The Daily Crosswords solved, by their date, with the Solve time in seconds where it was kept. */
+  readonly solves: ReadonlyMap<string, number | undefined>;
+  /** The Games finished. */
+  readonly finished: number;
+  /** The right Game answers: the Rounds that earned XP. */
+  readonly right: number;
+  readonly milestones: XpLogMilestones;
+  /** The counted records of each local date, by instant and then by id. */
+  readonly ofDate: ReadonlyMap<string, readonly KeptRecord[]>;
+  /** The Daily Goals in XP of ADR 0066, set before the Daily Goal counted Words. */
+  readonly xpGoals: readonly XpGoalRecord[];
+  /** The Review XP counted on a local date. */
+  reviewXpOf(date: string): number;
+  /** The Seen-Word records counted on a local date. */
+  seenWordsOf(date: string): number;
+}
+
+/**
+ * Where `item` goes in `inOrder`, a list by instant and then by id, so the
+ * records at one instant read the same on every device: after every item
+ * not after it.
+ */
+function placeOf(
+  inOrder: readonly Pick<KeptRecord, 'at' | 'id'>[],
+  item: Pick<KeptRecord, 'at' | 'id'>,
+): number {
+  let low = 0;
+  let high = inOrder.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const other = inOrder[middle];
+    if (other === undefined) break;
+    const before = other.at === item.at ? other.id <= item.id : other.at < item.at;
+    if (before) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * The date of the Daily Crossword a record's id names. A crossword opened
+ * before midnight and solved after is still its own date's, while its XP is
+ * the day's it was earned on, so the run of crosswords reads the id and not
+ * the record's date.
+ */
+const crosswordDateOf = (id: string): string | undefined =>
+  /^daily-crossword-(\d{4}-\d{2}-\d{2})$/.exec(id)?.[1];
+
+/** The latest reset marker by instant, then by id, so every device picks the same one. */
+function latestMarker(records: Iterable<[string, XpRecord]>): ResetMarker | undefined {
+  let latest: ResetMarker | undefined;
+  for (const [id, record] of records) {
+    if (record.kind !== 'reset') continue;
+    if (
+      latest === undefined ||
+      record.at > latest.at ||
+      (record.at === latest.at && id > latest.id)
+    )
+      latest = { id, date: record.date, at: record.at };
+  }
+  return latest;
+}
+
+/**
+ * The days each Break covers, by its start, cut at the day it ended early;
+ * a Break started again after it ended, on its first day, is not cut.
+ */
+function breaksOf(
+  started: ReadonlyMap<string, { days: number; at: string }>,
+  ended: ReadonlyMap<string, { date: string; startedAt: string }>,
+): Map<string, number> {
+  const breaks = new Map<string, number>();
+  for (const [start, { days, at }] of started) {
+    const end = ended.get(start);
+    const covered =
+      end === undefined || end.startedAt < at
+        ? days
+        : Math.min(days, dayNumber(parseLocalDate(end.date)) - dayNumber(parseLocalDate(start)));
+    if (covered > 0) breaks.set(start, covered);
+  }
+  return breaks;
+}
+
+/**
+ * Folds the XP log, its records by id in the order kept, by the Edition's
+ * rules: only the records after the latest reset marker count, Review XP up
+ * to the daily cap and Seen-Word XP up to the day's Daily Goal, a day is an
+ * Active Day once its goal is met or, with none in force, once it has 5 XP.
+ */
+export function foldXpLog(
+  records: Iterable<[string, XpRecord]>,
+  { reviewDailyCap, dailyGoal }: XpLogRules,
+): XpLogFold {
+  const all = [...records];
+  const marker = latestMarker(all);
+  const counts = (record: XpRecord) => marker === undefined || record.at > marker.at;
+  const wordGoals = all
+    .flatMap(([, record]) => (record.kind === 'word-goal' ? [record] : []))
+    .sort((one, other) =>
+      one.date === other.date ? one.at.localeCompare(other.at) : one.date.localeCompare(other.date),
+    );
+
+  function goalSetOn(date: string, at?: string): DailyGoal | null | undefined {
+    let last: WordGoalRecord | undefined;
+    for (const record of wordGoals) {
+      if (record.date > date) break;
+      if (record.date === date && at !== undefined && record.at > at) break;
+      last = record;
+    }
+    return last?.goal;
+  }
+  const goalOf = (date: string, at?: string) =>
+    dailyGoal ? (goalSetOn(date, at) ?? undefined) : undefined;
+
+  function counter(): XpCounter {
+    const reviewXp = new Map<string, number>();
+    const seenWords = new Map<string, number>();
+    const goals = new Map<string, DailyGoal | undefined>();
+    function goalFor(date: string): DailyGoal | undefined {
+      if (!goals.has(date)) goals.set(date, goalOf(date));
+      return goals.get(date);
+    }
+    return {
+      count: ({ source, date, amount }) => {
+        if (source === 'seen-word') {
+          const before = seenWords.get(date) ?? 0;
+          if (before >= (goalFor(date) ?? Infinity)) return 0;
+          seenWords.set(date, before + 1);
+          return amount;
+        }
+        if (source !== 'review-answer') return amount;
+        const before = reviewXp.get(date) ?? 0;
+        const counted = Math.max(0, Math.min(amount, reviewDailyCap - before));
+        reviewXp.set(date, before + counted);
+        return counted;
+      },
+      reviewXpOf: (date) => reviewXp.get(date) ?? 0,
+      seenWordsOf: (date) => seenWords.get(date) ?? 0,
+    };
+  }
+
+  let total = 0;
+  let finished = 0;
+  let right = 0;
+  const byDate = new Map<string, number>();
+  /** The XP of each date earned while no goal was in force, which makes an Active Day at 5. */
+  const ungoaled = new Map<string, number>();
+  const active = new Set<string>();
+  const met = new Set<string>();
+  const frozen = new Set<string>();
+  const started = new Map<string, { days: number; at: string }>();
+  /** The day each Break ended early and the start it ended, by the local date it starts on. */
+  const ended = new Map<string, { date: string; startedAt: string }>();
+  const solves = new Map<string, number | undefined>();
+  const { count, reviewXpOf, seenWordsOf } = counter();
+  const goalsFor = new Map<string, DailyGoal | undefined>();
+  const goalFor = (date: string) => {
+    if (!goalsFor.has(date)) goalsFor.set(date, goalOf(date));
+    return goalsFor.get(date);
+  };
+  const wins = new Set<string>();
+  const rightByMode = new Map<string, number>();
+  const flawless = new Set<string>();
+  /** The instant and the id of each Game answer, in the order of `answers`. */
+  const answered: Pick<KeptRecord, 'at' | 'id'>[] = [];
+  const answers: { mode: string; right: boolean }[] = [];
+  const rightRarities = new Set<number>();
+  const crosswords = new Set<string>();
+  const badges = new Map<string, string>();
+  const opened = new Set<string>();
+  const ofDate = new Map<string, KeptRecord[]>();
+  const xpGoals: XpGoalRecord[] = [];
+
+  function answer(at: string, id: string, mode: string, isRight: boolean): void {
+    const index = placeOf(answered, { at, id });
+    answered.splice(index, 0, { at, id });
+    answers.splice(index, 0, { mode, right: isRight });
+  }
+
+  function add(id: string, record: XpRecord): void {
+    if (!counts(record)) return;
+    const kept = { at: record.at, id, record };
+    const ofDay = ofDate.get(record.date);
+    if (ofDay === undefined) ofDate.set(record.date, [kept]);
+    else ofDay.splice(placeOf(ofDay, kept), 0, kept);
+    switch (record.kind) {
+      case 'wrong-answer':
+        answer(record.at, id, record.mode, false);
+        break;
+      case 'badge':
+        badges.set(record.badge, record.date);
+        break;
+      case 'freeze':
+        frozen.add(record.date);
+        break;
+      case 'break': {
+        const before = started.get(record.date);
+        started.set(record.date, {
+          days: Math.max(before?.days ?? 0, record.days),
+          at: before === undefined || record.at > before.at ? record.at : before.at,
+        });
+        break;
+      }
+      case 'break-end': {
+        const before = ended.get(record.start);
+        if (
+          before === undefined ||
+          record.startedAt > before.startedAt ||
+          (record.startedAt === before.startedAt && record.date < before.date)
+        ) {
+          ended.set(record.start, { date: record.date, startedAt: record.startedAt });
+        }
+        break;
+      }
+      case 'daily-goal':
+        xpGoals.push(record);
+        break;
+      case 'word-goal':
+      case 'reset':
+        break;
+      case 'goal-met':
+        // A day met stays met whatever goal is set later, «Без цілі» included.
+        active.add(record.date);
+        met.add(record.date);
+        break;
+      case 'badge-opened':
+        opened.add(record.badge);
+        break;
+      case 'xp': {
+        switch (record.source) {
+          case 'game-finished': {
+            finished += 1;
+            const { mode, right: rightOf, played } = record;
+            if (mode === undefined) break;
+            wins.add(mode);
+            if (played !== undefined && played > 0 && rightOf === played) flawless.add(mode);
+            break;
+          }
+          case 'game-round': {
+            right += 1;
+            const { mode, rarity } = record;
+            if (mode !== undefined) {
+              rightByMode.set(mode, (rightByMode.get(mode) ?? 0) + 1);
+              answer(record.at, id, mode, true);
+            }
+            if (rarity !== undefined) rightRarities.add(rarity);
+            break;
+          }
+          case 'daily-crossword': {
+            const date = crosswordDateOf(id) ?? record.date;
+            crosswords.add(date);
+            solves.set(date, record.solveSeconds);
+            break;
+          }
+          default:
+            break;
+        }
+        const amount = count(record);
+        total += amount;
+        const xp = (byDate.get(record.date) ?? 0) + amount;
+        byDate.set(record.date, xp);
+        // A day with a goal is active once met: its `goal-met` record says so.
+        // A day that reached 5 XP before its goal was set stays active.
+        if (goalFor(record.date) === undefined) {
+          if (xp >= ACTIVE_DAY_XP) active.add(record.date);
+        } else if (goalOf(record.date, record.at) === undefined) {
+          const free = (ungoaled.get(record.date) ?? 0) + amount;
+          ungoaled.set(record.date, free);
+          if (free >= ACTIVE_DAY_XP) active.add(record.date);
+        }
+      }
+    }
+  }
+
+  for (const [id, record] of all) add(id, record);
+
+  return {
+    marker,
+    wordGoals,
+    goalSetOn,
+    goalOf,
+    counts,
+    counter,
+    add,
+    get total() {
+      return total;
+    },
+    get finished() {
+      return finished;
+    },
+    get right() {
+      return right;
+    },
+    byDate,
+    active,
+    met,
+    frozen,
+    started,
+    get breaks() {
+      return breaksOf(started, ended);
+    },
+    solves,
+    milestones: { wins, rightByMode, flawless, answers, rightRarities, crosswords, badges, opened },
+    ofDate,
+    xpGoals,
+    reviewXpOf,
+    seenWordsOf,
+  };
+}
+
+/**
+ * The Active Days: those the fold of the XP log makes, and those kept as
+ * records of their own (from before 1.0) after the date of the latest reset
+ * marker: a day recorded on or before it counts no more.
+ */
+export function activeDaysOf(
+  recorded: Iterable<string>,
+  { marker, active }: Pick<XpLogFold, 'marker' | 'active'>,
+): Set<string> {
+  const days = new Set([...recorded].filter((date) => marker === undefined || date > marker.date));
+  for (const date of active) days.add(date);
+  return days;
+}

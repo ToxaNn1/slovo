@@ -8,6 +8,7 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { deriveStreak, type DerivedStreak, type StreakState } from './streak';
 import type { XpLog, XpLogChange } from './xp-log';
+import { activeDaysOf } from './xp-log-fold';
 
 const { activeDays: activeDayRecords, streakBrokenReported } = userStateRecords;
 
@@ -71,13 +72,8 @@ export async function openActiveDays({
   const subscribers = createSubscribers<XpLogChange>();
   const inTurn = createInTurn();
 
-  function daysOf(): ReadonlySet<string> {
-    // A day recorded on or before the latest Progress reset counts no more.
-    const resetOn = xpLog.resetMarker?.date;
-    const days = new Set([...recorded].filter((date) => resetOn === undefined || date > resetOn));
-    for (const date of xpLog.days.active) days.add(date);
-    return days;
-  }
+  const daysOf = (): ReadonlySet<string> =>
+    activeDaysOf(recorded, { marker: xpLog.resetMarker, active: xpLog.days.active });
   let days = daysOf();
 
   const derive = (today = todayKey(clock)): DerivedStreak =>
