@@ -9,19 +9,28 @@ export interface FinishedRender {
    * the start of a free-style prompt.
    */
   readonly title: string;
-  /** The block to copy whole; an overlay's or a free-style video's has no hashtags. */
-  readonly scenario: Pick<Scenario, 'caption' | 'hashtags' | 'emoji'>;
+  /**
+   * The block to copy whole; an overlay's has no hashtags. A free-style
+   * video's is the ready caption the model wrote, or the prompt when it wrote none.
+   */
+  readonly scenario: Pick<Scenario, 'caption' | 'hashtags' | 'emoji'> | ReadyCaption;
   readonly size: Size;
   /** The studio page the Render is listed on: the Generation's, the overlay page or the history. */
   readonly historyUrl: string;
   readonly video: StudioFile;
 }
 
+/** A free-style video's caption, ready to copy under the video: posted as it is, without the title. */
+export interface ReadyCaption {
+  readonly ready: string;
+}
+
 const hashtag = (tag: string) => (tag.startsWith('#') ? tag : `#${tag}`);
 
 /**
  * The post's text: the title, then the caption with its hashtags and emoji as
- * one block to copy whole, then the size and the history link.
+ * one block to copy whole, then the size and the history link. A ready
+ * caption takes the place of the title and the block.
  */
 export function groupPostText({
   title,
@@ -29,6 +38,8 @@ export function groupPostText({
   size,
   historyUrl,
 }: Omit<FinishedRender, 'video'>): string {
+  if ('ready' in scenario)
+    return [scenario.ready, `Формат: ${size}`, `Історія: ${historyUrl}`].join('\n\n');
   const tags = scenario.hashtags.map(hashtag).join(' ');
   const emoji = scenario.emoji.join(' ');
   const caption = [emoji === '' ? scenario.caption : `${scenario.caption} ${emoji}`, tags]

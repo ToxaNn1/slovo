@@ -1015,6 +1015,8 @@ export const studioFreestyles = pgTable(
     verdict: text('verdict'),
     reason: text('reason').notNull().default(''),
     ratedAt: timestamp('rated_at', { withTimezone: true }),
+    /** The ready-to-copy caption of its group post, written once; null until one was. */
+    caption: text('caption'),
   },
   (table) => [
     index('studio_freestyles_created_at_idx').on(table.createdAt),
@@ -1191,7 +1193,10 @@ export const studioModelCalls = pgTable(
     freestyleId: uuid('freestyle_id').references(() => studioFreestyles.id, {
       onDelete: 'set null',
     }),
-    /** `generation`, `rewrite`, `freestyle` or `post-pick` (a «Пост» carousel's Words). */
+    /**
+     * `generation`, `rewrite`, `freestyle`, `post-pick` (a «Пост» carousel's
+     * Words) or `caption` (a free-style video's group post, outside the day's count).
+     */
     kind: text('kind').notNull(),
     inputTokens: integer('input_tokens').notNull(),
     outputTokens: integer('output_tokens').notNull(),
@@ -1203,7 +1208,7 @@ export const studioModelCalls = pgTable(
     index('studio_model_calls_at_idx').on(table.at),
     check(
       'studio_model_calls_kind',
-      sql`${table.kind} in ('generation', 'rewrite', 'freestyle', 'post-pick')`,
+      sql`${table.kind} in ('generation', 'rewrite', 'freestyle', 'post-pick', 'caption')`,
     ),
   ],
 );
