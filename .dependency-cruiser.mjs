@@ -263,6 +263,8 @@ export default {
           '^packages/studio-scenes/src/freestyle/freestyle-frame\\.tsx$',
           // The studio's asset-free timeline entry: studio-render's plain Node process cannot load the scenes' fonts and sounds.
           '^packages/studio-scenes/src/timeline\\.ts$',
+          // The asset-free slide builder of the «Пост» carousel, for the same plain Node process and the studio page.
+          '^packages/studio-scenes/src/post/post-slides\\.ts$',
           // The UA Edition written from the seed snapshot, for the tests of other parts (ADR 0090).
           '^packages/language-pack/src/test-support\\.ts$',
         ],
