@@ -1,20 +1,15 @@
-import type { MixKindWeight, QuickQuestionEvery } from '@slovo/contracts';
-import type {
-  CategoryKind,
-  Composition,
-  MixKind,
-  MixScreen,
-  MixState,
-  OutOfMix,
-} from '@slovo/core';
+import type { QuickQuestionEvery } from '@slovo/contracts';
+import type { Composition, MixKind, MixState, OutOfMix } from '@slovo/core';
 import { useEdition } from '@slovo/ui';
-import { useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo } from 'react';
 
 import { useComposition } from '../composition';
 import { editionStrings } from '../edition/edition';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
-import { mixScreenModel, mixSummary, type MixScreenModel } from './mix-screen';
+import { useInForeground } from '../foreground/in-foreground';
+import { mixSummary } from './mix-summary';
 
 /** The Mix as it stands, kept up to date. */
 export function useMixState(): MixState {
@@ -23,7 +18,6 @@ export function useMixState(): MixState {
 
 /** What the screens read of the Mix in effect, as it stands at one state. */
 export interface MixInEffect {
-  readonly screen: MixScreen;
   readonly outOfMix: OutOfMix;
   readonly kindsOn: readonly MixKind[];
 }
@@ -35,7 +29,7 @@ function inEffect(mix: Composition['mix']): MixInEffect {
   const { state } = mix;
   let view = views.get(state);
   if (view === undefined) {
-    view = { screen: mix.screen(), outOfMix: mix.outOfMix(), kindsOn: mix.kindsOn() };
+    view = { outOfMix: mix.outOfMix(), kindsOn: mix.kindsOn() };
     views.set(state, view);
   }
   return view;
@@ -44,12 +38,6 @@ function inEffect(mix: Composition['mix']): MixInEffect {
 /** The Mix in effect as it stands, kept up to date: a new view after each change of the Mix. */
 export function useMixInEffect(): MixInEffect {
   return useSubscribed(useComposition().mix, inEffect);
-}
-
-/** What the Mix screen draws, kept up to date. */
-export function useMixScreenModel(): MixScreenModel {
-  const { screen } = useMixInEffect();
-  return useMemo(() => mixScreenModel({ screen }), [screen]);
 }
 
 /** The value of the «Мій Мікс» row of Settings. */
@@ -62,36 +50,59 @@ export function useMixSummary(): string {
   );
 }
 
+type ChosenMix = Composition['chosenMix'];
+
 /**
- * The calls that change the Mix, each done once its change is kept and the
- * Mix has told of it. A change that could not be kept is logged and leaves
- * the Mix as it was; none rejects.
+ * The Mix as the reader chose it on «Теми» (the Core's Chosen Mix): what the
+ * screen draws, kept up to date, and the choices, each standing at once. A
+ * choice the Mix could not keep is logged and goes back; none rejects.
  */
-export function useMixChanges(): {
-  /** Puts the Category of the kind's list, the Words' unless given, in the Mix (`inMix`) or takes it out. */
-  toggleCategory: (categoryId: string, inMix: boolean, of?: CategoryKind) => Promise<unknown>;
-  /** Puts the Categories of Words in the Mix (`inMix`) or takes them out in one change, as a group's «усі» and «зняти» do. */
-  setCategories: (categoryIds: readonly string[], inMix: boolean) => Promise<unknown>;
-  turnAllOn: () => Promise<unknown>;
-  /** Puts the kind of Entry (Corrections, Idioms, Synonym Rows, Tips) as a whole in the Mix (`inMix`) or takes it out; with a `weight`, at that weight. */
-  setKind: (kind: MixKind, inMix: boolean, weight?: MixKindWeight) => Promise<unknown>;
-  /** Sets the Mix kind weight of the kind: «Менше», «Звичайно» or «Більше». */
-  setKindWeight: (kind: MixKind, weight: MixKindWeight) => Promise<unknown>;
-  /** Sets how often the Feed asks a Quick Question. */
-  setQuickQuestionEvery: (every: QuickQuestionEvery) => Promise<unknown>;
+export function useChosenMix(): {
+  readonly screen: ChosenMix['screen'];
+  readonly chooseCategories: (categoryIds: readonly string[], inMix: boolean) => void;
+  readonly chooseCorrectionCategory: (categoryId: string, inMix: boolean) => void;
+  readonly chooseKind: (...choice: Parameters<ChosenMix['chooseKind']>) => void;
+  readonly chooseQuickQuestionEvery: (every: QuickQuestionEvery) => void;
 } {
-  const { mix } = useComposition();
-  // One set of calls per Mix, so a memoised row or cover that takes one keeps it.
-  return useMemo(
+  const { chosenMix } = useComposition();
+  const screen = useSubscribed(chosenMix, ({ screen: drawn }) => drawn);
+  // One set of calls per Chosen Mix, so a memoised cover that takes one keeps it.
+  const choices = useMemo(
     () => ({
-      toggleCategory: (categoryId, inMix, of) =>
-        keep('the Mix', mix.setCategory(categoryId, inMix, of)),
-      setCategories: (categoryIds, inMix) => keep('the Mix', mix.setCategories(categoryIds, inMix)),
-      turnAllOn: () => keep('the Mix', mix.turnAllOn()),
-      setKind: (kind, inMix, weight) => keep('the Mix', mix.setKind(kind, inMix, weight)),
-      setKindWeight: (kind, weight) => keep('the Mix', mix.setKindWeight(kind, weight)),
-      setQuickQuestionEvery: (every) => keep('the Mix', mix.setQuickQuestionEvery(every)),
+      chooseCategories: (categoryIds: readonly string[], inMix: boolean) => {
+        void keep('the Mix', chosenMix.chooseCategories(categoryIds, inMix));
+      },
+      chooseCorrectionCategory: (categoryId: string, inMix: boolean) => {
+        void keep('the Mix', chosenMix.chooseCorrectionCategory(categoryId, inMix));
+      },
+      chooseKind: (...choice: Parameters<ChosenMix['chooseKind']>) => {
+        void keep('the Mix', chosenMix.chooseKind(...choice));
+      },
+      chooseQuickQuestionEvery: (every: QuickQuestionEvery) => {
+        void keep('the Mix', chosenMix.chooseQuickQuestionEvery(every));
+      },
     }),
-    [mix],
+    [chosenMix],
+  );
+  return { screen, ...choices };
+}
+
+/**
+ * While the screen is in focus in the foreground, the reader is on «Теми»
+ * (the Chosen Mix's `enter`): a change only writes the Mix, and the Cycle,
+ * the plan, the Feed and the Game, none of them on screen, follow once the
+ * reader leaves, after the choices still waiting are kept.
+ */
+export function useOnChosenMix(): void {
+  const { chosenMix } = useComposition();
+  const inForeground = useInForeground();
+  useFocusEffect(
+    useCallback(() => {
+      if (!inForeground) return undefined;
+      const leave = chosenMix.enter();
+      return () => {
+        void leave();
+      };
+    }, [chosenMix, inForeground]),
   );
 }
