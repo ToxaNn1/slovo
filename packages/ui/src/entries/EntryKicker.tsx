@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -6,11 +5,11 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   entryCardFrame,
   fontScaleCap,
-  kickerMeasureWidth,
   tightLineDrop,
   typeStyle,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
+import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { usePlateFit } from './KickerRow';
 
 /**
@@ -63,22 +62,15 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   const parts = kickerParts(text);
-  const [room, setRoom] = useState<number>();
-  const [widths, setWidths] = useState<{
-    readonly text: string;
-    readonly each: readonly number[];
-  }>();
-  const measured = widths?.text === text ? widths.each : [];
-  const widest = Math.max(0, ...measured.filter(Number.isFinite));
-  // Every part shrinks by the share its widest one needs to fit the line, with a point of slack.
-  const scale = room !== undefined && widest > room ? (room - 1) / widest : 1;
-  const settled = room !== undefined && parts.every((_, index) => measured[index] !== undefined);
+  // Every part shrinks by the share its widest one needs to fit the line.
+  const { scale, onRoomLayout, onMeasureLayout } = useTextFit(text);
+  const settled = scale !== undefined;
   const base = typeStyle('cardKicker', tokens);
   const look = [base, { color: tokens.colors.ink }];
   const sized = {
-    fontSize: base.fontSize * scale,
-    lineHeight: base.lineHeight * scale,
-    letterSpacing: base.letterSpacing * scale,
+    fontSize: base.fontSize * (scale ?? 1),
+    lineHeight: base.lineHeight * (scale ?? 1),
+    letterSpacing: base.letterSpacing * (scale ?? 1),
   };
   return (
     <View>
@@ -87,9 +79,7 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
         accessible
         accessibilityLabel={text}
         {...voice}
-        onLayout={(event) => {
-          setRoom(event.nativeEvent.layout.width);
-        }}
+        onLayout={onRoomLayout}
         style={[styles.parts, kickerLevel]}
       >
         {parts.map((part, index) => (
@@ -103,26 +93,17 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
           </DigitText>
         ))}
       </View>
-      {/* Each part at its full width, unseen and off the line, which tells how far to shrink. */}
-      <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden>
-        {parts.map((part, index) => (
-          <DigitText
-            key={index}
-            maxFontSizeMultiplier={fontScaleCap.number}
-            style={[look, styles.natural]}
-            onLayout={(event) => {
-              const { width } = event.nativeEvent.layout;
-              setWidths((before) => {
-                const each = before?.text === text ? [...before.each] : [];
-                each[index] = width;
-                return { text, each };
-              });
-            }}
-          >
-            {part}
-          </DigitText>
-        ))}
-      </View>
+      {/* Each part at its full width on a line of its own, which tells how far to shrink. */}
+      <UnseenMeasure>
+        <DigitText
+          testID={`${testID}-parts`}
+          maxFontSizeMultiplier={fontScaleCap.number}
+          onTextLayout={onMeasureLayout}
+          style={look}
+        >
+          {parts.join('\n')}
+        </DigitText>
+      </UnseenMeasure>
     </View>
   );
 }
@@ -162,14 +143,4 @@ const styles = StyleSheet.create({
   // A part keeps its width and wraps to the next line whole; only one wider than the line shrinks.
   part: { flexShrink: 0, maxWidth: '100%' },
   hidden: { opacity: 0 },
-  natural: { flexShrink: 0 },
-  measure: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: kickerMeasureWidth,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    opacity: 0,
-  },
 });

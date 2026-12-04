@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { EditionProvider, EntryKicker } from '@slovo/ui';
-import { kickerParts } from './EntryKicker';
+import { CardKicker, kickerParts } from './EntryKicker';
+import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 import { testStrings } from '../test-strings';
 import { coreTokens, entryCardFrame, typeRoles } from '../tokens';
 
@@ -53,5 +54,39 @@ describe("a card kicker's line breaks", () => {
       'Home and life\u00A0·\u00A0',
       '1\u00A0of\u00A09',
     ]);
+  });
+});
+
+describe('a card kicker too wide for its line', () => {
+  const text = 'Category · Nature and weather';
+  const parts = () =>
+    screen.getAllByText(/Category|Nature/u).filter((part) => part.props['testID'] === undefined);
+
+  it('is hidden until its line and its parts are measured', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <CardKicker testID="kicker" text={text} />
+      </EditionProvider>,
+    );
+    for (const part of parts()) expect(part).toHaveStyle({ opacity: 0 });
+    await layOutRoom(screen.getByTestId('kicker'), 151);
+    await measureLines(screen.getByTestId('kicker-parts', { includeHiddenElements: true }), [80, 120]);
+    for (const part of parts()) {
+      expect(part).not.toHaveStyle({ opacity: 0 });
+      expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size });
+    }
+  });
+
+  it('shrinks every part by the share its widest one needs to fit the line', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <CardKicker testID="kicker" text={text} />
+      </EditionProvider>,
+    );
+    await layOutRoom(screen.getByTestId('kicker'), 151);
+    await measureLines(screen.getByTestId('kicker-parts', { includeHiddenElements: true }), [80, 300]);
+    for (const part of parts()) {
+      expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size / 2 });
+    }
   });
 });

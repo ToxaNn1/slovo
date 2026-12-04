@@ -23,7 +23,7 @@ import { flyInStyle } from '../primitives/FlyingText';
 import { useCascade } from '../primitives/useCascade';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { dashboard, entryReveal, fontScaleCap, motion } from '../tokens';
-import { useFitToRoom } from './useFitToRoom';
+import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 
 const { reveal } = dashboard.hero;
 const flyEasing = Easing.bezier(...entryReveal.headlineEasing);
@@ -40,7 +40,7 @@ const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
  * in. It is drawn for the eye alone: VoiceOver reads the Lemma under it.
  */
 export function FlyingLemma({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
-  const { scale = 1, onRoomLayout, measured } = useFitToRoom();
+  const { scale = 1, onRoomLayout, onMeasureLayout } = useTextFit(text);
   const letters = Array.from(text);
   return (
     <View
@@ -62,18 +62,16 @@ export function FlyingLemma({ text, style }: { text: string; style: StyleProp<Te
           />
         ))}
       </View>
-      <View style={styles.measure}>
+      <UnseenMeasure>
         <Text
           testID="dashboard-hero-flying-measure"
           maxFontSizeMultiplier={fontScaleCap.fixed}
-          onTextLayout={(event) => {
-            measured(Math.max(...event.nativeEvent.lines.map((line) => line.width)));
-          }}
+          onTextLayout={onMeasureLayout}
           style={style}
         >
           {text}
         </Text>
-      </View>
+      </UnseenMeasure>
     </View>
   );
 }
@@ -144,6 +142,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignSelf: 'flex-start', transformOrigin: 'left top' },
   // A letter keeps its width in a row wider than its line; the row is drawn smaller to fit.
   letter: { flexShrink: 0 },
-  // Wide enough that the measured Lemma never wraps.
-  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
 });
