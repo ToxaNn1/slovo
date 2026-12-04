@@ -60,6 +60,14 @@ jest.mock('../foreground/in-foreground', () => ({
     ),
 }));
 
+/** Sends the app to the background, or brings it back to the foreground, and lets the Core keep what it keeps. */
+async function moveApp(to: 'background' | 'foreground') {
+  mockInForeground = to === 'foreground';
+  await settle(() => {
+    for (const listener of mockForegroundListeners) listener();
+  });
+}
+
 /** Passes this many seconds of the clock, tick by tick. */
 const pass = (seconds: number) =>
   settle(() => {
@@ -571,5 +579,20 @@ describe('the crossing Daily Crossword', () => {
 
     const line = screen.getByTestId('crossword-solved-share-line');
     expect(line).toHaveTextContent(/^SLOVO · Кросворд №\d+\d+:\d\d$/);
+  });
+
+  it('pauses the Solve time while the app is in the background', async () => {
+    await renderGame({ on: ['crosswordSolveTime'] });
+    await openFromCard();
+    await pass(5);
+    await moveApp('background');
+    await pass(60);
+    await moveApp('foreground');
+    await pass(3);
+    await back();
+
+    const { seconds } = (await crossing()).state;
+    expect(seconds).toBeGreaterThanOrEqual(8);
+    expect(seconds).toBeLessThan(20);
   });
 });
