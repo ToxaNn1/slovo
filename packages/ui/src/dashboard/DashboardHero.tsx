@@ -39,7 +39,7 @@ import {
 } from '../tokens';
 import { FlyingLemma, RisesIn } from './HeroReveal';
 import { HeroSparks } from './HeroSparks';
-import { useFitToRoom } from './useFitToRoom';
+import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 
 const { hero: place } = dashboard;
 const { card } = place;
@@ -317,7 +317,7 @@ function WordLine({ text }: { text: string }) {
   const tokens = useTokens();
   const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
-  const { scale, onRoomLayout, measured } = useFitToRoom();
+  const { scale, onRoomLayout, onMeasureLayout } = useTextFit(text);
   const full = roleSize('dashboardWordLine');
   const lineStyle = [typeStyle('dashboardWordLine', tokens), { color: keyInk }];
   return (
@@ -334,23 +334,16 @@ function WordLine({ text }: { text: string }) {
       >
         {text}
       </Text>
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={styles.measure}
-      >
+      <UnseenMeasure>
         <Text
           {...voice}
           maxFontSizeMultiplier={fontScaleCap.number}
-          onTextLayout={(event) => {
-            measured(Math.max(...event.nativeEvent.lines.map((line) => line.width)));
-          }}
+          onTextLayout={onMeasureLayout}
           style={lineStyle}
         >
           {text}
         </Text>
-      </View>
+      </UnseenMeasure>
     </View>
   );
 }
@@ -476,8 +469,6 @@ const styles = StyleSheet.create({
     gap: card.rowGap,
   },
   wordLine: { flex: 1 },
-  // Wide enough that the measured line never wraps.
-  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
   bars: { flexDirection: 'row', alignItems: 'center', gap: card.bars.gap },
   bar: {
     width: card.bars.width,

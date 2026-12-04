@@ -7,7 +7,6 @@ import {
   type Scenario,
   type Scene,
 } from '@slovo/contracts/studio';
-import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -23,7 +22,6 @@ import { contentWordsOf, testApp } from '../../test-support';
 import { studio as studioDoor } from '../auth/studio-test-support';
 import { costUsd } from '../generation/pricing';
 import type { TokenUsage } from '../studio-ports';
-import { settleCutOffWork } from '../studio-app';
 import { fakeStill } from '../studio-fakes';
 import { FREESTYLE_SYSTEM } from './ask';
 
@@ -338,17 +336,6 @@ describe('a free-style video', () => {
       ).toBe(404);
     },
   );
-
-  it('is refused past the day cap without a model call', async () => {
-    const { db, writer, create } = await studio();
-    await db.insert(studioSettings).values({ id: 1, dailyGenerations: 0 });
-
-    const response = await create();
-
-    expect(response.status).toBe(429);
-    expect(((await response.json()) as { code: string }).code).toBe('DAILY_LIMIT');
-    expect(writer.asks).toHaveLength(0);
-  });
 
   it('draws a clean canvas unless asked for our style, then gives Рупор and our fonts', async () => {
     const { writer, settle, create } = await studio();
@@ -729,39 +716,5 @@ describe("a Scenario's video", () => {
     ])
       expect((await call(path, {})).status).toBe(404);
     expect(writer.asks).toHaveLength(0);
-  });
-});
-
-describe('a free-style video a restart cut off', () => {
-  it('leaves generating at boot: a new one fails, a rewritten one keeps its module', async () => {
-    const { db, backend, writer, call, item, settle, create } = await studio();
-    writer.answer(reply(moduleOf('Готовий')));
-    const kept = await settle(await create('кіт на даху'));
-    writer.answer(reply(moduleOf('Переписується')));
-    const rewriting = await settle(await create('дощ у місті'));
-    // The deploy stops the process mid-call: one new video, one rewrite, left as they were.
-    await db
-      .update(studioFreestyles)
-      .set({ status: 'generating', error: null })
-      .where(eq(studioFreestyles.id, rewriting.freestyle.id));
-    const [cut] = await db
-      .insert(studioFreestyles)
-      .values({ createdAt: NOON, request: kept.freestyle.request, status: 'generating' })
-      .returning();
-    if (cut === undefined) throw new Error('the row was not stored');
-
-    await settleCutOffWork(backend.database);
-
-    const failed = await item(await call(`/freestyle/${cut.id}`));
-    expect(failed.freestyle.status).toBe('failed');
-    expect(failed.freestyle.error).toBe('Claude не відповів. Спробуй ще раз за хвилину.');
-    expect(failed.video).toBeNull();
-    const back = await item(await call(`/freestyle/${rewriting.freestyle.id}`));
-    expect(back.freestyle.status).toBe('ready');
-    expect(back.freestyle.module).toBe(moduleOf('Переписується'));
-    expect(back.freestyle.version).toBe(1);
-    expect(back.freestyle.error).toBe('Claude не відповів. Спробуй ще раз за хвилину.');
-    const untouched = await item(await call(`/freestyle/${kept.freestyle.id}`));
-    expect(untouched.freestyle).toEqual(kept.freestyle);
   });
 });

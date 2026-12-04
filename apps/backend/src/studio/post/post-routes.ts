@@ -11,13 +11,12 @@ import {
 import type { Clock } from '@slovo/server-core';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import type { z } from 'zod';
 
 import type { Database } from '../../database/database';
-import { studioModelCalls, studioPosts } from '../../database/schema';
-import { NO_USAGE, addUsage, costUsd, paidUsage } from '../generation/pricing';
-import { guardSpend, type SpendRefusal } from '../generation/spend';
-import type { GroupAlbum, ScenarioAnswer, StudioPorts, TokenUsage } from '../studio-ports';
+import { studioPosts } from '../../database/schema';
+import { MODEL_FAILED, type ModelSteps, type Read } from '../model-step';
+import { bodyOf } from '../request-body';
+import type { GroupAlbum, StudioPorts } from '../studio-ports';
 import { pickAsk, readPick, repairPick } from './post-pick';
 import { candidatesFor, draftsOf } from './post-words';
 import { storedZip } from './stored-zip';
@@ -25,19 +24,15 @@ import { storedZip } from './stored-zip';
 export interface PostDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'writer' | 'messenger' | 'files' | 'renderer'>;
+  readonly ports: Pick<StudioPorts, 'messenger' | 'files' | 'renderer'>;
+  readonly steps: Pick<ModelSteps, 'inRequest'>;
 }
 
 /** The latest carousels `GET /posts` lists. */
 const LISTED = 30;
 
-const REFUSALS: Record<SpendRefusal, string> = {
-  DAILY_LIMIT:
-    'На сьогодні генерації скінчились: ліміт дня вичерпано. Завтра лічильник почнеться знову.',
-  MONTHLY_BUDGET: 'Бюджет місяця вичерпано: нові генерації стануть доступні наступного місяця.',
-};
 const MESSAGES = {
-  MODEL_FAILED: 'Claude не відповів. Спробуй ще раз за хвилину.',
+  MODEL_FAILED,
   MALFORMED: 'Claude двічі обрав не з наших слів, тож підбірки немає. Спробуй ще раз.',
   TOO_FEW_WORDS: 'У базі замало слів на стільки слайдів.',
   NO_RENDERER: 'Сервер рендеру не налаштований, тож слайди не намалювати.',
@@ -78,13 +73,8 @@ const captionOf = (carousel: WordPostCarousel) =>
  * live base; a made carousel is drawn by `studio-render`, kept in R2 and
  * posted to the group as one album of PNG documents.
  */
-export function postRoutes({ database, clock, ports }: PostDependencies) {
+export function postRoutes({ database, clock, ports, steps }: PostDependencies) {
   const { db } = database;
-
-  async function body<T extends z.ZodType>(request: Request, schema: T) {
-    const json: unknown = await request.json().catch(() => undefined);
-    return schema.safeParse(json);
-  }
 
   async function stored(id: string): Promise<PostRow | undefined> {
     if (!isId(id)) return undefined;
@@ -103,39 +93,29 @@ export function postRoutes({ database, clock, ports }: PostDependencies) {
     );
   }
 
-  async function logCall(usage: TokenUsage, now: Date) {
-    await db.insert(studioModelCalls).values({
-      at: now,
-      kind: 'post-pick',
-      inputTokens: usage.input,
-      outputTokens: usage.output,
-      cacheReadTokens: usage.cacheRead,
-      cacheWriteTokens: usage.cacheWrite,
-      costUsd: costUsd(usage),
+  /** The writer's pick of `count` Words of a theme, asked once more when its reply cannot be taken. */
+  function pick(theme: string, count: number) {
+    return steps.inRequest({
+      begin: () => Promise.resolve(theme),
+      calls: () => ({ kind: 'post-pick' }),
+      work: async (_theme, model) => {
+        const candidates = await candidatesFor(database, theme);
+        if (candidates.length < count) return { kind: 'too-few' } as const;
+        const ids = new Set(candidates.map((candidate) => candidate.wordId));
+        const ask = pickAsk(theme, count, candidates);
+        return model.ask(
+          ask,
+          (text): Read<{ readonly cover: string; readonly wordIds: string[] }> => {
+            const read = readPick(text, count, ids);
+            return 'problem' in read
+              ? { ok: false, problem: read.problem, repair: repairPick(ask, text, read.problem) }
+              : { ok: true, value: read };
+          },
+          2,
+        );
+      },
+      end: (_theme, worked) => Promise.resolve(worked),
     });
-  }
-
-  /** The writer's pick, asked once more when its reply cannot be taken. */
-  async function pick(theme: string, count: number) {
-    const candidates = await candidatesFor(database, theme);
-    if (candidates.length < count) return { kind: 'too-few' } as const;
-    const ids = new Set(candidates.map((candidate) => candidate.wordId));
-    const ask = pickAsk(theme, count, candidates);
-    let next = ask;
-    let usage = NO_USAGE;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      let answer: ScenarioAnswer;
-      try {
-        answer = await ports.writer.write(next);
-      } catch (cause) {
-        return { kind: 'failed', usage: addUsage(usage, paidUsage(cause)) } as const;
-      }
-      usage = addUsage(usage, answer.usage);
-      const read = readPick(answer.text, count, ids);
-      if (!('problem' in read)) return { kind: 'picked', usage, ...read } as const;
-      next = repairPick(ask, answer.text, read.problem);
-    }
-    return { kind: 'malformed', usage } as const;
   }
 
   async function postAlbum(carousel: WordPostCarousel, slides: GroupAlbum['slides']) {
@@ -149,27 +129,25 @@ export function postRoutes({ database, clock, ports }: PostDependencies) {
     })
 
     .post('/posts/pick', async (c) => {
-      const parsed = await body(c.req.raw, PostPickRequestSchema);
+      const parsed = await bodyOf(c.req.raw, PostPickRequestSchema);
       if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
       const { theme, count } = parsed.data;
-      const now = clock.now();
-      const { refused } = await guardSpend(database, ports.messenger, now);
-      if (refused !== undefined) return c.json({ code: refused, message: REFUSALS[refused] }, 429);
-
-      const result = await pick(theme, count);
+      const step = await pick(theme, count);
+      if (step.kind === 'refused') return c.json(step.refusal, 429);
+      if (step.kind === 'taken') return c.json(NOT_FOUND, 404);
+      const result = step.ended;
       if (result.kind === 'too-few') return c.json(failure('TOO_FEW_WORDS'), 422);
-      await logCall(result.usage, now);
       if (result.kind === 'failed') return c.json(failure('MODEL_FAILED'), 502);
       if (result.kind === 'malformed') return c.json(failure('MALFORMED'), 502);
       const answer: PostPick = {
-        cover: result.cover,
-        words: await draftsOf(database, result.wordIds),
+        cover: result.value.cover,
+        words: await draftsOf(database, result.value.wordIds),
       };
       return c.json(answer);
     })
 
     .post('/posts', async (c) => {
-      const parsed = await body(c.req.raw, WordPostCarouselSchema);
+      const parsed = await bodyOf(c.req.raw, WordPostCarouselSchema);
       if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
       const carousel = parsed.data;
       if (ports.renderer === undefined) return c.json(failure('NO_RENDERER'), 503);

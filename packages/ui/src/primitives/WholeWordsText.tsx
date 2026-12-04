@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { WholeLinesText } from './WholeLines';
+import { UnseenMeasure, useTextFit } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
@@ -108,15 +109,13 @@ export function WholeWordsText({
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   const step = fit.key === fitKey ? fit.step : 0;
   const triedAt = [fitKey, step].join('|');
-  const [lineWidth, setLineWidth] = useState<number>();
-  const [widestWord, setWidestWord] = useState<{ at: string; width: number }>();
+  // The line's width, and the widest word as measured at the size tried.
+  const { room: lineWidth, widest, scale, onRoomLayout, onMeasureLayout } = useTextFit(triedAt);
   const [lineCount, setLineCount] = useState<{ at: string; count: number }>();
   // A stepped phrase with `lines` must also fit them; a single word fits its one line when it fits the width.
   const maxLines = stepped && lines !== undefined && phrase ? lines : undefined;
   // A word that fits keeps the size: in a view that hugs the text, a smaller size would narrow
   // the view and shrink it again.
-  const widest =
-    lineWidth === undefined || widestWord?.at !== triedAt ? undefined : widestWord.width;
   const wordFits =
     widest === undefined || lineWidth === undefined ? undefined : widest <= lineWidth;
   const linesFit =
@@ -146,12 +145,8 @@ export function WholeWordsText({
   if (stepped && fits === false && step < floor) setFit({ key: fitKey, step: nextStep() });
   const atFloor = stepped && fits === false && step >= floor;
   const settled = fits === true || (fits === false && (!stepped || step >= floor));
-  // A text off the scale too wide for its line shrinks just enough, with a point of slack so
-  // rounding never pushes it back over the edge.
-  const ratio =
-    !stepped && widest !== undefined && lineWidth !== undefined && widest > lineWidth
-      ? (lineWidth - 1) / widest
-      : (steps[step] ?? size.fontSize) / size.fontSize;
+  // A text off the scale too wide for its line shrinks just enough for its widest word.
+  const ratio = stepped ? (steps[step] ?? size.fontSize) / size.fontSize : (scale ?? 1);
 
   const props = {
     ...given,
@@ -205,12 +200,7 @@ export function WholeWordsText({
     );
 
   return (
-    <View
-      onLayout={(event) => {
-        // A view not laid out yet reports no width, which would scale the text away.
-        if (event.nativeEvent.layout.width > 0) setLineWidth(event.nativeEvent.layout.width);
-      }}
-    >
+    <View onLayout={onRoomLayout}>
       <WholeLinesText
         {...props}
         style={flying === undefined ? textStyle : [textStyle, styles.clear]}
@@ -239,34 +229,21 @@ export function WholeWordsText({
         </FlyingText>
       )}
       {/* Every word on its own line, wide enough that none of them wraps, at the size tried. */}
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={styles.measure}
-      >
+      <UnseenMeasure>
         <Text
           testID={props.testID === undefined ? undefined : `${props.testID}-words`}
           // Scaled like the text itself, or a growth cap would leave the word measured too wide.
           allowFontScaling={props.allowFontScaling}
           maxFontSizeMultiplier={props.maxFontSizeMultiplier}
-          onTextLayout={(event) => {
-            const width = Math.max(...event.nativeEvent.lines.map((line) => line.width));
-            setWidestWord({ at: triedAt, width });
-          }}
+          onTextLayout={onMeasureLayout}
           style={[style, sized(stepped ? ratio : 1)]}
         >
           {words.join('\n')}
         </Text>
-      </View>
+      </UnseenMeasure>
       {/* The whole text on the line's width at the size tried, to count its lines. */}
       {maxLines === undefined || lineWidth === undefined ? null : (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.measureLines, { width: lineWidth }]}
-        >
+        <UnseenMeasure width={lineWidth}>
           <Text
             testID={props.testID === undefined ? undefined : `${props.testID}-lines`}
             allowFontScaling={props.allowFontScaling}
@@ -281,7 +258,7 @@ export function WholeWordsText({
           >
             {text}
           </Text>
-        </View>
+        </UnseenMeasure>
       )}
     </View>
   );
@@ -290,6 +267,4 @@ export function WholeWordsText({
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   clear: { color: 'transparent' },
-  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
-  measureLines: { position: 'absolute', top: 0, left: 0, opacity: 0 },
 });

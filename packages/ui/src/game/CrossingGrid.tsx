@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { PressedTile } from '../primitives/PressedTile';
+import { areaScale } from '../primitives/TextFit';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -348,7 +349,14 @@ export function CrossingClueBar({
   const [plate, setPlate] = useState<{ for: string; scale: number; height: number }>();
   useEffect(() => {
     if (plate?.for !== clue || plate.scale !== scale) return;
-    const fits = clueFit(plate.height, room, scale);
+    const fits = areaScale({
+      measured: plate.height,
+      room,
+      scale,
+      padding: 2 * crosswordLayout.cluePadding,
+      floor: crossingCrosswordLayout.clueLeastScale,
+      margin: crossingCrosswordLayout.clueFitMargin,
+    });
     if (fits !== scale) setFit({ for: fitFor, scale: fits });
   }, [plate, clue, room, scale, fitFor]);
   return (
@@ -401,22 +409,6 @@ export function CrossingClueBar({
       ))}
     </View>
   );
-}
-
-/**
- * The scale a clue drawn at `scale`, on a plate `plate` tall, takes so the plate fits a room
- * `room` tall: the same while it fits, smaller by about the share of the text's area missing
- * when it does not, and never under `clueLeastScale`.
- */
-function clueFit(plate: number, room: number | undefined, scale: number): number {
-  const { clueLeastScale, clueFitMargin } = crossingCrosswordLayout;
-  if (room === undefined || plate <= room + 0.5 || scale <= clueLeastScale) return scale;
-  const pad = 2 * crosswordLayout.cluePadding;
-  const space = room - pad;
-  const text = plate - pad;
-  if (space <= 0 || text <= 0) return scale;
-  // Lines grow with the font size and so does every line's length: the area goes as its square.
-  return Math.max(clueLeastScale, scale * Math.sqrt(space / text) * clueFitMargin);
 }
 
 /**

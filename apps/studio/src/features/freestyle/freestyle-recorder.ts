@@ -1,6 +1,6 @@
 import { FREESTYLE_FRAME_PATH } from '@slovo/studio-scenes';
 
-import { NoRecorderError } from '../render/browser-render';
+import { NoRecorderError } from '../render/canvas-recording';
 import type { FreestyleRecorder } from './freestyle-page';
 import { readRecordReply, RECORD_QUERY, type RecordRequest } from './record-protocol';
 

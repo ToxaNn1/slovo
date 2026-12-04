@@ -8,7 +8,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../database/database';
 import { contentWords, mediaIllustrations } from '../database/schema';
 import type { MediaStore } from '../media/media-store';
-import type { WriteRefusal } from './content-writes';
+import type { WriteRefusal } from './content-write';
 import { createMediaRows } from './media-rows';
 
 /** A Word's live Illustration, at its file in the Media Store. */

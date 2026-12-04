@@ -8,7 +8,6 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
-  type TextLayoutEvent,
 } from 'react-native';
 
 import { BottomSheet } from '../primitives/BottomSheet';
@@ -16,6 +15,7 @@ import { ChoiceMark } from '../primitives/ChoiceMark';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
+import { fitsWidth, UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fontScaleCap, minTouchTarget, sheetLayout, space, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
@@ -82,7 +82,7 @@ function SheetContent({
   const sheet = strings.collections.sheet;
   const [creating, setCreating] = useState(collections.length === 0);
   const [name, setName] = useState('');
-  const placement = useHeadwordPlacement();
+  const placement = useHeadwordPlacement(entryTitle);
   const { refusal, clearRefusal, submit } = useNameSubmit(
     onCreate,
     'Could not make the Collection',
@@ -127,12 +127,7 @@ function SheetContent({
           />
         </View>
         {/* Every word of the title on its own line, at the size it is drawn at, to find the widest. */}
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.measure}
-        >
+        <UnseenMeasure>
           <Text
             testID="collection-sheet-entry-words"
             maxFontSizeMultiplier={fontScaleCap.text}
@@ -141,7 +136,7 @@ function SheetContent({
           >
             {entryTitle.split(' ').join('\n')}
           </Text>
-        </View>
+        </UnseenMeasure>
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -272,26 +267,20 @@ function SheetContent({
  * the room the band leaves at full size; `undefined` until the header, the band and the words
  * are measured.
  */
-function useHeadwordPlacement() {
-  const [headerWidth, setHeaderWidth] = useState<number>();
+function useHeadwordPlacement(title: string) {
+  const { room: headerWidth, widest, onRoomLayout, onMeasureLayout } = useTextFit(title);
   const [titleWidth, setTitleWidth] = useState<number>();
-  const [widestWord, setWidestWord] = useState<number>();
   const beside =
-    headerWidth === undefined || titleWidth === undefined || widestWord === undefined
+    headerWidth === undefined || titleWidth === undefined || widest === undefined
       ? undefined
-      : widestWord <= headerWidth - titleWidth - space[3];
+      : fitsWidth(widest, headerWidth - titleWidth - space[3]);
   return {
     beside,
-    onHeaderLayout: (event: LayoutChangeEvent) => {
-      if (event.nativeEvent.layout.width > 0) setHeaderWidth(event.nativeEvent.layout.width);
-    },
+    onHeaderLayout: onRoomLayout,
     onTitleLayout: (event: LayoutChangeEvent) => {
       if (event.nativeEvent.layout.width > 0) setTitleWidth(event.nativeEvent.layout.width);
     },
-    onWordsLayout: (event: TextLayoutEvent) => {
-      // A point of slack, so rounding never leaves a word a hair too wide beside the band.
-      setWidestWord(Math.max(0, ...event.nativeEvent.lines.map((line) => line.width)) + 1);
-    },
+    onWordsLayout: onMeasureLayout,
   };
 }
 
@@ -311,7 +300,6 @@ const styles = StyleSheet.create({
   // A width of its own, never the text's: a view that hugs the text narrows as it shrinks.
   entry: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   hidden: { opacity: 0 },
-  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0 },
   entryText: { textAlign: 'right' },
   list: { flexGrow: 0, flexShrink: 1 },
   row: {

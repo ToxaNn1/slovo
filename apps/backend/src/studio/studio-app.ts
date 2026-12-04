@@ -12,8 +12,9 @@ import type { Clock, RateLimits } from '@slovo/server-core';
 import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
-import { freestyleRoutes, settleCutOffFreestyles } from './freestyle/freestyle-routes';
-import { generationRoutes, settleCutOffGenerations } from './generation/generation-routes';
+import { freestyleRoutes } from './freestyle/freestyle-routes';
+import { generationRoutes } from './generation/generation-routes';
+import { createModelSteps, settleCutOffSteps } from './model-step';
 import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
@@ -39,16 +40,6 @@ export interface StudioDependencies {
   readonly ports: StudioPorts;
   /** The free-style runtime's build (`readRuntimeBuild`): a new one renders free-style videos anew. */
   readonly freestyleRuntime: string;
-}
-
-/**
- * Settles the studio's work a stopped process cut off; main runs it before
- * the server listens. Renders need nothing: their state is the database's and
- * every poll times out a server render that stopped reporting.
- */
-export async function settleCutOffWork(database: Database): Promise<void> {
-  await settleCutOffFreestyles(database);
-  await settleCutOffGenerations(database);
 }
 
 /** Where `studio-render` reports to, under the studio's `/api`. */
@@ -122,7 +113,25 @@ export function studioApp({
     freestyleRuntime,
   });
 
+  const steps = createModelSteps({
+    database,
+    clock,
+    writer: ports.writer,
+    messenger: ports.messenger,
+  });
+  // The steps a stopped process cut off are settled before the studio first
+  // answers, so before any step of this process begins. Renders need nothing:
+  // their state is the database's and every poll times out a server render
+  // that stopped reporting.
+  let settled: Promise<void> | undefined;
+  const settle = () =>
+    (settled ??= settleCutOffSteps(database).catch((cause: unknown) => {
+      settled = undefined;
+      throw cause;
+    }));
+
   const api = new Hono<StudioEnv>().use('/*', async (c, next) => {
+    await settle();
     await next();
     c.header('cache-control', 'no-store');
   });
@@ -130,13 +139,13 @@ export function studioApp({
   // Every route after the door needs a signed-in device.
   api
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
-    .route('/', generationRoutes({ database, clock, ports }))
+    .route('/', generationRoutes({ database, clock, ports, steps }))
     .route('/', referenceRoutes({ database, clock, files: ports.files }))
     .route('/', studioLibraryApi({ database, clock, files: ports.files }))
     .route('/', renderRoutes(queue))
     .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))
-    .route('/', freestyleRoutes({ database, clock, ports, queue }))
-    .route('/', postRoutes({ database, clock, ports }));
+    .route('/', freestyleRoutes({ database, clock, ports, queue, steps }))
+    .route('/', postRoutes({ database, clock, ports, steps }));
 
   const app = new Hono<StudioEnv>()
     .use('/*', async (c, next) => {

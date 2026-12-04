@@ -1,0 +1,247 @@
+import type { Clock } from '@slovo/server-core';
+import { and, eq, gt } from 'drizzle-orm';
+
+import type { Database } from '../database/database';
+import { studioFreestyles, studioGenerations, studioModelCalls } from '../database/schema';
+import { NO_USAGE, addUsage, costUsd, paidUsage } from './generation/pricing';
+import { guardSpend, type SpendRefusal } from './generation/spend';
+import type { ScenarioAsk, StudioPorts, TokenUsage } from './studio-ports';
+
+/** The owner's words for a model call that did not answer. */
+export const MODEL_FAILED = 'Claude не відповів. Спробуй ще раз за хвилину.';
+
+const REFUSALS: Record<SpendRefusal, string> = {
+  DAILY_LIMIT:
+    'На сьогодні генерації скінчились: ліміт дня вичерпано. Завтра лічильник почнеться знову.',
+  MONTHLY_BUDGET: 'Бюджет місяця вичерпано: нові генерації стануть доступні наступного місяця.',
+};
+
+/** Whose model calls a step makes, as `studio_model_calls` logs them. */
+export type ModelCallOf =
+  | { readonly kind: 'generation' | 'rewrite'; readonly generationId: string }
+  | { readonly kind: 'freestyle'; readonly freestyleId: string }
+  | { readonly kind: 'post-pick' };
+
+/** A reply read: the value it holds, or its problem and the ask that repairs it. */
+export type Read<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly problem: string; readonly repair: ScenarioAsk };
+
+/** What an ask came to, with every token it was paid for. */
+export type Answer<T> =
+  | {
+      readonly kind: 'answered';
+      readonly value: T;
+      /** Whether the value came from a repair. */
+      readonly repaired: boolean;
+      readonly usage: TokenUsage;
+    }
+  | { readonly kind: 'malformed'; readonly problem: string; readonly usage: TokenUsage }
+  | { readonly kind: 'failed'; readonly usage: TokenUsage };
+
+/** What an extra call came to: its text, or why there was none. */
+export type Extra =
+  | { readonly ok: true; readonly text: string; readonly usage: TokenUsage }
+  | { readonly ok: false; readonly reason: string; readonly usage: TokenUsage };
+
+/** The model as a step's work sees it: every call is logged with its cost. */
+export interface StepModel {
+  /**
+   * Asks, and asks `repair` while the reply cannot be read and `attempts`
+   * allow. Logged as one call, even when nothing came: it counts against
+   * the day.
+   */
+  ask<T>(ask: ScenarioAsk, read: (text: string) => Read<T>, attempts: number): Promise<Answer<T>>;
+  /** One call more, such as a self-review: logged only when it was paid for. */
+  extra(ask: ScenarioAsk): Promise<Extra>;
+}
+
+/** What a step's calls cost together. */
+export interface Spent {
+  readonly usage: TokenUsage;
+  readonly costUsd: number;
+}
+
+/**
+ * One paid model step: the route says what to store, what to ask and what to
+ * keep of the answer; the steps guard the spend, log the calls and decide
+ * how the step ends when something breaks.
+ */
+export interface PaidStep<Owner, Worked, Ended> {
+  /** Past the spend guard: stores or claims the row; undefined when another call took it. */
+  readonly begin: (now: Date) => Promise<Owner | undefined>;
+  readonly calls: (owner: Owner) => ModelCallOf;
+  readonly work: (owner: Owner, model: StepModel) => Promise<Worked>;
+  /** Keeps what the work came to, with what its calls cost; they are logged by now. */
+  readonly end: (owner: Owner, worked: Worked, spent: Spent) => Promise<Ended>;
+}
+
+/** Why the step did not begin: the caps, or another call holds its row. */
+type NotBegun =
+  | {
+      readonly kind: 'refused';
+      readonly refusal: { readonly code: SpendRefusal; readonly message: string };
+    }
+  | { readonly kind: 'taken' };
+
+export interface ModelStepDependencies {
+  readonly database: Database;
+  readonly clock: Clock;
+  readonly writer: StudioPorts['writer'];
+  readonly messenger: StudioPorts['messenger'];
+}
+
+const reasonOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+
+/** The studio's paid model steps; every model call of the studio's routes runs in one. */
+export function createModelSteps({ database, clock, writer, messenger }: ModelStepDependencies) {
+  const running = new Set<Promise<void>>();
+
+  async function begin<Owner>(
+    step: Pick<PaidStep<Owner, never, never>, 'begin'>,
+  ): Promise<NotBegun | { readonly kind: 'begun'; readonly owner: Owner; readonly now: Date }> {
+    const now = clock.now();
+    const { refused } = await guardSpend(database, messenger, now);
+    if (refused !== undefined) {
+      return { kind: 'refused', refusal: { code: refused, message: REFUSALS[refused] } };
+    }
+    const owner = await step.begin(now);
+    return owner === undefined ? { kind: 'taken' } : { kind: 'begun', owner, now };
+  }
+
+  /** The work, its calls logged, then the end. */
+  async function finish<Owner, Worked, Ended>(
+    step: PaidStep<Owner, Worked, Ended>,
+    owner: Owner,
+    now: Date,
+  ): Promise<Ended> {
+    const calls: TokenUsage[] = [];
+    const model: StepModel = {
+      async ask(first, read, attempts) {
+        let usage = NO_USAGE;
+        let next = first;
+        let problem = '';
+        let answer: Answer<never> | undefined;
+        for (let attempt = 0; attempt < attempts; attempt += 1) {
+          let reply;
+          try {
+            reply = await writer.write(next);
+          } catch (cause) {
+            usage = addUsage(usage, paidUsage(cause));
+            answer = { kind: 'failed', usage };
+            break;
+          }
+          usage = addUsage(usage, reply.usage);
+          const value = read(reply.text);
+          if (value.ok) {
+            calls.push(usage);
+            return { kind: 'answered', value: value.value, repaired: attempt > 0, usage };
+          }
+          problem = value.problem;
+          next = value.repair;
+        }
+        calls.push(usage);
+        return answer ?? { kind: 'malformed', problem, usage };
+      },
+      async extra(ask) {
+        try {
+          const reply = await writer.write(ask);
+          if (costUsd(reply.usage) > 0) calls.push(reply.usage);
+          return { ok: true, text: reply.text, usage: reply.usage };
+        } catch (cause) {
+          const usage = paidUsage(cause);
+          if (costUsd(usage) > 0) calls.push(usage);
+          return { ok: false, reason: reasonOf(cause), usage };
+        }
+      },
+    };
+    const worked = await step.work(owner, model);
+    const of = step.calls(owner);
+    let spent: Spent = { usage: NO_USAGE, costUsd: 0 };
+    for (const usage of calls) {
+      const cost = costUsd(usage);
+      spent = { usage: addUsage(spent.usage, usage), costUsd: spent.costUsd + cost };
+      await database.db.insert(studioModelCalls).values({
+        at: now,
+        ...of,
+        inputTokens: usage.input,
+        outputTokens: usage.output,
+        cacheReadTokens: usage.cacheRead,
+        cacheWriteTokens: usage.cacheWrite,
+        costUsd: cost,
+      });
+    }
+    return step.end(owner, worked, spent);
+  }
+
+  return {
+    /** A step the request waits for; whatever breaks fails the request. */
+    async inRequest<Owner, Worked, Ended>(
+      step: PaidStep<Owner, Worked, Ended>,
+    ): Promise<
+      NotBegun | { readonly kind: 'ended'; readonly owner: Owner; readonly ended: Ended }
+    > {
+      const begun = await begin(step);
+      if (begun.kind !== 'begun') return begun;
+      return {
+        kind: 'ended',
+        owner: begun.owner,
+        ended: await finish(step, begun.owner, begun.now),
+      };
+    },
+
+    /**
+     * A step that goes on after the answer went out: a model call may take
+     * longer than the 100 s Cloudflare holds a request open. The client polls
+     * its row; whatever breaks unexpectedly ends it as `crashed` says, never
+     * left `generating`.
+     */
+    async inBackground<Owner, Worked>(
+      step: PaidStep<Owner, Worked, unknown>,
+      crashed: (owner: Owner) => Promise<unknown>,
+    ): Promise<NotBegun | { readonly kind: 'begun'; readonly owner: Owner }> {
+      const begun = await begin(step);
+      if (begun.kind !== 'begun') return begun;
+      const { owner, now } = begun;
+      const work = finish(step, owner, now).then(
+        () => undefined,
+        async (cause: unknown) => {
+          console.error('a model step in the background failed', step.calls(owner), cause);
+          await crashed(owner).catch(() => undefined);
+        },
+      );
+      running.add(work);
+      void work.finally(() => running.delete(work));
+      return { kind: 'begun', owner };
+    },
+
+    /** Resolves once every step now in the background has ended. */
+    async idle(): Promise<void> {
+      while (running.size > 0) await Promise.all(running);
+    },
+  };
+}
+
+export type ModelSteps = ReturnType<typeof createModelSteps>;
+
+/**
+ * Settles the steps a stopped process left `generating`: their model call
+ * ran in that process only, so none of them can finish. A new Generation or
+ * free-style video fails; a rewritten or repaired one keeps its last module,
+ * as when its call crashes. The studio runs it once, before it answers.
+ */
+export async function settleCutOffSteps({ db }: Database): Promise<void> {
+  const generating = eq(studioFreestyles.status, 'generating');
+  await db
+    .update(studioFreestyles)
+    .set({ status: 'failed', error: MODEL_FAILED })
+    .where(and(generating, eq(studioFreestyles.version, 0)));
+  await db
+    .update(studioFreestyles)
+    .set({ status: 'ready', error: MODEL_FAILED })
+    .where(and(generating, gt(studioFreestyles.version, 0)));
+  await db
+    .update(studioGenerations)
+    .set({ status: 'failed', error: MODEL_FAILED })
+    .where(eq(studioGenerations.status, 'generating'));
+}
