@@ -123,7 +123,8 @@ export default {
         'ADR 0088: the owner admin is a web app that talks to the backend over HTTP through ' +
         "the contracts' admin API, so of the workspace it imports the contracts alone: no " +
         'backend, server-core, UI or mobile code. ADR 0218: of the Core, only its pure ' +
-        'progress derivations, so the Account page reads Level and Streak as the app does.',
+        'progress derivations, so the Account page reads Level and Streak as the app does; ' +
+        "ADR 0222: the same entry holds the record readers and the XP log's fold.",
       severity: 'error',
       from: { path: '^apps/admin/' },
       to: {

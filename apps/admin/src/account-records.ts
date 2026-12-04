@@ -1,6 +1,4 @@
 import {
-  MixKindWeightSchema,
-  QuickQuestionEverySchema,
   RarityRangeSchema,
   TextSizeSchema,
   ThemeSchema,
@@ -9,7 +7,23 @@ import {
   type Theme,
 } from '@slovo/contracts';
 import type { AccountDetail, AccountRow, AdminApiOutputs } from '@slovo/contracts/admin-api';
-import { deriveStreak, levelOf } from '@slovo/core/progress-derivations';
+import {
+  activeDaysOf,
+  deriveStreak,
+  foldXpLog,
+  knowledgeRecords,
+  levelOf,
+  mixKindRecords,
+  mixRecords,
+  progressRecords,
+  readRecord,
+  readRecords,
+  savedRecords,
+  xpLogOfSynced,
+  type RecordRead,
+  type SyncedRecord,
+  type XpLogRules,
+} from '@slovo/core/progress-derivations';
 import { z } from 'zod';
 
 import { titleOf } from './action-texts';
@@ -26,12 +40,6 @@ const SIGN_IN_METHOD_LABELS: Readonly<Record<SignInMethod, string>> = {
 /** The ways the Account signs in: a Sign-in code always, then its recorded Google and Apple. */
 export function signInMethodsText(methods: readonly SignInMethod[]): string {
   return ['Код з листа', ...methods.map((method) => SIGN_IN_METHOD_LABELS[method])].join(', ');
-}
-
-/** One record of an Account in an Edition, as getAccount answers it. */
-interface SyncedRecord {
-  readonly key: string;
-  readonly value: unknown;
 }
 
 /**
@@ -64,266 +72,12 @@ function words(count: number): string {
   return `${String(count)} ${form === 'one' ? 'слово' : form === 'few' ? 'слова' : 'слів'}`;
 }
 
-const Instant = z.string();
-const Collection = z.object({ name: z.string() });
-const Knowledge = z.object({ mark: z.enum(['known', 'unknown']) });
-const Dated = { date: z.string(), at: z.string() };
-/** Every kind the Core's XP log stores (its `StoredXpRecordSchema`), with the fields this page reads. */
-const XpRecord = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('xp'),
-    ...Dated,
-    amount: z.number(),
-    source: z.string().optional(),
-    solveSeconds: z.number().optional(),
-  }),
-  z.object({ kind: z.literal('reset'), ...Dated }),
-  z.object({ kind: z.literal('word-goal'), ...Dated, goal: z.number().nullable() }),
-  z.object({ kind: z.literal('daily-goal'), ...Dated }),
-  z.object({ kind: z.literal('goal-met'), ...Dated }),
-  z.object({ kind: z.literal('freeze'), ...Dated }),
-  z.object({ kind: z.literal('break'), ...Dated, days: z.number() }),
-  z.object({ kind: z.literal('break-end'), ...Dated, start: z.string(), startedAt: z.string() }),
-  z.object({ kind: z.literal('badge'), ...Dated, badge: z.string() }),
-  z.object({ kind: z.literal('badge-opened'), ...Dated }),
-  z.object({ kind: z.literal('wrong-answer'), ...Dated }),
-]);
-type XpRecord = z.infer<typeof XpRecord>;
-
 /**
- * An XP day, which the Core folds the old records of the XP log into (its
- * `XpDaySchema`, ADR 0205): each row a record by its id, without its date,
- * which is the day's, without the kind of an XP entry, and with its instant
- * as `t`, the milliseconds from the day's base, or as `at`.
+ * The rules the Account page folds the XP log by. The Edition card holds no
+ * XP table, so no Review cap; the Daily Goal is on, as the UA Edition ships
+ * it (ADR 0218, 0222).
  */
-const XpDay = z.object({
-  date: z.string(),
-  rows: z.record(z.string(), z.record(z.string(), z.unknown())),
-});
-type XpDay = z.infer<typeof XpDay>;
-
-/** The record a row of an XP day reads as, as the Core reads it; nothing for a row that is no record of the log. */
-function recordOfRow(date: string, { t, ...row }: XpDay['rows'][string]): XpRecord | undefined {
-  const instant = typeof t === 'number' ? new Date(Date.parse(`${date}T00:00:00.000Z`) + t) : null;
-  if (instant !== null && Number.isNaN(instant.getTime())) return undefined;
-  const at = instant === null ? {} : { at: instant.toISOString() };
-  return XpRecord.safeParse({ kind: 'xp', ...row, ...at, date }).data;
-}
-
-const byInstant = (
-  one: { id: string; record: XpRecord },
-  other: { id: string; record: XpRecord },
-) =>
-  one.record.at === other.record.at
-    ? one.id < other.id
-      ? -1
-      : 1
-    : one.record.at < other.record.at
-      ? -1
-      : 1;
-
-/**
- * The XP log as the Core reads it: the records folded into XP days, by day
- * and instant, then the records kept. A record under one id in several
- * places counts once: the one with the latest instant, the record kept on a
- * tie.
- */
-function xpLogOf(
-  days: readonly { id: string; day: XpDay }[],
-  kept: readonly { id: string; record: XpRecord }[],
-): { id: string; record: XpRecord }[] {
-  const log = new Map<string, XpRecord>();
-  for (const { day } of days.toSorted((one, other) => (one.id < other.id ? -1 : 1))) {
-    const ofDay = Object.entries(day.rows).flatMap(([id, row]) => {
-      const record = recordOfRow(day.date, row);
-      return record === undefined ? [] : [{ id, record }];
-    });
-    for (const { id, record } of ofDay.sort(byInstant)) {
-      const before = log.get(id);
-      if (before === undefined || record.at > before.at) log.set(id, record);
-    }
-  }
-  for (const { id, record } of kept) {
-    const before = log.get(id);
-    if (before === undefined || record.at >= before.at) log.set(id, record);
-  }
-  return [...log].map(([id, record]) => ({ id, record }));
-}
-
-/** What the XP log comes to on the Account page. */
-interface Progress {
-  readonly xp: number;
-  /** The Daily Goal in force, `null` for «Без цілі», `undefined` when none was set. */
-  readonly goal: number | null | undefined;
-  /** The days the Daily Goal was met: their `goal-met` records. */
-  readonly goalMet: number;
-  readonly freezes: number;
-  readonly breaks: readonly string[];
-  readonly badges: readonly string[];
-  /** The latest reset marker, whose id a Best result after it carries. */
-  readonly marker: { readonly id: string; readonly date: string; readonly at: string } | undefined;
-  /** The Active Days the log makes, as the Core's fold makes them. */
-  readonly active: ReadonlySet<string>;
-  /** The missed days a Streak freeze covered. */
-  readonly frozen: ReadonlySet<string>;
-  /** The days each Break covers by the date it starts on, cut where it ended early. */
-  readonly breakDays: ReadonlyMap<string, number>;
-  /** The Daily Crosswords solved by their date, with the Solve time in seconds when it was kept. */
-  readonly crosswords: ReadonlyMap<string, number | undefined>;
-  /** The Games finished. */
-  readonly finished: number;
-  /** The right Game answers: the Rounds that earned XP. */
-  readonly right: number;
-}
-
-/** The XP of a day that makes it an Active Day while no Daily Goal is in force (ADR 0066). */
-const ACTIVE_DAY_XP = 5;
-
-/** The day number of a local date `YYYY-MM-DD`, for the days between two dates. */
-const dayNumberOf = (date: string) => Date.parse(`${date}T00:00:00.000Z`) / 86_400_000;
-
-/** The date of a Daily Crossword's record by its id, one per date; none for another id. */
-const crosswordDateOf = (id: string) => /^daily-crossword-(\d{4}-\d{2}-\d{2})/.exec(id)?.[1];
-
-/**
- * Folds the XP log as the Core does: the latest reset marker is
- * the one with the latest instant, then the greatest id, and only the records
- * after its instant count, whatever order the server gives them in. The
- * Daily Goal in force is the last `word-goal` by date, then by instant. A day
- * is an Active Day once its Daily Goal is met, or, with no goal in force,
- * once it has 5 XP; a goal set later that day leaves the XP before it free.
- */
-function progressOf(
-  log: readonly { id: string; record: XpRecord }[],
-  badgeName: (id: string) => string,
-): Progress {
-  let marker: Progress['marker'];
-  for (const { id, record } of log) {
-    if (record.kind !== 'reset') continue;
-    if (
-      marker === undefined ||
-      record.at > marker.at ||
-      (record.at === marker.at && id > marker.id)
-    )
-      marker = { id, date: record.date, at: record.at };
-  }
-  // The Core looks a day's goal up among every `word-goal`, a reset leaves them.
-  const wordGoals = log
-    .flatMap(({ record }) => (record.kind === 'word-goal' ? [record] : []))
-    .sort((one, other) =>
-      one.date === other.date ? one.at.localeCompare(other.at) : one.date.localeCompare(other.date),
-    );
-  const goalOf = (date: string, at?: string) => {
-    let last: (typeof wordGoals)[number] | undefined;
-    for (const record of wordGoals) {
-      if (record.date > date) break;
-      if (record.date === date && at !== undefined && record.at > at) break;
-      last = record;
-    }
-    return last?.goal ?? undefined;
-  };
-
-  let xp = 0;
-  let goalMet = 0;
-  let freezes = 0;
-  let finished = 0;
-  let right = 0;
-  const breaks: string[] = [];
-  const badges: string[] = [];
-  const goals: Extract<XpRecord, { kind: 'word-goal' }>[] = [];
-  const active = new Set<string>();
-  const frozen = new Set<string>();
-  const byDate = new Map<string, number>();
-  const ungoaled = new Map<string, number>();
-  const started = new Map<string, { days: number; at: string }>();
-  const ended = new Map<string, { date: string; startedAt: string }>();
-  const crosswords = new Map<string, number | undefined>();
-  for (const { id, record } of log) {
-    if (marker !== undefined && record.at <= marker.at) continue;
-    switch (record.kind) {
-      case 'xp': {
-        xp += record.amount;
-        if (record.source === 'game-finished') finished += 1;
-        if (record.source === 'game-round') right += 1;
-        if (record.source === 'daily-crossword')
-          crosswords.set(crosswordDateOf(id) ?? record.date, record.solveSeconds);
-        const day = (byDate.get(record.date) ?? 0) + record.amount;
-        byDate.set(record.date, day);
-        if (goalOf(record.date) === undefined) {
-          if (day >= ACTIVE_DAY_XP) active.add(record.date);
-        } else if (goalOf(record.date, record.at) === undefined) {
-          const free = (ungoaled.get(record.date) ?? 0) + record.amount;
-          ungoaled.set(record.date, free);
-          if (free >= ACTIVE_DAY_XP) active.add(record.date);
-        }
-        break;
-      }
-      case 'goal-met':
-        goalMet += 1;
-        active.add(record.date);
-        break;
-      case 'word-goal':
-        goals.push(record);
-        break;
-      case 'freeze':
-        freezes += 1;
-        frozen.add(record.date);
-        break;
-      case 'break': {
-        breaks.push(`Перерва з ${record.date} · ${String(record.days)} дн.`);
-        const before = started.get(record.date);
-        started.set(record.date, {
-          days: Math.max(before?.days ?? 0, record.days),
-          at: before === undefined || record.at > before.at ? record.at : before.at,
-        });
-        break;
-      }
-      case 'break-end': {
-        const before = ended.get(record.start);
-        if (
-          before === undefined ||
-          record.startedAt > before.startedAt ||
-          (record.startedAt === before.startedAt && record.date < before.date)
-        )
-          ended.set(record.start, { date: record.date, startedAt: record.startedAt });
-        break;
-      }
-      case 'badge':
-        badges.push(`Відзнака «${badgeName(record.badge)}» · ${record.date}`);
-        break;
-      default:
-        // The other kinds are kept by the log and show nothing on this page.
-        break;
-    }
-  }
-  const breakDays = new Map<string, number>();
-  for (const [start, { days, at }] of started) {
-    const end = ended.get(start);
-    const covered =
-      end === undefined || end.startedAt < at
-        ? days
-        : Math.min(days, dayNumberOf(end.date) - dayNumberOf(start));
-    if (covered > 0) breakDays.set(start, covered);
-  }
-  goals.sort((one, other) =>
-    one.date === other.date ? one.at.localeCompare(other.at) : one.date.localeCompare(other.date),
-  );
-  return {
-    xp,
-    goal: goals.at(-1)?.goal,
-    goalMet,
-    freezes,
-    breaks,
-    badges,
-    marker,
-    active,
-    frozen,
-    breakDays,
-    crosswords,
-    finished,
-    right,
-  };
-}
+const XP_LOG_RULES: XpLogRules = { reviewDailyCap: Number.POSITIVE_INFINITY, dailyGoal: true };
 
 /** Seconds as «m:ss». */
 function minutes(seconds: number): string {
@@ -425,14 +179,14 @@ const gameModeName = (modeId: string) =>
       .join('')}`,
   ) ?? modeId;
 
-/** The kinds of Entry beside Words, each a whole in the Mix: by the name its `mix.` switch keeps, and by its id. */
-const MIX_KINDS: readonly { readonly name: string; readonly id: string; readonly title: string }[] =
-  [
-    { name: 'corrections', id: 'correction', title: 'Виправлення' },
-    { name: 'idioms', id: 'idiom', title: 'Фразеологізми' },
-    { name: 'synonymRows', id: 'synonymRow', title: 'Синонімічні ряди' },
-    { name: 'tips', id: 'tip', title: 'Поради' },
-  ];
+/** The kinds of Entry beside Words, each a whole in the Mix, by their id. */
+const MIX_KIND_TITLES: Readonly<Record<keyof typeof mixKindRecords, string>> = {
+  correction: 'Виправлення',
+  idiom: 'Фразеологізми',
+  synonymRow: 'Синонімічні ряди',
+  tip: 'Поради',
+};
+const mixKindTitles = new Map<string, string>(Object.entries(MIX_KIND_TITLES));
 const MIX_KIND_WEIGHTS: Readonly<Record<MixKindWeight, string>> = {
   less: 'Менше',
   normal: 'Звичайно',
@@ -440,19 +194,32 @@ const MIX_KIND_WEIGHTS: Readonly<Record<MixKindWeight, string>> = {
 };
 const inMix = (value: boolean) => (value ? 'у Міксі' : 'не в Міксі');
 
-/** A kind of record that keeps an instant under an Entry's id, adding the id to the list. */
-const instantsInto = (ids: string[]) => (id: string, value: unknown) => {
-  if (!Instant.safeParse(value).success) return false;
+/**
+ * What a synced record adds when it is of a kind: `undefined` when it is
+ * not, `false` when its value does not read as the kind, `true` when it adds.
+ */
+type Reader = (synced: SyncedRecord) => boolean | undefined;
+
+/** A record the Core declares adds what its value reads as. */
+const of = <T>(read: RecordRead<T> | undefined, add: (id: string, value: T) => boolean) =>
+  read === undefined ? undefined : read.kind === 'read' && add(read.id, read.value);
+
+/** A record of a kind the admin reads by its prefix, with the id after it. */
+function prefixed(
+  prefix: string,
+  { key, value }: SyncedRecord,
+  add: (id: string, value: unknown) => boolean,
+): boolean | undefined {
+  return key.startsWith(prefix) && key.length > prefix.length
+    ? add(key.slice(prefix.length), value)
+    : undefined;
+}
+
+/** A kind of record counted by its ids, whatever it keeps under them. */
+const into = (ids: string[]) => (id: string) => {
   ids.push(id);
   return true;
 };
-
-/** The id after a key's prefix, when the key has that prefix and an id after it. */
-function idAfter(key: string, prefix: string): string | undefined {
-  return key.startsWith(prefix) && key.length > prefix.length
-    ? key.slice(prefix.length)
-    : undefined;
-}
 
 /**
  * An Edition's records as the Account page reads them on the local date
@@ -490,8 +257,6 @@ export function recordsBlocks(
   const unknown: string[] = [];
   const settings: string[] = [];
   const others = new Map<string, number>();
-  const xpKept: { id: string; record: XpRecord }[] = [];
-  const xpDays: { id: string; day: XpDay }[] = [];
   const history: string[] = [];
   const activeDays: string[] = [];
   const confirmed: string[] = [];
@@ -504,157 +269,104 @@ export function recordsBlocks(
   const categoryName =
     (named: readonly { id: string; displayName: string }[] | undefined) => (id: string) =>
       named?.find((each) => each.id === id)?.displayName ?? id;
-  /** A Mix record that reads as its kind adds its line in words. */
-  const mixInto =
-    <T>(schema: z.ZodType<T>, line: (id: string, value: T) => string | undefined) =>
-    (id: string, value: unknown) => {
-      const read = schema.safeParse(value);
-      const text = read.success ? line(id, read.data) : undefined;
-      if (text === undefined) return false;
-      mix.push(text);
-      return true;
-    };
-
   const other = (key: string) => {
     const kind = key.split('.')[0] ?? key;
     others.set(kind, (others.get(kind) ?? 0) + 1);
   };
-  /** A kind of record counted by its ids, whatever it keeps under them. */
-  const countedInto = (ids: string[]) => (id: string) => {
-    ids.push(id);
+  /** A Mix record adds its line in words, when it has one. */
+  const mixLine = (text: string | undefined) => {
+    if (text === undefined) return false;
+    mix.push(text);
     return true;
   };
 
-  // Each kind of record, by its prefix: what it adds when its value reads as its kind.
-  const kinds: readonly (readonly [string, (id: string, value: unknown) => boolean])[] = [
-    ['favorites.', instantsInto(favorites)],
-    [
-      'collections.',
-      (id, value) => {
-        const read = Collection.safeParse(value).data;
-        if (read === undefined) return false;
-        collections.set(id, { name: read.name, entries: [] });
+  // Each kind of record: what it adds when its value reads as its kind.
+  const readers: readonly Reader[] = [
+    (synced) => of(readRecords(savedRecords.favorites, synced), into(favorites)),
+    (synced) =>
+      of(readRecords(savedRecords.collections, synced), (id, { name }) => {
+        collections.set(id, { name, entries: [] });
         return true;
-      },
-    ],
-    [
-      'collectionEntries.',
-      (id) => {
+      }),
+    (synced) =>
+      of(readRecords(savedRecords.collectionEntries, synced), (id) => {
         const dot = id.indexOf('.');
         if (dot <= 0) return false;
         collectionEntries.push({ collectionId: id.slice(0, dot), entryId: id.slice(dot + 1) });
         return true;
-      },
-    ],
-    ['hidden.', instantsInto(hidden)],
-    [
-      'knowledge.',
-      (id, value) => {
-        const read = Knowledge.safeParse(value).data;
-        if (read === undefined) return false;
-        (read.mark === 'known' ? known : unknown).push(id);
-        return true;
-      },
-    ],
-    [
-      'xp.',
-      (id, value) => {
-        const record = XpRecord.safeParse(value).data;
-        if (record === undefined) return false;
-        xpKept.push({ id, record });
-        return true;
-      },
-    ],
-    [
-      'xpDay.',
-      (id, value) => {
-        const day = XpDay.safeParse(value).data;
-        if (day === undefined) return false;
-        xpDays.push({ id, day });
-        return true;
-      },
-    ],
-    [
-      'settings.',
-      (id, value) => {
+      }),
+    (synced) => of(readRecords(mixRecords.hiddenEntries, synced), into(hidden)),
+    (synced) =>
+      of(readRecords(knowledgeRecords.knowledge, synced), (id, { mark }) =>
+        into(mark === 'known' ? known : unknown)(id),
+      ),
+    // The XP log and its XP days, which the Core folds below.
+    (synced) => of(readRecords(progressRecords.xpLog, synced), () => true),
+    (synced) => of(readRecords(progressRecords.xpDays, synced), () => true),
+    (synced) =>
+      prefixed('settings.', synced, (id, value) => {
         settings.push(settingText(id, value));
         return true;
-      },
-    ],
-    ['history.', countedInto(history)],
-    ['activeDays.', countedInto(activeDays)],
-    ['confirmed.', instantsInto(confirmed)],
-    ['correctionsWorkedThrough.', countedInto(workedThrough)],
-    ['curatedCollections.opened.', countedInto(curatedOpened)],
-    ['reviewAnswered.', countedInto(reviewAnswered)],
-    [
-      'wordOfTheDayArchive.',
-      (date, value) => {
-        if (typeof value !== 'string' || value.length === 0) return false;
-        archive.push({ date, entryId: value });
-        return true;
-      },
-    ],
-    [
-      'mix.categories.',
-      mixInto(
-        z.boolean(),
-        (id, value) => `Категорія «${categoryName(card?.categories)(id)}»: ${inMix(value)}`,
-      ),
-    ],
-    [
-      'mix.correctionCategories.',
-      mixInto(
-        z.boolean(),
-        (id, value) =>
-          `Категорія Виправлень «${categoryName(card?.correctionCategories)(id)}»: ${inMix(value)}`,
-      ),
-    ],
-    [
-      'mix.kindWeights.',
-      mixInto(MixKindWeightSchema, (id, value) => {
-        const kind = MIX_KINDS.find((each) => each.id === id);
-        return kind === undefined ? undefined : `Вага «${kind.title}»: ${MIX_KIND_WEIGHTS[value]}`;
       }),
-    ],
-    [
-      'game.bestRight.',
-      (id, value) => {
+    (synced) => of(readRecords(savedRecords.history, synced), into(history)),
+    (synced) => of(readRecords(progressRecords.activeDays, synced), into(activeDays)),
+    (synced) => of(readRecords(knowledgeRecords.confirmed, synced), into(confirmed)),
+    (synced) => prefixed('correctionsWorkedThrough.', synced, into(workedThrough)),
+    (synced) => prefixed('curatedCollections.opened.', synced, into(curatedOpened)),
+    (synced) => of(readRecords(knowledgeRecords.reviewAnswered, synced), into(reviewAnswered)),
+    (synced) =>
+      of(readRecords(savedRecords.wordOfTheDayArchive, synced), (date, entryId) => {
+        archive.push({ date, entryId });
+        return true;
+      }),
+    (synced) =>
+      of(readRecords(mixRecords.mixCategories, synced), (id, value) =>
+        mixLine(`Категорія «${categoryName(card?.categories)(id)}»: ${inMix(value)}`),
+      ),
+    (synced) =>
+      of(readRecords(mixRecords.mixCorrectionCategories, synced), (id, value) =>
+        mixLine(
+          `Категорія Виправлень «${categoryName(card?.correctionCategories)(id)}»: ${inMix(value)}`,
+        ),
+      ),
+    (synced) =>
+      of(readRecords(mixRecords.mixKindWeights, synced), (id, value) => {
+        const title = mixKindTitles.get(id);
+        return mixLine(
+          title === undefined ? undefined : `Вага «${title}»: ${MIX_KIND_WEIGHTS[value]}`,
+        );
+      }),
+    (synced) =>
+      prefixed('game.bestRight.', synced, (id, value) => {
         if (typeof value !== 'number') return false;
         bests.push({ id, result: value });
         return true;
-      },
-    ],
+      }),
+    (synced) =>
+      of(readRecord(mixRecords.mixQuickQuestion, synced), (_, value) =>
+        mixLine(
+          `Швидке питання: ${value === 'off' ? 'вимкнено' : `кожна ${String(value)}-та картка`}`,
+        ),
+      ),
+    // The kinds of Entry beside Words, each a whole in the Mix.
+    ...Object.entries(mixKindRecords).map(
+      ([kind, record]): Reader =>
+        (synced) =>
+          of(readRecord(record, synced), (_, value) =>
+            mixLine(`${mixKindTitles.get(kind) ?? kind}: ${value ? 'у Міксі' : 'вимкнено'}`),
+          ),
+    ),
   ];
 
-  /** The Mix records under one key each: the Quick Question and each kind as a whole. */
-  const mixOne: Readonly<Record<string, (value: unknown) => string | undefined>> = {
-    'mix.quickQuestion': (value) => {
-      const read = QuickQuestionEverySchema.safeParse(value).data;
-      if (read === undefined) return undefined;
-      return `Швидке питання: ${read === 'off' ? 'вимкнено' : `кожна ${String(read)}-та картка`}`;
-    },
-    ...Object.fromEntries(
-      MIX_KINDS.map(({ name, title }) => [
-        `mix.${name}`,
-        (value: unknown) =>
-          typeof value === 'boolean' ? `${title}: ${value ? 'у Міксі' : 'вимкнено'}` : undefined,
-      ]),
-    ),
-  };
-
-  for (const { key, value } of records) {
+  for (const synced of records) {
     // A tombstone is a record deleted, no record of the Account: a folded XP record leaves one.
-    if (value === null) continue;
-    if (Object.hasOwn(mixOne, key)) {
-      const text = mixOne[key]?.(value);
-      if (text === undefined) other(key);
-      else mix.push(text);
-      continue;
+    if (synced.value === null) continue;
+    let read: boolean | undefined;
+    for (const reader of readers) {
+      read = reader(synced);
+      if (read !== undefined) break;
     }
-    const kind = kinds.find(([prefix]) => idAfter(key, prefix) !== undefined);
-    const id = kind === undefined ? undefined : idAfter(key, kind[0]);
-    if (kind === undefined || id === undefined || !kind[1](id, value)) other(key);
+    if (read !== true) other(synced.key);
   }
   for (const { collectionId, entryId } of collectionEntries) {
     const collection = collections.get(collectionId);
@@ -662,19 +374,15 @@ export function recordsBlocks(
     else collection.entries.push(entryId);
   }
 
-  const fold = progressOf(xpLogOf(xpDays, xpKept), nameIn(card?.badges));
-  const { xp, goal, goalMet, freezes, breaks, badges, marker } = fold;
-  const markerId = marker?.id;
-  // An Active Day kept from before 1.0 on or before the latest reset counts no more, as in the Core.
-  const activeAll = new Set(
-    activeDays.filter((date) => marker === undefined || date > marker.date),
-  );
-  for (const date of fold.active) activeAll.add(date);
+  const fold = foldXpLog(xpLogOfSynced(records), XP_LOG_RULES);
+  const xp = fold.total;
+  const goal = fold.goalSetOn(today);
+  const markerId = fold.marker?.id;
   // The app derives the Streak with Streak freezes on, as the UA Edition ships (ADR 0218).
   const streak = deriveStreak({
-    activeDays: activeAll,
+    activeDays: activeDaysOf(activeDays, fold),
     frozen: fold.frozen,
-    breaks: fold.breakDays,
+    breaks: fold.breaks,
     today,
     freezes: true,
   });
@@ -683,22 +391,24 @@ export function recordsBlocks(
     `XP: ${String(xp)}`,
     ...(level === undefined ? [] : [`Рівень: ${String(level.level)} · ${level.name}`]),
     ...(goal === undefined ? [] : [`Денна ціль: ${goal === null ? 'Без цілі' : words(goal)}`]),
-    ...(goalMet === 0 ? [] : [`Денну ціль виконано: ${String(goalMet)} дн.`]),
+    ...(fold.met.size === 0 ? [] : [`Денну ціль виконано: ${String(fold.met.size)} дн.`]),
     `Серія: ${String(streak.streak)} дн.`,
     `Найкраща серія: ${String(streak.bestStreak)} дн.`,
     `Заморозки залишилось: ${String(streak.freezesHeld)}`,
-    `Заморозки використано: ${String(freezes)}`,
-    ...breaks,
-    ...badges,
+    `Заморозки використано: ${String(fold.frozen.size)}`,
+    ...[...fold.started].map(([date, { days }]) => `Перерва з ${date} · ${String(days)} дн.`),
+    ...[...fold.milestones.badges].map(
+      ([badge, date]) => `Відзнака «${nameIn(card?.badges)(badge)}» · ${date}`,
+    ),
   ];
-  const solveTimes = [...fold.crosswords.values()].filter(
+  const solveTimes = [...fold.solves.values()].filter(
     (seconds): seconds is number => seconds !== undefined,
   );
   const crossword =
-    fold.crosswords.size === 0
+    fold.solves.size === 0
       ? []
       : [
-          `Розвʼязано: ${String(fold.crosswords.size)}`,
+          `Розвʼязано: ${String(fold.solves.size)}`,
           ...(solveTimes.length === 0
             ? []
             : [

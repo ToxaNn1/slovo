@@ -1,5 +1,5 @@
 ---
-summary: The owner admin may import one Core entry, `@slovo/core/progress-derivations` (`levelOf`, `deriveStreak`, pure functions with no port or state), so the Account page shows an Account's Level and Streak as the app derives them; every other Core module stays out of the admin (amends 0088).
+summary: The owner admin may import one Core entry, `@slovo/core/progress-derivations` (`levelOf`, `deriveStreak`, pure functions with no port or state), so the Account page shows an Account's Level and Streak as the app derives them; every other Core module stays out of the admin (amends 0088; widened by 0222 with the fold of the XP log and the record readers).
 ---
 
 # The admin reads Level and Streak with the Core's derivations
@@ -12,14 +12,14 @@ ADR 0088 lets the owner admin import the contracts alone. The Account page (ADR 
 
 - The Core has one more entry point, `@slovo/core/progress-derivations`, which exports `levelOf` and `deriveStreak`: pure functions of their arguments, with no port, store or state.
 - The admin may import that entry and nothing else of the Core; `admin-imports-only-contracts` in `.dependency-cruiser.mjs` allows it alone.
-- The admin still reads its data over HTTP through the contracts' admin API: no backend or Sync change. It reads the Active Days, the freezes and the Breaks from the synced XP log as the Core's fold does, and hands them to `deriveStreak` with «today» in Europe/Kyiv.
+- The admin still reads its data over HTTP through the contracts' admin API: no backend or Sync change. It reads the Active Days, the freezes and the Breaks from the synced XP log with the Core's fold (ADR 0222), and hands them to `deriveStreak` with «today» in Europe/Kyiv.
 
 This amends ADR 0088. Everything else of it stands.
 
 ## Consequences
 
 - A change of the Level curve or the Streak rules reaches the admin with no admin change.
-- The admin's own fold of the XP log (Active Days, the latest reset marker) stays a copy of the Core's and is tested against it.
+- The admin folds the XP log with the Core's own fold (ADR 0222), not a copy.
 - The admin knows no Feature Switch, so it derives the Streak with Streak freezes on, as the UA Edition ships.
 
 ## Considered Options

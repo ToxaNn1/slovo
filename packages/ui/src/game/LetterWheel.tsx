@@ -1,6 +1,6 @@
 'use no memo';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -44,11 +44,8 @@ const centresOf = (count: number) =>
  */
 const HELP_LINES = 1;
 
-/**
- * How readily the wheel's column gives up height beside the grid's, which yields at 1: so
- * little that the grid shrinks to its least first, and the wheel takes what is left over.
- */
-const WHEEL_YIELD = 0.001;
+/** How far the help may shrink to keep to its one line. */
+const HELP_SHRINK = 0.6;
 
 const STEP = { easing: ease, reduceMotion: ReduceMotion.Never } as const;
 
@@ -76,6 +73,7 @@ export function LetterWheel({
   onRelease,
   help,
   texts,
+  style,
   testID,
 }: {
   /** The wheel's letters, tile by tile. */
@@ -91,16 +89,18 @@ export function LetterWheel({
   onStepBack: () => void;
   onRelease: () => void;
   /**
-   * What the path slot shows while there is no trace, such as the line on how to trace:
-   * at most `HELP_LINES` lines of the hint role, the room the slot keeps for it.
+   * The line the path slot shows while there is no trace, such as how to trace, muted, or a
+   * miss, in ink: one line of the hint role, shrinking rather than push the wheel off the screen.
    */
-  help?: ReactNode;
+  help: { readonly text: string; readonly tone: 'muted' | 'ink'; readonly testID?: string };
   texts: {
     /** What VoiceOver reads for a tile. */
     tileLabel: (letter: string) => string;
     /** «Перевірити». */
     check: string;
   };
+  /** How its area yields in the board's column. */
+  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
   const tokens = useTokens();
@@ -178,8 +178,10 @@ export function LetterWheel({
 
   return (
     <View
+      testID={`${testID}-area`}
       style={[
         styles.wheelArea,
+        style,
         {
           flexBasis: crossingCrosswordLayout.slotGap + slot + wheel + (accessibleMode ? check : 0),
         },
@@ -217,8 +219,24 @@ export function LetterWheel({
             </View>
           ))}
         </Animated.View>
-        {trace.length === 0 && help !== undefined && (
-          <View style={[styles.help, { height: helpLine }]}>{help}</View>
+        {trace.length === 0 && (
+          <View style={[styles.help, { height: helpLine }]}>
+            <Text
+              testID={help.testID}
+              {...voice}
+              numberOfLines={HELP_LINES}
+              adjustsFontSizeToFit
+              minimumFontScale={HELP_SHRINK}
+              maxFontSizeMultiplier={fontScaleCap.text}
+              style={[
+                typeStyle('hint', tokens),
+                styles.helpText,
+                { color: help.tone === 'ink' ? colors.ink : colors.muted },
+              ]}
+            >
+              {help.text}
+            </Text>
+          </View>
         )}
       </View>
       <View
@@ -374,9 +392,9 @@ function Coach({
 }
 
 const styles = StyleSheet.create({
-  // Grows into spare room; gives up room only once the grid has shrunk to its least.
-  wheelArea: { flexGrow: 1, flexShrink: WHEEL_YIELD, alignSelf: 'stretch', alignItems: 'center' },
+  wheelArea: { alignSelf: 'stretch', alignItems: 'center' },
   help: { alignSelf: 'stretch', justifyContent: 'center', overflow: 'hidden' },
+  helpText: { textAlign: 'center' },
   room: {
     flex: 1,
     minHeight: 0,

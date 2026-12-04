@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { systemSchedule } from '@slovo/ui';
 import { solveCrossingWord } from './crossing-crossword.test-support';
 import {
   composition,
@@ -12,6 +13,10 @@ import {
 } from './test-support';
 
 beforeEach(resetGameScreen);
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe('the Game screen', () => {
   describe('remembering the chosen mode', () => {
@@ -200,9 +205,20 @@ describe('the Game screen', () => {
     });
   });
 
+  /** Opens the app with today's crossing Daily Crossword, on a clock that runs with the faked timers from the morning of 26 October. */
+  async function openTimed(switchedOn: string[]) {
+    jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z') });
+    await open({
+      crossing: true,
+      switchedOn,
+      clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
+      schedule: systemSchedule,
+    });
+  }
+
   /** Today's crossing Daily Crossword, as the composition opens it. */
   async function crossingCrossword() {
-    const opening = await composition.openDailyCrossword();
+    const opening = await composition.dailyCrossword.open();
     if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
     return opening.crossword;
   }
@@ -210,10 +226,14 @@ describe('the Game screen', () => {
   /** Solves every Word of today's crossing Daily Crossword, after these seconds on screen. */
   async function solveCrossing(seconds = 0, { hint = false } = {}) {
     const crossword = await crossingCrossword();
-    if (seconds > 0) await crossword.play({ type: 'tick', seconds });
+    if (seconds > 0) {
+      crossword.resume();
+      jest.advanceTimersByTime(seconds * 1000);
+      await crossword.pause();
+    }
     if (hint) await crossword.play({ type: 'hint' });
     for (const index of crossword.puzzle.words.keys()) await solveCrossingWord(crossword, index);
-    await crossword.keep();
+    await crossword.pause();
     return crossword;
   }
 
@@ -243,7 +263,7 @@ describe('the Game screen', () => {
     await open({ crossing: true });
     const crossword = await crossingCrossword();
     await solveCrossingWord(crossword, 0);
-    await crossword.keep();
+    await crossword.pause();
     await renderScreen();
 
     const card = await screen.findByTestId('daily-crossword');
@@ -259,7 +279,7 @@ describe('the Game screen', () => {
   });
 
   it('marks the card «✓ Розгадано» «за {time} · без підказок» with its grid of cells once today’s is solved', async () => {
-    await open({ crossing: true, switchedOn: ['crosswordSolveTime'] });
+    await openTimed(['crosswordSolveTime']);
     const crossword = await solveCrossing(252);
     await renderScreen();
 
@@ -275,7 +295,7 @@ describe('the Game screen', () => {
   });
 
   it('leaves «без підказок» off the solved card once «Підказка» was used', async () => {
-    await open({ crossing: true, switchedOn: ['crosswordSolveTime', 'crosswordHint'] });
+    await openTimed(['crosswordSolveTime', 'crosswordHint']);
     await solveCrossing(65, { hint: true });
     await renderScreen();
 

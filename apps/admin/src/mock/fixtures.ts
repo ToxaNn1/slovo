@@ -164,7 +164,13 @@ export const ACCOUNT: NonNullable<AdminApiOutputs['getAccount']['account']> = {
         },
         {
           key: 'xp.x0',
-          value: { kind: 'xp', date: '2026-10-30', at: '2026-10-30T10:00:00.000Z', amount: 7 },
+          value: {
+            kind: 'xp',
+            date: '2026-10-30',
+            at: '2026-10-30T10:00:00.000Z',
+            source: 'quick-question',
+            amount: 7,
+          },
           changedAt: 8,
         },
         {
@@ -174,12 +180,24 @@ export const ACCOUNT: NonNullable<AdminApiOutputs['getAccount']['account']> = {
         },
         {
           key: 'xp.x1',
-          value: { kind: 'xp', date: '2026-11-01', at: '2026-11-01T10:00:00.000Z', amount: 15 },
+          value: {
+            kind: 'xp',
+            date: '2026-11-01',
+            at: '2026-11-01T10:00:00.000Z',
+            source: 'quick-question',
+            amount: 15,
+          },
           changedAt: 10,
         },
         {
           key: 'xp.x2',
-          value: { kind: 'xp', date: '2026-11-02', at: '2026-11-02T10:00:00.000Z', amount: 5 },
+          value: {
+            kind: 'xp',
+            date: '2026-11-02',
+            at: '2026-11-02T10:00:00.000Z',
+            source: 'quick-question',
+            amount: 5,
+          },
           changedAt: 11,
         },
         {
