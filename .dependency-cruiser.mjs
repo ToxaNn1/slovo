@@ -224,11 +224,11 @@ export default {
       name: 'studio-scenes-reads-only-the-editions-look',
       comment:
         "ADR 0223: studio-scenes' edition module is the one place a package reads an " +
-        "Edition, and only the UA Edition's tokens, decor and fonts.",
+        "Edition, and only the UA Edition's tokens, decor and fonts; no app or tool.",
       severity: 'error',
       from: { path: '^packages/studio-scenes/' },
       to: {
-        path: '^editions/',
+        path: '^(apps|tools|editions)/',
         pathNot: '^editions/uk/(tokens\\.json|decor/decor\\.json|assets/fonts/[^/]+\\.ttf)$',
       },
     },
