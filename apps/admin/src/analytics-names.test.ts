@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { FEATURE_SWITCHES } from '@slovo/contracts';
 import { expect, test } from 'vitest';
 
-import { controlName, featureName, screenName } from './analytics-names';
+import { controlName, eventName, featureName, screenName } from './analytics-names';
 
 /** The app's own routes folder (apps/admin/turbo.json names it in the test's inputs). */
 const appRoutes = join(import.meta.dirname, '../../mobile/src/app');
@@ -42,6 +42,29 @@ test('a named control has a Ukrainian name by its test ID, or by its kind', () =
   expect(controlName('dashboard-category-animals')).toBe('Категорія на головній');
   expect(controlName('word-reveal')).toBe('Показати слово');
   expect(controlName('some-new-button')).toBeUndefined();
+});
+
+test('the controls a reader taps the most have a Ukrainian name', () => {
+  expect(controlName('dashboard-to-card')).toBe('Ще про слово');
+  expect(controlName('dashboard-reveal')).toBe('Показати слово на головній');
+  expect(controlName('game-exit-dialog-destructive')).toBe('Вийти з гри');
+  expect(controlName('crossing-crossword-clue-next')).toBe('Кросворд дня: наступне питання');
+  expect(controlName('gestures-hint-dismiss')).toBe('Підказка жестів: закрити');
+  expect(controlName('correction-types-russianism')).toBe('Тип виправлень');
+});
+
+test('given the names of their items, a control of a kind keeps the item it was tapped on', () => {
+  const items = new Map([['nature-weather', 'Природа і погода']]);
+  expect(controlName('mix-chip-nature-weather', items)).toBe('Тема в Теми «Природа і погода»');
+  expect(controlName('correction-types-russianism', items)).toBe('Тип виправлень «Росіянізми»');
+  expect(controlName('mix-chip-gone', items)).toBe('Тема в Теми «gone»');
+  expect(controlName('tab-game', items)).toBe('Вкладка «Ігри»');
+});
+
+test('an event has a Ukrainian name, an unknown one none', () => {
+  expect(eventName('screenViewed')).toBe('Перегляд екрана');
+  expect(eventName('sessionStarted')).toBe('Початок сесії');
+  expect(eventName('$pageview')).toBeUndefined();
 });
 
 test('an unknown screen has no name', () => {

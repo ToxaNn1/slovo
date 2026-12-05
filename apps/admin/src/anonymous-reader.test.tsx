@@ -38,7 +38,7 @@ test("a row of «Анонімні читачі» opens its reader's page, and «
   expect(window.location.pathname).toBe(PAGE);
   const page = within(await screen.findByRole('region', { name: 'Анонімний читач' }));
   expect(page.getByRole('heading', { name: 'Читач №3f9a1c7e' })).toBeDefined();
-  expect(page.getByText('Видання: uk')).toBeDefined();
+  expect(await page.findByText('Видання: Рідкісні слова')).toBeDefined();
   expect(page.getByText(`Уперше ${formatMoment('2026-10-12T07:30:00.000Z')}`)).toBeDefined();
   expect(page.getByText(`Востаннє ${formatMoment('2026-11-08T18:45:00.000Z')}`)).toBeDefined();
 
@@ -62,14 +62,17 @@ test('the page shows each card of the reader, names as Аналітика reads 
   expect(taps.getByText('Головна · Вкладка «Ігри»')).toBeDefined();
   expect(taps.getByText('12')).toBeDefined();
   expect(taps.getByText('mystery-knob').className).toContain('text-muted-foreground');
+  // A Category tapped in Теми keeps its name, or its id when the Edition has none.
+  expect(await taps.findByText('Теми · Тема в Теми «Природа і погода»')).toBeDefined();
+  expect(taps.getByText('Теми · Тема в Теми «dialects»')).toBeDefined();
 
   const games = card(page, 'Ігри');
   expect(await games.findByRole('row', { name: 'Пари 5 4 3' })).toBeDefined();
   expect(games.getByText('riddles').className).toContain('text-muted-foreground');
 
   const events = card(page, 'Події за днями');
-  expect(events.getByRole('row', { name: '2026-11-08 screenViewed 20' })).toBeDefined();
-  expect(events.getByRole('row', { name: '2026-11-07 sessionStarted 1' })).toBeDefined();
+  expect(events.getByRole('row', { name: '8 лист. 2026 р. Перегляд екрана 20' })).toBeDefined();
+  expect(events.getByRole('row', { name: '7 лист. 2026 р. Початок сесії 1' })).toBeDefined();
 
   const device = card(page, 'Пристрій');
   for (const fact of ['iPhone 15 Pro', 'iOS 18.1', '1.4.0', 'uk-UA', 'Europe/Kyiv', '393×852']) {

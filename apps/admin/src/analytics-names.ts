@@ -104,7 +104,10 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'collection-menu-button': 'Меню колекції',
   'collections-empty-create': 'Створити колекцію',
   'curated-collection-add': 'Додати добірку',
+  'crossing-crossword-clue-next': 'Кросворд дня: наступне питання',
   'daily-goal-none': 'Без цілі',
+  'dashboard-reveal': 'Показати слово на головній',
+  'dashboard-to-card': 'Ще про слово',
   'due-quiz-next': 'Перевір себе: далі',
   'due-quiz-start': 'Перевір себе: почати',
   'entry-screen-back': 'Назад',
@@ -112,8 +115,11 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'feed-notice-weeklyRecap-done': 'Підсумок тижня: готово',
   'feed-notice-weeklyRecap-share': 'Підсумок тижня: поділитися',
   'game-again': 'Грати ще',
+  'game-exit-dialog-cancel': 'Грати далі',
+  'game-exit-dialog-destructive': 'Вийти з гри',
   'game-next': 'Далі',
   'game-to-games': 'До ігор',
+  'gestures-hint-dismiss': 'Підказка жестів: закрити',
   'later-question-wordGoalChoice-done': 'Запитання про ціль: готово',
   'mix-hidden': 'Приховані записи',
   'mix-rarity-test': 'Тест рідкісності',
@@ -151,6 +157,8 @@ const CONTROLS: Readonly<Record<string, string>> = {
 const CONTROL_KINDS: readonly (readonly [prefix: string, name: string])[] = [
   ['dashboard-curated-collection-', 'Добірка на головній'],
   ['dashboard-correction-type-', 'Тип виправлень на головній'],
+  ['correction-type-reveal-', 'Показати виправлення'],
+  ['correction-types-', 'Тип виправлень'],
   ['dashboard-category-', 'Категорія на головній'],
   ['dashboard-mood-', 'Настрій'],
   ['onboarding-daily-goal-', 'Знайомство: ціль дня'],
@@ -159,8 +167,66 @@ const CONTROL_KINDS: readonly (readonly [prefix: string, name: string])[] = [
   ['mix-chip-', 'Тема в Теми'],
   ['mix-tile-', 'Плитка Тем'],
   ['test-profile-', 'Тестовий профіль'],
-  ['correction-type-reveal-', 'Показати виправлення'],
 ];
+
+/** The Correction types by their id, as the app's tiles name them. */
+const CORRECTION_TYPES: Readonly<Record<string, string>> = {
+  russianism: 'Росіянізми',
+  calque: 'Кальки',
+  surzhyk: 'Суржик',
+  officialese: 'Канцелярит',
+  anglicism: 'Англіцизми',
+  wrongStress: 'Наголоси',
+  paronym: 'Пароніми',
+};
+
+/** The events the app sends PostHog, by their name. */
+const EVENTS: Readonly<Record<string, string>> = {
+  seen: 'Запис побачено',
+  known: 'Знаю',
+  unknown: 'Не знаю',
+  favoriteAdded: 'Додано в Улюблене',
+  favoriteRemoved: 'Прибрано з Улюбленого',
+  pronunciationPlayed: 'Прослухано вимову',
+  wordHistoryOpened: 'Відкрито історію слова',
+  screenViewed: 'Перегляд екрана',
+  freezeUsed: 'Використано заморозку',
+  streakBroken: 'Серію обірвано',
+  breakStarted: 'Почато перерву',
+  gameStarted: 'Гру почато',
+  gameFinished: 'Гру завершено',
+  gameAbandoned: 'Гру покинуто',
+  dailyCrosswordSolved: 'Кросворд дня розв’язано',
+  reviewAnswered: 'Відповідь на повторення',
+  quickQuestionAnswered: 'Відповідь на швидке запитання',
+  moodChosen: 'Настрій обрано',
+  moodUnpicked: 'Настрій знято',
+  moodSkipped: 'Настрій пропущено',
+  levelReached: 'Досягнуто рівня',
+  dailyGoalChanged: 'Змінено ціль дня',
+  dailyGoalMet: 'Ціль дня виконано',
+  onboardingStepViewed: 'Крок знайомства',
+  onboardingFinished: 'Знайомство завершено',
+  questionnaireAnswered: 'Відповідь анкети',
+  badgeEarned: 'Отримано відзнаку',
+  shareCardShared: 'Поширено картку',
+  notificationOpened: 'Відкрито сповіщення',
+  laterQuestionAnswered: 'Відповідь на запитання згодом',
+  signedIn: 'Вхід в акаунт',
+  settingChanged: 'Змінено налаштування',
+  sessionStarted: 'Початок сесії',
+  sessionEnded: 'Кінець сесії',
+  controlTapped: 'Натискання',
+  featureUsed: 'Відкрито функцію',
+  searchNoResult: 'Пошук без результату',
+  notificationPermissionAnswered: 'Відповідь на дозвіл сповіщень',
+  npsAnswered: 'Оцінка застосунку',
+  weeklySnapshot: 'Тижневий знімок',
+  appOpened: 'Застосунок відкрито',
+};
+
+/** The Ukrainian name of an event the app sends, if it is one of its own. */
+export const eventName = (event: string): string | undefined => EVENTS[event];
 
 /** The Ukrainian name of the screen at this route, if it is one of the app's. */
 export const screenName = (route: string): string | undefined => SCREENS[route];
@@ -170,8 +236,16 @@ export function featureName(feature: string): string | undefined {
   return Object.entries(FEATURE_SWITCHES).find(([key]) => key === feature)?.[1].name;
 }
 
-/** The Ukrainian name of the named control with this test ID, if it has one. */
-export function controlName(control: string): string | undefined {
+/**
+ * The Ukrainian name of the named control with this test ID, if it has one.
+ * Given the names of the items a kind of control is tapped on (a Category by its
+ * id), a control of a kind keeps its item: «Тема в Теми «Природа і погода»», a
+ * Correction type by its tile's name, any other item by its id.
+ */
+export function controlName(
+  control: string,
+  items?: ReadonlyMap<string, string>,
+): string | undefined {
   const own = CONTROLS[control];
   if (own !== undefined) return own;
   if (control.startsWith('tab-')) return quoted('Вкладка', TABS[control.slice('tab-'.length)]);
@@ -179,7 +253,12 @@ export function controlName(control: string): string | undefined {
     return quoted('Рядок', SETTINGS_ROWS[control.slice('settings-row-'.length)]);
   }
   if (control.endsWith('-back')) return 'Назад';
-  return CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix))?.[1];
+  const kind = CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix));
+  if (kind === undefined) return undefined;
+  const [prefix, name] = kind;
+  if (items === undefined) return name;
+  const item = control.slice(prefix.length);
+  return `${name} «${items.get(item) ?? CORRECTION_TYPES[item] ?? item}»`;
 }
 
 const quoted = (kind: string, name: string | undefined) =>

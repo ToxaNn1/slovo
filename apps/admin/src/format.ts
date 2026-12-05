@@ -39,3 +39,10 @@ export function formatReadTime(iso: string, now: Date = new Date()): string {
     timeZone: 'Europe/Kyiv',
   });
 }
+
+/** A day `YYYY-MM-DD` as the admin reads a moment's day: «5 груд. 2026 р.». */
+export const formatDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString('uk-UA', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });

@@ -396,6 +396,8 @@ export const FIXTURES: AdminApiOutputs = {
       taps: [
         { screen: '/', control: 'tab-game', count: 12 },
         { screen: '/', control: 'mystery-knob', count: 1 },
+        { screen: '/mix', control: 'mix-chip-nature-weather', count: 3 },
+        { screen: '/mix', control: 'mix-chip-dialects', count: 2 },
       ],
       games: [
         { mode: 'pairs', started: 5, finished: 4, won: 3 },
@@ -832,7 +834,14 @@ export const FIXTURES: AdminApiOutputs = {
     id: 'uk',
     displayName: 'Рідкісні слова',
     locale: 'uk',
-    categories: [],
+    categories: [
+      {
+        id: 'nature-weather',
+        displayName: 'Природа і погода',
+        description: 'Слова неба й землі.',
+        tone: 'loud',
+      },
+    ],
     correctionCategories: [],
     levels: {
       first: 100,
