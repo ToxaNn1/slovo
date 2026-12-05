@@ -345,6 +345,16 @@ export type AnalyticsQuery =
     }
   | {
       /**
+       * The Known and Unknown marks of Entries (key: the mark, `known` or
+       * `unknown`, one space, then the Entry's Rarity, Category id or Entry
+       * kind; empty for an Entry without it).
+       */
+      readonly kind: 'marksByRarity' | 'marksByCategory' | 'marksByEntryKind';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
        * How many times each setting took each value, the most first, at most
        * `limit` (key: the setting and its value, one space between: a setting
        * holds no space).
@@ -357,6 +367,22 @@ export type AnalyticsQuery =
   | {
       /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
       readonly kind: 'npsScores';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The pronunciation plays, Word history opens, Favorites adds and
+       * Favorites removes (key: the Entry kind), the Share Cards shared (key:
+       * the card kind) and the searches with no result (key: the query length).
+       */
+      readonly kind:
+        | 'pronunciationsByEntryKind'
+        | 'historyOpensByEntryKind'
+        | 'favoritesAddedByEntryKind'
+        | 'favoritesRemovedByEntryKind'
+        | 'sharesByCard'
+        | 'searchesWithoutResultByLength';
       readonly editionIds: readonly string[];
       readonly period: AnalyticsPeriod;
     }

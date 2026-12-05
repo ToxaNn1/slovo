@@ -15,6 +15,7 @@ import { NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
+import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
@@ -277,12 +278,18 @@ function AudienceTab() {
 
 /** «Вміст»: the Community Counters and the Words most counted, of all time. */
 function ContentTab() {
-  const { editionId } = useFilters();
+  const { editionId, days } = useFilters();
   const content = useQuery({
     queryKey: ['analyticsContent', editionId],
     queryFn: () => adminApi.analyticsContent({ editionId }),
     retry: false,
   });
+  const use = useQuery({
+    queryKey: ['analyticsContentUse', editionId, days],
+    queryFn: () => adminApi.analyticsContentUse({ editionId, ...days }),
+    retry: false,
+  });
+  useReadTime(use.data?.fetchedAt);
   return (
     <>
       {content.isPending && (
@@ -292,6 +299,11 @@ function ContentTab() {
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
+      {use.isError && <PostHogDown />}
+      {use.isPending && (
+        <SkeletonCards shapes={['list', 'list', 'list']} className="min-[1100px]:grid-cols-3" />
+      )}
+      {use.data !== undefined && <ContentUse use={use.data} />}
     </>
   );
 }

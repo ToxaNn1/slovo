@@ -613,6 +613,36 @@ export function adminProcedures({
       };
     }),
 
+    analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
+      const editionIds = editionIdsOf(input.editionId, errors);
+      const read = await analytics.contentUse(editionIds, periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      // A Category by its name in the Editions read; one they no longer have keeps its id.
+      const names = new Map(
+        served
+          .filter(({ config }) => editionIds.includes(config.id))
+          .flatMap(({ config }) =>
+            config.categories.map(({ id, displayName }) => [id, displayName]),
+          ),
+      );
+      const { marksByCategory, ...cards } = read.value;
+      return {
+        marksByRarity: [...cards.marksByRarity],
+        marksByCategory: marksByCategory.map((row) => ({
+          ...row,
+          key: names.get(row.key) ?? row.key,
+        })),
+        marksByEntryKind: [...cards.marksByEntryKind],
+        pronunciations: [...cards.pronunciations],
+        historyOpens: [...cards.historyOpens],
+        favoritesAdded: [...cards.favoritesAdded],
+        favoritesRemoved: [...cards.favoritesRemoved],
+        shares: [...cards.shares],
+        searchesWithoutResult: [...cards.searchesWithoutResult],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     variantResults: os.variantResults.handler(async ({ input, errors }) => {
       const read = await analytics.variants(editionIdsOf(input.editionId, errors), input.feature);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
