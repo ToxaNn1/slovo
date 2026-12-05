@@ -282,6 +282,42 @@ describe('the crossing Daily Crossword', () => {
     await crossword.pause();
 
     expect(crossword.state.words.every(({ kind }) => kind === 'solved')).toBe(true);
+    expect(tracked).toEqual([['dailyCrosswordSolved', { date: '2026-11-04', durationSeconds: 0 }]]);
+  });
+
+  it('tells analytics the whole seconds the solve took on screen, the time in the background left out', async () => {
+    const tracked: unknown[] = [];
+    const analytics: Pick<Analytics, 'track'> = {
+      track: (...event) => {
+        tracked.push(event);
+        return Promise.resolve();
+      },
+    };
+    const { crossword, advance } = await timed({ analytics });
+    await count(crossword, advance, 40);
+    await crossword.pause();
+    // In the background: the clock counts nothing.
+    await advance(600_000);
+    await count(crossword, advance, 3.5);
+    for (let i = 0; i < crossword.puzzle.words.length; i += 1) await solve(crossword, i);
+
+    expect(tracked).toEqual([
+      ['dailyCrosswordSolved', { date: '2026-11-04', durationSeconds: 43 }],
+    ]);
+  });
+
+  it('tells analytics a solve with no duration while crosswordSolveTime is off', async () => {
+    const tracked: unknown[] = [];
+    const analytics: Pick<Analytics, 'track'> = {
+      track: (...event) => {
+        tracked.push(event);
+        return Promise.resolve();
+      },
+    };
+    const { crossword, advance } = await timed({ analytics, on: ['game', 'dailyCrossword'] });
+    await count(crossword, advance, 9);
+    for (let i = 0; i < crossword.puzzle.words.length; i += 1) await solve(crossword, i);
+
     expect(tracked).toEqual([['dailyCrosswordSolved', { date: '2026-11-04' }]]);
   });
 

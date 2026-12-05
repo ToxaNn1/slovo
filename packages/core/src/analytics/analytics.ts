@@ -37,7 +37,8 @@ export interface AnalyticsEvents {
   readonly unknown: EntryEventProperties;
   readonly favoriteAdded: EntryEventProperties;
   readonly favoriteRemoved: EntryEventProperties;
-  readonly pronunciationPlayed: EntryEventProperties;
+  /** A Pronunciation played, with the id of the Narrator Voice that spoke it. */
+  readonly pronunciationPlayed: EntryEventProperties & { readonly narratorVoice: string };
   readonly wordHistoryOpened: EntryEventProperties;
   readonly screenViewed: { readonly screen: string };
   /** A held Streak freeze covered a missed day; the freezes held after it. */
@@ -68,8 +69,12 @@ export interface AnalyticsEvents {
     readonly durationSeconds: number;
     readonly played: number;
   };
-  /** The reader solved the Daily Crossword of the local date. */
-  readonly dailyCrosswordSolved: { readonly date: string };
+  /**
+   * The reader solved the Daily Crossword of the local date, in its Solve
+   * time: the whole seconds on screen, the background left out; none while
+   * `crosswordSolveTime` is off.
+   */
+  readonly dailyCrosswordSolved: { readonly date: string; readonly durationSeconds?: number };
   /** The reader answered an Entry due for Review. */
   readonly reviewAnswered: EntryEventProperties & { readonly mark: 'known' | 'unknown' };
   /**
@@ -120,6 +125,11 @@ export interface AnalyticsEvents {
    * for «Account created» of ADR 0068.
    */
   readonly signedIn: { readonly method: SignInMethod };
+  /**
+   * A setting changed to its value. A Notification time is sent as
+   * `notificationTime.word` or `notificationTime.reminder` with its hour alone,
+   * 0 to 23, never its minutes.
+   */
   readonly settingChanged: { readonly setting: string; readonly value: string | number | boolean };
   /** The app came to the foreground: a Visit («Відвідини») began. */
   readonly sessionStarted: Record<string, never>;

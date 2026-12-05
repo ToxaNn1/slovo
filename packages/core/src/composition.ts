@@ -72,6 +72,7 @@ import type { RarityRangeSetting } from './entries/rarity-range';
 import { createRecentQueries, type RecentQueries } from './search/recent-queries';
 import { createSearch, withNoResultEvent, type Search } from './search/search';
 import type { UserState } from './user-state/user-state';
+import { userStateRecords } from './user-state-schema';
 import { createSpotlight, type Spotlight } from './spotlight/spotlight';
 import type { StatisticsConsent } from './statistics/statistics-consent';
 import { createSubject, type Subject } from './subject';
@@ -534,14 +535,7 @@ export async function openComposition({
   }
   /** Emits the event about the Entry with its kind, rarity and Category alone. */
   function entryEvent(
-    event:
-      | 'seen'
-      | 'known'
-      | 'unknown'
-      | 'favoriteAdded'
-      | 'favoriteRemoved'
-      | 'pronunciationPlayed'
-      | 'wordHistoryOpened',
+    event: 'seen' | 'known' | 'unknown' | 'favoriteAdded' | 'favoriteRemoved' | 'wordHistoryOpened',
     entryId: string,
   ): Promise<void> {
     return withEntryProperties(entryId, (properties) => analytics.track(event, properties));
@@ -904,7 +898,17 @@ export async function openComposition({
       wordOfTheDayArchive,
     }),
     analytics: {
-      pronunciationPlayed: (entryId) => entryEvent('pronunciationPlayed', entryId),
+      // The Narrator Voice that spoke: the chosen one, the Edition's default with `narratorVoice` off.
+      pronunciationPlayed: (entryId) =>
+        withEntryProperties(entryId, async (properties) => {
+          const chosen = edition.isFeatureEnabled('narratorVoice')
+            ? await userState.read(userStateRecords.narratorVoice)
+            : undefined;
+          await analytics.track('pronunciationPlayed', {
+            ...properties,
+            narratorVoice: edition.narratorVoiceOf(chosen).id,
+          });
+        }),
       wordHistoryOpened: (entryId) => entryEvent('wordHistoryOpened', entryId),
       async screenViewed(screen) {
         await analytics.track('screenViewed', { screen }).catch(() => undefined);
