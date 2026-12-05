@@ -102,11 +102,12 @@ const shouts = [
   strings.playStep.shout,
   strings.level.shout,
   strings.why.shout,
+  strings.source.shout,
   strings.dailyGoal.shout,
   strings.notificationTime.shout,
 ];
 
-/** Expects step `number` of the eight on screen, under its shout and no other. */
+/** Expects step `number` of the nine on screen, under its shout and no other. */
 function expectStep(number: number) {
   const shout = shouts[number - 1] ?? '';
   expect(screen.getByLabelText(`Крок ${String(number)} з ${String(shouts.length)}`)).toBeTruthy();
@@ -127,7 +128,7 @@ afterEach(() => {
 
 // Spec #1553, ticket #1562: the whole onboarding flow lands on the home, the Dashboard.
 describe('the whole onboarding flow', () => {
-  it('walks СЛОВО → ТРИМАЙ! → ГОЛОС → ГРАЙ! → РІВЕНЬ? → НАВІЩО? → ЦІЛЬ → НАГАДУВАННЯ and lands on the Dashboard', async () => {
+  it('walks СЛОВО → ТРИМАЙ! → ГОЛОС → ГРАЙ! → РІВЕНЬ? → НАВІЩО? → ЗВІДКИ? → ЦІЛЬ → НАГАДУВАННЯ and lands on the Dashboard', async () => {
     await openApp();
     // The Onboarding covers the home: a modal over it hides it from the reader.
     expect(screen.queryByTestId('dashboard')).toBeNull();
@@ -138,6 +139,7 @@ describe('the whole onboarding flow', () => {
       'ГРАЙ!',
       'РІВЕНЬ?',
       'НАВІЩО?',
+      'ЗВІДКИ?',
       'ЦІЛЬ',
       'ДЗИНЬ!',
     ]);
@@ -167,10 +169,14 @@ describe('the whole onboarding flow', () => {
     await press('onboarding-later');
 
     expectStep(7);
+    expect(screen.getByText(strings.source.title)).toBeTruthy();
+    await press('onboarding-answer-friends');
+
+    expectStep(8);
     expect(screen.getByTestId('onboarding-daily-goal')).toBeTruthy();
     await press('onboarding-done');
 
-    expectStep(8);
+    expectStep(9);
     expect(screen.getByTestId('onboarding-notification-time')).toBeTruthy();
     await press('onboarding-time-20:30');
 
