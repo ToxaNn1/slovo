@@ -1,12 +1,4 @@
-import {
-  partOfSpeechText,
-  registerText,
-  STRESS_MARK,
-  stressLabel,
-  withoutStress,
-  type Example,
-  type WordCardModel,
-} from '@slovo/core';
+import { stressLabel, withoutStress, type Example, type WordCardModel } from '@slovo/core';
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { WholeLinesText } from '../primitives/WholeLines';
@@ -15,27 +7,11 @@ import Svg, { Path } from 'react-native-svg';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
 import { SectionLabel } from '../primitives/headings';
-import { LabelChip } from '../primitives/LabelChip';
-import { Wedge } from '../primitives/Wedge';
-import {
-  entryCardFrame,
-  illustrationHeight,
-  space,
-  typeStyle,
-  wedges,
-  wordCardControls,
-  roleTextSize,
-} from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { useOnAccent } from './on-accent';
-import { useIsPageOnScreen, usePageTurnActions } from '../primitives/VerticalPager';
-import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { WholeWordsText } from '../primitives/WholeWordsText';
-import { RevealDetail, useFlyingText } from './reveal';
+import { illustrationHeight, space, typeStyle, wordCardControls, roleTextSize } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import { usePageTurnActions } from '../primitives/VerticalPager';
 import { capitalised } from './capitalised';
-import { useCardFeatures } from './card-features';
 import { useSeenOnce } from './seen-depth';
-import { CategoryChip } from './CategoryChip';
 
 /**
  * The Word's Illustration above its Definition, the same in both Themes:

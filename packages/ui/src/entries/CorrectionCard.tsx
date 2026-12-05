@@ -1,6 +1,6 @@
 import { stressLabel, withoutStress, type CorrectionCardModel } from '@slovo/core';
 import type { EditionStrings, LiteraryUse } from '@slovo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
 
 import { WholeLinesText } from '../primitives/WholeLines';
@@ -20,8 +20,6 @@ import { useOnAccent } from './on-accent';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { CategoryChip } from './CategoryChip';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
 import { DetailSection, ExampleText } from './WordCard';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';

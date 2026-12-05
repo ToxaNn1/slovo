@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
 import {
-  STRESS_MARK,
   selfCheckSynonymRowCard,
   stressLabel,
   withoutStress,
@@ -10,26 +8,12 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
-import { Wedge } from '../primitives/Wedge';
-import {
-  entryCardFrame,
-  roleAt,
-  space,
-  synonymRowList,
-  titleSize,
-  typeRoles,
-  typeStyle,
-  wedges,
-  roleTextSize,
-} from '../tokens';
+import { roleAt, space, synonymRowList, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { useFlyingText } from './reveal';
 import { ExampleText } from './WordCard';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';

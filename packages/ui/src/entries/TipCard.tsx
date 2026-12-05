@@ -1,18 +1,10 @@
-import type { ReactNode } from 'react';
 import { selfCheckTipCard, withoutStress, type TipCardModel } from '@slovo/core';
-import { StyleSheet, View } from 'react-native';
 
 import { WholeLinesText } from '../primitives/WholeLines';
-import { WholeWordsText } from '../primitives/WholeWordsText';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
 import { LinkChips } from './LinkChips';
-import { fill, useEdition } from '../providers/EditionProvider';
-import type { TextSize } from '../providers/FontSizeProvider';
-import { Wedge } from '../primitives/Wedge';
-import { entryCardFrame, space, titleSize, typeStyle, wedges, roleTextSize } from '../tokens';
+import { useEdition } from '../providers/EditionProvider';
+import { typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
-import { usePageTurnActions } from '../primitives/VerticalPager';
 import { NonStandardForm } from './CorrectionCard';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';
@@ -103,7 +95,3 @@ function TipRule({ tab, sourceLine }: { tab: TipTab; sourceLine: boolean }) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { gap: space[2] },
-});

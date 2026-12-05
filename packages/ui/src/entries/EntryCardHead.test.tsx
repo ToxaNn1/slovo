@@ -92,11 +92,21 @@ const correction: CorrectionCardModel = {
   nonStandardForm: 'take part',
   nonStandardStressedVowels: [],
   mainEquivalent: 'join in',
-  standardEquivalents: ['join in'],
+  mainEquivalentStressedVowels: [],
+  otherEquivalents: [],
   correctionType: 'calque',
+  categoryId: 'everyday',
   categoryName: undefined,
   explanation: 'Part is not taken.',
-  examplePair: undefined,
+  examplePair: {
+    nonStandard: 'I take part.',
+    standard: 'I join in.',
+    standardSegments: [
+      { kind: 'text', text: 'I ' },
+      { kind: 'standardForm', text: 'join in' },
+      { kind: 'text', text: '.' },
+    ],
+  },
   sourceNames: [],
   literaryUses: [],
 };

@@ -1,33 +1,17 @@
-import type { ReactNode } from 'react';
 import { withoutStress, type IdiomCardModel } from '@slovo/core';
 import { StyleSheet, View } from 'react-native';
 
 import { WholeLinesText } from '../primitives/WholeLines';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
-import { fill, useEdition } from '../providers/EditionProvider';
-import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
-import { Wedge } from '../primitives/Wedge';
-import {
-  entryCardFrame,
-  exampleMark,
-  roleAt,
-  titleSize,
-  space,
-  typeRoles,
-  typeStyle,
-  wedges,
-  roleTextSize,
-} from '../tokens';
+import { useEdition } from '../providers/EditionProvider';
+import { useWordTextSizes } from '../providers/FontSizeProvider';
+import { exampleMark, roleAt, space, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
-import { WholeWordsText } from '../primitives/WholeWordsText';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';
 import { NumberedDefinitions } from './NumberedDefinitions';
 import { CardTabs } from './CardTabs';
 import { ExampleMark } from './ExampleMark';
-import { useFlyingText } from './reveal';
 import { ExampleText } from './WordCard';
 import { idiomTabsOf, type IdiomTab } from './word-tabs';
 import { useCardFeatures } from './card-features';
