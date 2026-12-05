@@ -1,4 +1,4 @@
-import { SIGN_IN_LIMITS, type SignInLimit } from '@slovo/contracts/admin-api';
+import { COUNTER_LIMITS, SIGN_IN_LIMITS, type CountedLimit } from '@slovo/contracts/admin-api';
 import type { SignInCounts, SignInEvent } from '@slovo/server-core';
 import { gte, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
@@ -8,8 +8,8 @@ import { signInCounts } from '../database/schema';
 
 const countedOf = (event: SignInEvent) => (event.kind === 'code-sent' ? 'code-sent' : event.limit);
 
-const isLimit = (counted: string): counted is SignInLimit =>
-  SIGN_IN_LIMITS.some((limit) => limit === counted);
+const isLimit = (counted: string): counted is CountedLimit =>
+  [...SIGN_IN_LIMITS, ...COUNTER_LIMITS].some((limit) => limit === counted);
 
 /** The event a row counts; none for a name the table's check would refuse. */
 function eventOf(counted: string): SignInEvent | undefined {

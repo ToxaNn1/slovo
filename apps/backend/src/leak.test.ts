@@ -430,6 +430,11 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
             .analyticsFavoritesAdds({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
+        analyticsSearchNotFound: async () => {
+          await client.admin
+            .analyticsSearchNotFound({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
         collectionLinks: async () => {
           await client.admin.collectionLinks({ editionId: EDITION }).catch(refused);
         },
@@ -593,6 +598,13 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         statisticsOff: async () => {
           await client.counters.statisticsOff({ editionId: EDITION }).catch(refused);
           await client.counters.statisticsOff({ editionId: 'pl' }).catch(refused);
+        },
+        searchNotFound: async () => {
+          await client.counters
+            .searchNotFound({ editionId: EDITION, query: 'жмут' })
+            .catch(refused);
+          await client.counters.searchNotFound({ editionId: EDITION, query: '1 2' }).catch(refused);
+          await client.counters.searchNotFound({ editionId: 'pl', query: 'жмут' }).catch(refused);
         },
       },
       edition: {

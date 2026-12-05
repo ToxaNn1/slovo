@@ -20,7 +20,7 @@ import type {
   PullRequest,
   RecentCiRun,
   Release,
-  SignInLimit,
+  CountedLimit,
 } from '@slovo/contracts/admin-api';
 
 /** The current time, injected so the rules that read it stay testable. */
@@ -509,7 +509,7 @@ export interface RateLimits {
 
 /** What the Sign-in counts count: a Sign-in code sent, or a request a sign-in limit refused. */
 export type SignInEvent =
-  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: SignInLimit };
+  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: CountedLimit };
 
 /** The count of one Sign-in event on one Kyiv day `YYYY-MM-DD`. */
 export interface SignInDayCount {
@@ -710,6 +710,18 @@ export interface CounterStore {
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;
+  /** Adds one to the Edition's count of the word Search found nothing for on the day, `YYYY-MM-DD` in Kyiv. */
+  addSearchNotFound(editionId: string, word: string, day: string): Promise<void>;
+  /**
+   * The words Search found nothing for in the Editions on the Kyiv days of
+   * the period, each with its count summed, the most first and the lower word
+   * winning a tie, at most `limit`.
+   */
+  searchNotFound(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<readonly WordNotFound[]>;
   /**
    * The sums of the deltas of the Editions' Entries on the Kyiv days of the
    * period, each Entry's never below zero.
@@ -791,6 +803,12 @@ export interface TopWord {
 }
 
 /** The Words most marked Known, Unknown and kept in Favorites. */
+/** A word Search found nothing for, with how many times it was searched. */
+export interface WordNotFound {
+  readonly word: string;
+  readonly count: number;
+}
+
 export interface TopWords {
   readonly known: readonly TopWord[];
   readonly unknown: readonly TopWord[];

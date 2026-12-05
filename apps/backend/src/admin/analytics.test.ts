@@ -1325,3 +1325,52 @@ describe('the «Вміст» use read', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
+
+describe('the Words not found by Search', () => {
+  it('list the words of the Edition and period with their counts, the most first, and for all', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const notFound = async (editionId: string, query: string, times: number) => {
+      for (let sent = 0; sent < times; sent++)
+        await client.counters.searchNotFound({ editionId, query });
+    };
+    vi.setSystemTime(new Date('2026-11-03T12:00:00Z'));
+    await notFound(ids[0], 'жмут', 2);
+    await notFound(ids[0], 'обручик', 3);
+    await notFound(ids[1], 'жмут', 2);
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    await notFound(ids[0], 'жмут', 2);
+    // A day outside the period.
+    vi.setSystemTime(new Date('2026-11-09T12:00:00Z'));
+    await notFound(ids[0], 'весна', 1);
+
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: ids[0], ...PERIOD }),
+    ).resolves.toEqual({
+      words: [
+        { word: 'жмут', count: 4 },
+        { word: 'обручик', count: 3 },
+      ],
+    });
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: ids[1], ...PERIOD }),
+    ).resolves.toEqual({ words: [{ word: 'жмут', count: 2 }] });
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: 'all', ...PERIOD }),
+    ).resolves.toEqual({
+      words: [
+        { word: 'жмут', count: 6 },
+        { word: 'обручик', count: 3 },
+      ],
+    });
+    await expect(
+      client.admin.analyticsSearchNotFound({
+        editionId: ids[0],
+        from: '2026-12-01',
+        to: '2026-12-07',
+      }),
+    ).resolves.toEqual({ words: [] });
+    await expect(
+      app.client.admin.analyticsSearchNotFound({ editionId: ids[0], ...PERIOD }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+});

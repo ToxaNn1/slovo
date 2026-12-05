@@ -431,6 +431,12 @@ const AnalyticsContentSchema = z.object({
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
 
+/** The Words not found by Search of a period: each query with its count, the most first. */
+const AnalyticsSearchNotFoundSchema = z.object({
+  words: z.array(z.object({ word: z.string(), count: z.number().int().min(1) })),
+});
+export type AnalyticsSearchNotFound = z.infer<typeof AnalyticsSearchNotFoundSchema>;
+
 /** How many Words of each week «Вміст» names among the most added to Favorites. */
 export const FAVORITES_ADDS_PER_WEEK = 5;
 
@@ -717,6 +723,12 @@ export const SIGN_IN_LIMITS = [
 ] as const;
 export const SignInLimitSchema = z.enum(SIGN_IN_LIMITS);
 export type SignInLimit = z.infer<typeof SignInLimitSchema>;
+
+/** The limits of the public API besides signing in whose refusals Безпека counts: the Words not found by Search. */
+export const COUNTER_LIMITS = ['searchNotFoundPerIp'] as const;
+export type CounterLimit = (typeof COUNTER_LIMITS)[number];
+/** A limit whose refusals Безпека counts. */
+export type CountedLimit = SignInLimit | CounterLimit;
 
 /** One reader Account in the Безпека list. */
 export const AccountRowSchema = z.object({
@@ -1885,6 +1897,8 @@ export const adminContract = {
         codesSent: z.array(DayCountSchema),
         /** Each sign-in limit, in `SIGN_IN_LIMITS` order, with its refusals on each Kyiv day of the period. */
         refusals: z.array(z.object({ limit: SignInLimitSchema, perDay: z.array(DayCountSchema) })),
+        /** The refusals of each limit of `COUNTER_LIMITS` on each Kyiv day of the period. */
+        counterRefusals: z.strictObject({ searchNotFoundPerIp: z.array(DayCountSchema) }),
       }),
     ),
 
@@ -2076,6 +2090,19 @@ export const adminContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
     .output(AnalyticsFavoritesAddsSchema),
+  analyticsSearchNotFound: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/analytics/search-not-found',
+      summary:
+        '«Вміст» of the Аналітика: the Words Search found nothing for in a period, of an Edition or of `all`',
+      description:
+        'Each query lower-cased with its count over the Kyiv days of the period, the most first, at most 100: counts only, no reader.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .output(AnalyticsSearchNotFoundSchema),
   collectionLinks: procedure
     .route({
       method: 'GET',

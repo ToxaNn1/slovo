@@ -15,6 +15,7 @@ import type {
   TopWords,
   UserRecords,
   WeekAdds,
+  WordNotFound,
 } from '../ports';
 import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
@@ -205,6 +206,9 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
+/** How many words Search found nothing for «Вміст» names. */
+const WORDS_NOT_FOUND = 100;
+
 /** How many Entries of each use, and how many hardest Words, «Вміст» names. */
 const TOP_ENTRIES = 10;
 
@@ -312,6 +316,11 @@ export interface AdminAnalytics {
   ): Promise<readonly WeekAdds[]>;
   /** The page, from 1, of the Collection Links, newest first. */
   collectionLinks(editionIds: readonly string[], page: number): Promise<CollectionLinksRead>;
+  /** The words Search found nothing for in the period, the most first, for «Вміст». */
+  searchNotFound(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<readonly WordNotFound[]>;
 }
 
 /** PostHog answered that it can't answer now. */
@@ -601,6 +610,9 @@ export function createAdminAnalytics({
       ]);
       return { answers, countedFrom };
     },
+
+    searchNotFound: (editionIds, period) =>
+      counters.searchNotFound(editionIds, period, WORDS_NOT_FOUND),
 
     favoritesAdds: (editionIds, { from, to }) =>
       counters.weeklyAdds(

@@ -430,10 +430,13 @@ export function adminProcedures({
 
     // Never logged: reads are not (ADR 0088). Totals only, no email or key.
     signInCounts: os.signInCounts.handler(async ({ input }) => {
-      const { codesSent, refusals } = await accounts.signInCountsOver(PERIOD_DAYS[input.period]);
+      const { codesSent, refusals, counterRefusals } = await accounts.signInCountsOver(
+        PERIOD_DAYS[input.period],
+      );
       return {
         codesSent: [...codesSent],
         refusals: refusals.map(({ limit, perDay }) => ({ limit, perDay: [...perDay] })),
+        counterRefusals: { searchNotFoundPerIp: [...counterRefusals.searchNotFoundPerIp] },
       };
     }),
 
@@ -730,6 +733,14 @@ export function adminProcedures({
         periodOf(input),
       );
       return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
+    }),
+
+    analyticsSearchNotFound: os.analyticsSearchNotFound.handler(async ({ input, errors }) => {
+      const words = await analytics.searchNotFound(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { words: [...words] };
     }),
 
     collectionLinks: os.collectionLinks.handler(async ({ input, errors }) => {

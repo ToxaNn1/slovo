@@ -218,6 +218,8 @@ export interface SignInCountsByDay {
     readonly limit: SignInLimit;
     readonly perDay: readonly DayCount[];
   }[];
+  /** The refusals of the Words not found by Search, of `COUNTER_LIMITS`. */
+  readonly counterRefusals: { readonly searchNotFoundPerIp: readonly DayCount[] };
 }
 
 /** No code waits for the email, or none kept with its Edition. */
@@ -379,6 +381,11 @@ export function createAccounts({
           limit,
           perDay: perDay((event) => event.kind === 'refused' && event.limit === limit),
         })),
+        counterRefusals: {
+          searchNotFoundPerIp: perDay(
+            (event) => event.kind === 'refused' && event.limit === 'searchNotFoundPerIp',
+          ),
+        },
       };
     },
 

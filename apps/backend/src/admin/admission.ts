@@ -86,6 +86,7 @@ const ADMISSION = {
   analyticsHabits: read(PEOPLE),
   analyticsOnboarding: read(PEOPLE),
   analyticsFavoritesAdds: read(PEOPLE),
+  analyticsSearchNotFound: read(PEOPLE),
   collectionLinks: read(PEOPLE),
   analyticsOnboardingChoices: read(PEOPLE),
   variantResults: read(PEOPLE),
