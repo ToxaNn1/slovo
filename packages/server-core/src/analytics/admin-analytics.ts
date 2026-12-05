@@ -1,4 +1,9 @@
-import { COLLECTION_LINKS_PAGE_SIZE, FAVORITES_ADDS_PER_WEEK } from '@slovo/contracts/admin-api';
+import {
+  COLLECTION_LINKS_PAGE_SIZE,
+  FAVORITES_ADDS_PER_WEEK,
+  SNAPSHOT_BANDS,
+  type SnapshotNumber,
+} from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
   AnalyticsQuery,
@@ -190,6 +195,13 @@ export interface AnalyticsHabits {
   readonly moodsSkippedByDay: readonly AnalyticsRow[];
 }
 
+/**
+ * The weekly snapshots on «Звички й поступ»: the readers by fixed band of each
+ * number, from each reader's newest snapshot in the period. A number no
+ * snapshot came with has no rows, never a 0.
+ */
+export type AnalyticsSnapshots = Readonly<Record<SnapshotNumber, readonly AnalyticsRow[]>>;
+
 /** How many screens the taps name, and how many controls of each. */
 const TOP_TAPPED_SCREENS = 10;
 const TOP_CONTROLS = 5;
@@ -266,6 +278,11 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsHabits>>;
+  /** The readers by band of each number of the weekly snapshot, on «Звички й поступ». */
+  snapshots(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<AnalyticsSnapshots>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
     editionIds: readonly string[],
@@ -493,6 +510,25 @@ export function createAdminAnalytics({
           moodsChosen: mostFirstOf(moodsChosen),
           moodsUnpickedByDay: everyDayOf(period, moodsUnpickedByDay),
           moodsSkippedByDay: everyDayOf(period, moodsSkippedByDay),
+        };
+      }),
+
+    snapshots: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [streak, level, favorites, collections, known] = await Promise.all([
+          rows({ kind: 'snapshotStreak', ...over }),
+          rows({ kind: 'snapshotLevel', ...over }),
+          rows({ kind: 'snapshotFavorites', ...over }),
+          rows({ kind: 'snapshotCollections', ...over }),
+          rows({ kind: 'snapshotKnown', ...over }),
+        ]);
+        return {
+          streak: bandsOf(SNAPSHOT_BANDS.streak, streak),
+          level: bandsOf(SNAPSHOT_BANDS.level, level),
+          favorites: bandsOf(SNAPSHOT_BANDS.favorites, favorites),
+          collections: bandsOf(SNAPSHOT_BANDS.collections, collections),
+          known: bandsOf(SNAPSHOT_BANDS.known, known),
         };
       }),
 
@@ -834,4 +870,25 @@ function marksOf(rows: readonly AnalyticsRow[]): MarkCounts[] {
       unknown,
       knownPercent: Math.round((known / (known + unknown)) * 100),
     }));
+}
+
+/**
+ * The readers of each band, the lowest first, each band keyed by its lowest
+ * number; a number below the first band or no number is left out. No band at
+ * all while no reader came.
+ */
+function bandsOf(lows: readonly number[], rows: readonly AnalyticsRow[]): AnalyticsRow[] {
+  const counts = lows.map(() => 0);
+  let readers = 0;
+  for (const { key, count } of rows) {
+    const value = Number(key);
+    if (key === '' || !Number.isFinite(value)) continue;
+    const band = lows.findLastIndex((low) => low <= value);
+    if (band === -1) continue;
+    counts[band] = (counts[band] ?? 0) + count;
+    readers += count;
+  }
+  return readers === 0
+    ? []
+    : lows.map((low, band) => ({ key: String(low), count: counts[band] ?? 0 }));
 }

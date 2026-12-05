@@ -451,6 +451,21 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /**
+       * The readers, by PostHog's person, by each number of their newest weekly
+       * snapshot in the period (key: the number): the Streak, the Level, the
+       * Favorites, Collections and Known counts.
+       */
+      readonly kind:
+        | 'snapshotStreak'
+        | 'snapshotLevel'
+        | 'snapshotFavorites'
+        | 'snapshotCollections'
+        | 'snapshotKnown';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
