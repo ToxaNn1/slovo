@@ -10,13 +10,7 @@ import { server } from './mock/server';
 import { Admin } from './router';
 
 /** The cards of the weekly snapshots, each by its name. */
-const CARDS = [
-  'Довжина серії',
-  'Рівень читача',
-  'Слів в обраному',
-  'Добірок',
-  'Знайомих слів',
-] as const;
+const CARDS = ['Довжина серії', 'Слів в обраному', 'Добірок', 'Знайомих слів'] as const;
 
 /** The text of each row of a card's list. */
 const rowsOf = (card: HTMLElement) =>
@@ -32,7 +26,7 @@ async function openHabits(search = '?tab=habits') {
 }
 
 // Ticket #2490: the readers by band of each number of their newest weekly snapshot.
-test('«Звички й поступ» draws the five weekly snapshot cards, each band named', async () => {
+test('«Звички й поступ» draws the weekly snapshot cards, each band named, the Level only once, in «Рівні»', async () => {
   const section = await openHabits();
 
   const streak = await section.findByRole('figure', { name: 'Довжина серії' });
@@ -45,14 +39,8 @@ test('«Звички й поступ» draws the five weekly snapshot cards, eac
     '30–99 днів1',
     '100 днів і більше0',
   ]);
-  expect(rowsOf(section.getByRole('figure', { name: 'Рівень читача' }))).toEqual([
-    'Рівень 03',
-    'Рівні 1–28',
-    'Рівні 3–45',
-    'Рівні 5–92',
-    'Рівні 10–191',
-    'Рівень 20 і вище0',
-  ]);
+  expect(section.queryByRole('figure', { name: 'Рівень читача' })).toBeNull();
+  expect(section.getAllByRole('figure', { name: 'Рівні' })).toHaveLength(1);
   expect(rowsOf(section.getByRole('figure', { name: 'Добірок' }))).toEqual([
     'Жодної9',
     '15',

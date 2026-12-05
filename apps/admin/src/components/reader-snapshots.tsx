@@ -39,18 +39,18 @@ const countBand =
     return highest === lowest ? String(lowest) : `${String(lowest)}–${String(highest)}`;
   };
 
+/**
+ * The numbers drawn as cards. The Level is drawn once, by «Рівні» from the
+ * levels reached, so its snapshot gets no card of its own.
+ */
+type DrawnNumber = Exclude<SnapshotNumber, 'level'>;
+
 /** The Ukrainian name of each band of each number. */
-const BAND_NAMES: Readonly<Record<SnapshotNumber, (band: Band) => string>> = {
+const BAND_NAMES: Readonly<Record<DrawnNumber, (band: Band) => string>> = {
   streak: ({ lowest, highest }) => {
     if (highest === null) return `${String(lowest)} днів і більше`;
     if (highest === lowest) return `${String(lowest)} ${daysWord(lowest)}`;
     return `${String(lowest)}–${String(highest)} ${daysWord(highest)}`;
-  },
-  level: ({ lowest, highest }) => {
-    if (highest === null) return `Рівень ${String(lowest)} і вище`;
-    return highest === lowest
-      ? `Рівень ${String(lowest)}`
-      : `Рівні ${String(lowest)}–${String(highest)}`;
   },
   favorites: countBand('Жодного'),
   collections: countBand('Жодної'),
@@ -58,16 +58,15 @@ const BAND_NAMES: Readonly<Record<SnapshotNumber, (band: Band) => string>> = {
 };
 
 /** The cards of the weekly snapshots, in the order «Звички й поступ» draws them. */
-const CARDS: readonly { readonly number: SnapshotNumber; readonly label: string }[] = [
+const CARDS: readonly { readonly number: DrawnNumber; readonly label: string }[] = [
   { number: 'streak', label: 'Довжина серії' },
-  { number: 'level', label: 'Рівень читача' },
   { number: 'favorites', label: 'Слів в обраному' },
   { number: 'collections', label: 'Добірок' },
   { number: 'known', label: 'Знайомих слів' },
 ];
 
 /**
- * The readers by band of the five numbers of their newest weekly snapshot in
+ * The readers by band of the numbers of their newest weekly snapshot in
  * the period, one card per number, «Немає даних» while the event never came.
  */
 export function ReaderSnapshots({

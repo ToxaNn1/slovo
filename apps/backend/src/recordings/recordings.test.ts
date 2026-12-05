@@ -506,7 +506,7 @@ describe('the Recordings job', () => {
     expect(actions).toEqual([
       expect.objectContaining({
         who: { kind: 'admin-user', email: adminEmail },
-        after: { id },
+        after: { id, recordVersion: 1, fields: { lemma: 'обручичок' } },
       }),
     ]);
 

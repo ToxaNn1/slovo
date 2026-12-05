@@ -772,13 +772,15 @@ describe('«Аудиторія»', () => {
     }
   });
 
-  it('answers the countries from the time zones, a time zone the table does not know as it came', async () => {
+  it('answers the countries from the time zones, a legacy name by its country, a time zone of no known country under «Інші»', async () => {
     const { app, client, ids } = await analyticsBackend();
     app.posthog.answer('timeZones', [
       { key: 'Europe/Kyiv', count: 5 },
       { key: 'Europe/Kiev', count: 2 },
       { key: 'Europe/Warsaw', count: 3 },
       { key: 'America/New_York', count: 1 },
+      { key: 'US/Pacific', count: 2 },
+      { key: 'Etc/UTC', count: 1 },
       { key: 'Mars/Olympus', count: 1 },
     ]);
 
@@ -787,8 +789,27 @@ describe('«Аудиторія»', () => {
     expect(countries).toEqual([
       { key: 'Україна', count: 7 },
       { key: 'Польща', count: 3 },
+      { key: 'США', count: 3 },
+      { key: 'Інші', count: 2 },
+    ]);
+  });
+
+  it('answers each time zone once, by its current IANA name', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('timeZones', [
+      { key: 'Europe/Kyiv', count: 5 },
+      { key: 'Europe/Kiev', count: 2 },
+      { key: 'US/Pacific', count: 2 },
+      { key: 'America/Los_Angeles', count: 1 },
       { key: 'Mars/Olympus', count: 1 },
-      { key: 'США', count: 1 },
+    ]);
+
+    const { timeZones } = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(timeZones).toEqual([
+      { key: 'Europe/Kyiv', count: 7 },
+      { key: 'America/Los_Angeles', count: 3 },
+      { key: 'Mars/Olympus', count: 1 },
     ]);
   });
 
