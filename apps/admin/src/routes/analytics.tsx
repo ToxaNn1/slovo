@@ -1,5 +1,6 @@
 import {
   ALL_EDITIONS,
+  type AnalyticsCount,
   type AnalyticsOverview,
   type GameModeCounts,
   type ScreenTaps,
@@ -45,6 +46,7 @@ const TAB_NAMES: Readonly<Record<AnalyticsTab, string>> = {
   overview: 'Огляд',
   audience: 'Аудиторія',
   content: 'Вміст',
+  habits: 'Звички й поступ',
   games: 'Ігри',
   screens: 'Екрани',
   onboarding: 'Онбординг і налаштування',
@@ -565,10 +567,134 @@ function OnboardingTab() {
   );
 }
 
+const PLURAL = new Intl.PluralRules('uk-UA');
+const WORDS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'слово',
+  few: 'слова',
+};
+const ANSWERS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'відповідь',
+  few: 'відповіді',
+};
+
+/** A Daily Goal as the Власник reads it: «Без цілі» or «25 слів». */
+function goalName(key: string): string {
+  if (key === 'none') return 'Без цілі';
+  const words = WORDS[PLURAL.select(Number(key))] ?? 'слів';
+  return `${key} ${words}`;
+}
+
+const MARKS: Readonly<Record<string, string>> = { known: 'Знаю', unknown: 'Не знаю' };
+
+/** How many Quick Questions were answered, and the share right: «180 відповідей · правильних 72 %». */
+function quickQuestionsLine({
+  answered,
+  rightPercent,
+}: {
+  answered: number;
+  rightPercent: number;
+}) {
+  const answers = ANSWERS[PLURAL.select(answered)] ?? 'відповідей';
+  return `${String(answered)} ${answers} · правильних ${String(rightPercent)} %`;
+}
+
+/**
+ * «Звички й поступ»: the Daily Goals, the Streaks, the progress, the learning
+ * and the Moods over the period, each card «Немає даних» while its event
+ * never came.
+ */
+function HabitsTab() {
+  const { editionId, days } = useFilters();
+  const habits = useQuery({
+    queryKey: ['analyticsHabits', editionId, days],
+    queryFn: () => adminApi.analyticsHabits({ editionId, ...days }),
+    retry: false,
+  });
+  const data = habits.data;
+  useReadTime(data?.fetchedAt);
+  const byDay = (label: string, rows: readonly AnalyticsCount[]) => (
+    <Panel label={label} meta="за днями" className={THIRD}>
+      <DayColumns rows={rows} />
+    </Panel>
+  );
+  return (
+    <>
+      {habits.isError && <PostHogDown />}
+      {habits.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="list" className={WIDE} />
+          <SkeletonCard shape="text" className={NARROW} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {data !== undefined && (
+        <div className={GRID}>
+          <BarList
+            label="Щоденна ціль"
+            meta="читачі"
+            rows={data.dailyGoalsChosen}
+            keyLabel={goalName}
+            className={WIDE}
+          />
+          <Panel label="Ціль виконано" meta="за днями" className={NARROW}>
+            <DayColumns rows={data.dailyGoalsMetByDay} />
+          </Panel>
+          {byDay('Серію обірвано', data.streaksBrokenByDay)}
+          {byDay('Заморозки використано', data.freezesUsedByDay)}
+          {byDay('Перерви почато', data.breaksStartedByDay)}
+          <BarList
+            label="Рівні"
+            meta="читачі"
+            rows={data.levelsReached}
+            keyLabel={(key) => `Рівень ${key}`}
+            className={THIRD}
+          />
+          <BarList
+            label="Значки"
+            meta="читачі"
+            rows={data.badgesEarned}
+            keyLabel={() => undefined}
+            className={THIRD}
+          />
+          {byDay('Кросворд дня розв’язано', data.dailyCrosswordsByDay)}
+          <BarList
+            label="Відповіді на повторення"
+            meta="позначки"
+            rows={data.reviewAnswers}
+            keyLabel={(key) => MARKS[key]}
+            className={WIDE}
+          />
+          <Panel label="Швидкі питання" meta="відповіді" className={NARROW}>
+            {data.quickQuestions === null ? (
+              <NoData />
+            ) : (
+              <p className="text-[13px] font-medium tabular-nums">
+                {quickQuestionsLine(data.quickQuestions)}
+              </p>
+            )}
+          </Panel>
+          <BarList
+            label="Настрій обрано"
+            meta="рази"
+            rows={data.moodsChosen}
+            keyLabel={() => undefined}
+            className={THIRD}
+          />
+          {byDay('Настрій знято', data.moodsUnpickedByDay)}
+          {byDay('Настрій пропущено', data.moodsSkippedByDay)}
+        </div>
+      )}
+    </>
+  );
+}
+
 const TAB_BODIES: Readonly<Record<AnalyticsTab, () => React.JSX.Element>> = {
   overview: OverviewTab,
   audience: AudienceTab,
   content: ContentTab,
+  habits: HabitsTab,
   games: GamesTab,
   screens: ScreensTab,
   onboarding: OnboardingTab,

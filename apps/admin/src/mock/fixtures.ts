@@ -437,6 +437,49 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
+  analyticsHabits: {
+    dailyGoalsChosen: [
+      { key: 'none', count: 14 },
+      { key: '10', count: 62 },
+      { key: '25', count: 31 },
+      { key: '50', count: 9 },
+    ],
+    dailyGoalsMetByDay: [
+      { key: '2026-11-06', count: 48 },
+      { key: '2026-11-07', count: 53 },
+    ],
+    streaksBrokenByDay: [
+      { key: '2026-11-06', count: 6 },
+      { key: '2026-11-07', count: 4 },
+    ],
+    freezesUsedByDay: [],
+    breaksStartedByDay: [],
+    levelsReached: [
+      { key: '1', count: 40 },
+      { key: '2', count: 22 },
+      { key: '5', count: 3 },
+    ],
+    badgesEarned: [
+      { key: 'streak-3', count: 18 },
+      { key: 'first-win-words', count: 11 },
+    ],
+    dailyCrosswordsByDay: [
+      { key: '2026-11-06', count: 21 },
+      { key: '2026-11-07', count: 25 },
+    ],
+    reviewAnswers: [
+      { key: 'known', count: 230 },
+      { key: 'unknown', count: 70 },
+    ],
+    quickQuestions: { answered: 180, rightPercent: 72 },
+    moodsChosen: [
+      { key: 'curious', count: 44 },
+      { key: 'calm', count: 30 },
+    ],
+    moodsUnpickedByDay: [],
+    moodsSkippedByDay: [],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   analyticsScreens: {
     screens: [
       { key: '/feed', count: 820 },

@@ -9,7 +9,15 @@ import { server } from './mock/server';
 import { Admin } from './router';
 
 /** The tabs of Аналітика, in their order. */
-const TABS = ['Огляд', 'Аудиторія', 'Вміст', 'Ігри', 'Екрани', 'Онбординг і налаштування'];
+const TABS = [
+  'Огляд',
+  'Аудиторія',
+  'Вміст',
+  'Звички й поступ',
+  'Ігри',
+  'Екрани',
+  'Онбординг і налаштування',
+];
 
 /** Opens Аналітика from the section links, on the tab named or on «Огляд». */
 async function openAnalytics(tab = 'Огляд') {
@@ -52,7 +60,7 @@ const POSTHOG_DOWN = () =>
 
 const FETCHED_AT = '2026-11-07T11:58:00.000Z';
 
-test('Аналітика shows its six tabs in order, «Огляд» chosen first', async () => {
+test('Аналітика shows its tabs in order, «Огляд» chosen first', async () => {
   await openAnalytics();
   expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual(TABS);
   expect(screen.getByRole('tab', { name: 'Огляд' }).getAttribute('aria-selected')).toBe('true');

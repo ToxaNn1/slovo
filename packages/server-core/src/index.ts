@@ -38,6 +38,7 @@ export {
   type MarkCounts,
   type AnalyticsOverview,
   type AnalyticsScreens,
+  type AnalyticsHabits,
   type GameModeCounts,
   type ScreenTaps,
   type PostHogRead,

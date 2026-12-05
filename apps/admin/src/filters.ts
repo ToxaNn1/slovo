@@ -43,6 +43,7 @@ export const ANALYTICS_TABS = [
   'overview',
   'audience',
   'content',
+  'habits',
   'games',
   'screens',
   'onboarding',

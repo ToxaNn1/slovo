@@ -57,6 +57,16 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT toString(${property}) AS key, count() AS times FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
     values: { ...values, limit },
   });
+  /** The events of one name on each day. */
+  const eventsByDay = (event: string) => ({
+    sql: `SELECT ${DAY} AS key, count() FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+    values,
+  });
+  /** The events of one name, or the readers (PostHog's persons) who sent it, per value of a key. */
+  const eventsOrReadersBy = (event: string, key: string, aggregate: 'count()' | 'readers') => ({
+    sql: `SELECT ${key} AS key, ${aggregate === 'readers' ? 'count(DISTINCT person_id)' : 'count()'} FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+    values,
+  });
   /** The readers of one event per value of a property, counted by PostHog's person. */
   const byPerson = (event: string, property: string) => ({
     sql: `SELECT toString(${property}) AS key, count(DISTINCT person_id) FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
@@ -73,6 +83,36 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     values,
   });
   switch (query.kind) {
+    case 'dailyGoalsChosen':
+      return eventsOrReadersBy(
+        'dailyGoalChanged',
+        "coalesce(toString(properties.goal), 'none')",
+        'readers',
+      );
+    case 'dailyGoalsMetByDay':
+      return eventsByDay('dailyGoalMet');
+    case 'streaksBrokenByDay':
+      return eventsByDay('streakBroken');
+    case 'freezesUsedByDay':
+      return eventsByDay('freezeUsed');
+    case 'breaksStartedByDay':
+      return eventsByDay('breakStarted');
+    case 'levelsReached':
+      return eventsOrReadersBy('levelReached', 'toString(properties.level)', 'readers');
+    case 'badgesEarned':
+      return eventsOrReadersBy('badgeEarned', 'toString(properties.badge)', 'readers');
+    case 'dailyCrosswordsByDay':
+      return eventsByDay('dailyCrosswordSolved');
+    case 'reviewAnswers':
+      return eventsOrReadersBy('reviewAnswered', 'toString(properties.mark)', 'count()');
+    case 'quickQuestionAnswers':
+      return eventsOrReadersBy('quickQuestionAnswered', 'toString(properties.right)', 'count()');
+    case 'moodsChosen':
+      return eventsOrReadersBy('moodChosen', 'toString(properties.mood)', 'count()');
+    case 'moodsUnpickedByDay':
+      return eventsByDay('moodUnpicked');
+    case 'moodsSkippedByDay':
+      return eventsByDay('moodSkipped');
     case 'activeByDay':
       return byPeople(DAY);
     case 'devices':
