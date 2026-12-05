@@ -984,5 +984,3 @@ export function createBatches({
     rollback,
   };
 }
-
-export type Batches = ReturnType<typeof createBatches>;

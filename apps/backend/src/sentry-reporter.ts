@@ -8,7 +8,7 @@ import { noRequestTimings, type RequestTimings } from './request-timings';
  * p95 and the 5xx alert read (ADR 0048). A sample keeps the 5xx share
  * unbiased and the spans well under half of the plan's monthly quota.
  */
-export const BACKEND_TRACES_SAMPLE_RATE = 0.2;
+const BACKEND_TRACES_SAMPLE_RATE = 0.2;
 
 /** What the backend sends Sentry: the reports of unexpected failures and the timings of served requests. */
 export type SentryReporter = ErrorReporter & RequestTimings;

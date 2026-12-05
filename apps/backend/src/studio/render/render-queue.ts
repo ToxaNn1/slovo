@@ -24,10 +24,10 @@ import {
 } from './render-subjects';
 
 /** Where the finished videos sit in R2. */
-export const RENDERS_FOLDER = 'studio/renders/';
+const RENDERS_FOLDER = 'studio/renders/';
 
 /** A server render is tried this many times before the browser renders. */
-export const RENDER_ATTEMPTS = 2;
+const RENDER_ATTEMPTS = 2;
 
 /** The ETA of one render before any was logged. */
 export const DEFAULT_RENDER_SECONDS = 90;
