@@ -83,8 +83,8 @@ export const levelCard = {
   gap: 18,
   /** The ring's box, its radius and its stroke. */
   ring: { box: 124, radius: 54, stroke: 12, track: 'rgba(127, 127, 127, 0.3)' },
-  /** The red wedge in the bottom right corner, past the card's edges. */
-  wedge: { side: 170, right: -30, bottom: -40, opacity: 0.95 },
+  /** The red wedge in the bottom right corner, past the card's edges, low enough to stay clear of the words (app pass 05.12). */
+  wedge: { side: 120, right: -30, bottom: -75, opacity: 0.95 },
   /** The opacity of the lines under the XP line, such as «Знавець: ще 292 XP». */
   quietOpacity: 0.8,
   /** The wedge's slant: from 40% along the top to the bottom left corner. */
