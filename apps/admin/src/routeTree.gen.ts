@@ -8,169 +8,171 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as AnalyticsRouteImport } from './routes/analytics';
-import { Route as ContentRouteImport } from './routes/content';
-import { Route as DevelopmentRouteImport } from './routes/development';
-import { Route as QualityRouteImport } from './routes/quality';
-import { Route as SecurityRouteImport } from './routes/security';
-import { Route as ServicesRouteImport } from './routes/services';
-import { Route as SessionsRouteImport } from './routes/sessions';
-import { Route as SwitchesRouteImport } from './routes/switches';
-import { Route as ContentIndexRouteImport } from './routes/content.index';
-import { Route as ContentQueueRouteImport } from './routes/content.queue';
-import { Route as ContentReviewRouteImport } from './routes/content.review';
-import { Route as SwitchesIndexRouteImport } from './routes/switches.index';
-import { Route as SwitchesKillRouteImport } from './routes/switches.kill';
-import { Route as SwitchesRuleRouteImport } from './routes/switches.rule';
-import { Route as SecurityAccountsAccountIdRouteImport } from './routes/security_.accounts.$accountId';
-import { Route as SecurityReadersInstallIdRouteImport } from './routes/security_.readers.$installId';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as ContentRouteImport } from './routes/content'
+import { Route as DevelopmentRouteImport } from './routes/development'
+import { Route as QualityRouteImport } from './routes/quality'
+import { Route as SecurityRouteImport } from './routes/security'
+import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SessionsRouteImport } from './routes/sessions'
+import { Route as SwitchesRouteImport } from './routes/switches'
+import { Route as ContentIndexRouteImport } from './routes/content.index'
+import { Route as ContentQueueRouteImport } from './routes/content.queue'
+import { Route as ContentReviewRouteImport } from './routes/content.review'
+import { Route as SwitchesIndexRouteImport } from './routes/switches.index'
+import { Route as SwitchesKillRouteImport } from './routes/switches.kill'
+import { Route as SwitchesRuleRouteImport } from './routes/switches.rule'
+import { Route as SecurityAccountsAccountIdRouteImport } from './routes/security_.accounts.$accountId'
+import { Route as SecurityReadersInstallIdRouteImport } from './routes/security_.readers.$installId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ContentRoute = ContentRouteImport.update({
   id: '/content',
   path: '/content',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const DevelopmentRoute = DevelopmentRouteImport.update({
   id: '/development',
   path: '/development',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const QualityRoute = QualityRouteImport.update({
   id: '/quality',
   path: '/quality',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SecurityRoute = SecurityRouteImport.update({
   id: '/security',
   path: '/security',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SessionsRoute = SessionsRouteImport.update({
   id: '/sessions',
   path: '/sessions',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SwitchesRoute = SwitchesRouteImport.update({
   id: '/switches',
   path: '/switches',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ContentIndexRoute = ContentIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ContentRoute,
-} as any);
+} as any)
 const ContentQueueRoute = ContentQueueRouteImport.update({
   id: '/queue',
   path: '/queue',
   getParentRoute: () => ContentRoute,
-} as any);
+} as any)
 const ContentReviewRoute = ContentReviewRouteImport.update({
   id: '/review',
   path: '/review',
   getParentRoute: () => ContentRoute,
-} as any);
+} as any)
 const SwitchesIndexRoute = SwitchesIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => SwitchesRoute,
-} as any);
+} as any)
 const SwitchesKillRoute = SwitchesKillRouteImport.update({
   id: '/kill',
   path: '/kill',
   getParentRoute: () => SwitchesRoute,
-} as any);
+} as any)
 const SwitchesRuleRoute = SwitchesRuleRouteImport.update({
   id: '/rule',
   path: '/rule',
   getParentRoute: () => SwitchesRoute,
-} as any);
-const SecurityAccountsAccountIdRoute = SecurityAccountsAccountIdRouteImport.update({
-  id: '/security_/accounts/$accountId',
-  path: '/security/accounts/$accountId',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SecurityReadersInstallIdRoute = SecurityReadersInstallIdRouteImport.update({
-  id: '/security_/readers/$installId',
-  path: '/security/readers/$installId',
-  getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
+const SecurityAccountsAccountIdRoute =
+  SecurityAccountsAccountIdRouteImport.update({
+    id: '/security_/accounts/$accountId',
+    path: '/security/accounts/$accountId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SecurityReadersInstallIdRoute =
+  SecurityReadersInstallIdRouteImport.update({
+    id: '/security_/readers/$installId',
+    path: '/security/readers/$installId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/analytics': typeof AnalyticsRoute;
-  '/content': typeof ContentRouteWithChildren;
-  '/development': typeof DevelopmentRoute;
-  '/quality': typeof QualityRoute;
-  '/security': typeof SecurityRoute;
-  '/services': typeof ServicesRoute;
-  '/sessions': typeof SessionsRoute;
-  '/switches': typeof SwitchesRouteWithChildren;
-  '/content/queue': typeof ContentQueueRoute;
-  '/content/review': typeof ContentReviewRoute;
-  '/switches/kill': typeof SwitchesKillRoute;
-  '/switches/rule': typeof SwitchesRuleRoute;
-  '/content/': typeof ContentIndexRoute;
-  '/switches/': typeof SwitchesIndexRoute;
-  '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute;
-  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute;
+  '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/content': typeof ContentRouteWithChildren
+  '/development': typeof DevelopmentRoute
+  '/quality': typeof QualityRoute
+  '/security': typeof SecurityRoute
+  '/services': typeof ServicesRoute
+  '/sessions': typeof SessionsRoute
+  '/switches': typeof SwitchesRouteWithChildren
+  '/content/queue': typeof ContentQueueRoute
+  '/content/review': typeof ContentReviewRoute
+  '/switches/kill': typeof SwitchesKillRoute
+  '/switches/rule': typeof SwitchesRuleRoute
+  '/content/': typeof ContentIndexRoute
+  '/switches/': typeof SwitchesIndexRoute
+  '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/analytics': typeof AnalyticsRoute;
-  '/development': typeof DevelopmentRoute;
-  '/quality': typeof QualityRoute;
-  '/security': typeof SecurityRoute;
-  '/services': typeof ServicesRoute;
-  '/sessions': typeof SessionsRoute;
-  '/content/queue': typeof ContentQueueRoute;
-  '/content/review': typeof ContentReviewRoute;
-  '/switches/kill': typeof SwitchesKillRoute;
-  '/switches/rule': typeof SwitchesRuleRoute;
-  '/content': typeof ContentIndexRoute;
-  '/switches': typeof SwitchesIndexRoute;
-  '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute;
-  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute;
+  '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/development': typeof DevelopmentRoute
+  '/quality': typeof QualityRoute
+  '/security': typeof SecurityRoute
+  '/services': typeof ServicesRoute
+  '/sessions': typeof SessionsRoute
+  '/content/queue': typeof ContentQueueRoute
+  '/content/review': typeof ContentReviewRoute
+  '/switches/kill': typeof SwitchesKillRoute
+  '/switches/rule': typeof SwitchesRuleRoute
+  '/content': typeof ContentIndexRoute
+  '/switches': typeof SwitchesIndexRoute
+  '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/analytics': typeof AnalyticsRoute;
-  '/content': typeof ContentRouteWithChildren;
-  '/development': typeof DevelopmentRoute;
-  '/quality': typeof QualityRoute;
-  '/security': typeof SecurityRoute;
-  '/services': typeof ServicesRoute;
-  '/sessions': typeof SessionsRoute;
-  '/switches': typeof SwitchesRouteWithChildren;
-  '/content/queue': typeof ContentQueueRoute;
-  '/content/review': typeof ContentReviewRoute;
-  '/switches/kill': typeof SwitchesKillRoute;
-  '/switches/rule': typeof SwitchesRuleRoute;
-  '/content/': typeof ContentIndexRoute;
-  '/switches/': typeof SwitchesIndexRoute;
-  '/security_/accounts/$accountId': typeof SecurityAccountsAccountIdRoute;
-  '/security_/readers/$installId': typeof SecurityReadersInstallIdRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
+  '/content': typeof ContentRouteWithChildren
+  '/development': typeof DevelopmentRoute
+  '/quality': typeof QualityRoute
+  '/security': typeof SecurityRoute
+  '/services': typeof ServicesRoute
+  '/sessions': typeof SessionsRoute
+  '/switches': typeof SwitchesRouteWithChildren
+  '/content/queue': typeof ContentQueueRoute
+  '/content/review': typeof ContentReviewRoute
+  '/switches/kill': typeof SwitchesKillRoute
+  '/switches/rule': typeof SwitchesRuleRoute
+  '/content/': typeof ContentIndexRoute
+  '/switches/': typeof SwitchesIndexRoute
+  '/security_/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security_/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/analytics'
@@ -188,8 +190,8 @@ export interface FileRouteTypes {
     | '/content/'
     | '/switches/'
     | '/security/accounts/$accountId'
-    | '/security/readers/$installId';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/security/readers/$installId'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/analytics'
@@ -205,7 +207,7 @@ export interface FileRouteTypes {
     | '/content'
     | '/switches'
     | '/security/accounts/$accountId'
-    | '/security/readers/$installId';
+    | '/security/readers/$installId'
   id:
     | '__root__'
     | '/'
@@ -224,174 +226,177 @@ export interface FileRouteTypes {
     | '/content/'
     | '/switches/'
     | '/security_/accounts/$accountId'
-    | '/security_/readers/$installId';
-  fileRoutesById: FileRoutesById;
+    | '/security_/readers/$installId'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  AnalyticsRoute: typeof AnalyticsRoute;
-  ContentRoute: typeof ContentRouteWithChildren;
-  DevelopmentRoute: typeof DevelopmentRoute;
-  QualityRoute: typeof QualityRoute;
-  SecurityRoute: typeof SecurityRoute;
-  ServicesRoute: typeof ServicesRoute;
-  SessionsRoute: typeof SessionsRoute;
-  SwitchesRoute: typeof SwitchesRouteWithChildren;
-  SecurityAccountsAccountIdRoute: typeof SecurityAccountsAccountIdRoute;
-  SecurityReadersInstallIdRoute: typeof SecurityReadersInstallIdRoute;
+  IndexRoute: typeof IndexRoute
+  AnalyticsRoute: typeof AnalyticsRoute
+  ContentRoute: typeof ContentRouteWithChildren
+  DevelopmentRoute: typeof DevelopmentRoute
+  QualityRoute: typeof QualityRoute
+  SecurityRoute: typeof SecurityRoute
+  ServicesRoute: typeof ServicesRoute
+  SessionsRoute: typeof SessionsRoute
+  SwitchesRoute: typeof SwitchesRouteWithChildren
+  SecurityAccountsAccountIdRoute: typeof SecurityAccountsAccountIdRoute
+  SecurityReadersInstallIdRoute: typeof SecurityReadersInstallIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/analytics': {
-      id: '/analytics';
-      path: '/analytics';
-      fullPath: '/analytics';
-      preLoaderRoute: typeof AnalyticsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/content': {
-      id: '/content';
-      path: '/content';
-      fullPath: '/content';
-      preLoaderRoute: typeof ContentRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/content'
+      path: '/content'
+      fullPath: '/content'
+      preLoaderRoute: typeof ContentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/development': {
-      id: '/development';
-      path: '/development';
-      fullPath: '/development';
-      preLoaderRoute: typeof DevelopmentRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/development'
+      path: '/development'
+      fullPath: '/development'
+      preLoaderRoute: typeof DevelopmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quality': {
-      id: '/quality';
-      path: '/quality';
-      fullPath: '/quality';
-      preLoaderRoute: typeof QualityRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/quality'
+      path: '/quality'
+      fullPath: '/quality'
+      preLoaderRoute: typeof QualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/security': {
-      id: '/security';
-      path: '/security';
-      fullPath: '/security';
-      preLoaderRoute: typeof SecurityRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
-      id: '/services';
-      path: '/services';
-      fullPath: '/services';
-      preLoaderRoute: typeof ServicesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sessions': {
-      id: '/sessions';
-      path: '/sessions';
-      fullPath: '/sessions';
-      preLoaderRoute: typeof SessionsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/sessions'
+      path: '/sessions'
+      fullPath: '/sessions'
+      preLoaderRoute: typeof SessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/switches': {
-      id: '/switches';
-      path: '/switches';
-      fullPath: '/switches';
-      preLoaderRoute: typeof SwitchesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/switches'
+      path: '/switches'
+      fullPath: '/switches'
+      preLoaderRoute: typeof SwitchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/content/': {
-      id: '/content/';
-      path: '/';
-      fullPath: '/content/';
-      preLoaderRoute: typeof ContentIndexRouteImport;
-      parentRoute: typeof ContentRoute;
-    };
+      id: '/content/'
+      path: '/'
+      fullPath: '/content/'
+      preLoaderRoute: typeof ContentIndexRouteImport
+      parentRoute: typeof ContentRoute
+    }
     '/content/queue': {
-      id: '/content/queue';
-      path: '/queue';
-      fullPath: '/content/queue';
-      preLoaderRoute: typeof ContentQueueRouteImport;
-      parentRoute: typeof ContentRoute;
-    };
+      id: '/content/queue'
+      path: '/queue'
+      fullPath: '/content/queue'
+      preLoaderRoute: typeof ContentQueueRouteImport
+      parentRoute: typeof ContentRoute
+    }
     '/content/review': {
-      id: '/content/review';
-      path: '/review';
-      fullPath: '/content/review';
-      preLoaderRoute: typeof ContentReviewRouteImport;
-      parentRoute: typeof ContentRoute;
-    };
+      id: '/content/review'
+      path: '/review'
+      fullPath: '/content/review'
+      preLoaderRoute: typeof ContentReviewRouteImport
+      parentRoute: typeof ContentRoute
+    }
     '/switches/': {
-      id: '/switches/';
-      path: '/';
-      fullPath: '/switches/';
-      preLoaderRoute: typeof SwitchesIndexRouteImport;
-      parentRoute: typeof SwitchesRoute;
-    };
+      id: '/switches/'
+      path: '/'
+      fullPath: '/switches/'
+      preLoaderRoute: typeof SwitchesIndexRouteImport
+      parentRoute: typeof SwitchesRoute
+    }
     '/switches/kill': {
-      id: '/switches/kill';
-      path: '/kill';
-      fullPath: '/switches/kill';
-      preLoaderRoute: typeof SwitchesKillRouteImport;
-      parentRoute: typeof SwitchesRoute;
-    };
+      id: '/switches/kill'
+      path: '/kill'
+      fullPath: '/switches/kill'
+      preLoaderRoute: typeof SwitchesKillRouteImport
+      parentRoute: typeof SwitchesRoute
+    }
     '/switches/rule': {
-      id: '/switches/rule';
-      path: '/rule';
-      fullPath: '/switches/rule';
-      preLoaderRoute: typeof SwitchesRuleRouteImport;
-      parentRoute: typeof SwitchesRoute;
-    };
+      id: '/switches/rule'
+      path: '/rule'
+      fullPath: '/switches/rule'
+      preLoaderRoute: typeof SwitchesRuleRouteImport
+      parentRoute: typeof SwitchesRoute
+    }
     '/security_/accounts/$accountId': {
-      id: '/security_/accounts/$accountId';
-      path: '/security/accounts/$accountId';
-      fullPath: '/security/accounts/$accountId';
-      preLoaderRoute: typeof SecurityAccountsAccountIdRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/security_/accounts/$accountId'
+      path: '/security/accounts/$accountId'
+      fullPath: '/security/accounts/$accountId'
+      preLoaderRoute: typeof SecurityAccountsAccountIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/security_/readers/$installId': {
-      id: '/security_/readers/$installId';
-      path: '/security/readers/$installId';
-      fullPath: '/security/readers/$installId';
-      preLoaderRoute: typeof SecurityReadersInstallIdRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/security_/readers/$installId'
+      path: '/security/readers/$installId'
+      fullPath: '/security/readers/$installId'
+      preLoaderRoute: typeof SecurityReadersInstallIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface ContentRouteChildren {
-  ContentQueueRoute: typeof ContentQueueRoute;
-  ContentReviewRoute: typeof ContentReviewRoute;
-  ContentIndexRoute: typeof ContentIndexRoute;
+  ContentQueueRoute: typeof ContentQueueRoute
+  ContentReviewRoute: typeof ContentReviewRoute
+  ContentIndexRoute: typeof ContentIndexRoute
 }
 
 const ContentRouteChildren: ContentRouteChildren = {
   ContentQueueRoute: ContentQueueRoute,
   ContentReviewRoute: ContentReviewRoute,
   ContentIndexRoute: ContentIndexRoute,
-};
+}
 
-const ContentRouteWithChildren = ContentRoute._addFileChildren(ContentRouteChildren);
+const ContentRouteWithChildren =
+  ContentRoute._addFileChildren(ContentRouteChildren)
 
 interface SwitchesRouteChildren {
-  SwitchesKillRoute: typeof SwitchesKillRoute;
-  SwitchesRuleRoute: typeof SwitchesRuleRoute;
-  SwitchesIndexRoute: typeof SwitchesIndexRoute;
+  SwitchesKillRoute: typeof SwitchesKillRoute
+  SwitchesRuleRoute: typeof SwitchesRuleRoute
+  SwitchesIndexRoute: typeof SwitchesIndexRoute
 }
 
 const SwitchesRouteChildren: SwitchesRouteChildren = {
   SwitchesKillRoute: SwitchesKillRoute,
   SwitchesRuleRoute: SwitchesRuleRoute,
   SwitchesIndexRoute: SwitchesIndexRoute,
-};
+}
 
-const SwitchesRouteWithChildren = SwitchesRoute._addFileChildren(SwitchesRouteChildren);
+const SwitchesRouteWithChildren = SwitchesRoute._addFileChildren(
+  SwitchesRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -405,7 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   SwitchesRoute: SwitchesRouteWithChildren,
   SecurityAccountsAccountIdRoute: SecurityAccountsAccountIdRoute,
   SecurityReadersInstallIdRoute: SecurityReadersInstallIdRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
