@@ -1,4 +1,9 @@
-import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
+import {
+  ALL_EDITIONS,
+  type AnalyticsOverview,
+  type GameModeCounts,
+  type ScreenTaps,
+} from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
@@ -7,11 +12,17 @@ import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { analyticsOverviewQuery, readerCountsQuery } from '../queries';
-import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
+import {
+  DayArea,
+  DayColumns,
+  DonutLegend,
+  HatchedNone,
+  shortDay,
+} from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
-import { NoData } from '../components/no-data';
+import { NO_DATA, NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
@@ -203,7 +214,7 @@ function OverviewTab() {
             className={NARROW}
             note={
               data.visitsByDay.length === 0
-                ? undefined
+                ? `Медіана відвідин: ${NO_DATA}`
                 : `Медіана відвідин: ${duration(data.medianVisitSeconds)}`
             }
           >
@@ -221,9 +232,74 @@ function OverviewTab() {
           >
             <DayArea rows={data.minutesByDay} gradient="sun" />
           </Panel>
+          <Panel label="Утримання" meta="за тижнем перших відвідин" className={WIDE}>
+            <RetentionTable cohorts={data.retention} />
+          </Panel>
+          <Panel
+            label="Записи за одні відвідини"
+            meta="середнє"
+            className={NARROW}
+            note={
+              data.entriesPerVisit === null
+                ? undefined
+                : `У середньому ${minutes(data.entriesPerVisit)} запису за одні відвідини`
+            }
+          >
+            {data.entriesPerVisit === null ? (
+              <NoData />
+            ) : (
+              <>
+                <DayArea
+                  rows={data.entriesPerVisitByDay.map(({ key, average }) => ({
+                    key,
+                    count: average,
+                  }))}
+                  gradient="mint"
+                />
+                <p className="text-xs text-subtle">
+                  Середнє: переглянуті записи, поділені на відвідини, бо події не знають своїх
+                  відвідин
+                </p>
+              </>
+            )}
+          </Panel>
         </div>
       )}
     </>
+  );
+}
+
+/** A retention share, or nothing for a day not reached yet. */
+const share = (percent: number | null) => (percent === null ? '' : `${String(percent)} %`);
+
+/** The first-Visit weeks: the readers of each and the share active on day 1, 7 and 30. */
+function RetentionTable({ cohorts }: { readonly cohorts: AnalyticsOverview['retention'] }) {
+  if (cohorts.length === 0) return <NoData />;
+  const head = 'px-2 pb-1 font-normal';
+  const cell = 'px-2 py-1 font-mono';
+  return (
+    <table className="w-full text-left text-[13px]">
+      <thead className="text-xs text-subtle">
+        <tr>
+          <th className={head}>Тиждень перших відвідин</th>
+          <th className={head}>Читачі</th>
+          <th className={head}>День 1</th>
+          <th className={head}>День 7</th>
+          <th className={head}>День 30</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cohorts.map(({ week, readers, day1, day7, day30 }) => (
+          <tr key={week}>
+            <td className={cell}>{shortDay(week)}</td>
+            <td className={cell}>{readers}</td>
+            <td className={cell}>{share(day1)}</td>
+            <td className={cell}>{share(day7)}</td>
+            <td className={cell}>{share(day30)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

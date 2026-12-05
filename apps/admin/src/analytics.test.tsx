@@ -79,6 +79,35 @@ test('«Огляд» draws the active people, the Відвідини and the tim
   expect(screen.getByRole('region', { name: 'Аналітика' }).textContent).toBe(light);
 });
 
+test('«Огляд» shows the retention of each first-Visit week, a day not reached yet empty', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Утримання' }));
+  const rows = card
+    .getAllByRole('row')
+    .map((row) =>
+      [...within(row).queryAllByRole('columnheader'), ...within(row).queryAllByRole('cell')].map(
+        ({ textContent }) => textContent,
+      ),
+    );
+  expect(rows).toEqual([
+    ['Тиждень перших відвідин', 'Читачі', 'День 1', 'День 7', 'День 30'],
+    ['26.10', '20', '50 %', '25 %', '0 %'],
+    ['02.11', '8', '38 %', '', ''],
+  ]);
+});
+
+test('«Огляд» shows the Entries seen in one Visit, and says it is an average', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Записи за одні відвідини' }));
+  expect(card.getByText('07.11')).toBeDefined();
+  expect(card.getByText('У середньому 5,8 запису за одні відвідини')).toBeDefined();
+  expect(
+    card.getByText(
+      'Середнє: переглянуті записи, поділені на відвідини, бо події не знають своїх відвідин',
+    ),
+  ).toBeDefined();
+});
+
 test('«Аудиторія» draws the devices, the app versions and the countries', async () => {
   const { section } = await openAnalytics('Аудиторія');
 
@@ -182,6 +211,9 @@ test('every card says «Немає даних» when its read has no data', asyn
       medianVisitSeconds: 0,
       minutesByDay: [],
       minutesPerReader: null,
+      retention: [],
+      entriesPerVisit: null,
+      entriesPerVisitByDay: [],
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsAudience', () => ({ devices: [], appVersions: [], fetchedAt: FETCHED_AT })),
@@ -195,7 +227,13 @@ test('every card says «Немає даних» when its read has no data', asyn
     override('analyticsOnboarding', () => ({ answers: [] })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
-    Огляд: ['Активні за днями', 'Відвідини', 'Час у застосунку'],
+    Огляд: [
+      'Активні за днями',
+      'Відвідини',
+      'Час у застосунку',
+      'Утримання',
+      'Записи за одні відвідини',
+    ],
     Аудиторія: ['Пристрої', 'Версії застосунку', 'Країни'],
     Ігри: ['Ігри'],
     Екрани: ['Екрани', 'Функції', 'Дотики'],
@@ -210,6 +248,25 @@ test('every card says «Немає даних» when its read has no data', asyn
     }
   }
   expect(screen.queryByText(/У середньому/)).toBeNull();
+});
+
+test('the median of the Відвідини says «Немає даних» when the period has no Відвідини', async () => {
+  server.use(
+    override('analyticsOverview', () => ({
+      activeByDay: [],
+      visitsByDay: [],
+      medianVisitSeconds: 0,
+      minutesByDay: [],
+      minutesPerReader: null,
+      retention: [],
+      entriesPerVisit: null,
+      entriesPerVisitByDay: [],
+      fetchedAt: FETCHED_AT,
+    })),
+  );
+  const { section } = await openAnalytics();
+  const visits = within(await section.findByRole('figure', { name: 'Відвідини' }));
+  expect(visits.getByText('Медіана відвідин: Немає даних')).toBeDefined();
 });
 
 test('Аналітика says at once when the Counters, the answers, the Edition cards or the Variants are down', async () => {
