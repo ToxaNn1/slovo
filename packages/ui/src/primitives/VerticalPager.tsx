@@ -50,7 +50,6 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { useHaptics } from '../providers/HapticsProvider';
 import {
   FeedPage,
-  useFeedPage,
   type FeedPageState,
   type PageMotion,
   type PagePhase,
@@ -133,7 +132,7 @@ export interface VerticalPagerProps<Item> {
   /**
    * The names of the VoiceOver actions that turn to the next and the previous
    * page, in the Edition's language. Pages offer them through
-   * `usePageTurnActions`.
+   * `useFeedPage().turnActions`.
    */
   readonly turnActionLabels?: { readonly next: string; readonly previous: string };
   readonly testID?: string;
@@ -601,29 +600,6 @@ function Page({
       </PageIndexContext>
     </Animated.View>
   );
-}
-
-// Left for the Feed cards of `src/feed` and the app until they read
-// `useFeedPage`; their folder was outside the lane of #2432.
-
-/** `useFeedPage().turnActions`. */
-export function usePageTurnActions(): Partial<TurnActions> {
-  return useFeedPage().turnActions;
-}
-
-/** `useFeedPage().turnToNext`. */
-export function useTurnToNextPage(): (() => void) | undefined {
-  return useFeedPage().turnToNext;
-}
-
-/** `useFeedPage().inPager`. */
-export function useIsInPager(): boolean {
-  return useFeedPage().inPager;
-}
-
-/** Whether `useFeedPage().phase` is on screen: current or leaving. */
-export function useIsPageOnScreen(): boolean {
-  return useFeedPage().phase !== 'waiting';
 }
 
 const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);

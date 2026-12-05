@@ -22,7 +22,7 @@ import { IconButton } from '../primitives/IconButton';
 import { PressedTile } from '../primitives/PressedTile';
 import { bezier } from '../primitives/timing';
 import { useCascade } from '../primitives/useCascade';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import {
   iconButton,
   motion,
@@ -69,7 +69,7 @@ export function WeeklyRecapCard({
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const words = strings.feedNotices.weeklyRecap;
   const entered = useCascade(0, {
     variant: 'rise',
