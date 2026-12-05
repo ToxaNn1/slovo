@@ -16,7 +16,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
     commands:
       - tapOn: Open|Відкрити
 # Wait for the Feed: a card of any kind, since the Feed reopens on the card the
-# reader was on, which may be a Correction or the end of the Cycle. On a new
+# reader was on, which may be a Correction or the end of the Cycle. The Feed's
+# gestures hint, which opens once on a device a moment after the cards and
+# hides them from the accessibility tree, counts as the Feed too. On a new
 # simulator the development client opens its menu over the app, before or after
 # the JavaScript loads; close it on the way. The onboarding covers the Dashboard
 # on a fresh install, so «Пропустити» on it brings the Dashboard up. The app
@@ -26,7 +28,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - repeat:
     while:
       notVisible:
-        id: ${READY_ID || 'feed-card-.*'}
+        id: ${READY_ID || 'feed-card-.*|gestures-hint-dismiss'}
     times: 24
     commands:
       - runFlow:
@@ -69,11 +71,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
                 id: dashboard-to-card
       - extendedWaitUntil:
           visible:
-            id: ${READY_ID || 'feed-card-.*'}
+            id: ${READY_ID || 'feed-card-.*|gestures-hint-dismiss'}
           timeout: 5000
           optional: true
 - assertVisible:
-    id: ${READY_ID || 'feed-card-.*'}
+    id: ${READY_ID || 'feed-card-.*|gestures-hint-dismiss'}
 # The Feed shows its gestures hint once on a device, a moment after the cards;
 # «ЗРОЗУМІЛО» closes it.
 - runFlow:
@@ -83,7 +85,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - extendedWaitUntil:
           visible:
             id: gestures-hint-dismiss
-          timeout: 3000
+          timeout: 8000
           optional: true
       - runFlow:
           when:
