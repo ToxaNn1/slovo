@@ -1,12 +1,12 @@
 import type { AdminApiOutputs, AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
-type EditionCard = AdminApiOutputs['editionCard'];
-
 import { settingName, settingValueName, stepName } from '../onboarding-names';
 import { BarList } from './bar-list';
 import { cssGradient } from './charts';
 import { NO_DATA, NoData } from './no-data';
 import { Panel } from './panel';
+
+type EditionCard = AdminApiOutputs['editionCard'];
 
 const plural = new Intl.PluralRules('uk-UA');
 
