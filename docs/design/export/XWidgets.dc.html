@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+</helmet>
+<div style="width:406px;height:860px;padding:8px;background:#0B0706;border-radius:62px;box-shadow:0 0 0 1.5px #3A2C27,0 30px 70px rgba(20,12,10,.35);font-family:'Onest',sans-serif;flex:none">
+<div style="position:relative;width:390px;height:844px;border-radius:54px;overflow:hidden;background:{{ wall }};color:{{ ink }}">
+  <div style="height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0;font:600 16px/1 Onest;visibility:{{ sbVis }}"><span>20:30</span><span style="width:120px;height:34px;border-radius:20px;background:#000"></span><span style="width:26px;height:12px;border-radius:4px;border:1.5px solid currentColor"></span></div>
+  <div style="padding:16px 22px 0;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;gap:22px">
+      <div style="box-sizing:border-box;width:158px;height:158px;border-radius:24px;background:{{ sBg }};color:{{ sFg }};border:{{ bd }};box-shadow:{{ sh }};padding:14px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+          <sc-if value="{{ sticker }}" hint-placeholder-val="{{ true }}"><span style="margin-left:2px;padding:5px 7px;background:#FF3B2F;color:#140C0A;transform:skewX(-8deg);font:800 8px/1.2 Unbounded,sans-serif;letter-spacing:1px">СЛОВО ДНЯ</span></sc-if>
+          <sc-if value="{{ noSticker }}" hint-placeholder-val="{{ false }}"><span style="font:800 8px/1.2 Unbounded,sans-serif;letter-spacing:1px;color:{{ sMute }}">СЛОВО ДНЯ</span></sc-if>
+          <svg width="18" height="18" viewBox="0 0 100 100" style="flex:none"><polygon points="10,27 90,9 90,91 10,73" fill="#FF3B2F"></polygon><path d="M65.5,40 C65.5,33.5 59.5,30.5 52.5,30.5 C45.5,30.5 40,33.5 40,39.5 C40,46 47,47.2 53,48.8 C59.5,50.5 66,52.5 66,59.8 C66,66.5 60,69.5 52.5,69.5 C44.5,69.5 39,66.2 39,59.5" fill="none" stroke="#FFF4E6" stroke-width="11.5"></path></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <span style="font:900 21px/1.05 Unbounded,sans-serif;letter-spacing:-.5px">Заграва</span>
+          <span style="margin-left:2px;width:44px;height:5px;background:#FF3B2F;transform:skewX(-24deg)"></span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,64px);gap:22px 30px"><span style="width:64px;height:64px;border-radius:16px;background:{{ app }}"></span><span style="width:64px;height:64px;border-radius:16px;background:{{ app }}"></span><span style="width:64px;height:64px;border-radius:16px;background:{{ app }}"></span><span style="width:64px;height:64px;border-radius:16px;background:{{ app }}"></span></div>
+    </div>
+    <div style="box-sizing:border-box;height:158px;border-radius:24px;background:{{ mBg }};color:{{ mFg }};border:{{ bd }};box-shadow:{{ sh }};padding:16px 18px;display:flex;gap:14px;overflow:hidden">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between">
+        <sc-if value="{{ sticker }}" hint-placeholder-val="{{ true }}"><span style="align-self:flex-start;margin-left:2px;padding:5px 8px;background:#FF3B2F;color:#140C0A;transform:skewX(-8deg);font:800 9px/1.2 Unbounded,sans-serif;letter-spacing:1px">РІДКІСНЕ СЛОВО</span></sc-if>
+        <sc-if value="{{ noSticker }}" hint-placeholder-val="{{ false }}"><span style="font:800 9px/1.2 Unbounded,sans-serif;letter-spacing:1px;color:{{ mMute }}">РІДКІСНЕ СЛОВО</span></sc-if>
+        <span style="font:900 26px/1 Unbounded,sans-serif;letter-spacing:-.5px">Видноколо</span>
+        <span style="font:500 14px/1.35 Onest;color:{{ mSub }};text-wrap:pretty">Обрій, лінія, де небо сходиться з землею.</span>
+      </div>
+      <span style="flex:none;align-self:flex-end;width:44px;height:44px;border-radius:12px;background:{{ playBg }};display:flex;align-items:center;justify-content:center"><span style="width:13px;height:15px;background:{{ playFg }};clip-path:polygon(0 0,100% 50%,0 100%)"></span></span>
+    </div>
+    <div style="box-sizing:border-box;height:340px;border-radius:26px;background:{{ lBg }};color:{{ lFg }};border:{{ bd }};box-shadow:{{ sh }};padding:20px;display:flex;flex-direction:column;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <sc-if value="{{ sticker }}" hint-placeholder-val="{{ true }}"><span style="margin-left:2px;padding:6px 9px;background:#FF3B2F;color:#140C0A;transform:skewX(-8deg);font:800 10px/1.2 Unbounded,sans-serif;letter-spacing:1px">РІДКІСНЕ СЛОВО</span></sc-if>
+        <sc-if value="{{ noSticker }}" hint-placeholder-val="{{ false }}"><span style="font:800 10px/1.2 Unbounded,sans-serif;letter-spacing:1px;color:{{ lMute }}">РІДКІСНЕ СЛОВО</span></sc-if>
+        <span style="font:600 12px/1 Onest;color:{{ lMute }}">2 листопада</span>
+      </div>
+      <span style="margin-top:18px;font:900 38px/1 Unbounded,sans-serif;letter-spacing:-1px">Лелітка</span>
+      <span style="margin:12px 0 0 3px;width:96px;height:6px;background:#FF3B2F;transform:skewX(-24deg)"></span>
+      <span style="margin-top:14px;font:500 16px/1.45 Onest;color:{{ lSub }};text-wrap:pretty">Блискітка, що мерехтить на світлі.</span>
+      <span style="margin-top:10px;font:400 italic 14px/1.45 Onest;color:{{ lMute }};text-wrap:pretty">«На ялинці тремтіли срібні лелітки».</span>
+      <div style="flex:1"></div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between">
+        <span style="font:600 12px/1 Onest;color:{{ lMute }}">Торкнись, щоб послухати</span>
+        <dc-import name="Rupor" state="wait" size="{{ 76 }}" motion="none" hint-size="76px,58px"></dc-import>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:406,&quot;height&quot;:860},&quot;v&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;],&quot;default&quot;:&quot;a&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals(){
+    const v=this.props.v||'a',dark=this.props.theme==='dark';
+    const K='#140C0A',C='#FFF4E6',P='#FFFBF5';
+    const paper=dark?'#221714':P,ink=dark?C:K,sub=dark?'#E5D3C0':'#4A3E38',mute=dark?'#BDAE9F':'#6B5D55';
+    const base={wall:dark?'#140C0A':'#EDE2D3',ink,app:dark?'#2E201B':'rgba(255,251,245,.7)',
+      sBg:paper,sFg:ink,sMute:mute,mBg:paper,mFg:ink,mSub:sub,mMute:mute,lBg:paper,lFg:ink,lSub:sub,lMute:mute,
+      bd:'0',sh:dark?'none':'0 6px 18px rgba(20,12,10,.08)',playBg:'#FF3B2F',playFg:K,sticker:true,noSticker:false};
+    if(v==='b'){Object.assign(base,{sticker:false,noSticker:true,sBg:dark?C:K,sFg:dark?K:C,sMute:dark?'#6B5D55':'#BDAE9F',playBg:ink,playFg:dark?K:C});}
+    if(v==='c'){Object.assign(base,{bd:'2px solid '+(dark?'#3E2C25':K),sh:'4px 4px 0 #FF3B2F'});}
+    base.sbVis=this.props.bare?'hidden':'visible';return base;
+  }
+}
+</script>
+</body>
+</html>
