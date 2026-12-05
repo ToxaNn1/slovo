@@ -28,6 +28,8 @@
       // app.config.ts loads the App Intents plugin through tsx at run time
       // and imports only its types, so Knip sees none of its exports used.
       "entry": ["**/*.d.ts", "maestro/*.js", "plugins/app-intents.ts"],
+      // `@expo/fingerprint` reads it by its name; no file imports it.
+      "ignore": ["fingerprint.config.cjs"],
       "ignoreDependencies": [
         // Expo's CLI loads it by name when EXPO_ATLAS is set; it is run by
         // hand (README, «Check the bundle with Expo Atlas»).
@@ -49,22 +51,6 @@
     "apps/backend": {
       // The content CLI tests run the root `pnpm content` script, not a binary.
       "ignoreBinaries": ["content"],
-    },
-    "apps/studio": {
-      // The Scenario player of the next studio tickets (spec #2242).
-      "ignoreDependencies": ["@remotion/player", "@slovo/studio-scenes"],
-    },
-    "apps/studio-render": {
-      // The Remotion render of the next studio tickets (spec #2242).
-      "ignoreDependencies": [
-        "@remotion/bundler",
-        "@remotion/renderer",
-        "@slovo/contracts",
-        "@slovo/studio-scenes",
-        "react",
-        "react-dom",
-        "remotion",
-      ],
     },
     "packages/config": {
       // Jest loads the JUnit reporter by its resolved path in CI only

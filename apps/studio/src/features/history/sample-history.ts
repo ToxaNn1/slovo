@@ -7,7 +7,7 @@ import {
 import { sampleScenario } from '../generation/sample-scenario';
 
 /** A real, public video, so the fake's done Renders play on the dev server. */
-export const SAMPLE_VIDEO_URL = 'https://slovoapp.org/video/promo-9x16.mp4';
+const SAMPLE_VIDEO_URL = 'https://slovoapp.org/video/promo-9x16.mp4';
 
 /** A done Render state of the sample video. */
 export const sampleDoneState: RenderState = {

@@ -16,7 +16,7 @@ export type KindChoice = 'off' | 'on' | MixKindWeight;
  * and quickly off froze the screen (owner, iPhone, build 1.0 (9)). Taps inside
  * the wait cost one change, and a choice taken back costs none.
  */
-export const CATEGORY_TAPS_SETTLE_MS = 600;
+const CATEGORY_TAPS_SETTLE_MS = 600;
 
 /**
  * The Mix as the reader chose it now on «Теми», against the Mix as kept and

@@ -4,10 +4,10 @@ import { presignS3Url, r2MediaStore, type R2Config } from '../media/media-store'
 import type { StudioFiles } from './studio-ports';
 
 /** The R2 folder every studio file sits in (spec #2242, decision 20). */
-export const STUDIO_FOLDER = 'studio/';
+const STUDIO_FOLDER = 'studio/';
 
 /** How long a presigned URL lives: past the server render's 10 minutes and a long download. */
-export const PRESIGNED_SECONDS = 60 * 60;
+const PRESIGNED_SECONDS = 60 * 60;
 
 const REQUEST_TIMEOUT_MS = 60_000;
 

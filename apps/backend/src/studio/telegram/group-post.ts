@@ -32,7 +32,7 @@ const hashtag = (tag: string) => (tag.startsWith('#') ? tag : `#${tag}`);
  * one block to copy whole, then the size and the history link. A ready
  * caption takes the place of the title and the block.
  */
-export function groupPostText({
+function groupPostText({
   title,
   scenario,
   size,
@@ -51,7 +51,7 @@ export function groupPostText({
 }
 
 /** The file name of the video: the title and the size, safe for any chat client. */
-export function videoFileName(title: string, size: Size): string {
+function videoFileName(title: string, size: Size): string {
   const name = title
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '-')

@@ -20,7 +20,7 @@ interface Cursor {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const cursorText = ({ at, id }: Cursor) =>
+const cursorText = ({ at, id }: Cursor) =>
   Buffer.from(`${at.toISOString()}|${id}`).toString('base64url');
 
 /** The cursor in a text, or undefined when it is none of ours. */
