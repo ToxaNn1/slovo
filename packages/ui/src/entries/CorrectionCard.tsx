@@ -1,6 +1,6 @@
 import { stressLabel, withoutStress, type CorrectionCardModel } from '@slovo/core';
 import type { EditionStrings, LiteraryUse } from '@slovo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
 
 import { WholeLinesText } from '../primitives/WholeLines';
@@ -20,8 +20,6 @@ import { useOnAccent } from './on-accent';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { CategoryChip } from './CategoryChip';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
 import { DetailSection, ExampleText } from './WordCard';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';
@@ -31,8 +29,8 @@ import { useCardFeatures } from './card-features';
 
 /**
  * The Correction card's blocks inside the Entry card's frame (board XEntry2
- * e6): the red kicker, the Correction Type in the line over the non-standard
- * form, which is muted and struck line by line with tilted red bars, the main
+ * e6), under its head (`EntryCardHead`: the red kicker over the struck
+ * non-standard form, `CorrectionStruckForm`): the main
  * standard equivalent at a share of the Lemma's size under its label, with the
  * Category chip at the label's right and the other equivalents under it, the
  * explanation, the example pair as plain lines, the wrong one struck and the
@@ -41,7 +39,7 @@ import { useCardFeatures } from './card-features';
  * author, work and year, and, when the Correction has sources, a line naming them.
  * Nothing on the card reads as an error. A stress trap's texts carry their
  * Stress marks: VoiceOver reads each form with where its Stress
- * falls, as for a Lemma, and every other text without the mark. Under Self-check it keeps only the non-standard form and
+ * falls, as for a Lemma, and every other text without the mark. Under Self-check it keeps only the head and
  * asks how to say it right; the Entry card draws the button that reveals the
  * rest under it. The blocks under the non-standard form sit in the tabs
  * «Як краще», «Чому» and «Приклади».
@@ -50,18 +48,12 @@ export function CorrectionCardBody({
   card,
   lemmaSize: mainSize,
   concealed,
-  corner,
-  headless = false,
 }: {
   card: CorrectionCardModel;
   /** The Lemma's size at the user's font size, a share of which the main standard equivalent takes. */
   lemmaSize: TextSize;
   /** Self-check: only the non-standard form and the question. */
   concealed: boolean;
-  /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
-  corner: ReactNode | undefined;
-  /** The kicker and the headline are drawn in Entry details' red panel, so the body leaves them out. */
-  headless?: boolean;
 }) {
   const { sourceTab } = useCardFeatures();
   const tokens = useTokens();
@@ -72,14 +64,6 @@ export function CorrectionCardBody({
 
   return (
     <>
-      {headless ? null : (
-        <>
-          <KickerRow testID="correction-kicker-row" corner={corner}>
-            <EntryKicker testID="correction-kicker" label={strings.title} />
-          </KickerRow>
-          <CorrectionStruckForm card={card} concealed={concealed} />
-        </>
-      )}
       {concealed && (
         <Text
           {...roleTextSize('formLabel')}

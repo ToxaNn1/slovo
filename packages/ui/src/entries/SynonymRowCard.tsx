@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
 import {
-  STRESS_MARK,
   selfCheckSynonymRowCard,
   stressLabel,
   withoutStress,
@@ -10,26 +8,12 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
-import { EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
-import { Wedge } from '../primitives/Wedge';
-import {
-  entryCardFrame,
-  roleAt,
-  space,
-  synonymRowList,
-  titleSize,
-  typeRoles,
-  typeStyle,
-  wedges,
-  roleTextSize,
-} from '../tokens';
+import { roleAt, space, synonymRowList, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { useFlyingText } from './reveal';
 import { ExampleText } from './WordCard';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';
@@ -39,14 +23,13 @@ import { useCardFeatures } from './card-features';
 
 /**
  * The Synonym Row card's blocks inside the Entry card's frame (board XEntry2
- * e8): the red kicker «СИНОНІМИ», the dominant on one line with its stressed
- * vowel in red over the red bar, the meaning, the members in the row's order
+ * e8), under its head (`EntryCardHead`: the kicker «СИНОНІМИ» over the dominant
+ * on one line with its stressed vowel in red and the red bar): the meaning, the members in the row's order
  * one per row with their Stress and, at the row's right end, their shade
  * notes, the Example and, when the row has sources, a line
  * naming them. A member the Core links to a Word is a button that opens it;
- * any other member is plain text. VoiceOver reads the dominant with the
- * whole row, then each member. Under Self-check it keeps the kicker and the
- * dominant; the Entry card draws the button that reveals the rest
+ * any other member is plain text. VoiceOver reads each member after the
+ * head. Under Self-check it keeps only the head; the Entry card draws the button that reveals the rest
  * under them. The members sit four to a page, a tab each
  * («Ряд · 1/2»), the meaning on the first page and the Example and the
  * sources on the last. With `sourceTab` the sources leave the
@@ -54,84 +37,21 @@ import { useCardFeatures } from './card-features';
  */
 export function SynonymRowCardBody({
   card,
-  lemmaSize,
   concealed,
   onOpenWord,
-  corner,
-  headless = false,
 }: {
   card: SynonymRowCardModel;
-  /** The Lemma's size at the user's font size, which the dominant takes. */
-  lemmaSize: TextSize;
-  /** Self-check: only the kicker and the dominant. */
+  /** Self-check: nothing under the head. */
   concealed: boolean;
   /** Opens the Word a linked member names, Hidden or out of the Mix alike. */
   onOpenWord: ((wordId: string) => void) | undefined;
-  /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
-  corner: ReactNode | undefined;
-  /** The kicker and the headline are drawn in Entry details' red panel, so the body leaves them out. */
-  headless?: boolean;
 }) {
   const { sourceTab } = useCardFeatures();
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const edition = useEdition();
-  const { voice } = edition;
-  const strings = edition.strings.synonymRowCard;
-  // In the Feed, VoiceOver turns to the next or previous card from the dominant and the meaning.
-  const turnActions = usePageTurnActions();
-  // The headline's letters fly in as the card reveals.
-  const flying = useFlyingText();
+  const strings = useEdition().strings.synonymRowCard;
   const shown = selfCheckSynonymRowCard({ card, concealed });
-  const dominant = withoutStress(card.dominant.text);
-  const dominantSize = titleSize('synonymDominant', lemmaSize);
 
   return (
     <>
-      {headless ? null : (
-        <>
-          <KickerRow testID="synonymRow-kicker-row" corner={corner}>
-            <EntryKicker testID="synonym-row-kicker" label={strings.chip} />
-          </KickerRow>
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={
-              shown.concealed
-                ? fill(strings.concealedHeading, { dominant })
-                : fill(strings.heading, {
-                    dominant,
-                    members: card.members.map(({ text }) => withoutStress(text)).join(', '),
-                  })
-            }
-            {...voice}
-            {...turnActions}
-            style={styles.header}
-          >
-            <WholeWordsText
-              {...roleTextSize('synonymDominant')}
-              flying={flying}
-              text={capitalised(shown.card.dominant.text, voice.accessibilityLanguage)}
-              size={dominantSize}
-              typeRole="synonymDominant"
-              testID="synonym-row-dominant"
-              stepped
-              // The dominant stays on one line and shrinks rather than wrap (board e8).
-              lines={1}
-              falling={undefined}
-              stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
-              style={[typeStyle('synonymDominant', tokens), { color: colors.ink }]}
-            />
-            <Wedge
-              testID="synonym-row-rule"
-              points={wedges.slant}
-              color={colors.accent}
-              width={entryCardFrame.rule.width}
-              height={entryCardFrame.rule.height}
-            />
-          </View>
-        </>
-      )}
       {shown.concealed ? null : (
         <CardTabs
           testID="synonymRow"

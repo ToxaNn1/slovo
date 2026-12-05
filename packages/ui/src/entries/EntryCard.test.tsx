@@ -3,11 +3,11 @@ import { type CorrectionCardModel, type EntryFeedCard, type IdiomCardModel } fro
 import { EditionProvider, EntryCard, PronunciationButton } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Dimensions, Pressable, StyleSheet } from 'react-native';
+import { Dimensions, Pressable } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useConcealed } from './self-check';
 import { testStrings } from '../test-strings';
-import { tightLineDrop, typeRoles } from '../tokens';
+import { typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 
 const strings = testStrings({
@@ -990,36 +990,6 @@ describe('the corner of an Entry card', () => {
     expect(screen.queryByTestId('word-actions')).toBeNull();
   });
 
-  it('sets the corner in one row beside the kicker of the Word of the Day, never over it', async () => {
-    await render(
-      inEdition(
-        <EntryCard
-          card={{ ...wordWithEverything, wordOfTheDay: { year: 2026, month: 11, day: 5 } }}
-          slots={{ corner: cornerMarks, swipe: undefined }}
-        />,
-      ),
-    );
-
-    const row = screen.getByTestId('word-kicker-row');
-    expect(within(row).getByTestId('word-of-the-day-kicker')).toBeOnTheScreen();
-    expect(within(row).getByTestId('word-corner')).not.toHaveStyle({ position: 'absolute' });
-    expect(within(row).queryByTestId('word-lemma')).toBeNull();
-  });
-
-  it('drops the Correction kicker whole under the corner when it does not fit beside it', async () => {
-    await render(
-      inEdition(<EntryCard card={card} slots={{ corner: cornerMarks, swipe: undefined }} />),
-    );
-
-    // Squeezed by the corner tiles, the kind wraps rather than shrink or end in «…»; the row then moves it under them.
-    const beside = within(screen.getByTestId('correction-kicker-row')).getByText('Correction');
-    expect(beside).not.toHaveProp('numberOfLines', 1);
-    await fireEvent(beside, 'textLayout', { nativeEvent: { lines: [{}, {}] } });
-
-    const below = within(screen.getByTestId('correction-kicker-row-below')).getByText('Correction');
-    expect(below).toHaveProp('numberOfLines', 1);
-  });
-
   it.each<[string, EntryFeedCard, string | null]>([
     ['correction', card, 'Correction'],
     ['idiom', { kind: 'idiom', entryId: 'i1', model: idiomCard() }, null],
@@ -1055,13 +1025,6 @@ describe('the corner of an Entry card', () => {
     },
   );
 
-  it('draws no kicker row without a corner', async () => {
-    await render(inEdition(<EntryCard card={card} />));
-
-    expect(screen.getByTestId('correction-type')).toHaveTextContent('calque');
-    expect(screen.queryByTestId('correction-kicker-row')).toBeNull();
-  });
-
   it('has no corner when none is given', async () => {
     await render(inEdition(<EntryCard card={wordWithEverything} />));
 
@@ -1083,40 +1046,6 @@ describe('the corner of an Entry card', () => {
     expect(known()).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
     expect(known()).toBeEnabled();
-  });
-});
-
-describe("a Word card's kicker", () => {
-  it("says the card's place in its Category's Feed", async () => {
-    const kicker = 'CATEGORY · EMOTIONS · 2 OF 4';
-    await render(inEdition(<EntryCard card={wordCard} kicker={kicker} />));
-    expect(screen.getByTestId('word-card-kicker')).toHaveTextContent(kicker);
-    // Level with the corner tiles' middle, as the board's CSS centres it (CardKicker).
-    expect(StyleSheet.flatten(screen.getByTestId('word-card-kicker').props['style'])).toMatchObject(
-      {
-        transform: [{ translateY: tightLineDrop('cardKicker') }],
-      },
-    );
-  });
-
-  it.each<[string, EntryFeedCard]>([
-    ['correction', card],
-    ['idiom', { kind: 'idiom', entryId: 'i1', model: idiomCard() }],
-  ])(
-    "says the %s card's place in a Curated Collection's Feed over its own kicker",
-    async (kind, entry) => {
-      const kicker = 'COLLECTION · PICKS · 3 OF 5';
-      await render(inEdition(<EntryCard card={entry} kicker={kicker} />));
-
-      expect(screen.getByTestId(`${kind}-card-kicker`)).toHaveTextContent(kicker);
-      expect(screen.getByTestId(`${kind}-card`)).toBeOnTheScreen();
-    },
-  );
-
-  it('is left out of a Word card in the Feed', async () => {
-    await render(inEdition(<EntryCard card={wordCard} />));
-
-    expect(screen.queryByTestId('word-card-kicker')).toBeNull();
   });
 });
 

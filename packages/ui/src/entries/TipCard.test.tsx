@@ -3,7 +3,7 @@ import { EditionProvider, EntryCard } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
-import { titleScale, typeRoles } from '../tokens';
+import { typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 
 const strings = testStrings({
@@ -60,13 +60,10 @@ function inEdition(children: React.ReactNode) {
 }
 
 describe('the Tip card', () => {
-  it('shows the kicker, the title over its red bar and the non-standard form over the rule tab', async () => {
+  it('shows the non-standard form over the rule tab', async () => {
     await render(inEdition(<EntryCard card={card} />));
 
     expect(screen.getByTestId('tip-card')).toBeTruthy();
-    expect(screen.getByTestId('tip-title')).toHaveTextContent('What time is it?');
-    expect(screen.getByTestId('tip-kicker')).toHaveTextContent('tip');
-    expect(screen.getByTestId('tip-rule')).toBeTruthy();
     expect(screen.getByTestId('tip-non-standard')).toHaveProp(
       'accessibilityLabel',
       'Often said: How much is the time?',
@@ -172,15 +169,6 @@ describe('the Tip card with the Source tab', () => {
 });
 
 describe('the Tip card in tabs (board e9)', () => {
-  it('starts the title at its own title size and line', async () => {
-    await render(inEdition(<EntryCard card={card} />));
-
-    expect(screen.getByTestId('tip-title')).toHaveStyle({
-      fontSize: typeRoles.tipTitle.size,
-      lineHeight: typeRoles.tipTitle.lineHeight,
-    });
-  });
-
   it('keeps «Often said» over the rule tab: the explanation, a chip of the standard form and of the Example, and the sources', async () => {
     await render(inEdition(<EntryCard card={card} />));
 
@@ -260,34 +248,5 @@ describe('the texts of a Tip card', () => {
     expect(screen.getByTestId('tip-explanation')).toHaveTextContent('Time is asked by its hour.');
     expect(screen.getByTestId('tip-word-0')).toHaveTextContent('What time is it?');
     expect(screen.getByTestId('tip-word-1')).toHaveTextContent('Excuse me, what time is it?');
-  });
-});
-
-describe('a long Tip title', () => {
-  it('takes the next lower step of the title scale for its widest word to fit a line, in three lines at most', async () => {
-    const title = 'Interregional, intercontinental and international meetings';
-    await render(inEdition(<EntryCard card={{ ...card, model: { ...model, title } }} />));
-    const shown = screen.getByTestId('tip-title');
-    const line = shown.parent;
-    if (line === null) throw new Error('The title has no line around it');
-    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 301 } } });
-    const words = () => screen.getByTestId('tip-title-words', { includeHiddenElements: true });
-    // Every word measured on its own line: at the title's size the widest is too wide, a step lower it fits.
-    await fireEvent(words(), 'textLayout', { nativeEvent: { lines: [{ width: 320 }] } });
-    await fireEvent(words(), 'textLayout', { nativeEvent: { lines: [{ width: 295 }] } });
-    await fireEvent(
-      screen.getByTestId('tip-title-lines', { includeHiddenElements: true }),
-      'textLayout',
-      { nativeEvent: { lines: [{ width: 290 }, { width: 290 }, { width: 120 }] } },
-    );
-
-    const { size, lineHeight } = typeRoles.tipTitle;
-    // The title scale runs from the largest down, so the next lower step is the first below.
-    const lower = titleScale.find((step) => step < size);
-    if (lower === undefined) throw new Error('No lower step on the title scale');
-    const fitted = screen.getByTestId('tip-title');
-    expect(fitted).toHaveStyle({ fontSize: lower, lineHeight: lineHeight * (lower / size) });
-    expect(fitted).not.toHaveStyle({ opacity: 0 });
-    expect(fitted.props).toMatchObject({ numberOfLines: 3, adjustsFontSizeToFit: true });
   });
 });
