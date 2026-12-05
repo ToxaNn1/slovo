@@ -118,9 +118,24 @@ export function analyticsProcedures({
     }),
 
     analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
-      const read = await analytics.habits(scopeOf(input, errors));
+      const scope = scopeOf(input, errors);
+      const read = await analytics.habits(scope);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { quickQuestions, ...rows } = read.value;
+      // A Badge or a Mood by its name in the Editions read; one they no longer have keeps its id.
+      const configs = served
+        .filter(({ config }) => scope.editionIds.includes(config.id))
+        .map(({ config }) => config);
+      const badgeNames = new Map(
+        configs.flatMap(({ badges }) => badges.map(({ id, name }) => [id, name])),
+      );
+      const moodNames = new Map(
+        configs.flatMap(({ moods }) => moods.map(({ id, name }) => [id, name])),
+      );
+      const named = <Row extends { key: string }>(
+        names: ReadonlyMap<string, string>,
+        counts: readonly Row[],
+      ) => counts.map((row) => ({ ...row, key: names.get(row.key) ?? row.key }));
       return {
         dailyGoalsChosen: [...rows.dailyGoalsChosen],
         dailyGoalsMetByDay: [...rows.dailyGoalsMetByDay],
@@ -128,13 +143,13 @@ export function analyticsProcedures({
         freezesUsedByDay: [...rows.freezesUsedByDay],
         breaksStartedByDay: [...rows.breaksStartedByDay],
         levelsReached: [...rows.levelsReached],
-        badgesEarned: [...rows.badgesEarned],
+        badgesEarned: named(badgeNames, rows.badgesEarned),
         dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
         dailyCrosswordTime:
           rows.dailyCrosswordTime === null ? null : { ...rows.dailyCrosswordTime },
         reviewAnswers: [...rows.reviewAnswers],
         quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
-        moodsChosen: [...rows.moodsChosen],
+        moodsChosen: named(moodNames, rows.moodsChosen),
         moodsUnpickedByDay: [...rows.moodsUnpickedByDay],
         moodsSkippedByDay: [...rows.moodsSkippedByDay],
         fetchedAt: read.fetchedAt.toISOString(),
@@ -160,12 +175,16 @@ export function analyticsProcedures({
       const { editionIds } = scope;
       const read = await analytics.contentUse(scope);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      // A Category by its name in the Editions read; one they no longer have keeps its id.
+      // A Category or a Correction Category by its name in the Editions read; one they no
+      // longer have keeps its id.
       const names = new Map(
         served
           .filter(({ config }) => editionIds.includes(config.id))
           .flatMap(({ config }) =>
-            config.categories.map(({ id, displayName }) => [id, displayName]),
+            [...config.categories, ...config.correctionCategories].map(({ id, displayName }) => [
+              id,
+              displayName,
+            ]),
           ),
       );
       const voiceNames = new Map(
