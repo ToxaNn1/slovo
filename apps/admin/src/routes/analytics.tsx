@@ -16,6 +16,7 @@ import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton'
 import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
 import { LandingVisits } from '../components/landing-visits';
+import { ContentLists } from '../components/content-lists';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
 import { cn } from '../lib/utils';
@@ -276,7 +277,7 @@ function AudienceTab() {
 
 /** «Вміст»: the Community Counters and the Words most counted, of all time. */
 function ContentTab() {
-  const { editionId } = useFilters();
+  const { editionId, days } = useFilters();
   const content = useQuery({
     queryKey: ['analyticsContent', editionId],
     queryFn: () => adminApi.analyticsContent({ editionId }),
@@ -291,6 +292,7 @@ function ContentTab() {
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
+      <ContentLists editionId={editionId} days={days} />
     </>
   );
 }

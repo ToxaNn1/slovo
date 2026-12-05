@@ -493,6 +493,25 @@ export const FIXTURES: AdminApiOutputs = {
       saved: [],
     },
   },
+  analyticsFavoritesAdds: {
+    weeks: [
+      { week: '2026-11-02', words: [{ entryId: 'w_obruchyk', lemma: 'обручик', adds: 4 }] },
+      {
+        week: '2026-10-26',
+        words: [
+          { entryId: 'w_zhmut', lemma: 'жмут', adds: 5 },
+          { entryId: 'w_vesna', lemma: 'весна', adds: 2 },
+        ],
+      },
+    ],
+  },
+  collectionLinks: {
+    links: [
+      { name: 'Море', entries: 1, createdAt: '2026-11-03T10:00:00.000Z' },
+      { name: 'Осінь', entries: 3, createdAt: '2026-11-01T10:00:00.000Z' },
+    ],
+    total: 51,
+  },
   analyticsOnboarding: {
     answers: [
       { question: 'dailyGoal', answer: '10', count: 6 },
