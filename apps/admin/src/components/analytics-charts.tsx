@@ -1,15 +1,10 @@
 import type { AnalyticsCount } from '@slovo/contracts/admin-api';
 
+import { NO_DATA, NoData } from './no-data';
 import { Columns, cssGradient, Donut, GRADIENTS, SilkArea, type Gradient } from './charts';
 
 /** A day `YYYY-MM-DD` as `DD.MM`. */
 export const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
-
-const None = () => (
-  <p data-empty className="text-[13px] text-subtle">
-    Немає даних
-  </p>
-);
 
 /** The counts of a chart as text, for screen readers: the chart itself is a picture. */
 function Readout({ rows }: { readonly rows: readonly AnalyticsCount[] }) {
@@ -34,7 +29,7 @@ export function DayArea({
   readonly gradient: Gradient;
   readonly height?: number;
 }) {
-  if (rows.length === 0) return <None />;
+  if (rows.length === 0) return <NoData />;
   return (
     <>
       <div aria-hidden>
@@ -52,7 +47,7 @@ export function DayArea({
 
 /** Counts by day as rounded columns, today's in peach. */
 export function DayColumns({ rows }: { readonly rows: readonly AnalyticsCount[] }) {
-  if (rows.length === 0) return <None />;
+  if (rows.length === 0) return <NoData />;
   return (
     <>
       <div aria-hidden>
@@ -81,7 +76,7 @@ export function DonutLegend({
   readonly rows: readonly AnalyticsCount[];
   readonly palette?: readonly Gradient[];
 }) {
-  if (rows.length === 0) return <None />;
+  if (rows.length === 0) return <NoData />;
   const gradientOf = (index: number): Gradient => palette[index % palette.length] ?? 'violet';
   return (
     <div className="grid grid-cols-[130px_minmax(0,1fr)] items-center gap-[18px]">
@@ -125,7 +120,7 @@ export function HatchedNone({ height = 170 }: { readonly height?: number }) {
           'repeating-linear-gradient(45deg,var(--grid-line) 0 10px,transparent 10px 20px)',
       }}
     >
-      Немає даних
+      {NO_DATA}
     </p>
   );
 }

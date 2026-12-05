@@ -172,6 +172,9 @@ export function adminProcedures({
     return [editionId];
   }
 
+  /** The period an Аналітика read covers, from its input. */
+  const periodOf = ({ from, to }: { from: string; to: string }) => ({ from, to });
+
   /** Throws the refusal of a sign-in step the contract lists. */
   function refused(
     refusal: SignInRefused,
@@ -563,25 +566,45 @@ export function adminProcedures({
       return { editionIds: [...result.editionIds] };
     }),
 
-    analytics: os.analytics.handler(async ({ input, errors }) => {
-      const read = await analytics.overview(editionIdsOf(input.editionId, errors), {
-        from: input.from,
-        to: input.to,
-      });
+    analyticsOverview: os.analyticsOverview.handler(async ({ input, errors }) => {
+      const read = await analytics.overview(editionIdsOf(input.editionId, errors), periodOf(input));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const overview = read.value;
+      const { activeByDay, visitsByDay, medianVisitSeconds, minutesByDay, minutesPerReader } =
+        read.value;
       return {
-        activeByDay: [...overview.activeByDay],
-        visitsByDay: [...overview.visitsByDay],
-        medianVisitSeconds: overview.medianVisitSeconds,
-        devices: [...overview.devices],
-        appVersions: [...overview.appVersions],
-        minutesByDay: [...overview.minutesByDay],
-        minutesPerReader: overview.minutesPerReader,
-        games: [...overview.games],
-        screens: [...overview.screens],
-        features: [...overview.features],
-        taps: overview.taps.map(({ screen, count, controls }) => ({
+        activeByDay: [...activeByDay],
+        visitsByDay: [...visitsByDay],
+        medianVisitSeconds,
+        minutesByDay: [...minutesByDay],
+        minutesPerReader,
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsAudience: os.analyticsAudience.handler(async ({ input, errors }) => {
+      const read = await analytics.audience(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return {
+        devices: [...read.value.devices],
+        appVersions: [...read.value.appVersions],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsGames: os.analyticsGames.handler(async ({ input, errors }) => {
+      const read = await analytics.games(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return { games: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
+    }),
+
+    analyticsScreens: os.analyticsScreens.handler(async ({ input, errors }) => {
+      const read = await analytics.screens(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { screens, features, taps } = read.value;
+      return {
+        screens: [...screens],
+        features: [...features],
+        taps: taps.map(({ screen, count, controls }) => ({
           screen,
           count,
           controls: [...controls],
@@ -596,22 +619,20 @@ export function adminProcedures({
       return { variants: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
     }),
 
-    counters: os.counters.handler(async ({ input, errors }) => {
-      const { totals, top, answers } = await analytics.counters(
-        editionIdsOf(input.editionId, errors),
-      );
+    analyticsContent: os.analyticsContent.handler(async ({ input, errors }) => {
+      const { totals, top } = await analytics.content(editionIdsOf(input.editionId, errors));
       return {
         ...totals,
         top: { known: [...top.known], unknown: [...top.unknown], saved: [...top.saved] },
-        answers: [...answers],
       };
     }),
 
+    analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => ({
+      answers: [...(await analytics.onboarding(editionIdsOf(input.editionId, errors)))],
+    })),
+
     readerCounts: os.readerCounts.handler(async ({ input, errors }) => {
-      return analytics.readers(editionIdsOf(input.editionId, errors), {
-        from: input.from,
-        to: input.to,
-      });
+      return analytics.readers(editionIdsOf(input.editionId, errors), periodOf(input));
     }),
 
     landingVisits: os.landingVisits.handler(({ input }) =>

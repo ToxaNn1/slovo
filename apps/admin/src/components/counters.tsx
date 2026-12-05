@@ -1,9 +1,11 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 
 import { cssGradient, Donut, GRADIENTS, Stack, type Gradient } from './charts';
+import { NoData } from './no-data';
+import { Panel } from './panel';
 
-type Counters = AdminApiOutputs['counters'];
-type Answer = Counters['answers'][number];
+type Counters = AdminApiOutputs['analyticsContent'];
+type Answer = AdminApiOutputs['analyticsOnboarding']['answers'][number];
 type TopWord = Counters['top']['known'][number];
 type EditionCard = AdminApiOutputs['editionCard'];
 
@@ -164,20 +166,15 @@ function TopWords({
   );
 }
 
+/** What the Counters and the answers say of the period filter: they count all time. */
+const ALL_TIME = 'За весь час, фільтр періоду не діє.';
+
 /**
  * Community Counters as the Власник reads them: the marks readers set now and
- * the Favorites, with what each means, the Words most counted for each, and
- * every questionnaire answer grouped
- * by its question with its share. All anonymous totals: no reader is named
- * (ADR 0068).
+ * the Favorites, with what each means, and the Words most counted for each.
+ * All anonymous totals: no reader is named (ADR 0068).
  */
-export function CommunityCounters({
-  counters,
-  cards,
-}: {
-  readonly counters: Counters;
-  readonly cards: readonly EditionCard[];
-}) {
+export function CommunityCounters({ counters }: { readonly counters: Counters }) {
   const marks = counters.known + counters.unknown;
   return (
     <section aria-label="Лічильники спільноти" className="flex flex-col gap-[18px]">
@@ -189,7 +186,7 @@ export function CommunityCounters({
             облікових записів і без id читача. Знята позначка віднімається, тож це те, що стоїть
             зараз.
           </p>
-          <p className="text-xs text-subtle">За весь час, фільтр періоду не діє.</p>
+          <p className="text-xs text-subtle">{ALL_TIME}</p>
         </div>
         <div className="flex flex-col gap-3.5">
           <span className="text-sm font-semibold">Позначки читачів</span>
@@ -241,8 +238,37 @@ export function CommunityCounters({
           gradient="violet"
         />
       </div>
+    </section>
+  );
+}
+
+/**
+ * The questionnaire answers counted, grouped by question as the reader saw
+ * it, each with its share; «Немає даних» while none is counted. Anonymous
+ * totals, named by the Editions' questionnaire options.
+ */
+export function QuestionnaireAnswers({
+  answers,
+  cards,
+}: {
+  readonly answers: readonly Answer[];
+  readonly cards: readonly EditionCard[];
+}) {
+  if (answers.length === 0) {
+    return (
+      <Panel label="Відповіді анкети" meta="онбординг" note={ALL_TIME}>
+        <NoData />
+      </Panel>
+    );
+  }
+  return (
+    <section aria-label="Відповіді анкети" className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg font-semibold">Відповіді анкети</h2>
+        <p className="text-xs text-subtle">{ALL_TIME}</p>
+      </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
-        {questionsOf(counters.answers).map(({ id, label, answers }) => {
+        {questionsOf(answers).map(({ id, label, answers }) => {
           const total = answers.reduce((sum, { count }) => sum + count, 0);
           return (
             <figure

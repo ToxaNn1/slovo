@@ -4,6 +4,7 @@ import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { Columns, type Gradient } from './charts';
 import { Panel } from './panel';
+import { NoData } from './no-data';
 import { Loading, SkeletonBody } from './ui/skeleton';
 
 /** The accents of the Variants after the first, which keeps the violet. */
@@ -37,9 +38,7 @@ export function VariantResult({
           <SkeletonBody shape="bars" />
         </Loading>
       ) : variants.length === 0 ? (
-        <p data-empty className="text-[13px] text-subtle">
-          Немає даних
-        </p>
+        <NoData />
       ) : (
         <>
           <div aria-hidden>

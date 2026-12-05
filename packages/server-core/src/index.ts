@@ -31,10 +31,12 @@ export {
   createAdminAnalytics,
   POSTHOG_FRESH_FOR_MS,
   type AdminAnalytics,
+  type AnalyticsAudience,
+  type AnalyticsContent,
   type AnalyticsOverview,
+  type AnalyticsScreens,
   type GameModeCounts,
   type ScreenTaps,
-  type CountersSummary,
   type PostHogRead,
   type ReaderCounts,
 } from './analytics/admin-analytics';

@@ -21,20 +21,26 @@ export const POSTHOG_FRESH_FOR_MS = 10 * 60_000;
 const POSTHOG_CONCURRENCY = 3;
 const POSTHOG_PER_MINUTE = 239;
 
-/** The Аналітика of some Editions over a period: aggregates only. */
+/** «Огляд» of some Editions over a period: aggregates only. */
 export interface AnalyticsOverview {
   readonly activeByDay: readonly AnalyticsRow[];
   readonly visitsByDay: readonly AnalyticsRow[];
   /** The median length of a Відвідини, in whole seconds; 0 when none. */
   readonly medianVisitSeconds: number;
-  readonly devices: readonly AnalyticsRow[];
-  readonly appVersions: readonly AnalyticsRow[];
   /** The whole minutes in the app on each day, from the ended Відвідини. */
   readonly minutesByDay: readonly AnalyticsRow[];
   /** The minutes in the app per active reader per day, to a tenth; none without time or readers. */
   readonly minutesPerReader: number | null;
-  /** The Games of each Game Mode, the most started first. */
-  readonly games: readonly GameModeCounts[];
+}
+
+/** «Аудиторія» of some Editions over a period. */
+export interface AnalyticsAudience {
+  readonly devices: readonly AnalyticsRow[];
+  readonly appVersions: readonly AnalyticsRow[];
+}
+
+/** «Екрани» of some Editions over a period. */
+export interface AnalyticsScreens {
   /** The most viewed screens, the most first, at most {@link TOP_SCREENS}. */
   readonly screens: readonly AnalyticsRow[];
   /** The most used Feature Switch screens, the most first, at most {@link TOP_SCREENS}. */
@@ -85,11 +91,10 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
-/** The Community Counters sums, top Words and questionnaire counts of some Editions. */
-export interface CountersSummary {
+/** «Вміст»: the Community Counters sums and top Words of some Editions. */
+export interface AnalyticsContent {
   readonly totals: CounterTotals;
   readonly top: TopWords;
-  readonly answers: readonly AnswerCount[];
 }
 
 /**
@@ -106,18 +111,37 @@ export interface ReaderCounts {
   readonly syncing: number;
 }
 
-/** The admin's Аналітика reads (ADR 0088): PostHog through a cache and a queue, the Counters from the store. */
+/**
+ * The admin's Аналітика reads (ADR 0088), one per tab, each running only the
+ * queries of its own cards: PostHog through a cache and a queue, the Counters
+ * from the store.
+ */
 export interface AdminAnalytics {
   overview(
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsOverview>>;
+  audience(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<AnalyticsAudience>>;
+  /** The Games of each Game Mode, the most started first. */
+  games(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<readonly GameModeCounts[]>>;
+  screens(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<AnalyticsScreens>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
     editionIds: readonly string[],
     feature: string,
   ): Promise<PostHogRead<readonly AnalyticsRow[]>>;
-  counters(editionIds: readonly string[]): Promise<CountersSummary>;
+  content(editionIds: readonly string[]): Promise<AnalyticsContent>;
+  /** The questionnaire answers counted, for «Онбординг і налаштування». */
+  onboarding(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
 }
 
@@ -184,69 +208,71 @@ export function createAdminAnalytics({
     overview: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [
-          activeByDay,
-          visitsByDay,
-          visitSeconds,
-          devices,
-          appVersions,
-          secondsByDay,
-          started,
-          finished,
-          won,
-          medians,
-          totals,
-          abandoned,
-          screens,
-          features,
-          taps,
-        ] = await Promise.all([
+        const [activeByDay, visitsByDay, visitSeconds, secondsByDay] = await Promise.all([
           rows({ kind: 'activeByDay', ...over }),
           rows({ kind: 'visitsByDay', ...over }),
           rows({ kind: 'visitSeconds', ...over }),
-          rows({ kind: 'devices', ...over }),
-          rows({ kind: 'appVersions', ...over }),
           rows({ kind: 'secondsByDay', ...over }),
-          rows({ kind: 'gamesStarted', ...over }),
-          rows({ kind: 'gamesFinished', ...over }),
-          rows({ kind: 'gamesWon', ...over }),
-          rows({ kind: 'gameMedianSeconds', ...over }),
-          rows({ kind: 'gameTotalSeconds', ...over }),
-          rows({ kind: 'gameAbandonedSeconds', ...over }),
-          rows({ kind: 'screens', ...over, limit: TOP_SCREENS }),
-          rows({ kind: 'features', ...over, limit: TOP_SCREENS }),
-          rows({ kind: 'taps', ...over, limit: TAP_ROWS }),
         ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
           activeByDay: everyDayOf(period, activeByDay),
           visitsByDay: everyDayOf(period, visitsByDay),
           medianVisitSeconds: Math.round(median),
-          devices,
-          appVersions,
           minutesByDay: everyDayOf(period, secondsByDay).map(({ key, count }) => ({
             key,
             count: Math.round(count / 60),
           })),
           minutesPerReader: minutesPerReader(secondsByDay, activeByDay),
-          games: gamesOf({ started, finished, won, medians, totals, abandoned }),
-          screens: mostFirst(screens),
-          features: mostFirst(features),
-          taps: tapsOf(taps),
         };
+      }),
+
+    audience: (editionIds, period) =>
+      guarded(async (rows) => {
+        const [devices, appVersions] = await Promise.all([
+          rows({ kind: 'devices', editionIds, period }),
+          rows({ kind: 'appVersions', editionIds, period }),
+        ]);
+        return { devices, appVersions };
+      }),
+
+    games: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [started, finished, won, medians, totals, abandoned] = await Promise.all([
+          rows({ kind: 'gamesStarted', ...over }),
+          rows({ kind: 'gamesFinished', ...over }),
+          rows({ kind: 'gamesWon', ...over }),
+          rows({ kind: 'gameMedianSeconds', ...over }),
+          rows({ kind: 'gameTotalSeconds', ...over }),
+          rows({ kind: 'gameAbandonedSeconds', ...over }),
+        ]);
+        return gamesOf({ started, finished, won, medians, totals, abandoned });
+      }),
+
+    screens: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [screens, features, taps] = await Promise.all([
+          rows({ kind: 'screens', ...over, limit: TOP_SCREENS }),
+          rows({ kind: 'features', ...over, limit: TOP_SCREENS }),
+          rows({ kind: 'taps', ...over, limit: TAP_ROWS }),
+        ]);
+        return { screens: mostFirst(screens), features: mostFirst(features), taps: tapsOf(taps) };
       }),
 
     variants: (editionIds, feature) =>
       guarded((rows) => rows({ kind: 'variants', editionIds, feature })),
 
-    async counters(editionIds) {
-      const [totals, top, answers] = await Promise.all([
+    async content(editionIds) {
+      const [totals, top] = await Promise.all([
         counters.totals(editionIds),
         counters.topWords(editionIds, TOP_WORDS),
-        counters.answers(editionIds),
       ]);
-      return { totals, top, answers };
+      return { totals, top };
     },
+
+    onboarding: (editionIds) => counters.answers(editionIds),
 
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([
