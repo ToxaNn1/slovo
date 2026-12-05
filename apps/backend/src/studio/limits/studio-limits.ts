@@ -74,10 +74,11 @@ export interface ServerRenderLimits {
   /** A Render failed: counted, and the render locked at the third in a row. */
   failed(): Promise<StudioProblem[]>;
   /**
-   * A server Render is done and logged with its `durationMs`: the failures
-   * count from 0, and the problem when it spent the month's last minutes.
+   * A server Render is done and logged with its `durationMs` at `finishedAt`:
+   * the failures count from 0, and the problem when it spent the last minutes
+   * of the month it finished in.
    */
-  done(durationMs: number): Promise<StudioProblem[]>;
+  done(durationMs: number, finishedAt: Date): Promise<StudioProblem[]>;
 }
 
 export interface StudioLimits {
@@ -273,13 +274,13 @@ export function createStudioLimits({
           return lock ? [{ kind: 'server-render-locked', failuresInRow: inRow }] : [];
         },
 
-        async done(durationMs) {
+        async done(durationMs, finishedAt) {
           await settingsOf(tx, true);
           await tx
             .update(studioSettings)
             .set({ renderFailuresInRow: 0 })
             .where(eq(studioSettings.id, SETTINGS_ID));
-          const after = await serverMonthMs(tx, clock.now());
+          const after = await serverMonthMs(tx, finishedAt);
           return after - durationMs < CAP_MS && after >= CAP_MS
             ? [
                 {

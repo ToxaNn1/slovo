@@ -552,7 +552,7 @@ export function createRenderQueue({
                 error: null,
               })
               .where(eq(studioRenders.id, renderId));
-            const problems = await limits.serverRender(tx).done(durationMs);
+            const problems = await limits.serverRender(tx).done(durationMs, now);
             return { problems, finished: true };
           }
         }
