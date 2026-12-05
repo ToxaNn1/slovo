@@ -192,13 +192,17 @@ describe('the server render', () => {
     const s = limitsAt('2026-12-05T10:00:00Z');
     await s.rendered(MONTHLY_SERVER_MINUTES - 2, '2026-12-04T10:00:00Z');
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z')))).toEqual([]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([]);
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z')))).toEqual([
-      { kind: 'server-minutes-cap', minutes: 300, capMinutes: 300 },
-    ]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([{ kind: 'server-minutes-cap', minutes: 300, capMinutes: 300 }]);
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z')))).toEqual([]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([]);
   });
 
   it('names the problem for the month the render finished in, though the clock reads the next', async () => {

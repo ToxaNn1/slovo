@@ -65,9 +65,9 @@ describe('the free-style runtime build', () => {
       'editions/uk/strings.json': '{}',
     };
     const before = readRuntimeBuild(checkout(drawn));
-    expect(readRuntimeBuild(checkout({ ...drawn, 'editions/uk/tokens.json': '{"red":"#d02010"}' }))).not.toBe(
-      before,
-    );
+    expect(
+      readRuntimeBuild(checkout({ ...drawn, 'editions/uk/tokens.json': '{"red":"#d02010"}' })),
+    ).not.toBe(before);
     expect(
       readRuntimeBuild(checkout({ ...drawn, 'editions/uk/assets/fonts/Bold.ttf': 'glyphs 2' })),
     ).not.toBe(before);
