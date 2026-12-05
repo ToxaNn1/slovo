@@ -97,7 +97,7 @@ export interface AnalyticsEvents {
   readonly onboardingStepViewed: { readonly step: OnboardingStepKind | 'rarityTest' };
   /** The onboarding finished, past its last step or skipped. */
   readonly onboardingFinished: { readonly skipped: boolean };
-  /** The reader answered «Рівень» (`level`) or «Навіщо» (`why`) with an option's id. */
+  /** The reader answered «Рівень» (`level`), «Навіщо» (`why`) or «Звідки?» (`source`) with an option's id. */
   readonly questionnaireAnswered: {
     readonly question: QuestionnaireQuestion;
     readonly answer: string;

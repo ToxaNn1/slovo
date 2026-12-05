@@ -25,6 +25,7 @@ const SWITCH_OFFS_PER_IP = { requests: 20, windowSeconds: 24 * 60 * 60 } as cons
 const SWITCH_OF = {
   level: 'questionnaire',
   why: 'questionnaire',
+  source: 'questionnaire',
   who: 'questionnaire',
   dailyGoal: 'dailyGoal',
   notificationTime: 'notificationTimeStep',
@@ -41,7 +42,8 @@ function optionsOf(config: EditionConfig, question: CountedQuestion): readonly s
     case 'notificationTime':
       return NotificationTimeBucketSchema.options;
     default:
-      return config.questionnaire[question].map(({ id }) => id);
+      // An Edition that does not ask «Звідки?» has no option of it.
+      return (config.questionnaire[question] ?? []).map(({ id }) => id);
   }
 }
 

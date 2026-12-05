@@ -18,6 +18,7 @@ const STEPS: Readonly<Record<string, string>> = {
   level: 'Рівень',
   rarityTest: 'Тест рідкісності',
   why: 'Навіщо',
+  source: 'Звідки',
   dailyGoal: 'Ціль дня',
   notificationTime: 'Нагадування',
 };

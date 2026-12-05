@@ -40,6 +40,7 @@ const STEP_SWITCH: Partial<Record<OnboardingStepKind, FeatureSwitch>> = {
   playStep: 'playStep',
   level: 'questionnaire',
   why: 'questionnaire',
+  source: 'questionnaire',
   dailyGoal: 'dailyGoal',
   notificationTime: 'notificationTimeStep',
 };
@@ -80,7 +81,7 @@ export type OnboardingStep =
   | (StepPlace & { readonly kind: 'voiceStep' })
   /** «ГРАЙ!», which shows the Games; it asks nothing. */
   | (StepPlace & { readonly kind: 'playStep' })
-  /** «Рівень» or «Навіщо», with the Edition's options; going on without an answer keeps the defaults. */
+  /** «Рівень», «Навіщо» or «Звідки?», with the Edition's options; going on without an answer keeps the defaults. */
   | (StepPlace & {
       readonly kind: QuestionnaireQuestion;
       readonly options: readonly QuestionnaireOption[];
@@ -109,7 +110,8 @@ export type OnboardingState =
 
 /**
  * The onboarding: the welcome, the Statistics consent for a reader to ask, the first Word, «ГОЛОС», «ГРАЙ!», «Рівень» (whose
- * «Не знаю» opens the Rarity Test) and «Навіщо», the Daily Goal, «Коли
+ * «Не знаю» opens the Rarity Test), «Навіщо» and «Звідки?» while the Edition
+ * asks it, the Daily Goal, «Коли
  * нагадати?», then the Feed; and whether the reader finished
  * it, which is also when they skipped it. It opens on launch until then, at
  * the welcome, and never again after, so a reader who finished the old
@@ -141,7 +143,7 @@ export interface Onboarding {
   /**
    * Answers the question on screen with the option `answerId` and goes on:
    * «Рівень» sets nothing, or with «Не знаю» opens the Rarity Test,
-   * and «Навіщо» sets the Mix kind weights by the Edition's mapping. The answer is counted by the backend with no reader id
+   * «Навіщо» sets the Mix kind weights by the Edition's mapping, «Звідки?» sets nothing. The answer is counted by the backend with no reader id
    * while the reader shares their anonymous statistics; a count that fails is
    * lost. An id that is no option, or another step on screen, does nothing.
    */
@@ -275,6 +277,7 @@ export async function openOnboarding({
     return (
       (kind !== 'statisticsConsent' || asksConsent) &&
       (kind !== 'firstWord' || firstWord !== undefined) &&
+      (kind !== 'source' || questionnaire.source !== undefined) &&
       (feature === undefined || edition.isFeatureEnabled(feature))
     );
   });
@@ -302,11 +305,11 @@ export async function openOnboarding({
       );
       return { kind, ...place, options: options.map(({ id, label }) => ({ id, label })) };
     }
-    if (kind === 'why') {
+    if (kind === 'why' || kind === 'source') {
       return {
         kind,
         ...place,
-        options: questionnaire.why.map(({ id, label }) => ({ id, label })),
+        options: (questionnaire[kind] ?? []).map(({ id, label }) => ({ id, label })),
       };
     }
     return undefined;
@@ -425,7 +428,7 @@ export async function openOnboarding({
       }),
     answer: (answerId) =>
       endStep(async ({ kind, number, total }) => {
-        if (kind !== 'level' && kind !== 'why') return;
+        if (kind !== 'level' && kind !== 'why' && kind !== 'source') return;
         const rarityTest = kind === 'level' && opensRarityTest(answerId);
         if (!rarityTest && !(await applyAnswer({ edition, userState, mix }, kind, answerId)))
           return;
