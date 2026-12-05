@@ -4,7 +4,9 @@
  * marks. A notification's or the widget's link opens its Entry as Seen and
  * puts it in History (`Composition.openedFromNotification`, `Widget.opened`);
  * a plain link marks nothing. The widget's Swift writes the same link with
- * the app's scheme, its key and the Edition.
+ * the app's scheme, its key and the Edition. Only the widget's link may
+ * also play its Entry's pronunciation as it opens (`play=1`): the large
+ * widget's, and the medium widget's ▶.
  */
 
 /** Where outside the app an Entry link opened from: a notification or the home-screen widget. */
@@ -16,6 +18,8 @@ const SOURCES: readonly EntryLinkSource[] = ['notification', 'widget'];
 export interface EntryLink {
   readonly entryId: string;
   readonly source: EntryLinkSource | undefined;
+  /** Whether it plays its Entry's pronunciation as it opens: only the widget's link may. */
+  readonly play: boolean;
 }
 
 /** An Entry link as it came, with the key of the Widget Snapshot the widget's link carries. */
@@ -26,9 +30,24 @@ export interface ParsedEntryLink extends EntryLink {
 /** The path of an Entry's link, `/entry/<id>`. */
 const entryPath = /^\/entry\/([^/]+)$/;
 
-/** The link to an Entry, opened as from `source`. */
-export function linkTo(entryId: string, source: EntryLinkSource): string {
-  return `/entry/${encodeURIComponent(entryId)}?from=${source}`;
+/** The link to an Entry, opened as from `source`; the widget's may also play its pronunciation. */
+export function linkTo(
+  entryId: string,
+  ...[source, mark]: ['notification'] | ['widget', { readonly play: boolean }?]
+): string {
+  const play = mark?.play === true ? '&play=1' : '';
+  return `/entry/${encodeURIComponent(entryId)}?from=${source}${play}`;
+}
+
+/** Whether the search params of an Entry link say it plays its pronunciation as it opens. */
+export function linkPlays({
+  from,
+  play,
+}: {
+  readonly from?: string | undefined;
+  readonly play?: string | undefined;
+}): boolean {
+  return linkSourceOf({ from }) === 'widget' && play === '1';
 }
 
 /** Where the search params of an Entry link say it opened from, or nothing for a link from inside the app. */
@@ -52,10 +71,12 @@ export function parseLink(link: string): ParsedEntryLink | undefined {
   } catch {
     return undefined;
   }
+  const from = searchParam(search, 'from');
   return {
     entryId,
-    source: linkSourceOf({ from: searchParam(search, 'from') }),
+    source: linkSourceOf({ from }),
     key: searchParam(search, 'key'),
+    play: linkPlays({ from, play: searchParam(search, 'play') }),
   };
 }
 
@@ -80,6 +101,7 @@ function searchParam(search: string, name: string): string | undefined {
  * Snapshot the widget reads now, which an app or a web page can't read; any
  * other is a plain link, so its Entry is not Seen and goes into no History. A
  * notification's link never comes from outside: the app opens it inside.
+ * The mark to play goes with the widget's source.
  */
 export function linkFromOutside(
   link: ParsedEntryLink,
@@ -87,5 +109,7 @@ export function linkFromOutside(
 ): EntryLink {
   const fromWidget =
     link.source === 'widget' && widgetLinkKey !== undefined && link.key === widgetLinkKey;
-  return { entryId: link.entryId, source: fromWidget ? 'widget' : undefined };
+  return fromWidget
+    ? { entryId: link.entryId, source: 'widget', play: link.play }
+    : { entryId: link.entryId, source: undefined, play: false };
 }

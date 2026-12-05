@@ -1,4 +1,4 @@
-import { linkSourceOf, type EntryLinkSource } from '@slovo/core';
+import { linkPlays, linkSourceOf, type EntryLinkSource } from '@slovo/core';
 import type { ReactElement } from 'react';
 
 import { editionStrings } from '../edition/edition';
@@ -11,6 +11,7 @@ interface EntryRouteParams {
   readonly entryId: string;
   readonly back: string | undefined;
   readonly from: string | undefined;
+  readonly play: string | undefined;
   readonly collectionId: string | undefined;
 }
 
@@ -19,6 +20,8 @@ interface EntryStack {
   /** The name of the link back when the URL names none; a hook, as a Collection reads its name. */
   useDefaultBack: (params: EntryRouteParams) => string;
   openedFrom: (params: EntryRouteParams) => EntryLinkSource | 'search' | undefined;
+  /** Whether the card reads its Word once as it shows: only a link's, from the widget. */
+  playsOnOpen: (params: EntryRouteParams) => boolean;
   /** Whether the stack is a tab of Saved, where an Entry takes no side swipes. */
   inSaved: boolean;
   /** The stack's Entry route, such as `/saved/favorites`: the path of its Entries without the id. */
@@ -27,6 +30,9 @@ interface EntryStack {
 
 /** Opened from a list, which makes nothing Seen by its opening. */
 const fromList = (): undefined => undefined;
+
+/** Opened from inside the app, which plays nothing by its opening. */
+const playsNothing = (): boolean => false;
 
 /** The Collection's name, or the Collections title for a Collection that is gone. */
 function useCollectionBack({ collectionId }: EntryRouteParams): string {
@@ -39,6 +45,7 @@ const stacks = {
   link: {
     useDefaultBack: () => editionStrings.tabs.home,
     openedFrom: linkSourceOf,
+    playsOnOpen: linkPlays,
     inSaved: false,
     routeOf: () => '/entry',
   },
@@ -46,36 +53,42 @@ const stacks = {
   search: {
     useDefaultBack: () => editionStrings.search.title,
     openedFrom: () => 'search',
+    playsOnOpen: playsNothing,
     inSaved: false,
     routeOf: () => '/search',
   },
   history: {
     useDefaultBack: () => editionStrings.history.title,
     openedFrom: fromList,
+    playsOnOpen: playsNothing,
     inSaved: true,
     routeOf: () => '/saved/history',
   },
   favorites: {
     useDefaultBack: () => editionStrings.favorites.title,
     openedFrom: fromList,
+    playsOnOpen: playsNothing,
     inSaved: true,
     routeOf: () => '/saved/favorites',
   },
   learning: {
     useDefaultBack: () => editionStrings.learning.title,
     openedFrom: fromList,
+    playsOnOpen: playsNothing,
     inSaved: true,
     routeOf: () => '/saved/learning',
   },
   wordsOfTheDay: {
     useDefaultBack: () => editionStrings.wordOfTheDayArchive.title,
     openedFrom: fromList,
+    playsOnOpen: playsNothing,
     inSaved: true,
     routeOf: () => '/saved/words-of-the-day',
   },
   collection: {
     useDefaultBack: useCollectionBack,
     openedFrom: fromList,
+    playsOnOpen: playsNothing,
     inSaved: true,
     routeOf: ({ collectionId }) => `/saved/collections/${collectionId ?? ''}`,
   },
@@ -87,12 +100,13 @@ const stacks = {
  * stack's default. The Entries it links open on the same stack.
  */
 export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
-  const { useDefaultBack, openedFrom, inSaved, routeOf }: EntryStack = stacks[stack];
+  const { useDefaultBack, openedFrom, playsOnOpen, inSaved, routeOf }: EntryStack = stacks[stack];
   return function EntryRoute() {
     const params: EntryRouteParams = {
       entryId: useSegmentParam('entryId'),
       back: useQueryParam('back'),
       from: useQueryParam('from'),
+      play: useQueryParam('play'),
       collectionId: useQueryParam('collectionId'),
     };
     const defaultBack = useDefaultBack(params);
@@ -101,6 +115,7 @@ export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
         entryId={params.entryId}
         back={params.back ?? defaultBack}
         openedFrom={openedFrom(params)}
+        playOnOpen={playsOnOpen(params)}
         inSaved={inSaved}
         route={routeOf(params)}
       />

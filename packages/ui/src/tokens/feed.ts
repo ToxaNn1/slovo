@@ -26,13 +26,14 @@ export const gesturesHint = {
 } as const;
 
 /**
- * The Feed's header, from the design: the logo's wedge and its gap to the
- * name, the gap between today and the Streak pill, and how tall the fade at
- * its lower edge is, where a scrolled card passes under it.
+ * The Feed's header, from the design (board XFeed): the side of the mark
+ * (the red wedge with the cream S) and its gap to the name, the gap between
+ * today and the Streak pill, and how tall the fade at its lower edge is,
+ * where a scrolled card passes under it.
  */
 export const feedHeader = {
-  logoWedge: { width: 15, height: 22 },
-  logoGap: 8,
+  mark: 30,
+  logoGap: 9,
   endGap: 10,
   fade: 16,
 } as const;
@@ -1348,9 +1349,11 @@ export const tornThread = {
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const feedTypeRoles = {
   /** The app's name beside the wedge at the top of the Feed. */
-  logo: withTextSize('number', role('word', '900', 19, 19, -0.5)),
+  logo: withTextSize('number', role('word', '900', 22, 22, -0.66)),
+  /** The app's name on the ink plate at the top of the Dashboard. */
+  plateLogo: withTextSize('number', role('word', '900', 19, 19, -0.5)),
   /** Today in the Feed's header. */
-  headerDate: withTextSize('number', role('ui', '600', 15, 15)),
+  headerDate: withTextSize('number', role('ui', '600', 13, 13)),
   /** The title of a Feed Notice's card. */
   noticeTitle: role('word', '900', 19, 20.7),
   /** A number of the Weekly Recap. */

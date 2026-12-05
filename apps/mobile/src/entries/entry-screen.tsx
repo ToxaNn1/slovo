@@ -11,6 +11,7 @@ import { ReadFailed } from '../read-failed';
 import { useShell } from '../shell-value';
 import { ShownCardFeatures } from './card-features';
 import { entryReadAhead, forgetEntryAhead, useOpenEntry } from '../entry-ahead';
+import { forgetPlayWhenShown, playWhenShown } from './pronunciation-button';
 import { useEntrySlots } from './entry-actions';
 
 /**
@@ -23,8 +24,9 @@ import { useEntrySlots } from './entry-actions';
  * Word a member of a Synonym Row links opens the same way, its link back
  * named as this screen's. Opening it never makes the
  * Entry Seen, unless it
- * opens from a notification or the widget. Hiding its Entry hides it and
- * keeps the screen open, with the undo toast.
+ * opens from a notification or the widget; the large widget's link and the
+ * medium widget's ▶ also read its Word once as the card shows. Hiding its
+ * Entry hides it and keeps the screen open, with the undo toast.
  */
 export function EntryScreen({
   entryId,
@@ -32,6 +34,7 @@ export function EntryScreen({
   openedFrom,
   inSaved = false,
   route,
+  playOnOpen = false,
 }: {
   entryId: string;
   back: string;
@@ -51,6 +54,8 @@ export function EntryScreen({
    * Entry a pack update took out.
    */
   openedFrom?: EntryLinkSource | 'search' | undefined;
+  /** Whether the card reads its Word once as it shows: the widget's link asked to play it. */
+  playOnOpen?: boolean;
 }) {
   const { colors } = useTokens();
   const { top, bottom } = useSafeAreaInsets();
@@ -70,6 +75,16 @@ export function EntryScreen({
   useEffect(() => {
     forgetEntryAhead(entryId);
   }, [entryId]);
+  // Asked before the card mounts, so its first draw reads the Word; dropped if it never did.
+  useState(() => {
+    if (playOnOpen) playWhenShown(entryId);
+  });
+  useEffect(
+    () => () => {
+      forgetPlayWhenShown(entryId);
+    },
+    [entryId],
+  );
   const reading = useCompositionRead(read, 'Could not open the Entry', undefined, ahead);
   const card = reading.status === 'ready' ? reading.value : undefined;
   useEffect(() => {

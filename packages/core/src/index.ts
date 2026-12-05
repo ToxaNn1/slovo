@@ -37,6 +37,7 @@ export { coreDecor, loadDecor, type Decor } from './edition/decor';
 export { type AskableEntry } from './entries/entries';
 export {
   linkFromOutside,
+  linkPlays,
   linkSourceOf,
   linkTo,
   parseLink,

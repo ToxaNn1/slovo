@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { linkFromOutside, linkTo, parseLink, linkSourceOf } from './entry-links';
+import { linkFromOutside, linkPlays, linkTo, parseLink, linkSourceOf } from './entry-links';
 
 describe('the link to an Entry', () => {
   it.each(['notification', 'widget'] as const)(
@@ -9,7 +9,7 @@ describe('the link to an Entry', () => {
       const link = linkTo('w_00g2ap', source);
 
       expect(link).toBe(`/entry/w_00g2ap?from=${source}`);
-      expect(parseLink(link)).toEqual({ entryId: 'w_00g2ap', source, key: undefined });
+      expect(parseLink(link)).toEqual({ entryId: 'w_00g2ap', source, key: undefined, play: false });
     },
   );
 
@@ -18,6 +18,7 @@ describe('the link to an Entry', () => {
       entryId: 'w_00g2ap',
       source: undefined,
       key: undefined,
+      play: false,
     });
     expect(parseLink('/entry/w_00g2ap?from=feed')?.source).toBeUndefined();
   });
@@ -27,6 +28,7 @@ describe('the link to an Entry', () => {
       entryId: 'c_0a1b2c',
       source: 'widget',
       key: 'k1',
+      play: false,
     });
   });
 
@@ -35,12 +37,40 @@ describe('the link to an Entry', () => {
       entryId: 'w_1',
       source: undefined,
       key: undefined,
+      play: false,
     });
     expect(parseLink('/entry/w_1?from=widget&key=k1#x')).toEqual({
       entryId: 'w_1',
       source: 'widget',
       key: 'k1',
+      play: false,
     });
+  });
+
+  it("marks the widget's link that plays its Entry's pronunciation as it opens", () => {
+    const link = linkTo('w_00g2ap', 'widget', { play: true });
+
+    expect(link).toBe('/entry/w_00g2ap?from=widget&play=1');
+    expect(parseLink(link)).toEqual({
+      entryId: 'w_00g2ap',
+      source: 'widget',
+      key: undefined,
+      play: true,
+    });
+    expect(parseLink('/entry/w_1?from=widget&key=k1&play=1&edition=uk')?.play).toBe(true);
+  });
+
+  it('plays nothing from a link of any other source or with any other mark', () => {
+    expect(parseLink('/entry/w_1?play=1')?.play).toBe(false);
+    expect(parseLink('/entry/w_1?from=notification&play=1')?.play).toBe(false);
+    expect(parseLink('/entry/w_1?from=widget&play=yes')?.play).toBe(false);
+  });
+
+  it('reads whether the search params the Entry route gets play its pronunciation', () => {
+    expect(linkPlays({ from: 'widget', play: '1' })).toBe(true);
+    expect(linkPlays({ from: 'widget' })).toBe(false);
+    expect(linkPlays({ from: 'notification', play: '1' })).toBe(false);
+    expect(linkPlays({ play: '1' })).toBe(false);
   });
 
   it('reads no Entry link from any other path', () => {
@@ -67,6 +97,7 @@ describe('what an Entry link from outside the app marks', () => {
     expect(opened('/entry/c_0a1b2c?from=widget&key=k1', 'k1')).toEqual({
       entryId: 'c_0a1b2c',
       source: 'widget',
+      play: false,
     });
   });
 
@@ -82,13 +113,30 @@ describe('what an Entry link from outside the app marks', () => {
     ],
     ['of no source with the key the widget reads', '/entry/c_0a1b2c?key=k1', 'k1'],
   ])("opens the widget's mark %s as a plain link, which marks nothing", (_, link, key) => {
-    expect(opened(link, key)).toEqual({ entryId: 'c_0a1b2c', source: undefined });
+    expect(opened(link, key)).toEqual({ entryId: 'c_0a1b2c', source: undefined, play: false });
+  });
+
+  it("keeps the widget's mark to play with the key the widget reads now", () => {
+    expect(opened('/entry/c_0a1b2c?from=widget&key=k1&play=1', 'k1')).toEqual({
+      entryId: 'c_0a1b2c',
+      source: 'widget',
+      play: true,
+    });
+  });
+
+  it("drops the mark to play from the widget's link without the key the widget reads now", () => {
+    expect(opened('/entry/c_0a1b2c?from=widget&key=guessed&play=1', 'k1')).toEqual({
+      entryId: 'c_0a1b2c',
+      source: undefined,
+      play: false,
+    });
   });
 
   it("opens a notification's mark as a plain link: a notification's link never comes from outside", () => {
     expect(opened('/entry/w_00g2ap?from=notification', 'k1')).toEqual({
       entryId: 'w_00g2ap',
       source: undefined,
+      play: false,
     });
   });
 });

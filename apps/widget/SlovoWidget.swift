@@ -94,7 +94,12 @@ struct EntryView: View {
       .padding(.bottom, isPlain ? 0 : Self.shadow)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .containerBackground(for: .widget) { backdrop }
-      .widgetURL(EditionInfo.url(opening: showsSeen ? nil : moment.entry, key: moment.linkKey))
+      // A tap on the large widget reads its Word as the Entry opens
+      // («Торкнись, щоб послухати»); on the medium one, only its ▶ does.
+      .widgetURL(
+        EditionInfo.url(
+          opening: showsSeen ? nil : moment.entry, key: moment.linkKey,
+          play: family == .systemLarge && !showsSeen))
       // One element for VoiceOver: the Widget Mode's name, then the Entry's
       // VoiceOver text, which has no Stress mark, or the mode's state.
       .accessibilityElement(children: .combine)
@@ -286,11 +291,17 @@ struct EntryView: View {
   }
 
   /// The red play square of the medium widget; the whole widget opens the Entry.
-  private var playSquare: some View {
-    RoundedRectangle(cornerRadius: 12, style: .continuous)
+  /// The medium widget's ▶: its own link opens the Entry and reads its Word.
+  @ViewBuilder private var playSquare: some View {
+    let square = RoundedRectangle(cornerRadius: 12, style: .continuous)
       .fill(color("accent"))
       .frame(width: 44, height: 44)
       .overlay(PlayTriangle().fill(color("onAccent")).frame(width: 13, height: 15).offset(x: 1))
+    if let url = EditionInfo.url(opening: moment.entry, key: moment.linkKey, play: true) {
+      Link(destination: url) { square }
+    } else {
+      square
+    }
   }
 
   @ViewBuilder private func mascot(_ name: String, width: CGFloat) -> some View {

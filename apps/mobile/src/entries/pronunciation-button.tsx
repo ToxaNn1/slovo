@@ -107,6 +107,23 @@ function messageOf(
   }
 }
 
+/** The Entry whose Word reads as its card shows, once: the one the widget's link opened to play. */
+let playOnShow: string | undefined;
+
+/**
+ * Asks the card of this Entry to read its Word once as it shows, as the
+ * large widget's link or the medium widget's ▶ ask; the next ask, or
+ * `forgetPlayWhenShown`, drops it.
+ */
+export function playWhenShown(entryId: string) {
+  playOnShow = entryId;
+}
+
+/** Drops the ask to read this Entry's Word as its card shows, if no card took it yet. */
+export function forgetPlayWhenShown(entryId: string) {
+  if (playOnShow === entryId) playOnShow = undefined;
+}
+
 const dismiss = () => {
   pronunciation.dismiss();
 };
@@ -168,6 +185,13 @@ function PlayingLemma({ lemma, entryId }: { lemma: string; entryId: string }) {
       if (opened.status === 'ready') void opened.value.analytics.pronunciationPlayed(entryId);
     });
   }, [shell, composition, only, voice, lemma, entryId]);
+
+  // Opened to play from the widget: the Word reads once, as from a tap.
+  useEffect(() => {
+    if (playOnShow !== entryId) return;
+    playOnShow = undefined;
+    toggle();
+  }, [entryId, toggle]);
 
   return (
     <PronunciationButton

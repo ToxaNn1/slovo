@@ -10,7 +10,7 @@ import { activeEditionFiles, edition, editionStrings } from '../edition/edition'
 import { useSettings } from '../settings/settings';
 import { opened, packWithMedia, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
-import { LemmaPronunciation, useSampleReading } from './pronunciation-button';
+import { LemmaPronunciation, playWhenShown, useSampleReading } from './pronunciation-button';
 
 const { config } = activeEditionFiles;
 
@@ -134,6 +134,35 @@ async function renderCard(
   await renderApp(<LemmaPronunciation lemma="заграва" entryId={entryId} />, { shell });
   played.length = 0;
 }
+
+describe('A Word card › opened to play from the widget', () => {
+  /** Renders the card of `entryId` after the Entry screen asked to play `asked`; gives the Recordings played untapped. */
+  async function openAsked(asked: string, entryId: string): Promise<readonly number[]> {
+    const shell = testShell({
+      composition: opened(await testShell().composition.opened()),
+      languagePack: pack(),
+      remoteSwitches: switchedTo(editionWith({})),
+      settings: await settingsAt({}),
+    });
+    played.length = 0;
+    playWhenShown(asked);
+    await renderApp(<LemmaPronunciation lemma="заграва" entryId={entryId} />, { shell });
+    await screen.findByTestId('word-pronunciation');
+    const recordings = played.map(({ recording }) => recording);
+    await act(() => {
+      played[0]?.end();
+    });
+    return recordings;
+  }
+
+  it('reads its Word once as it shows, without a tap', async () => {
+    expect(await openAsked(word, word)).toEqual([cardRecordings['solomiia']]);
+  });
+
+  it('reads nothing on the card of another Entry', async () => {
+    expect(await openAsked('w_other', word)).toEqual([]);
+  });
+});
 
 const { pronunciation: texts } = editionStrings.wordCard;
 

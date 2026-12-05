@@ -76,7 +76,8 @@ function normalPath(path: string): string {
  * its routes and whatever its slashes, opens with its path and none of its
  * search params, so it can't name the label of «Назад» or pass for a
  * notification's link, which never comes from outside (`NotificationTaps`
- * opens it inside the app). Only the widget's link keeps its mark, only to
+ * opens it inside the app). Only the widget's link keeps its mark, and its
+ * mark to play the Entry's pronunciation, only to
  * `/entry/<id>` and only with the key of the Widget Snapshot the widget reads
  * now, which an app or a web page can't read; any other is a plain link, so
  * its Entry is not Seen and goes into no History. Every other link, the dev
@@ -92,7 +93,9 @@ function outsidePath(route: Route, widgetLinkKey: string | undefined): string | 
     return route.search === '' ? route.path : `${route.path}?${route.search}`;
   const link = parseLink(`${path}?${route.search}`);
   const opened = link === undefined ? undefined : linkFromOutside(link, widgetLinkKey);
-  return opened?.source === undefined ? path : linkTo(opened.entryId, opened.source);
+  return opened?.source !== 'widget'
+    ? path
+    : linkTo(opened.entryId, 'widget', { play: opened.play });
 }
 
 /** The App Intent a link's route is, by its path and mark (`APP_INTENT_ROUTES`), or none. */
