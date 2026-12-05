@@ -66,6 +66,10 @@ _Avoid_: Variant (the Feature Switch term), script, draft
 One video file at one size, made from an uploaded video with our overlay or from a free-style video, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219, 0221).
 _Avoid_: Export, build
 
+**Studio Limits**:
+The Studio's caps and the owner's alerts of them, kept in one backend module: the month's dollars of the model, the day's Generations, the month's server minutes of the Render service and the server-render lock (off after 3 failed Renders in a row until the owner turns it on). The day and the month are Kyiv's; the server minutes count the server Renders that finished in the Kyiv month, the same number «Витрачено» shows. The owner hears of each limit reached once a Kyiv day (the month's dollars once a Kyiv month) (ADR 0219).
+_Avoid_: Spend guard, quota, Daily Limit (a retired reader term)
+
 **Admin user**:
 A person or token that signs in to the Owner admin: a row of its own table with an email, a role, TOTP and sessions of its own, never an Account (ADR 0088).
 _Avoid_: Account, user (a reader)

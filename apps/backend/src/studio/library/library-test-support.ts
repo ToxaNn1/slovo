@@ -5,9 +5,9 @@ import { onTestFinished } from 'vitest';
 import { createDatabase, type Database } from '../../database/database';
 import { studioGenerations, studioRenders } from '../../database/schema';
 import { importedDatabases, silentLogger } from '../../test-support';
+import { createStudioLimits } from '../limits/studio-limits';
 import { createRenderQueue } from '../render/render-queue';
 import { createFakeStudioPorts, memoryStudioFiles } from '../studio-fakes';
-import { createStudioOwnerAlerts } from '../telegram/owner-alerts';
 import { studioLibraryApi } from './library-api';
 
 const ownDatabase = importedDatabases();
@@ -41,11 +41,7 @@ export async function libraryBackend(start = '2026-11-01T10:00:00.000Z') {
     database,
     clock,
     ports,
-    alerts: createStudioOwnerAlerts({
-      database,
-      messenger: ports.messenger,
-      now: () => clock.now(),
-    }),
+    limits: createStudioLimits({ database, clock, messenger: ports.messenger }),
     callbackUrl: 'https://studio.test/api/render-callback',
     studioUrl: (path) => `https://studio.test${path}`,
     freestyleRuntime: 'runtime-a',
