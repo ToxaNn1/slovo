@@ -8,7 +8,6 @@ import { DayArea } from './analytics-charts';
 import { BarList } from './bar-list';
 import { Panel } from './panel';
 import { Loading, SkeletonBody } from './ui/skeleton';
-import { ReadersOffNote } from './readers-off-note';
 
 const number = (value: number) => value.toLocaleString('uk-UA');
 
@@ -130,7 +129,6 @@ export function LandingVisits({ days }: { readonly days: { from: string; to: str
         <p className="text-sm text-destructive">Cloudflare недоступний</p>
       )}
       {data?.state === 'ready' && <Ready visits={data} />}
-      <ReadersOffNote />
     </Card>
   );
 }

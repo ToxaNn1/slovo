@@ -941,3 +941,17 @@ test('the cards of the backend’s own tables say the readers filter does not re
   const answers = await onboarding.findByRole('region', { name: 'Відповіді анкети' });
   expect(within(answers).getByText(READERS_OFF)).toBeDefined();
 });
+
+test('«Лендинг» counts the site’s visitors, so it carries no readers note while the reader cards do', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedIn');
+  const user = userEvent.setup();
+  render(<Admin />);
+  const overview = within(await screen.findByRole('tabpanel', { name: 'Огляд' }));
+  await overview.findByRole('list', { name: 'Читачі' });
+  expect(overview.getAllByText(READERS_OFF).length).toBeGreaterThan(0);
+
+  const audience = await openTab(user, 'Аудиторія');
+  const landing = within(await audience.findByRole('region', { name: 'Лендинг' }));
+  await landing.findByRole('list', { name: 'Лендинг за період' });
+  expect(landing.queryByText(READERS_OFF)).toBeNull();
+});
