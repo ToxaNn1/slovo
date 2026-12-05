@@ -15,6 +15,7 @@ import type {
   CounterStore,
   CounterTotals,
   PostHogPort,
+  TopEntries,
   TopWords,
   UserRecords,
   WeekAdds,
@@ -58,6 +59,8 @@ export interface AnalyticsOverview {
   readonly entriesPerVisit: number | null;
   /** The same on every day of the period, a day without Відвідини as 0; none while no Entry was seen. */
   readonly entriesPerVisitByDay: readonly DayAverage[];
+  /** The openings of the app by entry point, the most first; none while the event never came. */
+  readonly openings: readonly AnalyticsRow[];
 }
 
 /** The readers whose first Відвідини was in one week, and the share of them active later. */
@@ -222,10 +225,29 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
+/** How many Entries of each use, and how many hardest Words, «Вміст» names. */
+const TOP_ENTRIES = 10;
+
+/** The Game answers a Word needs in the period to be among the hardest. */
+const HARDEST_MIN_ANSWERS = 10;
+
+/** A Word among the hardest in Games: its answers and the share right, in whole percent. */
+export interface HardWord {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly right: number;
+  readonly wrong: number;
+  readonly rightPercent: number;
+}
+
 /** «Вміст»: the Community Counters sums and top Words of some Editions, over a period. */
 export interface AnalyticsContent {
   readonly totals: CounterTotals;
   readonly top: TopWords;
+  /** The Entries most seen, listened to and shared. */
+  readonly entries: TopEntries;
+  /** The Words hardest in Games, the lowest share of right answers first. */
+  readonly hardest: readonly HardWord[];
   /** The first Kyiv day counted by day; none before any was. */
   readonly countedFrom: string | undefined;
 }
@@ -382,15 +404,23 @@ export function createAdminAnalytics({
     overview: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [activeByDay, visitsByDay, visitSeconds, secondsByDay, retention, seenByDay] =
-          await Promise.all([
-            rows({ kind: 'activeByDay', ...over }),
-            rows({ kind: 'visitsByDay', ...over }),
-            rows({ kind: 'visitSeconds', ...over }),
-            rows({ kind: 'secondsByDay', ...over }),
-            rows({ kind: 'retention', ...over }),
-            rows({ kind: 'seenByDay', ...over }),
-          ]);
+        const [
+          activeByDay,
+          visitsByDay,
+          visitSeconds,
+          secondsByDay,
+          retention,
+          seenByDay,
+          openings,
+        ] = await Promise.all([
+          rows({ kind: 'activeByDay', ...over }),
+          rows({ kind: 'visitsByDay', ...over }),
+          rows({ kind: 'visitSeconds', ...over }),
+          rows({ kind: 'secondsByDay', ...over }),
+          rows({ kind: 'retention', ...over }),
+          rows({ kind: 'seenByDay', ...over }),
+          rows({ kind: 'appOpenings', ...over }),
+        ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
           activeByDay: everyDayOf(period, activeByDay),
@@ -405,6 +435,7 @@ export function createAdminAnalytics({
           entriesPerVisit:
             seenByDay.length === 0 ? null : tenthOf(sumOf(seenByDay), sumOf(visitsByDay)),
           entriesPerVisitByDay: entriesPerVisitByDay(period, seenByDay, visitsByDay),
+          openings: byCount(openings),
         };
       }),
 
@@ -573,12 +604,18 @@ export function createAdminAnalytics({
       }),
 
     async content(editionIds, period) {
-      const [totals, top, countedFrom] = await Promise.all([
+      const [totals, top, entries, answers, countedFrom] = await Promise.all([
         counters.totals(editionIds, period),
         counters.topWords(editionIds, period, TOP_WORDS),
+        counters.topEntries(editionIds, period, TOP_ENTRIES),
+        counters.gameAnswers(editionIds, period, HARDEST_MIN_ANSWERS, TOP_ENTRIES),
         counters.countedFrom(editionIds, 'counters'),
       ]);
-      return { totals, top, countedFrom };
+      const hardest = answers.map((word) => ({
+        ...word,
+        rightPercent: Math.round((100 * word.right) / (word.right + word.wrong)),
+      }));
+      return { totals, top, entries, hardest, countedFrom };
     },
 
     onboardingChoices: (editionIds, period) =>

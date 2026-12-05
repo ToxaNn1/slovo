@@ -485,6 +485,12 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
+      readonly kind: 'appOpenings';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
@@ -780,6 +786,27 @@ export interface CounterStore {
     limit: number,
   ): Promise<TopWords>;
   /**
+   * The Editions' Entries of any kind with the highest count of each use,
+   * the most first, at most `limit` of each, of the Kyiv days of the period,
+   * summed over the Editions; an Entry with no count of a use is not among
+   * them.
+   */
+  topEntries(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<TopEntries>;
+  /**
+   * The Editions' Words with at least `minAnswers` Game answers on the Kyiv
+   * days of the period, the lowest share right first, at most `limit`.
+   */
+  gameAnswers(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    minAnswers: number,
+    limit: number,
+  ): Promise<readonly GameAnswers[]>;
+  /**
    * The Editions' Words most added to Favorites in each ISO week whose
    * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
    * Editions: the newest week first, at most `perWeek` Words of each, the most
@@ -818,6 +845,28 @@ export interface TopWords {
   readonly known: readonly TopWord[];
   readonly unknown: readonly TopWord[];
   readonly saved: readonly TopWord[];
+}
+
+/** An Entry of any kind among the most used one way, named by its text as the content database keeps it. */
+export interface TopEntry {
+  readonly entryId: string;
+  readonly label: string;
+  readonly count: number;
+}
+
+/** The Entries most seen, listened to and shared. */
+export interface TopEntries {
+  readonly seen: readonly TopEntry[];
+  readonly listened: readonly TopEntry[];
+  readonly shared: readonly TopEntry[];
+}
+
+/** A Word's right and wrong Game answers. */
+export interface GameAnswers {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly right: number;
+  readonly wrong: number;
 }
 
 /** The sums of the Community Counters of some Editions. */

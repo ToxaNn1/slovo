@@ -10187,6 +10187,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -10843,6 +10851,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -12004,6 +12013,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -12660,6 +12677,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -13745,6 +13763,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -14401,6 +14427,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -15835,6 +15862,28 @@
                             "additionalProperties": false
                           }
                         },
+                        "source": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "selfRating": {
                           "type": "array",
                           "minItems": 1,
@@ -16430,6 +16479,26 @@
                         ]
                       }
                     },
+                    "openings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "count"
+                        ]
+                      }
+                    },
                     "fetchedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -16444,6 +16513,7 @@
                     "retention",
                     "entriesPerVisit",
                     "entriesPerVisitByDay",
+                    "openings",
                     "fetchedAt"
                   ]
                 }
@@ -20563,6 +20633,124 @@
                         "saved"
                       ]
                     },
+                    "entries": {
+                      "type": "object",
+                      "properties": {
+                        "seen": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "entryId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "entryId",
+                              "label",
+                              "count"
+                            ]
+                          }
+                        },
+                        "listened": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "entryId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "entryId",
+                              "label",
+                              "count"
+                            ]
+                          }
+                        },
+                        "shared": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "entryId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "entryId",
+                              "label",
+                              "count"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "seen",
+                        "listened",
+                        "shared"
+                      ]
+                    },
+                    "hardest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "entryId": {
+                            "type": "string"
+                          },
+                          "lemma": {
+                            "type": "string"
+                          },
+                          "right": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "wrong": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "rightPercent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "entryId",
+                          "lemma",
+                          "right",
+                          "wrong",
+                          "rightPercent"
+                        ]
+                      }
+                    },
                     "countedFrom": {
                       "anyOf": [
                         {
@@ -20580,6 +20768,8 @@
                     "unknown",
                     "saved",
                     "top",
+                    "entries",
+                    "hardest",
                     "countedFrom"
                   ]
                 }
@@ -46800,7 +46990,7 @@
       "post": {
         "operationId": "counters.send",
         "summary": "Count the changes of marks and Favorites a device made",
-        "description": "Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1; a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.",
+        "description": "Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1 (0 when left out), and may add how many times the Entry was seen, its Pronunciation listened to, it was shared, and answered right and wrong in a Game (`seen`, `listened`, `shared`, `gameRight`, `gameWrong`, each 0 to 1000; the read does not answer them); a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.",
         "tags": [
           "counters"
         ],
@@ -46866,13 +47056,35 @@
                             0,
                             1
                           ]
+                        },
+                        "seen": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "listened": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "shared": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "gameRight": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "gameWrong": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
                         }
                       },
                       "required": [
-                        "entryId",
-                        "known",
-                        "unknown",
-                        "saved"
+                        "entryId"
                       ],
                       "additionalProperties": false
                     }
@@ -47521,7 +47733,7 @@
       "post": {
         "operationId": "counters.questionnaire",
         "summary": "Count one answer of the onboarding questionnaire",
-        "description": "Adds one to the count of the answer, an option of «Як добре ти знаєш мову?» (`level`) or «Навіщо» (`why`) of the Edition, the Daily Goal chosen (`dailyGoal`: an Edition goal or `none`), or the bucket of the Notification time chosen (`notificationTime`: `morning`, `midday`, `evening`, `other` or `none`). The backend keeps the totals per answer only: no Account, no device id, no IP address (ADR 0068).",
+        "description": "Adds one to the count of the answer, an option of «Як добре ти знаєш мову?» (`level`) «Навіщо» (`why`) or «Звідки ви дізналися?» (`source`) of the Edition, the Daily Goal chosen (`dailyGoal`: an Edition goal or `none`), or the bucket of the Notification time chosen (`notificationTime`: `morning`, `midday`, `evening`, `other` or `none`). The backend keeps the totals per answer only: no Account, no device id, no IP address (ADR 0068).",
         "tags": [
           "counters"
         ],
@@ -47540,6 +47752,7 @@
                     "enum": [
                       "level",
                       "why",
+                      "source",
                       "who",
                       "dailyGoal",
                       "notificationTime"

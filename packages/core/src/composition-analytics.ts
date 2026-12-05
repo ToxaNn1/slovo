@@ -6,6 +6,7 @@ import {
   type Visit,
 } from './analytics/analytics';
 import type { Composition } from './composition-interface';
+import type { AppOpenings } from './composition-opening';
 import type { Edition } from './edition/edition';
 import type { Entries } from './entries/entries';
 import type { Clock } from './ports';
@@ -69,6 +70,7 @@ export function shellAnalytics({
   userState,
   visit,
   clock,
+  openings,
 }: {
   analytics: Analytics;
   entryEvents: EntryEvents;
@@ -76,6 +78,8 @@ export function shellAnalytics({
   userState: UserState;
   visit: Visit;
   clock: Clock;
+  /** How the app was opened, sent once the Visit's opening is known. */
+  openings: AppOpenings;
 }): Composition['analytics'] {
   return {
     // The Narrator Voice that spoke: the chosen one, the Edition's default with `narratorVoice` off.
@@ -91,6 +95,7 @@ export function shellAnalytics({
       }),
     wordHistoryOpened: (entryId) => entryEvent('wordHistoryOpened', entryId),
     async screenViewed(screen) {
+      await openings.sendOpening();
       await analytics.track('screenViewed', { screen }).catch(() => undefined);
       const feature = featureOfScreen(screen);
       if (feature !== undefined)
@@ -106,8 +111,10 @@ export function shellAnalytics({
     async sessionStarted() {
       visit.begin(clock.now());
       await analytics.track('sessionStarted', {}).catch(() => undefined);
+      await openings.sendOpening();
     },
     async sessionEnded() {
+      await openings.sendOpening('ending');
       const began = visit.end();
       if (began === undefined) return;
       const durationSeconds = Math.round((clock.now().getTime() - began.getTime()) / 1000);

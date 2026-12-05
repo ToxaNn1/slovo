@@ -205,6 +205,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
         sql: `SELECT toString(properties.kind) AS key, count() FROM events WHERE event = 'notificationOpened' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
         values,
       };
+    case 'appOpenings':
+      return {
+        sql: `SELECT toString(properties.entryPoint) AS key, count() FROM events WHERE event = 'appOpened' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
     case 'onboardingSteps':
       return byPerson('onboardingStepViewed', 'properties.step');
     case 'onboardingFinished':
