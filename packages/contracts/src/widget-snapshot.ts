@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CorrectionIdSchema } from './correction';
+import { DailyGoalSchema } from './edition';
 import { IdiomIdSchema } from './idiom';
 import { hasNoRepeats, TextSchema } from './shared';
 import { SynonymRowIdSchema } from './synonym-row';
@@ -38,7 +39,16 @@ const WidgetEntryText = {
  * `kind`, so a new kind keeps the format.
  */
 export const WidgetEntrySchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('word'), id: WordIdSchema, ...WidgetEntryText }),
+  z.strictObject({
+    kind: z.literal('word'),
+    id: WordIdSchema,
+    ...WidgetEntryText,
+    /**
+     * The Word's first example, which the large widget shows under the second
+     * line; none for a Word without one. Optional, so the format stays.
+     */
+    example: TextSchema.optional(),
+  }),
   z.strictObject({ kind: z.literal('correction'), id: CorrectionIdSchema, ...WidgetEntryText }),
   z.strictObject({ kind: z.literal('idiom'), id: IdiomIdSchema, ...WidgetEntryText }),
   z.strictObject({ kind: z.literal('synonymRow'), id: SynonymRowIdSchema, ...WidgetEntryText }),
@@ -107,6 +117,22 @@ export const WidgetSnapshotSchema = z
         on: z.iso.date(),
         days: z.int().nonnegative(),
         tomorrow: z.int().nonnegative(),
+      })
+      .optional(),
+    /**
+     * Today's Daily Goal, which the round lock-screen widget draws as a ring:
+     * the local date it was derived on, the Words Seen then and the goal in
+     * Words. The widget draws `seen` while `on` is today and none Seen on a
+     * later day, as the goal in force carries over. None before the reader
+     * set a goal, with «Без цілі», and as with `streak` while the widget's
+     * Streak or statistics are off or «Без лічильників» hides the counters.
+     * Optional, so the format stays.
+     */
+    dailyGoal: z
+      .strictObject({
+        on: z.iso.date(),
+        seen: z.int().nonnegative(),
+        goal: DailyGoalSchema,
       })
       .optional(),
     /** Present while the lock-screen widget is on; without it the lock-screen widget invites the reader to open the app. */

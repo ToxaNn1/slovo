@@ -53,8 +53,18 @@ export const widgetDrawing = {
   /** The app icons are drawn in two rows of two. */
   iconRows: 2,
   iconRadius: 12,
-  /** The widgets' corner radius, the design's 22–24. */
-  widgetRadius: 22,
+  /** The widgets' corner radius, the Settings board's 26 (XWidgets: 24). */
+  widgetRadius: 26,
+  /** The widgets' padding and the gap between their texts, the Settings board's 12 and 6. */
+  widgetPadding: 12,
+  widgetGap: 6,
+  /** The ink outline round a widget and its hard red shadow down and to the right (XWidgets `c`: 2 and 4). */
+  border: 2,
+  shadow: 4,
+  /** The red sticker of the mode's name: its padding, slant and the inset that keeps the slant inside. */
+  sticker: { paddingVertical: 4, paddingHorizontal: 7, skew: '-8deg', inset: 2 },
+  /** The red bar under the Lemma: its size, slant and inset. */
+  bar: { width: 40, height: 4, skew: '-24deg', inset: 2 },
   /** The medium widget's width over its height, from the design's 364 × 170. */
   mediumAspectRatio: 364 / 170,
   /** The lock-screen widget's width over its height and its corner radius, from the board's 160 × 64 and 18. */
@@ -481,14 +491,14 @@ export const settingsTypeRoles = {
   guideNumber: withTextSize('still', role('ui', '700', 15, 15)),
   /** The title of a step of the widget guide. */
   guideTitle: withTextSize('number', role('ui', '700', 19, 22.4)),
-  /** The mode over the Lemma on a widget of the widget guide's drawing (board 15: 8 and 9). */
-  widgetMode: withTextSize('still', role('word', '800', 8, 10, 1.2, 'uppercase')),
-  /** The Lemma on the drawing's small widget (board 15: 19 at 158 wide). */
-  widgetSmallLemma: withTextSize('still', role('word', '500', 19, 23)),
-  /** The Lemma on the drawing's medium widget (board 15: 26 at 346 wide, 24 at the drawing's width). */
-  widgetLemma: withTextSize('still', role('word', '500', 24, 29)),
-  /** The short line under the Lemma on the drawing's medium widget. */
-  widgetLine: withTextSize('still', role('word', '500', 12, 15)),
+  /** The mode's name on the red sticker of a drawn widget (XWidgets and the Settings board: 8, tracked 1). */
+  widgetMode: withTextSize('still', role('word', '800', 8, 10, 1, 'uppercase')),
+  /** The Lemma on a drawn small or lock-screen widget (the Settings board: 18). */
+  widgetSmallLemma: withTextSize('still', role('word', '900', 18, 18)),
+  /** The Lemma on a drawn medium or large widget (the Settings board: 18). */
+  widgetLemma: withTextSize('still', role('word', '900', 18, 18)),
+  /** The short line under the Lemma on a drawn medium or large widget (XWidgets: Onest 500, scaled). */
+  widgetLine: withTextSize('still', role('ui', '500', 12, 16)),
   /** The name of a row on the Hidden screen. */
   hiddenName: withTextSize('number', role('ui', '700', 15, 18)),
   /** The kind label under a name on the Hidden screen: «запис», «категорія», «тип карток». */

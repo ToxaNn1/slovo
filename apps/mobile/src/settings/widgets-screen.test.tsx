@@ -65,7 +65,7 @@ async function renderWidgets(switches: Partial<Record<FeatureSwitch, boolean>> =
 }
 
 describe('Settings › Віджети', () => {
-  it('shows the board title and subtitle over three previews to flip through, none with a ✓', async () => {
+  it('shows the board title and subtitle over four previews to flip through, none with a ✓', async () => {
     await renderWidgets();
     expect(screen.getByRole('header', { name: strings.title })).toBeOnTheScreen();
     expect(screen.getByText(strings.subtitle)).toBeOnTheScreen();

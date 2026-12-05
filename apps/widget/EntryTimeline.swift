@@ -16,6 +16,8 @@ struct EntryMoment: TimelineEntry {
   /// one the Core says it keeps, and none after that.
   let streak: Int?
   let lockScreenWidget: Bool
+  /// Whether the mode is Усі слова, whose medium widget sleeps once the Word of the Day is Seen.
+  let allEntries: Bool
   /// The widget's «Тло».
   let background: BackgroundChoice
 }
@@ -28,7 +30,7 @@ struct EntryTimeline: AppIntentTimelineProvider {
   static let span: TimeInterval = 24 * 60 * 60
   /// The phone's time zone in the Gregorian calendar, as the Core writes
   /// `wordOfTheDaySeenOn`, whatever calendar the reader chose.
-  private static var calendar: Calendar {
+  static var calendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .current
     return calendar
@@ -43,9 +45,7 @@ struct EntryTimeline: AppIntentTimelineProvider {
     of content: ModeContent, on background: BackgroundChoice, from start: Date,
     using random: inout R
   ) -> [EntryMoment] {
-    let midnight =
-      calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: start))
-      ?? start.addingTimeInterval(span)
+    let midnight = nextMidnight(after: start)
     let shuffled = content.entries.shuffled(using: &random)
     // An empty or broken state stays as it is until midnight.
     let times =
@@ -68,7 +68,14 @@ struct EntryTimeline: AppIntentTimelineProvider {
       date: base.date, overline: base.overline, entry: base.entry,
       emptyState: base.emptyState, linkKey: base.linkKey,
       wordOfTheDaySeen: base.wordOfTheDaySeen, streak: content.streak?.days,
-      lockScreenWidget: base.lockScreenWidget, background: base.background)
+      lockScreenWidget: base.lockScreenWidget, allEntries: base.allEntries,
+      background: base.background)
+  }
+
+  /// The next local midnight after `start`, or a day later should the calendar give none.
+  static func nextMidnight(after start: Date) -> Date {
+    calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: start))
+      ?? start.addingTimeInterval(span)
   }
 
   private static func moment(
@@ -84,11 +91,12 @@ struct EntryTimeline: AppIntentTimelineProvider {
         let dayBefore = calendar.date(byAdding: .day, value: -1, to: date) ?? date
         return streak.on == localDate(dayBefore) ? streak.tomorrow : nil
       },
-      lockScreenWidget: content.lockScreenWidget, background: background)
+      lockScreenWidget: content.lockScreenWidget, allEntries: content.allEntries,
+      background: background)
   }
 
   /// The local date of `date` as the Widget Snapshot writes it: `yyyy-MM-dd`.
-  private static func localDate(_ date: Date) -> String {
+  static func localDate(_ date: Date) -> String {
     let day = calendar.dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
   }

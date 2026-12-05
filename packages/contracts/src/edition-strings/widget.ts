@@ -47,8 +47,20 @@ export const WidgetStringsSchema = z.strictObject({
   deletedCollection: TextSchema,
   /** What the Collection's Widget Mode says before a Collection is chosen. */
   noCollection: TextSchema,
-  /** What VoiceOver reads for the widget's flame: the Streak as `{count}`, in one form for every number. */
+  /** What VoiceOver reads for the lock-screen widget's Streak: the Streak as `{count}`, in one form for every number. */
   streak: TextSchema,
+  /** What the medium widget of Усі слова says, with the sleeping Mascot, once today's Word of the Day is Seen. */
+  wordOfTheDaySeen: TextSchema,
+  /** A Word's example on the large widget, in the Edition's quotes. Takes `{example}`, e.g. «{example}». */
+  example: templateOf('example'),
+  /** The hint at the foot of the large widget: a tap opens the Entry, where it is read aloud. */
+  tapToListen: TextSchema,
+  /** The name of the round lock-screen widget of the Daily Goal in the iOS widget gallery. */
+  goalGalleryName: TextSchema,
+  /** What the Daily Goal widget shows, under its name in the gallery. */
+  goalGalleryDescription: TextSchema,
+  /** What VoiceOver reads for the Daily Goal ring: the Words Seen today as `{seen}` and the goal as `{goal}`. */
+  dailyGoal: templateOf('seen', 'goal'),
   /** The widget's setting «Тло», beside its Widget Mode, that chooses its background. */
   backgroundTitle: TextSchema,
   /** The background that follows the phone's light or dark appearance, the default. */

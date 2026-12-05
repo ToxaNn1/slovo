@@ -6,7 +6,7 @@ import plist from '@expo/plist';
 import { WidgetSnapshotSchema } from '@slovo/contracts';
 import { loadDecor } from '@slovo/core';
 import { FONTS_DIR } from '@slovo/language-pack/edition';
-import { coreTokens, designTokens, flameIcon } from '@slovo/ui/tokens';
+import { coreTokens, designTokens, splashMotion } from '@slovo/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
 import { strings, ukrainianFolder } from '../src/test-support';
@@ -61,40 +61,49 @@ describe("the widget extension's Edition files", () => {
   const cream = ['1.000', '0.957', '0.902'];
   const nearBlack = ['0.078', '0.047', '0.039'];
 
-  it('draws Авто as the small design in both appearances: the red background, the ink on it and the giant letter in cream', () => {
-    expect(fixed('backgroundSmall')).toEqual(oneColor(red));
-    expect(fixed('inkSmall')).toEqual(oneColor(nearBlack));
-    expect(fixed('inkSecondarySmall')).toEqual(oneColor(nearBlack));
-    expect(fixed('accentSmall')).toEqual(oneColor(nearBlack));
-    expect(fixed('markSmall')).toEqual(oneColor(cream));
+  const twoColors = (light: string[], darkRgb: string[]) => ({
+    colors: [oneColor(light).colors[0], { ...oneColor(darkRgb).colors[0], appearances: dark }],
+    info: { author: 'xcode', version: 1 },
   });
 
-  it("draws Авто as the medium design in the phone's appearance: the background, the ink, the second line at 85% and the red overline and wedge", () => {
-    const twoColors = (light: string[], darkRgb: string[]) => ({
-      colors: [oneColor(light).colors[0], { ...oneColor(darkRgb).colors[0], appearances: dark }],
-      info: { author: 'xcode', version: 1 },
-    });
+  const surface = ['1.000', '0.984', '0.961'];
+  const darkSurface = ['0.133', '0.090', '0.078'];
+  const darkTile = ['0.200', '0.141', '0.122'];
+  const tagline = ['0.290', '0.243', '0.220'];
+  const muted = ['0.420', '0.365', '0.333'];
+  const darkMuted = ['0.741', '0.682', '0.624'];
+  const tileEdge = ['0.863', '0.761', '0.651'];
+  const darkTileEdge = ['0.020', '0.012', '0.008'];
+  const darkLine = [...cream, '0.130'];
 
-    expect(fixed('backgroundMedium')).toEqual(twoColors(cream, nearBlack));
-    expect(fixed('inkMedium')).toEqual(twoColors(nearBlack, cream));
-    expect(fixed('inkSecondaryMedium')).toEqual(
-      twoColors([...nearBlack, '0.850'], [...cream, '0.850']),
-    );
-    expect(fixed('accentMedium')).toEqual(oneColor(red));
-    expect(fixed('markMedium')).toEqual(oneColor(red));
+  it("draws Авто as the boards' widget in the phone's appearance: the surface as the tile, the ink, the second line, the muted text, the border and the dashed edge", () => {
+    expect(fixed('backgroundAuto')).toEqual(twoColors(surface, darkSurface));
+    expect(fixed('emptyBackgroundAuto')).toEqual(twoColors(surface, darkTile));
+    expect(fixed('inkAuto')).toEqual(twoColors(nearBlack, cream));
+    expect(fixed('inkSecondaryAuto')).toEqual(twoColors(tagline, [...cream, '0.850']));
+    expect(fixed('muteAuto')).toEqual(twoColors(muted, darkMuted));
+    expect(fixed('borderAuto')).toEqual(twoColors(nearBlack, darkLine));
+    expect(fixed('edgeAuto')).toEqual(twoColors(tileEdge, darkTileEdge));
   });
+
+  it.each(['Auto', 'Light', 'Dark', 'Parchment', 'Blue'])(
+    'keeps the red accent, the ink on it and the cream S of the mark on %s',
+    (name) => {
+      expect(fixed(`accent${name}`)).toEqual(oneColor(red));
+      expect(fixed(`onAccent${name}`)).toEqual(oneColor(nearBlack));
+      expect(fixed(`markLetter${name}`)).toEqual(oneColor(cream));
+    },
+  );
 
   it.each([
-    ['Light', cream, nearBlack],
-    ['Dark', nearBlack, cream],
+    ['Light', surface, nearBlack, nearBlack],
+    ['Dark', darkSurface, cream, darkLine],
   ])(
-    'writes the %s background with one appearance of the colour tokens, the accent as the mark',
-    (name, background, ink) => {
+    'writes the %s background with one appearance of the Авто colours',
+    (name, background, ink, border) => {
       expect(fixed(`background${name}`)).toEqual(oneColor(background));
       expect(fixed(`ink${name}`)).toEqual(oneColor(ink));
-      expect(fixed(`inkSecondary${name}`)).toEqual(oneColor(ink));
-      expect(fixed(`accent${name}`)).toEqual(oneColor(red));
-      expect(fixed(`mark${name}`)).toEqual(oneColor(red));
+      expect(fixed(`border${name}`)).toEqual(oneColor(border));
     },
   );
 
@@ -102,13 +111,15 @@ describe("the widget extension's Edition files", () => {
     ['Parchment', ['0.953', '0.914', '0.824'], ['0.231', '0.165', '0.102']],
     ['Blue', ['0.122', '0.227', '0.373'], ['0.953', '0.914', '0.824']],
   ])(
-    'writes the %s background and its ink, with the secondary ink as the ink at 72%%, the accent as the ink and the mark as the ink at 16%%, since the widget palette has one text colour',
+    'writes the %s background and its ink, with the second line, the muted text and the edge as the ink fainter, since the widget palette has one text colour',
     (name, background, ink) => {
       expect(fixed(`background${name}`)).toEqual(oneColor(background));
+      expect(fixed(`emptyBackground${name}`)).toEqual(oneColor(background));
       expect(fixed(`ink${name}`)).toEqual(oneColor(ink));
+      expect(fixed(`border${name}`)).toEqual(oneColor(ink));
       expect(fixed(`inkSecondary${name}`)).toEqual(oneColor([...ink, '0.720']));
-      expect(fixed(`accent${name}`)).toEqual(oneColor(ink));
-      expect(fixed(`mark${name}`)).toEqual(oneColor([...ink, '0.160']));
+      expect(fixed(`mute${name}`)).toEqual(oneColor([...ink, '0.560']));
+      expect(fixed(`edge${name}`)).toEqual(oneColor([...ink, '0.320']));
     },
   );
 
@@ -138,7 +149,7 @@ describe("the widget extension's Edition files", () => {
       tokens: {
         ...ukrainian.tokens,
         colors: {
-          light: { ...ukrainian.tokens.colors.light, background: 'rgba(0, 0, 0, 0.5)' },
+          light: { ...ukrainian.tokens.colors.light, surface: 'rgba(0, 0, 0, 0.5)' },
           dark: ukrainian.tokens.colors.dark,
         },
       },
@@ -149,7 +160,7 @@ describe("the widget extension's Edition files", () => {
     ).toEqual(oneColor(['0.000', '0.000', '0.000', '0.500']));
   });
 
-  it('renders the Mascot waiting, on red, to a vector image, light and dark', () => {
+  it('renders the Mascot waiting, on the tile, to a vector image, light and dark', () => {
     expect(json(files, 'Generated/Assets.xcassets/mascot.imageset/Contents.json')).toEqual({
       images: [
         { idiom: 'universal', filename: 'mascot-light.svg' },
@@ -158,12 +169,15 @@ describe("the widget extension's Edition files", () => {
       info: { author: 'xcode', version: 1 },
       properties: { 'preserves-vector-representation': true },
     });
-    for (const scheme of ['light', 'dark']) {
+    for (const { scheme, ink } of [
+      { scheme: 'light', ink: '#140C0A' },
+      { scheme: 'dark', ink: '#FFF4E6' },
+    ]) {
       const svg = text(files, `Generated/Assets.xcassets/mascot.imageset/mascot-${scheme}.svg`);
       expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="150" height="112"/);
-      // The body in the on-accent cream and the ink in the light Theme's ink, in both appearances.
-      expect(svg).toContain('fill="#FFF4E6"');
-      expect(svg).toContain('fill="#140C0A"');
+      // The body in red and the ink in the Theme's ink of each appearance.
+      expect(svg).toContain('fill="#FF3B2F"');
+      expect(svg).toContain(`fill="${ink}"`);
     }
   });
 
@@ -184,19 +198,26 @@ describe("the widget extension's Edition files", () => {
     expect(has(mascot.rays)).toBe(false);
   });
 
-  it("renders the app's flame for the Streak as a vector template image", () => {
-    expect(json(files, 'Generated/Assets.xcassets/flame.imageset/Contents.json')).toEqual({
-      images: [{ idiom: 'universal', filename: 'flame.svg' }],
-      info: { author: 'xcode', version: 1 },
-      properties: {
-        'preserves-vector-representation': true,
-        'template-rendering-intent': 'template',
-      },
-    });
-    const svg = text(files, 'Generated/Assets.xcassets/flame.imageset/flame.svg');
-    expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="20" height="26"/);
-    expect(svg).toContain(`d="${flameIcon.path}"`);
-  });
+  it.each(['markWedge', 'markLetter'])(
+    "renders the SLOVO mark's %s as a vector template image in its 100-point box",
+    (name) => {
+      expect(json(files, `Generated/Assets.xcassets/${name}.imageset/Contents.json`)).toEqual({
+        images: [{ idiom: 'universal', filename: `${name}.svg` }],
+        info: { author: 'xcode', version: 1 },
+        properties: {
+          'preserves-vector-representation': true,
+          'template-rendering-intent': 'template',
+        },
+      });
+      const svg = text(files, `Generated/Assets.xcassets/${name}.imageset/${name}.svg`);
+      expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="100" height="100"/);
+      expect(svg).toContain(
+        name === 'markWedge'
+          ? `points="${splashMotion.wedge.points}"`
+          : `d="${splashMotion.s.path}"`,
+      );
+    },
+  );
 
   it('writes no Mascot for an Edition without one', () => {
     const plain = widgetExtensionFiles({ ...ukrainian, mascot: undefined });
@@ -208,7 +229,7 @@ describe("the widget extension's Edition files", () => {
     expect(text(files, 'Generated/uk.lproj/Localizable.strings')).toBe(
       '"galleryName" = "Рідкісне слово";\n' +
         '"galleryDescription" = "Нове рідкісне слово на головному екрані кожні пʼять хвилин.";\n' +
-        '"allEntries" = "УСІ СЛОВА";\n' +
+        '"allEntries" = "РІДКІСНЕ СЛОВО";\n' +
         '"favorites" = "УЛЮБЛЕНЕ";\n' +
         '"collection" = "КОЛЕКЦІЯ · {name}";\n' +
         '"modeTitle" = "Режим";\n' +
@@ -222,6 +243,12 @@ describe("the widget extension's Edition files", () => {
         '"deletedCollection" = "Колекцію видалено — обери інший режим";\n' +
         '"noCollection" = "Обери колекцію для віджета";\n' +
         '"streak" = "Серія днів поспіль: {count}";\n' +
+        '"wordOfTheDaySeen" = "Слово дня переглянуто";\n' +
+        '"example" = "«{example}»";\n' +
+        '"tapToListen" = "Торкнись, щоб послухати";\n' +
+        '"goalGalleryName" = "Ціль дня";\n' +
+        '"goalGalleryDescription" = "Скільки слів переглянуто сьогодні з цілі дня.";\n' +
+        '"dailyGoal" = "Ціль дня: {seen} з {goal}";\n' +
         '"backgroundTitle" = "Тло";\n' +
         '"backgroundAuto" = "Авто";\n' +
         '"backgroundLight" = "Світлий";\n' +
