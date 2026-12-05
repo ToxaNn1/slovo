@@ -10,12 +10,7 @@ import { server } from './mock/server';
 import { Admin } from './router';
 
 /** The cards of the weekly snapshots, each by its name. */
-const CARDS = [
-  'Довжина серії',
-  'Слів в обраному',
-  'Добірок',
-  'Знайомих слів',
-] as const;
+const CARDS = ['Довжина серії', 'Слів в обраному', 'Добірок', 'Знайомих слів'] as const;
 
 /** The text of each row of a card's list. */
 const rowsOf = (card: HTMLElement) =>
