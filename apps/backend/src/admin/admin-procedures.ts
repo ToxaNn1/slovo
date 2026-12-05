@@ -638,6 +638,8 @@ export function adminProcedures({
         levelsReached: [...rows.levelsReached],
         badgesEarned: [...rows.badgesEarned],
         dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
+        dailyCrosswordTime:
+          rows.dailyCrosswordTime === null ? null : { ...rows.dailyCrosswordTime },
         reviewAnswers: [...rows.reviewAnswers],
         quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
         moodsChosen: [...rows.moodsChosen],
@@ -659,6 +661,11 @@ export function adminProcedures({
             config.categories.map(({ id, displayName }) => [id, displayName]),
           ),
       );
+      const voiceNames = new Map(
+        served
+          .filter(({ config }) => editionIds.includes(config.id))
+          .flatMap(({ config }) => config.narratorVoices.voices.map(({ id, name }) => [id, name])),
+      );
       const { marksByCategory, ...cards } = read.value;
       return {
         marksByRarity: [...cards.marksByRarity],
@@ -668,6 +675,11 @@ export function adminProcedures({
         })),
         marksByEntryKind: [...cards.marksByEntryKind],
         pronunciations: [...cards.pronunciations],
+        // A Narrator Voice by the name the Edition card gives it; one no Edition read has keeps its id.
+        pronunciationsByNarratorVoice: cards.pronunciationsByNarratorVoice.map((row) => ({
+          ...row,
+          key: voiceNames.get(row.key) ?? row.key,
+        })),
         historyOpens: [...cards.historyOpens],
         favoritesAdded: [...cards.favoritesAdded],
         favoritesRemoved: [...cards.favoritesRemoved],
@@ -701,11 +713,12 @@ export function adminProcedures({
         periodOf(input),
       );
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { funnel, settings, nps } = read.value;
+      const { funnel, settings, nps, notificationHours } = read.value;
       return {
         funnel: funnel === null ? null : { ...funnel, steps: [...funnel.steps] },
         settings: settings.map(({ setting, values }) => ({ setting, values: [...values] })),
         nps: nps === null ? null : { ...nps, scores: [...nps.scores] },
+        notificationHours: notificationHours.map((hour) => ({ ...hour })),
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

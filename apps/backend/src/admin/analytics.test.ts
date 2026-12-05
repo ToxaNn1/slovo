@@ -1066,6 +1066,7 @@ describe('the «Вміст» use read', () => {
     marksByCategory: [],
     marksByEntryKind: [],
     pronunciations: [],
+    pronunciationsByNarratorVoice: [],
     historyOpens: [],
     favoritesAdded: [],
     favoritesRemoved: [],
@@ -1156,6 +1157,24 @@ describe('the «Вміст» use read', () => {
     });
   });
 
+  it('answers the pronunciation plays by Narrator Voice as the Edition card names it, the most first, a play sent before the voice left out', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('pronunciationsByNarratorVoice', [
+      { key: '', count: 40 },
+      { key: 'solomiia', count: 3 },
+      { key: 'taras', count: 12 },
+      { key: 'retired', count: 1 },
+    ]);
+
+    const use = await client.admin.analyticsContentUse({ editionId: ids[0], ...PERIOD });
+
+    expect(use.pronunciationsByNarratorVoice).toEqual([
+      { key: 'Тарас', count: 12 },
+      { key: 'Соломія', count: 3 },
+      { key: 'retired', count: 1 },
+    ]);
+  });
+
   it('answers no row, never a 0, for a card whose event never came in the period', async () => {
     const { client, ids } = await analyticsBackend();
     const { fetchedAt: _, ...cards } = await client.admin.analyticsContentUse({
@@ -1176,6 +1195,7 @@ describe('the «Вміст» use read', () => {
       'marksByEntryKind',
       'marksByRarity',
       'pronunciationsByEntryKind',
+      'pronunciationsByNarratorVoice',
       'searchesWithoutResultByLength',
       'sharesByCard',
     ]);

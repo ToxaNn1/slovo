@@ -107,6 +107,27 @@ describe('«Онбординг і налаштування» from PostHog', () =
     });
   });
 
+  it('answers the hours readers chose for the Word and the Reminder notifications, the earliest hour first', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('notificationHours', [
+      { key: 'reminder 21', count: 4 },
+      { key: 'word 7', count: 6 },
+      { key: 'reminder 7', count: 1 },
+      { key: 'word 10', count: 2 },
+    ]);
+
+    const { notificationHours } = await client.admin.analyticsOnboardingChoices({
+      editionId: ids[0],
+      ...PERIOD,
+    });
+
+    expect(notificationHours).toEqual([
+      { hour: 7, word: 6, reminder: 1 },
+      { hour: 10, word: 2, reminder: 0 },
+      { hour: 21, word: 0, reminder: 4 },
+    ]);
+  });
+
   it('answers no funnel and no NPS while their events never came, never a 0', async () => {
     const { app, client, ids } = await analyticsBackend();
     app.posthog.answer('onboardingFinished', [{ key: 'true', count: 3 }]);
@@ -118,6 +139,7 @@ describe('«Онбординг і налаштування» from PostHog', () =
 
     expect(answer.funnel).toBeNull();
     expect(answer.nps).toBeNull();
+    expect(answer.notificationHours).toEqual([]);
     expect(answer.settings.every(({ values }) => values.length === 0)).toBe(true);
     expect(answer.fetchedAt).toBe(new Date().toISOString());
   });
@@ -126,11 +148,12 @@ describe('«Онбординг і налаштування» from PostHog', () =
     const { app, client, ids } = await analyticsBackend();
 
     await client.admin.analyticsOnboardingChoices({ editionId: ids[1], ...PERIOD });
-    const one = app.posthog.asked.slice(-4);
+    const one = app.posthog.asked.slice(-5);
     await client.admin.analyticsOnboardingChoices({ editionId: 'all', ...PERIOD });
-    const all = app.posthog.asked.slice(-4);
+    const all = app.posthog.asked.slice(-5);
 
     expect(one.map(({ kind }) => kind).sort()).toEqual([
+      'notificationHours',
       'npsScores',
       'onboardingFinished',
       'onboardingSteps',

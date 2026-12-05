@@ -224,6 +224,27 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return eventsBy('shareCardShared', 'card');
     case 'searchesWithoutResultByLength':
       return eventsBy('searchNoResult', 'queryLength');
+    case 'pronunciationsByNarratorVoice':
+      return eventsBy('pronunciationPlayed', 'narratorVoice');
+    case 'dailyCrosswordSeconds': {
+      // One row per figure of the solves with a Solve time; none while there were none.
+      const solved = `FROM events WHERE event = 'dailyCrosswordSolved' AND ${IN_PERIOD} AND properties.durationSeconds IS NOT NULL HAVING count() > 0`;
+      const seconds = 'toFloat(properties.durationSeconds)';
+      return {
+        sql: [
+          `SELECT 'solves' AS key, count() ${solved}`,
+          `SELECT 'median' AS key, quantile(0.5)(${seconds}) ${solved}`,
+          `SELECT 'lower' AS key, quantile(0.25)(${seconds}) ${solved}`,
+          `SELECT 'upper' AS key, quantile(0.75)(${seconds}) ${solved}`,
+        ].join(' UNION ALL '),
+        values,
+      };
+    }
+    case 'notificationHours':
+      return {
+        sql: `SELECT concat(replaceOne(toString(properties.setting), 'notificationTime.', ''), ' ', toString(properties.value)) AS key, count() FROM events WHERE event = 'settingChanged' AND properties.setting IN ('notificationTime.word', 'notificationTime.reminder') AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
   }
 }
 

@@ -429,6 +429,31 @@ export type AnalyticsQuery =
       readonly limit: number;
     }
   | {
+      /** The pronunciation plays by the Narrator Voice that spoke (key: its id; empty for a play sent without it). */
+      readonly kind: 'pronunciationsByNarratorVoice';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Solve time of the Daily Crosswords solved with one: how many
+       * (key: `solves`), the median seconds (key: `median`) and the lower and
+       * upper quartile (keys: `lower`, `upper`); no row while none was solved.
+       */
+      readonly kind: 'dailyCrosswordSeconds';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The changes of a Notification time by its slot and hour (key: `word`
+       * or `reminder`, one space, then the hour 0 to 23).
+       */
+      readonly kind: 'notificationHours';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
       readonly kind: 'npsScores';
       readonly editionIds: readonly string[];

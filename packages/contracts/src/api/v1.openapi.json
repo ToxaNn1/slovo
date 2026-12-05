@@ -18011,6 +18011,44 @@
                         ]
                       }
                     },
+                    "dailyCrosswordTime": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "solves": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "medianSeconds": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "lowerSeconds": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "upperSeconds": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "solves",
+                            "medianSeconds",
+                            "lowerSeconds",
+                            "upperSeconds"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "reviewAnswers": {
                       "type": "array",
                       "items": {
@@ -18131,6 +18169,7 @@
                     "levelsReached",
                     "badgesEarned",
                     "dailyCrosswordsByDay",
+                    "dailyCrosswordTime",
                     "reviewAnswers",
                     "quickQuestions",
                     "moodsChosen",
@@ -18610,6 +18649,26 @@
                         ]
                       }
                     },
+                    "pronunciationsByNarratorVoice": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "count"
+                        ]
+                      }
+                    },
                     "historyOpens": {
                       "type": "array",
                       "items": {
@@ -18720,6 +18779,7 @@
                     "marksByCategory",
                     "marksByEntryKind",
                     "pronunciations",
+                    "pronunciationsByNarratorVoice",
                     "historyOpens",
                     "favoritesAdded",
                     "favoritesRemoved",
@@ -19225,6 +19285,34 @@
                         }
                       ]
                     },
+                    "notificationHours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "hour": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 23
+                          },
+                          "word": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "reminder": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "hour",
+                          "word",
+                          "reminder"
+                        ]
+                      }
+                    },
                     "fetchedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -19234,6 +19322,7 @@
                     "funnel",
                     "settings",
                     "nps",
+                    "notificationHours",
                     "fetchedAt"
                   ]
                 }
