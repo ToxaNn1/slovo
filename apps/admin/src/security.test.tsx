@@ -343,3 +343,45 @@ test('deleting the one Account of the last page steps back to the page before', 
   expect(await block.findByText('1–50 з 50')).toBeDefined();
   expect(block.getAllByRole('row', { name: /@example\.com/ })).toHaveLength(50);
 });
+
+test('Безпека draws the Sign-in codes sent by day and the refusals of each limit over the period', async () => {
+  const periods: (string | null)[] = [];
+  server.use(
+    override('signInCounts', ({ request }) => {
+      periods.push(new URL(request.url).searchParams.get('period'));
+      return FIXTURES.signInCounts;
+    }),
+  );
+  window.history.replaceState(null, '', '/admin/security?period=30d');
+  render(<Admin />);
+
+  const card = within(await screen.findByRole('region', { name: 'Входи й відмови' }));
+  expect(
+    await card.findByRole('img', {
+      name: 'Надіслані коди входу: 02.11 — 0, 03.11 — 1, 04.11 — 0, 05.11 — 3, 06.11 — 0, 07.11 — 0, 08.11 — 2',
+    }),
+  ).toBeDefined();
+  expect(card.getByText('Коди на одну пошту за годину')).toBeDefined();
+  expect(card.getByRole('row', { name: 'Коди на одну пошту за годину 2' })).toBeDefined();
+  expect(card.getByRole('row', { name: 'Запити коду з однієї IP-адреси 1' })).toBeDefined();
+  expect(card.getByRole('row', { name: 'Входи через Apple з однієї IP-адреси 0' })).toBeDefined();
+  expect(periods).toContain('30d');
+});
+
+test('Безпека says «Немає даних» while no Sign-in code was sent and nothing refused', async () => {
+  const none = (days: readonly { date: string }[]) => days.map(({ date }) => ({ date, count: 0 }));
+  server.use(
+    override('signInCounts', () => ({
+      codesSent: none(FIXTURES.signInCounts.codesSent),
+      refusals: FIXTURES.signInCounts.refusals.map(({ limit, perDay }) => ({
+        limit,
+        perDay: none(perDay),
+      })),
+    })),
+  );
+  render(<Admin />);
+
+  const card = within(await screen.findByRole('region', { name: 'Входи й відмови' }));
+  expect(await card.findByText('Немає даних')).toBeDefined();
+  expect(card.queryByRole('img')).toBeNull();
+});

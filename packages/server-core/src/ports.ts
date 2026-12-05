@@ -392,8 +392,7 @@ export interface RateLimits {
 
 /** What the Sign-in counts count: a Sign-in code sent, or a request a sign-in limit refused. */
 export type SignInEvent =
-  | { readonly kind: 'code-sent' }
-  | { readonly kind: 'refused'; readonly limit: SignInLimit };
+  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: SignInLimit };
 
 /** The count of one Sign-in event on one Kyiv day `YYYY-MM-DD`. */
 export interface SignInDayCount {

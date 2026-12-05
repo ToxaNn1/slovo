@@ -1,9 +1,5 @@
 import { AccountEmailSchema, fill } from '@slovo/contracts';
-import {
-  ACCOUNTS_PAGE_SIZE,
-  SIGN_IN_LIMITS,
-  type SignInLimit,
-} from '@slovo/contracts/admin-api';
+import { ACCOUNTS_PAGE_SIZE, SIGN_IN_LIMITS, type SignInLimit } from '@slovo/contracts/admin-api';
 
 import type { ActionEntry } from '../admin/admin-access';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';

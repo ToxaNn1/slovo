@@ -1610,7 +1610,8 @@ export const adminContract = {
     .route({
       method: 'GET',
       path: '/admin/sign-in-counts',
-      summary: 'The Sign-in codes sent and the refusals of each sign-in limit, by Kyiv day over a period',
+      summary:
+        'The Sign-in codes sent and the refusals of each sign-in limit, by Kyiv day over a period',
       description:
         'A Безпека procedure: a Власник only, and never logged. Totals only: no email, address, key or Account.',
       tags: ['admin'],
@@ -1622,9 +1623,7 @@ export const adminContract = {
         /** The Sign-in codes sent on each Kyiv day of the period, oldest first, today last. */
         codesSent: z.array(DayCountSchema),
         /** Each sign-in limit, in `SIGN_IN_LIMITS` order, with its refusals on each Kyiv day of the period. */
-        refusals: z.array(
-          z.object({ limit: SignInLimitSchema, perDay: z.array(DayCountSchema) }),
-        ),
+        refusals: z.array(z.object({ limit: SignInLimitSchema, perDay: z.array(DayCountSchema) })),
       }),
     ),
 
