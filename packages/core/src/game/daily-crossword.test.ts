@@ -296,12 +296,58 @@ describe('the crossing Daily Crossword', () => {
     expect(tomorrow.state.seconds).toBe(0);
   });
 
-  it('starts empty on another puzzle the same day', async () => {
+  it('opens the begun crossword after a restart the same day whatever Words are eligible, with its cells, solved Words, hint and seconds', async () => {
+    const records = new Map<string, string>();
+    const { crossword, advance } = await timed({
+      records,
+      on: ['game', 'dailyCrossword', 'crosswordSolveTime', 'crosswordHint'],
+    });
+    await solve(crossword, 0);
+    await crossword.play({ type: 'hint' });
+    await count(crossword, advance, 9);
+    await crossword.pause();
+
+    const restarted = await opened({
+      records,
+      start: '2026-11-04T20:00:00Z',
+      under: [...vocabulary, word('w_newt2', { lemma: 'kiwi' })],
+      on: ['game', 'dailyCrossword', 'crosswordSolveTime', 'crosswordHint'],
+    });
+    expect(restarted.puzzle).toEqual(crossword.puzzle);
+    expect(restarted.progress).toBe('started');
+    expect(restarted.state.cells).toEqual(crossword.state.cells);
+    expect(restarted.state.words).toEqual(crossword.state.words);
+    expect(restarted.state).toMatchObject({ seconds: 9, hinted: true });
+  });
+
+  it('opens a solved crossword after a restart the same day whatever Words are eligible', async () => {
+    const records = new Map<string, string>();
+    const crossword = await opened({ records });
+    for (const index of crossword.puzzle.words.keys()) await solve(crossword, index);
+    expect(crossword.progress).toBe('solved');
+
+    const restarted = await opened({
+      records,
+      under: [...vocabulary, word('w_newt2', { lemma: 'kiwi' })],
+    });
+    expect(restarted.puzzle).toEqual(crossword.puzzle);
+    expect(restarted.progress).toBe('solved');
+  });
+
+  it('reads a progress record kept without its puzzle as before: another puzzle the same day starts empty', async () => {
     const records = new Map<string, string>();
     const { crossword, advance } = await timed({ records });
     await solve(crossword, 0);
     await count(crossword, advance, 9);
     await crossword.pause();
+    const { board: _board, ...older } = JSON.parse(
+      records.get('crossword.crossing') ?? '{}',
+    ) as Record<string, unknown>;
+    records.set('crossword.crossing', JSON.stringify(older));
+
+    const same = await opened({ records });
+    expect(same.puzzle).toEqual(crossword.puzzle);
+    expect(same.state.seconds).toBe(9);
 
     const other = await opened({
       records,
@@ -311,6 +357,35 @@ describe('the crossing Daily Crossword', () => {
     expect(other.state.words.every(({ kind }) => kind === 'open')).toBe(true);
     expect(filledCount(other)).toBe(0);
     expect(other.state.seconds).toBe(0);
+  });
+
+  it('lets an untouched crossword follow the eligible Words after a restart, its seconds kept or not', async () => {
+    const records = new Map<string, string>();
+    const { crossword, advance } = await timed({ records });
+    await count(crossword, advance, 4);
+    await crossword.pause();
+
+    const other = await opened({
+      records,
+      under: [...vocabulary, word('w_newt2', { lemma: 'kiwi' })],
+    });
+    expect(other.puzzle).not.toEqual(crossword.puzzle);
+    expect(other.progress).toBe('untouched');
+  });
+
+  it("starts the next local day's crossword after a restart, not the begun one of the day before", async () => {
+    const records = new Map<string, string>();
+    const crossword = await opened({ records });
+    await solve(crossword, 0);
+
+    const tomorrow = await opened({
+      records,
+      start: '2026-11-05T09:00:00Z',
+      under: [...vocabulary, word('w_newt2', { lemma: 'kiwi' })],
+    });
+    expect(tomorrow.puzzle.date).toBe('2026-11-05');
+    expect(tomorrow.progress).toBe('untouched');
+    expect(filledCount(tomorrow)).toBe(0);
   });
 
   it('writes nothing on a miss or a move, only on a solve, and says which it was', async () => {
