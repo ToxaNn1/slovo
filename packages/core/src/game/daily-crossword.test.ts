@@ -534,6 +534,27 @@ describe('the crossing Daily Crossword of the composition', () => {
     });
   }
 
+  it("turns to the next local day's crossword once the composition resumes after midnight", async () => {
+    const composition = await app(['game', 'dailyCrossword']);
+    const today = await composition.dailyCrossword.open();
+    if (today.kind !== 'open') throw new Error(`Expected the puzzle, got ${today.kind}`);
+    let told = 0;
+    composition.dailyCrossword.subscribe(() => {
+      told += 1;
+    });
+
+    time.set('2026-11-05T09:00:00Z');
+    try {
+      await composition.resume();
+      const tomorrow = await composition.dailyCrossword.open();
+      if (tomorrow.kind !== 'open') throw new Error(`Expected the puzzle, got ${tomorrow.kind}`);
+      expect(told).toBeGreaterThan(0);
+      expect(tomorrow.crossword.puzzle.date).toBe('2026-11-05');
+    } finally {
+      time.set('2026-11-04T09:00:00Z');
+    }
+  });
+
   it('opens none while the Daily Crossword is off, no older crossword in its place', async () => {
     expect(await (await app(['game'])).dailyCrossword.open()).toEqual({ kind: 'off' });
   });

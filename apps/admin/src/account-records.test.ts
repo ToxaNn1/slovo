@@ -208,3 +208,43 @@ test('the Quick Question off and the Daily Limit off read as off', () => {
   expect(linesOf(blocks, 'Мікс')).toEqual(['Швидке питання: вимкнено']);
   expect(linesOf(blocks, 'Налаштування')).toEqual(['Ліміт на день (до 1.0): вимкнено']);
 });
+
+test('the Streak counts only the Active Days after the latest reset marker, the ones kept from before 1.0 among them', () => {
+  const blocks = recordsBlocks(
+    [
+      ...[24, 25, 26].map((day) => earned(`a${String(day)}`, day, 5)),
+      xp('m26', 26, { kind: 'goal-met' }, 9),
+      xp('r', 26, { kind: 'reset' }, 12),
+      { key: 'activeDays.2026-11-26', value: true },
+      { key: 'activeDays.2026-11-27', value: true },
+      earned('a28', 28, 6),
+    ],
+    NAMES,
+    TODAY,
+  );
+
+  const lines = linesOf(blocks, 'Прогрес');
+  expect(lines).toContain('Серія: 2 дн.');
+  expect(lines).toContain('Найкраща серія: 2 дн.');
+  expect(lines).not.toContain('Денну ціль виконано: 1 дн.');
+});
+
+test('a Break keeps the Streak and its days add nothing, cut at the day it ended early', () => {
+  const blocks = recordsBlocks(
+    [
+      earned('a24', 24, 5),
+      xp('b', 25, { kind: 'break', days: 5 }),
+      xp('be', 27, {
+        kind: 'break-end',
+        start: '2026-11-25',
+        startedAt: '2026-11-25T10:00:00.000Z',
+      }),
+      earned('a27', 27, 5),
+      earned('a28', 28, 5),
+    ],
+    NAMES,
+    TODAY,
+  );
+
+  expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
+});

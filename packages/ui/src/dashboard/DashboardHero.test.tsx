@@ -238,7 +238,7 @@ describe('DashboardHero', () => {
   });
 
   // Owner test pass 12.11: the cream ended short of the card's right edge, under its padding.
-  it('fits a long Definition into its lines on the card, smaller (audit 9.M1)', async () => {
+  it('fits a long Definition into its lines on the card, smaller, its scaling capped (audit 9.M1)', async () => {
     const definition =
       'A long Definition of a rare Word, longer than any four lines of the card hold at its full size, so it must draw smaller to stay above the button.';
     await renderHero({ ...revealed, definition });
@@ -246,6 +246,15 @@ describe('DashboardHero', () => {
     const text = screen.getByText(definition);
     expect(text).toHaveProp('numberOfLines', dashboard.hero.card.definitionLines);
     expect(text).toHaveProp('adjustsFontSizeToFit', true);
+    expect(text).toHaveProp('maxFontSizeMultiplier', fontScaleCap.fixed);
+    expect(screen.getByText('ha\u0301rbour · n., f.')).toHaveProp(
+      'maxFontSizeMultiplier',
+      fontScaleCap.number,
+    );
+    expect(screen.getByText('Rarity 4/5', { includeHiddenElements: true })).toHaveProp(
+      'maxFontSizeMultiplier',
+      fontScaleCap.number,
+    );
   });
 
   it('ends its card above «To the card →» with every line at its largest size (audit 9.M1)', () => {

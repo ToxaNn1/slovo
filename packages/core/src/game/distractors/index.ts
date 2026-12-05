@@ -71,7 +71,7 @@ export function byEnding<T>(
     (item) => {
       const text = endingOf(item);
       return (
-        stepOf(item) * (ENDING_LETTERS + 1) +
+        stepOf(item) * (ENDING_LETTERS + 2) +
         (text === undefined ? ENDING_LETTERS + 1 : ENDING_LETTERS - sharedEnding(ending, text))
       );
     },
