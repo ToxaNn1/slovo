@@ -1,0 +1,158 @@
+import type { Entries } from '../entries/entries';
+import type { Schedule } from '../ports';
+import type { GameAwards } from './game-awards';
+import type { GameMode } from './game-mode';
+import type { GameSession, InTurn } from './game-session';
+import { inPlay, type GameModeOffer, type OfferedBest } from './game-state';
+import type { GameRecords } from './game-xp';
+import { createOfferPlanning } from './offer-planning';
+import { replanRounds } from './round-machine';
+import { roundLimitOf, type RoundPlan, type RoundPlanner } from './round-plan';
+
+/** Whether two offers say the same, field by field, their Best results included. */
+const sameOffer = (one: GameModeOffer, other: GameModeOffer | undefined) => {
+  if (other === undefined) return false;
+  const theirs = new Map<string, unknown>(Object.entries(other));
+  return (
+    Object.keys(one).length === theirs.size &&
+    Object.entries(one).every(([key, value]) =>
+      key === 'best'
+        ? one.best?.result === other.best?.result && one.best?.of === other.best?.of
+        : theirs.get(key) === value,
+    )
+  );
+};
+
+export const sameOffers = (one: readonly GameModeOffer[], other: readonly GameModeOffer[]) =>
+  one.length === other.length && one.every((offer, index) => sameOffer(offer, other[index]));
+
+/** A mode's Best result as its offer says it, out of the mode's Round limit when it has one. */
+export function offeredBest(mode: GameMode, result: number): OfferedBest {
+  const of = roundLimitOf(mode);
+  return of === undefined ? { result } : { result, of };
+}
+
+/** What every offer of a Game Mode says: its id, kind, group and Best result, if any. */
+const offeredMode = (mode: GameMode, best: number | undefined) => ({
+  modeId: mode.id,
+  entryKind: mode.entryKind,
+  group: mode.group,
+  ...(best === undefined ? {} : { best: offeredBest(mode, best) }),
+});
+
+/** The offer of a Game Mode: it can start when it can make its Rounds. */
+export const offerOf = (
+  mode: GameMode,
+  plan: RoundPlan,
+  best: number | undefined,
+): GameModeOffer =>
+  'rounds' in plan
+    ? { ...offeredMode(mode, best), canStart: true }
+    : { ...offeredMode(mode, best), canStart: false, refusal: plan.refusal };
+
+/** The offers of the modes as the Game opens: each still planned. */
+export const plannedOffers = (
+  modes: readonly GameMode[],
+  bestResults: Readonly<Partial<Record<string, number>>>,
+): GameModeOffer[] =>
+  modes.map((mode) => ({
+    ...offeredMode(mode, bestResults[mode.id]),
+    canStart: false,
+    planning: true,
+  }));
+
+/** The Game Modes on offer, kept planned as eligibility, the day and the Progress change. */
+export interface GameOffers {
+  /**
+   * Plans the modes on offer, once the composition is open and again after
+   * each hide, restore or Mix change, and builds the Rounds still to come of the Game in
+   * play anew, so an Entry hidden or taken out of the Mix meanwhile never
+   * comes up. The Rounds shown so far stay; when the mode can't make the
+   * rest, they stay as they were.
+   */
+  followEligibility(): Promise<void>;
+  /**
+   * Plans the offers in the background, in turn with the Game's other
+   * changes: the offers keep saying they are still planned until the next
+   * day turned to, return, hide, restore or Mix change, should every try fail.
+   */
+  plan(): void;
+  /** After a Progress reset, reads each mode's Best result again, which is none until a Game after it. */
+  followReset(): Promise<void>;
+}
+
+export function createGameOffers({
+  modes,
+  entries,
+  planRounds,
+  awards,
+  xp,
+  schedule,
+  session,
+  inTurn,
+}: {
+  modes: readonly GameMode[];
+  entries: Pick<Entries, 'eligibleOfKind'>;
+  planRounds: RoundPlanner;
+  awards: Pick<GameAwards, 'bestResults'>;
+  xp: Pick<GameRecords, 'resetMarker'>;
+  schedule: Schedule | undefined;
+  session: GameSession;
+  inTurn: InTurn;
+}): GameOffers {
+  async function followEligibility(): Promise<void> {
+    // Each mode with the eligible Entries of its kind, read afresh, all at once.
+    const read = await Promise.all(
+      modes.map(async (mode) => ({
+        mode,
+        eligible: await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
+      })),
+    );
+    // Planned one after another, so the modes draw from the random source in turn.
+    const offers = read.map(({ mode, eligible }) =>
+      offerOf(mode, planRounds(mode, eligible), session.state.bestResults[mode.id]),
+    );
+    if (!sameOffers(offers, session.state.modes)) {
+      session.change({ ...session.state, modes: offers });
+    }
+    const game = session.state.current;
+    const eligible = read.find(({ mode }) => mode.id === game?.modeId)?.eligible;
+    const { played } = session;
+    if (played !== undefined && game !== undefined && inPlay(game) && eligible !== undefined) {
+      session.played = { ...played, plan: replanRounds(played.rules, played.plan, game, eligible) };
+    }
+  }
+
+  const unplanned = () => session.state.modes.some((offer) => 'planning' in offer);
+
+  const plan = createOfferPlanning({
+    schedule,
+    unplanned,
+    plan: () =>
+      inTurn(async () => {
+        // A hide, a restore or a Mix change may have planned them meanwhile.
+        if (unplanned()) await followEligibility();
+      }),
+  });
+
+  let resetFollowed = xp.resetMarker?.id;
+  async function followReset(): Promise<void> {
+    if (xp.resetMarker?.id === resetFollowed) return;
+    resetFollowed = xp.resetMarker?.id;
+    const bestResults = await awards.bestResults(modes);
+    const { state } = session;
+    session.change({
+      ...state,
+      bestResults,
+      modes: state.modes.map((offer) => {
+        const mode = modes.find(({ id }) => id === offer.modeId);
+        if (mode === undefined) return offer;
+        const next = { ...offer, ...offeredMode(mode, bestResults[mode.id]) };
+        if (bestResults[mode.id] === undefined) delete next.best;
+        return next;
+      }),
+    });
+  }
+
+  return { followEligibility, plan, followReset };
+}
