@@ -50,10 +50,7 @@ export interface FreestyleDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly ports: Pick<StudioPorts, 'files' | 'renderer'>;
-  readonly queue: Pick<
-    RenderQueue,
-    'requestFreestyle' | 'getFreestyle' | 'freestyleRenders' | 'browserFreestyleVideo'
-  >;
+  readonly queue: Pick<RenderQueue['renders'], 'freestyle'>;
   readonly steps: Pick<ModelSteps, 'inBackground'>;
 }
 
@@ -248,7 +245,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
     return {
       freestyle: freestyleOf(row),
       video: (await freestyleVideoOf(database, ports.files, row)) ?? null,
-      renders: renders ?? (await queue.freestyleRenders([row.id])),
+      renders: renders ?? (await queue.freestyle.list({ subjects: [row.id] })),
     };
   }
 
@@ -366,7 +363,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
           .from(studioFreestyles)
           .orderBy(desc(studioFreestyles.createdAt))
           .limit(PAGE);
-        const renders = await queue.freestyleRenders(rows.map((row) => row.id));
+        const renders = await queue.freestyle.list({ subjects: rows.map((row) => row.id) });
         const items = await Promise.all(
           rows.map((row) =>
             itemOf(
@@ -521,7 +518,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
         if (!id.success) return c.json(NOT_FOUND, 404);
         const parsed = await bodyOf(c.req.raw, SizeSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const made = await queue.requestFreestyle(id.data, parsed.data.size);
+        const made = await queue.freestyle.request({ freestyleId: id.data }, parsed.data.size);
         if (!made.ok) return c.json(NOT_FOUND, 404);
         return c.json(made.render, made.created ? 201 : 200);
       })
@@ -529,7 +526,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
       .get('/freestyle/renders/:id', async (c) => {
         const id = Id.safeParse(c.req.param('id'));
         if (!id.success) return c.json(NOT_FOUND, 404);
-        const render = await queue.getFreestyle(id.data);
+        const render = await queue.freestyle.get(id.data);
         return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
       })
 
@@ -546,7 +543,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
             return c.json({ code: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
           const bytes = new Uint8Array(await c.req.arrayBuffer());
           if (bytes.byteLength === 0) return c.json({ code: 'BAD_REQUEST' }, 400);
-          const render = await queue.browserFreestyleVideo(id.data, bytes);
+          const render = await queue.freestyle.browserVideo(id.data, bytes);
           return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
         },
       )

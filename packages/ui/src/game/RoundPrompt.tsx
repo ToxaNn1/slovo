@@ -3,7 +3,7 @@ import type { Round, RoundContent, RoundPresentation, TextRange } from '@slovo/c
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { roundLayout, typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 import type { RoundFace } from './RoundCard';
 import { DigitText } from '../primitives/DigitText';
 
@@ -96,8 +96,8 @@ export function RoundHead({
   const { voice } = useEdition();
   return (
     <DigitText
+      {...roleTextSize('roundHead')}
       testID={testID}
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
       {...(heading
         ? { accessibilityRole: 'header', accessibilityLabel: label }
         : { accessibilityElementsHidden: true, importantForAccessibility: 'no' })}

@@ -24,13 +24,13 @@ import { bezier } from '../primitives/timing';
 import { useCascade } from '../primitives/useCascade';
 import { usePageTurnActions } from '../primitives/VerticalPager';
 import {
-  fontScaleCap,
   iconButton,
   motion,
   noticeCard,
   typeRoles,
   typeStyle,
   weeklyRecapPage,
+  roleTextSize,
 } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
 import { DigitText } from '../primitives/DigitText';
@@ -121,6 +121,7 @@ export function WeeklyRecapCard({
               style={styles.titleTexts}
             >
               <Text
+                {...roleTextSize('noticeTitle')}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={weeklyRecapPage.titleMinScale}
@@ -129,7 +130,10 @@ export function WeeklyRecapCard({
                 {words.title}
               </Text>
               {dates !== undefined && (
-                <Text style={[typeStyle('recapDates', tokens), { color: colors.muted }]}>
+                <Text
+                  {...roleTextSize('recapDates')}
+                  style={[typeStyle('recapDates', tokens), { color: colors.muted }]}
+                >
                   {dates}
                 </Text>
               )}
@@ -145,8 +149,8 @@ export function WeeklyRecapCard({
                 testID="feed-notice-weeklyRecap-done"
               >
                 <Text
+                  {...roleTextSize('recapDone')}
                   {...voice}
-                  maxFontSizeMultiplier={fontScaleCap.number}
                   style={[typeStyle('recapDone', tokens), { color: colors.background }]}
                 >
                   {words.done}
@@ -325,7 +329,7 @@ function RecapNumber({
       ]}
     >
       <DigitText
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('recapNumber')}
         style={[typeStyle('recapNumber', tokens), { color: ink }]}
       >
         {shows}

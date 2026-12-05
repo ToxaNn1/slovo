@@ -5,7 +5,7 @@ import { HalftoneGround } from '../primitives/HalftoneGround';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { aboutPanel, fontScaleCap, typeStyle, wedges } from '../tokens';
+import { aboutPanel, typeStyle, wedges, roleTextSize } from '../tokens';
 
 /**
  * The About screen's red shout panel: on the halftone red, a giant `glyph`
@@ -40,9 +40,9 @@ export function AboutPanel({
         )}
       </View>
       <Text
+        {...roleTextSize('aboutGiant')}
         accessibilityElementsHidden
         importantForAccessibility="no"
-        allowFontScaling={false}
         style={[typeStyle('aboutGiant', tokens), styles.giant, { color: light.background }]}
       >
         {glyph}
@@ -55,9 +55,9 @@ export function AboutPanel({
           height={aboutPanel.wedge.height}
         />
         <Text
+          {...roleTextSize('aboutName')}
           accessibilityRole="header"
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('aboutName', tokens), { color: light.ink }]}
         >
           {name}

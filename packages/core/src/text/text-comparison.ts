@@ -1,4 +1,4 @@
-import { PartOfSpeechSchema, type LanguageTraits, type PartOfSpeech } from '@slovo/contracts';
+import type { LanguageTraits } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
 import { STRESS_MARK } from '../entries/stress';
@@ -12,16 +12,9 @@ export type ComparisonPurpose = 'typedAnswer' | 'searchQuery' | 'definition';
 
 /** The Edition traits text is compared by. */
 export type TextComparisonEdition = Pick<Edition, 'searchLetters'> & {
-  readonly languageTraits: Pick<
-    LanguageTraits,
-    'apostrophes' | 'sortLocale' | 'reflexiveEndings' | 'partOfSpeechSigns' | 'nounClasses'
-  >;
+  readonly languageTraits: Pick<LanguageTraits, 'apostrophes' | 'sortLocale' | 'reflexiveEndings'>;
 };
 
-/**
- * The parts of speech that only tie other words together or stand apart
- * from them: next to a noun, a verb or an adjective one stands out at once.
- */
 /**
  * The languages whose lower case differs from every other's (Unicode
  * SpecialCasing): Turkish, Azerbaijani and Lithuanian. Every other locale
@@ -53,20 +46,6 @@ function keptPerText(work: (text: string) => string): (text: string) => string {
     return done;
   };
 }
-
-const FUNCTION_PARTS: ReadonlySet<PartOfSpeech> = new Set([
-  'preposition',
-  'conjunction',
-  'particle',
-  'interjection',
-]);
-
-/** Whether a part of speech is a function word's (a preposition, conjunction, particle or interjection). */
-/** The words of a text, split at its spaces. */
-const wordsOf = (text: string): string[] => text.split(/\s+/u);
-
-export const isFunctionPart = (part: PartOfSpeech | undefined): boolean =>
-  part !== undefined && FUNCTION_PARTS.has(part);
 
 /** A stretch of a text, from its first character to the one after its last, in UTF-16 places. */
 export interface FoundRange {
@@ -103,33 +82,6 @@ export interface TextComparison {
    * Edition that names none.
    */
   isReflexive(lemma: string): boolean;
-  /**
-   * The word in lower case without the reflexive ending `isReflexive` reads
-   * in it («користуватися» → «користувати»), its Stress marks left out; the
-   * word in lower case when it ends in none.
-   */
-  withoutReflexiveEnding(word: string): string;
-  /**
-   * The part of speech a dictionary form shows by the Edition's part of
-   * speech signs, whatever its case and Stress marks: a word's is the one
-   * whose words list it, else the one whose longest ending it ends in after
-   * letters of its own, else a noun when the Edition classes it (see
-   * `nounClassOf`). A form of several words is its head's: the part whose
-   * phrases list it whole («до речі» an adverb); a preposition when it opens
-   * with one, a word or a phrase («протягом року», «зважаючи на щось»); a
-   * verb when one of its words is; a noun when it holds a noun the Edition
-   * classes («щасливий кінець»); else its last word's that is no function
-   * word (see `isFunctionPart`), else its first word's. Unknown when no sign
-   * names it.
-   */
-  partOfSpeechOf(form: string): PartOfSpeech | undefined;
-  /**
-   * The Edition's noun class of a dictionary form, whatever its case and
-   * Stress marks: the class listing its first word any class lists
-   * («знімок екрана» takes «знімок»'s). Unknown when no class lists a word
-   * of it, or the Edition gives no classes.
-   */
-  nounClassOf(form: string): string | undefined;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
@@ -149,13 +101,7 @@ export interface TextComparison {
  * of spaces inside it as one.
  */
 export function createTextComparison({
-  languageTraits: {
-    apostrophes = [],
-    sortLocale,
-    reflexiveEndings = [],
-    partOfSpeechSigns = {},
-    nounClasses = {},
-  },
+  languageTraits: { apostrophes = [], sortLocale, reflexiveEndings = [] },
   searchLetters,
 }: TextComparisonEdition): TextComparison {
   const [apostrophe] = apostrophes;
@@ -231,66 +177,6 @@ export function createTextComparison({
     reflexiveEndingsLowerCase.find(
       (ending) => plain.length > ending.length && plain.endsWith(ending),
     );
-  const signs = PartOfSpeechSchema.options.flatMap((part) => {
-    const sign = partOfSpeechSigns[part];
-    if (sign === undefined) return [];
-    const { words = [], endings = [], phrases = [] } = sign;
-    return [
-      {
-        part,
-        words: new Set(words.map(typedAnswer)),
-        endings: endings.map(typedAnswer),
-        phrases: phrases.map((phrase) => wordsOf(typedAnswer(phrase))),
-      },
-    ];
-  });
-  /** Whether a form's words open with a phrase's, word for word. */
-  const opensWith = (words: readonly string[], phrase: readonly string[]): boolean =>
-    phrase.length <= words.length && phrase.every((word, place) => words[place] === word);
-  /** A word's part of speech, the word given as its typed-answer key. */
-  const partOfWord = (plain: string): PartOfSpeech | undefined => {
-    const listed = signs.find(({ words }) => words.has(plain));
-    if (listed !== undefined) return listed.part;
-    let longest: { part: PartOfSpeech; length: number } | undefined;
-    for (const { part, endings } of signs)
-      for (const ending of endings)
-        if (
-          plain.length > ending.length &&
-          plain.endsWith(ending) &&
-          ending.length > (longest?.length ?? 0)
-        )
-          longest = { part, length: ending.length };
-    return longest?.part;
-  };
-  const classOfNoun = new Map(
-    Object.entries(nounClasses).flatMap(([name, nouns]) =>
-      nouns.map((noun): readonly [string, string] => [typedAnswer(noun), name]),
-    ),
-  );
-  const nounClassOf = (form: string): string | undefined =>
-    wordsOf(typedAnswer(form))
-      .map((word) => classOfNoun.get(word))
-      .find((name) => name !== undefined);
-  const partOfSpeechOf = (form: string): PartOfSpeech | undefined => {
-    const words = wordsOf(typedAnswer(form));
-    const whole = signs.find(({ phrases }) =>
-      phrases.some((phrase) => phrase.length === words.length && opensWith(words, phrase)),
-    );
-    if (whole !== undefined) return whole.part;
-    if (words.length === 1)
-      return partOfWord(words[0] ?? '') ?? (nounClassOf(form) === undefined ? undefined : 'noun');
-    const opensWithPreposition = signs.some(
-      ({ part, words: listed, phrases }) =>
-        part === 'preposition' &&
-        (listed.has(words[0] ?? '') || phrases.some((phrase) => opensWith(words, phrase))),
-    );
-    if (opensWithPreposition) return 'preposition';
-    const parts = words.map(partOfWord);
-    if (parts.includes('verb')) return 'verb';
-    if (nounClassOf(form) !== undefined) return 'noun';
-    const content = parts.filter((part) => !isFunctionPart(part));
-    return content.length > 0 ? content.at(-1) : parts[0];
-  };
 
   return {
     key: (text, purpose) => keyFor[purpose](text),
@@ -298,12 +184,6 @@ export function createTextComparison({
     find,
     isApostrophe,
     isReflexive: (lemma) => reflexiveEndingOf(typedAnswer(lemma)) !== undefined,
-    withoutReflexiveEnding: (word) => {
-      const plain = typedAnswer(word);
-      return plain.slice(0, plain.length - (reflexiveEndingOf(plain)?.length ?? 0));
-    },
-    partOfSpeechOf,
-    nounClassOf,
     lowerCase,
     apostrophe,
   };

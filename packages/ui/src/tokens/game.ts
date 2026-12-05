@@ -1,3 +1,5 @@
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
+
 /** The tokens of the Game and its modes. */
 
 /** The Mascot's width beside a Round's question on the ground (board «slogo game last», D5). */
@@ -88,16 +90,12 @@ export const roundProgress = { gap: 4, skew: '-20deg' } as const;
 /**
  * Gaps and paddings of the Game's Round off the 4-pt grid, from the design:
  * between the options and between the header's parts, a tight one (the
- * progress label over its bar, «Далі» under the sheet), the sheet's own;
- * and how far
- * the largest text sizes of iOS may scale the Round's smaller text, so it
- * never breaks a word.
+ * progress label over its bar, «Далі» under the sheet), the sheet's own.
  */
 export const roundLayout = {
   gap: 10,
   tightGap: 6,
   sheetGap: 14,
-  textMaxFontScale: 1.5,
   /** The most lines a Round's prompt takes, stepping down the cards' title scale to fit. */
   promptLines: 4,
   /** The full-width tile of the Word in «Звідки слово» on the ground (board g4). */
@@ -329,3 +327,135 @@ export const typedAnswerLayout = {
   /** The field's thick ink frame on the ground (board g3). */
   frame: 2.5,
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const gameTypeRoles = {
+  /** The Games screen's title. */
+  gamesTitle: role('word', '900', 44, 44, -1, 'uppercase'),
+  /** A Game Mode's Best result at the end of its row. */
+  modeBest: role('word', '800', 12, 12),
+  /** A group's title in its band of the Games hub, «Значення». */
+  hubGroupTitle: role('ui', '800', 21, 23.1),
+  /** A slanted tag of the Games hub, «нове» or «Щодня нове». */
+  hubTag: withTextSize('number', role('ui', '700', 12, 12)),
+  /** The glyph in a Game Mode's node on the hub's timeline. */
+  hubNodeGlyph: withTextSize('fixed', role('word', '900', 19, 23.8)),
+  /** A Game Mode's name in its row of the hub. */
+  hubModeName: role('ui', '700', 17, 20.4),
+  /** A Game Mode's line under its name, in its row or on its red card. */
+  hubModeLine: role('ui', '400', 14, 18.9),
+  /** «Рекорд: 12 з 15» or «Ще розминається» under a mode's line. */
+  hubModeNote: role('ui', '700', 13, 16.9),
+  /** The chosen Game Mode's name on its red card. */
+  hubCardName: role('word', '900', 20, 25),
+  /** The chosen mode's line on its red card. */
+  hubCardLine: role('ui', '500', 14, 18.9),
+  /** `hubCardLine` whose text grows up to the number cap with the phone's text size. */
+  crosswordDayLine: withTextSize('number', role('ui', '500', 14, 18.9)),
+  /** «ГРАТИ» and «РОЗГАДАТИ» on the hub. */
+  hubButton: withTextSize('number', role('word', '800', 14, 14, 0, 'uppercase')),
+  /** «Кросворд дня» on its card of the hub. */
+  crosswordHubTitle: withTextSize('number', role('word', '900', 26, 32.5)),
+  /** The Daily Crossword's name in its screen's header, beside the back tile. */
+  crosswordHeader: withTextSize('number', role('word', '900', 19, 19, 0, 'uppercase')),
+  /** The crossing Daily Crossword's name and day on its card of the hub. */
+  crosswordCardTitle: withTextSize('number', role('word', '800', 15, 16.9)),
+  /** The line under it, its grid size and count of Words, and the solved card's time line. */
+  crosswordCardLine: withTextSize('number', role('ui', '500', 15, 19.6)),
+  /** The solved card's red mark, «✓ Розвʼязано». */
+  crosswordCardMark: withTextSize('number', role('word', '900', 19, 21.1)),
+  /** «Життів: 4 з 5» in its red label under the Round's header (board 07). */
+  roundLives: role('ui', '600', 15, 15),
+  /** A Round's head: its label and place, such as «НАГОЛОС · 6/10». */
+  roundHead: role('word', '800', 12, 12, 2, 'uppercase'),
+  /** A restyled Round's ask on its card (board 07 g3, g4), such as «Як сказати краще?» or the Word in «Звідки слово». */
+  roundAsk: role('word', '900', 32, 40),
+  /** The form a «Впиши слово» Round asks to replace, under its ask (board 07 g3): «замість «вірогідно»». */
+  roundInstead: role('ui', '500', 15, 20.6),
+  /** The Word of a «Звідки слово» Round whole on its full-width tile (board g4). */
+  roundOriginWord: role('word', '900', 26, 26, -1),
+  /** The Game Mode and the Round over the question on the ground (board «slogo game last»), such as «НАГОЛОС · 1/10». */
+  roundKicker: role('word', '800', 12, 12, 2, 'uppercase'),
+  /** A letter of the Word on its cell in «Наголос» on the ground (board «slogo game last»), a vowel's tile or a muted consonant. */
+  vowelCell: withTextSize('number', role('word', '900', 26, 32.5, 0, 'uppercase')),
+  /** The hint under the vowel buttons of «Наголос» (board 06): «Торкнись голосної, на яку падає наголос». */
+  roundHint: role('ui', '500', 15, 21),
+  /** A Quick Question's label on its ink tag (board f3), such as «ПОРАДА». */
+  quickQuestionTag: role('word', '800', 12, 12, 1, 'uppercase'),
+  /** A Quick Question's prompt on its card (board f3), such as «Як правильно?». */
+  quickQuestionPrompt: role('word', '900', 26, 28.6),
+  /** The non-standard form a Quick Question's Tip replaces, under its prompt (board f3): «замість «скіко»». */
+  quickQuestionInstead: role('ui', '500', 15, 21),
+  /** A Quick Question's option on its tile when it is a Word (board f3). */
+  quickQuestionOptionWord: role('word', '800', 15, 18.8),
+  /** A Round's option on its tile when it is a Word. */
+  roundOptionWord: role('word', '800', 19, 23.2),
+  /** A Round's option on its tile when it is a long text. */
+  roundOptionLong: role('ui', '500', 19, 26.1),
+  /** The key of a Round's option, such as «А»: a line of 20 centres the letter in its box. */
+  roundOptionKey: role('word', '900', 15, 18.8),
+  /** The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title. */
+  roundVerdict: role('word', '900', 26, 26, -0.5, 'uppercase'),
+  /**
+   * The answer card's verdict, such as «Майже. Наступне вийде.»: the banner title's
+   * type, with lines far enough apart that a wrapped line's capital marks,
+   * Й's breve and Ї's dots, clear the line over it.
+   */
+  answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
+  /** A Round's explanation, and the Definition under its prompt. */
+  roundExplanation: role('ui', '400', 19, 29.6),
+  /** A round's question when it is a text, such as a Definition to guess the Word by. */
+  roundPrompt: role('ui', '500', 26, 34),
+  /** A letter in a blank of the typed answer. */
+  blankLetter: role('word', '900', 19, 22.5),
+  /** What the user types as a Round's answer. */
+  typedAnswer: role('word', '800', 19, 22.8),
+  /** The line on a solved Daily Crossword. */
+  crosswordSolved: role('word', '500', 26, 29.7),
+  /** A Word on its cell of the Pairs Game. */
+  pairsWord: role('word', '800', 15, 17.1),
+  /** A Definition on its cell of the Pairs Game, wrapping over as many lines as it needs. */
+  pairsDefinition: role('ui', '600', 15, 19),
+  /** A letter on a tile of the Daily Crossword's Letter Wheel. */
+  crosswordLetter: withTextSize('number', role('word', '900', 26, 31.2, 0, 'uppercase')),
+  /** A letter in its fixed cell of the Daily Crossword's grid, drawn at its own size. */
+  crosswordCellLetter: withTextSize('fixed', role('word', '900', 26, 31.2, 0, 'uppercase')),
+  /** The clue of the Daily Crossword's selected word, on its bar. */
+  crosswordClue: withTextSize('clue', role('ui', '600', 15, 19.5)),
+  /** The selected word's number and direction, such as «1→», on its red badge of the clue bar. */
+  crosswordClueNumber: role('word', '900', 15, 15),
+  /** The selected word's number on its red badge of the clue bar, kept to the badge. */
+  crosswordClueBadge: withTextSize('number', role('word', '900', 15, 15)),
+  /** A letter on a path chip over the Daily Crossword's Letter Wheel: uppercase, as the tiles. */
+  crosswordPathLetter: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
+  /** A word's number in the corner of its first cell of the Daily Crossword. */
+  crosswordCellNumber: withTextSize('number', role('ui', '700', 12, 12)),
+  /** The seconds left beside a timed Game's bar. */
+  timerSeconds: role('word', '800', 15, 18.2),
+  /** The Game Review's title. */
+  reviewTitle: role('word', '800', 15, 15),
+  /** The ✓ or ✗ on a Round's mark in the Game Review. */
+  reviewMark: role('word', '900', 15, 15),
+  /** A Round's Lemma in the Game Review. */
+  reviewWord: role('ui', '700', 15, 17),
+  /** The title on the red panel of the Game's result. */
+  resultTitle: role('word', '900', 44, 41.8, -1.5),
+  /** `resultTitle` whose text grows up to the number cap with the phone's text size. */
+  posterResultTitle: withTextSize('number', role('word', '900', 44, 41.8, -1.5)),
+  /** The line under the title of the Game's result. */
+  resultLine: role('ui', '700', 15, 18.8),
+  /** The name of a setting tile on «Мої Теми», «РІДКІСТЬ». */
+  mixSettingLabel: withTextSize('number', role('word', '800', 12, 12, 1.2)),
+  /** The value of a setting tile on «Мої Теми», «1–5» or «3/4». */
+  mixSettingValue: withTextSize('number', role('word', '900', 19, 19, -0.5)),
+  /** A group's heading on «Мої Теми», «Світ навколо». */
+  mixGroupName: withTextSize('number', role('word', '900', 19, 21, -0.4)),
+  /** A Category's name under its cover in a two-column group. */
+  mixCoverName: withTextSize('number', role('word', '800', 15, 17.3)),
+  /** A Category's name under its cover in a three-column group. */
+  mixCoverNameSmall: withTextSize('number', role('ui', '700', 12, 14.4)),
+  /** A letter on its chip of a Round's chips form. */
+  chipLetter: role('word', '900', 26, 30),
+  /** A word on its chip of a Round's chips form, smaller so an expression of 8 words fits. */
+  chipWord: role('word', '800', 19, 23.2),
+} as const satisfies Record<string, TypeRoleSpec>;

@@ -18,10 +18,10 @@ import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
 import {
   blockGap,
   entryCardFrame,
-  fontScaleCap,
   minTouchTarget,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { capitalised } from './capitalised';
 import { SeenDepthContext } from './seen-depth';
@@ -100,6 +100,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
           : selected.own === undefined
             ? sources.map((source, index) => (
                 <WholeLinesText
+                  {...roleTextSize('meta')}
                   key={index}
                   testID={`${testID}-source-${String(index)}`}
                   {...voice}
@@ -146,8 +147,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
                 )}
                 {/* A long name shrinks to keep to one line in its column, never breaking mid-word (owner 15.11). */}
                 <Text
-                  // The tab bar keeps the card's room for its definition at the largest text sizes.
-                  maxFontSizeMultiplier={fontScaleCap.number}
+                  {...roleTextSize(on && !disabled ? 'cardTabSelected' : 'cardTab')}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
@@ -309,8 +309,7 @@ function FitPanel({
       style={styles.link}
     >
       <Text
-        // Its line is kept in the fixed room: at the largest text size it was cut through (#2257).
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('textLink')}
         style={[typeStyle('textLink', tokens), { color: tokens.colors.accentText }]}
       >
         {expanded ? strings.wordCard.tabLess : strings.wordCard.tabMore}

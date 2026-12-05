@@ -1,6 +1,13 @@
 'use no memo';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type StyleProp,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -17,12 +24,12 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   crossingCrosswordLayout,
   crosswordLayout,
-  fontScaleCap,
   minTouchTarget,
   motion,
   offsetShadow,
   roleAt,
   roleSize,
+  roleTextSize,
   type TypeRole,
   typeStyle,
 } from '../tokens';
@@ -63,17 +70,20 @@ const POP_UP = {
  * white cells with their numbers and letters, the current Word's cells
  * highlighted and a solved Word's cells red, with a short pop as they turn,
  * calmed under Reduce Motion. A tap on a white cell asks `onSelect`; the grid
- * holds no rules. It takes the room its owner leaves it, so its cell is the
- * board's, or less on a short screen, but never below the smallest cell that
- * keeps its letter legible; the owner keeps that room steady during play.
+ * holds no rules. Its cell is the board's, or less in the room the Daily
+ * Crossword's board leaves it, but never below the smallest cell that keeps its
+ * letter legible.
  */
 export function CrossingGrid({
   cells,
   onSelect,
+  style,
   testID,
 }: {
   cells: readonly (readonly CrossingGridCell[])[];
   onSelect: (place: CrosswordPlace) => void;
+  /** How its room yields in the board's column. */
+  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
   const { colors, radii } = useTokens();
@@ -108,7 +118,7 @@ export function CrossingGrid({
       onLayout={({ nativeEvent: { layout } }) => {
         setRoom({ width: layout.width, height: layout.height });
       }}
-      style={[styles.room, { flexBasis: span(boardCell), minHeight: span(minCell) }]}
+      style={[styles.room, style, { flexBasis: span(boardCell), minHeight: span(minCell) }]}
     >
       <View testID={testID} style={styles.grid}>
         {cells.map((row, r) => (
@@ -256,10 +266,10 @@ const Cell = memo(function Cell({
         {/* The number goes last, over the letter, so nothing covers it. */}
         <Text
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.fixed}
+          {...roleTextSize('crosswordCellLetter')}
           style={[
-            typeStyle('crosswordLetter', tokens),
-            roleAt('crosswordLetter', letterSize),
+            typeStyle('crosswordCellLetter', tokens),
+            roleAt('crosswordCellLetter', letterSize),
             { color: ink },
             cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
           ]}
@@ -268,7 +278,7 @@ const Cell = memo(function Cell({
         </Text>
         {cell.number !== undefined && (
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('crosswordCellNumber')}
             style={[
               typeStyle('crosswordCellNumber', tokens),
               scaledRole('crosswordCellNumber', side),
@@ -310,10 +320,9 @@ function sameCell(before: CellProps, after: CellProps) {
  * Word's number and direction on a red chip, its clue, read with both, and
  * «next», which moves to the next open Word. Its room is as tall as the bar
  * of the crossword's longest clue at its width, so the grid over it keeps one
- * size for every Word; the ink plate itself hugs the current clue. On a short
- * screen the room gives that height up once the grid has shrunk to its least,
- * so the Letter Wheel under it keeps its size, and iOS shrinks a clue taller
- * than the room left until the whole of it fits: never cut.
+ * size for every Word; the ink plate itself hugs the current clue. When the
+ * board's column gives that height up, it shrinks a clue taller than the room
+ * left until the whole of it fits: never cut.
  */
 export function CrossingClueBar({
   number,
@@ -322,6 +331,7 @@ export function CrossingClueBar({
   label,
   next,
   onNext,
+  style,
   testID,
 }: {
   /** The chip, such as «1→». */
@@ -334,6 +344,8 @@ export function CrossingClueBar({
   /** What VoiceOver reads for «next», such as «Наступне слово». */
   next: string;
   onNext: () => void;
+  /** How its room yields in the board's column. */
+  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
   // The height the room has been left, and the least a bar is (one short line beside its chip
@@ -364,7 +376,7 @@ export function CrossingClueBar({
     // clue past the room's edge. The row is as tall as its tallest bar on any width and font size.
     <View
       testID={`${testID}-room`}
-      style={[styles.clueRoom, least === undefined ? undefined : { minHeight: least }]}
+      style={[styles.clueRoom, style, least === undefined ? undefined : { minHeight: least }]}
       onLayout={({ nativeEvent: { layout } }) => {
         if (layout.height > 0) setRoom(layout.height);
       }}
@@ -444,8 +456,8 @@ function ClueBarFace({
   const chip = (
     <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
-        style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
+        {...roleTextSize('crosswordClueBadge')}
+        style={[typeStyle('crosswordClueBadge', tokens), { color: colors.onAccent }]}
       >
         {number}
       </Text>
@@ -466,7 +478,7 @@ function ClueBarFace({
       <View style={bar}>
         <View style={styles.clueText}>
           {chip}
-          <Text maxFontSizeMultiplier={fontScaleCap.clue} style={clueStyle}>
+          <Text {...roleTextSize('crosswordClue')} style={clueStyle}>
             {clue}
           </Text>
         </View>
@@ -487,7 +499,7 @@ function ClueBarFace({
         style={styles.clueText}
       >
         {chip}
-        <Text testID={`${testID}-clue`} maxFontSizeMultiplier={fontScaleCap.clue} style={clueStyle}>
+        <Text testID={`${testID}-clue`} {...roleTextSize('crosswordClue')} style={clueStyle}>
           {clue}
         </Text>
       </View>
@@ -507,8 +519,8 @@ function ClueBarFace({
 const noop = () => undefined;
 
 const styles = StyleSheet.create({
-  // The room the grid may take: its full size at most, shrinking when the screen is short.
-  room: { flexShrink: 1, alignSelf: 'stretch', alignItems: 'center' },
+  // The room the grid may take: its full size at most.
+  room: { alignSelf: 'stretch', alignItems: 'center' },
   grid: { gap: crossingCrosswordLayout.cellGap },
   row: { flexDirection: 'row', gap: crossingCrosswordLayout.cellGap },
   cell: {
@@ -517,9 +529,7 @@ const styles = StyleSheet.create({
   },
   cellNumber: { position: 'absolute' },
   cellNumberMiddle: { left: 0, right: 0, textAlign: 'center' },
-  // Gives up the height kept for a longer clue before the Letter Wheel gives up any.
   clueRoom: {
-    flexShrink: 1,
     alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'flex-start',

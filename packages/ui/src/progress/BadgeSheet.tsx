@@ -6,7 +6,7 @@ import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeSheet, fontScaleCap, typeStyle } from '../tokens';
+import { badgeSheet, typeStyle, roleTextSize } from '../tokens';
 import { markStateOf, type BadgeGridItem } from './BadgeGrid';
 import { BadgeMark } from './BadgeMark';
 
@@ -80,7 +80,7 @@ function BadgeSheetContent({
         />
       </View>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('badgeSheetName')}
         {...voice}
         accessibilityRole="header"
         style={[typeStyle('badgeSheetName', tokens), styles.name, { color: colors.ink }]}
@@ -88,6 +88,7 @@ function BadgeSheetContent({
         {badge.name}
       </Text>
       <Text
+        {...roleTextSize('sub')}
         {...voice}
         testID="badge-sheet-condition"
         style={[typeStyle('sub', tokens), styles.condition, { color: colors.ink }]}
@@ -95,6 +96,7 @@ function BadgeSheetContent({
         {badge.condition}
       </Text>
       <Text
+        {...roleTextSize('sub')}
         {...voice}
         testID="badge-sheet-status"
         style={[typeStyle('sub', tokens), styles.status, { color: colors.muted }]}

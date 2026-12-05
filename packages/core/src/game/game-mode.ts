@@ -3,6 +3,7 @@ import type { LanguageTraits } from '@slovo/contracts';
 import type { RoundForm } from './answer-forms';
 import type { Edition } from '../edition/edition';
 import type { TextComparison } from '../text/text-comparison';
+import type { DistractorTraits } from './distractors/grammar';
 import type { AskableEntry, AskableKind, KindRefusal, ShownKind } from '../entries/entries';
 import type { Random } from '../ports';
 
@@ -18,7 +19,8 @@ export type { FixedChip } from './chips-form';
  */
 export type GameEdition = Pick<Edition, 'isFeatureEnabled'> &
   Partial<Pick<Edition, 'originLanguages'>> & {
-    readonly languageTraits: Pick<LanguageTraits, 'stress' | 'expressionPunctuation'>;
+    readonly languageTraits: Pick<LanguageTraits, 'stress' | 'expressionPunctuation'> &
+      DistractorTraits;
   };
 
 /**

@@ -2,7 +2,7 @@
   "name": "@slovo/studio-scenes",
   "version": "0.0.0",
   "private": true,
-  "description": "Студія Рупора's Remotion composition of a Scenario, shared by apps/studio (the player and the browser render) and apps/studio-render (ADR 0219).",
+  "description": "Студія Рупора's Remotion pieces of video (an overlay, a free-style video) and «Пост» slides, shared by apps/studio (the player and the browser render) and apps/studio-render (ADR 0219, 0221).",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

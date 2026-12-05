@@ -14,7 +14,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useNameSubmit } from './useNameSubmit';
-import { collectionNameField, typeStyle } from '../tokens';
+import { collectionNameField, typeStyle, roleTextSize } from '../tokens';
 import { Button } from './Button';
 import { TitledSheet } from './TitledSheet';
 
@@ -114,6 +114,7 @@ export function NameSheet({
         ]}
       >
         <TextInput
+          {...roleTextSize('fieldText')}
           testID={`${testID}-input`}
           accessibilityLabel={placeholder}
           {...voice}
@@ -135,6 +136,7 @@ export function NameSheet({
           style={[typeStyle('fieldText', tokens), styles.input, { color: colors.ink }]}
         />
         <Text
+          {...roleTextSize('collectionCardCount')}
           testID={`${testID}-counter`}
           {...voice}
           style={[
@@ -147,6 +149,7 @@ export function NameSheet({
       </Animated.View>
       {refusal !== undefined && (
         <Text
+          {...roleTextSize('fieldProblem')}
           testID={`${testID}-refusal`}
           {...voice}
           style={[typeStyle('fieldProblem', tokens), styles.refusal, { color: colors.accentText }]}

@@ -5,7 +5,9 @@ import { onTestFinished } from 'vitest';
 import { createDatabase, type Database } from '../../database/database';
 import { studioGenerations, studioRenders } from '../../database/schema';
 import { importedDatabases, silentLogger } from '../../test-support';
-import { memoryStudioFiles } from '../studio-fakes';
+import { createRenderQueue } from '../render/render-queue';
+import { createFakeStudioPorts, memoryStudioFiles } from '../studio-fakes';
+import { createStudioOwnerAlerts } from '../telegram/owner-alerts';
 import { studioLibraryApi } from './library-api';
 
 const ownDatabase = importedDatabases();
@@ -34,7 +36,21 @@ export async function libraryBackend(start = '2026-11-01T10:00:00.000Z') {
   onTestFinished(() => database.close());
   const files = memoryStudioFiles();
   const clock = handClock(start);
-  const api = studioLibraryApi({ database, clock, files });
+  const ports = { ...createFakeStudioPorts(), files };
+  const queue = createRenderQueue({
+    database,
+    clock,
+    ports,
+    alerts: createStudioOwnerAlerts({
+      database,
+      messenger: ports.messenger,
+      now: () => clock.now(),
+    }),
+    callbackUrl: 'https://studio.test/api/render-callback',
+    studioUrl: (path) => `https://studio.test${path}`,
+    freestyleRuntime: 'runtime-a',
+  });
+  const api = studioLibraryApi({ database, clock, files, renders: queue.renders });
   const request = (path: string, init?: RequestInit) =>
     api.request(new Request(new URL(path, 'https://studio.test'), init));
   return {

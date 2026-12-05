@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { badgeFamilies, fontScaleCap, STACK_AT_FONT_SCALE, typeStyle } from '../tokens';
+import { badgeFamilies, STACK_AT_FONT_SCALE, typeStyle, roleTextSize } from '../tokens';
 import { useTextScale } from '../text-scale';
 import type { BadgeGridItem } from './BadgeGrid';
 import { BadgeMark } from './BadgeMark';
@@ -78,20 +78,20 @@ export function BadgeFamilies({
               />
               <View style={stacked ? styles.stackedName : styles.name}>
                 <WholeWordsText
+                  {...roleTextSize('badgeFamilyName')}
                   accessibilityRole="header"
                   {...voice}
                   lines={badgeFamilies.nameLines}
-                  maxFontSizeMultiplier={fontScaleCap.number}
                   text={family.name}
                   typeRole="badgeFamilyName"
                   style={[typeStyle('badgeFamilyName', tokens), { color: colors.ink }]}
                 />
                 <Text
+                  {...roleTextSize('progressCount')}
                   testID={`${id}-count`}
                   {...voice}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  maxFontSizeMultiplier={fontScaleCap.number}
                   style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
                 >
                   {count(words.count, size)}
@@ -99,24 +99,24 @@ export function BadgeFamilies({
               </View>
             </View>
             <Text
+              {...roleTextSize('badgeFamilyText')}
               testID={`${id}-description`}
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.text}
               style={[typeStyle('badgeFamilyText', tokens), { color: colors.ink }]}
             >
               {family.description}
             </Text>
             <View testID={`${id}-shape`} style={[styles.shape, { borderTopColor: colors.line }]}>
               <Text
+                {...roleTextSize('badgeFamilyLabel')}
                 {...voice}
-                maxFontSizeMultiplier={fontScaleCap.number}
                 style={[typeStyle('badgeFamilyLabel', tokens), { color: colors.muted }]}
               >
                 {words.shape}
               </Text>
               <Text
+                {...roleTextSize('progressCount')}
                 {...voice}
-                maxFontSizeMultiplier={fontScaleCap.number}
                 style={[typeStyle('progressCount', tokens), { color: colors.ink }]}
               >
                 {words.shapes[family.shape]}

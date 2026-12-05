@@ -2,8 +2,7 @@ import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
-import { distractorOrder } from '../entries/form-fit';
-import { shuffled } from '../shuffled';
+import { distractorOrder, optionsOf, pickDistractors } from '../game/distractors';
 import type { TextComparison } from '../text/text-comparison';
 
 /**
@@ -40,18 +39,23 @@ export function meaningQuiz(
 ): MeaningQuiz | undefined {
   const keyOf = (meaning: string) => comparison.key(meaning, 'definition');
   const right = definitionAmongSeveral(word);
-  const meanings = [right];
-  const keys = new Set([keyOf(right), keyOf(word.primaryDefinition)]);
   const candidates = others.filter((other) => other.lemma !== word.lemma);
-  for (const other of distractorOrder(word, candidates, random, comparison)) {
-    if (meanings.length === QUIZ_MEANINGS) break;
-    const shown = definitionAmongSeveral(other);
-    const key = keyOf(shown);
-    if (keys.has(key) || keys.has(keyOf(other.primaryDefinition))) continue;
-    keys.add(key);
-    meanings.push(shown);
-  }
-  if (meanings.length < QUIZ_MEANINGS) return undefined;
-  const order = shuffled(meanings, random);
-  return { meanings: order, right: order.indexOf(right) };
+  const offers = function* () {
+    for (const other of distractorOrder(word, candidates, random, comparison)) {
+      const shown = definitionAmongSeveral(other);
+      yield [{ key: keyOf(shown), ruledOutBy: keyOf(other.primaryDefinition), shown }];
+    }
+  };
+  const picked = pickDistractors(keyOf(right), offers(), {
+    taken: [keyOf(word.primaryDefinition)],
+    count: QUIZ_MEANINGS - 1,
+  });
+  const chosen = optionsOf(
+    right,
+    picked.map(({ shown }) => shown),
+    random,
+    QUIZ_MEANINGS - 1,
+  );
+  if (chosen === undefined) return undefined;
+  return { meanings: chosen.options, right: chosen.correct };
 }

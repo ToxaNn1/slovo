@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { badgeGrid, badgeNewTag, fontScaleCap, roleSize, typeStyle } from '../tokens';
+import { badgeGrid, badgeNewTag, fontScaleCap, roleSize, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark, type BadgeMarkState } from './BadgeMark';
 
 /** What the grid shows of one Badge: earned and maybe new, or not yet, with its progress. */
@@ -103,7 +103,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
             <Text
               accessibilityRole="header"
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.number}
+              {...roleTextSize(screen ? 'badgeScreenFamily' : 'badgeFamily')}
               style={[
                 typeStyle(screen ? 'badgeScreenFamily' : 'badgeFamily', tokens),
                 { color: screen ? colors.ink : colors.muted },
@@ -116,7 +116,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 testID={`badge-family-${family.id}-count`}
                 {...voice}
                 numberOfLines={1}
-                maxFontSizeMultiplier={fontScaleCap.number}
+                {...roleTextSize(screen ? 'progressCount' : 'badgeFamily')}
                 style={[
                   typeStyle(screen ? 'progressCount' : 'badgeFamily', tokens),
                   { color: colors.muted },
@@ -166,9 +166,9 @@ export function BadgeGrid<B extends BadgeGridItem>({
                   // The name keeps whole words: «Серія» shrinks to its line rather than break.
                   <View style={styles.name}>
                     <WholeWordsText
+                      {...roleTextSize('badgeCardName')}
                       testID={`badge-${badge.id}-name`}
                       lines={badgeGrid.card.lines.name}
-                      maxFontSizeMultiplier={fontScaleCap.number}
                       {...voice}
                       text={badge.name}
                       typeRole="badgeCardName"
@@ -182,8 +182,8 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 )}
                 {screen && conditionOf !== undefined && (
                   <Text
+                    {...roleTextSize('badgeCardCondition')}
                     testID={`badge-${badge.id}-condition`}
-                    maxFontSizeMultiplier={fontScaleCap.number}
                     numberOfLines={badgeGrid.card.lines.condition}
                     {...voice}
                     style={[
@@ -197,8 +197,8 @@ export function BadgeGrid<B extends BadgeGridItem>({
                 )}
                 {screen && statusOf !== undefined && (
                   <Text
+                    {...roleTextSize('badgeCardStatus')}
                     testID={`badge-${badge.id}-status`}
-                    maxFontSizeMultiplier={fontScaleCap.number}
                     numberOfLines={badgeGrid.card.lines.status}
                     {...voice}
                     style={[

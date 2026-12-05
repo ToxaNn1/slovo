@@ -6,7 +6,6 @@ import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { Button } from '../primitives/Button';
 import {
-  fontScaleCap,
   halftone,
   mascotWidth,
   resultLayout,
@@ -14,6 +13,7 @@ import {
   typeRoles,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -118,6 +118,7 @@ export function ResultPanel({
       <View testID={testID} style={styles.panelFoot}>
         <View accessible accessibilityRole="header" {...voice} style={styles.text}>
           <WholeWordsText
+            {...roleTextSize('resultTitle')}
             text={title}
             typeRole="resultTitle"
             tracking={TITLE_TRACKING}
@@ -125,8 +126,8 @@ export function ResultPanel({
           />
           {line === undefined ? null : (
             <Text
+              {...roleTextSize('resultLine')}
               testID={lineTestID}
-              maxFontSizeMultiplier={fontScaleCap.text}
               style={[typeStyle('resultLine', tokens), { color: keyInk }]}
             >
               {line}
@@ -191,14 +192,14 @@ export function ResultNumber({
       style={[styles.number, { backgroundColor: colors.surfaceSunken }]}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('eyebrow')}
         numberOfLines={1}
         style={[typeStyle('eyebrow', tokens), { color: colors.muted }]}
       >
         {label}
       </Text>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('screenTitle')}
         style={[typeStyle('screenTitle', tokens), { color: colors.ink }]}
       >
         {value}

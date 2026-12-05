@@ -23,7 +23,6 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
-  fontScaleCap,
   motion,
   pressedFade,
   railScreen as place,
@@ -31,6 +30,7 @@ import {
   typeStyle,
   withAlpha,
   type Wedge as WedgePoints,
+  roleTextSize,
 } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
 
@@ -115,7 +115,7 @@ export function RailScreenHero({
               </Text>
             </View>
             <Text
-              maxFontSizeMultiplier={fontScaleCap.number}
+              {...roleTextSize('railTitle')}
               {...voice}
               accessibilityRole="header"
               style={text('railTitle')}
@@ -222,7 +222,11 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
         ]}
       >
         <ToggleIcon testID={`${common.testID}-icon`} on={on} color={on ? cream : keyInk} />
-        <Text {...voice} style={[typeStyle('railAdd', tokens), { color: on ? cream : keyInk }]}>
+        <Text
+          {...roleTextSize('railAdd')}
+          {...voice}
+          style={[typeStyle('railAdd', tokens), { color: on ? cream : keyInk }]}
+        >
           {action.label}
         </Text>
       </Pressable>

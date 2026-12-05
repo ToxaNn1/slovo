@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { collectionMenu, disabledOpacity, typeStyle } from '../tokens';
+import { collectionMenu, disabledOpacity, typeStyle, roleTextSize } from '../tokens';
 
 /** One row of the menu's group. */
 interface MenuRow {
@@ -102,6 +102,7 @@ export function CollectionMenuSheet({
             ]}
           >
             <Text
+              {...roleTextSize('rowLabel')}
               style={[
                 typeStyle('rowLabel', tokens),
                 { color: row.key === 'delete' ? colors.accentText : colors.ink },

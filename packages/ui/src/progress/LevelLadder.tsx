@@ -4,7 +4,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, levelLadder, typeStyle } from '../tokens';
+import { levelLadder, typeStyle, roleTextSize } from '../tokens';
 
 /** Where the reader stands on a rung of the ladder. */
 export type LadderState = 'passed' | 'current' | 'ahead';
@@ -91,18 +91,18 @@ export function LevelLadder({
                 style={styles.inset}
               />
               <Text
+                {...roleTextSize('ladderNumber')}
                 testID={id(`${String(index)}-first`)}
-                maxFontSizeMultiplier={1}
                 style={[typeStyle('ladderNumber', tokens), { color: face.number }]}
               >
                 {String(rung.first)}
               </Text>
             </View>
             <Text
+              {...roleTextSize('ladderName')}
               {...voice}
               numberOfLines={1}
               adjustsFontSizeToFit
-              maxFontSizeMultiplier={fontScaleCap.number}
               style={[typeStyle('ladderName', tokens), { color: text }]}
             >
               {rung.name}
@@ -110,15 +110,15 @@ export function LevelLadder({
             {/* The card keeps its width: at a large text size these stop growing, and a word
                 still too wide for the card shrinks rather than break. */}
             <WholeWordsText
+              {...roleTextSize('ladderCaption')}
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.number}
               text={rung.caption}
               typeRole="ladderCaption"
               style={[typeStyle('ladderCaption', tokens), { color: text }]}
             />
             <WholeWordsText
+              {...roleTextSize('soonTag')}
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.number}
               text={tags[rung.state]}
               typeRole="soonTag"
               style={[typeStyle('soonTag', tokens), { color: text }]}

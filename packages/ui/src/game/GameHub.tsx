@@ -14,11 +14,11 @@ import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   disabledOpacity,
-  fontScaleCap,
   gameHub,
   pressedFade,
   typeStyle,
   withAlpha,
+  roleTextSize,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
@@ -44,9 +44,9 @@ export function GamesTitle({ children }: { children: string }) {
   const { voice } = useEdition();
   return (
     <Text
+      {...roleTextSize('gamesTitle')}
       {...voice}
       accessibilityRole="header"
-      maxFontSizeMultiplier={fontScaleCap.text}
       style={[typeStyle('gamesTitle', tokens), styles.slanted, { color: tokens.colors.ink }]}
     >
       {children}
@@ -98,9 +98,9 @@ export function GameHubBand({
       {title !== undefined && (
         <View style={styles.bandTitle}>
           <Text
+            {...roleTextSize('hubGroupTitle')}
             {...voice}
             accessibilityRole="header"
-            maxFontSizeMultiplier={fontScaleCap.text}
             style={[typeStyle('hubGroupTitle', tokens), { color: colors.ink }]}
           >
             {title}
@@ -121,8 +121,8 @@ export function HubTag({ text }: { text: string }) {
   return (
     <View style={[styles.tag, { backgroundColor: tokens.colors.accent }]}>
       <Text
+        {...roleTextSize('hubTag')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         style={[typeStyle('hubTag', tokens), { color: keyInk }]}
       >
         {text}
@@ -217,7 +217,7 @@ export function GameHubMode({
         ]}
       >
         <DigitText
-          maxFontSizeMultiplier={fontScaleCap.fixed}
+          {...roleTextSize('hubNodeGlyph')}
           numberOfLines={1}
           adjustsFontSizeToFit
           style={[typeStyle('hubNodeGlyph', tokens), styles.slanted, { color: node.ink }]}
@@ -237,7 +237,7 @@ export function GameHubMode({
       ) : (
         <View style={styles.texts}>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize('hubModeName')}
             style={[
               typeStyle('hubModeName', tokens),
               { color: mark === 'locked' ? colors.muted : colors.ink },
@@ -246,14 +246,14 @@ export function GameHubMode({
             {title}
           </Text>
           <Text
-            maxFontSizeMultiplier={fontScaleCap.text}
+            {...roleTextSize('hubModeLine')}
             style={[typeStyle('hubModeLine', tokens), { color: colors.muted }]}
           >
             {line}
           </Text>
           {note !== undefined && (
             <DigitText
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('hubModeNote')}
               style={[
                 typeStyle('hubModeNote', tokens),
                 { color: mark === 'locked' ? colors.muted : colors.ink },
@@ -304,22 +304,22 @@ function ChosenCard({
         <Rect width="100%" height="100%" fill={`url(#${dots})`} />
       </Svg>
       <Text
+        {...roleTextSize('hubCardName')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('hubCardName', tokens), styles.slanted, { color: light.ink }]}
       >
         {title}
       </Text>
       <Text
+        {...roleTextSize('hubCardLine')}
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.text}
         style={[typeStyle('hubCardLine', tokens), { color: light.ink }]}
       >
         {line}
       </Text>
       {note !== undefined && (
         <DigitText
-          maxFontSizeMultiplier={fontScaleCap.text}
+          {...roleTextSize('hubModeNote')}
           style={[typeStyle('hubModeNote', tokens), { color: light.ink }]}
         >
           {note}
@@ -337,7 +337,7 @@ function ChosenCard({
         ]}
       >
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('hubButton')}
           style={[typeStyle('hubButton', tokens), { color: light.background }]}
         >
           {play}

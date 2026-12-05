@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { codeCellDrawing, fontScaleCap, space, typeStyle } from '../tokens';
+import { codeCellDrawing, space, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from './DigitText';
 
 /**
@@ -63,8 +63,8 @@ export function CodeCells({
             ]}
           >
             <DigitText
+              {...roleTextSize('goalNumber')}
               testID={`${testID}-cell-${String(index)}`}
-              maxFontSizeMultiplier={fontScaleCap.number}
               style={[typeStyle('goalNumber', tokens), { color: colors.ink }]}
             >
               {value[index] ?? ''}

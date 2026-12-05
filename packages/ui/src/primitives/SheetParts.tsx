@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, space, typeStyle } from '../tokens';
+import { space, typeStyle, roleTextSize } from '../tokens';
 
 /** The title band's padding above and below, and how far it reaches left of the sheet's edge, from the design. */
 const TITLE_BAND = { vertical: 10, outset: 2 };
@@ -35,6 +35,7 @@ export function SheetTitle({
   const [lift, setLift] = useState(0);
   return (
     <Text
+      {...roleTextSize('sheetTitle')}
       accessibilityRole="header"
       onLayout={({ nativeEvent }) => {
         setLift(nativeEvent.layout.width * TITLE_LIFT);
@@ -42,7 +43,6 @@ export function SheetTitle({
       {...voice}
       numberOfLines={numberOfLines}
       ellipsizeMode="tail"
-      maxFontSizeMultiplier={fontScaleCap.number}
       style={[
         typeStyle('sheetTitle', tokens),
         styles.title,

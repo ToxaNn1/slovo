@@ -17,6 +17,7 @@ import {
   typeRoles,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { usePageTurnActions } from '../primitives/VerticalPager';
@@ -91,14 +92,13 @@ export function IdiomCardBody({
             style={styles.header}
           >
             <WholeWordsText
+              {...roleTextSize('idiomExpression')}
               flying={flying}
               text={capitalised(card.expression, voice.accessibilityLanguage)}
               size={expressionSize}
               typeRole="idiomExpression"
               testID="idiom-expression"
               stepped
-              // A title of 36 or more keeps its size at every OS text size.
-              allowFontScaling={false}
               lines={3}
               style={[typeStyle('idiomExpression', tokens), { color: colors.ink }]}
             />
@@ -139,6 +139,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
       return (
         <>
           <WholeLinesText
+            {...roleTextSize('idiomEssence')}
             testID="idiom-definition"
             accessibilityLabel={withoutStress(tab.definition)}
             {...voice}
@@ -169,6 +170,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
     case 'origin':
       return (
         <WholeLinesText
+          {...roleTextSize('idiomEtymology')}
           testID="idiom-etymology"
           accessibilityLabel={withoutStress(tab.etymology)}
           {...voice}

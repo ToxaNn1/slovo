@@ -15,7 +15,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { PressedTile } from '../primitives/PressedTile';
-import { fontScaleCap, orderedChipsLayout, space, typeStyle } from '../tokens';
+import { orderedChipsLayout, space, roleTextSize, typeStyle } from '../tokens';
 import { RIGHT_FILL, WRONG_FILL } from './round-motion';
 
 /** How faint a chip placed in the line stays among the shuffled ones. */
@@ -343,7 +343,7 @@ function ChipText({ text, kind, color }: { text: string; kind: 'letter' | 'word'
   const tokens = useTokens();
   return (
     <Text
-      maxFontSizeMultiplier={fontScaleCap.text}
+      {...roleTextSize(kind === 'letter' ? 'chipLetter' : 'chipWord')}
       style={[typeStyle(kind === 'letter' ? 'chipLetter' : 'chipWord', tokens), { color }]}
     >
       {text}

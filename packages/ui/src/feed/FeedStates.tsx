@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, space, tornThread, typeStyle } from '../tokens';
+import { space, tornThread, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 
@@ -42,12 +42,13 @@ export function FeedError({
         {...voice}
       >
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('errorTitle')}
           style={[typeStyle('errorTitle', tokens), styles.center, { color: colors.ink }]}
         >
           {title}
         </Text>
         <Text
+          {...roleTextSize('errorText')}
           style={[typeStyle('errorText', tokens), styles.errorMessage, { color: colors.muted }]}
         >
           {message}

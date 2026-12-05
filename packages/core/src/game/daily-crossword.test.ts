@@ -5,11 +5,17 @@ import { openComposition } from '../composition';
 import type { FeatureSwitch } from '../index';
 import { type Word } from '@slovo/contracts';
 import { createMemoryContentPort } from '../testing';
-import { fakeClock, seededRandom, testEdition, word } from '../test-support';
+import { parseLocalDate, type LocalDate } from '../local-date';
+import { createSubject, type Subject } from '../subject';
+import { fakeClock, seededRandom, testEdition, testSchedule, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
-import { openCrossingCrossword, type CrossingCrossword } from './crossing-crossword-progress';
+import {
+  openDailyCrossword,
+  type CrossingCrossword,
+  type CrossingReaderAction,
+} from './daily-crossword';
 import { vocabulary } from './crossing-crossword.test-support';
-import { crossingCellKey, type CrossingAction } from './crossing-play';
+import { crossingCellKey } from './crossing-play';
 import type { CrosswordSolve, CrosswordXp } from './crossword-ports';
 import type { XpAction } from './game-xp';
 
@@ -44,7 +50,8 @@ function fakeXp(synced: Readonly<Record<string, CrosswordSolve>> = {}) {
   return { xp, awards, committed: () => committed };
 }
 
-async function open({
+/** The Daily Crossword over fakes: its clock and schedule, the day turns and eligibility changes a test publishes. */
+async function daily({
   records = new Map<string, string>(),
   start = '2026-11-04T09:00:00Z',
   under = vocabulary,
@@ -60,10 +67,18 @@ async function open({
   analytics?: Pick<Analytics, 'track'>;
 } = {}) {
   const userState = await openUserState({ port: createMemoryUserStatePort(records) });
-  return openCrossingCrossword({
-    entries: { wordsInRarityRange: () => Promise.resolve(under) },
+  const time = fakeClock(start);
+  const { schedule, advance } = testSchedule(time);
+  const dayTurned = createSubject<LocalDate>();
+  const eligibility: Subject<void> = createSubject();
+  const words = { under };
+  const crosswords = openDailyCrossword({
+    entries: { wordsInRarityRange: () => Promise.resolve(words.under) },
     userState,
-    clock: fakeClock(start).clock,
+    clock: time.clock,
+    schedule,
+    dayTurned,
+    eligibility,
     edition: {
       isFeatureEnabled: (feature) => on.includes(feature),
       languageTraits: testEdition().languageTraits,
@@ -71,19 +86,41 @@ async function open({
     ...(xp ? { xp } : {}),
     ...(analytics ? { analytics } : {}),
   });
+  return { crosswords, time, advance, dayTurned, eligibility, words };
 }
 
-async function opened(options: Parameters<typeof open>[0] = {}) {
-  const opening = await open(options);
-  if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
-  return opening.crossword;
+const open = async (options: Parameters<typeof daily>[0] = {}) =>
+  (await daily(options)).crosswords.open();
+
+const openOf = async (opening: Promise<Awaited<ReturnType<typeof open>>>) => {
+  const it = await opening;
+  if (it.kind !== 'open') throw new Error(`Expected the puzzle, got ${it.kind}`);
+  return it.crossword;
+};
+
+/** Keeps the crossword on screen for this many seconds of its clock. */
+async function count(
+  crossword: CrossingCrossword,
+  advance: (ms: number) => Promise<void>,
+  seconds: number,
+) {
+  crossword.resume();
+  await advance(seconds * 1000);
+}
+
+const opened = (options: Parameters<typeof daily>[0] = {}) => openOf(open(options));
+
+/** Today's crossword with the clock it counts its Solve time by. */
+async function timed(options: Parameters<typeof daily>[0] = {}) {
+  const day = await daily(options);
+  return { ...day, crossword: await openOf(day.crosswords.open()) };
 }
 
 /** Selects the Word of this index and traces these letters on its wheel, then releases. */
 async function trace(crossword: CrossingCrossword, index: number, letters: readonly string[]) {
   const target = crossword.puzzle.words[index];
   if (!target) throw new Error('No such Word');
-  const select: CrossingAction = { type: 'select', place: target.start };
+  const select: CrossingReaderAction = { type: 'select', place: target.start };
   await crossword.play(select);
   if (crossword.state.current !== index) await crossword.play(select);
   const used = new Set<number>();
@@ -122,12 +159,12 @@ describe('the crossing Daily Crossword', () => {
 
   it('keeps the filled cells, the solved Words and the seconds kept when the reader comes back the same day', async () => {
     const records = new Map<string, string>();
-    const crossword = await opened({ records });
+    const { crossword, advance } = await timed({ records });
     const [first] = crossword.puzzle.words;
-    await crossword.play({ type: 'tick', seconds: 7 });
+    await count(crossword, advance, 7);
     await solve(crossword, 0);
-    await crossword.play({ type: 'tick', seconds: 5 });
-    await crossword.keep();
+    await count(crossword, advance, 5);
+    await crossword.pause();
     expect(crossword.state.words[0]).toEqual({ kind: 'solved' });
 
     const again = await opened({ records, start: '2026-11-04T20:00:00Z' });
@@ -200,27 +237,35 @@ describe('the crossing Daily Crossword', () => {
     });
   });
 
-  it('keeps the seconds of a solve on the next tick-free reload, not the ticks after', async () => {
+  it('keeps the seconds of a solve on the next reload, not the seconds on screen after', async () => {
     const records = new Map<string, string>();
-    const crossword = await opened({ records });
-    await crossword.play({ type: 'tick', seconds: 3 });
+    const { crossword, advance } = await timed({ records });
+    await count(crossword, advance, 3);
     await solve(crossword, 0);
-    await crossword.play({ type: 'tick', seconds: 4 });
+    await count(crossword, advance, 4);
 
     expect((await opened({ records })).state.seconds).toBe(3);
   });
 
-  it('counts a tick in whole seconds and never back, so the progress kept still reads', async () => {
+  it('counts the Solve time on screen only, in whole seconds by its clock, and keeps it as it pauses', async () => {
     const records = new Map<string, string>();
-    const crossword = await opened({ records });
-    await crossword.play({ type: 'tick', seconds: 2.6 });
-    await crossword.play({ type: 'tick', seconds: -9 });
-    await crossword.play({ type: 'tick', seconds: Number.NaN });
-    await crossword.keep();
+    const { crossword, advance } = await timed({ records });
+    await advance(60_000);
+    expect(crossword.state.seconds).toBe(0);
 
-    expect(crossword.state.seconds).toBe(3);
-    const again = await opened({ records, start: '2026-11-04T20:00:00Z' });
-    expect(again.state.seconds).toBe(3);
+    crossword.resume();
+    await advance(5_600);
+    expect(crossword.state.seconds).toBe(5);
+    await crossword.pause();
+    // Paused in the background or off its screen: the clock counts nothing.
+    await advance(60_000);
+    expect(crossword.state.seconds).toBe(5);
+    expect((await opened({ records })).state.seconds).toBe(5);
+
+    crossword.resume();
+    await advance(3_000);
+    await crossword.pause();
+    expect((await opened({ records, start: '2026-11-04T20:00:00Z' })).state.seconds).toBe(8);
   });
 
   it('tells analytics of the solve without holding the next play back', async () => {
@@ -234,7 +279,7 @@ describe('the crossing Daily Crossword', () => {
     };
     const crossword = await opened({ analytics });
     for (let i = 0; i < crossword.puzzle.words.length; i += 1) await solve(crossword, i);
-    await crossword.keep();
+    await crossword.pause();
 
     expect(crossword.state.words.every(({ kind }) => kind === 'solved')).toBe(true);
     expect(tracked).toEqual([['dailyCrosswordSolved', { date: '2026-11-04' }]]);
@@ -253,10 +298,10 @@ describe('the crossing Daily Crossword', () => {
 
   it('starts empty on another puzzle the same day', async () => {
     const records = new Map<string, string>();
-    const crossword = await opened({ records });
+    const { crossword, advance } = await timed({ records });
     await solve(crossword, 0);
-    await crossword.play({ type: 'tick', seconds: 9 });
-    await crossword.keep();
+    await count(crossword, advance, 9);
+    await crossword.pause();
 
     const other = await opened({
       records,
@@ -294,19 +339,19 @@ describe('the crossing Daily Crossword', () => {
 
   it("answers today's solve by the XP log's record once it is written", async () => {
     const { xp } = fakeXp();
-    const crossword = await opened({ xp });
-    await crossword.play({ type: 'tick', seconds: 12 });
+    const { crossword, advance } = await timed({ xp });
+    await count(crossword, advance, 12);
     for (let i = 0; i < crossword.puzzle.words.length; i += 1) await solve(crossword, i);
     expect(crossword.solve).toEqual({ solveSeconds: 12, hinted: false });
   });
 
   it('answers a solve synced from another device and stops the Solve time there', async () => {
     const { xp } = fakeXp({ '2026-11-04': { solveSeconds: 95, hinted: true } });
-    const crossword = await opened({ xp });
+    const { crossword, advance } = await timed({ xp });
     expect(crossword.state.words.every(({ kind }) => kind === 'open')).toBe(true);
     expect(crossword.solve).toEqual({ solveSeconds: 95, hinted: true });
     expect(crossword.progress).toBe('solved');
-    await crossword.play({ type: 'tick', seconds: 5 });
+    await count(crossword, advance, 5);
     expect(crossword.state.seconds).toBe(0);
   });
 
@@ -324,7 +369,7 @@ describe('the crossing Daily Crossword', () => {
   it('appends the Daily Crossword XP of the date once when every Word is solved, in the write that keeps the solve', async () => {
     const records = new Map<string, string>();
     const { xp, awards, committed } = fakeXp();
-    const crossword = await opened({ records, xp });
+    const { crossword, advance } = await timed({ records, xp });
     for (let i = 0; i < crossword.puzzle.words.length - 1; i += 1) await solve(crossword, i);
     expect(awards).toEqual([]);
     expect(records.has('xp.daily-crossword-2026-11-04')).toBe(false);
@@ -335,7 +380,7 @@ describe('the crossing Daily Crossword', () => {
     expect(committed()).toBe(1);
     expect(records.has('xp.daily-crossword-2026-11-04')).toBe(true);
 
-    await crossword.play({ type: 'tick', seconds: 1 });
+    await count(crossword, advance, 1);
     const again = await opened({ records, xp, start: '2026-11-04T20:00:00Z' });
     expect(again.state.words.every(({ kind }) => kind === 'solved')).toBe(true);
     await again.play({ type: 'release' });
@@ -344,15 +389,15 @@ describe('the crossing Daily Crossword', () => {
   it('awards the solve with the Solve time ticked so far and the hint flag of the kept progress', async () => {
     const records = new Map<string, string>();
     const { xp, awards } = fakeXp();
-    const crossword = await opened({ records, xp });
-    await crossword.play({ type: 'tick', seconds: 40 });
+    const { crossword, advance } = await timed({ records, xp });
+    await count(crossword, advance, 40);
     await solve(crossword, 0);
     // The Crossword Hint marks the kept progress; the solve carries the mark.
     const kept = JSON.parse(records.get('crossword.crossing') ?? '{}') as Record<string, unknown>;
     records.set('crossword.crossing', JSON.stringify({ ...kept, hinted: true }));
 
-    const again = await opened({ records, xp });
-    await again.play({ type: 'tick', seconds: 2 });
+    const { crossword: again, advance: advanceAgain } = await timed({ records, xp });
+    await count(again, advanceAgain, 2);
     for (let i = 1; i < again.puzzle.words.length; i += 1) await solve(again, i);
     expect(awards).toEqual([
       { source: 'daily-crossword', date: '2026-11-04', solveSeconds: 42, hinted: true },
@@ -361,15 +406,120 @@ describe('the crossing Daily Crossword', () => {
 
   it('records no time with crosswordSolveTime off: a tick changes nothing and the solve carries no seconds', async () => {
     const { xp, awards } = fakeXp();
-    const crossword = await opened({ xp, on: ['game', 'dailyCrossword'] });
-    await crossword.play({ type: 'tick', seconds: 9 });
+    const { crossword, advance } = await timed({ xp, on: ['game', 'dailyCrossword'] });
+    await count(crossword, advance, 9);
     expect(crossword.state.seconds).toBe(0);
     for (let i = 0; i < crossword.puzzle.words.length; i += 1) await solve(crossword, i);
     expect(awards).toEqual([{ source: 'daily-crossword', date: '2026-11-04' }]);
   });
 });
 
+describe('the Daily Crossword of the day', () => {
+  it('gives every caller the same crossword until the local day turns, then the next day’s', async () => {
+    const { crosswords, time, dayTurned } = await daily();
+    const today = await openOf(crosswords.open());
+    expect(await openOf(crosswords.open())).toBe(today);
+    let told = 0;
+    crosswords.subscribe(() => {
+      told += 1;
+    });
+
+    time.set('2026-11-05T09:00:00Z');
+    await dayTurned.publish(parseLocalDate('2026-11-05'));
+    expect(told).toBe(1);
+    const tomorrow = await openOf(crosswords.open());
+    expect(tomorrow).not.toBe(today);
+    expect(tomorrow.puzzle.date).toBe('2026-11-05');
+  });
+
+  it('keeps its crossword as the eligible Words change while they fill the same one, and opens another once they do not', async () => {
+    const { crosswords, eligibility, words } = await daily();
+    const today = await openOf(crosswords.open());
+    await solve(today, 0);
+    let told = 0;
+    crosswords.subscribe(() => {
+      told += 1;
+    });
+
+    await eligibility.publish();
+    expect(told).toBe(1);
+    expect(await openOf(crosswords.open())).toBe(today);
+
+    words.under = [...vocabulary, word('w_newt2', { lemma: 'kiwi' })];
+    await eligibility.publish();
+    const other = await openOf(crosswords.open());
+    expect(other.puzzle).not.toEqual(today.puzzle);
+  });
+
+  it('tells its subscribers of each move, miss and solve, never of a second counted', async () => {
+    const { crossword, advance } = await timed();
+    let told = 0;
+    crossword.subscribe(() => {
+      told += 1;
+    });
+    crossword.resume();
+    await advance(5_000);
+    expect(told).toBe(0);
+
+    await crossword.play({ type: 'next' });
+    expect(told).toBe(1);
+    await solve(crossword, 0);
+    expect(told).toBeGreaterThan(1);
+  });
+
+  it('holds a miss until the current Word changes by «next», a tap or a solve, and until the reader leaves', async () => {
+    const crossword = await opened();
+    const miss = async (index: number) => {
+      const target = crossword.puzzle.words[index];
+      if (target === undefined) throw new Error('No such Word');
+      const decoy = target.wheel.find((letter) => !target.letters.includes(letter)) ?? '';
+      await trace(crossword, index, [decoy, ...target.letters.slice(1)]);
+      expect(crossword.miss?.letters).toEqual([decoy, ...target.letters.slice(1)]);
+    };
+
+    await miss(0);
+    const first = crossword.miss;
+    await crossword.play({ type: 'extend', tile: 0 });
+    expect(crossword.miss).toBe(first);
+    await crossword.play({ type: 'stepBack' });
+    await crossword.play({ type: 'next' });
+    expect(crossword.miss).toBeUndefined();
+
+    await miss(1);
+    const again = crossword.miss?.key ?? 0;
+    await miss(1);
+    expect(crossword.miss?.key).toBe(again + 1);
+    await crossword.play({
+      type: 'select',
+      place: crossword.puzzle.words[0]?.start ?? { row: 0, column: 0 },
+    });
+    expect(crossword.miss).toBeUndefined();
+
+    await miss(0);
+    await solve(crossword, 0);
+    expect(crossword.miss).toBeUndefined();
+
+    await miss(1);
+    crossword.leave();
+    expect(crossword.miss).toBeUndefined();
+  });
+
+  it('says the reader touched the wheel from the first trace on its screen until they leave it', async () => {
+    const crossword = await opened();
+    expect(crossword.touched).toBe(false);
+    await crossword.play({ type: 'next' });
+    expect(crossword.touched).toBe(false);
+    await crossword.play({ type: 'extend', tile: 0 });
+    expect(crossword.touched).toBe(true);
+    crossword.leave();
+    expect(crossword.touched).toBe(false);
+  });
+});
+
 describe('the crossing Daily Crossword of the composition', () => {
+  const time = fakeClock('2026-11-04T09:00:00Z');
+  const { schedule, advance } = testSchedule(time);
+
   async function app(on: readonly FeatureSwitch[], records = new Map<string, string>()) {
     return openComposition({
       content: createMemoryContentPort({
@@ -378,18 +528,40 @@ describe('the crossing Daily Crossword of the composition', () => {
       }),
       edition: testEdition({ isFeatureEnabled: (feature) => on.includes(feature) }),
       userState: await openUserState({ port: createMemoryUserStatePort(records) }),
-      clock: fakeClock('2026-11-04T09:00:00Z').clock,
+      clock: time.clock,
+      schedule,
       random: seededRandom(7),
     });
   }
 
+  it("turns to the next local day's crossword once the composition resumes after midnight", async () => {
+    const composition = await app(['game', 'dailyCrossword']);
+    const today = await composition.dailyCrossword.open();
+    if (today.kind !== 'open') throw new Error(`Expected the puzzle, got ${today.kind}`);
+    let told = 0;
+    composition.dailyCrossword.subscribe(() => {
+      told += 1;
+    });
+
+    time.set('2026-11-05T09:00:00Z');
+    try {
+      await composition.resume();
+      const tomorrow = await composition.dailyCrossword.open();
+      if (tomorrow.kind !== 'open') throw new Error(`Expected the puzzle, got ${tomorrow.kind}`);
+      expect(told).toBeGreaterThan(0);
+      expect(tomorrow.crossword.puzzle.date).toBe('2026-11-05');
+    } finally {
+      time.set('2026-11-04T09:00:00Z');
+    }
+  });
+
   it('opens none while the Daily Crossword is off, no older crossword in its place', async () => {
-    expect(await (await app(['game'])).openDailyCrossword()).toEqual({ kind: 'off' });
+    expect(await (await app(['game'])).dailyCrossword.open()).toEqual({ kind: 'off' });
   });
 
   it('opens the puzzle of the Words within the Rarity Range, which a solve plays', async () => {
     const composition = await app(['game', 'dailyCrossword']);
-    const opening = await composition.openDailyCrossword();
+    const opening = await composition.dailyCrossword.open();
     if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
     const ids = vocabulary.map(({ id }) => id);
     for (const { word: placed } of opening.crossword.puzzle.words) expect(ids).toContain(placed.id);
@@ -404,7 +576,7 @@ describe('the crossing Daily Crossword of the composition', () => {
     const typed = '{"date":"2026-11-04","letters":{"0,1":"п"}}';
     const records = new Map([['crossword.progress', typed]]);
     const composition = await app(['game', 'dailyCrossword'], records);
-    const opening = await composition.openDailyCrossword();
+    const opening = await composition.dailyCrossword.open();
     if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
     expect(Object.values(opening.crossword.state.cells).some(({ kind }) => kind === 'filled')).toBe(
       false,
@@ -419,9 +591,9 @@ describe('the crossing Daily Crossword of the composition', () => {
     const on: FeatureSwitch[] = ['game', 'dailyCrossword', 'crosswordSolveTime', 'xpLog'];
     const records = new Map<string, string>();
     const first = await app(on, records);
-    const opening = await first.openDailyCrossword();
+    const opening = await first.dailyCrossword.open();
     if (opening.kind !== 'open') throw new Error(`Expected the puzzle, got ${opening.kind}`);
-    await opening.crossword.play({ type: 'tick', seconds: 95 });
+    await count(opening.crossword, advance, 95);
     for (let i = 0; i < opening.crossword.puzzle.words.length; i += 1)
       await solve(opening.crossword, i);
     expect(first.xpLog.crosswordSolveOn('2026-11-04')).toEqual({ solveSeconds: 95, hinted: false });
@@ -430,7 +602,7 @@ describe('the crossing Daily Crossword of the composition', () => {
     const synced = new Map([...records].filter(([id]) => id.startsWith('xp.')));
     const other = await app(on, synced);
     expect(other.xpLog.crosswordSolveOn('2026-11-04')).toEqual({ solveSeconds: 95, hinted: false });
-    const there = await other.openDailyCrossword();
+    const there = await other.dailyCrossword.open();
     if (there.kind !== 'open') throw new Error(`Expected the puzzle, got ${there.kind}`);
     expect(there.crossword.solve).toEqual({ solveSeconds: 95, hinted: false });
   });

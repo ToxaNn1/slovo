@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { dashboard, feedHeader, fontScaleCap, space, typeStyle, wedges } from '../tokens';
+import { dashboard, feedHeader, space, typeStyle, wedges, roleTextSize } from '../tokens';
 
 /**
  * The Feed's header, from the design: the red wedge and the app's name
@@ -43,10 +43,7 @@ export function FeedHeader({
           width={feedHeader.logoWedge.width}
           height={feedHeader.logoWedge.height}
         />
-        <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
-          style={[typeStyle('logo', tokens), { color: colors.ink }]}
-        >
+        <Text {...roleTextSize('logo')} style={[typeStyle('logo', tokens), { color: colors.ink }]}>
           {wordmark}
         </Text>
       </>
@@ -56,7 +53,7 @@ export function FeedHeader({
           <Wedge points={wedges.logoPlate} color={colors.ink} width="100%" height="100%" />
         </View>
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('logo')}
           style={[typeStyle('logo', tokens), { color: colors.background }]}
         >
           {wordmark}
@@ -101,8 +98,8 @@ export function FeedHeader({
       )}
       <View style={styles.end}>
         <Text
+          {...roleTextSize('headerDate')}
           testID="feed-today"
-          maxFontSizeMultiplier={fontScaleCap.number}
           // At the largest text sizes the date shrinks, so the wordmark keeps its gap and the
           // streak badge stays inside the screen.
           numberOfLines={1}

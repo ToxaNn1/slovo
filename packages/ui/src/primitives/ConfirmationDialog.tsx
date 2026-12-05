@@ -2,7 +2,7 @@ import { Text } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { SheetTitle } from './SheetParts';
@@ -44,9 +44,9 @@ export function ConfirmationDialog({
       <SheetTitle>{title}</SheetTitle>
       {message !== undefined && (
         <Text
+          {...roleTextSize('dialogSub')}
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.number}
-          style={[typeStyle('sub', tokens), { color: tokens.colors.ink }]}
+          style={[typeStyle('dialogSub', tokens), { color: tokens.colors.ink }]}
           testID={id('message')}
         >
           {message}

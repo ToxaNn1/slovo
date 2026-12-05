@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SynonymRow, Word } from '@slovo/contracts';
+import type { SynonymRow } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
-import { createTextComparison } from '../text/text-comparison';
-import { distractorOrder, guessWord } from './guess-word';
+import { guessWord } from './guess-word';
 
 /** Seeds far apart, so their first draws differ. */
 const SEEDS = Array.from({ length: 12 }, (_, index) => 1 + index * 104_729);
@@ -77,22 +76,6 @@ describe('a Word Round of «Вгадай слово»', () => {
 });
 
 describe('the Word Distractors of «Вгадай слово»', () => {
-  const comparison = createTextComparison(
-    testEdition({ languageTraits: { reflexiveEndings: ['ся', 'сь'] } }),
-  );
-  const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
-    distractorOrder(answer, others, seededRandom(seed), comparison).map(({ lemma }) => lemma);
-
-  it('never are of another part of speech', () => {
-    const answer = word('w_walking');
-    const verbs = ['talk', 'sing'].map((lemma) => word(`w_${lemma}`, { partOfSpeech: 'verb' }));
-
-    for (const seed of SEEDS)
-      expect(lemmasOf(answer, [...verbs, ...fillers], seed).sort()).toEqual(
-        fillers.map(({ lemma }) => lemma).sort(),
-      );
-  });
-
   it('leave a Word Round unbuilt with fewer than three of its part of speech', () => {
     const answer = word('w_run', { partOfSpeech: 'verb' });
     const eligible = [
@@ -103,97 +86,6 @@ describe('the Word Distractors of «Вгадай слово»', () => {
     ];
 
     for (const seed of SEEDS) expect(roundFor(answer, eligible, { seed })).toBeUndefined();
-  });
-
-  it("are the nouns of the answer's gender first, though another ends more alike", () => {
-    const answer = word('w_hand', { gender: 'feminine' });
-    const feminine = ['rose', 'sea', 'tree'].map((lemma) =>
-      word(`w_${lemma}`, { gender: 'feminine' }),
-    );
-    const masculine = word('w_band', { gender: 'masculine' });
-    const pluralOnly = word('w_land', { gender: 'plural-only' });
-
-    for (const seed of SEEDS)
-      expect(
-        lemmasOf(answer, [masculine, pluralOnly, ...feminine], seed)
-          .slice(0, 3)
-          .sort(),
-      ).toEqual(['rose', 'sea', 'tree']);
-  });
-
-  it("are the verbs of the answer's aspect first, a verb of both aspects fitting either", () => {
-    const answer = word('w_сказати', { partOfSpeech: 'verb', aspect: 'perfective' });
-    const fitting = [
-      word('w_змовчати', { partOfSpeech: 'verb', aspect: 'perfective' }),
-      word('w_женити', { partOfSpeech: 'verb', aspect: 'both' }),
-      word('w_зронити', { partOfSpeech: 'verb', aspect: 'perfective' }),
-    ];
-    // Each ends just like the answer, so only its aspect keeps it back.
-    const imperfective = ['казати', 'вʼязати'].map((lemma) =>
-      word(`w_${lemma}`, { partOfSpeech: 'verb', aspect: 'imperfective' }),
-    );
-
-    for (const seed of SEEDS)
-      expect(
-        lemmasOf(answer, [...imperfective, ...fitting], seed)
-          .slice(0, 3)
-          .sort(),
-      ).toEqual(['женити', 'змовчати', 'зронити']);
-  });
-
-  it('are the verbs as reflexive as the answer first, by the endings of the Edition', () => {
-    const verb = (lemma: string) =>
-      word(`w_${lemma}`, { partOfSpeech: 'verb', aspect: 'imperfective' });
-    const reflexive = ['сміятися', 'журитись', 'битися'].map(verb);
-    const plain = ['стояти', 'летіти'].map(verb);
-
-    for (const seed of SEEDS) {
-      expect(
-        lemmasOf(verb('боятися'), [...plain, ...reflexive], seed)
-          .slice(0, 3)
-          .sort(),
-      ).toEqual(['битися', 'журитись', 'сміятися']);
-      expect(
-        lemmasOf(verb('сидіти'), [...reflexive, ...plain], seed)
-          .slice(0, 2)
-          .sort(),
-      ).toEqual(['летіти', 'стояти']);
-    }
-  });
-
-  it("are the nouns of the answer's number first, before its gender", () => {
-    const answer = word('w_ножиці', { gender: 'plural-only' });
-    const pitchfork = word('w_вила', { gender: 'plural-only' });
-    const pluralOnly = [
-      pitchfork,
-      word('w_сани', { gender: 'plural-only' }),
-      word('w_граблі', { gender: 'plural-only' }),
-    ];
-    const singular = word('w_вулиці', { gender: 'feminine' });
-    const masculine = word('w_обруч', { gender: 'masculine' });
-
-    for (const seed of SEEDS) {
-      expect(
-        lemmasOf(answer, [singular, ...pluralOnly], seed)
-          .slice(0, 3)
-          .sort(),
-      ).toEqual(['вила', 'граблі', 'сани']);
-      const order = lemmasOf(word('w_рука', { gender: 'feminine' }), [pitchfork, masculine], seed);
-      expect(order).toEqual(['обруч', 'вила']);
-    }
-  });
-
-  it("are the Words whose Lemma ends most like the answer's first", () => {
-    const answer = word('w_laughing', { partOfSpeech: 'verb' });
-    const others = ['walking', 'Sing', 'run', 'stop', 'going', 'rang'].map((lemma) =>
-      word(`w_${lemma}`, { partOfSpeech: 'verb' }),
-    );
-
-    for (const seed of SEEDS) {
-      const order = lemmasOf(answer, others, seed);
-      expect(order.slice(0, 3).sort()).toEqual(['Sing', 'going', 'walking']);
-      expect(order[3]).toBe('rang');
-    }
   });
 });
 

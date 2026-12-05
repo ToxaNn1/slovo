@@ -16,7 +16,7 @@ import { PressedTile, type TileTone } from '../primitives/PressedTile';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, pairsGridLayout, space, typeStyle } from '../tokens';
+import { pairsGridLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { useAnswerMotion } from './useAnswerMotion';
 
 /** How far a wrong pair's cells turn (a Word left, a Definition right), how much it fades. */
@@ -101,6 +101,7 @@ export function PairsGrid({
         }}
       >
         <WholeWordsText
+          {...roleTextSize('pairsWord')}
           text={shown.text}
           typeRole="pairsWord"
           tracking={0}
@@ -130,7 +131,7 @@ export function PairsGrid({
         }}
       >
         <Text
-          maxFontSizeMultiplier={fontScaleCap.text}
+          {...roleTextSize('pairsDefinition')}
           style={[typeStyle('pairsDefinition', tokens), { color: textColor(look) }]}
         >
           {shown}

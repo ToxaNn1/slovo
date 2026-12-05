@@ -1,4 +1,5 @@
 import type { Wedge } from './base';
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of Settings and its panels. */
 
@@ -457,3 +458,53 @@ export const rarityRangeDrawing = {
   dragStart: 6,
   scrollYield: 12,
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const settingsTypeRoles = {
+  /** `sub` that keeps its size at every phone text size. */
+  widgetSub: withTextSize('still', role('ui', '500', 15, 21)),
+  /** `sub` whose text grows up to the number cap with the phone's text size. */
+  widgetGuideSub: withTextSize('number', role('ui', '500', 15, 21)),
+  /** The Narrator Voice screen's sample Word, syllable by syllable. */
+  voiceSample: withTextSize('still', role('word', '900', 44, 44, -1.5)),
+  /** The caption under the sample Word: its syllables and part of speech. */
+  voiceCaption: role('ui', '600', 15, 15),
+  /** The «ЧИТАЄ · …» and «ОБЕРИ ГОЛОС» labels of the voice screen. */
+  voiceLabel: role('word', '700', 12, 12, 1.5, 'uppercase'),
+  /** The «РІДКІСТЬ» heading of the Rarity Range picker in Settings. */
+  rangeTitle: role('word', '900', 15, 18, 0.5, 'uppercase'),
+  /** The range the Rarity Range picker holds, «від 2 до 4». */
+  rangeValue: role('ui', '700', 15, 18),
+  /** The number on a bar of the Rarity Range picker. */
+  rangeNumber: role('word', '900', 19, 19),
+  /** The number of a step of the widget guide. */
+  guideNumber: withTextSize('still', role('ui', '700', 15, 15)),
+  /** The title of a step of the widget guide. */
+  guideTitle: withTextSize('number', role('ui', '700', 19, 22.4)),
+  /** The mode over the Lemma on a widget of the widget guide's drawing (board 15: 8 and 9). */
+  widgetMode: withTextSize('still', role('word', '800', 8, 10, 1.2, 'uppercase')),
+  /** The Lemma on the drawing's small widget (board 15: 19 at 158 wide). */
+  widgetSmallLemma: withTextSize('still', role('word', '500', 19, 23)),
+  /** The Lemma on the drawing's medium widget (board 15: 26 at 346 wide, 24 at the drawing's width). */
+  widgetLemma: withTextSize('still', role('word', '500', 24, 29)),
+  /** The short line under the Lemma on the drawing's medium widget. */
+  widgetLine: withTextSize('still', role('word', '500', 12, 15)),
+  /** The name of a row on the Hidden screen. */
+  hiddenName: withTextSize('number', role('ui', '700', 15, 18)),
+  /** The kind label under a name on the Hidden screen: «запис», «категорія», «тип карток». */
+  hiddenKind: role('ui', '500', 12, 12),
+  /** A reminder's time on its Settings row. */
+  reminderTime: role('word', '500', 19, 22.5),
+  /** The giant letter behind the About screen's red panel. */
+  aboutGiant: withTextSize('still', role('word', '900', 220, 220)),
+  /** The app's name on the About screen's red panel. */
+  aboutName: withTextSize('number', role('word', '900', 26, 26, -1)),
+  /** What SLOVO is, on the About screen's card. */
+  aboutDescription: role('word', '500', 19, 25.9),
+  /** Settings' title beside its back tile (design `SlovoApp`, Settings). */
+  settingsTitle: withTextSize('number', role('word', '800', 19, 19)),
+  /** The large sample of an option screen, such as the Daily Goal's number (board 11, 85). */
+  optionSample: withTextSize('number', role('word', '900', 56, 56)),
+  /** An option's label in the list of an option screen. */
+  optionLabel: role('ui', '600', 15, 15),
+} as const satisfies Record<string, TypeRoleSpec>;

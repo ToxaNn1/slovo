@@ -141,10 +141,10 @@ export function studioApp({
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
     .route('/', generationRoutes({ database, clock, ports, steps }))
     .route('/', referenceRoutes({ database, clock, files: ports.files }))
-    .route('/', studioLibraryApi({ database, clock, files: ports.files }))
+    .route('/', studioLibraryApi({ database, clock, files: ports.files, renders: queue.renders }))
     .route('/', renderRoutes(queue))
     .route('/', overlayRoutes({ database, clock, files: ports.files, queue }))
-    .route('/', freestyleRoutes({ database, clock, ports, queue, steps }))
+    .route('/', freestyleRoutes({ database, clock, ports, queue: queue.renders, steps }))
     .route('/', postRoutes({ database, clock, ports, steps }));
 
   const app = new Hono<StudioEnv>()

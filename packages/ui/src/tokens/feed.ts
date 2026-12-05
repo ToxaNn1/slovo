@@ -1,3 +1,5 @@
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
+
 /** The tokens of the Feed: its header and Feed Notices. */
 
 /**
@@ -1342,3 +1344,137 @@ export const tornThread = {
   gap: 16,
   buttonGap: 8,
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const feedTypeRoles = {
+  /** The app's name beside the wedge at the top of the Feed. */
+  logo: withTextSize('number', role('word', '900', 19, 19, -0.5)),
+  /** Today in the Feed's header. */
+  headerDate: withTextSize('number', role('ui', '600', 15, 15)),
+  /** The title of a Feed Notice's card. */
+  noticeTitle: role('word', '900', 19, 20.7),
+  /** A number of the Weekly Recap. */
+  recapNumber: role('word', '900', 20, 20),
+  /** The week's dates beside the Weekly Recap's title, «26.10–1.11». */
+  recapDates: role('ui', '500', 15, 15),
+  /** The Weekly Recap's «Готово». */
+  recapDone: withTextSize('number', role('word', '900', 13, 13, 0, 'uppercase')),
+  /** The title of Yesterday's quiz, «Памʼятаєш учорашнє слово?» (board f5). */
+  yesterdayTitle: role('word', '900', 19, 22),
+  /** The red Lemma of Yesterday's quiz (board f5). */
+  yesterdayLemma: withTextSize('number', role('word', '800', 26, 26)),
+  /** «Влучно!» or «Майже. Наступне вийде.» under the options of Yesterday's quiz (board f5). */
+  yesterdayVerdict: role('word', '800', 15, 15),
+  /** The Definition under the Word of the Community Word card. */
+  communityDefinition: role('ui', '500', 15, 20.6),
+  /** The title of the end-of-Cycle card. */
+  endOfCycleTitle: withTextSize('number', role('word', '900', 26, 29)),
+  /** «Денна ціль» over the goal-reached card. */
+  goalReachedLabel: role('word', '800', 12, 12, 2),
+  /** The slanted plate of the goal-reached card, «3 / 3 слова». */
+  goalReachedPlate: role('word', '800', 12, 12, 1),
+  /** «Ціль дня виконано!». */
+  goalReachedTitle: withTextSize('number', role('word', '900', 44, 42, -1.8, 'uppercase')),
+  /** The line under the goal-reached card's title. */
+  goalReachedText: role('ui', '600', 19, 25.7),
+  /** «Сьогодні ви зібрали» and the label under the Streak on the goal-reached card. */
+  goalReachedCaption: role('word', '800', 12, 14.2, 1.5),
+  /** A Word Seen today on its plate of the goal-reached card. */
+  goalReachedWord: role('word', '900', 19, 19, -0.4),
+  /** The Streak's number on the goal-reached card. */
+  goalReachedStreak: withTextSize('number', role('word', '900', 44, 44)),
+  /** The goal-reached card's button. */
+  goalReachedButton: role('word', '900', 15, 15),
+  /** The giant ∞ behind the end-of-Cycle card. */
+  endOfCycleInfinity: withTextSize('fixed', role('word', '900', 330, 330)),
+  /** The title of the Feed's error state. */
+  errorTitle: withTextSize('number', role('word', '900', 26, 28.6)),
+  /** What went wrong, under the title of the Feed's error state. */
+  errorText: role('ui', '400', 15, 21.8),
+  /** The label under the Streak's number on its red tile of the Weekly Recap. */
+  recapLabelMarked: role('ui', '600', 12, 14),
+  /** The Dashboard hero's kicker, such as «СЛОВО ДНЯ · 2.11». */
+  dashboardKicker: withTextSize('number', role('word', '800', 12, 12, 2, 'uppercase')),
+  /** The Dashboard hero's shout, «ЛОВИ СЛОВО!», on two lines. */
+  dashboardShout: withTextSize('fixed', role('word', '900', 50, 47.5, -2, 'uppercase')),
+  /** The Lemma in capitals on the open Dashboard hero. */
+  dashboardLemma: withTextSize('fixed', role('word', '900', 50, 50, -1.5, 'uppercase')),
+  /** The line under the shout or the Lemma on the Dashboard hero. */
+  dashboardSubtitle: withTextSize('number', role('ui', '600', 15, 20.25)),
+  /** The Stress and part of speech on the open Dashboard hero's card. */
+  dashboardWordLine: withTextSize('number', role('ui', '600', 15, 15)),
+  /** «РІДКІСТЬ 3 З 5» at the foot of the open Dashboard hero's card. */
+  dashboardRarity: withTextSize('number', role('word', '700', 12, 12, 1.5, 'uppercase')),
+  /** The short Definition on the open Dashboard hero's card. */
+  dashboardDefinition: withTextSize('fixed', role('ui', '600', 19, 26.6)),
+  /** The closed Dashboard hero's ink button, «РОЗКРИЙ СЛОВО». */
+  dashboardButton: withTextSize('number', role('word', '900', 15, 15, 0.5, 'uppercase')),
+  /** The open Dashboard hero's «ЩЕ ПРО СЛОВО →», a size under «РОЗКРИЙ СЛОВО». */
+  dashboardToCardButton: withTextSize('number', role('word', '900', 15, 15, 0.5, 'uppercase')),
+  /** A block's title on the Dashboard, such as «Як настрій?». */
+  blockTitle: withTextSize('number', role('word', '800', 15, 15)),
+  /** The count or note at the end of a block's title on the Dashboard. */
+  blockNote: withTextSize('number', role('ui', '500', 15, 15)),
+  /** `blockNote` whose text grows up to the text cap with the phone's text size. */
+  moodNote: role('ui', '500', 15, 15),
+  /** A Mood's name on its tile. */
+  moodName: withTextSize('number', role('ui', '700', 15, 15)),
+  /** The date column of «Попередні слова», «31» over «жов». */
+  previousDate: withTextSize('number', role('ui', '600', 12, 14.4)),
+  /** The Lemma of a row of «Попередні слова». */
+  previousWord: role('word', '800', 19, 20.9),
+  /** The short Definition of a row of «Попередні слова». */
+  previousDefinition: role('ui', '400', 15, 19.5),
+  /** A Curated Collection's name on its tile of the Categories rail. */
+  categoryName: withTextSize('number', role('word', '800', 12, 13.8)),
+  /** «24 слова» on a tile of the Categories rail. */
+  categoryCount: withTextSize('number', role('ui', '500', 12, 12)),
+  /** A grid screen's title, «Категорії» (board 05.2 k1). */
+  gridTitle: withTextSize('number', role('word', '900', 26, 26, -1)),
+  /** The count on a grid screen title's baseline, «16». */
+  gridCount: role('ui', '600', 15, 15),
+  /** A Category's name on its tile of the k1 grid, hyphenated. */
+  gridTileName: withTextSize('number', role('word', '800', 12, 13.8)),
+  /** A Correction Type's name on its tile of the Corrections rail. */
+  correctionName: role('word', '800', 15, 17.3),
+  /** The kicker beside the icon tile on a rail screen's hero, «ВИПРАВЛЕННЯ · 4 приклади». */
+  railKicker: role('word', '700', 12, 12, 2),
+  /** A rail screen's title on its hero, «Суржик». */
+  railTitle: withTextSize('number', role('word', '900', 44, 44.9, -1)),
+  /** The line under a rail screen's title. */
+  railDescription: role('ui', '500', 15, 21),
+  /** «РОЗІБРАНО 0 З 4» over a rail screen's progress bar. */
+  railProgress: role('word', '800', 12, 12, 1.5, 'uppercase'),
+  /** The add button on a Curated Collection's hero, «ДОДАТИ». */
+  railAdd: role('word', '900', 12, 12, 0.5, 'uppercase'),
+  /** The type chip on a Correction's card, «суржик». */
+  railChip: role('word', '700', 12, 12, 0.5),
+  /** A small label on a card: «ТАК ЧАСТО КАЖУТЬ», «УКРАЇНСЬКОЮ КРАЩЕ». */
+  railLabel: role('word', '700', 12, 12, 1.5, 'uppercase'),
+  /** The struck non-standard form on a Correction's card. */
+  railStruck: role('ui', '600', 19, 24.7),
+  /** The ink button on a Correction's card, «ВІДПОВІДЬ». */
+  railButton: role('word', '900', 12, 12, 0, 'uppercase'),
+  /** The standard form in a Correction card's revealed block. */
+  railStandard: role('word', '900', 19, 22.8, -0.3),
+  /** The explanation in a Correction card's revealed block. */
+  railNote: role('ui', '500', 15, 21),
+  /** «Категорія» over a quiet Category's name on its hero (k3). */
+  quietLabel: role('ui', '600', 15, 20.3),
+  /** A quiet Category's name on its hero (k3). */
+  quietTitle: withTextSize('number', role('word', '800', 26, 28.1, -0.5)),
+  /** The line under a quiet Category's name (k3). */
+  quietDescription: role('ui', '400', 15, 21.75),
+  /** The Lemma of a plain row on a quiet Category's screen (k3). */
+  quietWord: role('word', '800', 19, 20.9),
+  /** The short Definition under it, the gloss. */
+  quietGloss: role('ui', '400', 15, 19.5),
+  /** The Lemma on a word card of a Curated Collection's screen. */
+  railWord: role('word', '800', 19, 20.9),
+  /** The «ЗНАЮ» stamp on a known word's card. */
+  railKnown: role('word', '800', 12, 12, 1, 'uppercase'),
+  /** The Stress and part of speech on a word card. */
+  railMeta: role('ui', '500', 15, 15),
+  /** The Definition on a word card. */
+  railMeaning: role('ui', '400', 15, 21),
+} as const satisfies Record<string, TypeRoleSpec>;

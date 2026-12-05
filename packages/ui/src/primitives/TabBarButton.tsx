@@ -22,7 +22,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTapped } from '../providers/TapsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { fontScaleCap, motion, tabBar, typeStyle } from '../tokens';
+import { motion, tabBar, typeStyle, roleTextSize } from '../tokens';
 import { Icon, type IconName } from './Icon';
 
 const tabEasing = Easing.bezier(...motion.tab.easing);
@@ -94,12 +94,12 @@ export function TabBarButton({
       />
       <Icon name={icon} color={color} size={tabBar.icon} />
       <Text
+        {...roleTextSize('tabLabel')}
         style={[typeStyle('tabLabel', tokens), { color }]}
         numberOfLines={1}
         // The largest text sizes shrink the longest label, «Збережене», to fit its tab whole.
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        maxFontSizeMultiplier={fontScaleCap.number}
       >
         {label}
       </Text>

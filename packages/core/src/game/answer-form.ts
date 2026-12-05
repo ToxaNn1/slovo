@@ -3,8 +3,7 @@ import type { Example } from '@slovo/contracts';
 import type { AskableEntry } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
 
-/** How many options a Round offers, exactly one of them correct. */
-export const ROUND_OPTIONS = 4;
+export { ROUND_OPTIONS } from './distractors';
 
 /** A stretch of a text, from the character at `start` up to the one at `end`, which it leaves out. */
 export interface TextRange {

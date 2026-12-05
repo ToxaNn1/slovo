@@ -18,7 +18,7 @@ import { Icon } from '../primitives/Icon';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { fontScaleCap, onboardingVoiceLayout as layout, typeStyle, withAlpha } from '../tokens';
+import { onboardingVoiceLayout as layout, typeStyle, withAlpha, roleTextSize } from '../tokens';
 
 /**
  * The card of «ГОЛОС», the onboarding's Narrator Voice step (design
@@ -111,16 +111,16 @@ export function OnboardingVoiceList({
             >
               <View style={styles.lines}>
                 <Text
+                  {...roleTextSize('voiceName')}
                   {...voice}
-                  maxFontSizeMultiplier={fontScaleCap.text}
                   style={[typeStyle('voiceName', tokens), { color: ink }]}
                 >
                   {option.name}
                 </Text>
                 {reading ? (
                   <Text
+                    {...roleTextSize('voiceDescription')}
                     {...voice}
-                    maxFontSizeMultiplier={fontScaleCap.text}
                     style={[typeStyle('voiceDescription', tokens), { color: ink }]}
                   >
                     {syllables.map((syllable, at) => (
@@ -138,8 +138,8 @@ export function OnboardingVoiceList({
                   </Text>
                 ) : (
                   <Text
+                    {...roleTextSize('voiceDescription')}
                     {...voice}
-                    maxFontSizeMultiplier={fontScaleCap.text}
                     style={[
                       typeStyle('voiceDescription', tokens),
                       styles.description,

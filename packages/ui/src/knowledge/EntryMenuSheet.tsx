@@ -6,7 +6,7 @@ import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, typeStyle } from '../tokens';
+import { space, typeStyle, roleTextSize } from '../tokens';
 
 /** The Knowledge Mark items of the sheet: the Entry's mark now, and what its items do. */
 export interface EntryMenuMarks {
@@ -60,6 +60,7 @@ export function EntryMenuSheet({
     <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
       <View style={styles.rows}>
         <Text
+          {...roleTextSize('sheetLemma')}
           {...voice}
           style={[typeStyle('sheetLemma', tokens), { color: colors.accentText }]}
           numberOfLines={2}

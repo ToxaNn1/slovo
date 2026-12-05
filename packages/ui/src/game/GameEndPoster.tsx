@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
-import { blockGap, fontScaleCap, resultLayout, space, typeRoles, typeStyle } from '../tokens';
+import { blockGap, resultLayout, space, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { ResultNumber, ResultPanel } from './ResultPanel';
 import { GameReview } from './GameReview';
@@ -80,11 +80,11 @@ export function GameEndPoster({
         <View style={styles.banner}>
           <FlyIn testID="game-end-finish">
             <Text
+              {...roleTextSize('posterResultTitle')}
               {...voice}
-              maxFontSizeMultiplier={fontScaleCap.number}
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[typeStyle('resultTitle', tokens), styles.finish, { color: keyInk }]}
+              style={[typeStyle('posterResultTitle', tokens), styles.finish, { color: keyInk }]}
             >
               {upper(finish.title)}
             </Text>
@@ -92,8 +92,8 @@ export function GameEndPoster({
           {end.newBest ? (
             <View testID="game-end-new-best" style={[styles.stamp, { borderColor: keyInk }]}>
               <Text
+                {...roleTextSize('eyebrow')}
                 {...voice}
-                maxFontSizeMultiplier={fontScaleCap.text}
                 style={[typeStyle('eyebrow', tokens), { color: keyInk }]}
               >
                 {upper(finish.newBest)}
