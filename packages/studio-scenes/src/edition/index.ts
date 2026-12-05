@@ -6,7 +6,14 @@
  */
 export { type Ground, type Palette, PALETTES, RED, THEMES } from './colors';
 export { FAMILIES, type FontFile, FONT_FILES, Fonts } from './fonts';
-export { type Mood, Rupor, ruporHeight } from './mascot';
+export {
+  type Mood,
+  type PaintedShape,
+  Rupor,
+  RUPOR_FRAME,
+  ruporHeight,
+  ruporShapes,
+} from './mascot';
 export { SFX, SOUNDS } from './sounds';
 export { type Box, type Layout, layout } from './layout';
 export {

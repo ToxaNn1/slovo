@@ -12,6 +12,8 @@ import {
   PALETTES,
   RED,
   Rupor,
+  RUPOR_FRAME,
+  ruporShapes,
   SFX,
   SOUND_IDS,
   SOUNDS,
@@ -99,6 +101,28 @@ describe('the Mascot Рупор', () => {
     expect(renderToStaticMarkup(<Rupor mood="happy" width={300} />)).toBe(
       renderToStaticMarkup(<Rupor mood="happy" width={300} ground="cream" />),
     );
+  });
+});
+
+describe('Рупор for a canvas', () => {
+  it('is the same painted vector the drawing shows', () => {
+    const { rays, body } = ruporShapes('celebrates', 'cream');
+    const html = renderToStaticMarkup(<Rupor mood="celebrates" width={150} ground="cream" />);
+    for (const shape of [...rays, ...body]) {
+      expect(html).toContain(`d="${shape.path}"`);
+      const paint = shape.kind === 'fill' ? shape.fill : shape.stroke;
+      expect(paint).not.toMatch(/^(body|ink|accent)$/);
+    }
+    expect(rays.map((shape) => shape.path)).toEqual(decor.mascot.rays.map((shape) => shape.path));
+  });
+
+  it('has no rays when he is calm, and stands in the vector’s frame', () => {
+    expect(ruporShapes('happy', 'cream').rays).toEqual([]);
+    expect(RUPOR_FRAME).toEqual({
+      width: decor.mascot.width,
+      height: decor.mascot.height,
+      pivot: decor.mascot.pivot,
+    });
   });
 });
 
