@@ -445,6 +445,10 @@ _Avoid_: Self-check (for this quiz), Review quiz, flashcards
 The set of Categories of Words, plus Corrections as a whole with their own Categories under it, plus Idioms, Synonym Rows and Tips each as a whole, that the reader chose to see in the Feed, notifications, widgets and the Game. At least one Category of each list always stays in the Mix. The Mix also holds the Mix kind weights and the frequency of the Quick Question; rarity is the Rarity Range, a setting of its own.
 _Avoid_: Filter, preferences
 
+**Chosen Mix**:
+The Mix as the reader chose it now on «Теми», against the Mix as kept and followed. A choice stands on the screen at once; the Mix keeps it after: the Categories of Words in one change once the taps settle, a choice taken back with no write, every other choice at once. The last tap wins, and a change that could not be kept goes back. While the reader is on «Теми», the Cycle, the plan, the Feed and the Game follow the Mix only once the reader leaves
+_Avoid_: draft Mix, pending Mix
+
 **Rarity Range**:
 «Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off (ADR 0201), and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
 _Avoid_: Rarity Ceiling, Rarity Floor, ceiling, floor, difficulty, level, maximum difficulty
