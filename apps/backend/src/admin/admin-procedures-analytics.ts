@@ -1,4 +1,4 @@
-import { ALL_EDITIONS } from '@slovo/contracts/admin-api';
+import { ALL_EDITIONS, type AnalyticsReaders } from '@slovo/contracts/admin-api';
 import type { AdminAnalytics, AnalyticsScope, Edition, EditionRegistry } from '@slovo/server-core';
 
 import { countriesOf } from '../analytics/time-zone-countries';
@@ -34,10 +34,14 @@ export function analyticsProcedures({
 
   /** The events a PostHog-backed Аналітика read counts, from its input. */
   function scopeOf(
-    input: { editionId: string; from: string; to: string },
+    input: { editionId: string; from: string; to: string; readers: AnalyticsReaders },
     errors: { NOT_FOUND: () => Error },
   ): AnalyticsScope {
-    return { editionIds: editionIdsOf(input.editionId, errors), period: periodOf(input) };
+    return {
+      editionIds: editionIdsOf(input.editionId, errors),
+      period: periodOf(input),
+      readers: input.readers,
+    };
   }
 
   /** The A/B Feature Switches of the Editions: those with a Rule of Variants. */
@@ -193,7 +197,10 @@ export function analyticsProcedures({
     }),
 
     variantResults: os.variantResults.handler(async ({ input, errors }) => {
-      const read = await analytics.variants(editionIdsOf(input.editionId, errors), input.feature);
+      const read = await analytics.variants(
+        { editionIds: editionIdsOf(input.editionId, errors), readers: input.readers },
+        input.feature,
+      );
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       return { variants: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
     }),

@@ -85,6 +85,7 @@ describe('the Аналітика reads', () => {
       kind: 'activeByDay',
       editionIds: [ids[0]],
       period: PERIOD,
+      readers: 'all',
     });
   });
 
@@ -210,6 +211,7 @@ describe('the Аналітика reads', () => {
       kind: 'appOpenings',
       editionIds: [ids[1]],
       period: PERIOD,
+      readers: 'all',
     });
   });
 
@@ -472,7 +474,7 @@ describe('the Аналітика reads', () => {
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toEqual([
-      { kind: 'variants', editionIds: [ids[0]], feature: 'dailyGoal' },
+      { kind: 'variants', editionIds: [ids[0]], readers: 'all', feature: 'dailyGoal' },
     ]);
   });
 
@@ -488,6 +490,88 @@ describe('the Аналітика reads', () => {
         code: 'NOT_FOUND',
       });
     }
+  });
+});
+
+describe('the readers filter', () => {
+  /** A tab of each kind of card: by day, most first, by Game Mode, bands, funnel and marks. */
+  const tabsOfEachKind = (client: Awaited<ReturnType<typeof analyticsBackend>>['client']) => [
+    ...postHogTabs(client),
+    client.admin.analyticsHabits,
+    client.admin.analyticsSnapshots,
+    client.admin.analyticsContentUse,
+    client.admin.analyticsOnboardingChoices,
+  ];
+
+  it('ask every query of every PostHog tab over the readers chosen, and over every reader without one', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    for (const readers of ['all', 'signedIn', 'signedOut'] as const) {
+      for (const read of tabsOfEachKind(client)) {
+        const before = app.posthog.asked.length;
+        await read({ editionId: ids[0], ...PERIOD, readers });
+        const asked = app.posthog.asked.slice(before);
+        expect(asked.length).toBeGreaterThan(0);
+        expect(asked.map((query) => ('readers' in query ? query.readers : 'none'))).toEqual(
+          asked.map(() => readers),
+        );
+      }
+    }
+    for (const read of tabsOfEachKind(client)) {
+      const before = app.posthog.asked.length;
+      await read({ editionId: ids[1], ...PERIOD });
+      const asked = app.posthog.asked.slice(before);
+      expect(asked.map((query) => ('readers' in query ? query.readers : 'none'))).toEqual(
+        asked.map(() => 'all'),
+      );
+    }
+  });
+
+  it('answer each value its own readers: the signed-in, the rest, and every one of them for «Усі»', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 12 }]);
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 5 }], 'signedIn');
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 4 }], 'signedOut');
+    app.posthog.answer('screens', [{ key: '/today', count: 9 }]);
+    app.posthog.answer('screens', [{ key: '/today', count: 2 }], 'signedIn');
+    const overview = (readers?: 'all' | 'signedIn' | 'signedOut') =>
+      client.admin.analyticsOverview({ editionId: ids[0], ...PERIOD, readers });
+    const screens = (readers?: 'all' | 'signedIn' | 'signedOut') =>
+      client.admin.analyticsScreens({ editionId: ids[0], ...PERIOD, readers });
+
+    expect((await overview()).activeByDay).toEqual(periodRows({ 1: 12 }));
+    expect((await overview('all')).activeByDay).toEqual(periodRows({ 1: 12 }));
+    expect((await overview('signedIn')).activeByDay).toEqual(periodRows({ 1: 5 }));
+    expect((await overview('signedOut')).activeByDay).toEqual(periodRows({ 1: 4 }));
+    expect((await screens('signedIn')).screens).toEqual([{ key: '/today', count: 2 }]);
+    // No event sent signed out: the card has no row, never a 0.
+    expect((await screens('signedOut')).screens).toEqual([]);
+  });
+
+  it('keep the three values apart in the cache', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('gamesStarted', [{ key: 'quiz', count: 10 }]);
+    app.posthog.answer('gamesStarted', [{ key: 'quiz', count: 3 }], 'signedIn');
+    const started = async (readers: 'all' | 'signedIn' | 'signedOut') =>
+      (await client.admin.analyticsGames({ editionId: ids[0], ...PERIOD, readers })).games.map(
+        ({ mode, started }) => [mode, started],
+      );
+
+    expect(await started('all')).toEqual([['quiz', 10]]);
+    expect(await started('signedIn')).toEqual([['quiz', 3]]);
+    expect(await started('signedOut')).toEqual([]);
+    expect(await started('all')).toEqual([['quiz', 10]]);
+  });
+
+  it('answer the people of each Variant over the readers chosen', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('variants', [{ key: 'a', count: 40 }]);
+    app.posthog.answer('variants', [{ key: 'a', count: 7 }], 'signedIn');
+    const variants = (readers?: 'all' | 'signedIn' | 'signedOut') =>
+      client.admin.variantResults({ editionId: ids[0], feature: 'dailyGoal', readers });
+
+    expect((await variants()).variants).toEqual([{ key: 'a', count: 40 }]);
+    expect((await variants('signedIn')).variants).toEqual([{ key: 'a', count: 7 }]);
+    expect((await variants('signedOut')).variants).toEqual([]);
   });
 });
 
@@ -679,7 +763,12 @@ describe('«Аудиторія»', () => {
       screenSizes: [{ key: '393×852', count: 6 }],
     });
     for (const kind of ['languages', 'timeZones', 'osVersions', 'screenSizes'] as const) {
-      expect(app.posthog.asked).toContainEqual({ kind, editionIds: [ids[0]], period: PERIOD });
+      expect(app.posthog.asked).toContainEqual({
+        kind,
+        editionIds: [ids[0]],
+        period: PERIOD,
+        readers: 'all',
+      });
     }
   });
 
@@ -800,6 +889,7 @@ describe('the reader counts', () => {
       kind: 'activeByDay',
       editionIds: [ids[1]],
       period: { from: '2026-11-07', to: '2026-11-07' },
+      readers: 'all',
     });
     await expect(client.admin.readerCounts({ editionId: 'all', ...PERIOD })).resolves.toMatchObject(
       { registered: 2 },

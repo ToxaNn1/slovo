@@ -29,6 +29,7 @@ const QUERY: AnalyticsQuery = {
   kind: 'activeByDay',
   editionIds: ['uk'],
   period: { from: '2026-11-01', to: '2026-11-17' },
+  readers: 'all',
 };
 
 /** A fetch that records every request and answers each with the given status. */

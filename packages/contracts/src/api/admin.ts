@@ -119,6 +119,18 @@ export const ALL_EDITIONS = 'all';
 /** The Edition an Аналітика read is of, or `all`. */
 const AnalyticsEditionSchema = EditionIdSchema;
 
+/**
+ * Whose events a PostHog-backed Аналітика read counts, by the event's
+ * `signedIn`: every event (an event sent before `signedIn` existed included),
+ * or only those sent signed in or signed out.
+ */
+export const ANALYTICS_READERS = ['all', 'signedIn', 'signedOut'] as const;
+export const AnalyticsReadersSchema = z.enum(ANALYTICS_READERS);
+export type AnalyticsReaders = z.infer<typeof AnalyticsReadersSchema>;
+
+/** The readers filter of a PostHog-backed Аналітика read's input: every reader when none. */
+const readersFilter = { readers: AnalyticsReadersSchema.default('all') };
+
 /** A day as `YYYY-MM-DD`. */
 const DaySchema = z
   .string()
@@ -426,7 +438,14 @@ const postHogTab = ({
       tags: ['admin'],
     })
     .errors(ANALYTICS_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }));
+    .input(
+      z.strictObject({
+        editionId: AnalyticsEditionSchema,
+        from: DaySchema,
+        to: DaySchema,
+        ...readersFilter,
+      }),
+    );
 
 /** People active in each Variant of an A/B Feature Switch. */
 const VariantResultsSchema = z.object({
@@ -2251,7 +2270,13 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ANALYTICS_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, feature: z.string().min(1) }))
+    .input(
+      z.strictObject({
+        editionId: AnalyticsEditionSchema,
+        feature: z.string().min(1),
+        ...readersFilter,
+      }),
+    )
     .output(VariantResultsSchema),
 
   analyticsContent: procedure

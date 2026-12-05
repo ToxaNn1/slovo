@@ -120,6 +120,7 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
       kind: 'snapshotKnown',
       editionIds: [ids[1]],
       period: PERIOD,
+      readers: 'all',
     });
   });
 

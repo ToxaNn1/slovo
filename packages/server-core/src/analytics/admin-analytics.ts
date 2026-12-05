@@ -313,7 +313,7 @@ export interface AdminAnalytics {
   snapshots(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsSnapshots>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
-    editionIds: readonly string[],
+    scope: Pick<AnalyticsScope, 'editionIds' | 'readers'>,
     feature: string,
   ): Promise<PostHogRead<readonly AnalyticsRow[]>>;
   /** How readers mark, use and share Entries, for «Вміст». */
@@ -581,8 +581,8 @@ export function createAdminAnalytics({
         };
       }),
 
-    variants: (editionIds, feature) =>
-      guarded((rows) => rows({ kind: 'variants', editionIds, feature })),
+    variants: ({ editionIds, readers }, feature) =>
+      guarded((rows) => rows({ kind: 'variants', editionIds, readers, feature })),
 
     contentUse: (scope) =>
       guarded(async (rows) => {
@@ -724,7 +724,7 @@ export function createAdminAnalytics({
         guarded(async (rows) => {
           const [yesterday = ''] = lastKyivDays(clock.now(), 2);
           const day = { from: yesterday, to: yesterday };
-          const days = await rows({ kind: 'activeByDay', editionIds, period: day });
+          const days = await rows({ kind: 'activeByDay', editionIds, period: day, readers: 'all' });
           return days.find(({ key }) => key === yesterday)?.count ?? 0;
         }),
         counters.statisticsOffs(editionIds, period),
