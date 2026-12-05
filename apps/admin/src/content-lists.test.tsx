@@ -43,6 +43,8 @@ test('«Вміст» lists the Collection Links with their name, number of Entri
   const rows = card.getAllByRole('row').map(({ textContent }) => textContent);
 
   expect(rows).toEqual(['НазваЗаписівДата', 'Море103.11.2026', 'Осінь301.11.2026']);
+  // A long name wraps on a phone, never cut to «Для по…».
+  expect(card.getByRole('cell', { name: 'Море' }).className).not.toContain('truncate');
   expect(card.getByRole('navigation', { name: 'Сторінки посилань' }).textContent).toContain(
     '1–50 з 51',
   );

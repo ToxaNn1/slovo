@@ -48,7 +48,7 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
           <Figure>{number(counts.registered)}</Figure>
         </Count>
         <Count
-          label="Без реєстрації, щонайменше"
+          label="Без реєстрації"
           explanation="Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою."
         >
           {counts.unregisteredAtLeast === null ? (
