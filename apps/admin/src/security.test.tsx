@@ -391,3 +391,85 @@ test('Безпека says «Немає даних» while no Sign-in code was se
   expect(await card.findByText('Немає даних')).toBeDefined();
   expect(card.queryByRole('img')).toBeNull();
 });
+
+/** A backend of 51 anonymous readers, newest last seen first, listed by page as the backend does. */
+function anonymousReadersBackend() {
+  const readers: AdminApiOutputs['anonymousReaders']['readers'] = Array.from(
+    { length: 51 },
+    (_, i) => ({
+      installId: `${String(i).padStart(8, '0')}-2b4d-4e6f-8a1b-5c7d9e0f2a4b`,
+      editionIds: i === 0 ? ['pl', 'uk'] : ['uk'],
+      firstSeenAt: '2026-10-12T07:30:00.000Z',
+      lastSeenAt: '2026-11-08T18:45:00.000Z',
+      visits: i === 0 ? 14 : 1,
+      events: i === 0 ? 386 : 2,
+    }),
+  );
+  server.use(
+    override('anonymousReaders', ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+      return {
+        readers: readers.slice((page - 1) * 50, page * 50),
+        total: readers.length,
+        fetchedAt: '2026-11-08T19:00:00.000Z',
+      };
+    }),
+  );
+}
+
+test('a Власник sees the anonymous readers a page at a time, each by its shortened Install id', async () => {
+  anonymousReadersBackend();
+  const user = userEvent.setup();
+  render(<Admin />);
+  const block = within(await screen.findByRole('region', { name: 'Анонімні читачі' }));
+
+  const first = await block.findByRole('row', { name: /Читач №00000000/ });
+  expect(first.textContent).not.toContain('2b4d');
+  expect(within(first).getByText('pl, uk')).toBeDefined();
+  // 07:30 UTC is 10:30 in Kyiv, 18:45 UTC is 20:45.
+  expect(within(first).getByText(/2026.*10:30/)).toBeDefined();
+  expect(within(first).getByText(/2026.*20:45/)).toBeDefined();
+  expect(within(first).getByText('14')).toBeDefined();
+  expect(within(first).getByText('386')).toBeDefined();
+  expect(block.getAllByRole('row', { name: /Читач №/ })).toHaveLength(50);
+  expect(block.getByText('1–50 з 51')).toBeDefined();
+
+  await user.click(block.getByRole('button', { name: 'Далі' }));
+  expect(await block.findByText('51–51 з 51')).toBeDefined();
+  expect(block.getAllByRole('row', { name: /Читач №/ }).map((row) => row.textContent)).toEqual([
+    expect.stringContaining('Читач №00000050'),
+  ]);
+});
+
+test('the anonymous readers say «Немає даних» while no reader shares statistics', async () => {
+  server.use(
+    override('anonymousReaders', () => ({
+      readers: [],
+      total: 0,
+      fetchedAt: '2026-11-08T19:00:00.000Z',
+    })),
+  );
+  render(<Admin />);
+
+  const block = within(await screen.findByRole('region', { name: 'Анонімні читачі' }));
+  expect(await block.findByText('Немає даних')).toBeDefined();
+  expect(block.queryByRole('row', { name: /Читач №/ })).toBeNull();
+});
+
+test('the anonymous readers say PostHog is down while it cannot answer', async () => {
+  server.use(override('anonymousReaders', () => refusal(503, { code: 'ANALYTICS_UNAVAILABLE' })));
+  render(<Admin />);
+
+  const block = within(await screen.findByRole('region', { name: 'Анонімні читачі' }));
+  expect(await block.findByText('PostHog недоступний')).toBeDefined();
+  expect(block.queryByText('Немає даних')).toBeNull();
+});
+
+test('no anonymous reader links to an Account', async () => {
+  anonymousReadersBackend();
+  render(<Admin />);
+
+  const block = within(await screen.findByRole('region', { name: 'Анонімні читачі' }));
+  await block.findByText('1–50 з 51');
+  expect(block.queryAllByRole('link')).toEqual([]);
+});

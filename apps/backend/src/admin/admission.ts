@@ -64,6 +64,7 @@ const ADMISSION = {
   listAccounts: read(OWNER),
   signInCounts: read(OWNER),
   getAccount: read(OWNER),
+  anonymousReaders: read(OWNER),
   deleteAccount: write(OWNER),
   alertThresholds: read(OWNER),
   setAlertThreshold: write(OWNER),
