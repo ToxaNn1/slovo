@@ -17,7 +17,7 @@ import {
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useOnAccent } from './on-accent';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { CategoryChip } from './CategoryChip';
 import { DetailSection, ExampleText } from './WordCard';
@@ -269,7 +269,7 @@ export function NonStandardForm({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   // In the Feed, VoiceOver turns to the next or previous card from the forms.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const formSize = useTitleSize('nonStandardForm');
   return (
     <View
@@ -357,7 +357,7 @@ function StruckForm({
   const { strings, voice } = useEdition();
   const { nonStandard, correctionType: typeLabel } = strings.correctionCard;
   // In the Feed, VoiceOver turns to the next or previous card from the forms.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   // The lines the form is drawn in, each struck on its own; none until it is laid out.
   const [lines, setLines] = useState<TextLayoutEvent['nativeEvent']['lines']>([]);
   const struckSize = useTitleSize('correctionStruck');
@@ -454,7 +454,7 @@ function CorrectionStandard({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const label = `${strings.correctionCard.standard}: ${spoken}`;
   return (
     <View

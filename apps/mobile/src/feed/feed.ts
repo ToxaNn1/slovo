@@ -1,4 +1,4 @@
-import type { Clock, FeedCard, LocalDate, ReaderPlace, WordOfTheDayLanding } from '@slovo/core';
+import type { Clock, FeedCard, LocalDate, ReaderPlace } from '@slovo/core';
 import type { VerticalPagerHandle } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useSyncExternalStore, type RefObject } from 'react';
@@ -49,15 +49,12 @@ export function useFeed(
   pager: RefObject<VerticalPagerHandle | null>,
   {
     clock,
-    landing,
     place,
     voice,
   }: {
     /** The clock the landing on today's Word of the Day goes by. */
     clock: Clock;
-    /** The landing on today's Word of the Day: the Reader's Place's own (`place.landing`). */
-    landing: WordOfTheDayLanding;
-    /** The Reader's Place, which moves the pager. */
+    /** The Reader's Place, which moves the pager and lands on today's Word of the Day. */
     place: ReaderPlace;
     /** The reader's Narrator Voice, which the Feed downloads its media ahead in. */
     voice: string;
@@ -142,7 +139,7 @@ export function useFeed(
   useEffect(() => {
     place.cardsChanged(pager.current);
   }, [place, feed, cards, pager]);
-  const landingAsked = useSyncExternalStore(landing.subscribe, landing.asked);
+  const landingAsked = useSyncExternalStore(place.landing.subscribe, place.landing.asked);
   useEffect(() => {
     void place.land(() => pager.current, clock);
   }, [place, pager, clock, cards, landingAsked]);

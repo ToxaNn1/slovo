@@ -194,26 +194,47 @@ export const STUDIO_FPS = 30;
 /**
  * Our sounds by id, the one list: a Scenario's scene names them, a
  * free-style module plays them with `Sound`, and each has its file in
- * `packages/studio-scenes`. A synthesised sound is either offered to a
- * module in the prompt or kept for our own scenes; a recorded one (CC0,
- * each at most 2.8 s, its source in the sounds' `SOUNDS.md`) carries what
- * it is, as the prompt tells the model. In the prompt's order.
+ * `packages/studio-scenes`. Each is offered to a module in the prompt with
+ * what it is: a synthesised one is made by the sounds' `make.py`, a
+ * recorded one is CC0, at most 2.8 s, its source in the sounds' `SOUNDS.md`.
+ * The bed is synthesised too and is never offered: it already plays under
+ * a free-style video, and a cue of it would double it. In the prompt's order.
  */
 export const STUDIO_SOUNDS = [
-  { id: 'whoosh', kind: 'synthesised', offered: true },
-  { id: 'swish', kind: 'synthesised', offered: true },
-  { id: 'pop', kind: 'synthesised', offered: true },
-  { id: 'stamp', kind: 'synthesised', offered: true },
-  { id: 'pluck', kind: 'synthesised', offered: true },
-  { id: 'crack', kind: 'synthesised', offered: true },
-  { id: 'chime', kind: 'synthesised', offered: true },
-  { id: 'beat', kind: 'synthesised', offered: true },
-  { id: 'horn', kind: 'synthesised', offered: true },
-  { id: 'miss', kind: 'synthesised', offered: true },
-  { id: 'knock-1', kind: 'synthesised', offered: true },
-  { id: 'knock-2', kind: 'synthesised', offered: false },
-  { id: 'knock-3', kind: 'synthesised', offered: false },
-  { id: 'pad', kind: 'synthesised', offered: false },
+  { id: 'whoosh', kind: 'synthesised', meaning: 'air swept past, rising and falling' },
+  { id: 'swish', kind: 'synthesised', meaning: 'a short, falling whoosh' },
+  { id: 'pop', kind: 'synthesised', meaning: 'a small blip bending up with a click' },
+  { id: 'stamp', kind: 'synthesised', meaning: 'a stamp coming down: a thud and a paper slap' },
+  { id: 'pluck', kind: 'synthesised', meaning: 'one plucked string, high' },
+  { id: 'crack', kind: 'synthesised', meaning: 'a snap and small crackles, something cracking' },
+  { id: 'chime', kind: 'synthesised', meaning: 'two soft bell strikes, rising' },
+  { id: 'beat', kind: 'synthesised', meaning: 'one bar of drums and bass at 120 BPM' },
+  {
+    id: 'horn',
+    kind: 'synthesised',
+    meaning: "Рупор's call: a soft, hollow minor chord through a muffled horn",
+  },
+  {
+    id: 'miss',
+    kind: 'synthesised',
+    meaning: 'two muffled plucks a semitone apart, a wrong guess',
+  },
+  { id: 'knock-1', kind: 'synthesised', meaning: 'a wooden letter tile landing on a table' },
+  {
+    id: 'knock-2',
+    kind: 'synthesised',
+    meaning: "the same tile landing, a step higher than 'knock-1'",
+  },
+  {
+    id: 'knock-3',
+    kind: 'synthesised',
+    meaning: "the same tile landing, a step lower than 'knock-1'",
+  },
+  {
+    id: 'pad',
+    kind: 'bed',
+    meaning: 'a slow, dark D minor chord that breathes for 30 s, fading in over 0.8 s',
+  },
   { id: 'goose', kind: 'recorded', meaning: 'geese honking' },
   { id: 'duck', kind: 'recorded', meaning: 'one duck quack' },
   { id: 'hen', kind: 'recorded', meaning: 'a hen clucking' },
@@ -254,10 +275,11 @@ export const STUDIO_SOUNDS = [
   { id: 'phone', kind: 'recorded', meaning: 'a phone ringing' },
   { id: 'clock', kind: 'recorded', meaning: 'a clock ticking' },
   { id: 'heartbeat', kind: 'recorded', meaning: 'a heart beating' },
-] as const satisfies readonly (
-  | { readonly id: string; readonly kind: 'synthesised'; readonly offered: boolean }
-  | { readonly id: string; readonly kind: 'recorded'; readonly meaning: string }
-)[];
+] as const satisfies readonly {
+  readonly id: string;
+  readonly kind: 'synthesised' | 'recorded' | 'bed';
+  readonly meaning: string;
+}[];
 export type StudioSoundId = (typeof STUDIO_SOUNDS)[number]['id'];
 
 /** A cue's volume when a module names none. */
@@ -265,8 +287,7 @@ export const FREESTYLE_CUE_VOLUME = 0.8;
 
 /**
  * The tags a free-style module may draw: shapes and text, nothing that
- * loads or runs anything. The prompt offers the drawing and the HTML tags;
- * the SVG filters are allowed but not offered.
+ * loads or runs anything. The prompt offers every one of them.
  */
 export const FREESTYLE_TAGS = {
   drawing: [
@@ -304,6 +325,12 @@ export const FREESTYLE_COLORS = {
 
 const quoted = (ids: readonly string[]) => ids.map((id) => `'${id}'`).join(', ');
 
+/** The prompt's lines for the sounds of one kind: each id with what it is. */
+const sounds = (kind: (typeof STUDIO_SOUNDS)[number]['kind']) =>
+  STUDIO_SOUNDS.flatMap((sound) =>
+    sound.kind === kind ? [`  '${sound.id}' — ${sound.meaning};`] : [],
+  ).join('\n');
+
 /** What a description of the module API is told: the moods Рупор has (they live in `studio.ts`). */
 export interface FreestyleApiGiven {
   readonly moods: readonly string[];
@@ -329,7 +356,11 @@ export const FREESTYLE_API = [
   {
     names: ['h'],
     text: () => `\`h(type, props, ...children)\` — makes an element, as React.createElement:
-  SVG tags (${quoted(FREESTYLE_TAGS.drawing)}) or ${FREESTYLE_TAGS.html.map((tag) => `'${tag}'`).join(' / ')} with inline styles.`,
+  SVG tags (${quoted(FREESTYLE_TAGS.drawing)}) or ${FREESTYLE_TAGS.html.map((tag) => `'${tag}'`).join(' / ')} with inline styles.
+  SVG filters for soft shadows, glows and blurs: ${quoted(FREESTYLE_TAGS.filters)}.
+  Define a 'filter' with an \`id\` inside 'defs' and apply it with the
+  \`filter: 'url(#id)'\` prop, never in \`style\` (a \`url(\` there is dropped).
+  Blur a few elements, not the whole frame: a filter costs render time.`,
   },
   {
     names: ['Screenshot'],
@@ -348,11 +379,14 @@ export const FREESTYLE_API = [
   ${String(FREESTYLE_CUE_VOLUME)} by default). Place 4 to 12 cues, one per key moment, in every frame's
   tree. Our music bed already plays under the video; never place a cue on the
   end card.
-  Interface sounds, synthesised: ${quoted(STUDIO_SOUNDS.flatMap((sound) => (sound.kind === 'synthesised' && sound.offered ? [sound.id] : [])))}. 'whoosh' or 'stamp'
-  when the word lands, 'pluck' on its definition or example, 'pop' on small
-  items (chips, badges), 'swish' on fast motion.
+  Interface sounds, synthesised:
+${sounds('synthesised')}
+  'whoosh' or 'stamp' when the word lands, 'pluck' on its definition or
+  example, 'pop' on small items (chips, badges), 'swish' on fast motion;
+  'knock-1', 'knock-2' and 'knock-3' in turn when letters or tiles land one
+  after another.
   Story sounds, real recordings, each at most 2.8 s:
-${STUDIO_SOUNDS.flatMap((sound) => (sound.kind === 'recorded' ? [`  '${sound.id}' — ${sound.meaning};`] : [])).join('\n')}
+${sounds('recorded')}
   When the story shows an action or a creature with one of these sounds, play
   that literal sound on the frame it happens: a splash when something falls in
   water, 'goose' when a goose honks, never 'pop' or 'horn' in their place.`,

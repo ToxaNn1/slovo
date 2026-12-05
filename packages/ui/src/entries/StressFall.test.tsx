@@ -1,25 +1,14 @@
 import { type WordFeedCard } from '@slovo/core/testing';
-import {
-  buildShareCardContent,
-  type EntryFeedCard,
-  type EntryRowModel,
-  type Haptics,
-} from '@slovo/core';
-import {
-  EditionProvider,
-  EntryCard,
-  EntryRow,
-  HapticsProvider,
-  ShareSheet,
-  VerticalPager,
-} from '@slovo/ui';
+import { buildShareCardContent, type EntryFeedCard, type EntryRowModel } from '@slovo/core';
+import { EditionProvider, EntryCard, EntryRow, ShareSheet } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { FeedPage, type PagePhase } from '../primitives/FeedPage';
 import { testStrings } from '../test-strings';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 
@@ -83,14 +72,6 @@ const row: EntryRowModel = {
   gender: undefined,
   registers: [],
   rarity: 3,
-};
-
-const haptics: Haptics = {
-  selection: jest.fn(),
-  impactLight: jest.fn(),
-  impactMedium: jest.fn(),
-  success: jest.fn(),
-  warning: jest.fn(),
 };
 
 /** How long a page turn's motion takes, from the design. */
@@ -183,43 +164,24 @@ describe('The falling Stress', () => {
 
   it('falls again each time the reader turns back to the card in the Feed', async () => {
     const first = 'fi\u0301rst';
-    await render(
+    const onPage = (phase: PagePhase) =>
       inEdition(
-        <HapticsProvider haptics={haptics}>
-          <VerticalPager
-            testID="pager"
-            items={[wordOf(first), wordOf('se\u0301cond')]}
-            initialIndex={0}
-            onIndexChange={jest.fn()}
-            renderPage={(card) => (
-              <CardFeaturesProvider value={{ ...noCardFeatures, stressFalls: true }}>
-                <EntryCard card={card} />
-              </CardFeaturesProvider>
-            )}
-            turnActionLabels={{ next: 'Next page', previous: 'Previous page' }}
-          />
-        </HapticsProvider>,
-      ),
-    );
-    await fireEvent(screen.getByTestId('pager'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-    });
+        <FeedPage page={{ phase, inPager: true }}>
+          <CardFeaturesProvider value={{ ...noCardFeatures, stressFalls: true }}>
+            <EntryCard card={wordOf(first)} />
+          </CardFeaturesProvider>
+        </FeedPage>,
+      );
+    await render(onPage('current'));
     await settle();
     await advance(SWIPE_MS);
-    const turn = async (from: string, actionName: 'next' | 'previous') => {
-      await fireEvent(
-        screen.getByRole('header', { name: `${from}, stress on ${from.charAt(0)}` }),
-        'accessibilityAction',
-        {
-          nativeEvent: { actionName },
-        },
-      );
-      await settle();
-    };
 
-    await turn('first', 'next');
+    await screen.rerender(onPage('leaving'));
+    await settle();
+    await screen.rerender(onPage('waiting'));
     await advance(SWIPE_MS);
-    await turn('second', 'previous');
+    await screen.rerender(onPage('current'));
+    await settle();
     const back = marks(first);
     await advance(SWIPE_MS);
     const landed = marks(first);
@@ -233,25 +195,13 @@ describe('The falling Stress', () => {
     const second = 'se\u0301cond';
     await render(
       inEdition(
-        <HapticsProvider haptics={haptics}>
-          <VerticalPager
-            testID="pager"
-            items={[wordOf('fi\u0301rst'), wordOf(second)]}
-            initialIndex={0}
-            onIndexChange={jest.fn()}
-            renderPage={(card) => (
-              <CardFeaturesProvider value={{ ...noCardFeatures, stressFalls: true }}>
-                <EntryCard card={card} />
-              </CardFeaturesProvider>
-            )}
-            turnActionLabels={{ next: 'Next page', previous: 'Previous page' }}
-          />
-        </HapticsProvider>,
+        <FeedPage page={{ phase: 'waiting', inPager: true }}>
+          <CardFeaturesProvider value={{ ...noCardFeatures, stressFalls: true }}>
+            <EntryCard card={wordOf(second)} />
+          </CardFeaturesProvider>
+        </FeedPage>,
       ),
     );
-    await fireEvent(screen.getByTestId('pager'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-    });
     await settle();
     await advance(SWIPE_MS);
 

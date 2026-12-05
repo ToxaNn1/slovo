@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Mascot } from '../primitives/Mascot';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { Wedge } from '../primitives/Wedge';
 import { endOfCycleCard, typeStyle, wedges, roleTextSize } from '../tokens';
 
@@ -21,7 +21,7 @@ export function EndOfCycleCard() {
   const { strings, voice } = useEdition();
   const { title, message } = strings.endOfCycle;
   // In the Feed, VoiceOver turns to the card that starts the new Cycle from here.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const { width, height } = endOfCycleCard.chevrons;
   return (
     <View

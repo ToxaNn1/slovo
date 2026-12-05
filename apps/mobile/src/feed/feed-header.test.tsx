@@ -7,7 +7,7 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
-import { feedHeader } from '@slovo/ui';
+import { FEED_LOGO_ROW, feedHeader } from '@slovo/ui';
 import { renderApp as renderInApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import type { ColorScheme } from '@slovo/ui';
@@ -15,7 +15,6 @@ import type { ColorScheme } from '@slovo/ui';
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionTokens } from '../edition/edition';
-import { LOGO_ROW } from './feed-page';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -160,7 +159,7 @@ describe('the Feed header', () => {
         top: 0,
         left: 0,
         right: 0,
-        height: 47 + LOGO_ROW,
+        height: 47 + FEED_LOGO_ROW,
       });
       expect(
         screen.getByTestId('feed-header-backdrop', { includeHiddenElements: true }),

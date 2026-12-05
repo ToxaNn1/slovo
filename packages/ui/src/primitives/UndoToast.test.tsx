@@ -2,7 +2,6 @@ import type { Haptics } from '@slovo/core';
 import {
   EditionProvider,
   HapticsProvider,
-  OverCardToasts,
   UndoToastProvider,
   useOverCardContentRef,
   useOverCardFrameRef,
@@ -19,6 +18,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
 import { entryCardFrame, space } from '../tokens';
+
+const haptics: Haptics = {
+  selection: jest.fn(),
+  impactLight: jest.fn(),
+  impactMedium: jest.fn(),
+  success: jest.fn(),
+  warning: jest.fn(),
+};
 
 /** Opens a toast with the message, and an undo when it has `onUndo`. */
 function Opener({
@@ -96,13 +103,22 @@ describe('UndoToast', () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <UndoToastProvider>
-          <OverCardToasts>
-            <Opener message="Marked" onUndo={jest.fn()} />
-          </OverCardToasts>
+          <GestureHandlerRootView>
+            <HapticsProvider haptics={haptics}>
+              <VerticalPager
+                testID="pager"
+                items={['entry']}
+                renderPage={() => <Opener message="Marked" onUndo={jest.fn()} />}
+              />
+            </HapticsProvider>
+          </GestureHandlerRootView>
           <Opener message="Folded" onUndo={jest.fn()} />
         </UndoToastProvider>
       </EditionProvider>,
     );
+    await fireEvent(screen.getByTestId('pager'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } },
+    });
 
     await fireEvent.press(screen.getByTestId('open-Marked'));
     // The card's own inset on its page, from edge to edge of its outline,
@@ -132,13 +148,6 @@ describe('UndoToast', () => {
         if (this.props?.testID === 'question-card') done(12, 100, 366, 600);
         if (this.props?.testID === 'question-content') done(0, 120, 342, 300);
       });
-    const haptics: Haptics = {
-      selection: jest.fn(),
-      impactLight: jest.fn(),
-      impactMedium: jest.fn(),
-      success: jest.fn(),
-      warning: jest.fn(),
-    };
     const pager = createRef<VerticalPagerHandle>();
     /** The Entry card's own way to raise a toast, kept for the test to call once the pager has turned. */
     const entry: { show?: (toast: ToastContent) => void } = {};
@@ -172,12 +181,7 @@ describe('UndoToast', () => {
                 testID="pager"
                 items={['entry', 'question']}
                 initialIndex={0}
-                onIndexChange={jest.fn()}
-                renderPage={(page) => (
-                  <OverCardToasts>
-                    {page === 'entry' ? <EntryPage /> : <QuestionCard />}
-                  </OverCardToasts>
-                )}
+                renderPage={(page) => (page === 'entry' ? <EntryPage /> : <QuestionCard />)}
               />
             </UndoToastProvider>
           </HapticsProvider>
@@ -204,6 +208,90 @@ describe('UndoToast', () => {
       width: 366,
       top: 120 + 300 + space[2],
     });
+  });
+
+  it('goes once the pager turns from the card it was raised over', async () => {
+    const pager = createRef<VerticalPagerHandle>();
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <UndoToastProvider>
+              <VerticalPager
+                ref={pager}
+                testID="pager"
+                items={['entry', 'next']}
+                renderPage={(page) => <Opener message={page} onUndo={jest.fn()} />}
+              />
+            </UndoToastProvider>
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+    await fireEvent(screen.getByTestId('pager'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } },
+    });
+    await fireEvent.press(screen.getByTestId('open-entry'));
+    expect(screen.getByTestId('undo-toast')).toBeTruthy();
+
+    await act(async () => {
+      pager.current?.turnTo(1);
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it("raised by an Entry card's side swipe that lands on a page with no card stays over the card it came from", async () => {
+    // Jest measures no view: the Entry card sits 12 in and 100 down its screen.
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
+        if (this.props?.testID === 'entry-card') done(12, 100, 366, 600);
+      });
+    const pager = createRef<VerticalPagerHandle>();
+    const entry: { show?: (toast: ToastContent) => void } = {};
+    function EntryPage() {
+      const show = useUndoToast();
+      useEffect(() => {
+        entry.show = show;
+      }, [show]);
+      return (
+        <View ref={useOverCardFrameRef()} testID="entry-card">
+          <Text>Entry</Text>
+        </View>
+      );
+    }
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <UndoToastProvider>
+              <VerticalPager
+                ref={pager}
+                testID="pager"
+                items={['entry', 'end']}
+                renderPage={(page) => (page === 'entry' ? <EntryPage /> : <Text>The end</Text>)}
+              />
+            </UndoToastProvider>
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } };
+    await fireEvent(screen.getByTestId('undo-toast-screen'), 'layout', layout);
+    await fireEvent(screen.getByTestId('pager'), 'layout', layout);
+
+    await act(async () => {
+      pager.current?.showPage(1);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entry.show?.({ message: 'Marked', undoLabel: 'Undo', onUndo: jest.fn() });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({ left: 12, width: 366 });
   });
 
   it('undoes what just happened and closes', async () => {

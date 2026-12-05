@@ -1,14 +1,14 @@
 import type { CorrectionType } from '@slovo/contracts';
-import type { DashboardBlock, LocalDate } from '@slovo/core';
+import type { DashboardBlock, LandingAsked, LocalDate } from '@slovo/core';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { useComposition } from '../composition';
 import { useOpenCuratedCollection } from './curated-collection';
 import { editionStrings } from '../edition/edition';
-import { wordOfTheDayLanding, type LandingAsked } from '../feed/word-of-the-day-landing';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
+import { useShell } from '../shell-value';
 import { useOpenScreen } from '../use-open-screen';
 import { useOpenEntry } from '../entry-ahead';
 
@@ -64,7 +64,8 @@ export function useDashboardScreen(): DashboardScreen {
   const openEntryScreen = useOpenEntry();
   const router = useRouter();
   const focused = useIsFocused();
-  const asked = useSyncExternalStore(wordOfTheDayLanding.subscribe, wordOfTheDayLanding.asked);
+  const { landing } = useShell().readerPlace;
+  const asked = useSyncExternalStore(landing.subscribe, landing.asked);
   useEffect(() => {
     if (!focused || asked?.feedOpener !== 'dashboard' || asked === feedOpenedFor) return;
     feedOpenedFor = asked;
@@ -79,7 +80,7 @@ export function useDashboardScreen(): DashboardScreen {
       void keep('the reveal of the Word of the Day', dashboard.reveal());
     },
     toCard: () => {
-      wordOfTheDayLanding.ask('dashboard');
+      landing.ask('dashboard');
     },
     chooseMood: (moodId) => {
       void keep("today's Mood", mood.choose(moodId));

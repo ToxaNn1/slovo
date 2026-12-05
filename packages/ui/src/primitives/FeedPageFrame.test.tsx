@@ -1,8 +1,7 @@
+import { FeedPageFrame } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-
-import { FeedPageFrame } from './feed-page';
 
 /** The notch of an iPhone with Face ID. */
 const top = 47;

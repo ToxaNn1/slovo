@@ -128,6 +128,16 @@ export function freestyleBedVolume(frame: number, video: Video): number {
   return FREESTYLE_BED_VOLUME * prog(t, 0, 0.6) * (1 - prog(t, end - 1, 1));
 }
 
+/**
+ * How long a cue may play: a module's cue up to the end card, as the bed,
+ * so a long sound such as the 30 s 'pad' never plays over it; our chime to
+ * the end of the end card.
+ */
+export function freestyleCueFrames(cue: FreestyleSoundCue, video: Video): number {
+  const story = storyFrames(video);
+  return (cue.at < story ? story : freestyleDurationInFrames(video)) - cue.at;
+}
+
 /** How long the pad bed plays: the story, up to the end card. */
 export function freestyleBedFrames(video: Video): number {
   return storyFrames(video);

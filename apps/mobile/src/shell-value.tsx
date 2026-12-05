@@ -9,6 +9,7 @@ import type {
   openCounterSending,
   openRemoteSwitches,
   Random,
+  ReaderPlace,
   Schedule,
   Settings,
   Sync,
@@ -99,6 +100,12 @@ export interface Shell {
   readonly remoteSwitches: Opening<EditionSwitches>;
   readonly languagePack: Opening<LaunchPack<PackReader>>;
   readonly composition: Opening<Composition>;
+  /**
+   * The app run's one Reader's Place, which outlives each composition: the Feed's
+   * screen tells and moves its pager by it, and the Dashboard and the links from
+   * outside the app ask its landing on today's Word of the Day.
+   */
+  readonly readerPlace: ReaderPlace;
   /** Undefined when the Edition has no Account. */
   readonly account: Opening<Account> | undefined;
   /** Undefined when the Edition has no Account or no Sync. */
