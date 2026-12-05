@@ -356,6 +356,18 @@ export const FIXTURES: AdminApiOutputs = {
     signupsPerDay: daysTo8Nov([0, 0, 0, 0, 2, 0, 0]),
     signInMethodCounts: { code: 2, apple: 1, google: 0 },
   },
+  signInCounts: {
+    codesSent: daysTo8Nov([0, 1, 0, 3, 0, 0, 2]),
+    refusals: [
+      { limit: 'codeRequestsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 1]) },
+      { limit: 'codesPerEmail', perDay: daysTo8Nov([0, 0, 0, 2, 0, 0, 0]) },
+      { limit: 'codesPerEmailPerDay', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
+      { limit: 'codeChecksPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
+      { limit: 'codeChecksPerEmailPerDay', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
+      { limit: 'googleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
+      { limit: 'appleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
+    ],
+  },
   getAccount: {
     account: ACCOUNT,
   },

@@ -62,6 +62,7 @@ const ADMISSION = {
   issueAgentToken: write(OWNER),
   revokeAgentToken: write(OWNER),
   listAccounts: read(OWNER),
+  signInCounts: read(OWNER),
   getAccount: read(OWNER),
   deleteAccount: write(OWNER),
   alertThresholds: read(OWNER),

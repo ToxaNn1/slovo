@@ -46,6 +46,7 @@ import type { MediaStore } from './media/media-store';
 import { requestId, type RequestIdVariables } from 'hono/request-id';
 import type { Logger } from 'pino';
 
+import { createSignInCounts } from './account/sign-in-counts';
 import { createAuthenticator } from './account/authenticator';
 import { adminApp, privateApiHeaders } from './admin/admin-app';
 import { adminCodeEmail } from './admin/admin-mail';
@@ -310,6 +311,7 @@ export function createApp({
     bundleId: appConfig.bundleId,
     mailer,
     rateLimits,
+    signInCounts: createSignInCounts(database, logger),
     records: userRecords,
     clock,
   });
