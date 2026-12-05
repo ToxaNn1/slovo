@@ -6,7 +6,7 @@ import { studioRatings, studioRenders } from '../../database/schema';
 import type { StudioFiles } from '../studio-ports';
 
 /** A невдалий video is kept this long, then deleted from R2. */
-export const BAD_VIDEO_DAYS = 30;
+const BAD_VIDEO_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**

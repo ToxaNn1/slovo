@@ -21,7 +21,7 @@ export interface FakeScenarioWriter extends ScenarioWriter {
   answer(next: ScenarioAnswer | Error): void;
 }
 
-export function createFakeScenarioWriter(): FakeScenarioWriter {
+function createFakeScenarioWriter(): FakeScenarioWriter {
   const queued: (ScenarioAnswer | Error)[] = [];
   const asks: ScenarioAsk[] = [];
   return {
@@ -115,7 +115,7 @@ export const fakeSlide = (at: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47,
 /** The fake's still of a frame: a JPEG's first bytes and the frame. */
 export const fakeStill = (frame: number) => new Uint8Array([0xff, 0xd8, 0xff, frame % 256]);
 
-export function createFakeRenderService(): FakeRenderService {
+function createFakeRenderService(): FakeRenderService {
   const jobs: RenderJob[] = [];
   const stillAsks: FakeRenderService['stillAsks'] = [];
   let failing = false;

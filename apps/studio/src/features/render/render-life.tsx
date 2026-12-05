@@ -140,7 +140,7 @@ export function useRender<R extends RenderLike>({
 }
 
 /** A bar of progress from 0 to 1. */
-export function Progress({ value }: { value: number }) {
+function Progress({ value }: { value: number }) {
   return (
     <div
       role="progressbar"

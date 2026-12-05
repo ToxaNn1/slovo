@@ -6,7 +6,7 @@ import type { Database } from '../../database/database';
 import { studioGenerations, studioRatings } from '../../database/schema';
 
 /** The ratings the next Generation's prompt learns from. */
-export const PROMPT_RATINGS = 20;
+const PROMPT_RATINGS = 20;
 
 /**
  * Rates Scenario `scenario` of a Generation; a second rating replaces the

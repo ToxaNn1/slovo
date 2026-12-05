@@ -494,7 +494,7 @@ export function Writing({ text, note }: { text: string; note?: string }) {
 }
 
 /** Three grey cards while the Scenarios are on their way. */
-export function Skeletons() {
+function Skeletons() {
   return (
     <>
       {[0, 1, 2].map((at) => (
@@ -513,7 +513,7 @@ export function Skeletons() {
 }
 
 /** A failed call to Claude: Рупор cringes, the reason, and a way back. */
-export function Failure({
+function Failure({
   title,
   children,
   action,

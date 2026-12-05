@@ -13,7 +13,7 @@ import { studioLibraryApi } from './library-api';
 const ownDatabase = importedDatabases();
 
 /** A clock a test moves by hand. */
-export function handClock(start: string): Clock & { set(at: string): void } {
+function handClock(start: string): Clock & { set(at: string): void } {
   let now = new Date(start);
   return {
     now: () => now,

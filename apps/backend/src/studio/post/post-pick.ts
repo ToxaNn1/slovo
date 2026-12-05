@@ -4,7 +4,7 @@ import type { ScenarioAsk } from '../studio-ports';
 import type { Candidate } from './post-words';
 
 /** What the writer of a «Пост» pick is: the same on every call, so it is read from the prompt cache. */
-export const POST_PICK_PROMPT = `You pick Words for SLOVO's Instagram carousel «Пост»: a red cover with a short title, then one slide per Word of our Ukrainian rare-word app.
+const POST_PICK_PROMPT = `You pick Words for SLOVO's Instagram carousel «Пост»: a red cover with a short title, then one slide per Word of our Ukrainian rare-word app.
 
 Rules:
 - Pick only from the candidates you are given, by their ids. Never invent a Word or an id.

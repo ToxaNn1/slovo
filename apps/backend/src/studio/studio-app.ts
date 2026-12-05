@@ -43,7 +43,7 @@ export interface StudioDependencies {
 }
 
 /** Where `studio-render` reports to, under the studio's `/api`. */
-export const RENDER_CALLBACK_PATH = '/api/render-callback';
+const RENDER_CALLBACK_PATH = '/api/render-callback';
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
