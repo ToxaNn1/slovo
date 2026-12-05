@@ -30,6 +30,7 @@ import type {
   Scenario,
   WordPostCarousel,
 } from '@slovo/contracts/studio';
+import { SIGN_IN_LIMITS } from '@slovo/contracts/admin-api';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -181,6 +182,31 @@ export const rateLimits = pgTable(
     windowEnds: time('window_ends'),
   },
   (table) => [index().on(table.windowEnds)],
+);
+
+/**
+ * The Sign-in codes sent and the requests each sign-in limit refused, totals
+ * per Kyiv day for Безпека: no key, hash, email, address or Account. What was
+ * counted is `code-sent`, or the name of the limit that refused.
+ */
+export const signInCounts = pgTable(
+  'sign_in_counts',
+  {
+    /** The Kyiv day the events happened on. */
+    day: date('day', { mode: 'string' }).notNull(),
+    /** `code-sent`, or the name of a sign-in limit, such as `codesPerEmail`. */
+    counted: text('counted').notNull(),
+    count: integer('count').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.counted] }),
+    check(
+      'sign_in_counts_counted',
+      sql.raw(
+        `"counted" in (${['code-sent', ...SIGN_IN_LIMITS].map((name) => `'${name}'`).join(', ')})`,
+      ),
+    ),
+  ],
 );
 
 /**

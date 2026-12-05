@@ -1,5 +1,9 @@
 import { AccountEmailSchema, fill } from '@slovo/contracts';
-import { ACCOUNTS_PAGE_SIZE } from '@slovo/contracts/admin-api';
+import {
+  ACCOUNTS_PAGE_SIZE,
+  SIGN_IN_LIMITS,
+  type SignInLimit,
+} from '@slovo/contracts/admin-api';
 
 import type { ActionEntry } from '../admin/admin-access';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
@@ -16,13 +20,21 @@ import type {
   GoogleVerifier,
   Mailer,
   RateLimits,
+  SignInCounts,
+  SignInEvent,
   ReaderAccount,
   RecordChange,
   SignedIn,
   UserRecords,
 } from '../ports';
 import type { TooManyRequests } from '../rate-limit';
-import { countPerKyivDay, kyivDaysSince, type DayCount } from '../kyiv-days';
+import {
+  countPerKyivDay,
+  kyivDateOf,
+  kyivDaysSince,
+  lastKyivDays,
+  type DayCount,
+} from '../kyiv-days';
 import { createSignInLimits } from './sign-in-limits';
 
 /** The Kyiv days the count of new Accounts covers, today included. */
@@ -158,6 +170,11 @@ export interface Accounts {
    */
   signInMethodCounts(): Promise<SignInMethodCounts>;
   /**
+   * The Sign-in codes sent and the refusals of each sign-in limit on each of
+   * the last `days` Kyiv days, oldest first, for the owner admin alone.
+   */
+  signInCountsOver(days: number): Promise<SignInCountsByDay>;
+  /**
    * The Account of the id with, for every Edition it syncs, the records Sync
    * keeps of it in the order they were kept, tombstones left out; for the
    * owner admin alone, which reads them and never changes them.
@@ -197,6 +214,16 @@ const invalidToken = { ok: false, reason: 'invalid-token' } as const;
 const switchedOff: NotServing = { ok: false, reason: 'switched-off' };
 const unauthorized: Unauthorized = { ok: false, reason: 'unauthorized' };
 
+/** The Sign-in counts of a period, every Kyiv day of it named, oldest first. */
+export interface SignInCountsByDay {
+  readonly codesSent: readonly DayCount[];
+  /** Every sign-in limit, in `SIGN_IN_LIMITS` order. */
+  readonly refusals: readonly {
+    readonly limit: SignInLimit;
+    readonly perDay: readonly DayCount[];
+  }[];
+}
+
 /** No code waits for the email, or none kept with its Edition. */
 const codeExpired = { ok: false, reason: 'code-expired' } as const;
 
@@ -209,6 +236,7 @@ export function createAccounts({
   bundleId,
   mailer,
   rateLimits,
+  signInCounts,
   records,
   clock,
 }: {
@@ -222,10 +250,12 @@ export function createAccounts({
   bundleId: string;
   mailer: Mailer;
   rateLimits: RateLimits;
+  /** The Sign-in codes sent and the refusals of the sign-in limits, for Безпека. */
+  signInCounts: SignInCounts;
   records: UserRecords;
   clock: Clock;
 }): Accounts {
-  const limits = createSignInLimits({ rateLimits, clock });
+  const limits = createSignInLimits({ rateLimits, signInCounts, clock });
   return {
     async requestCode(typedEmail, editionId, ip) {
       const email = normalised(typedEmail);
@@ -244,6 +274,7 @@ export function createAccounts({
         subject: fill(edition.strings.email.subject, values),
         text: fill(edition.strings.email.body, values),
       });
+      await signInCounts.add({ kind: 'code-sent' }, kyivDateOf(clock.now()));
       return { ok: true };
     },
 
@@ -334,6 +365,25 @@ export function createAccounts({
       const now = clock.now();
       const made = await authenticator.accountsMadeSince(kyivDaysSince(now, SIGNUP_DAYS));
       return countPerKyivDay(made, now, SIGNUP_DAYS);
+    },
+
+    async signInCountsOver(days) {
+      const dates = lastKyivDays(clock.now(), days);
+      const counted = await signInCounts.since(dates[0] ?? kyivDateOf(clock.now()));
+      const perDay = (matches: (event: SignInEvent) => boolean) =>
+        dates.map((date) => ({
+          date,
+          count: counted
+            .filter((kept) => kept.date === date && matches(kept.event))
+            .reduce((sum, kept) => sum + kept.count, 0),
+        }));
+      return {
+        codesSent: perDay((event) => event.kind === 'code-sent'),
+        refusals: SIGN_IN_LIMITS.map((limit) => ({
+          limit,
+          perDay: perDay((event) => event.kind === 'refused' && event.limit === limit),
+        })),
+      };
     },
 
     async signInMethodCounts() {
