@@ -1,18 +1,22 @@
-# Launch: the four tabs, in order.
+# Launch: the five tabs, in order: the Feed, the Game, Mix, Saved, Settings.
 # A subflow of `smoke.yaml`; run it from there.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 - assertVisible:
     id: tab-home
 - assertVisible:
-    id: tab-settings
+    id: tab-game
     rightOf:
       id: tab-home
 - assertVisible:
-    id: tab-game
+    id: tab-mix
     rightOf:
-      id: tab-settings
+      id: tab-game
 - assertVisible:
     id: tab-saved
     rightOf:
-      id: tab-game
+      id: tab-mix
+- assertVisible:
+    id: tab-settings
+    rightOf:
+      id: tab-saved
