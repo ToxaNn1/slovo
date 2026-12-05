@@ -16661,6 +16661,24 @@
                         ]
                       }
                     },
+                    "moods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
                     "narratorVoices": {
                       "type": "array",
                       "items": {
@@ -16714,6 +16732,7 @@
                     "questionnaire",
                     "onboardingNotificationTimes",
                     "badges",
+                    "moods",
                     "narratorVoices",
                     "stressVowels",
                     "gameModes"

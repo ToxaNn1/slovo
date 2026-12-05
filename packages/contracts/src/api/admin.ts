@@ -938,6 +938,8 @@ const EditionCardSchema = z.object({
   onboardingNotificationTimes: OnboardingNotificationTimesSchema,
   /** The Badges the Edition chooses, which name an Account's earned Badges. */
   badges: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** The Moods the Edition offers, which name an Account's chosen Moods. */
+  moods: z.array(z.object({ id: z.string(), name: z.string() })),
   /** The Narrator Voices the Edition offers, which name an Account's chosen voice. */
   narratorVoices: z.array(z.object({ id: z.string(), name: z.string() })),
   /** The lowercase vowels a Stress may fall on; none for a language that marks no Stress. */

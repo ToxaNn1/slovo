@@ -23,6 +23,7 @@ export function editionsProcedures({ served }: { readonly served: readonly Editi
         questionnaire,
         onboardingNotificationTimes,
         badges,
+        moods,
         narratorVoices,
         languageTraits: { stress },
       } = edition.config;
@@ -36,6 +37,7 @@ export function editionsProcedures({ served }: { readonly served: readonly Editi
         questionnaire,
         onboardingNotificationTimes,
         badges: badges.map(({ id: badgeId, name }) => ({ id: badgeId, name })),
+        moods: moods.map(({ id: moodId, name }) => ({ id: moodId, name })),
         narratorVoices: narratorVoices.voices.map(({ id: voiceId, name }) => ({
           id: voiceId,
           name,

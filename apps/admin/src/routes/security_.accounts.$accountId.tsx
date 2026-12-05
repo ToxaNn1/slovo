@@ -318,13 +318,7 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
         </InnerBlock>
       )}
       {moods.length === 0 ? null : (
-        <BarList
-          tone="inner"
-          label="Настрої"
-          meta="лише чи обрано, не який"
-          rows={moods}
-          gradient="rose"
-        />
+        <BarList tone="inner" label="Настрої" rows={moods} gradient="rose" />
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {blocks.map(({ title, lines }) => (
