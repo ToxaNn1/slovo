@@ -1,5 +1,5 @@
 import { ALL_EDITIONS } from '@slovo/contracts/admin-api';
-import type { AdminAnalytics, Edition, EditionRegistry } from '@slovo/server-core';
+import type { AdminAnalytics, AnalyticsScope, Edition, EditionRegistry } from '@slovo/server-core';
 
 import { countriesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
@@ -32,6 +32,14 @@ export function analyticsProcedures({
     return [editionId];
   }
 
+  /** The events a PostHog-backed Аналітика read counts, from its input. */
+  function scopeOf(
+    input: { editionId: string; from: string; to: string },
+    errors: { NOT_FOUND: () => Error },
+  ): AnalyticsScope {
+    return { editionIds: editionIdsOf(input.editionId, errors), period: periodOf(input) };
+  }
+
   /** The A/B Feature Switches of the Editions: those with a Rule of Variants. */
   async function variantFeaturesOf(editionIds: readonly string[]): Promise<string[]> {
     const switches = await Promise.all(editionIds.map((id) => editions.switches(id)));
@@ -47,7 +55,7 @@ export function analyticsProcedures({
 
   return {
     analyticsOverview: os.analyticsOverview.handler(async ({ input, errors }) => {
-      const read = await analytics.overview(editionIdsOf(input.editionId, errors), periodOf(input));
+      const read = await analytics.overview(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { activeByDay, visitsByDay, medianVisitSeconds, minutesByDay, minutesPerReader } =
         read.value;
@@ -66,7 +74,7 @@ export function analyticsProcedures({
     }),
 
     analyticsAudience: os.analyticsAudience.handler(async ({ input, errors }) => {
-      const read = await analytics.audience(editionIdsOf(input.editionId, errors), periodOf(input));
+      const read = await analytics.audience(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       return {
         devices: [...read.value.devices],
@@ -84,13 +92,13 @@ export function analyticsProcedures({
     }),
 
     analyticsGames: os.analyticsGames.handler(async ({ input, errors }) => {
-      const read = await analytics.games(editionIdsOf(input.editionId, errors), periodOf(input));
+      const read = await analytics.games(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       return { games: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
     }),
 
     analyticsScreens: os.analyticsScreens.handler(async ({ input, errors }) => {
-      const read = await analytics.screens(editionIdsOf(input.editionId, errors), periodOf(input));
+      const read = await analytics.screens(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { screens, features, taps } = read.value;
       return {
@@ -106,7 +114,7 @@ export function analyticsProcedures({
     }),
 
     analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
-      const read = await analytics.habits(editionIdsOf(input.editionId, errors), periodOf(input));
+      const read = await analytics.habits(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { quickQuestions, ...rows } = read.value;
       return {
@@ -130,10 +138,7 @@ export function analyticsProcedures({
     }),
 
     analyticsSnapshots: os.analyticsSnapshots.handler(async ({ input, errors }) => {
-      const read = await analytics.snapshots(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
+      const read = await analytics.snapshots(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { streak, level, favorites, collections, known } = read.value;
       return {
@@ -147,8 +152,9 @@ export function analyticsProcedures({
     }),
 
     analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
-      const editionIds = editionIdsOf(input.editionId, errors);
-      const read = await analytics.contentUse(editionIds, periodOf(input));
+      const scope = scopeOf(input, errors);
+      const { editionIds } = scope;
+      const read = await analytics.contentUse(scope);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       // A Category by its name in the Editions read; one they no longer have keeps its id.
       const names = new Map(
@@ -211,10 +217,7 @@ export function analyticsProcedures({
     }),
 
     analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(async ({ input, errors }) => {
-      const read = await analytics.onboardingChoices(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
+      const read = await analytics.onboardingChoices(scopeOf(input, errors));
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
       const { funnel, settings, nps, notificationHours } = read.value;
       return {

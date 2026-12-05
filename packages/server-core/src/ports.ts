@@ -259,49 +259,43 @@ export interface AnalyticsPeriod {
   readonly to: string;
 }
 
+/** The events a read of Аналітика counts: of some Editions, over a period. */
+export interface AnalyticsScope {
+  readonly editionIds: readonly string[];
+  readonly period: AnalyticsPeriod;
+}
+
 /**
  * One aggregate read of the Analytics events of some Editions. Every read
  * answers counts per key only, never a person or an id, but
  * `anonymousReaders` and the reads of one reader by the Install id.
  */
 export type AnalyticsQuery =
-  | {
+  | (AnalyticsScope & {
       /** People active on each day (key: the day). */
       readonly kind: 'activeByDay';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** Відвідини started on each day (key: the day). */
       readonly kind: 'visitsByDay';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The median length of a Відвідини in seconds (one row, key `median`). */
       readonly kind: 'visitSeconds';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** People active on each kind of device (key: `ios`, `android` …). */
       readonly kind: 'devices';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** People active on each app version (key: the version). */
       readonly kind: 'appVersions';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The seconds of the Відвідини that ended on each day (key: the day). */
       readonly kind: 'secondsByDay';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The Games of each Game Mode (key: the mode): started, finished, won,
        * the median and the total seconds of the finished ones, and the total
@@ -314,35 +308,27 @@ export type AnalyticsQuery =
         | 'gameMedianSeconds'
         | 'gameTotalSeconds'
         | 'gameAbandonedSeconds';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The most viewed screens (key: the screen), the most first, at most `limit`. */
       readonly kind: 'screens';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
       readonly limit: number;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The most used Feature Switch screens (key: the feature), the most first, at most `limit`. */
       readonly kind: 'features';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
       readonly limit: number;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The taps of each named control on each screen, the most first, at most
        * `limit` (key: the screen's route and the control's id, one space between:
        * neither holds a space).
        */
       readonly kind: 'taps';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
       readonly limit: number;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * «Аудиторія» (PostHog's people counted per key): the language
        * (`uk-UA`), the time zone (`Europe/Kyiv`), the system and its version
@@ -359,10 +345,8 @@ export type AnalyticsQuery =
         | 'signIns'
         | 'notificationPermission'
         | 'notificationsOpened';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The habits and the progress of «Звички й поступ», one kind per card.
        * By day (key: the day): the Daily Goals met, the Streaks broken, the
@@ -387,88 +371,68 @@ export type AnalyticsQuery =
         | 'moodsChosen'
         | 'moodsUnpickedByDay'
         | 'moodsSkippedByDay';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The people whose first Відвідини was on a day of the period, by the
        * Kyiv week of that day and the days after it they were active on (key:
        * the week's Monday and 0, 1, 7 or 30, one space between; 0 is everyone).
        */
       readonly kind: 'retention';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The readers, by PostHog's person, who saw each onboarding step (key:
        * the step) and who finished the onboarding (key: `true` when they
        * skipped it, `false` past its last step).
        */
       readonly kind: 'onboardingSteps' | 'onboardingFinished';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The Entries seen on each day (key: the day). */
       readonly kind: 'seenByDay';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The Known and Unknown marks of Entries (key: the mark, `known` or
        * `unknown`, one space, then the Entry's Rarity, Category id or Entry
        * kind; empty for an Entry without it).
        */
       readonly kind: 'marksByRarity' | 'marksByCategory' | 'marksByEntryKind';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * How many times each setting took each value, the most first, at most
        * `limit` (key: the setting and its value, one space between: a setting
        * holds no space).
        */
       readonly kind: 'settingChoices';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
       readonly limit: number;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The pronunciation plays by the Narrator Voice that spoke (key: its id; empty for a play sent without it). */
       readonly kind: 'pronunciationsByNarratorVoice';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The Solve time of the Daily Crosswords solved with one: how many
        * (key: `solves`), the median seconds (key: `median`) and the lower and
        * upper quartile (keys: `lower`, `upper`); no row while none was solved.
        */
       readonly kind: 'dailyCrosswordSeconds';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The changes of a Notification time by its slot and hour (key: `word`
        * or `reminder`, one space, then the hour 0 to 23).
        */
       readonly kind: 'notificationHours';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
       readonly kind: 'npsScores';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The pronunciation plays, Word history opens, Favorites adds and
        * Favorites removes (key: the Entry kind), the Share Cards shared (key:
@@ -481,10 +445,8 @@ export type AnalyticsQuery =
         | 'favoritesRemovedByEntryKind'
         | 'sharesByCard'
         | 'searchesWithoutResultByLength';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /**
        * The readers, by PostHog's person, by each number of their newest weekly
        * snapshot in the period (key: the number): the Streak, the Level, the
@@ -496,15 +458,11 @@ export type AnalyticsQuery =
         | 'snapshotFavorites'
         | 'snapshotCollections'
         | 'snapshotKnown';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
-  | {
+    })
+  | (AnalyticsScope & {
       /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
       readonly kind: 'appOpenings';
-      readonly editionIds: readonly string[];
-      readonly period: AnalyticsPeriod;
-    }
+    })
   | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
