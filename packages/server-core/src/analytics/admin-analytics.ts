@@ -80,11 +80,11 @@ export interface GameModeCounts {
 }
 
 /** How many screens and features the Аналітика names. */
-export const TOP_SCREENS = 15;
+const TOP_SCREENS = 15;
 
 /** How many screens the taps name, and how many controls of each. */
-export const TOP_TAPPED_SCREENS = 10;
-export const TOP_CONTROLS = 5;
+const TOP_TAPPED_SCREENS = 10;
+const TOP_CONTROLS = 5;
 
 /** How many screen and control pairs the taps read from PostHog. */
 const TAP_ROWS = 500;
