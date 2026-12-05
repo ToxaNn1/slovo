@@ -33,6 +33,7 @@ export {
   type AdminAnalytics,
   type AnalyticsAudience,
   type AnalyticsContent,
+  type AnalyticsOnboarding,
   type CollectionLinksRead,
   type AnalyticsContentUse,
   type MarkCounts,

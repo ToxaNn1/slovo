@@ -187,10 +187,19 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
-/** «Вміст»: the Community Counters sums and top Words of some Editions. */
+/** «Вміст»: the Community Counters sums and top Words of some Editions, over a period. */
 export interface AnalyticsContent {
   readonly totals: CounterTotals;
   readonly top: TopWords;
+  /** The first Kyiv day counted by day; none before any was. */
+  readonly countedFrom: string | undefined;
+}
+
+/** «Онбординг і налаштування»: the questionnaire answers of some Editions, over a period. */
+export interface AnalyticsOnboarding {
+  readonly answers: readonly AnswerCount[];
+  /** The first Kyiv day counted by day; none before any was. */
+  readonly countedFrom: string | undefined;
 }
 
 /** One page of the Collection Links, newest first, with how many there are in all. */
@@ -250,14 +259,14 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsContentUse>>;
-  content(editionIds: readonly string[]): Promise<AnalyticsContent>;
+  content(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsContent>;
   /** The onboarding funnel, the settings chosen and the NPS, for «Онбординг і налаштування». */
   onboardingChoices(
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<OnboardingChoices>>;
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
-  onboarding(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
+  onboarding(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsOnboarding>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
   /** The Words most added to Favorites in each ISO week that meets the period, the newest week first. */
   favoritesAdds(
@@ -489,12 +498,13 @@ export function createAdminAnalytics({
         };
       }),
 
-    async content(editionIds) {
-      const [totals, top] = await Promise.all([
-        counters.totals(editionIds),
-        counters.topWords(editionIds, TOP_WORDS),
+    async content(editionIds, period) {
+      const [totals, top, countedFrom] = await Promise.all([
+        counters.totals(editionIds, period),
+        counters.topWords(editionIds, period, TOP_WORDS),
+        counters.countedFrom(editionIds, 'counters'),
       ]);
-      return { totals, top };
+      return { totals, top, countedFrom };
     },
 
     onboardingChoices: (editionIds, period) =>
@@ -513,7 +523,13 @@ export function createAdminAnalytics({
         };
       }),
 
-    onboarding: (editionIds) => counters.answers(editionIds),
+    async onboarding(editionIds, period) {
+      const [answers, countedFrom] = await Promise.all([
+        counters.answers(editionIds, period),
+        counters.countedFrom(editionIds, 'answers'),
+      ]);
+      return { answers, countedFrom };
+    },
 
     favoritesAdds: (editionIds, { from, to }) =>
       counters.weeklyAdds(

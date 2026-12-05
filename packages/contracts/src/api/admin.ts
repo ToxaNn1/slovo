@@ -371,7 +371,13 @@ const TopWordSchema = z.object({
   count: z.number().int().min(1),
 });
 
-/** «Вміст»: the Community Counters sums and the top Words of an Edition, of all time. */
+/**
+ * The first Kyiv day the Counters of the Editions were counted by day, or
+ * `null` while none was: a period starting earlier is counted from it only.
+ */
+const CountedFromSchema = DaySchema.nullable();
+
+/** «Вміст»: the Community Counters sums and the top Words of an Edition, over a period. */
 const AnalyticsContentSchema = z.object({
   known: z.number().int().min(0),
   unknown: z.number().int().min(0),
@@ -382,6 +388,7 @@ const AnalyticsContentSchema = z.object({
     unknown: z.array(TopWordSchema),
     saved: z.array(TopWordSchema),
   }),
+  countedFrom: CountedFromSchema,
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
 
@@ -424,11 +431,12 @@ const CollectionLinksPageSchema = z.object({
 });
 export type CollectionLinksPage = z.infer<typeof CollectionLinksPageSchema>;
 
-/** «Онбординг і налаштування»: the questionnaire answers counted of an Edition, of all time. */
+/** «Онбординг і налаштування»: the questionnaire answers counted of an Edition, over a period. */
 const AnalyticsOnboardingSchema = z.object({
   answers: z.array(
     z.object({ question: z.string(), answer: z.string(), count: z.number().int().min(0) }),
   ),
+  countedFrom: CountedFromSchema,
 });
 export type AnalyticsOnboarding = z.infer<typeof AnalyticsOnboardingSchema>;
 
@@ -2011,10 +2019,12 @@ export const adminContract = {
       path: '/admin/editions/{editionId}/analytics/content',
       summary:
         '«Вміст» of the Аналітика: the Community Counters sums and the top Words of an Edition, or of `all`',
+      description:
+        'The deltas of the Kyiv days of the period, totals only; days before `countedFrom` were not counted by day.',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
     .output(AnalyticsContentSchema),
   analyticsFavoritesAdds: procedure
     .route({
@@ -2052,10 +2062,12 @@ export const adminContract = {
       path: '/admin/editions/{editionId}/analytics/onboarding',
       summary:
         '«Онбординг і налаштування» of the Аналітика: the questionnaire answers of an Edition, or of `all`',
+      description:
+        'The answers of the Kyiv days of the period, totals only; days before `countedFrom` were not counted by day.',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
     .output(AnalyticsOnboardingSchema),
   readerCounts: procedure
     .route({

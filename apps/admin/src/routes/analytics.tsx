@@ -352,12 +352,12 @@ function AudienceTab() {
   );
 }
 
-/** «Вміст»: the Community Counters and the Words most counted, of all time. */
+/** «Вміст»: the Community Counters and the Words most counted, over the period. */
 function ContentTab() {
   const { editionId, days } = useFilters();
   const content = useQuery({
-    queryKey: ['analyticsContent', editionId],
-    queryFn: () => adminApi.analyticsContent({ editionId }),
+    queryKey: ['analyticsContent', editionId, days],
+    queryFn: () => adminApi.analyticsContent({ editionId, ...days }),
     retry: false,
   });
   const use = useQuery({
@@ -371,7 +371,7 @@ function ContentTab() {
       {content.isPending && (
         <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
       )}
-      {content.data !== undefined && <CommunityCounters counters={content.data} />}
+      {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
@@ -523,8 +523,8 @@ function ScreensTab() {
 function OnboardingTab() {
   const { edition, editionId, days } = useFilters();
   const onboarding = useQuery({
-    queryKey: ['analyticsOnboarding', editionId],
-    queryFn: () => adminApi.analyticsOnboarding({ editionId }),
+    queryKey: ['analyticsOnboarding', editionId, days],
+    queryFn: () => adminApi.analyticsOnboarding({ editionId, ...days }),
     retry: false,
   });
   const choices = useQuery({
@@ -557,7 +557,12 @@ function OnboardingTab() {
       )}
       {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
       {onboarding.data !== undefined && (
-        <QuestionnaireAnswers answers={onboarding.data.answers} cards={cards.data ?? []} />
+        <QuestionnaireAnswers
+          answers={onboarding.data.answers}
+          countedFrom={onboarding.data.countedFrom}
+          from={days.from}
+          cards={cards.data ?? []}
+        />
       )}
       {onboarding.isError && (
         <p className="text-sm text-destructive">Відповіді анкети недоступні</p>

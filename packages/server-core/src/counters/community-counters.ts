@@ -137,7 +137,8 @@ export function createCommunityCounters({
         events.length,
       );
       if (refused !== undefined) return refused;
-      await store.add(editionId, events, isoWeekOf(clock.now()));
+      const now = clock.now();
+      await store.add(editionId, events, { week: isoWeekOf(now), day: kyivDateOf(now) });
       return { ok: true };
     },
 
@@ -173,7 +174,7 @@ export function createCommunityCounters({
         clock.now(),
       );
       if (refused !== undefined) return refused;
-      await store.addAnswer(editionId, question, answer);
+      await store.addAnswer(editionId, question, answer, kyivDateOf(clock.now()));
       return { ok: true };
     },
 

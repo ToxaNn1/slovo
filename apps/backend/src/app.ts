@@ -328,7 +328,7 @@ export function createApp({
     rateLimits,
     clock,
   });
-  const counterStore = createCounterStore(database);
+  const counterStore = createCounterStore(database, logger);
   const communityCounters = createCommunityCounters({
     editions: editionRegistry,
     store: counterStore,

@@ -658,9 +658,15 @@ export interface CounterStore {
    * Adds the events' deltas to their Entries' counts, and each saved +1 to
    * the Entry's adds of the week, all of them or none. The week is its Monday
    * (UTC) as `YYYY-MM-DD`. An event whose id is no live Entry of the Edition
-   * (unknown, retired, or another Edition's) counts nothing.
+   * (unknown, retired, or another Edition's) counts nothing. The deltas are
+   * also added to the day's, `YYYY-MM-DD` in Kyiv: a day that fails to be
+   * written is lost, and never fails the counts of all time.
    */
-  add(editionId: string, events: readonly CounterEvent[], week: string): Promise<void>;
+  add(
+    editionId: string,
+    events: readonly CounterEvent[],
+    when: { readonly week: string; readonly day: string },
+  ): Promise<void>;
   /** The counts kept of those of the Entries ever counted, in any order. */
   read(editionId: string, entryIds: readonly string[]): Promise<readonly EntryCounts[]>;
   /**
@@ -669,21 +675,46 @@ export interface CounterStore {
    * among the Entries live now; none when nobody added one that week.
    */
   mostAdded(editionId: string, week: string): Promise<CommunityWord | undefined>;
-  /** Adds one to the count of the answer to the Edition's counted question (ADR 0068). */
-  addAnswer(editionId: string, question: CountedQuestion, answer: string): Promise<void>;
+  /**
+   * Adds one to the count of the answer to the Edition's counted question
+   * (ADR 0068), and to its count of the day, `YYYY-MM-DD` in Kyiv: a day that
+   * fails to be written is lost, and never fails the count of all time.
+   */
+  addAnswer(
+    editionId: string,
+    question: CountedQuestion,
+    answer: string,
+    day: string,
+  ): Promise<void>;
   /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` in Kyiv (ADR 0163). */
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;
-  /** The sums of the Community Counters of the Editions' Entries. */
-  totals(editionIds: readonly string[]): Promise<CounterTotals>;
-  /** The count of each questionnaire answer of the Editions, summed over them, in any order. */
-  answers(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
+  /**
+   * The sums of the deltas of the Editions' Entries on the Kyiv days of the
+   * period, each Entry's never below zero.
+   */
+  totals(editionIds: readonly string[], period: AnalyticsPeriod): Promise<CounterTotals>;
+  /** The count of each questionnaire answer of the Editions on the days of the period, summed over them, in any order. */
+  answers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<readonly AnswerCount[]>;
+  /**
+   * The first Kyiv day the Editions' Community Counters deltas, or their
+   * questionnaire answers, were counted by day; none before the first.
+   */
+  countedFrom(
+    editionIds: readonly string[],
+    counted: 'counters' | 'answers',
+  ): Promise<string | undefined>;
   /**
    * The Editions' Words with the highest count of each mark, the most first,
-   * at most `limit` of each; a Word not counted for a mark is not among them.
+   * at most `limit` of each, of the deltas on the Kyiv days of the period; a
+   * Word with no count above zero for a mark is not among them.
    */
-  topWords(editionIds: readonly string[], limit: number): Promise<TopWords>;
+  topWords(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<TopWords>;
   /**
    * The Editions' Words most added to Favorites in each ISO week whose
    * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
