@@ -478,3 +478,21 @@ test('each anonymous reader links to its own page and none to an Account', async
   );
   expect(links.filter((link) => link.getAttribute('href')?.includes('/accounts'))).toEqual([]);
 });
+
+test('Безпека shows its period and «Мої сесії»; a reader’s or an Account’s page, which the period does not change, shows no period', async () => {
+  backend();
+  render(<Admin />);
+  expect(await screen.findByRole('group', { name: 'Період' })).toBeDefined();
+  expect(screen.getByRole('link', { name: 'Мої сесії' })).toBeDefined();
+});
+
+test.each([
+  ['/admin/security/readers/3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b', 'Анонімний читач'],
+  ['/admin/security/accounts/acc-1', 'Акаунт читача'],
+])('%s shows no period', async (path) => {
+  backend();
+  window.history.replaceState(null, '', path);
+  render(<Admin />);
+  expect(await screen.findByRole('link', { name: '← Безпека' })).toBeDefined();
+  expect(screen.queryByRole('group', { name: 'Період' })).toBeNull();
+});

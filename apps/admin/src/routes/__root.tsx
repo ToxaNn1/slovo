@@ -32,22 +32,37 @@ function PageHero({ info }: { readonly info: HeroInfo }) {
       subtitle={info.note === undefined ? subtitle : `${subtitle} · ${info.note}`}
       {...(info.status === undefined ? {} : { status: `${info.status} · ${section.title}` })}
       aside={
-        section.period === true ? (
+        section.path === '/security' ? (
+          // The period counts only Безпека's own page; a reader's or an Account's page is all time.
+          pathname === '/security' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <PeriodSegment />
+              <SessionsLink />
+            </div>
+          ) : (
+            <SessionsLink />
+          )
+        ) : section.period === true ? (
           <PeriodSegment />
         ) : section.path === '/content' ? (
           <ContentTabs />
         ) : section.path === '/switches' ? (
           <SwitchesTabs />
-        ) : section.path === '/security' ? (
-          <Link
-            to="/sessions"
-            className="silk-card rounded-[16px] px-4 py-2.5 text-[13px] font-semibold text-foreground no-underline hover:brightness-105"
-          >
-            Мої сесії
-          </Link>
         ) : undefined
       }
     />
+  );
+}
+
+/** «Мої сесії», the signed-in Admin's own sessions, off Безпека. */
+function SessionsLink() {
+  return (
+    <Link
+      to="/sessions"
+      className="silk-card rounded-[16px] px-4 py-2.5 text-[13px] font-semibold text-foreground no-underline hover:brightness-105"
+    >
+      Мої сесії
+    </Link>
   );
 }
 
