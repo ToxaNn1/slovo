@@ -18,7 +18,7 @@ export interface QuestionnaireOption {
   readonly label: string;
 }
 
-/** A question answered with one of the Edition's options: «Рівень», «Навіщо» or the self-rating. */
+/** A question answered with one of the Edition's options: «Рівень», «Навіщо», «Звідки?» or the self-rating. */
 export type OptionQuestion = QuestionnaireQuestion | 'selfRating';
 
 /**
@@ -62,8 +62,8 @@ interface Deps {
 /**
  * Applies the answer `answerId` to the question, for the onboarding and the
  * questionnaire: «Навіщо» sets the Mix kind weights by the Edition's mapping.
- * Resolves to whether `answerId` is an option of it. «Рівень» and the
- * self-rating set nothing: the Rarity Range is the reader's and the Rarity
+ * Resolves to whether `answerId` is an option of it. «Рівень», «Звідки?» and
+ * the self-rating set nothing: the Rarity Range is the reader's and the Rarity
  * Test's alone, and the self-rating only decides whether to offer
  * the Rarity Test. An option answered is kept as the question's last answer.
  */
@@ -91,8 +91,8 @@ async function setBy(
       (option) => option.id === answerId && !('rarityTest' in option),
     );
   }
-  if (question === 'selfRating') {
-    return questionnaire.selfRating.some(({ id }) => id === answerId);
+  if (question === 'selfRating' || question === 'source') {
+    return (questionnaire[question] ?? []).some(({ id }) => id === answerId);
   }
   const option = questionnaire.why.find(({ id }) => id === answerId);
   if (option === undefined) return false;
@@ -182,6 +182,7 @@ export function openQuestionnaire({
         'rarityTest' in option ? [] : [{ id: option.id, label: option.label }],
       ),
       why: options.why.map(({ id, label }) => ({ id, label })),
+      source: (options.source ?? []).map(({ id, label }) => ({ id, label })),
       selfRating: options.selfRating.map(({ id, label }) => ({ id, label })),
     },
     async answer(question, answerId) {

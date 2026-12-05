@@ -73,6 +73,12 @@ export const OnboardingStringsSchema = z.strictObject({
     shout: TextSchema,
     title: TextSchema,
   }),
+  /** «Звідки ви дізналися?»: its options are the Edition's questionnaire. */
+  source: z.strictObject({
+    /** The word the step shouts large on its red top. */
+    shout: TextSchema,
+    title: TextSchema,
+  }),
   /** The Daily Goal, picked from the goals in XP. */
   dailyGoal: z.strictObject({
     /** The word the step shouts large on its red top. */

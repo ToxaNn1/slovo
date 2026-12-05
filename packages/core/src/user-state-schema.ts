@@ -2,6 +2,7 @@ import { RaritySchema } from '@slovo/contracts';
 import { z } from 'zod';
 
 import { accountRecords, INSTALLED_KEY } from './account/records';
+import { analyticsRecords } from './analytics/records';
 import { communityCounterRecords } from './community-counters/records';
 import { contentUpdateRecords } from './content-update/records';
 import { dashboardRecords } from './dashboard/records';
@@ -112,6 +113,7 @@ const domains = [
   mistakeReportRecords,
   moodRecords,
   dashboardRecords,
+  analyticsRecords,
 ] as const;
 
 checkUserStateRecords(domains);
@@ -138,6 +140,7 @@ export const userStateRecords = {
   ...mistakeReportRecords,
   ...moodRecords,
   ...dashboardRecords,
+  ...analyticsRecords,
 };
 
 /** Every declared record and kind of record, for finding the one a key belongs to. */

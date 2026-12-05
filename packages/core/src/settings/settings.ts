@@ -101,7 +101,7 @@ export function createSettings({
   userState: UserState;
   defaults: SettingsDefaults;
   /** Where a changed setting is told (ADR 0068); turning sharing off stops it. Without it, nowhere. */
-  analytics?: Analytics;
+  analytics?: Pick<Analytics, 'track' | 'stop'>;
   /**
    * Where turning «Ділитися анонімною статистикою» from on to off sends its
    * one anonymous unit, with the Edition alone, while `statisticsOffCounter`

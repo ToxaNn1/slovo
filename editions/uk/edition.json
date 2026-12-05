@@ -108,6 +108,8 @@
     "analyticsNps": "off",
     "analyticsGames": "on",
     "analyticsTaps": "on",
+    "analyticsWeeklySnapshot": "on",
+    "analyticsAppOpened": "on",
     "calligraphy": "off",
     "spotlight": "on",
     "appIntents": "on",
@@ -591,6 +593,40 @@
           "idiom": "more",
           "synonymRow": "more"
         }
+      }
+    ],
+    "source": [
+      {
+        "id": "instagram",
+        "label": "Instagram"
+      },
+      {
+        "id": "tiktok",
+        "label": "TikTok"
+      },
+      {
+        "id": "threads",
+        "label": "Threads"
+      },
+      {
+        "id": "youtube",
+        "label": "YouTube"
+      },
+      {
+        "id": "telegram",
+        "label": "Telegram"
+      },
+      {
+        "id": "friends",
+        "label": "Від друзів"
+      },
+      {
+        "id": "app-store",
+        "label": "З App Store"
+      },
+      {
+        "id": "other",
+        "label": "Інше"
       }
     ],
     "selfRating": [

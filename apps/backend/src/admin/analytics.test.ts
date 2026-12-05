@@ -70,6 +70,7 @@ describe('the Аналітика reads', () => {
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: new Date().toISOString(),
     });
     expect(audience).toMatchObject({
@@ -183,6 +184,33 @@ describe('the Аналітика reads', () => {
     expect(overview.retention).toEqual([]);
     expect(overview.entriesPerVisit).toBeNull();
     expect(overview.entriesPerVisitByDay).toEqual([]);
+  });
+
+  it('answer the openings of the app by entry point, the most first, and none while the event never came', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const over = { editionId: ids[0], ...PERIOD };
+    const before = await client.admin.analyticsOverview(over);
+    app.posthog.answer('appOpenings', [
+      { key: 'collectionLink', count: 1 },
+      { key: 'icon', count: 30 },
+      { key: 'notification', count: 12 },
+      { key: 'widget', count: 7 },
+    ]);
+
+    const overview = await client.admin.analyticsOverview({ editionId: ids[1], ...PERIOD });
+
+    expect(before.openings).toEqual([]);
+    expect(overview.openings).toEqual([
+      { key: 'icon', count: 30 },
+      { key: 'notification', count: 12 },
+      { key: 'widget', count: 7 },
+      { key: 'collectionLink', count: 1 },
+    ]);
+    expect(app.posthog.asked).toContainEqual({
+      kind: 'appOpenings',
+      editionIds: [ids[1]],
+      period: PERIOD,
+    });
   });
 
   it('answer every day of the period on a chart by day, a day PostHog has no row for as 0, and no day while it has none', async () => {
@@ -344,8 +372,8 @@ describe('the Аналітика reads', () => {
 
     app.posthog.releaseAll();
     await read;
-    // «Огляд» reads 6 queries.
-    expect(app.posthog.asked).toHaveLength(6);
+    // «Огляд» reads 7 queries.
+    expect(app.posthog.asked).toHaveLength(7);
   });
 
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
@@ -390,6 +418,7 @@ describe('the Аналітика reads', () => {
 
     expect(await kindsOf(() => client.admin.analyticsOverview(over))).toEqual([
       'activeByDay',
+      'appOpenings',
       'retention',
       'secondsByDay',
       'seenByDay',
@@ -519,6 +548,7 @@ describe('no Аналітика read', () => {
       'notificationsOpened',
       'retention',
       'seenByDay',
+      'appOpenings',
     ] as const) {
       app.posthog.answer(kind, [{ key: 'k', count: 1 }]);
     }
@@ -606,6 +636,7 @@ describe('no Аналітика read', () => {
       'right',
       'wrong',
       'rightPercent',
+      'openings',
     ]);
     expect(keysOf(answers).filter((key) => !allowed.has(key))).toEqual([]);
     const people = stringsOf(answers).filter((text) => /@|^[0-9a-f-]{32,}$|^ins_/i.test(text));
@@ -1161,6 +1192,7 @@ describe('the «Вміст» use read', () => {
     marksByCategory: [],
     marksByEntryKind: [],
     pronunciations: [],
+    pronunciationsByNarratorVoice: [],
     historyOpens: [],
     favoritesAdded: [],
     favoritesRemoved: [],
@@ -1251,6 +1283,24 @@ describe('the «Вміст» use read', () => {
     });
   });
 
+  it('answers the pronunciation plays by Narrator Voice as the Edition card names it, the most first, a play sent before the voice left out', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('pronunciationsByNarratorVoice', [
+      { key: '', count: 40 },
+      { key: 'solomiia', count: 3 },
+      { key: 'taras', count: 12 },
+      { key: 'retired', count: 1 },
+    ]);
+
+    const use = await client.admin.analyticsContentUse({ editionId: ids[0], ...PERIOD });
+
+    expect(use.pronunciationsByNarratorVoice).toEqual([
+      { key: 'Тарас', count: 12 },
+      { key: 'Соломія', count: 3 },
+      { key: 'retired', count: 1 },
+    ]);
+  });
+
   it('answers no row, never a 0, for a card whose event never came in the period', async () => {
     const { client, ids } = await analyticsBackend();
     const { fetchedAt: _, ...cards } = await client.admin.analyticsContentUse({
@@ -1271,6 +1321,7 @@ describe('the «Вміст» use read', () => {
       'marksByEntryKind',
       'marksByRarity',
       'pronunciationsByEntryKind',
+      'pronunciationsByNarratorVoice',
       'searchesWithoutResultByLength',
       'sharesByCard',
     ]);
@@ -1323,5 +1374,54 @@ describe('the «Вміст» use read', () => {
     await expect(
       client.admin.analyticsContentUse({ editionId: 'nowhere', ...PERIOD }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('the Words not found by Search', () => {
+  it('list the words of the Edition and period with their counts, the most first, and for all', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const notFound = async (editionId: string, query: string, times: number) => {
+      for (let sent = 0; sent < times; sent++)
+        await client.counters.searchNotFound({ editionId, query });
+    };
+    vi.setSystemTime(new Date('2026-11-03T12:00:00Z'));
+    await notFound(ids[0], 'жмут', 2);
+    await notFound(ids[0], 'обручик', 3);
+    await notFound(ids[1], 'жмут', 2);
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    await notFound(ids[0], 'жмут', 2);
+    // A day outside the period.
+    vi.setSystemTime(new Date('2026-11-09T12:00:00Z'));
+    await notFound(ids[0], 'весна', 1);
+
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: ids[0], ...PERIOD }),
+    ).resolves.toEqual({
+      words: [
+        { word: 'жмут', count: 4 },
+        { word: 'обручик', count: 3 },
+      ],
+    });
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: ids[1], ...PERIOD }),
+    ).resolves.toEqual({ words: [{ word: 'жмут', count: 2 }] });
+    await expect(
+      client.admin.analyticsSearchNotFound({ editionId: 'all', ...PERIOD }),
+    ).resolves.toEqual({
+      words: [
+        { word: 'жмут', count: 6 },
+        { word: 'обручик', count: 3 },
+      ],
+    });
+    await expect(
+      client.admin.analyticsSearchNotFound({
+        editionId: ids[0],
+        from: '2026-12-01',
+        to: '2026-12-07',
+      }),
+    ).resolves.toEqual({ words: [] });
+    await expect(
+      app.client.admin.analyticsSearchNotFound({ editionId: ids[0], ...PERIOD }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 });

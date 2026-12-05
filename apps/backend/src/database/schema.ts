@@ -30,7 +30,7 @@ import type {
   Scenario,
   WordPostCarousel,
 } from '@slovo/contracts/studio';
-import { SIGN_IN_LIMITS } from '@slovo/contracts/admin-api';
+import { COUNTER_LIMITS, SIGN_IN_LIMITS } from '@slovo/contracts/admin-api';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -203,7 +203,7 @@ export const signInCounts = pgTable(
     check(
       'sign_in_counts_counted',
       sql.raw(
-        `"counted" in (${['code-sent', ...SIGN_IN_LIMITS].map((name) => `'${name}'`).join(', ')})`,
+        `"counted" in (${['code-sent', ...SIGN_IN_LIMITS, ...COUNTER_LIMITS].map((name) => `'${name}'`).join(', ')})`,
       ),
     ),
   ],
@@ -376,7 +376,7 @@ export const questionnaireCounters = pgTable(
   'questionnaire_counters',
   {
     editionId: text('edition_id').notNull(),
-    /** The question answered: `level` or `why` (the rows of `who`, its name before, are kept). */
+    /** The question answered: `level`, `why` or `source` (the rows of `who`, its name before, are kept). */
     question: text('question').notNull(),
     /** The id of the option chosen. */
     answer: text('answer').notNull(),
@@ -447,6 +447,24 @@ export const statisticsOffCounters = pgTable(
     count: integer('count').notNull(),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.day] })],
+);
+
+/**
+ * The queries Search found nothing for, of each Edition, Kyiv day and word,
+ * lower-cased: counts only, with no row and no column that names a reader.
+ */
+export const searchNotFoundCounters = pgTable(
+  'search_not_found_counters',
+  {
+    editionId: text('edition_id').notNull(),
+    /** The Kyiv day the queries arrived on. */
+    day: date('day', { mode: 'string' }).notNull(),
+    /** The query, one word of the Edition's letters, lower-cased. */
+    word: text('word').notNull(),
+    /** The queries of the day. */
+    count: integer('count').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.editionId, table.day, table.word] })],
 );
 
 /**

@@ -10,6 +10,7 @@ import {
   favoritesAdds,
   questionnaireCounters,
   rateLimits,
+  searchNotFoundCounters,
   statisticsOffCounters,
 } from '../database/schema';
 import {
@@ -927,6 +928,44 @@ describe('counters.questionnaire', () => {
     }
   });
 
+  // Ticket #2495: «Звідки ви дізналися про SLOVO?».
+  it('counts «Звідки ви дізналися?» by its option, and refuses one that is no option, the switch off, or an Edition that does not ask it', async () => {
+    const off = testEditions(['qsoff'], (config) => ({
+      ...config,
+      featureSwitches: { ...config.featureSwitches, questionnaire: 'off' },
+    }));
+    const unasked = testEditions(['qsnone'], (config) => {
+      const { source: _source, ...questionnaire } = config.questionnaire;
+      return { ...config, questionnaire };
+    });
+    const { client, database } = testApp({
+      editions: [...testEditions(['qsrc']).read(), ...off.read(), ...unasked.read()],
+    });
+    const count = (editionId: string, answer: string) =>
+      client.counters.questionnaire({ editionId, question: 'source', answer });
+
+    await count('qsrc', 'friends');
+    await count('qsrc', 'friends');
+    await count('qsrc', 'tiktok');
+    for (const [editionId, answer] of [
+      ['qsrc', 'facebook'],
+      ['qsoff', 'friends'],
+      ['qsnone', 'friends'],
+    ] as const) {
+      await expect(count(editionId, answer)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+        status: 404,
+      });
+      if (editionId !== 'qsrc')
+        await expect(answersOf(database, editionId, 'source')).resolves.toEqual([]);
+    }
+
+    await expect(answersOf(database, 'qsrc', 'source')).resolves.toEqual([
+      { answer: 'friends', count: 2 },
+      { answer: 'tiktok', count: 1 },
+    ]);
+  });
+
   it('counts the Daily Goal chosen, an Edition goal or `none`, and the bucket of the Notification time', async () => {
     const { client, database } = testApp({ editions: testEditions(['qgoal']).read() });
     const count = (question: 'dailyGoal' | 'notificationTime', answer: string) =>
@@ -1287,5 +1326,160 @@ describe('the counts of use: seen, listened, shared, Game right and Game wrong',
     await expect(response.json()).resolves.toEqual({
       counters: [{ entryId: word, known: 1, unknown: 0, saved: 0 }],
     });
+  });
+});
+
+/** What the database keeps of the Edition's Words not found by Search: each day and word, in order. */
+async function wordsNotFoundOf({ db }: Database, editionId: string) {
+  const rows = await db
+    .select()
+    .from(searchNotFoundCounters)
+    .where(eq(searchNotFoundCounters.editionId, editionId));
+  // Sorted here by code point, whatever the database's collation.
+  return rows
+    .map(({ day, word, count }) => ({ day, word, count }))
+    .sort((a, b) => (a.day + a.word < b.day + b.word ? -1 : 1));
+}
+
+describe('counters.searchNotFound', () => {
+  it('adds one to the lower-cased word of the Edition on the Kyiv day it arrives, and answers 202 with no body', async () => {
+    const { request, client, database } = testApp({
+      editions: testEditions(['na', 'nb']).read(),
+    });
+
+    vi.setSystemTime(new Date('2026-11-16T21:59:59Z'));
+    const response = await request(
+      '/v1/counters/search-not-found',
+      post({ editionId: 'na', query: 'Жмут' }),
+    );
+    await client.counters.searchNotFound({ editionId: 'na', query: 'жмут' });
+    vi.setSystemTime(new Date('2026-11-16T22:00:00Z'));
+    await client.counters.searchNotFound({ editionId: 'na', query: 'ЖМУТ' });
+    await client.counters.searchNotFound({ editionId: 'nb', query: 'жмут' });
+
+    expect(response.status).toBe(202);
+    await expect(response.text()).resolves.toBe('');
+    await expect(wordsNotFoundOf(database, 'na')).resolves.toEqual([
+      { day: '2026-11-16', word: 'жмут', count: 2 },
+      { day: '2026-11-17', word: 'жмут', count: 1 },
+    ]);
+    await expect(wordsNotFoundOf(database, 'nb')).resolves.toEqual([
+      { day: '2026-11-17', word: 'жмут', count: 1 },
+    ]);
+  });
+
+  it("takes an apostrophe and a hyphen inside the word, each apostrophe kept as the Edition's first", async () => {
+    const { client, database } = testApp({ editions: testEditions(['npunct']).read() });
+    vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
+
+    for (const query of ["пір'я", 'пір’я', 'пірʼя', 'будь-що', 'ґ', 'а'.repeat(30)])
+      await client.counters.searchNotFound({ editionId: 'npunct', query });
+
+    await expect(wordsNotFoundOf(database, 'npunct')).resolves.toEqual([
+      { day: '2026-11-17', word: 'а'.repeat(30), count: 1 },
+      { day: '2026-11-17', word: 'будь-що', count: 1 },
+      { day: '2026-11-17', word: 'пірʼя', count: 3 },
+      { day: '2026-11-17', word: 'ґ', count: 1 },
+    ]);
+  });
+
+  it('refuses as BAD_REQUEST anything but one word of the Edition’s letters of 1 to 30 characters, and counts nothing', async () => {
+    const { client, clientFrom, database } = testApp({
+      editions: testEditions(['nbad']).read(),
+    });
+    const refused = [
+      '',
+      'два слова',
+      ' жмут',
+      'жмут1',
+      '42',
+      'жмут!',
+      'жмут.',
+      '-жмут',
+      'жмут-',
+      "'жмут",
+      'жм--ут',
+      'shmut',
+      'жмyт',
+      'ё',
+      'а'.repeat(31),
+      'жму́т',
+    ];
+
+    for (const query of refused)
+      await expect(
+        client.counters.searchNotFound({ editionId: 'nbad', query }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST', status: 400 });
+
+    await expect(wordsNotFoundOf(database, 'nbad')).resolves.toEqual([]);
+    // A refused query takes nothing of the day's limit of its IP address.
+    const ip = newIp();
+    for (const query of refused)
+      await clientFrom(ip)
+        .counters.searchNotFound({ editionId: 'nbad', query })
+        .catch(() => undefined);
+    for (let sent = 0; sent < 100; sent++)
+      await clientFrom(ip).counters.searchNotFound({ editionId: 'nbad', query: 'жмут' });
+  });
+
+  it('keeps counts only: no column names a reader, a device or an IP address', async () => {
+    const { clientFrom, database } = testApp({ editions: testEditions(['nid']).read() });
+    vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
+    await clientFrom('2001:db8:7:6::17').counters.searchNotFound({
+      editionId: 'nid',
+      query: 'жмут',
+    });
+
+    const rows = await database.db
+      .select()
+      .from(searchNotFoundCounters)
+      .where(eq(searchNotFoundCounters.editionId, 'nid'));
+    expect(rows).toEqual([{ editionId: 'nid', day: '2026-11-17', word: 'жмут', count: 1 }]);
+    const keys = (await database.db.select({ key: rateLimits.key }).from(rateLimits)).map(
+      (row) => row.key,
+    );
+    for (const key of keys) expect(key).not.toContain('2001:db8');
+  });
+
+  it('refuses a request that names a reader, a Session or a device as BAD_REQUEST', async () => {
+    const { request } = testApp();
+
+    for (const extra of [{ installId: 'i1' }, { deviceId: 'd1' }, { session: 's1' }]) {
+      const response = await request(
+        '/v1/counters/search-not-found',
+        post({ editionId: 'uk', query: 'жмут', ...extra }),
+      );
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it('answers NOT_FOUND for an Edition it does not serve', async () => {
+    const { client } = testApp();
+
+    await expect(
+      client.counters.searchNotFound({ editionId: 'xx', query: 'жмут' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  it('are at most 100 a day from one IP address: the 101st is TOO_MANY_REQUESTS with Retry-After, and counts nothing', async () => {
+    const { request, client, clientFrom, database } = testApp({
+      editions: testEditions(['nlimit']).read(),
+    });
+    vi.setSystemTime(new Date('2026-11-17T00:00:00Z'));
+    const query = { editionId: 'nlimit', query: 'жмут' } as const;
+    for (let sent = 0; sent < 100; sent++) await client.counters.searchNotFound(query);
+    passTime(DAY / 2);
+
+    const next = await request('/v1/counters/search-not-found', post(query));
+
+    expect(next.status).toBe(429);
+    await expect(next.json()).resolves.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    expect(next.headers.get('retry-after')).toBe(String(DAY / 2 / 1000));
+    await expect(wordsNotFoundOf(database, 'nlimit')).resolves.toEqual([
+      { day: '2026-11-17', word: 'жмут', count: 100 },
+    ]);
+    await expect(clientFrom(newIp()).counters.searchNotFound(query)).resolves.toBeUndefined();
+    passTime(DAY / 2);
+    await expect(client.counters.searchNotFound(query)).resolves.toBeUndefined();
   });
 });

@@ -193,6 +193,8 @@ const AnalyticsOverviewSchema = z.object({
   entriesPerVisit: z.number().min(0).nullable(),
   /** The same on every day of the period; empty while no Entry was seen. */
   entriesPerVisitByDay: z.array(z.object({ key: DaySchema, average: z.number().min(0) })),
+  /** The openings of the app by entry point (`icon`, `widget`, `notification`, `collectionLink`), the most first; empty while the event never came. */
+  openings: z.array(AnalyticsCountSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
@@ -256,6 +258,18 @@ const AnalyticsHabitsSchema = z.object({
   /** The readers who earned each Badge (key: the Badge's id), the most first. */
   badgesEarned: z.array(AnalyticsCountSchema),
   dailyCrosswordsByDay: z.array(AnalyticsCountSchema),
+  /**
+   * The median Solve time of the Daily Crosswords solved with one and its
+   * spread, the middle half of the solves, in whole seconds; null while none was.
+   */
+  dailyCrosswordTime: z
+    .object({
+      solves: CountSchema,
+      medianSeconds: CountSchema,
+      lowerSeconds: CountSchema,
+      upperSeconds: CountSchema,
+    })
+    .nullable(),
   /** The Review answers of each mark (key: `known` or `unknown`). */
   reviewAnswers: z.array(AnalyticsCountSchema),
   /** The Quick Question answers and the share right, in whole percent; null without answers. */
@@ -269,6 +283,39 @@ const AnalyticsHabitsSchema = z.object({
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsHabits = z.infer<typeof AnalyticsHabitsSchema>;
+
+/** The five numbers of the weekly snapshot of a reader, as «Звички й поступ» shows them. */
+export const SNAPSHOT_NUMBERS = ['streak', 'level', 'favorites', 'collections', 'known'] as const;
+export type SnapshotNumber = (typeof SNAPSHOT_NUMBERS)[number];
+
+/**
+ * The fixed bands of each number of the weekly snapshot: each band by its
+ * lowest number, the lowest first; a band runs up to the next one's lowest,
+ * the last has no top.
+ */
+export const SNAPSHOT_BANDS: Readonly<Record<SnapshotNumber, readonly number[]>> = {
+  streak: [0, 1, 3, 7, 14, 30, 100],
+  level: [0, 1, 3, 5, 10, 20],
+  favorites: [0, 1, 10, 50, 100],
+  collections: [0, 1, 2, 5, 10],
+  known: [0, 1, 50, 200, 500],
+};
+
+/**
+ * The readers by band of each number, from each reader's newest weekly
+ * snapshot inside the period (key: the band's lowest number, as
+ * `SNAPSHOT_BANDS` gives it), every band the lowest first. A number no
+ * snapshot came with has no rows, never a 0.
+ */
+const AnalyticsSnapshotsSchema = z.object({
+  streak: z.array(AnalyticsCountSchema),
+  level: z.array(AnalyticsCountSchema),
+  favorites: z.array(AnalyticsCountSchema),
+  collections: z.array(AnalyticsCountSchema),
+  known: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsSnapshots = z.infer<typeof AnalyticsSnapshotsSchema>;
 
 /** One onboarding step: its readers and the share of them not seen at the next step. */
 const FunnelStepSchema = z.object({
@@ -308,6 +355,13 @@ const AnalyticsOnboardingChoicesSchema = z.object({
       score: z.number().int().min(-100).max(100),
     })
     .nullable(),
+  /**
+   * The hours, 0 to 23, the Word's and the Reminder's Notification time was
+   * changed to, with how many times each, the earliest first; empty while none was.
+   */
+  notificationHours: z.array(
+    z.object({ hour: z.number().int().min(0).max(23), word: CountSchema, reminder: CountSchema }),
+  ),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
@@ -337,6 +391,8 @@ const AnalyticsContentUseSchema = z.object({
   marksByEntryKind: z.array(MarkCountsSchema),
   /** Pronunciation plays by Entry kind, the most first. */
   pronunciations: z.array(AnalyticsCountSchema),
+  /** Pronunciation plays by the Narrator Voice's id, the most first. */
+  pronunciationsByNarratorVoice: z.array(AnalyticsCountSchema),
   /** Word history opens by Entry kind, the most first. */
   historyOpens: z.array(AnalyticsCountSchema),
   /** Favorites adds by Entry kind, the most first. */
@@ -430,6 +486,12 @@ const AnalyticsContentSchema = z.object({
   countedFrom: CountedFromSchema,
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
+
+/** The Words not found by Search of a period: each query with its count, the most first. */
+const AnalyticsSearchNotFoundSchema = z.object({
+  words: z.array(z.object({ word: z.string(), count: z.number().int().min(1) })),
+});
+export type AnalyticsSearchNotFound = z.infer<typeof AnalyticsSearchNotFoundSchema>;
 
 /** How many Words of each week «Вміст» names among the most added to Favorites. */
 export const FAVORITES_ADDS_PER_WEEK = 5;
@@ -717,6 +779,12 @@ export const SIGN_IN_LIMITS = [
 ] as const;
 export const SignInLimitSchema = z.enum(SIGN_IN_LIMITS);
 export type SignInLimit = z.infer<typeof SignInLimitSchema>;
+
+/** The limits of the public API besides signing in whose refusals Безпека counts: the Words not found by Search. */
+export const COUNTER_LIMITS = ['searchNotFoundPerIp'] as const;
+export type CounterLimit = (typeof COUNTER_LIMITS)[number];
+/** A limit whose refusals Безпека counts. */
+export type CountedLimit = SignInLimit | CounterLimit;
 
 /** One reader Account in the Безпека list. */
 export const AccountRowSchema = z.object({
@@ -1933,6 +2001,8 @@ export const adminContract = {
         codesSent: z.array(DayCountSchema),
         /** Each sign-in limit, in `SIGN_IN_LIMITS` order, with its refusals on each Kyiv day of the period. */
         refusals: z.array(z.object({ limit: SignInLimitSchema, perDay: z.array(DayCountSchema) })),
+        /** The refusals of each limit of `COUNTER_LIMITS` on each Kyiv day of the period. */
+        counterRefusals: z.strictObject({ searchNotFoundPerIp: z.array(DayCountSchema) }),
       }),
     ),
 
@@ -2072,6 +2142,13 @@ export const adminContract = {
     description:
       'Daily Goals, Streaks, Levels, Badges, Daily Crosswords, Review and Quick Question answers, Moods: counts only, cached for 10 minutes.',
   }).output(AnalyticsHabitsSchema),
+  analyticsSnapshots: postHogTab({
+    tab: 'snapshots',
+    summary:
+      'The weekly snapshots on «Звички й поступ» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The readers by fixed band of the Streak, the Level and the Favorites, Collections and Known counts, from each reader’s newest weekly snapshot in the period: counts only, cached for 10 minutes.',
+  }).output(AnalyticsSnapshotsSchema),
 
   analyticsContentUse: postHogTab({
     tab: 'content-use',
@@ -2124,6 +2201,19 @@ export const adminContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
     .output(AnalyticsFavoritesAddsSchema),
+  analyticsSearchNotFound: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/analytics/search-not-found',
+      summary:
+        '«Вміст» of the Аналітика: the Words Search found nothing for in a period, of an Edition or of `all`',
+      description:
+        'Each query lower-cased with its count over the Kyiv days of the period, the most first, at most 100: counts only, no reader.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .output(AnalyticsSearchNotFoundSchema),
   collectionLinks: procedure
     .route({
       method: 'GET',
