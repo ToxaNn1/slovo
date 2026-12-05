@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
-import { recordsBlocks, signInMethodsText } from '../account-records';
+import { editionRecords, signInMethodsText } from '../account-records';
 import { adminApi } from '../api';
 import { useAdminWrite } from '../components/admin-write';
 import { ConfirmDialog } from '../components/confirm-dialog';
@@ -104,6 +104,7 @@ function ReaderAccount({ account }: { account: AccountDetail }) {
           Видалити акаунт
         </Button>
       </div>
+      <Sessions sessions={account.sessions} />
       {account.editions.length === 0 ? (
         <p className={`${CARD} text-sm text-muted-foreground`}>Немає даних синхронізації.</p>
       ) : (
@@ -130,35 +131,70 @@ function ReaderAccount({ account }: { account: AccountDetail }) {
   );
 }
 
-/** An Edition's records of the Account, each block a kind; its Edition card names its Badges and voices. */
+/** The Account's Sessions, newest first: when each began and was last used. */
+function Sessions({ sessions }: { sessions: AccountDetail['sessions'] }) {
+  return (
+    <section aria-label="Сесії" className={CARD}>
+      <h3 className="font-display text-base font-semibold">Сесії</h3>
+      {sessions.length === 0 ? (
+        <p className="text-[13px] text-muted-foreground">Немає активних сесій</p>
+      ) : (
+        <>
+          <p className="text-[13px] text-muted-foreground">{`Усього: ${String(sessions.length)}`}</p>
+          <ul className="flex flex-col gap-0.5 text-[13px]">
+            {sessions.map(({ startedAt, lastUsedAt }, index) => (
+              <li key={index}>
+                {`Почалася ${formatMoment(startedAt)} · востаннє ${formatMoment(lastUsedAt)}`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * An Edition's records of the Account: the summary of the reader, then each
+ * block a kind, from one derivation; its Edition card names its Badges and voices.
+ */
 function EditionRecords({ edition }: { edition: AccountDetail['editions'][number] }) {
   const { editionId, records, entries } = edition;
   const card = useQuery({
     queryKey: ['edition-card', editionId],
     queryFn: () => adminApi.editionCard({ editionId }),
   });
+  const { summary, blocks } = editionRecords(records, { entries, card: card.data }, kyivToday());
   return (
     <section aria-label={`Видання ${editionId}`} className={CARD}>
       <h3 className="font-display text-base font-semibold">Видання {editionId}</h3>
+      <section aria-label="Підсумок" className="rounded-[22px] bg-row p-[18px]">
+        <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
+          {summary.map(({ label, value }) => (
+            <div key={label} className="flex min-w-0 justify-between gap-3">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="break-words text-right font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <div className="grid gap-4 sm:grid-cols-2">
-        {recordsBlocks(records, { entries, card: card.data }, kyivToday()).map(
-          ({ title, lines }) => (
-            <section
-              key={title}
-              aria-label={title}
-              className="flex min-w-0 flex-col gap-2 rounded-[22px] bg-row p-[18px]"
-            >
-              <h4 className="text-sm font-semibold">{title}</h4>
-              <ul className="flex flex-col gap-0.5 text-[13px]">
-                {lines.map((line, index) => (
-                  <li key={index} className="break-words">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ),
-        )}
+        {blocks.map(({ title, lines }) => (
+          <section
+            key={title}
+            aria-label={title}
+            className="flex min-w-0 flex-col gap-2 rounded-[22px] bg-row p-[18px]"
+          >
+            <h4 className="text-sm font-semibold">{title}</h4>
+            <ul className="flex flex-col gap-0.5 text-[13px]">
+              {lines.map((line, index) => (
+                <li key={index} className="break-words">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </section>
   );

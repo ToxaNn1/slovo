@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 
+import { formatMoment } from './format';
 import { ACCOUNT, FIXTURES } from './mock/fixtures';
 import { override } from './mock/handlers';
 import { server } from './mock/server';
@@ -72,6 +73,70 @@ test("a Власник opens a reader's Account from the list and reads its reco
   expect(page.getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Видалити акаунт',
   ]);
+});
+
+test('each Edition opens with the summary of the reader, the numbers of its blocks', async () => {
+  backend();
+  const page = await openFromList();
+
+  const edition = within(page.getByRole('region', { name: 'Видання uk' }));
+  const summary = within(edition.getByRole('region', { name: 'Підсумок' }));
+  const facts = Object.fromEntries(
+    summary
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+  );
+  expect(Object.keys(facts)).toEqual([
+    'Серія',
+    'Рівень',
+    'XP',
+    'Активні дні',
+    'Знаю',
+    'Не знаю',
+    'Обране',
+    'Добірки',
+    'Настрої',
+    'Найкраще в грі',
+    'Голос диктора',
+    'Налаштування',
+  ]);
+  const progress = within(edition.getByRole('region', { name: 'Прогрес' }));
+  expect(progress.getByText(`XP: ${String(facts['XP'])}`)).toBeDefined();
+  expect(progress.getByText(`Серія: ${String(facts['Серія'])}`)).toBeDefined();
+  expect(facts).toMatchObject({
+    Знаю: '1',
+    'Не знаю': '1',
+    Обране: '1',
+    Добірки: '1',
+    Настрої: '0',
+    'Найкраще в грі': 'Немає даних',
+    'Голос диктора': 'Немає даних',
+    Налаштування: 'Тема: Темна',
+  });
+});
+
+test('the card «Сесії» lists every Session with when it began and was last used', async () => {
+  backend();
+  const page = await openFromList();
+
+  const sessions = within(page.getByRole('region', { name: 'Сесії' }));
+  expect(sessions.getByText('Усього: 2')).toBeDefined();
+  expect(sessions.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+    ACCOUNT.sessions.map(
+      ({ startedAt, lastUsedAt }) =>
+        `Почалася ${formatMoment(startedAt)} · востаннє ${formatMoment(lastUsedAt)}`,
+    ),
+  );
+});
+
+test('an Account with no Session says so', async () => {
+  backend();
+  server.use(override('getAccount', () => ({ account: { ...ACCOUNT, sessions: [] } })));
+  const page = await openFromList();
+
+  const sessions = within(page.getByRole('region', { name: 'Сесії' }));
+  expect(sessions.getByText('Немає активних сесій')).toBeDefined();
+  expect(sessions.queryAllByRole('listitem')).toEqual([]);
 });
 
 test('an Account with no Sync records says so', async () => {

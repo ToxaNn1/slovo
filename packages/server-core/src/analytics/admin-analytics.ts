@@ -1,4 +1,8 @@
-import { COLLECTION_LINKS_PAGE_SIZE, FAVORITES_ADDS_PER_WEEK } from '@slovo/contracts/admin-api';
+import {
+  ANONYMOUS_READERS_PAGE_SIZE,
+  COLLECTION_LINKS_PAGE_SIZE,
+  FAVORITES_ADDS_PER_WEEK,
+} from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
   AnalyticsQuery,
@@ -18,6 +22,7 @@ import type {
 } from '../ports';
 import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
+import { anonymousReadersOf, type AnonymousReadersPage } from './anonymous-readers';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
 import {
@@ -312,6 +317,11 @@ export interface AdminAnalytics {
   ): Promise<readonly WeekAdds[]>;
   /** The page, from 1, of the Collection Links, newest first. */
   collectionLinks(editionIds: readonly string[], page: number): Promise<CollectionLinksRead>;
+  /** The page, from 1, of the readers PostHog keeps by their Install id, newest last seen first, for Безпека. */
+  anonymousReaders(
+    editionIds: readonly string[],
+    page: number,
+  ): Promise<PostHogRead<AnonymousReadersPage>>;
 }
 
 /** PostHog answered that it can't answer now. */
@@ -612,6 +622,15 @@ export function createAdminAnalytics({
 
     collectionLinks: (editionIds, page) =>
       links.page(editionIds, (page - 1) * COLLECTION_LINKS_PAGE_SIZE, COLLECTION_LINKS_PAGE_SIZE),
+
+    anonymousReaders: (editionIds, page) =>
+      guarded(async (rows) =>
+        anonymousReadersOf(
+          await rows({ kind: 'anonymousReaders', editionIds }),
+          page,
+          ANONYMOUS_READERS_PAGE_SIZE,
+        ),
+      ),
 
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([
