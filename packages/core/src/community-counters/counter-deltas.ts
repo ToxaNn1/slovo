@@ -1,7 +1,14 @@
 import type { Edition } from '../edition/edition';
 import { createInTurn } from '../in-turn';
 import type { KnowledgeMark } from '../knowledge/knowledge-record';
-import type { CounterChange, CounterDelta, CounterEvent, UserStateChanges } from '../ports';
+import type {
+  CounterChange,
+  CounterDelta,
+  CounterEvent,
+  CounterUse,
+  CounterUses,
+  UserStateChanges,
+} from '../ports';
 import { sharesStatistics, type StatisticsConsent } from '../statistics/statistics-consent';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -39,6 +46,14 @@ export interface CommunityCounters {
    * Favorites call it when the reader adds or removes an Entry.
    */
   countSaved(entryId: string, saved: boolean, write: WriteCounted): Promise<void>;
+  /**
+   * Counts one use of the Entry among its unsent changes, in the counters'
+   * turn: its card seen in the Feed, its Pronunciation listened to, its Share
+   * Card sent, an answer right or wrong in a Game. Uses of one Entry add up
+   * until they are sent. None with the `communityCounters` Feature Switch off
+   * or sharing off, so a use then is never sent later.
+   */
+  countUse(entryId: string, use: CounterUse): Promise<void>;
 }
 
 /** The write of a mark or a Favorite with the counters' changes that count it. */
@@ -79,7 +94,26 @@ function sumOf(a: CounterChange, b: CounterChange): CounterChange | undefined {
   return total === -1 || total === 0 || total === 1 ? total : undefined;
 }
 
-/** The sum of two deltas, if each of its counts is a change. */
+/** Every use the Community Counters count. */
+export const counterUses: readonly CounterUse[] = [
+  'seen',
+  'listened',
+  'shared',
+  'gameRight',
+  'gameWrong',
+];
+
+/** The uses of `one` with those of `other` added, or taken away by `sign` −1; a use of none is left out. */
+function usesOf(one: CounterUses, other: CounterUses, sign: 1 | -1 = 1): CounterUses {
+  const uses: Partial<Record<CounterUse, number>> = {};
+  for (const use of counterUses) {
+    const total = (one[use] ?? 0) + sign * (other[use] ?? 0);
+    if (total > 0) uses[use] = total;
+  }
+  return uses;
+}
+
+/** The sum of the marks and Favorites of two deltas, if each of its counts is a change; their uses aside. */
 function sumOfDeltas(one: CounterDelta, other: CounterDelta): CounterDelta | undefined {
   const known = sumOf(one.known, other.known);
   const unknown = sumOf(one.unknown, other.unknown);
@@ -91,14 +125,14 @@ function sumOfDeltas(one: CounterDelta, other: CounterDelta): CounterDelta | und
 
 /**
  * Two changes one after the other, merged. Each sums what was counted at two
- * moments, so the sum stays −1, 0 or +1 and none is ever lost.
+ * moments, so the sum stays −1, 0 or +1 and none is ever lost; their uses add up.
  */
 function merged(one: CounterDelta, other: CounterDelta): CounterDelta {
   const sum = sumOfDeltas(one, other);
   if (sum === undefined) {
     throw new Error(`Merged counter changes out of range: ${JSON.stringify([one, other])}`);
   }
-  return sum;
+  return { ...sum, ...usesOf(one, other) };
 }
 
 /** A change the other way. */
@@ -112,7 +146,10 @@ const negated = (delta: CounterDelta): CounterDelta => ({
 });
 
 const isUnchanged = (delta: CounterDelta) =>
-  delta.known === 0 && delta.unknown === 0 && delta.saved === 0;
+  delta.known === 0 &&
+  delta.unknown === 0 &&
+  delta.saved === 0 &&
+  counterUses.every((use) => delta[use] === undefined);
 
 /** Opens the Community Counters over the user state, for the Core composition. */
 export function openCommunityCounters({
@@ -167,6 +204,17 @@ export function openCommunityCounters({
       writeCounted(entryId, (counted) => ({ ...counted, mark: mark ?? null }), write),
     countSaved: (entryId, saved, write) =>
       writeCounted(entryId, (counted) => ({ ...counted, saved }), write),
+    countUse: (entryId, use) =>
+      inTurn(async () => {
+        if (!edition.isFeatureEnabled('communityCounters')) return;
+        if (!(await sharesStatistics(userState, consent))) return;
+        const unsent = (await userState.read(countersUnsent.record(entryId))) ?? unchanged;
+        await userState.write(
+          new Map(
+            countersUnsent.record(entryId).change(merged(unsent, { ...unchanged, [use]: 1 })),
+          ),
+        );
+      }),
   };
 }
 
@@ -221,11 +269,15 @@ export async function unsentAfterSending(
   const changes = new Map<string, string | undefined>();
   for (const { entryId, ...sent } of events) {
     const unsent = (await userState.read(countersUnsent.record(entryId))) ?? unchanged;
-    const rest = sumOfDeltas(unsent, negated(sent));
-    // A rest out of range is no change this device can send: it is forgotten.
+    // A rest of marks out of range is no change this device can send: it is
+    // forgotten. The uses counted while the request was out stay.
+    const rest = {
+      ...(sumOfDeltas(unsent, negated(sent)) ?? unchanged),
+      ...usesOf(unsent, sent, -1),
+    };
     for (const change of countersUnsent
       .record(entryId)
-      .change(rest === undefined || isUnchanged(rest) ? undefined : rest)) {
+      .change(isUnchanged(rest) ? undefined : rest)) {
       changes.set(...change);
     }
   }

@@ -1,4 +1,5 @@
 import { createAnalytics, createVisit } from './analytics/analytics';
+import { countingGameAnswers, countingShellUses } from './community-counters/counted-uses';
 import { countersTurnOf, openCommunityCounters } from './community-counters/counter-deltas';
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
 import { closable } from './composition-closable';
@@ -104,6 +105,7 @@ export async function openComposition({
   const entryEvents = createEntryEvents({ entries, analytics });
   const { entryEvent } = entryEvents;
   seen.subscribe((entryId) => entryEvent('seen', entryId));
+  seen.subscribe((entryId) => communityCounters.countUse(entryId, 'seen').catch(() => undefined));
   const knowledge = await openCompositionKnowledge({
     session,
     rows,
@@ -148,7 +150,7 @@ export async function openComposition({
     comparison,
     entries,
     history,
-    knowledge,
+    knowledge: countingGameAnswers(knowledge, communityCounters),
     xp: xpLog,
     userState,
     clock,
@@ -282,7 +284,10 @@ export async function openComposition({
       opened: openedFromOutside,
     }),
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
-    analytics: shellAnalytics({ analytics, entryEvent, visit, clock }),
+    analytics: countingShellUses(
+      shellAnalytics({ analytics, entryEvent, visit, clock }),
+      communityCounters,
+    ),
     close,
   };
 }

@@ -402,8 +402,21 @@ export interface EntryCounters {
 /** A change of one Community Counter: one taken away, none or one added. */
 export type CounterChange = -1 | 0 | 1;
 
-/** What one Entry's Community Counters change by: its known, unknown and saved counts. */
-export interface CounterDelta {
+/**
+ * A use of an Entry the Community Counters count: its card seen in the Feed,
+ * its Pronunciation listened to, its Share Card sent, an answer right or wrong
+ * in a Game that names it.
+ */
+export type CounterUse = 'seen' | 'listened' | 'shared' | 'gameRight' | 'gameWrong';
+
+/** How many times an Entry was used each way, a use never counted left out. */
+export type CounterUses = Readonly<Partial<Record<CounterUse, number | undefined>>>;
+
+/**
+ * What one Entry's Community Counters change by: its known, unknown and saved
+ * counts, and how many times it was used each way.
+ */
+export interface CounterDelta extends CounterUses {
   readonly known: CounterChange;
   readonly unknown: CounterChange;
   readonly saved: CounterChange;
