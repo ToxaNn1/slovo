@@ -209,6 +209,45 @@ const AnalyticsScreensSchema = z.object({
 });
 export type AnalyticsScreens = z.infer<typeof AnalyticsScreensSchema>;
 
+/** The Known and Unknown marks of one Rarity, Category or Entry kind. */
+const MarkCountsSchema = z.object({
+  /** The Rarity, the Category's name or the Entry kind; empty for an Entry without it. */
+  key: z.string(),
+  known: CountSchema,
+  unknown: CountSchema,
+  /** The share of the marks that are Known, in whole percent. */
+  knownPercent: z.number().int().min(0).max(100),
+});
+export type MarkCounts = z.infer<typeof MarkCountsSchema>;
+
+/**
+ * How readers mark, use and share Entries on «Вміст» over a period, from
+ * PostHog: counts of events only. A card with no event in the period has no
+ * row, which the admin shows as «Немає даних».
+ */
+const AnalyticsContentUseSchema = z.object({
+  /** By Rarity, the lowest first, an Entry without a Rarity last. */
+  marksByRarity: z.array(MarkCountsSchema),
+  /** By Category name, the most marked first. */
+  marksByCategory: z.array(MarkCountsSchema),
+  /** By Entry kind, the most marked first. */
+  marksByEntryKind: z.array(MarkCountsSchema),
+  /** Pronunciation plays by Entry kind, the most first. */
+  pronunciations: z.array(AnalyticsCountSchema),
+  /** Word history opens by Entry kind, the most first. */
+  historyOpens: z.array(AnalyticsCountSchema),
+  /** Favorites adds by Entry kind, the most first. */
+  favoritesAdded: z.array(AnalyticsCountSchema),
+  /** Favorites removes by Entry kind, the most first. */
+  favoritesRemoved: z.array(AnalyticsCountSchema),
+  /** Share Cards shared by card kind, the most first. */
+  shares: z.array(AnalyticsCountSchema),
+  /** Searches with no result by query length, the shortest first. */
+  searchesWithoutResult: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsContentUse = z.infer<typeof AnalyticsContentUseSchema>;
+
 /** A tab of the Аналітика read from PostHog over an Edition, or `all`, and a period. */
 const postHogTab = ({
   tab,
@@ -1805,6 +1844,13 @@ export const adminContract = {
     description:
       'The most viewed screens, the most used features and the most tapped controls: counts only, cached for 10 minutes.',
   }).output(AnalyticsScreensSchema),
+  analyticsContentUse: postHogTab({
+    tab: 'content-use',
+    summary:
+      'How readers mark, use and share Entries, on «Вміст» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Known against Unknown by Rarity, Category and Entry kind; pronunciation plays, Word history opens and Favorites by Entry kind; Share Cards by kind; searches with no result by query length. Counts only, cached for 10 minutes.',
+  }).output(AnalyticsContentUseSchema),
 
   variantResults: procedure
     .route({

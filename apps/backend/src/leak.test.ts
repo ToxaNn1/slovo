@@ -402,6 +402,11 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
             .analyticsScreens({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
+        analyticsContentUse: async () => {
+          await client.admin
+            .analyticsContentUse({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
         variantResults: async () => {
           await client.admin.variantResults({ editionId: EDITION, feature: 'game' }).catch(refused);
         },
