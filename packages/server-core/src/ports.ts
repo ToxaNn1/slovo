@@ -362,6 +362,75 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /**
+       * The people whose first Відвідини was on a day of the period, by the
+       * Kyiv week of that day and the days after it they were active on (key:
+       * the week's Monday and 0, 1, 7 or 30, one space between; 0 is everyone).
+       */
+      readonly kind: 'retention';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The readers, by PostHog's person, who saw each onboarding step (key:
+       * the step) and who finished the onboarding (key: `true` when they
+       * skipped it, `false` past its last step).
+       */
+      readonly kind: 'onboardingSteps' | 'onboardingFinished';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The Entries seen on each day (key: the day). */
+      readonly kind: 'seenByDay';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Known and Unknown marks of Entries (key: the mark, `known` or
+       * `unknown`, one space, then the Entry's Rarity, Category id or Entry
+       * kind; empty for an Entry without it).
+       */
+      readonly kind: 'marksByRarity' | 'marksByCategory' | 'marksByEntryKind';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * How many times each setting took each value, the most first, at most
+       * `limit` (key: the setting and its value, one space between: a setting
+       * holds no space).
+       */
+      readonly kind: 'settingChoices';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+      readonly limit: number;
+    }
+  | {
+      /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
+      readonly kind: 'npsScores';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The pronunciation plays, Word history opens, Favorites adds and
+       * Favorites removes (key: the Entry kind), the Share Cards shared (key:
+       * the card kind) and the searches with no result (key: the query length).
+       */
+      readonly kind:
+        | 'pronunciationsByEntryKind'
+        | 'historyOpensByEntryKind'
+        | 'favoritesAddedByEntryKind'
+        | 'favoritesRemovedByEntryKind'
+        | 'sharesByCard'
+        | 'searchesWithoutResultByLength';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
@@ -489,6 +558,13 @@ export interface KeptCollectionLink extends CollectionLink {
   readonly createdAt: Date;
 }
 
+/** A Collection Link as the admin lists it: no id of the link, an Entry or a reader. */
+export interface CollectionLinkRow {
+  readonly name: string;
+  readonly entries: number;
+  readonly createdAt: Date;
+}
+
 /**
  * The Collection Links of every Edition (Postgres in the backend), each under
  * its id. A link is never changed; it keeps no IP address, no device id and
@@ -499,6 +575,16 @@ export interface CollectionLinkStore {
   keep(id: string, link: KeptCollectionLink): Promise<boolean>;
   /** The link kept under the id, if any. */
   find(id: string): Promise<KeptCollectionLink | undefined>;
+  /**
+   * The Editions' links, newest first: `limit` of them after the first
+   * `offset`, each by its name, its number of Entries and when it was kept,
+   * with how many there are in all.
+   */
+  page(
+    editionIds: readonly string[],
+    offset: number,
+    limit: number,
+  ): Promise<{ readonly links: readonly CollectionLinkRow[]; readonly total: number }>;
 }
 
 /** A JSON value, as a record of the user state holds it. */
@@ -598,6 +684,31 @@ export interface CounterStore {
    * at most `limit` of each; a Word not counted for a mark is not among them.
    */
   topWords(editionIds: readonly string[], limit: number): Promise<TopWords>;
+  /**
+   * The Editions' Words most added to Favorites in each ISO week whose
+   * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
+   * Editions: the newest week first, at most `perWeek` Words of each, the most
+   * added first; a week nobody added a Word in is not among them.
+   */
+  weeklyAdds(
+    editionIds: readonly string[],
+    fromWeek: string,
+    toWeek: string,
+    perWeek: number,
+  ): Promise<readonly WeekAdds[]>;
+}
+
+/** A Word among the most added to Favorites in a week. */
+export interface AddedWord {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly adds: number;
+}
+
+/** The Words most added to Favorites in an ISO week, by its Monday `YYYY-MM-DD`. */
+export interface WeekAdds {
+  readonly week: string;
+  readonly words: readonly AddedWord[];
 }
 
 /** A Word among the most counted of a mark. */

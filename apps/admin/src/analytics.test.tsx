@@ -87,6 +87,35 @@ test('«Огляд» draws the active people, the Відвідини and the tim
   expect(screen.getByRole('region', { name: 'Аналітика' }).textContent).toBe(light);
 });
 
+test('«Огляд» shows the retention of each first-Visit week, a day not reached yet empty', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Утримання' }));
+  const rows = card
+    .getAllByRole('row')
+    .map((row) =>
+      [...within(row).queryAllByRole('columnheader'), ...within(row).queryAllByRole('cell')].map(
+        ({ textContent }) => textContent,
+      ),
+    );
+  expect(rows).toEqual([
+    ['Тиждень перших відвідин', 'Читачі', 'День 1', 'День 7', 'День 30'],
+    ['26.10', '20', '50 %', '25 %', '0 %'],
+    ['02.11', '8', '38 %', '', ''],
+  ]);
+});
+
+test('«Огляд» shows the Entries seen in one Visit, and says it is an average', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Записи за одні відвідини' }));
+  expect(card.getByText('07.11')).toBeDefined();
+  expect(card.getByText('У середньому 5,8 запису за одні відвідини')).toBeDefined();
+  expect(
+    card.getByText(
+      'Середнє: переглянуті записи, поділені на відвідини, бо події не знають своїх відвідин',
+    ),
+  ).toBeDefined();
+});
+
 test('«Аудиторія» draws the devices, the app versions and the countries', async () => {
   const { section } = await openAnalytics('Аудиторія');
 
@@ -129,7 +158,9 @@ test('opening a tab reads only that tab', async () => {
   reads.length = 0;
   const onboarding = await openTab(user, 'Онбординг і налаштування');
   await onboarding.findByRole('figure', { name: '«Як добре ти знаєш мову?»' });
-  expect(reads).toEqual(['/editions/all/analytics/onboarding']);
+  expect(new Set(reads)).toEqual(
+    new Set(['/editions/all/analytics/onboarding', '/editions/all/analytics/onboarding-choices']),
+  );
   server.events.removeAllListeners();
 });
 
@@ -190,6 +221,9 @@ test('every card says «Немає даних» when its read has no data', asyn
       medianVisitSeconds: 0,
       minutesByDay: [],
       minutesPerReader: null,
+      retention: [],
+      entriesPerVisit: null,
+      entriesPerVisitByDay: [],
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsAudience', () => ({ devices: [], appVersions: [], fetchedAt: FETCHED_AT })),
@@ -203,7 +237,13 @@ test('every card says «Немає даних» when its read has no data', asyn
     override('analyticsOnboarding', () => ({ answers: [] })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
-    Огляд: ['Активні за днями', 'Відвідини', 'Час у застосунку'],
+    Огляд: [
+      'Активні за днями',
+      'Відвідини',
+      'Час у застосунку',
+      'Утримання',
+      'Записи за одні відвідини',
+    ],
     Аудиторія: ['Пристрої', 'Версії застосунку', 'Країни'],
     Ігри: ['Ігри'],
     Екрани: ['Екрани', 'Функції', 'Дотики'],
@@ -218,6 +258,25 @@ test('every card says «Немає даних» when its read has no data', asyn
     }
   }
   expect(screen.queryByText(/У середньому/)).toBeNull();
+});
+
+test('the median of the Відвідини says «Немає даних» when the period has no Відвідини', async () => {
+  server.use(
+    override('analyticsOverview', () => ({
+      activeByDay: [],
+      visitsByDay: [],
+      medianVisitSeconds: 0,
+      minutesByDay: [],
+      minutesPerReader: null,
+      retention: [],
+      entriesPerVisit: null,
+      entriesPerVisitByDay: [],
+      fetchedAt: FETCHED_AT,
+    })),
+  );
+  const { section } = await openAnalytics();
+  const visits = within(await section.findByRole('figure', { name: 'Відвідини' }));
+  expect(visits.getByText('Медіана відвідин: Немає даних')).toBeDefined();
 });
 
 test('Аналітика says at once when the Counters, the answers, the Edition cards or the Variants are down', async () => {
@@ -437,4 +496,118 @@ test('the Variants and «Лендинг» name when their data was read, with th
   const audience = await openTab(user, 'Аудиторія');
   const landing = within(await audience.findByRole('region', { name: 'Лендинг' }));
   expect(await landing.findByText(/Останні дані за 8 листопада, 13:58/)).toBeDefined();
+});
+
+/** The rows of a card of «Вміст», each its text. */
+async function rowsOf(section: Awaited<ReturnType<typeof openAnalytics>>['section'], card: string) {
+  const figure = within(await section.findByRole('figure', { name: card }));
+  return figure.getAllByRole('listitem').map(({ textContent }) => textContent);
+}
+
+/** The cards of «Вміст» read from PostHog, by their names. */
+const CONTENT_USE_CARDS = [
+  'Знаю і Не знаю за рідкістю',
+  'Знаю і Не знаю за категоріями',
+  'Знаю і Не знаю за видами записів',
+  'Вимова',
+  'Історія слова',
+  'Додали в Улюблене',
+  'Прибрали з Улюбленого',
+  'Поширені картки',
+  'Пошук без результатів',
+];
+
+test('«Вміст» shows Known against Unknown by Rarity, by Category and by Entry kind, each with the share Known', async () => {
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await rowsOf(section, 'Знаю і Не знаю за рідкістю')).toEqual([
+    'Рідкість 1100Знаю 90 · Не знаю 10 · 90 % знають',
+    'Рідкість 440Знаю 10 · Не знаю 30 · 25 % знають',
+    'Без рідкості3Знаю 3 · Не знаю 0 · 100 % знають',
+  ]);
+  expect(await rowsOf(section, 'Знаю і Не знаю за категоріями')).toEqual([
+    'Емоції та характер80Знаю 40 · Не знаю 40 · 50 % знають',
+  ]);
+  expect(await rowsOf(section, 'Знаю і Не знаю за видами записів')).toEqual([
+    'Слова140Знаю 100 · Не знаю 40 · 71 % знають',
+    'Ідіоми3Знаю 3 · Не знаю 0 · 100 % знають',
+  ]);
+});
+
+test('«Вміст» shows the uses by Entry kind, the Share Cards by kind and the searches with no result by query length', async () => {
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await rowsOf(section, 'Вимова')).toEqual(['Слова30', 'Ідіоми2']);
+  expect(await rowsOf(section, 'Історія слова')).toEqual(['Слова5']);
+  expect(await rowsOf(section, 'Додали в Улюблене')).toEqual(['Слова7']);
+  expect(await rowsOf(section, 'Прибрали з Улюбленого')).toEqual(['Слова1']);
+  expect(await rowsOf(section, 'Поширені картки')).toEqual(['Картка слова6', 'Серія1']);
+  expect(await rowsOf(section, 'Пошук без результатів')).toEqual(['3 літери8', '12 літер1']);
+});
+
+test('every card of «Вміст» from PostHog says «Немає даних» when its event never came', async () => {
+  server.use(
+    override('analyticsContentUse', () => ({
+      marksByRarity: [],
+      marksByCategory: [],
+      marksByEntryKind: [],
+      pronunciations: [],
+      historyOpens: [],
+      favoritesAdded: [],
+      favoritesRemoved: [],
+      shares: [],
+      searchesWithoutResult: [],
+      fetchedAt: FETCHED_AT,
+    })),
+  );
+  const { section } = await openAnalytics('Вміст');
+  for (const name of CONTENT_USE_CARDS) {
+    const card = within(await section.findByRole('figure', { name }));
+    expect(card.getByText('Немає даних')).toBeDefined();
+    expect(card.queryByText('0')).toBeNull();
+  }
+});
+
+test('«Вміст» says PostHog is down, and the Community Counters stay', async () => {
+  server.use(override('analyticsContentUse', POSTHOG_DOWN));
+  const { section } = await openAnalytics('Вміст');
+  expect(await section.findByText('PostHog недоступний')).toBeDefined();
+  expect(await section.findByRole('list', { name: 'Позначки читачів' })).toBeDefined();
+  expect(section.queryByRole('figure', { name: 'Вимова' })).toBeNull();
+});
+
+test('«Вміст» reads its own procedures only, over the Edition and the period', async () => {
+  const reads = analyticsReads();
+  const { user, section } = await openAnalytics();
+  await section.findByRole('figure', { name: 'Активні за днями' });
+  reads.length = 0;
+  const content = await openTab(user, 'Вміст');
+  await content.findByRole('figure', { name: 'Вимова' });
+  expect(new Set(reads)).toEqual(
+    new Set([
+      '/editions/all/analytics/content',
+      '/editions/all/analytics/content-use',
+      '/editions/all/analytics/favorites-adds',
+    ]),
+  );
+  server.events.removeAllListeners();
+});
+
+test('«Вміст» reads PostHog over the Edition and the period chosen', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?tab=content&edition=uk&period=1d');
+  const requests: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    requests.push(decodeURIComponent(request.url));
+  });
+  render(<Admin />);
+  await screen.findByRole('tabpanel', { name: 'Вміст' });
+  const { from, to } = periodDays('1d', new Date());
+  await vi.waitFor(() => {
+    expect(
+      requests.some((url) =>
+        url.includes(`/admin/editions/uk/analytics/content-use?from=${from}&to=${to}`),
+      ),
+    ).toBe(true);
+  });
+  server.events.removeAllListeners();
 });

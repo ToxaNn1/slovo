@@ -407,6 +407,11 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
             .analyticsHabits({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
+        analyticsContentUse: async () => {
+          await client.admin
+            .analyticsContentUse({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
         variantResults: async () => {
           await client.admin.variantResults({ editionId: EDITION, feature: 'game' }).catch(refused);
         },
@@ -415,6 +420,23 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         },
         analyticsOnboarding: async () => {
           await client.admin.analyticsOnboarding({ editionId: EDITION }).catch(refused);
+        },
+        analyticsFavoritesAdds: async () => {
+          await client.admin
+            .analyticsFavoritesAdds({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        collectionLinks: async () => {
+          await client.admin.collectionLinks({ editionId: EDITION }).catch(refused);
+        },
+        analyticsOnboardingChoices: async () => {
+          await client.admin
+            .analyticsOnboardingChoices({
+              editionId: EDITION,
+              from: '2026-11-01',
+              to: '2026-11-07',
+            })
+            .catch(refused);
         },
         readerCounts: async () => {
           await client.admin

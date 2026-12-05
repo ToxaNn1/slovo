@@ -33,6 +33,9 @@ export {
   type AdminAnalytics,
   type AnalyticsAudience,
   type AnalyticsContent,
+  type CollectionLinksRead,
+  type AnalyticsContentUse,
+  type MarkCounts,
   type AnalyticsOverview,
   type AnalyticsScreens,
   type AnalyticsHabits,
@@ -41,6 +44,7 @@ export {
   type PostHogRead,
   type ReaderCounts,
 } from './analytics/admin-analytics';
+export type { OnboardingChoices } from './analytics/onboarding-choices';
 export { createSourceCache, type Fetched, type SourceCache } from './analytics/source-cache';
 export { createQueryQueue, type QueryQueue, type Wait } from './analytics/query-queue';
 export { createCommunityCounters, type CommunityCounters } from './counters/community-counters';
@@ -93,6 +97,9 @@ export {
   type Clock,
   type CodeCheck,
   type CollectionLinkStore,
+  type CollectionLinkRow,
+  type WeekAdds,
+  type AddedWord,
   type CounterStore,
   type EasSource,
   type EntryCounts,
