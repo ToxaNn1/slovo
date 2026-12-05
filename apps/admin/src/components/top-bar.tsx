@@ -6,6 +6,7 @@ import {
   DEFAULT_PERIOD,
   FILTERS_OFF_HINT,
   FiltersSchema,
+  KeptOnFilterChangeSchema,
   PERIOD_LABELS,
   PERIODS,
   QUALITY_CAP_HINT,
@@ -27,7 +28,10 @@ function useChooseFilters() {
   return (patch: Record<string, string | undefined>) =>
     void navigate({
       to: '.',
-      search: (previous) => FiltersSchema.parse({ ...previous, ...patch }),
+      search: (previous) => ({
+        ...KeptOnFilterChangeSchema.parse(previous),
+        ...FiltersSchema.parse({ ...previous, ...patch }),
+      }),
     });
 }
 

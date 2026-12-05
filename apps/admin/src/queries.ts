@@ -14,11 +14,11 @@ export const editionsQuery = queryOptions({
   retry: false,
 });
 
-/** Аналітика of one Edition, or of all of them, over the given days. */
-export const analyticsQuery = (editionId: string, days: { from: string; to: string }) =>
+/** «Огляд» of the Аналітика of one Edition, or of all of them, over the given days. */
+export const analyticsOverviewQuery = (editionId: string, days: { from: string; to: string }) =>
   queryOptions({
-    queryKey: ['analytics', editionId, days],
-    queryFn: () => adminApi.analytics({ editionId, ...days }),
+    queryKey: ['analyticsOverview', editionId, days],
+    queryFn: () => adminApi.analyticsOverview({ editionId, ...days }),
     retry: false,
   });
 

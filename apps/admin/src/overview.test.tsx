@@ -83,7 +83,7 @@ test('Огляд reads every block of the picked Edition and period, each with t
   expect(block(overview, 'CI на main').queryByText(/Останні дані за/)).toBeNull();
   expect(overview.queryByText('застаріло')).toBeNull();
 
-  expect(requests.some((url) => url.includes('/admin/editions/uk/analytics?'))).toBe(true);
+  expect(requests.some((url) => url.includes('/admin/editions/uk/analytics/overview?'))).toBe(true);
   expect(requests.some((url) => url.includes('/admin/editions/uk/reader-counts?'))).toBe(true);
   expect(requests.some((url) => /\/admin\/quality\?.*editionId=uk/.test(url))).toBe(true);
   expect(requests.some((url) => /\/admin\/quality\?.*period=30d/.test(url))).toBe(true);
@@ -140,7 +140,7 @@ test('Огляд reads its sources again every 5 minutes while it stays open', a
 
 test('a failing source shows its own unavailable state in its blocks', async () => {
   server.use(
-    override('analytics', () => refusal(500, { code: 'INTERNAL_SERVER_ERROR' })),
+    override('analyticsOverview', () => refusal(500, { code: 'INTERNAL_SERVER_ERROR' })),
     override('quality', () => refusal(500, { code: 'INTERNAL_SERVER_ERROR' })),
     override('development', () => ({
       github: { state: 'unavailable' },

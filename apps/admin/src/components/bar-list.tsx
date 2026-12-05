@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { ChartTip, cssGradient, type Gradient } from './charts';
 import { Panel, type PanelTone } from './panel';
+import { NoData } from './no-data';
 
 /**
  * A chart of counts as gradient bars, one row per key, the longest bar the
@@ -39,9 +40,7 @@ export function BarList({
   return (
     <Panel label={label} meta={meta} note={note} tone={tone} className={className}>
       {rows.length === 0 ? (
-        <p data-empty className="text-[13px] text-subtle">
-          Немає даних
-        </p>
+        <NoData />
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map(({ key, count }) => {

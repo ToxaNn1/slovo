@@ -1,27 +1,48 @@
 import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
-import { createFileRoute, useSearch } from '@tanstack/react-router';
+import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 
 import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
-import { analyticsQuery, readerCountsQuery } from '../queries';
+import { analyticsOverviewQuery, readerCountsQuery } from '../queries';
 import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
+import { NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
-import { CommunityCounters } from '../components/counters';
+import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
 import { LandingVisits } from '../components/landing-visits';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
-import { DEFAULT_PERIOD, periodDays } from '../filters';
+import { cn } from '../lib/utils';
+import {
+  ANALYTICS_TABS,
+  DEFAULT_PERIOD,
+  KeptOnFilterChangeSchema,
+  periodDays,
+  type AnalyticsTab,
+} from '../filters';
 
 export const Route = createFileRoute('/analytics')({
+  validateSearch: (search) => KeptOnFilterChangeSchema.parse(search),
   component: Analytics,
 });
+
+/** The name of each tab, as the Власник reads it. */
+const TAB_NAMES: Readonly<Record<AnalyticsTab, string>> = {
+  overview: 'Огляд',
+  audience: 'Аудиторія',
+  content: 'Вміст',
+  games: 'Ігри',
+  screens: 'Екрани',
+  onboarding: 'Онбординг і налаштування',
+};
+
+const [FIRST_TAB] = ANALYTICS_TABS;
 
 const duration = (seconds: number) =>
   `${String(Math.floor(seconds / 60))} хв ${String(seconds % 60)} с`;
@@ -59,7 +80,26 @@ const tapLine = (taps: ScreenTaps) =>
 const WIDE = 'col-span-12 min-[1100px]:col-span-7';
 const NARROW = 'col-span-12 min-[1100px]:col-span-5';
 const THIRD = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4';
-const COUNTRIES = 'col-span-12 min-[1100px]:col-span-4';
+const GRID = 'grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5';
+
+/** The Edition and the days every tab reads, from the global filters. */
+function useFilters() {
+  const search = useSearch({ from: '__root__' });
+  return {
+    edition: search.edition,
+    editionId: search.edition ?? ALL_EDITIONS,
+    days: periodDays(search.period ?? DEFAULT_PERIOD, new Date()),
+  };
+}
+
+/** Names in the hero when the tab's PostHog read was read. */
+function useReadTime(fetchedAt: string | undefined) {
+  useHeroInfo(
+    fetchedAt === undefined ? {} : { status: `Останні дані за ${formatReadTime(fetchedAt)}` },
+  );
+}
+
+const PostHogDown = () => <p className="text-sm text-destructive">PostHog недоступний</p>;
 
 /** Each Game Mode: how many Games were started, finished against not finished, the rest. */
 function Games({
@@ -69,13 +109,7 @@ function Games({
   readonly games: readonly GameModeCounts[];
   readonly name: (mode: string) => string;
 }) {
-  if (games.length === 0) {
-    return (
-      <p data-empty className="text-[13px] text-subtle">
-        Немає даних
-      </p>
-    );
-  }
+  if (games.length === 0) return <NoData />;
   return (
     <ul className="flex flex-col gap-3.5">
       {games.map((game) => (
@@ -119,51 +153,27 @@ async function variantFeatures(edition: string | undefined): Promise<string[]> {
   return [...new Set(features)];
 }
 
-/**
- * Аналітика: the reader counts, the Edition's aggregates from PostHog over
- * the period (time in the app, Games of each Game Mode, the most viewed screens and
- * features among them, the most tapped named controls of each screen), the Community
- * Counters, the landing site's visits («Лендинг»), and the result of each A/B
- * Feature Switch. A screen, Feature Switch or named control shows its Ukrainian
- * name, an unknown one its key, muted. Countries stay «Немає даних»: the app
- * sends no location; a tap names its screen and control only (ADR 0068).
- */
-function Analytics() {
-  const search = useSearch({ from: '__root__' });
-  const editionId = search.edition ?? ALL_EDITIONS;
-  const days = periodDays(search.period ?? DEFAULT_PERIOD, new Date());
-  const overview = useQuery(analyticsQuery(editionId, days));
-  const readers = useQuery(readerCountsQuery(editionId, days));
-  const counters = useQuery({
-    queryKey: ['counters', editionId],
-    queryFn: () => adminApi.counters({ editionId }),
-    retry: false,
-  });
-  // The Editions' questionnaire options name the counted answers.
-  const cards = useQuery({
-    queryKey: ['editionCards', search.edition],
+/** The Edition cards of the Editions read: their titles name the Game Modes and the answers. */
+function useEditionCards(edition: string | undefined) {
+  return useQuery({
+    queryKey: ['editionCards', edition],
     queryFn: async () =>
       Promise.all(
-        (await editionIdsOf(search.edition)).map((id) => adminApi.editionCard({ editionId: id })),
+        (await editionIdsOf(edition)).map((id) => adminApi.editionCard({ editionId: id })),
       ),
     retry: false,
   });
-  const features = useQuery({
-    queryKey: ['variantFeatures', search.edition],
-    queryFn: () => variantFeatures(search.edition),
-    retry: false,
-  });
+}
+
+/** «Огляд»: the reader counts, the active people, the Відвідини and the time in the app. */
+function OverviewTab() {
+  const { editionId, days } = useFilters();
+  const overview = useQuery(analyticsOverviewQuery(editionId, days));
+  const readers = useQuery(readerCountsQuery(editionId, days));
   const data = overview.data;
-  useHeroInfo(
-    data === undefined ? {} : { status: `Останні дані за ${formatReadTime(data.fetchedAt)}` },
-  );
-  // The Editions' own titles name the Game Modes; a mode none names keeps its id.
-  const modeNames = new Map(
-    (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
-  );
-  const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
+  useReadTime(data?.fetchedAt);
   return (
-    <section aria-label="Аналітика" className="flex flex-col gap-5">
+    <>
       {readers.isPending && (
         <Loading className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[18px]">
           <SkeletonCard shape="figure" />
@@ -174,18 +184,16 @@ function Analytics() {
       )}
       {readers.data !== undefined && <ReaderCounts counts={readers.data} />}
       {readers.isError && <p className="text-sm text-destructive">Кількість читачів недоступна</p>}
-      {overview.isError && <p className="text-sm text-destructive">PostHog недоступний</p>}
+      {overview.isError && <PostHogDown />}
       {overview.isPending && (
-        <Loading className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
+        <Loading className={GRID}>
           <SkeletonCard shape="chart" className={WIDE} />
           <SkeletonCard shape="chart" className={NARROW} />
-          <SkeletonCard shape="donut" className={THIRD} />
-          <SkeletonCard shape="donut" className={THIRD} />
-          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="chart" className="col-span-12" />
         </Loading>
       )}
       {data !== undefined && (
-        <div className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
+        <div className={GRID}>
           <Panel label="Активні за днями" meta="PostHog" className={WIDE}>
             <DayArea rows={data.activeByDay} gradient="violet" />
           </Panel>
@@ -193,10 +201,58 @@ function Analytics() {
             label="Відвідини"
             meta="PostHog"
             className={NARROW}
-            note={`Медіана відвідин: ${duration(data.medianVisitSeconds)}`}
+            note={
+              data.visitsByDay.length === 0
+                ? undefined
+                : `Медіана відвідин: ${duration(data.medianVisitSeconds)}`
+            }
           >
             <DayColumns rows={data.visitsByDay} />
           </Panel>
+          <Panel
+            label="Час у застосунку"
+            meta="хв за днями"
+            className="col-span-12"
+            note={
+              data.minutesPerReader === null
+                ? undefined
+                : `У середньому ${minutes(data.minutesPerReader)} хв на активного читача за день`
+            }
+          >
+            <DayArea rows={data.minutesByDay} gradient="sun" />
+          </Panel>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * «Аудиторія»: the devices and app versions from PostHog, the countries,
+ * which stay «Немає даних» since the app sends no location (ADR 0068), and the
+ * landing site's visits («Лендинг»).
+ */
+function AudienceTab() {
+  const { editionId, days } = useFilters();
+  const audience = useQuery({
+    queryKey: ['analyticsAudience', editionId, days],
+    queryFn: () => adminApi.analyticsAudience({ editionId, ...days }),
+    retry: false,
+  });
+  const data = audience.data;
+  useReadTime(data?.fetchedAt);
+  return (
+    <>
+      {audience.isError && <PostHogDown />}
+      {audience.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="donut" className={THIRD} />
+          <SkeletonCard shape="donut" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {data !== undefined && (
+        <div className={GRID}>
           <Panel label="Пристрої" meta="платформи" className={THIRD}>
             <DonutLegend rows={data.devices} />
           </Panel>
@@ -206,31 +262,111 @@ function Analytics() {
           <Panel
             label="Країни"
             meta="PostHog"
-            className={COUNTRIES}
+            className={THIRD}
             note="Застосунок не надсилає локацію"
           >
             <HatchedNone />
           </Panel>
-          <Panel
-            label="Час у застосунку"
-            meta="хв за днями"
-            className={WIDE}
-            note={
-              data.minutesPerReader === null
-                ? undefined
-                : `У середньому ${minutes(data.minutesPerReader)} хв на активного читача за день`
-            }
-          >
-            <DayArea rows={data.minutesByDay} gradient="sun" />
-          </Panel>
+        </div>
+      )}
+      <LandingVisits days={days} />
+    </>
+  );
+}
+
+/** «Вміст»: the Community Counters and the Words most counted, of all time. */
+function ContentTab() {
+  const { editionId } = useFilters();
+  const content = useQuery({
+    queryKey: ['analyticsContent', editionId],
+    queryFn: () => adminApi.analyticsContent({ editionId }),
+    retry: false,
+  });
+  return (
+    <>
+      {content.isPending && (
+        <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
+      )}
+      {content.data !== undefined && <CommunityCounters counters={content.data} />}
+      {content.isError && (
+        <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
+      )}
+    </>
+  );
+}
+
+/** «Ігри»: the Games of each Game Mode, named by the Editions' titles. */
+function GamesTab() {
+  const { edition, editionId, days } = useFilters();
+  const games = useQuery({
+    queryKey: ['analyticsGames', editionId, days],
+    queryFn: () => adminApi.analyticsGames({ editionId, ...days }),
+    retry: false,
+  });
+  const cards = useEditionCards(edition);
+  const data = games.data;
+  useReadTime(data?.fetchedAt);
+  // A mode no Edition names keeps its id.
+  const modeNames = new Map(
+    (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
+  );
+  return (
+    <>
+      {games.isError && <PostHogDown />}
+      {games.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="text" className="col-span-12" />
+        </Loading>
+      )}
+      {data !== undefined && (
+        <div className={GRID}>
           <Panel
             label="Ігри"
             meta="почали"
-            className={NARROW}
+            className="col-span-12"
             note={data.games.length > 0 ? 'Число в рядку: скільки Ігор почали' : undefined}
           >
             <Games games={data.games} name={(mode) => modeNames.get(mode) ?? mode} />
           </Panel>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * «Екрани»: the most viewed screens and features, the most tapped named
+ * controls of each screen, each by its Ukrainian name or else its key, muted
+ * (a tap names its screen and control only, ADR 0068), and the result of each
+ * A/B Feature Switch.
+ */
+function ScreensTab() {
+  const { edition, editionId, days } = useFilters();
+  const screens = useQuery({
+    queryKey: ['analyticsScreens', editionId, days],
+    queryFn: () => adminApi.analyticsScreens({ editionId, ...days }),
+    retry: false,
+  });
+  const features = useQuery({
+    queryKey: ['variantFeatures', edition],
+    queryFn: () => variantFeatures(edition),
+    retry: false,
+  });
+  const data = screens.data;
+  useReadTime(data?.fetchedAt);
+  const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
+  return (
+    <>
+      {screens.isError && <PostHogDown />}
+      {screens.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {data !== undefined && (
+        <div className={GRID}>
           <BarList
             label="Екрани"
             meta="перегляди"
@@ -265,17 +401,6 @@ function Analytics() {
           />
         </div>
       )}
-      <LandingVisits days={days} />
-      {counters.isPending && (
-        <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
-      )}
-      {counters.data !== undefined && (
-        <CommunityCounters counters={counters.data} cards={cards.data ?? []} />
-      )}
-      {counters.isError && (
-        <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
-      )}
-      {cards.isError && <p className="text-sm text-destructive">Назви відповідей недоступні</p>}
       <section aria-label="Варіанти" className="flex flex-col gap-3.5">
         <h2 className="font-display text-[28px] font-bold tracking-[-0.02em]">Варіанти</h2>
         {features.isError && <p className="text-sm text-destructive">Варіанти недоступні</p>}
@@ -296,6 +421,77 @@ function Analytics() {
           ))}
         </div>
       </section>
+    </>
+  );
+}
+
+/** «Онбординг і налаштування»: the questionnaire answers, named by the Editions' options. */
+function OnboardingTab() {
+  const { edition, editionId } = useFilters();
+  const onboarding = useQuery({
+    queryKey: ['analyticsOnboarding', editionId],
+    queryFn: () => adminApi.analyticsOnboarding({ editionId }),
+    retry: false,
+  });
+  const cards = useEditionCards(edition);
+  return (
+    <>
+      {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
+      {onboarding.data !== undefined && (
+        <QuestionnaireAnswers answers={onboarding.data.answers} cards={cards.data ?? []} />
+      )}
+      {onboarding.isError && (
+        <p className="text-sm text-destructive">Відповіді анкети недоступні</p>
+      )}
+      {cards.isError && <p className="text-sm text-destructive">Назви відповідей недоступні</p>}
+    </>
+  );
+}
+
+const TAB_BODIES: Readonly<Record<AnalyticsTab, () => React.JSX.Element>> = {
+  overview: OverviewTab,
+  audience: AudienceTab,
+  content: ContentTab,
+  games: GamesTab,
+  screens: ScreensTab,
+  onboarding: OnboardingTab,
+};
+
+/**
+ * Аналітика in tabs, each reading only its own cards. The tab is in the URL
+ * beside the Edition and the period, so a reload or a link keeps it.
+ */
+function Analytics() {
+  const tab = Route.useSearch().tab ?? FIRST_TAB;
+  const Body = TAB_BODIES[tab];
+  return (
+    <section aria-label="Аналітика" className="flex flex-col gap-5">
+      <div
+        role="tablist"
+        aria-label="Вкладки аналітики"
+        className="flex flex-wrap gap-1 self-start rounded-[18px] border border-surface-line bg-surface p-[5px] text-[13px] font-medium backdrop-blur-[18px] max-[760px]:max-w-full max-[760px]:flex-nowrap max-[760px]:overflow-x-auto"
+      >
+        {ANALYTICS_TABS.map((each) => (
+          <Link
+            key={each}
+            to="/analytics"
+            role="tab"
+            aria-selected={each === tab}
+            search={(previous) => ({ ...previous, tab: each === FIRST_TAB ? undefined : each })}
+            className={cn(
+              'rounded-[13px] px-[15px] py-[9px] whitespace-nowrap no-underline',
+              each === tab
+                ? 'bg-surface-solid font-semibold text-foreground shadow-[0_6px_16px_rgb(106_69_232/0.12)]'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {TAB_NAMES[each]}
+          </Link>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={TAB_NAMES[tab]} className="flex flex-col gap-5">
+        <Body />
+      </div>
     </section>
   );
 }

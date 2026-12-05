@@ -224,7 +224,10 @@ describe('the Аналітика reads', () => {
     app.posthog.answer('screens', many('/screen-'));
     app.posthog.answer('features', many('feature'));
 
-    const { screens, features } = await client.admin.analyticsScreens({ editionId: ids[0], ...PERIOD });
+    const { screens, features } = await client.admin.analyticsScreens({
+      editionId: ids[0],
+      ...PERIOD,
+    });
 
     expect(screens).toHaveLength(15);
     expect(screens[0]).toEqual({ key: '/screen-19', count: 19 });

@@ -366,7 +366,7 @@ export const FIXTURES: AdminApiOutputs = {
   setMinimum: SWITCHES,
   kill: { editionIds: ['uk'] },
   editions: { editions: [{ id: 'uk', displayName: 'Рідкісні слова' }] },
-  analytics: {
+  analyticsOverview: {
     activeByDay: [
       { key: '2026-11-06', count: 120 },
       { key: '2026-11-07', count: 135 },
@@ -376,16 +376,22 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-07', count: 342 },
     ],
     medianVisitSeconds: 245,
-    devices: [
-      { key: 'iPhone 15', count: 80 },
-      { key: 'iPhone 13', count: 55 },
-    ],
-    appVersions: [{ key: '1.0.0', count: 135 }],
     minutesByDay: [
       { key: '2026-11-06', count: 540 },
       { key: '2026-11-07', count: 610 },
     ],
     minutesPerReader: 4.3,
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsAudience: {
+    devices: [
+      { key: 'iPhone 15', count: 80 },
+      { key: 'iPhone 13', count: 55 },
+    ],
+    appVersions: [{ key: '1.0.0', count: 135 }],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsGames: {
     games: [
       {
         mode: 'pairs',
@@ -408,6 +414,9 @@ export const FIXTURES: AdminApiOutputs = {
         abandonedSeconds: 410,
       },
     ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsScreens: {
     screens: [
       { key: '/feed', count: 820 },
       { key: '/game', count: 260 },
@@ -459,7 +468,7 @@ export const FIXTURES: AdminApiOutputs = {
     countries: [{ key: 'UA', count: 50 }],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
-  counters: {
+  analyticsContent: {
     known: 1200,
     unknown: 340,
     saved: 95,
@@ -471,6 +480,8 @@ export const FIXTURES: AdminApiOutputs = {
       known: [{ entryId: 'w_vesna', lemma: 'весна', count: 300 }],
       saved: [],
     },
+  },
+  analyticsOnboarding: {
     answers: [
       { question: 'dailyGoal', answer: '10', count: 6 },
       { question: 'dailyGoal', answer: 'none', count: 2 },

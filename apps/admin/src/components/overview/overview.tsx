@@ -8,7 +8,7 @@ import { DEFAULT_PERIOD, periodDays, qualityPeriod } from '../../filters';
 import { formatReadTime } from '../../format';
 import { useHeroInfo } from '../../hero-info';
 import {
-  analyticsQuery,
+  analyticsOverviewQuery,
   developmentQuery,
   latestAlertsQuery,
   qualityQuery,
@@ -199,7 +199,7 @@ export function Overview() {
   const days = periodDays(period, new Date());
   const owner = useSignedInAdmin()?.role === 'owner';
 
-  const analytics = useQuery({ ...analyticsQuery(editionId, days), ...live });
+  const analytics = useQuery({ ...analyticsOverviewQuery(editionId, days), ...live });
   const readers = useQuery({ ...readerCountsQuery(editionId, days), ...live });
   const quality = useQuery({
     ...qualityQuery({ editionId: search.edition, period: qualityPeriod(period) }),
