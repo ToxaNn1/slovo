@@ -177,6 +177,22 @@ const AnalyticsOverviewSchema = z.object({
   minutesByDay: z.array(AnalyticsCountSchema),
   /** The minutes in the app per active reader per day, to a tenth; null without time or readers. */
   minutesPerReader: z.number().min(0).nullable(),
+  /** The first-Visit weeks of the period, oldest first; empty while no Відвідини started. */
+  retention: z.array(
+    z.object({
+      /** The week's Monday. */
+      week: DaySchema,
+      readers: z.number().int().min(0),
+      /** The share active that day after the first Відвідини, in whole percent; null before it is reached. */
+      day1: z.number().int().min(0).max(100).nullable(),
+      day7: z.number().int().min(0).max(100).nullable(),
+      day30: z.number().int().min(0).max(100).nullable(),
+    }),
+  ),
+  /** The Entries seen over the Відвідини started, to a tenth: events carry no Visit id. Null while no Entry was seen. */
+  entriesPerVisit: z.number().min(0).nullable(),
+  /** The same on every day of the period; empty while no Entry was seen. */
+  entriesPerVisitByDay: z.array(z.object({ key: DaySchema, average: z.number().min(0) })),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
@@ -1786,7 +1802,7 @@ export const adminContract = {
     tab: 'overview',
     summary: '«Огляд» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
     description:
-      'Active people by day, Відвідини by day and their median length, the minutes in the app: counts only, cached for 10 minutes.',
+      'Active people by day, Відвідини by day and their median length, the minutes in the app, the retention of each first-Visit week, the Entries seen per Відвідини: counts only, cached for 10 minutes.',
   }).output(AnalyticsOverviewSchema),
   analyticsAudience: postHogTab({
     tab: 'audience',

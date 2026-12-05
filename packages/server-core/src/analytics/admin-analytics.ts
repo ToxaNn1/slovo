@@ -31,6 +31,32 @@ export interface AnalyticsOverview {
   readonly minutesByDay: readonly AnalyticsRow[];
   /** The minutes in the app per active reader per day, to a tenth; none without time or readers. */
   readonly minutesPerReader: number | null;
+  /** The first-Visit weeks of the period, oldest first; none while no Відвідини started. */
+  readonly retention: readonly RetentionCohort[];
+  /**
+   * The Entries seen per Відвідини, to a tenth: events carry no Visit id, so
+   * it is the Entries seen over the Відвідини started. None while no Entry was seen.
+   */
+  readonly entriesPerVisit: number | null;
+  /** The same on every day of the period, a day without Відвідини as 0; none while no Entry was seen. */
+  readonly entriesPerVisitByDay: readonly DayAverage[];
+}
+
+/** The readers whose first Відвідини was in one week, and the share of them active later. */
+export interface RetentionCohort {
+  /** The week's Monday. */
+  readonly week: string;
+  readonly readers: number;
+  /** The share active on that day after their first Відвідини, in whole percent; none before every reader reached it. */
+  readonly day1: number | null;
+  readonly day7: number | null;
+  readonly day30: number | null;
+}
+
+/** An average of one day. */
+export interface DayAverage {
+  readonly key: string;
+  readonly average: number;
 }
 
 /** «Аудиторія» of some Editions over a period. */
@@ -208,12 +234,15 @@ export function createAdminAnalytics({
     overview: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [activeByDay, visitsByDay, visitSeconds, secondsByDay] = await Promise.all([
-          rows({ kind: 'activeByDay', ...over }),
-          rows({ kind: 'visitsByDay', ...over }),
-          rows({ kind: 'visitSeconds', ...over }),
-          rows({ kind: 'secondsByDay', ...over }),
-        ]);
+        const [activeByDay, visitsByDay, visitSeconds, secondsByDay, retention, seenByDay] =
+          await Promise.all([
+            rows({ kind: 'activeByDay', ...over }),
+            rows({ kind: 'visitsByDay', ...over }),
+            rows({ kind: 'visitSeconds', ...over }),
+            rows({ kind: 'secondsByDay', ...over }),
+            rows({ kind: 'retention', ...over }),
+            rows({ kind: 'seenByDay', ...over }),
+          ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
           activeByDay: everyDayOf(period, activeByDay),
@@ -224,6 +253,10 @@ export function createAdminAnalytics({
             count: Math.round(count / 60),
           })),
           minutesPerReader: minutesPerReader(secondsByDay, activeByDay),
+          retention: cohortsOf(retention, period, lastKyivDays(clock.now(), 2)[0] ?? ''),
+          entriesPerVisit:
+            seenByDay.length === 0 ? null : tenthOf(sumOf(seenByDay), sumOf(visitsByDay)),
+          entriesPerVisitByDay: entriesPerVisitByDay(period, seenByDay, visitsByDay),
         };
       }),
 
@@ -326,6 +359,68 @@ function minutesPerReader(
   const readerDays = sumOf(activeByDay);
   if (secondsByDay.length === 0 || readerDays === 0) return null;
   return Math.round((seconds / 60 / readerDays) * 10) / 10;
+}
+
+/** A share to a tenth; 0 over nothing. */
+const tenthOf = (part: number, whole: number) =>
+  whole === 0 ? 0 : Math.round((part / whole) * 10) / 10;
+
+/** The Entries seen per Відвідини on every day of the period; none while no Entry was seen. */
+function entriesPerVisitByDay(
+  period: AnalyticsPeriod,
+  seenByDay: readonly AnalyticsRow[],
+  visitsByDay: readonly AnalyticsRow[],
+): DayAverage[] {
+  if (seenByDay.length === 0) return [];
+  const visits = new Map(visitsByDay.map(({ key, count }) => [key, count]));
+  return everyDayOf(period, seenByDay).map(({ key, count }) => ({
+    key,
+    average: tenthOf(count, visits.get(key) ?? 0),
+  }));
+}
+
+/** The days after the first Відвідини the retention reads. */
+const RETENTION_DAYS = [1, 7, 30] as const;
+
+/** The day `days` after a day. */
+function dayAfter(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The first-Visit weeks from the rows of week and day pairs, oldest first; a
+ * row whose key is no such pair is dropped. A day is reached once the last first day of the week inside the period plus
+ * that day is no later than yesterday; before, its share is none.
+ */
+function cohortsOf(
+  rows: readonly AnalyticsRow[],
+  period: AnalyticsPeriod,
+  yesterday: string,
+): RetentionCohort[] {
+  const weeks = new Map<string, Map<number, number>>();
+  for (const { key, count } of rows) {
+    const [week = '', day = ''] = key.split(' ');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || !/^(0|1|7|30)$/.test(day)) continue;
+    const days = weeks.get(week) ?? new Map<number, number>();
+    days.set(Number(day), count);
+    weeks.set(week, days);
+  }
+  return [...weeks]
+    .filter(([, days]) => (days.get(0) ?? 0) > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([week, days]) => {
+      const readers = days.get(0) ?? 0;
+      const sunday = dayAfter(week, 6);
+      const lastFirstDay = sunday < period.to ? sunday : period.to;
+      const [day1, day7, day30] = RETENTION_DAYS.map((day) =>
+        dayAfter(lastFirstDay, day) > yesterday
+          ? null
+          : Math.round(((days.get(day) ?? 0) / readers) * 100),
+      );
+      return { week, readers, day1: day1 ?? null, day7: day7 ?? null, day30: day30 ?? null };
+    });
 }
 
 /** The Games of each mode any of the reads names, the most started first. */
