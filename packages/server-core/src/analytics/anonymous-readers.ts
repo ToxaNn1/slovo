@@ -1,0 +1,76 @@
+import type { AnalyticsRow } from '../ports';
+
+/**
+ * One reader as PostHog keeps them, by the Install id alone: no Account id,
+ * no email, no Session.
+ */
+export interface AnonymousReader {
+  readonly installId: string;
+  /** The Editions the reader's events came from, in order. */
+  readonly editionIds: readonly string[];
+  readonly firstSeenAt: Date;
+  readonly lastSeenAt: Date;
+  /** The Відвідини the reader began. */
+  readonly visits: number;
+  /** Every Analytics event of the reader. */
+  readonly events: number;
+}
+
+/** One page of the anonymous readers, newest last seen first, with how many there are in all. */
+export interface AnonymousReadersPage {
+  readonly readers: readonly AnonymousReader[];
+  readonly total: number;
+}
+
+const seconds = (date: Date) => String(Math.floor(date.getTime() / 1000));
+
+/**
+ * The key of a reader's `anonymousReaders` row, which PostHog's read builds
+ * the same way: the Install id, the Editions by commas, the first and last
+ * event in Unix seconds and the Відвідини, one space apart.
+ */
+export const anonymousReaderKey = (reader: Omit<AnonymousReader, 'events'>): string =>
+  [
+    reader.installId,
+    reader.editionIds.join(','),
+    seconds(reader.firstSeenAt),
+    seconds(reader.lastSeenAt),
+    String(reader.visits),
+  ].join(' ');
+
+const COUNT = /^\d+$/;
+
+/** The reader of a row, or none for a row whose key is not `anonymousReaderKey`'s. */
+function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefined {
+  const [installId = '', editions = '', first = '', last = '', visits = '', ...rest] =
+    key.split(' ');
+  if (installId === '' || rest.length > 0) return undefined;
+  if (![first, last, visits].every((part) => COUNT.test(part))) return undefined;
+  return {
+    installId,
+    editionIds: editions === '' ? [] : editions.split(',').sort(),
+    firstSeenAt: new Date(Number(first) * 1000),
+    lastSeenAt: new Date(Number(last) * 1000),
+    visits: Number(visits),
+    events: count,
+  };
+}
+
+/** The page, from 1, of the readers of the rows, newest last seen first. */
+export function anonymousReadersOf(
+  rows: readonly AnalyticsRow[],
+  page: number,
+  pageSize: number,
+): AnonymousReadersPage {
+  const readers = rows
+    .map(readerOf)
+    .filter((reader) => reader !== undefined)
+    .sort(
+      (a, b) =>
+        b.lastSeenAt.getTime() - a.lastSeenAt.getTime() || a.installId.localeCompare(b.installId),
+    );
+  return {
+    readers: readers.slice((page - 1) * pageSize, page * pageSize),
+    total: readers.length,
+  };
+}

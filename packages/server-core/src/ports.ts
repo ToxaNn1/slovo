@@ -197,6 +197,8 @@ export interface Authenticator {
   accountOf(email: string): Promise<ReaderAccount | undefined>;
   /** The Account of the id, with the Google and Apple sign-in methods recorded for it; none when no Account has it. */
   accountById(accountId: string): Promise<ReaderAccount | undefined>;
+  /** When each Session of the Account began and was last used, newest first; none for an unknown id. */
+  sessionTimesOf(accountId: string): Promise<readonly SessionTimes[]>;
   /**
    * One page of the Accounts whose email holds `search`, lower-cased already
    * (every Account without one), newest first, with the Google and Apple
@@ -217,6 +219,12 @@ export interface Authenticator {
 
 /** A Sign-in method an Account keeps a record of; a Sign-in code reaches every Account. */
 export type RecordedSignInMethod = 'google' | 'apple';
+
+/** When a Session began and when it was last used, as an owner admin reads it. */
+export interface SessionTimes {
+  readonly startedAt: Date;
+  readonly lastUsedAt: Date;
+}
 
 /** An Account as the owner admin lists it. */
 export interface ReaderAccount {
@@ -253,7 +261,8 @@ export interface AnalyticsPeriod {
 
 /**
  * One aggregate read of the Analytics events of some Editions. Every read
- * answers counts per key only, never a person or an id.
+ * answers counts per key only, never a person or an id, but
+ * `anonymousReaders`.
  */
 export type AnalyticsQuery =
   | {
@@ -461,6 +470,16 @@ export type AnalyticsQuery =
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
       readonly feature: string;
+    }
+  | {
+      /**
+       * Every reader PostHog keeps, by the Install id, over all the time it
+       * keeps: the one read that names a reader, for Безпека and never with an
+       * Account. Its key is `anonymousReaderKey` of the reader, its count the
+       * reader's events.
+       */
+      readonly kind: 'anonymousReaders';
+      readonly editionIds: readonly string[];
     };
 
 /** A count of one key of an aggregate read. */
