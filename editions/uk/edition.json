@@ -501,8 +501,9 @@
   ],
   "dashboardMoods": ["energetic", "joyful", "calm"],
   "narratorVoices": {
-    "default": "oksana",
+    "default": "solomiia",
     "voices": [
+      { "id": "solomiia", "name": "Соломія", "description": "Жіночий · чіткий" },
       { "id": "oksana", "name": "Оксана", "description": "Жіночий · спокійний" },
       { "id": "taras", "name": "Тарас", "description": "Чоловічий · низький" },
       { "id": "marta", "name": "Марта", "description": "Жіночий · жвавий" },

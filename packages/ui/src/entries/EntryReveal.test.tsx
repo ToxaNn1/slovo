@@ -17,6 +17,7 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
+import { FeedPage } from '../primitives/FeedPage';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -401,11 +402,21 @@ describe('the Entry card reveal in the Feed', () => {
   });
 
   it('shows a card that takes the place of the one on screen whole at once', async () => {
-    const showCards = await renderPager();
-    await wait(1000);
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <ReduceMotionProvider reduceMotion={false}>
+          <FeedPage page={{ phase: 'current', came: 'inPlace', inPager: true }}>
+            <EntryCard
+              card={{ ...card, entryId: 'second', model: { ...card.model, lemma: 'second' } }}
+            />
+          </FeedPage>
+        </ReduceMotionProvider>
+      </EditionProvider>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
 
-    // The card on screen leaves the Feed and the next one takes its place, no turn.
-    await showCards(LEMMAS.slice(1));
     expect(cardPart('second', 'word-lemma-flying')).toEqual(revealed);
     expect(cardPart('second', 'word-details')).toEqual(revealed);
   });

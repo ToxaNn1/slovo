@@ -4,15 +4,14 @@ import {
   EnoughForTodayCard,
   EditionProvider,
   FirstWeekCard,
+  FeedPage,
   HapticsProvider,
   LevelMilestoneCard,
   NotificationAskCard,
-  VerticalPager,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -54,9 +53,6 @@ const strings = testStrings({
   },
 });
 
-/** The Feed's pages: a Feed Notice's card, then the next Entry's card behind it. */
-const PAGES = ['notice', 'next'] as const;
-
 const haptics: Haptics = {
   selection: jest.fn(),
   impactLight: jest.fn(),
@@ -67,25 +63,16 @@ const haptics: Haptics = {
 
 async function renderFeed(
   notice: ReactNode,
-  onIndexChange: (index: number) => void = jest.fn(),
+  turnToNext: () => void = jest.fn(),
   mixPlace: MixPlace = 'tab',
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings} mixPlace={mixPlace}>
       <HapticsProvider haptics={haptics}>
-        <VerticalPager
-          testID="pager"
-          items={PAGES}
-          onIndexChange={onIndexChange}
-          renderPage={(page) => (page === 'notice' ? notice : <Text>Next</Text>)}
-        />
+        <FeedPage page={{ phase: 'current', inPager: true, turnToNext }}>{notice}</FeedPage>
       </HapticsProvider>
     </EditionProvider>,
   );
-  // The pages are drawn once the pager knows its height.
-  await fireEvent(screen.getByTestId('pager'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-  });
 }
 
 // Ticket #1368, ADR 0066: the level milestone suggests and forces nothing.
@@ -130,25 +117,23 @@ describe('the «enough for today» card', () => {
     expect(screen.getByRole('button', { name: 'Keep going' })).toBeTruthy();
   });
 
-  it('turns to the next card on «Keep going», as a swipe would, so it leaves the screen', async () => {
-    const onIndexChange = jest.fn();
-    await renderFeed(<EnoughForTodayCard />, onIndexChange);
+  it('turns to the next card on «Keep going», as a swipe would', async () => {
+    const turnToNext = jest.fn();
+    await renderFeed(<EnoughForTodayCard />, turnToNext);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Keep going' }));
 
-    expect(onIndexChange).toHaveBeenCalledWith(1);
-    expect(screen.getByText('Next')).toBeTruthy();
-    expect(screen.queryByTestId('feed-notice-enoughForToday')).toBeNull();
+    expect(turnToNext).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('the notification explainer card', () => {
   it('asks for permission only on «Yes», then turns to the next card', async () => {
-    const onIndexChange = jest.fn();
+    const turnToNext = jest.fn();
     const onYes = jest.fn();
     await renderFeed(
       <NotificationAskCard notice="notificationExplainer" onYes={onYes} />,
-      onIndexChange,
+      turnToNext,
     );
     expect(screen.getByLabelText('Send the word? Two a day at most.')).toBeTruthy();
     expect(onYes).not.toHaveBeenCalled();
@@ -156,7 +141,7 @@ describe('the notification explainer card', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
 
     expect(onYes).toHaveBeenCalledTimes(1);
-    expect(onIndexChange).toHaveBeenCalledWith(1);
+    expect(turnToNext).toHaveBeenCalledTimes(1);
   });
 
   it('shows the re-ask with its own text', async () => {
@@ -244,14 +229,12 @@ describe('the first-week card', () => {
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
   });
 
-  it('turns to the next card on «Got it», as a swipe would, so it closes', async () => {
-    const onIndexChange = jest.fn();
-    await renderFeed(<FirstWeekCard day={1} streak={undefined} />, onIndexChange);
+  it('turns to the next card on «Got it», as a swipe would', async () => {
+    const turnToNext = jest.fn();
+    await renderFeed(<FirstWeekCard day={1} streak={undefined} />, turnToNext);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Got it' }));
 
-    expect(onIndexChange).toHaveBeenCalledWith(1);
-    expect(screen.getByText('Next')).toBeTruthy();
-    expect(screen.queryByTestId('feed-notice-firstWeek')).toBeNull();
+    expect(turnToNext).toHaveBeenCalledTimes(1);
   });
 });

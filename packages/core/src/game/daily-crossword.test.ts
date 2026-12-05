@@ -432,10 +432,9 @@ describe('the Daily Crossword of the day', () => {
     expect(tomorrow.puzzle.date).toBe('2026-11-05');
   });
 
-  it('keeps its crossword as the eligible Words change while they fill the same one, and opens another once they do not', async () => {
-    const { crosswords, eligibility, words } = await daily();
+  it('keeps its crossword as the eligible Words change while they fill the same one', async () => {
+    const { crosswords, eligibility } = await daily();
     const today = await openOf(crosswords.open());
-    await solve(today, 0);
     let told = 0;
     crosswords.subscribe(() => {
       told += 1;
@@ -444,11 +443,72 @@ describe('the Daily Crossword of the day', () => {
     await eligibility.publish();
     expect(told).toBe(1);
     expect(await openOf(crosswords.open())).toBe(today);
+  });
+
+  it('lets an untouched crossword follow the eligible Words once they fill another', async () => {
+    const { crosswords, eligibility, words } = await daily();
+    const today = await openOf(crosswords.open());
 
     words.under = [...vocabulary, word('w_newt2', { lemma: 'kiwi' })];
     await eligibility.publish();
     const other = await openOf(crosswords.open());
     expect(other.puzzle).not.toEqual(today.puzzle);
+    expect(other.progress).toBe('untouched');
+  });
+
+  it('keeps the crossword the reader has begun as the eligible Words change, until the local day turns', async () => {
+    const { crosswords, eligibility, words, time, dayTurned } = await daily();
+    const today = await openOf(crosswords.open());
+    await solve(today, 0);
+    const state = today.state;
+
+    words.under = [...vocabulary, word('w_newt2', { lemma: 'kiwi' })];
+    await eligibility.publish();
+    const after = await openOf(crosswords.open());
+    expect(after).toBe(today);
+    expect(after.progress).toBe('started');
+    expect(after.state).toBe(state);
+
+    time.set('2026-11-05T09:00:00Z');
+    await dayTurned.publish(parseLocalDate('2026-11-05'));
+    const tomorrow = await openOf(crosswords.open());
+    expect(tomorrow.puzzle.date).toBe('2026-11-05');
+    expect(tomorrow.progress).toBe('untouched');
+  });
+
+  it('keeps a solved crossword as the eligible Words change', async () => {
+    const { xp } = fakeXp({ '2026-11-04': { solveSeconds: 30, hinted: false } });
+    const { crosswords, eligibility, words } = await daily({ xp });
+    const today = await openOf(crosswords.open());
+    expect(today.progress).toBe('solved');
+
+    words.under = [...vocabulary, word('w_newt2', { lemma: 'kiwi' })];
+    await eligibility.publish();
+    expect(await openOf(crosswords.open())).toBe(today);
+  });
+
+  it('tells its subscribers at the next local midnight by its clock, with no day turned', async () => {
+    // 09:00 UTC is 11:00 in Kyiv: its midnight is 13 hours on.
+    const { crosswords, advance } = await daily();
+    const today = await openOf(crosswords.open());
+    let told = 0;
+    const stop = crosswords.subscribe(() => {
+      told += 1;
+    });
+
+    await advance(13 * 3_600_000 - 1);
+    expect(told).toBe(0);
+    expect(await openOf(crosswords.open())).toBe(today);
+    await advance(1);
+    expect(told).toBe(1);
+    const tomorrow = await openOf(crosswords.open());
+    expect(tomorrow.puzzle.date).toBe('2026-11-05');
+
+    await advance(24 * 3_600_000);
+    expect(told).toBe(2);
+    stop();
+    await advance(24 * 3_600_000);
+    expect(told).toBe(2);
   });
 
   it('tells its subscribers of each move, miss and solve, never of a second counted', async () => {

@@ -2,16 +2,16 @@ import type { Haptics } from '@slovo/core';
 import {
   EditionProvider,
   GoalReachedCard,
+  FeedPage,
   HapticsProvider,
   Mascot,
   ReduceMotionProvider,
-  VerticalPager,
 } from '@slovo/ui';
 import { goalReachedCard } from '@slovo/ui/tokens';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { testStrings } from '../test-strings';
@@ -31,9 +31,6 @@ const strings = testStrings({
   },
 });
 
-/** The Feed's pages: the goal-reached card, then the next Entry's card behind it. */
-const PAGES = ['notice', 'next'] as const;
-
 const haptics: Haptics = {
   selection: jest.fn(),
   impactLight: jest.fn(),
@@ -52,29 +49,20 @@ async function renderFeed(
     streak: number | undefined;
     mascot?: (width: number) => ReactNode;
   },
-  onIndexChange: (index: number) => void = jest.fn(),
+  turnToNext: () => void = jest.fn(),
   reduceMotion = false,
 ) {
   await render(
     <ReduceMotionProvider reduceMotion={reduceMotion}>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
         <HapticsProvider haptics={haptics}>
-          <VerticalPager
-            testID="pager"
-            items={PAGES}
-            onIndexChange={onIndexChange}
-            renderPage={(page) =>
-              page === 'notice' ? <GoalReachedCard {...props} mascot={mascot} /> : <Text>Next</Text>
-            }
-          />
+          <FeedPage page={{ phase: 'current', inPager: true, turnToNext }}>
+            <GoalReachedCard {...props} mascot={mascot} />
+          </FeedPage>
         </HapticsProvider>
       </EditionProvider>
     </ReduceMotionProvider>,
   );
-  // The pages are drawn once the pager knows its height.
-  await fireEvent(screen.getByTestId('pager'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-  });
   // The system answers on Reduce Motion.
   await act(async () => {
     await Promise.resolve();
@@ -211,13 +199,11 @@ describe('the goal-reached card', () => {
     expect(screen.getByTestId('goal-reached-mascot')).toBeTruthy();
   });
 
-  it('turns to the next card on its button, as a swipe would, so it leaves the screen', async () => {
-    const onIndexChange = jest.fn();
-    await renderFeed({ goal: 3, words: ['dawn'], streak: 2 }, onIndexChange);
+  it('turns to the next card on its button, as a swipe would', async () => {
+    const turnToNext = jest.fn();
+    await renderFeed({ goal: 3, words: ['dawn'], streak: 2 }, turnToNext);
     await fireEvent.press(screen.getByRole('button', { name: 'SCROLL ON' }));
-    expect(onIndexChange).toHaveBeenCalledWith(1);
-    expect(screen.getByText('Next')).toBeTruthy();
-    expect(screen.queryByTestId('goal-reached')).toBeNull();
+    expect(turnToNext).toHaveBeenCalledTimes(1);
   });
 
   it('has no button outside the Feed’s pager, where there is no next card', async () => {

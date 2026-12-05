@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { FREESTYLE_API, freestyleNames, MASCOT_MOODS, STUDIO_SOUNDS } from './studio';
+import {
+  FREESTYLE_API,
+  FREESTYLE_TAGS,
+  freestyleNames,
+  MASCOT_MOODS,
+  STUDIO_SOUNDS,
+} from './studio';
 
 const given = { moods: MASCOT_MOODS.filter(Boolean) };
 
@@ -29,18 +35,35 @@ describe('the studio sounds', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('tells the model what each recorded sound is', () => {
-    for (const sound of STUDIO_SOUNDS)
-      if (sound.kind === 'recorded') expect(sound.meaning.trim()).not.toBe('');
+  it('tells the model what each sound is', () => {
+    for (const sound of STUDIO_SOUNDS) expect(sound.meaning.trim()).not.toBe('');
   });
 
-  it('offers a module only sounds it has, and every recorded one with its meaning', () => {
+  it('offers a module only sounds it has, and every one but the bed with its meaning', () => {
     const text = FREESTYLE_API.map((entry) => entry.text(given)).join('\n');
     const ids = new Set<string>(STUDIO_SOUNDS.map((sound) => sound.id));
     const sound = text.slice(text.indexOf('`Sound`'), text.indexOf('`interpolate('));
     for (const [, id] of sound.matchAll(/'([a-z0-9-]+)'/g)) expect(ids).toContain(id);
-    for (const recorded of STUDIO_SOUNDS)
-      if (recorded.kind === 'recorded')
-        expect(sound).toContain(`'${recorded.id}' — ${recorded.meaning};`);
+    for (const offered of STUDIO_SOUNDS)
+      if (offered.kind !== 'bed') expect(sound).toContain(`'${offered.id}' — ${offered.meaning};`);
+  });
+
+  it('never offers the music bed as a cue: it already plays under the video', () => {
+    const text = FREESTYLE_API.map((entry) => entry.text(given)).join('\n');
+    const beds = STUDIO_SOUNDS.filter((sound) => sound.kind === 'bed').map((sound) => sound.id);
+    expect(beds).toEqual(['pad']);
+    expect(text).not.toContain("'pad'");
+  });
+});
+
+describe('the free-style tags', () => {
+  it('offers every tag the runner draws, the SVG filters among them', () => {
+    const text = FREESTYLE_API.map((entry) => entry.text(given)).join('\n');
+    for (const tag of [
+      ...FREESTYLE_TAGS.drawing,
+      ...FREESTYLE_TAGS.filters,
+      ...FREESTYLE_TAGS.html,
+    ])
+      expect(text).toContain(`'${tag}'`);
   });
 });

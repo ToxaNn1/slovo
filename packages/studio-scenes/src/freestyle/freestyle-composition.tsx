@@ -18,7 +18,12 @@ import { eOut, Fonts, prog, SOUNDS } from '../edition';
 import { FPS } from '../timeline';
 import { SlovoWordmark, wordmarkSizeFor } from '../wordmark';
 import { endCardFrom } from './freestyle-api';
-import { freestyleBedFrames, freestyleBedVolume, freestyleSoundCues } from './freestyle-sound';
+import {
+  freestyleBedFrames,
+  freestyleBedVolume,
+  freestyleCueFrames,
+  freestyleSoundCues,
+} from './freestyle-sound';
 import { freestyleProps } from './module-props';
 import { compileFreestyle, type VideoProps } from './runner';
 
@@ -162,6 +167,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
         <Sequence
           key={`${cue.sound}@${String(cue.at)}`}
           from={cue.at}
+          durationInFrames={freestyleCueFrames(cue, video)}
           name={cue.sound}
           layout="none"
         >

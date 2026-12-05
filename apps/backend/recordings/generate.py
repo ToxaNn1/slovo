@@ -2,6 +2,7 @@
 
     python recordings/generate.py --model <dir> --requests <file> --out-dir <dir>
     python recordings/generate.py --model <dir> --requests <file> --check
+    python recordings/generate.py --engine holos --model <dir> --requests <file> ...
 
 The requests are a JSON list of `{ id, voice, text }`, the text being what
 the voice reads (the Lemma with a combining acute after its first stressed
@@ -16,8 +17,14 @@ at its time limit keeps the ones it made.
 from the requests, once in each voice, writes no Recording, and fails unless
 the text the engine read stresses the vowels the Word marks.
 
-The model files come from `fetch-model.sh`, checked by SHA256; the engine is
-given that folder, so it downloads nothing else.
+Two engines read: ukrainian-tts the four first Narrator Voices and, with
+`--engine holos`, HolosTTS the voice Соломія. Each runs in a Python of its
+own (`setup.sh`, `setup-holos.sh`), since ukrainian-tts is locked to 3.10
+and ONNX Runtime has no wheels for it; a request for a voice of the other
+engine fails the run.
+
+The model files come from `fetch-model.sh` and `fetch-holos-model.sh`, checked
+by SHA256; the engine is given that folder, so it downloads nothing else.
 
 torch runs on `OMP_NUM_THREADS` threads (2 unless set; the Recordings service
 sets it): by default it takes one per core of the whole host, more
@@ -47,11 +54,26 @@ ENGINE_VOICES = {
     "ostap": "Oleksa",
 }
 
+# The HolosTTS preset voice that reads each Narrator Voice of its engine.
+HOLOS_VOICES = {
+    "solomiia": "Speaker_43",
+}
+
+# HolosTTS reads far quieter than ukrainian-tts: each Recording is levelled to
+# the loudness of Оксана's (about -16 dBFS RMS), kept under this peak.
+HOLOS_RMS = 10 ** (-16 / 20)
+HOLOS_PEAK = 0.95
+
 # The Words of the Stress spot-check: their Stress is known and easy to misplace.
 CHECK_LEMMAS = ("кромлех", "антаблемент", "кракелюр", "заграва", "заплава")
 
 ACUTE = "́"
 VOWELS = set("аеєиіїоуюяАЕЄИІЇОУЮЯ")
+# The vowels of the phonemes `ipa-uk` writes, and its marks of stress and of a
+# vowel that makes no syllable (the glide of «автокла́в»: `ɐu̯tɔˈkɫaʋ`).
+IPA_VOWELS = set("aɐeɛiɪoɔuʊ")
+IPA_STRESS = "ˈ"
+IPA_NON_SYLLABIC = "\u032f"
 
 
 def stressed_vowels(text: str) -> list[int]:
@@ -82,6 +104,22 @@ def engine_stressed_vowels(text: str) -> list[int]:
     return positions
 
 
+def ipa_stressed_vowels(phonemes: str) -> list[int]:
+    """The same for phonemes, which mark stress before the stressed syllable."""
+    positions: list[int] = []
+    vowel = -1
+    marked = False
+    for index, character in enumerate(phonemes):
+        if character == IPA_STRESS:
+            marked = True
+        elif character in IPA_VOWELS and phonemes[index + 1 : index + 2] != IPA_NON_SYLLABIC:
+            vowel += 1
+            if marked:
+                positions.append(vowel)
+            marked = False
+    return positions
+
+
 def without_stress(text: str) -> str:
     return text.replace(ACUTE, "")
 
@@ -95,6 +133,11 @@ def engine_threads() -> int:
 
 
 class Engine:
+    """ukrainian-tts v6: reads the text with its own stress dictionary under the marks."""
+
+    voices = ENGINE_VOICES
+    stressed_vowels = staticmethod(engine_stressed_vowels)
+
     def __init__(self, model_dir: Path) -> None:
         threads = engine_threads()
         import torch
@@ -121,6 +164,51 @@ class Engine:
         return read
 
 
+class HolosEngine:
+    """HolosTTS on ONNX Runtime: reads the phonemes `ipa-uk` makes of the text."""
+
+    voices = HOLOS_VOICES
+    stressed_vowels = staticmethod(ipa_stressed_vowels)
+
+    def __init__(self, model_dir: Path) -> None:
+        threads = engine_threads()
+        import onnxruntime
+        from holos_onnx import HolosTTS
+
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = threads
+        options.inter_op_num_threads = 1
+        self._tts = HolosTTS(
+            model_dir, providers=["CPUExecutionProvider"], session_options=options
+        )
+
+    def read(self, voice: str, text: str, wav: Path) -> str:
+        """Writes the voice reading the text to a wav file; returns the phonemes the engine read."""
+        import numpy
+        from ipa_uk import ipa
+
+        # A text ends with a full stop, as in the author's demo: the voice closes the Word.
+        phonemes = ipa(text + ".")
+        audio = numpy.asarray(self._tts.generate(phonemes, voice=HOLOS_VOICES[voice]))
+        audio = audio.astype(numpy.float64).reshape(-1)
+        rms = float(numpy.sqrt(numpy.mean(audio**2)))
+        if rms == 0:
+            raise ValueError("the engine read silence")
+        audio = audio * (HOLOS_RMS / rms)
+        peak = float(numpy.abs(audio).max())
+        if peak > HOLOS_PEAK:
+            audio = audio * (HOLOS_PEAK / peak)
+        with wave.open(str(wav), "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(2)
+            file.setframerate(self._tts.sample_rate)
+            file.writeframes((audio * 32767).round().astype("<i2").tobytes())
+        return phonemes
+
+
+ENGINES = {"ukrainian-tts": Engine, "holos": HolosEngine}
+
+
 def to_mp3(wav: Path, mp3: Path) -> None:
     mp3.parent.mkdir(parents=True, exist_ok=True)
     partial = mp3.with_suffix(".partial")
@@ -138,7 +226,7 @@ def duration_ms(wav: Path) -> int:
         return round(file.getnframes() * 1000 / file.getframerate())
 
 
-def generate(engine: Engine, requests: list[dict[str, str]], out_dir: Path) -> None:
+def generate(engine: Engine | HolosEngine, requests: list[dict[str, str]], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, object]] = []
     with tempfile.TemporaryDirectory() as work:
@@ -161,7 +249,7 @@ def generate(engine: Engine, requests: list[dict[str, str]], out_dir: Path) -> N
             os.replace(listed, out_dir / "results.json")
 
 
-def check(engine: Engine, requests: list[dict[str, str]]) -> bool:
+def check(engine: Engine | HolosEngine, requests: list[dict[str, str]]) -> bool:
     checked = [r for r in requests if without_stress(r["text"]) in CHECK_LEMMAS]
     found = {without_stress(r["text"]) for r in checked}
     passed = found == set(CHECK_LEMMAS)
@@ -171,7 +259,7 @@ def check(engine: Engine, requests: list[dict[str, str]]) -> bool:
         wav = Path(work) / "check.wav"
         for request in checked:
             read = engine.read(request["voice"], request["text"], wav)
-            ok = engine_stressed_vowels(read) == stressed_vowels(request["text"])
+            ok = engine.stressed_vowels(read) == stressed_vowels(request["text"])
             passed = passed and ok
             print(f"{'ok  ' if ok else 'FAIL'} {request['voice']}: {request['text']} -> {read}")
     return passed
@@ -181,6 +269,7 @@ def main() -> int:
     # Line by line into the Recordings service's pipe, the engine's own RTF lines too.
     sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--engine", choices=sorted(ENGINES), default="ukrainian-tts")
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--requests", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path)
@@ -188,11 +277,14 @@ def main() -> int:
     args = parser.parse_args()
 
     requests = json.loads(args.requests.read_text(encoding="utf-8"))
-    unknown = {r["voice"] for r in requests} - ENGINE_VOICES.keys()
+    engine_class = ENGINES[args.engine]
+    unknown = {r["voice"] for r in requests} - engine_class.voices.keys()
     if unknown:
-        print(f"No engine voice for the Narrator Voices {sorted(unknown)}", file=sys.stderr)
+        print(
+            f"No {args.engine} voice for the Narrator Voices {sorted(unknown)}", file=sys.stderr
+        )
         return 1
-    engine = Engine(args.model)
+    engine = engine_class(args.model)
     if args.check:
         return 0 if check(engine, requests) else 1
     if args.out_dir is None:

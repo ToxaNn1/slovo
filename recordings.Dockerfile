@@ -1,7 +1,9 @@
 # The image of the Recordings service (ADR 0099), built from the repository
 # root: docker build --file recordings.Dockerfile --tag slovo-recordings .
-# It is the backend's image (`Dockerfile`) plus the Recordings generator: the
-# locked Python 3.10 environment, ffmpeg and the checked model files. They stay out of the backend's own image, which they would grow by
+# It is the backend's image (`Dockerfile`) plus the Recordings generator:
+# ffmpeg and, for each of its two engines, a locked Python environment and
+# the checked model files (ukrainian-tts on Python 3.10, HolosTTS on 3.12).
+# They stay out of the backend's own image, which they would grow by
 # gigabytes. `.railway/railway.ts` names its hourly command.
 # The tag names the version; the digest pins the image, which Dependabot moves.
 FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
@@ -20,9 +22,10 @@ RUN pnpm install --frozen-lockfile --prod \
 RUN find editions -path '*/content/*' -type f -delete
 
 # The generator's build: uv, the environment of requirements.lock and the
-# model files of the upstream v6.0.0 release, each checked by SHA256. Three
-# locked packages come from git and some compile C, so this stage has git and
-# a compiler; the image keeps only /opt/recordings.
+# model files of the upstream v6.0.0 release, then the HolosTTS engine's
+# environment of requirements-holos.lock and its ONNX model files, each file
+# checked by SHA256. Locked packages come from git and some compile C, so
+# this stage has git and a compiler; the image keeps only /opt/recordings.
 FROM base AS generator
 RUN apt-get update -q \
     && apt-get install -yq --no-install-recommends build-essential git curl ca-certificates \
@@ -32,6 +35,9 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/recordings/python
 COPY apps/backend/recordings /opt/recordings/scripts
 RUN /opt/recordings/scripts/setup.sh /opt/recordings/venv \
     && /opt/recordings/scripts/fetch-model.sh /opt/recordings/model \
+    && rm -rf /root/.cache
+RUN /opt/recordings/scripts/setup-holos.sh /opt/recordings/holos-venv \
+    && /opt/recordings/scripts/fetch-holos-model.sh /opt/recordings/holos-model \
     && rm -rf /root/.cache
 
 # The generator at run time: ffmpeg and the built /opt/recordings.
@@ -44,7 +50,9 @@ COPY --from=generator /opt/recordings /opt/recordings
 FROM engine
 ENV pnpm_config_verify_deps_before_run=false \
     RECORDINGS_PYTHON=/opt/recordings/venv/bin/python \
-    RECORDINGS_MODEL_DIR=/opt/recordings/model
+    RECORDINGS_MODEL_DIR=/opt/recordings/model \
+    RECORDINGS_HOLOS_PYTHON=/opt/recordings/holos-venv/bin/python \
+    RECORDINGS_HOLOS_MODEL_DIR=/opt/recordings/holos-model
 COPY --from=install /usr/local/share/corepack /usr/local/share/corepack
 COPY --from=install /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
 COPY --from=install /app/node_modules node_modules

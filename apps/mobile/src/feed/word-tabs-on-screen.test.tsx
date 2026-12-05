@@ -16,8 +16,8 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings, editionTokens } from '../edition/edition';
+import { FEED_LOGO_ROW } from '@slovo/ui';
 import { entryCardFrame, linkChip, textSizeSteps } from '@slovo/ui/tokens';
-import { LOGO_ROW } from './feed-page';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -624,7 +624,7 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
     await open(fullWord);
     await renderFeed();
 
-    expect(screen.getByTestId('feed-header')).toHaveStyle({ height: LOGO_ROW });
+    expect(screen.getByTestId('feed-header')).toHaveStyle({ height: FEED_LOGO_ROW });
     expect(screen.queryByTestId('feed-header-tools', hidden)).toBeNull();
   });
 });

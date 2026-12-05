@@ -28,7 +28,7 @@ import {
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { boxScale } from '../primitives/TextFit';
 import { REDUCED_FADE, bezierFn } from '../primitives/timing';
-import { useIsInPager, useIsPageOnScreen, useTurnToNextPage } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { DigitText } from '../primitives/DigitText';
 
 /** The most Word plates the card shows before «+ ще …» takes the last place. */
@@ -86,7 +86,7 @@ function useEntranceClock(): {
   still: boolean;
 } {
   const reduceMotion = useReduceMotionKnown();
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
   const clock = useSharedValue(reduceMotion === true ? ENTERED : 0);
   const shown = useSharedValue(reduceMotion === true ? 0 : 1);
   const started = useRef(false);
@@ -157,8 +157,7 @@ export function GoalReachedCard({
     streak: streakLabel,
     next,
   } = strings.feedNotices.goalReached;
-  const turnToNext = useTurnToNextPage();
-  const inPager = useIsInPager();
+  const { turnToNext, inPager } = useFeedPage();
   const [size, setSize] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const [foot, setFoot] = useState<number>();

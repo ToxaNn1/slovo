@@ -17,7 +17,7 @@ const { config } = activeEditionFiles;
 const word = 'w_card';
 
 /** The Recording of the card's Word in each Narrator Voice, as the audio module gets it. */
-const cardRecordings: Record<string, number> = { oksana: 201, taras: 202 };
+const cardRecordings: Record<string, number> = { solomiia: 201, taras: 202 };
 
 /** The live Recording row of a Word in a Narrator Voice, whose file the app bundles. */
 function bundledRow(wordId: string, narratorVoice: string): RecordingRow {
@@ -36,9 +36,9 @@ function bundledRow(wordId: string, narratorVoice: string): RecordingRow {
 const pack = () =>
   packWithMedia({
     recordings: [
-      bundledRow(word, 'oksana'),
+      bundledRow(word, 'solomiia'),
       bundledRow(word, 'taras'),
-      bundledRow(edition.narratorVoiceSample.word, 'oksana'),
+      bundledRow(edition.narratorVoiceSample.word, 'solomiia'),
     ],
   });
 
@@ -53,9 +53,9 @@ jest.mock('../edition/edition', () => {
       ...actual.activeEditionFiles,
       // Bundled by Media Store path, each the file of a row of `packWithMedia` below, hash `h…`.
       starterMedia: {
-        [`recordings/oksana/plain/w_card.${'h'.repeat(64)}.mp3`]: 201,
+        [`recordings/solomiia/plain/w_card.${'h'.repeat(64)}.mp3`]: 201,
         [`recordings/taras/plain/w_card.${'h'.repeat(64)}.mp3`]: 202,
-        [`recordings/oksana/plain/${actual.edition.narratorVoiceSample.word}.${'h'.repeat(64)}.mp3`]: 301,
+        [`recordings/solomiia/plain/${actual.edition.narratorVoiceSample.word}.${'h'.repeat(64)}.mp3`]: 301,
       },
     },
   };
@@ -110,12 +110,12 @@ describe('A Word card › Narrator Voice', () => {
 
   it("reads its Word in the Edition's default voice while the voice switch is off", async () => {
     expect(await tapCard({ narratorVoice: 'taras' }, { narratorVoice: false })).toBe(
-      cardRecordings['oksana'],
+      cardRecordings['solomiia'],
     );
   });
 
   it("reads its Word in the Edition's default voice for a voice the Edition does not have", async () => {
-    expect(await tapCard({ narratorVoice: 'nobody' })).toBe(cardRecordings['oksana']);
+    expect(await tapCard({ narratorVoice: 'nobody' })).toBe(cardRecordings['solomiia']);
   });
 });
 

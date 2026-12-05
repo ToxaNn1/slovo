@@ -1,6 +1,6 @@
 import { type WordFeedCard } from '@slovo/core/testing';
 import { type CorrectionCardModel, type EntryFeedCard, type IdiomCardModel } from '@slovo/core';
-import { EditionProvider, EntryCard, PronunciationButton } from '@slovo/ui';
+import { EditionProvider, EntryCard, FeedPageFrame, PronunciationButton } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Dimensions, Pressable } from 'react-native';
@@ -1073,7 +1073,7 @@ describe('the frame of a tabbed Entry card (board XEntry2)', () => {
 
 describe('the page an Entry card lays itself out on', () => {
   /** Names the card's fixed frame `page-frame` and its scroll `page-scroll`. */
-  const page = { testID: 'page', clearance: { framed: 54, scrolled: 62 } };
+  const page = { testID: 'page' };
   const wordOfTheDay = { ...wordWithEverything, wordOfTheDay: { year: 2026, month: 11, day: 5 } };
 
   it('is a fixed frame for an Entry card', async () => {
@@ -1098,12 +1098,14 @@ describe('the page an Entry card lays itself out on', () => {
     expect(screen.getByTestId('page-frame')).toBeTruthy();
   });
 
-  it('starts the card under the room its page leaves above it, framed or scrolled', async () => {
+  it('starts the card under the room its Feed page leaves above it, framed or scrolled', async () => {
     await render(
       onPager(
-        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
-          <EntryCard card={wordOfTheDay} page={page} />
-        </CardFeaturesProvider>,
+        <FeedPageFrame position={0} header={{ top: 0, toolsRow: false }}>
+          <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+            <EntryCard card={wordOfTheDay} page={page} />
+          </CardFeaturesProvider>
+        </FeedPageFrame>,
       ),
     );
 
