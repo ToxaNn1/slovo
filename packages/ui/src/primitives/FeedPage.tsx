@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { AccessibilityActionEvent, AccessibilityActionInfo } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
 
 /**
  * Where a page of the Feed stands in its life: `waiting` drawn off screen
@@ -16,12 +15,20 @@ export interface TurnActions {
   readonly onAccessibilityAction: (event: AccessibilityActionEvent) => void;
 }
 
+/**
+ * A value the pager keeps on the UI thread, as a Reanimated shared value; this
+ * module holds no Reanimated code, so the React Compiler keeps it.
+ */
+interface OnUI<T> {
+  readonly value: T;
+}
+
 /** Where the pager stands towards the page, on the UI thread, so a page can start its motion there without a render. */
 export interface PageMotion {
   /** Whether the page is in view: resting on screen, or partly there as a swipe moves it. */
-  readonly inView: SharedValue<boolean>;
+  readonly inView: OnUI<boolean>;
   /** Resting on the page, heading for it after a swipe or turn, or away from it. */
-  readonly towards: SharedValue<'settled' | 'heading' | 'away'>;
+  readonly towards: OnUI<'settled' | 'heading' | 'away'>;
 }
 
 /**
