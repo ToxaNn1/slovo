@@ -12,7 +12,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
 import { roleAt, space, synonymRowList, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { ExampleText } from './WordCard';
 import { capitalised } from './capitalised';
@@ -97,7 +97,7 @@ function SynonymRowContent({
   const edition = useEdition();
   const { voice } = edition;
   const strings = edition.strings.synonymRowCard;
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const first = page.number === 1;
   const last = page.number === page.pages;
   const { firstIndex, members } = page;

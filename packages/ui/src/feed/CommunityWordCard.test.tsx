@@ -1,8 +1,7 @@
 import type { EntryRowModel, Haptics } from '@slovo/core';
-import { CommunityWordCard, EditionProvider, HapticsProvider, VerticalPager } from '@slovo/ui';
+import { CommunityWordCard, EditionProvider, FeedPage, HapticsProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -48,33 +47,17 @@ const haptics: Haptics = {
   warning: jest.fn(),
 };
 
-/** The Feed's pages: the Community Word card, then the next Entry's card behind it. */
-const PAGES = ['communityWord', 'next'] as const;
-
 async function renderFeed(row: EntryRowModel | undefined, adds: number) {
   const onOpen = jest.fn();
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <HapticsProvider haptics={haptics}>
-        <VerticalPager
-          testID="pager"
-          items={PAGES}
-          onIndexChange={jest.fn()}
-          renderPage={(page) =>
-            page === 'communityWord' ? (
-              <CommunityWordCard row={row} adds={adds} onOpen={onOpen} />
-            ) : (
-              <Text>Next</Text>
-            )
-          }
-        />
+        <FeedPage page={{ phase: 'current', inPager: true, turnToNext: jest.fn() }}>
+          <CommunityWordCard row={row} adds={adds} onOpen={onOpen} />
+        </FeedPage>
       </HapticsProvider>
     </EditionProvider>,
   );
-  // The pages are drawn once the pager knows its height.
-  await fireEvent(screen.getByTestId('pager'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-  });
   return { onOpen };
 }
 

@@ -15,12 +15,8 @@ import { noticeCard, typeStyle, wedges } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button, type ButtonVariant } from '../primitives/Button';
 import { Mascot } from '../primitives/Mascot';
-import {
-  PagerScrollView,
-  usePageTurnActions,
-  useIsInPager,
-  useTurnToNextPage,
-} from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
+import { PagerScrollView } from '../primitives/VerticalPager';
 import { Wedge } from '../primitives/Wedge';
 
 /**
@@ -75,7 +71,7 @@ export function FeedNoticeCard({
   const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const spoken = sentences([title, message]);
   const onAccent = tone === 'accent';
   const ink = onAccent ? keyColors.ink : colors.ink;
@@ -203,8 +199,7 @@ function NotificationMark() {
 export function EnoughForTodayCard() {
   const { strings } = useEdition();
   const { message, body, keepGoing } = strings.feedNotices.enoughForToday;
-  const turnToNext = useTurnToNextPage();
-  const inPager = useIsInPager();
+  const { turnToNext, inPager } = useFeedPage();
   return (
     <FeedNoticeCard
       notice="enoughForToday"
@@ -241,7 +236,7 @@ export function NotificationAskCard({
 }) {
   const { strings } = useEdition();
   const { title, message, yes } = strings.feedNotices[notice];
-  const turnToNext = useTurnToNextPage();
+  const turnToNext = useFeedPage().turnToNext;
   return (
     <FeedNoticeCard
       notice={notice}
@@ -313,8 +308,7 @@ export function FirstWeekCard({
   const { strings, count, mixPlace } = useEdition();
   const { close, days, lastDayTitle, lastDayText, lastDayTextNoStreak } =
     strings.feedNotices.firstWeek;
-  const turnToNext = useTurnToNextPage();
-  const inPager = useIsInPager();
+  const { turnToNext, inPager } = useFeedPage();
   const [day1, day2, day3, day4, day5, day6] = days;
   const cards: Record<FirstWeekDay, { readonly title: string; readonly text: string }> = {
     1: day1,
