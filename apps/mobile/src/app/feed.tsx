@@ -14,9 +14,7 @@ import {
   Placeholder,
   QuickQuestionRound,
   ClearOfToasts,
-  OverCardToasts,
   UndoToastProvider,
-  useCloseUndoToast,
   useTokens,
   VerticalPager,
   YesterdayCard,
@@ -102,7 +100,6 @@ function FeedScreen() {
     foldWeeklyRecap,
     restoreWeeklyRecap,
   } = feed;
-  const closeUndoToast = useCloseUndoToast();
   // Kept from render to render: a swipe re-renders the pager, and its pages
   // re-render only when their card changes.
   const renderPage = useCallback(
@@ -129,10 +126,6 @@ function FeedScreen() {
       restoreWeeklyRecap,
     ],
   );
-  // The undo toast of a side swipe goes once the reader moves on to another card.
-  const onIndexChange = useCallback(() => {
-    closeUndoToast();
-  }, [closeUndoToast]);
 
   if (cards.length === 0)
     return <Placeholder message={editionStrings.noWords[mixPlaceOf(inEffect)]} />;
@@ -151,7 +144,6 @@ function FeedScreen() {
               renderPage={renderPage}
               // A card's page stays drawn as it is when a card before it leaves.
               pageKey={pageKey}
-              onIndexChange={onIndexChange}
               // The reader's place hears of a turn once the page rests (27.11 pass).
               onIndexSettled={onCardChange}
               turnActionLabels={turnActionLabels}
@@ -229,21 +221,19 @@ const FeedPage = memo(function FeedPage({
       // In the Word card's frame, so both cards are the same height (owner 16.11).
       <FeedPageFrame position={position} header={header} layout={{ style: 'hero', under: 'card' }}>
         {/* A side swipe's toast that lands on the card stays clear of its options. */}
-        <OverCardToasts>
-          <QuickQuestionRound
-            title={feedStrings.quickQuestion}
-            round={card.round}
-            label={
-              card.source.kind === 'game-mode'
-                ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
-                : feedStrings.quickQuestion
-            }
-            answer={card.answer}
-            onAnswer={(option) => {
-              onAnswerQuickQuestion(position, option);
-            }}
-          />
-        </OverCardToasts>
+        <QuickQuestionRound
+          title={feedStrings.quickQuestion}
+          round={card.round}
+          label={
+            card.source.kind === 'game-mode'
+              ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
+              : feedStrings.quickQuestion
+          }
+          answer={card.answer}
+          onAnswer={(option) => {
+            onAnswerQuickQuestion(position, option);
+          }}
+        />
       </FeedPageFrame>
     );
   if (card.kind === 'notice')
@@ -306,14 +296,6 @@ const FeedPage = memo(function FeedPage({
 
 /** An Entry's card in the Feed, with its action row or its corner and side swipes, whose toasts sit over it. */
 function SwipedEntryCard(props: Omit<ComponentProps<typeof EntryCard>, 'slots'>) {
-  return (
-    <OverCardToasts>
-      <SlottedEntryCard {...props} />
-    </OverCardToasts>
-  );
-}
-
-function SlottedEntryCard(props: Omit<ComponentProps<typeof EntryCard>, 'slots'>) {
   return <EntryCard {...props} slots={useEntrySlots(props.card)} />;
 }
 
