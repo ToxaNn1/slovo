@@ -1190,7 +1190,13 @@ describe('the counts of use: seen, listened, shared, Game right and Game wrong',
 
     const response = await request(
       '/v1/counters/events',
-      post({ editionId: 'uk', events: [{ entryId: word, seen: 1 }, { entryId: other, ...uses }] }),
+      post({
+        editionId: 'uk',
+        events: [
+          { entryId: word, seen: 1 },
+          { entryId: other, ...uses },
+        ],
+      }),
     );
 
     expect(response.status).toBe(400);

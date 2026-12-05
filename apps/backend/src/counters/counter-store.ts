@@ -33,12 +33,12 @@ import {
 /** The counts of use an event may add to, each never taken away. */
 const USES = ['seen', 'listened', 'shared', 'gameRight', 'gameWrong'] as const;
 
-/** The event with each mark and count of use it left out as zero. */
+/** The event with each count of use it left out as zero. */
 const usesOf = ({
   entryId,
-  known = 0,
-  unknown = 0,
-  saved = 0,
+  known,
+  unknown,
+  saved,
   seen = 0,
   listened = 0,
   shared = 0,
@@ -213,9 +213,7 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
       await daily(() =>
         db
           .insert(days)
-          .values(
-            counted.map((counts) => ({ editionId, day, ...counts })),
-          )
+          .values(counted.map((counts) => ({ editionId, day, ...counts })))
           .onConflictDoUpdate({
             target: [days.editionId, days.day, days.entryId],
             set: {
