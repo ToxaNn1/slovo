@@ -27,6 +27,7 @@ import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
+import { ReaderSnapshots } from '../components/reader-snapshots';
 import { VariantResult } from '../components/variant-result';
 import { cn } from '../lib/utils';
 import {
@@ -755,6 +756,7 @@ function HabitsTab() {
           />
           {byDay('Настрій знято', data.moodsUnpickedByDay)}
           {byDay('Настрій пропущено', data.moodsSkippedByDay)}
+          <ReaderSnapshots editionId={editionId} days={days} className={THIRD} />
         </div>
       )}
     </>

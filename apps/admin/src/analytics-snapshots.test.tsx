@@ -1,9 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
 
 import { periodDays } from './filters';
 
 import { override } from './mock/handlers';
+import { pick } from './mock/pick';
 import { server } from './mock/server';
 import { Admin } from './router';
 
@@ -83,15 +85,26 @@ test('a snapshot card says «Немає даних» while the event never came,
 });
 
 test('the snapshot cards read the Edition and the period of the filters', async () => {
-  const reads: string[] = [];
+  const requests: string[] = [];
   server.events.on('request:start', ({ request }) => {
-    const url = new URL(request.url);
-    if (url.pathname.endsWith('/analytics/snapshots'))
-      reads.push(`${url.pathname.slice(url.pathname.indexOf('/editions/'))}${url.search}`);
+    requests.push(decodeURIComponent(request.url));
   });
-  const section = await openHabits('?tab=habits&edition=uk&period=7');
-  await section.findByRole('figure', { name: 'Довжина серії' });
+  const user = userEvent.setup();
+  await openHabits();
 
-  const { from, to } = periodDays(7, new Date());
-  expect(reads).toEqual([`/editions/uk/analytics/snapshots?from=${from}&to=${to}`]);
+  await pick(user, await screen.findByRole('combobox', { name: 'Edition' }), 'Рідкісні слова');
+  await user.click(
+    within(screen.getByRole('group', { name: 'Період' })).getByRole('button', {
+      name: 'Сьогодні',
+    }),
+  );
+  const { from, to } = periodDays('1d', new Date());
+  await vi.waitFor(() => {
+    expect(
+      requests.some((url) =>
+        url.includes(`/admin/editions/uk/analytics/snapshots?from=${from}&to=${to}`),
+      ),
+    ).toBe(true);
+  });
+  server.events.removeAllListeners();
 });

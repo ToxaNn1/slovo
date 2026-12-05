@@ -96,7 +96,9 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
     'calm30',
   ]);
 
-  expect(new Set(reads)).toEqual(new Set(['/editions/all/analytics/habits']));
+  expect(new Set(reads)).toEqual(
+    new Set(['/editions/all/analytics/habits', '/editions/all/analytics/snapshots']),
+  );
 });
 
 test('a card whose event never came in the period says «Немає даних», never 0', async () => {
