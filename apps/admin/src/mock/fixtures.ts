@@ -493,6 +493,34 @@ export const FIXTURES: AdminApiOutputs = {
       saved: [],
     },
   },
+  analyticsContentUse: {
+    marksByRarity: [
+      { key: '1', known: 90, unknown: 10, knownPercent: 90 },
+      { key: '4', known: 10, unknown: 30, knownPercent: 25 },
+      { key: '', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    marksByCategory: [{ key: 'Емоції та характер', known: 40, unknown: 40, knownPercent: 50 }],
+    marksByEntryKind: [
+      { key: 'word', known: 100, unknown: 40, knownPercent: 71 },
+      { key: 'idiom', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    pronunciations: [
+      { key: 'word', count: 30 },
+      { key: 'idiom', count: 2 },
+    ],
+    historyOpens: [{ key: 'word', count: 5 }],
+    favoritesAdded: [{ key: 'word', count: 7 }],
+    favoritesRemoved: [{ key: 'word', count: 1 }],
+    shares: [
+      { key: 'entry', count: 6 },
+      { key: 'streak', count: 1 },
+    ],
+    searchesWithoutResult: [
+      { key: '3', count: 8 },
+      { key: '12', count: 1 },
+    ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   analyticsOnboarding: {
     answers: [
       { question: 'dailyGoal', answer: '10', count: 6 },
