@@ -27,6 +27,7 @@ import {
   word,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState, type UserState } from '../user-state/user-state';
+import { userStateRecords } from '../user-state-schema';
 
 const SECOND = 1000;
 
@@ -267,8 +268,18 @@ describe('Analytics distinct id and Variants', () => {
     expect(['a', 'b']).toContain(variant);
     expect(readers).toHaveLength(2);
     expect(readers).toEqual([
-      { distinctId: installId, edition: 'test', variants: { variant_gameTimed: variant } },
-      { distinctId: installId, edition: 'test', variants: { variant_gameTimed: variant } },
+      {
+        distinctId: installId,
+        edition: 'test',
+        signedIn: false,
+        variants: { variant_gameTimed: variant },
+      },
+      {
+        distinctId: installId,
+        edition: 'test',
+        signedIn: false,
+        variants: { variant_gameTimed: variant },
+      },
     ]);
   });
 
@@ -445,5 +456,194 @@ describe('Analytics for the admin', () => {
       ['sessionStarted', {}],
       ['sessionEnded', { durationSeconds: 90 }],
     ]);
+  });
+});
+
+// Ticket #2489: how the app was opened, once per Visit, by its entry point only.
+describe('Analytics of how the app was opened', () => {
+  async function opening(on: readonly FeatureSwitch[] = ['analytics', 'analyticsAppOpened']) {
+    const fake = fakePort();
+    const edition = testEdition({ isFeatureEnabled: (feature) => on.includes(feature) });
+    const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
+    const time = fakeClock('2026-10-31T09:00:00.000Z');
+    const visit = createVisit();
+    const open = () =>
+      openComposition({
+        content,
+        edition,
+        userState,
+        clock: time.clock,
+        random: { next: () => 0.25 },
+        analytics: analyticsInto(fake.port),
+        visit,
+      });
+    const app = await open();
+    const settings = createSettings({
+      userState,
+      defaults: edition.userSettingDefaults,
+      analytics: createAnalytics({ edition, userState, sink: analyticsInto(fake.port) }),
+    });
+    const openings = () => fake.events.filter(([event]) => event === 'appOpened');
+    return { app, open, settings, time, openings };
+  }
+
+  it('sends an opening from the icon once the Visit runs with no opening from outside', async () => {
+    const { app, time, openings } = await opening();
+    await app.analytics.sessionStarted();
+    await app.analytics.screenViewed('/feed');
+    expect(openings()).toEqual([]);
+
+    time.advance(30 * SECOND);
+    await app.analytics.screenViewed('/feed');
+    await app.analytics.sessionEnded();
+
+    expect(openings()).toEqual([['appOpened', { entryPoint: 'icon' }]]);
+  });
+
+  it('sends an opening from the icon at the end of a Visit no screen followed', async () => {
+    const { app, time, openings } = await opening();
+    await app.analytics.sessionStarted();
+    time.advance(2 * SECOND);
+    await app.analytics.sessionEnded();
+
+    expect(openings()).toEqual([['appOpened', { entryPoint: 'icon' }]]);
+  });
+
+  it('sends an opening from the widget, a notification or a Collection Link, and nothing else of it', async () => {
+    const widget = await opening();
+    await widget.app.analytics.sessionStarted();
+    widget.time.advance(SECOND);
+    await widget.app.widget.opened('w_one');
+
+    const notification = await opening();
+    await notification.app.analytics.sessionStarted();
+    await notification.app.openedFromNotification('w_one');
+
+    const link = await opening();
+    await link.app.analytics.sessionStarted();
+    await link.app.collectionLinkCopy.preview('AbCdEfGhJk');
+
+    expect([widget, notification, link].map(({ openings }) => openings())).toEqual([
+      [['appOpened', { entryPoint: 'widget' }]],
+      [['appOpened', { entryPoint: 'notification' }]],
+      [['appOpened', { entryPoint: 'collectionLink' }]],
+    ]);
+  });
+
+  it('names the Visit by an opening from outside that came just before the Visit began', async () => {
+    const { app, openings } = await opening();
+    await app.openedFromNotification('w_one');
+    await app.analytics.sessionStarted();
+
+    expect(openings()).toEqual([['appOpened', { entryPoint: 'notification' }]]);
+  });
+
+  it('sends one opening per Visit: an opening from outside later in the Visit is none, a new Visit is one', async () => {
+    const { app, open, time, openings } = await opening();
+    await app.analytics.sessionStarted();
+    time.advance(60 * SECOND);
+    await app.openedFromNotification('w_one');
+    await app.widget.opened('w_one');
+    const reopened = await open();
+    await reopened.analytics.sessionEnded();
+    time.advance(3600 * SECOND);
+    await reopened.analytics.sessionStarted();
+    await reopened.widget.opened('w_one');
+    await reopened.analytics.sessionEnded();
+
+    expect(openings()).toEqual([
+      ['appOpened', { entryPoint: 'icon' }],
+      ['appOpened', { entryPoint: 'widget' }],
+    ]);
+  });
+
+  it('sends no opening while its Feature Switch is off or statistics are not shared', async () => {
+    const switchedOff = await opening(['analytics']);
+    const notShared = await opening();
+    await notShared.settings.update({ shareCounters: false });
+    for (const { app } of [switchedOff, notShared]) {
+      await app.analytics.sessionStarted();
+      await app.widget.opened('w_one');
+      await app.analytics.sessionEnded();
+    }
+
+    expect([...switchedOff.openings(), ...notShared.openings()]).toEqual([]);
+  });
+});
+
+// Spec #2447 stories 28, 30; ADR 0225: every event says whether the reader is signed in.
+describe('Analytics signed-in flag', () => {
+  /** One app run whose reader signs in and out as `account.signedIn` says. */
+  async function runSignedIn(shareCounters = true) {
+    const fake = fakePort();
+    const account = { signedIn: false };
+    const edition = testEdition({
+      isFeatureEnabled: (f) => ['knowledge', 'analytics'].includes(f),
+    });
+    const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
+    if (!shareCounters) await userState.write(userStateRecords.shareCounters.change(false));
+    const app = await openComposition({
+      content,
+      edition,
+      userState,
+      clock: fakeClock('2026-12-05T09:00:00.000Z').clock,
+      random: { next: () => 0.25 },
+      analytics: analyticsInto(fake.port),
+      signedIn: () => account.signedIn,
+    });
+    return { app, account, ...fake };
+  }
+
+  it('says signedIn on every event, following a sign-in and a sign-out at once', async () => {
+    const { app, account, events, readers } = await runSignedIn();
+
+    await app.knowledge.tap('w_one', 'known');
+    account.signedIn = true;
+    await app.analytics.screenViewed('/feed');
+    await app.knowledge.tap('c_one', 'unknown');
+    account.signedIn = false;
+    await app.analytics.screenViewed('/settings');
+    await settle();
+
+    expect(events.map(([event]) => event)).toEqual([
+      'known',
+      'screenViewed',
+      'unknown',
+      'screenViewed',
+    ]);
+    expect(readers.map((reader) => reader.signedIn)).toEqual([false, true, true, false]);
+  });
+
+  it('says signedIn beside the Edition and leaves the event properties as they are', async () => {
+    const { app, account, events, readers } = await runSignedIn();
+    account.signedIn = true;
+
+    await app.analytics.screenViewed('/feed');
+    await settle();
+
+    expect(events).toEqual([['screenViewed', { screen: '/feed' }]]);
+    expect(readers[0]).toMatchObject({ edition: 'test', signedIn: true });
+  });
+
+  it('sends nothing, signed in or not, while the reader does not share anonymous statistics', async () => {
+    const { app, account, events } = await runSignedIn(false);
+
+    await app.analytics.screenViewed('/feed');
+    account.signedIn = true;
+    await app.analytics.screenViewed('/feed');
+    await settle();
+
+    expect(events).toEqual([]);
+  });
+
+  it('says signedIn false where the app has no Account', async () => {
+    const fake = fakePort();
+    const edition = testEdition({ isFeatureEnabled: (f) => f === 'analytics' });
+    const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
+    const analytics = createAnalytics({ edition, userState, sink: analyticsInto(fake.port) });
+
+    await analytics.track('screenViewed', { screen: '/feed' });
+
+    expect(fake.readers.map((reader) => reader.signedIn)).toEqual([false]);
   });
 });
