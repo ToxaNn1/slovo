@@ -75,8 +75,9 @@ export interface ReaderPlace {
   /**
    * Tells that `pager` is drawn with the Feed's cards as they are now, after
    * a change or on its return: the reader's card moved with them, also out of
-   * sight, and the pager shows it, or the last card when the Feed has no card
-   * there. A page turned out of sight before was of the cards before.
+   * sight, and the pager shows it while the Feed has a card there (past its
+   * last card, the pager keeps the page it clamps to). A page turned out of
+   * sight before was of the cards before.
    */
   readonly cardsChanged: (pager: FeedPager | null) => void;
   /** The landing on today's Word of the Day, which the outside links ask for. */
