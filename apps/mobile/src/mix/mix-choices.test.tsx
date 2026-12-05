@@ -328,8 +328,9 @@ describe('eligibility on the Мій Мікс screen', () => {
 
   /** Spies on the Chosen Mix the screen enters, recording when it is left. */
   function spyOnEntering(events: string[]) {
-    const enter = composition.chosenMix.enter;
-    jest.spyOn(composition.chosenMix, 'enter').mockImplementation(() => {
+    const { chosenMix } = composition;
+    const enter = chosenMix.enter.bind(chosenMix);
+    jest.spyOn(chosenMix, 'enter').mockImplementation(() => {
       events.push('held');
       const leave = enter();
       return async () => {
