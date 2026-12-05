@@ -126,9 +126,38 @@ test('«Аудиторія» draws the devices, the app versions and the countri
   expect(
     within(section.getByRole('figure', { name: 'Версії застосунку' })).getByText('1.0.0'),
   ).toBeDefined();
-  expect(
-    within(section.getByRole('figure', { name: 'Країни' })).getByText('Немає даних'),
-  ).toBeDefined();
+  const countries = within(section.getByRole('figure', { name: 'Країни' }));
+  expect(countries.getByText('Україна')).toBeDefined();
+  expect(countries.getByText('Оцінка за часовим поясом')).toBeDefined();
+});
+
+test('«Аудиторія» draws the readers by language, time zone, OS version and screen size', async () => {
+  const { section } = await openAnalytics('Аудиторія');
+
+  const cards = {
+    Мови: ['uk-UA', '120'],
+    'Часові пояси': ['Europe/Warsaw', '25'],
+    'Версії системи': ['iOS 17.6', '45'],
+    'Розміри екрана': ['393×852', '80'],
+  };
+  for (const [name, texts] of Object.entries(cards)) {
+    const card = within(await section.findByRole('figure', { name }));
+    for (const text of texts) expect(card.getByText(text)).toBeDefined();
+  }
+});
+
+test('«Аудиторія» draws the sign-ins by Sign-in method and the notifications', async () => {
+  const { section } = await openAnalytics('Аудиторія');
+
+  const signIns = within(await section.findByRole('figure', { name: 'Входи' }));
+  expect(signIns.getByText('Код на пошту')).toBeDefined();
+  expect(signIns.getByText('Apple')).toBeDefined();
+  const permission = within(section.getByRole('figure', { name: 'Дозвіл на сповіщення' }));
+  expect(permission.getByText('75 %')).toBeDefined();
+  expect(permission.getByText('75 з 100, хто відповів')).toBeDefined();
+  const opened = within(section.getByRole('figure', { name: 'Відкриті сповіщення' }));
+  expect(opened.getByText('Слово')).toBeDefined();
+  expect(opened.getByText('Вечірнє')).toBeDefined();
 });
 
 test('«Вміст» draws the marks of the Community Counters', async () => {
@@ -227,7 +256,19 @@ test('every card says «Немає даних» when its read has no data', asyn
       entriesPerVisitByDay: [],
       fetchedAt: FETCHED_AT,
     })),
-    override('analyticsAudience', () => ({ devices: [], appVersions: [], fetchedAt: FETCHED_AT })),
+    override('analyticsAudience', () => ({
+      devices: [],
+      appVersions: [],
+      languages: [],
+      timeZones: [],
+      countries: [],
+      osVersions: [],
+      screenSizes: [],
+      signIns: [],
+      notificationPermission: null,
+      notificationsOpened: [],
+      fetchedAt: FETCHED_AT,
+    })),
     override('analyticsGames', () => ({ games: [], fetchedAt: FETCHED_AT })),
     override('analyticsScreens', () => ({
       screens: [],
@@ -245,7 +286,18 @@ test('every card says «Немає даних» when its read has no data', asyn
       'Утримання',
       'Записи за одні відвідини',
     ],
-    Аудиторія: ['Пристрої', 'Версії застосунку', 'Країни'],
+    Аудиторія: [
+      'Пристрої',
+      'Версії застосунку',
+      'Країни',
+      'Мови',
+      'Часові пояси',
+      'Версії системи',
+      'Розміри екрана',
+      'Входи',
+      'Дозвіл на сповіщення',
+      'Відкриті сповіщення',
+    ],
     Ігри: ['Ігри'],
     Екрани: ['Екрани', 'Функції', 'Дотики'],
     'Онбординг і налаштування': ['Відповіді анкети'],

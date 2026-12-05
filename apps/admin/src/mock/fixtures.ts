@@ -410,6 +410,35 @@ export const FIXTURES: AdminApiOutputs = {
       { key: 'iPhone 13', count: 55 },
     ],
     appVersions: [{ key: '1.0.0', count: 135 }],
+    languages: [
+      { key: 'uk-UA', count: 120 },
+      { key: 'en-US', count: 15 },
+    ],
+    timeZones: [
+      { key: 'Europe/Kyiv', count: 110 },
+      { key: 'Europe/Warsaw', count: 25 },
+    ],
+    countries: [
+      { key: 'Україна', count: 110 },
+      { key: 'Польща', count: 25 },
+    ],
+    osVersions: [
+      { key: 'iOS 18.1', count: 90 },
+      { key: 'iOS 17.6', count: 45 },
+    ],
+    screenSizes: [
+      { key: '393×852', count: 80 },
+      { key: '390×844', count: 55 },
+    ],
+    signIns: [
+      { key: 'signInCode', count: 30 },
+      { key: 'apple', count: 12 },
+    ],
+    notificationPermission: { allowed: 75, answered: 100 },
+    notificationsOpened: [
+      { key: 'word', count: 210 },
+      { key: 'evening', count: 40 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsGames: {

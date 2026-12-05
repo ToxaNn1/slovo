@@ -1,5 +1,6 @@
 import {
   ALL_EDITIONS,
+  type AnalyticsAudience,
   type AnalyticsCount,
   type AnalyticsOverview,
   type GameModeCounts,
@@ -13,7 +14,7 @@ import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { analyticsOverviewQuery, readerCountsQuery } from '../queries';
-import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
+import { DayArea, DayColumns, DonutLegend } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
@@ -306,8 +307,9 @@ function RetentionTable({ cohorts }: { readonly cohorts: AnalyticsOverview['rete
 }
 
 /**
- * «Аудиторія»: the devices and app versions from PostHog, the countries,
- * which stay «Немає даних» since the app sends no location (ADR 0068), and the
+ * «Аудиторія»: from PostHog the devices, app versions, countries (an estimate
+ * from the time zones: the app sends no location, ADR 0068), languages, time
+ * zones, OS versions, screen sizes, Sign-ins and notifications; and the
  * landing site's visits («Лендинг»).
  */
 function AudienceTab() {
@@ -337,18 +339,82 @@ function AudienceTab() {
           <Panel label="Версії застосунку" meta="активні" className={THIRD}>
             <DonutLegend rows={data.appVersions} palette={['sky', 'gray', 'violet', 'mint']} />
           </Panel>
-          <Panel
+          <BarList
             label="Країни"
-            meta="PostHog"
+            meta="читачі"
+            rows={data.countries}
+            note="Оцінка за часовим поясом"
             className={THIRD}
-            note="Застосунок не надсилає локацію"
-          >
-            <HatchedNone />
+          />
+          <BarList label="Мови" meta="читачі" rows={data.languages} className={THIRD} />
+          <BarList
+            label="Часові пояси"
+            meta="читачі"
+            rows={data.timeZones}
+            mono
+            className={THIRD}
+          />
+          <BarList label="Версії системи" meta="читачі" rows={data.osVersions} className={THIRD} />
+          <BarList
+            label="Розміри екрана"
+            meta="точки"
+            rows={data.screenSizes}
+            mono
+            className={THIRD}
+          />
+          <BarList
+            label="Входи"
+            meta="за способом"
+            rows={data.signIns}
+            keyLabel={(key) => SIGN_IN_METHODS[key]}
+            className={THIRD}
+          />
+          <Panel label="Дозвіл на сповіщення" meta="читачі" className={THIRD}>
+            <NotificationShare permission={data.notificationPermission} />
           </Panel>
+          <BarList
+            label="Відкриті сповіщення"
+            meta="за видом"
+            rows={data.notificationsOpened}
+            keyLabel={(key) => NOTIFICATION_KINDS[key]}
+            className={THIRD}
+          />
         </div>
       )}
       <LandingVisits days={days} />
     </>
+  );
+}
+
+/** The name of each Sign-in method, as the Власник reads it. */
+const SIGN_IN_METHODS: Readonly<Record<string, string>> = {
+  signInCode: 'Код на пошту',
+  google: 'Google',
+  apple: 'Apple',
+};
+
+/** The name of each kind of notification, as the Власник reads it. */
+const NOTIFICATION_KINDS: Readonly<Record<string, string>> = {
+  word: 'Слово',
+  evening: 'Вечірнє',
+  farewell: 'Прощальне',
+};
+
+/** The share of the readers who allowed notifications among those who answered. */
+function NotificationShare({
+  permission,
+}: {
+  readonly permission: AnalyticsAudience['notificationPermission'];
+}) {
+  if (permission === null) return <NoData />;
+  const { allowed, answered } = permission;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-3xl font-semibold tabular-nums">
+        {`${String(Math.round((allowed / answered) * 100))} %`}
+      </span>
+      <span className="text-[13px] text-subtle">{`${String(allowed)} з ${String(answered)}, хто відповів`}</span>
+    </div>
   );
 }
 

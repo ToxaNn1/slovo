@@ -47,6 +47,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT toString(${key}) AS key, count(DISTINCT distinct_id) FROM events WHERE ${IN_PERIOD} AND ${where} GROUP BY key ORDER BY key`,
     values,
   });
+  /** PostHog's people counted per key, of the events with the key set. */
+  const personsBy = (key: string, where = `${key} IS NOT NULL`) => ({
+    sql: `SELECT toString(${key}) AS key, count(DISTINCT person_id) FROM events WHERE ${IN_PERIOD} AND ${where} GROUP BY key ORDER BY key`,
+    values,
+  });
   /** An aggregate of the events of one name per Game Mode. */
   const byMode = (event: string, aggregate: string, where = 'true') => ({
     sql: `SELECT toString(properties.mode) AS key, ${aggregate} FROM events WHERE event = '${event}' AND ${IN_PERIOD} AND ${where} GROUP BY key ORDER BY key`,
@@ -163,6 +168,32 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return mostOf('screenViewed', 'properties.screen', query.limit);
     case 'features':
       return mostOf('featureUsed', 'properties.feature', query.limit);
+    case 'languages':
+      return personsBy('properties.$locale');
+    case 'timeZones':
+      return personsBy('properties.$timezone');
+    case 'osVersions':
+      return personsBy(
+        "concat(toString(properties.$os_name), ' ', toString(properties.$os_version))",
+        'properties.$os_version IS NOT NULL',
+      );
+    case 'screenSizes':
+      return personsBy(
+        "concat(toString(round(toFloat(properties.$screen_width))), '×', toString(round(toFloat(properties.$screen_height))))",
+        'properties.$screen_width IS NOT NULL',
+      );
+    case 'signIns':
+      return personsBy('properties.method', "event = 'signedIn'");
+    case 'notificationPermission':
+      return {
+        sql: `SELECT answer AS key, count() FROM (SELECT person_id, argMax(toString(properties.granted), timestamp) AS answer FROM events WHERE event = 'notificationPermissionAnswered' AND ${IN_PERIOD} GROUP BY person_id) GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'notificationsOpened':
+      return {
+        sql: `SELECT toString(properties.kind) AS key, count() FROM events WHERE event = 'notificationOpened' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
     case 'onboardingSteps':
       return byPerson('onboardingStepViewed', 'properties.step');
     case 'onboardingFinished':

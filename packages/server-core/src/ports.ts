@@ -335,6 +335,26 @@ export type AnalyticsQuery =
     }
   | {
       /**
+       * «Аудиторія» (PostHog's people counted per key): the language
+       * (`uk-UA`), the time zone (`Europe/Kyiv`), the system and its version
+       * (`iOS 18.1`), the screen size in points (`393×852`), the Sign-ins by
+       * Sign-in method; the people by their last answer to the notification
+       * permission (`true`, `false`); and the opened notifications (events,
+       * not people) by kind.
+       */
+      readonly kind:
+        | 'languages'
+        | 'timeZones'
+        | 'osVersions'
+        | 'screenSizes'
+        | 'signIns'
+        | 'notificationPermission'
+        | 'notificationsOpened';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
        * The habits and the progress of «Звички й поступ», one kind per card.
        * By day (key: the day): the Daily Goals met, the Streaks broken, the
        * Streak freezes used, the Breaks started, the Daily Crosswords solved,
