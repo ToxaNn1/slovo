@@ -15,6 +15,9 @@ const IN_PERIOD = `properties.edition IN {editions} AND ${DAY} >= {from} AND ${D
 /** A Feature Switch's name, so it is safe inside a property's name. */
 const FEATURE = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
+/** The most readers the anonymous readers' read answers. */
+const ANONYMOUS_READERS_LIMIT = 10_000;
+
 /** An event's Kyiv day, as a date. */
 const KYIV_DATE = "toDate(toTimeZone(timestamp, 'Europe/Kyiv'))";
 /**
@@ -40,6 +43,14 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     return {
       sql: `SELECT toString(${variant}) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.edition IN {editions} AND ${variant} IS NOT NULL GROUP BY key ORDER BY key`,
       values: { editions },
+    };
+  }
+  if (query.kind === 'anonymousReaders') {
+    // Each reader by the Install id, the key built as `anonymousReaderKey`
+    // builds it; past the limit, the readers least lately seen are left out.
+    return {
+      sql: `SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted'))) AS key, count() FROM events WHERE properties.edition IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}`,
+      values: { editions, limit: ANONYMOUS_READERS_LIMIT },
     };
   }
   const values = { editions, from: query.period.from, to: query.period.to };

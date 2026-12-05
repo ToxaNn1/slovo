@@ -19,6 +19,7 @@ import type {
   SignInCounts,
   SignInEvent,
   ReaderAccount,
+  SessionTimes,
   RecordChange,
   SignedIn,
   UserRecords,
@@ -194,6 +195,7 @@ export interface Accounts {
 export type SignInMethodCounts = Readonly<Record<'code' | RecordedSignInMethod, number>>;
 
 export interface AccountWithRecords extends ReaderAccount {
+  readonly sessions: readonly SessionTimes[];
   readonly editions: readonly {
     readonly editionId: string;
     readonly records: readonly RecordChange[];
@@ -394,7 +396,10 @@ export function createAccounts({
       // An unknown id reads no records.
       const found = await authenticator.accountById(accountId);
       if (found === undefined) return undefined;
-      const kept = await records.ofAccount(accountId);
+      const [kept, sessions] = await Promise.all([
+        records.ofAccount(accountId),
+        authenticator.sessionTimesOf(accountId),
+      ]);
       const byEdition = new Map<string, RecordChange[]>();
       for (const { editionId, key, value, changedAt } of kept) {
         if (value === null) continue;
@@ -404,6 +409,7 @@ export function createAccounts({
       }
       return {
         ...found,
+        sessions,
         editions: [...byEdition].map(([editionId, changes]) => ({ editionId, records: changes })),
       };
     },

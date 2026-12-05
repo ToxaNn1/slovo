@@ -12,6 +12,11 @@ function mondayOfToday(clock: Clock): string {
   return dateKeyOf(localDateAfter(today, -sinceMonday));
 }
 
+/** Begins a Visit for the weekly snapshot, which sends it on the week's first one. */
+export interface WeeklySnapshot {
+  visitBegan(): Promise<void>;
+}
+
 /**
  * The weekly snapshot of a reader: on the first Visit of each ISO week, by
  * the clock, the five numbers go once; the week it was sent for stays on the
@@ -29,7 +34,7 @@ export function createWeeklySnapshot({
   analytics: Pick<Analytics, 'track' | 'sends'>;
   /** The reader's numbers as they stand now. */
   numbers: () => AnalyticsEvents['weeklySnapshot'];
-}): { visitBegan(): Promise<void> } {
+}): WeeklySnapshot {
   const record = userStateRecords.weeklySnapshotWeek;
   return {
     async visitBegan() {

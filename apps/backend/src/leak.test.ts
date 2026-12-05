@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 import * as schema from './database/schema';
 import { accounts, sessions } from './database/schema';
 import { createLogger } from './logger';
-import { testApp, testEditions } from './test-support';
+import { signedInAdmin, testApp, testEditions } from './test-support';
 
 /** The Edition of this test. */
 const EDITION = 'probe';
@@ -122,7 +122,7 @@ function recordedBackend() {
 }
 
 it("answers no stored token, Sign-in code or its hash, password field, internal column or another Account's record in any procedure", async () => {
-  const { client, clientOf, answers, mailer, google, apple, keptSignInCode, db, kill } =
+  const { client, clientOf, answers, mailer, google, apple, keptSignInCode, db, database, kill } =
     recordedBackend();
   /** What the database keeps that no answer may show. */
   const secrets = new Set<string>();
@@ -139,8 +139,7 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
     return code;
   }
 
-  async function signIn() {
-    const email = `reader-${randomUUID()}@example.com`;
+  async function signIn(email = `reader-${randomUUID()}@example.com`) {
     const { token } = await client.account.verifyCode({ email, code: await requestCode(email) });
     const rows = await db
       .select({ account: accounts.id, session: sessions.id, token: sessions.token })
@@ -364,8 +363,23 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         signInCounts: async () => {
           await client.admin.signInCounts({ period: '7d' }).catch(refused);
         },
+        anonymousReaders: async () => {
+          await client.admin.anonymousReaders({}).catch(refused);
+        },
         getAccount: async () => {
           await client.admin.getAccount({ accountId: randomUUID() }).catch(refused);
+          // A Власник's answer, from a backend of the same database whose sign-in this test does not keep.
+          const owner = await signedInAdmin(testApp({ database }), 'owner');
+          const email = `reader-${randomUUID()}@example.com`;
+          await signIn(email);
+          const [reader] = await db.select().from(accounts).where(eq(accounts.email, email));
+          if (reader === undefined) throw new Error(`${email} has no Account`);
+          const opened = await owner.client.admin.getAccount({ accountId: reader.id });
+          expect(opened.account?.sessions).toHaveLength(1);
+          const text = JSON.stringify(opened);
+          expect(
+            [...secrets].filter((secret) => text.includes(secret) && secret !== reader.id),
+          ).toEqual([]);
         },
         deleteAccount: async () => {
           await client.admin

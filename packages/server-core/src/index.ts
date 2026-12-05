@@ -47,6 +47,11 @@ export {
   type ReaderCounts,
 } from './analytics/admin-analytics';
 export type { OnboardingChoices } from './analytics/onboarding-choices';
+export {
+  anonymousReaderKey,
+  type AnonymousReader,
+  type AnonymousReadersPage,
+} from './analytics/anonymous-readers';
 export { createSourceCache, type Fetched, type SourceCache } from './analytics/source-cache';
 export { createQueryQueue, type QueryQueue, type Wait } from './analytics/query-queue';
 export { createCommunityCounters, type CommunityCounters } from './counters/community-counters';
@@ -72,6 +77,7 @@ export {
   type AccountRecord,
   type AccountsPage,
   type ReaderAccount,
+  type SessionTimes,
   type RecordedSignInMethod,
   type AnalyticsAnswer,
   type AnalyticsPeriod,
