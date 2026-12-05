@@ -1,7 +1,11 @@
 import { levelOf } from '@slovo/core/progress-derivations';
 import { expect, test } from 'vitest';
 
-import { recordsBlocks, type RecordNames } from './account-records';
+import { editionRecords, type RecordNames } from './account-records';
+
+/** The blocks of an Edition's records alone. */
+const recordsBlocks = (...args: Parameters<typeof editionRecords>) =>
+  editionRecords(...args).blocks;
 
 /** The UA Edition's Level curve and names. */
 const LEVELS = {
@@ -247,4 +251,78 @@ test('a Break keeps the Streak and its days add nothing, cut at the day it ended
   );
 
   expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
+});
+
+/** The summary's value of the label. */
+const summaryOf = (summary: ReturnType<typeof editionRecords>['summary'], label: string) =>
+  summary.find((fact) => fact.label === label)?.value;
+
+test('the summary opens with the facts of the blocks, from the same fold', () => {
+  const card =
+    NAMES.card === undefined
+      ? undefined
+      : { ...NAMES.card, narratorVoices: [{ id: 'v1', name: 'Оксана' }] };
+  const { summary, blocks } = editionRecords(
+    [
+      ...STREAK_RECORDS,
+      { key: 'favorites.w_1', value: '2026-11-01T10:00:00.000Z' },
+      { key: 'collections.c1', value: { name: 'Ліс', createdAt: '2026-11-01T10:00:00.000Z' } },
+      {
+        key: 'knowledge.w_1',
+        value: { mark: 'known', step: null, reviewDay: null, learned: false },
+      },
+      {
+        key: 'knowledge.w_2',
+        value: { mark: 'unknown', step: 1, reviewDay: '2026-11-30', learned: false },
+      },
+      { key: 'mood.2026-11-27', value: { mood: 'calm' } },
+      { key: 'mood.2026-11-28', value: { mood: 'tired' } },
+      { key: 'game.bestRight.stress', value: 9 },
+      { key: 'settings.narratorVoice', value: 'v1' },
+      { key: 'settings.theme', value: 'dark' },
+    ],
+    { ...NAMES, card },
+    TODAY,
+  );
+
+  expect(summary).toEqual([
+    { label: 'Серія', value: '8 дн.' },
+    { label: 'Рівень', value: '0 · Початківець' },
+    { label: 'XP', value: '47' },
+    // 1–5, 20–21 and 23–28 November; the 10th's 3 XP make no Active Day.
+    { label: 'Активні дні', value: '13' },
+    { label: 'Знаю', value: '1' },
+    { label: 'Не знаю', value: '1' },
+    { label: 'Обране', value: '1' },
+    { label: 'Добірки', value: '1' },
+    { label: 'Настрої', value: '2' },
+    { label: 'Найкраще в грі', value: linesOf(blocks, 'Найкраще в грі')?.join(' · ') },
+    { label: 'Голос диктора', value: 'Оксана' },
+    { label: 'Налаштування', value: linesOf(blocks, 'Налаштування')?.join(' · ') },
+  ]);
+  expect(linesOf(blocks, 'Прогрес')).toEqual(
+    expect.arrayContaining(['Серія: 8 дн.', 'Рівень: 0 · Початківець', 'XP: 47']),
+  );
+  expect(summaryOf(summary, 'Найкраще в грі')).toMatch(/: 9$/);
+  expect(summaryOf(summary, 'Налаштування')).toBe('Голос диктора: Оксана · Тема: Темна');
+});
+
+test('a summary of no records reads 0 for a count and «Немає даних» for a fact not kept', () => {
+  const { summary, blocks } = editionRecords([], NAMES, TODAY);
+
+  expect(summary).toEqual([
+    { label: 'Серія', value: '0 дн.' },
+    { label: 'Рівень', value: 'Немає даних' },
+    { label: 'XP', value: 'Немає даних' },
+    { label: 'Активні дні', value: '0' },
+    { label: 'Знаю', value: '0' },
+    { label: 'Не знаю', value: '0' },
+    { label: 'Обране', value: '0' },
+    { label: 'Добірки', value: '0' },
+    { label: 'Настрої', value: '0' },
+    { label: 'Найкраще в грі', value: 'Немає даних' },
+    { label: 'Голос диктора', value: 'Немає даних' },
+    { label: 'Налаштування', value: 'Немає даних' },
+  ]);
+  expect(blocks).toEqual([expect.objectContaining({ title: 'Прогрес' })]);
 });

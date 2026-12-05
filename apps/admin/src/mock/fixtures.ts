@@ -139,6 +139,10 @@ export const ACCOUNT: NonNullable<AdminApiOutputs['getAccount']['account']> = {
   email: 'reader@example.com',
   createdAt: '2026-10-01T09:00:00.000Z',
   signInMethods: ['google'],
+  sessions: [
+    { startedAt: '2026-11-20T08:00:00.000Z', lastUsedAt: '2026-11-28T18:30:00.000Z' },
+    { startedAt: '2026-10-01T09:00:00.000Z', lastUsedAt: '2026-10-02T07:15:00.000Z' },
+  ],
   editions: [
     {
       editionId: 'uk',

@@ -717,9 +717,11 @@ const KeptEntrySchema = z.object({
  * them, in the order they were kept, a tombstone left out, and the Entries
  * its Favorites, Collections, Hidden Entries and «Знаю» / «Не знаю» marks
  * name, as the content database keeps them now; an id the Edition has no
- * record of has none.
+ * record of has none. Its Sessions, newest first, are when each began and
+ * was last used, with no id, token, IP address or user agent.
  */
 export const AccountDetailSchema = AccountRowSchema.extend({
+  sessions: z.array(z.object({ startedAt: z.string(), lastUsedAt: z.string() })),
   editions: z.array(
     z.object({
       editionId: z.string(),
@@ -1823,7 +1825,7 @@ export const adminContract = {
       path: '/admin/accounts/{accountId}',
       summary: "One reader's Account with its Sync records in every Edition, read only",
       description:
-        'A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.',
+        'A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods, when each Session began and was last used and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
