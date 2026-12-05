@@ -328,6 +328,9 @@ describe("the kicker row of an Entry card's head", () => {
     await fireEvent(screen.getByText('idiom'), 'textLayout', { nativeEvent: { lines: [{}] } });
 
     expect(screen.queryByTestId('idiom-kicker-row-below')).toBeNull();
+    const row = screen.getByTestId('idiom-kicker-row');
+    expect(within(row).getByTestId('tiles')).toBeTruthy();
+    expect(within(row).getByText('idiom')).toBeTruthy();
     expect(screen.getByText('idiom')).not.toHaveProp('numberOfLines', 1);
   });
 
@@ -394,6 +397,7 @@ describe("the kicker row of an Entry card's head", () => {
   it('leaves the kicker out of a Word card with none', async () => {
     await render(inEdition(<CardHead card={word} />));
 
+    expect(screen.getByTestId('word-lemma')).toHaveTextContent('Lemma');
     expect(screen.queryByTestId('word-card-kicker')).toBeNull();
   });
 });
