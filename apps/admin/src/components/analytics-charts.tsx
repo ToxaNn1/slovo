@@ -4,7 +4,7 @@ import { NO_DATA, NoData } from './no-data';
 import { Columns, cssGradient, Donut, GRADIENTS, SilkArea, type Gradient } from './charts';
 
 /** A day `YYYY-MM-DD` as `DD.MM`. */
-export const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 
 /** The counts of a chart as text, for screen readers: the chart itself is a picture. */
 function Readout({ rows }: { readonly rows: readonly AnalyticsCount[] }) {

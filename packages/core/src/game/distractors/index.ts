@@ -8,7 +8,7 @@ import { ENDING_LETTERS, sharedEnding } from './letters';
 import { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 
 export { correctionOptions } from './correction-fit';
-export { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
+export { optionsOf, pickDistractors, ROUND_OPTIONS, type PickedOptions } from './pick';
 export { standardFormOf } from './standard-form';
 export type { DistractorTraits } from './grammar';
 

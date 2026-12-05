@@ -499,11 +499,10 @@ const ContentRecordSummarySchema = z.object({
 });
 
 /** A count on one Kyiv day `YYYY-MM-DD`, as the charts of the admin draw them. */
-export const DayCountSchema = z.object({
+const DayCountSchema = z.object({
   date: z.iso.date(),
   count: z.number().int().nonnegative(),
 });
-export type DayCount = z.infer<typeof DayCountSchema>;
 
 /**
  * The sign-in limits of the public API whose refusals Безпека counts, in the

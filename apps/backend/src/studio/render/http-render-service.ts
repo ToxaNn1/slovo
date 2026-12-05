@@ -11,7 +11,7 @@ import {
 import type { RenderService } from '../studio-ports';
 
 /** The path of `studio-render` that takes a job. */
-export const JOBS_PATH = '/jobs';
+const JOBS_PATH = '/jobs';
 
 /** How long the backend waits for a sleeping `studio-render` to wake and take the job. */
 const WAKE_MS = 60_000;
