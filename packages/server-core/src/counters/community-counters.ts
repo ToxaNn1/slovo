@@ -8,9 +8,17 @@ import {
 
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
 import { kyivDateOf } from '../kyiv-days';
-import type { Clock, CommunityWord, CounterStore, EntryCounts, RateLimits } from '../ports';
+import type {
+  Clock,
+  CommunityWord,
+  CounterStore,
+  EntryCounts,
+  RateLimits,
+  SignInCounts,
+} from '../ports';
 import { countRequest, ipSubject, type TooManyRequests } from '../rate-limit';
 import { isoWeekOf } from './iso-week';
+import { searchWordOf } from './search-word';
 
 /** The counter events one IP address may send in a day, each event of a batch counting. */
 const EVENTS_PER_IP = { requests: 500, windowSeconds: 24 * 60 * 60 } as const;
@@ -20,6 +28,9 @@ const ANSWERS_PER_IP = { requests: 100, windowSeconds: 24 * 60 * 60 } as const;
 
 /** The switch-offs of anonymous statistics one IP address may send in a day (ADR 0163). */
 const SWITCH_OFFS_PER_IP = { requests: 20, windowSeconds: 24 * 60 * 60 } as const;
+
+/** The queries Search found nothing for one IP address may send in a day. */
+const WORDS_NOT_FOUND_PER_IP = { requests: 100, windowSeconds: 24 * 60 * 60 } as const;
 
 /** The Feature Switch that serves each counted question. */
 const SWITCH_OF = {
@@ -45,6 +56,12 @@ function optionsOf(config: EditionConfig, question: CountedQuestion): readonly s
       // An Edition that does not ask «Звідки?» has no option of it.
       return (config.questionnaire[question] ?? []).map(({ id }) => id);
   }
+}
+
+/** What a query that is not one word of the Edition's letters gets. */
+export interface NotAWord {
+  readonly ok: false;
+  readonly reason: 'not-a-word';
 }
 
 /** What an answer that is not an option of the Edition's question gets. */
@@ -114,17 +131,37 @@ export interface CommunityCounters {
     request: { readonly editionId: string },
     ip: string,
   ): Promise<{ readonly ok: true } | NotServing | TooManyRequests>;
+  /**
+   * Adds one to the Edition's count of the query Search found nothing for on
+   * the Kyiv day it arrives, as the word `searchWordOf` reads it. A query
+   * that is no word counts nothing and takes nothing of the limit; one that
+   * takes its IP address over the day's limit counts nothing, and its refusal
+   * is counted for Безпека. No Feature Switch: an Edition the backend serves
+   * takes it.
+   */
+  searchNotFound(
+    request: { readonly editionId: string; readonly query: string },
+    ip: string,
+  ): Promise<
+    | { readonly ok: true }
+    | { readonly ok: false; readonly reason: 'unknown-edition' }
+    | NotAWord
+    | TooManyRequests
+  >;
 }
 
 export function createCommunityCounters({
   editions,
   store,
   rateLimits,
+  signInCounts,
   clock,
 }: {
   editions: EditionRegistry;
   store: CounterStore;
   rateLimits: RateLimits;
+  /** Where a refusal of the limit is counted for Безпека. */
+  signInCounts: SignInCounts;
   clock: Clock;
 }): CommunityCounters {
   return {
@@ -192,6 +229,26 @@ export function createCommunityCounters({
       if (refused !== undefined) return refused;
       // The Kyiv day, as Аналітика reads the switch-offs by Kyiv days.
       await store.addStatisticsOff(editionId, kyivDateOf(clock.now()));
+      return { ok: true };
+    },
+
+    async searchNotFound({ editionId, query }, ip) {
+      const edition = editions.find(editionId);
+      if (edition === undefined) return { ok: false, reason: 'unknown-edition' };
+      const word = searchWordOf(edition.config, query);
+      if (word === undefined) return { ok: false, reason: 'not-a-word' };
+      const now = clock.now();
+      const refused = await countRequest(
+        rateLimits,
+        `searchNotFoundPerIp:${ipSubject(ip)}`,
+        WORDS_NOT_FOUND_PER_IP,
+        now,
+      );
+      if (refused !== undefined) {
+        await signInCounts.add({ kind: 'refused', limit: 'searchNotFoundPerIp' }, kyivDateOf(now));
+        return refused;
+      }
+      await store.addSearchNotFound(editionId, word, kyivDateOf(now));
       return { ok: true };
     },
   };

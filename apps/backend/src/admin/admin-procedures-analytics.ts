@@ -226,6 +226,14 @@ export function analyticsProcedures({
       return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
     }),
 
+    analyticsSearchNotFound: os.analyticsSearchNotFound.handler(async ({ input, errors }) => {
+      const words = await analytics.searchNotFound(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { words: [...words] };
+    }),
+
     // Never logged: reads are not (ADR 0088). Over every Edition served, by
     // the Install id alone: nothing here leads to an Account.
     anonymousReaders: os.anonymousReaders.handler(async ({ input, errors }) => {

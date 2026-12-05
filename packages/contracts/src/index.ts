@@ -209,6 +209,7 @@ export {
 export {
   CommunityWordOutputSchema,
   NotificationTimeBucketSchema,
+  SEARCH_NOT_FOUND_MAX_LENGTH,
   type CountedQuestion,
   type CounterEvent,
   type NotificationTimeBucket,

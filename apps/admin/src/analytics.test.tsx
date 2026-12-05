@@ -295,6 +295,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       entries: { seen: [], listened: [], shared: [] },
       hardest: [],
     })),
+    override('analyticsSearchNotFound', () => ({ words: [] })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
     Огляд: [
@@ -325,6 +326,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       'Найчастіше слухали',
       'Найчастіше ділилися',
       'Найважчі слова в іграх',
+      'Не знайдено в пошуку',
     ],
   };
   const { user } = await openAnalytics();
@@ -781,6 +783,7 @@ test('«Вміст» reads its own procedures only, over the Edition and the per
       '/editions/all/analytics/content',
       '/editions/all/analytics/content-use',
       '/editions/all/analytics/favorites-adds',
+      '/editions/all/analytics/search-not-found',
     ]),
   );
   server.events.removeAllListeners();
@@ -803,4 +806,37 @@ test('«Вміст» reads PostHog over the Edition and the period chosen', asyn
     ).toBe(true);
   });
   server.events.removeAllListeners();
+});
+
+test('«Вміст» lists the Words Search did not find with how often, the most first, over the Edition and the period chosen', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?tab=content&edition=uk&period=1d');
+  const requests: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    requests.push(decodeURIComponent(request.url));
+  });
+  render(<Admin />);
+  const panel = within(await screen.findByRole('tabpanel', { name: 'Вміст' }));
+  const list = within(await panel.findByRole('list', { name: 'Не знайдено в пошуку' }));
+
+  expect(list.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    '1жмуток14',
+    '2обручик3',
+  ]);
+  const { from, to } = periodDays('1d', new Date());
+  expect(
+    requests.some((url) =>
+      url.includes(`/admin/editions/uk/analytics/search-not-found?from=${from}&to=${to}`),
+    ),
+  ).toBe(true);
+  server.events.removeAllListeners();
+});
+
+test('«Вміст» says when the Words not found are unavailable, and the Community Counters stay', async () => {
+  server.use(
+    override('analyticsSearchNotFound', () => refusal(500, { code: 'INTERNAL_SERVER_ERROR' })),
+  );
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await section.findByText('Ненайдені слова недоступні')).toBeDefined();
+  expect(await section.findByRole('list', { name: 'Найчастіше переглядали' })).toBeDefined();
 });

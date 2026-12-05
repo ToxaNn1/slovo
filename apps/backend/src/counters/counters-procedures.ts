@@ -26,7 +26,8 @@ interface CountersContext {
  * switches on. A questionnaire answer of an Edition with the questionnaire
  * switched off, or one that is not an option of its question, answers
  * `NOT_FOUND` (ADR 0068), as a switch-off unit of an Edition with
- * `statisticsOffCounter` off does (ADR 0163).
+ * `statisticsOffCounter` off does (ADR 0163). A query Search found nothing
+ * for that is no word of the Edition's letters answers `BAD_REQUEST`.
  */
 export function countersProcedures(communityCounters: CommunityCounters) {
   const counters = implement(apiContract.counters).$context<CountersContext>();
@@ -77,6 +78,19 @@ export function countersProcedures(communityCounters: CommunityCounters) {
         case 'unknown-edition':
         case 'switched-off':
           throw errors.NOT_FOUND();
+        case 'too-many-requests':
+          retryAfter(context, counted);
+          throw errors.TOO_MANY_REQUESTS();
+      }
+    }),
+    searchNotFound: counters.searchNotFound.handler(async ({ input, context, errors }) => {
+      const counted = await communityCounters.searchNotFound(input, context.ip);
+      if (counted.ok) return;
+      switch (counted.reason) {
+        case 'unknown-edition':
+          throw errors.NOT_FOUND();
+        case 'not-a-word':
+          throw errors.BAD_REQUEST();
         case 'too-many-requests':
           retryAfter(context, counted);
           throw errors.TOO_MANY_REQUESTS();

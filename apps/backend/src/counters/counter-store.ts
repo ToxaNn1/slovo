@@ -27,6 +27,7 @@ import {
   favoritesAdds,
   questionnaireAnswerDays,
   questionnaireCounters,
+  searchNotFoundCounters,
   statisticsOffCounters,
 } from '../database/schema';
 
@@ -483,6 +484,33 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         .from(statisticsOffCounters)
         .where(and(inArray(editionId, [...editionIds]), between(day, from, to)));
       return row?.total ?? 0;
+    },
+
+    async addSearchNotFound(editionId, word, day) {
+      await db
+        .insert(searchNotFoundCounters)
+        .values({ editionId, day, word, count: 1 })
+        .onConflictDoUpdate({
+          target: [
+            searchNotFoundCounters.editionId,
+            searchNotFoundCounters.day,
+            searchNotFoundCounters.word,
+          ],
+          set: { count: sql`${searchNotFoundCounters.count} + 1` },
+        });
+    },
+
+    async searchNotFound(editionIds, { from, to }, limit) {
+      if (editionIds.length === 0) return [];
+      const { editionId, day, word, count } = searchNotFoundCounters;
+      const total = sql<number>`sum(${count})::integer`;
+      return db
+        .select({ word, count: total })
+        .from(searchNotFoundCounters)
+        .where(and(inArray(editionId, [...editionIds]), between(day, from, to)))
+        .groupBy(word)
+        .orderBy(desc(total), word)
+        .limit(limit);
     },
   };
 }

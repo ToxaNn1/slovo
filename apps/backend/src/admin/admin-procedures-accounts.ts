@@ -55,10 +55,13 @@ export function accountsProcedures({
 
     // Never logged: reads are not (ADR 0088). Totals only, no email or key.
     signInCounts: os.signInCounts.handler(async ({ input }) => {
-      const { codesSent, refusals } = await accounts.signInCountsOver(PERIOD_DAYS[input.period]);
+      const { codesSent, refusals, counterRefusals } = await accounts.signInCountsOver(
+        PERIOD_DAYS[input.period],
+      );
       return {
         codesSent: [...codesSent],
         refusals: refusals.map(({ limit, perDay }) => ({ limit, perDay: [...perDay] })),
+        counterRefusals: { searchNotFoundPerIp: [...counterRefusals.searchNotFoundPerIp] },
       };
     }),
 

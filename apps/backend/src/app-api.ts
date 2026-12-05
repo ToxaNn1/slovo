@@ -82,6 +82,7 @@ export function createAppApi({
       : createStudioAuth({ database, clock, passwordHash: studio.passwordHash });
   const userRecords = createUserRecords(database);
   const authenticator = createAuthenticator(database, { secret: authSecret, logger });
+  const signInCounts = createSignInCounts(database, logger);
   const accounts = createAccounts({
     editions: editionRegistry,
     authenticator,
@@ -91,7 +92,7 @@ export function createAppApi({
     bundleId: appConfig.bundleId,
     mailer,
     rateLimits,
-    signInCounts: createSignInCounts(database, logger),
+    signInCounts,
     records: userRecords,
     clock,
   });
@@ -113,6 +114,7 @@ export function createAppApi({
     editions: editionRegistry,
     store: counterStore,
     rateLimits,
+    signInCounts,
     clock,
   });
   const collectionLinks = createCollectionLinks({
