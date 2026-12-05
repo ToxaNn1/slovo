@@ -3,13 +3,14 @@
 /* eslint-disable react-hooks/immutability, react-hooks/refs, react-hooks/set-state-in-effect -- the compiler's rules do not apply to a 'use no memo' module, as on the opt-out list of eslint.config.js */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 import {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withSpring,
   withTiming,
+  type AnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -33,9 +34,9 @@ export interface BottomSheetSlide {
   readonly onHeight: (measured: number) => void;
   /** The leaving Modal is off the screen. */
   readonly onModalDismiss: () => void;
-  readonly sheetStyle: ReturnType<typeof useAnimatedStyle>;
-  readonly scrimStyle: ReturnType<typeof useAnimatedStyle>;
-  readonly underStyle: ReturnType<typeof useAnimatedStyle>;
+  readonly sheetStyle: AnimatedStyle<ViewStyle>;
+  readonly scrimStyle: AnimatedStyle<ViewStyle>;
+  readonly underStyle: AnimatedStyle<ViewStyle>;
 }
 
 /**
