@@ -1,7 +1,10 @@
-import widths from './assets/glyph-widths.json';
+import widths from '../assets/glyph-widths.json';
 
 /** The two faces of the video: Unbounded for words, Onest for the rest. */
-export type Face = keyof typeof widths;
+export type Face = 'word' | 'ui';
+
+/** A face as it is measured: `word` is Unbounded Black, `ui` Onest Bold, `uiSemiBold` Onest SemiBold. */
+export type MeasuredFace = keyof typeof widths;
 
 /** The advance of a glyph the table lacks (an emoji, a rare sign), in em; wider than any it has. */
 const UNKNOWN = 1.6;
@@ -12,7 +15,7 @@ const FLOOR = 8;
  * The width of one line of `text` at `size` pixels, from the fonts' own
  * advance widths (assets/glyph-widths.json); kerning only narrows it.
  */
-export function textWidth(text: string, face: Face, size: number): number {
+export function textWidth(text: string, face: MeasuredFace, size: number): number {
   const table: Readonly<Record<string, number>> = widths[face];
   let em = 0;
   for (const char of text) em += table[char] ?? UNKNOWN;

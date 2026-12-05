@@ -1,7 +1,7 @@
 import type { FreestyleVideo } from '@slovo/contracts/studio';
 import { isValidElement } from 'react';
 
-import { prog } from '../motion';
+import { prog } from '../edition';
 import { FPS, SOUND_IDS, type SoundId } from '../timeline';
 import { drawOf, endCardFrom, freestyleDurationInFrames } from './freestyle-api';
 

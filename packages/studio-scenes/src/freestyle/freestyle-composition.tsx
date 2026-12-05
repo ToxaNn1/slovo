@@ -20,9 +20,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 
-import { Fonts } from '../look';
-import { eOut, prog } from '../motion';
-import { SOUNDS } from '../sounds';
+import { eOut, Fonts, prog, SOUNDS } from '../edition';
 import { FPS } from '../timeline';
 import { SlovoWordmark, wordmarkSizeFor } from '../wordmark';
 import {

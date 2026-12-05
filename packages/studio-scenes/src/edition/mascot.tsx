@@ -1,7 +1,9 @@
 import type { MascotMood } from '@slovo/contracts/studio';
 
-import mascot from './assets/mascot.json';
-import { type Ground, PALETTES } from './look';
+import decor from '../../../../editions/uk/decor/decor.json';
+import { type Ground, PALETTES } from './colors';
+
+const mascot = decor.mascot;
 
 interface Shape {
   readonly path: string;
@@ -24,20 +26,20 @@ const PAINTS: Readonly<Record<Ground, Readonly<Record<string, string>>>> = {
 };
 
 /**
- * The Mascot Рупор drawn from the UA Edition's vector (decor.json), as
- * apps/video draws him: `wobble` rocks him on his foot (radians), `pulse`
+ * The Mascot Рупор drawn from the Edition's vector (decor.json), on cream
+ * unless told otherwise: `wobble` rocks him on his foot (radians), `pulse`
  * swells his rays when he shouts or celebrates.
  */
 export function Rupor({
   mood,
   width,
-  ground,
+  ground = 'cream',
   wobble = 0,
   pulse = 1,
 }: {
   mood: Mood;
   width: number;
-  ground: Ground;
+  ground?: Ground;
   wobble?: number;
   pulse?: number;
 }) {
