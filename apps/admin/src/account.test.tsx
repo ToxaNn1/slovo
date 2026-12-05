@@ -35,13 +35,19 @@ function backend() {
 }
 
 /** Opens the reader's Account from the Безпека list. */
-async function openFromList() {
+async function openFromList({ editions = true } = {}) {
   const user = userEvent.setup();
   render(<Admin />);
   const block = within(await screen.findByRole('region', { name: 'Акаунти читачів' }));
   await user.click(await block.findByRole('link', { name: EMAIL }));
-  return within(await screen.findByRole('region', { name: 'Акаунт читача' }));
+  const page = within(await screen.findByRole('region', { name: 'Акаунт читача' }));
+  // An Edition reads by its name once its Edition card came.
+  if (editions) await page.findByRole('region', { name: EDITION });
+  return page;
 }
+
+/** The UA Edition's block, by the name its Edition card gives it. */
+const EDITION = 'Видання Рідкісні слова';
 
 test("a Власник opens a reader's Account from the list and reads its records per Edition, with no way to edit them", async () => {
   backend();
@@ -50,7 +56,7 @@ test("a Власник opens a reader's Account from the list and reads its reco
   expect(window.location.pathname).toBe(`/admin/security/accounts/${ID}`);
   expect(page.getByRole('heading', { name: EMAIL })).toBeDefined();
   expect(page.getByText('Входи: Код з листа, Google')).toBeDefined();
-  const edition = within(page.getByRole('region', { name: 'Видання uk' }));
+  const edition = within(page.getByRole('region', { name: EDITION }));
   const facts = (name: string) => within(edition.getByRole('region', { name })).getByRole('list');
   expect(within(facts('Обране')).getByText('обруч')).toBeDefined();
   expect(
@@ -64,8 +70,8 @@ test("a Власник opens a reader's Account from the list and reads its reco
   expect(progress.getByText('XP: 20')).toBeDefined();
   expect(progress.getByText('Денна ціль: 25 слів')).toBeDefined();
   expect(progress.getByText('Заморозки використано: 1')).toBeDefined();
-  expect(progress.getByText(/Перерва з 2026-11-05 · 3 дн\./)).toBeDefined();
-  expect(await progress.findByText('Відзнака «Тиждень поспіль» · 2026-11-02')).toBeDefined();
+  expect(progress.getByText(/Перерва з 5 лист\. 2026 р\. · 3 дн\./)).toBeDefined();
+  expect(await progress.findByText('Відзнака «Тиждень поспіль» · 2 лист. 2026 р.')).toBeDefined();
   expect(within(facts('Налаштування')).getByText('Тема: Темна')).toBeDefined();
   expect(within(facts('Активність')).getByText('Переглянуті: 1 слово')).toBeDefined();
   expect(edition.queryByRole('region', { name: 'Інші записи' })).toBeNull();
@@ -79,7 +85,7 @@ test('each Edition opens with the summary of the reader, the numbers of its bloc
   backend();
   const page = await openFromList();
 
-  const edition = within(page.getByRole('region', { name: 'Видання uk' }));
+  const edition = within(page.getByRole('region', { name: EDITION }));
   const summary = within(edition.getByRole('region', { name: 'Підсумок' }));
   const facts = Object.fromEntries(
     summary
@@ -96,9 +102,6 @@ test('each Edition opens with the summary of the reader, the numbers of its bloc
     'Обране',
     'Добірки',
     'Настрої',
-    'Найкраще в грі',
-    'Голос диктора',
-    'Налаштування',
   ]);
   const progress = within(edition.getByRole('region', { name: 'Прогрес' }));
   expect(progress.getByText(`XP: ${String(facts['XP'])}`)).toBeDefined();
@@ -109,9 +112,6 @@ test('each Edition opens with the summary of the reader, the numbers of its bloc
     Обране: '1',
     Добірки: '1',
     Настрої: '0',
-    'Найкраще в грі': 'Немає даних',
-    'Голос диктора': 'Немає даних',
-    Налаштування: 'Тема: Темна',
   });
 });
 
@@ -142,7 +142,7 @@ test('an Account with no Session says so', async () => {
 test('an Account with no Sync records says so', async () => {
   backend();
   server.use(override('getAccount', () => ({ account: { ...ACCOUNT, editions: [] } })));
-  const page = await openFromList();
+  const page = await openFromList({ editions: false });
 
   expect(page.getByText('Немає даних синхронізації.')).toBeDefined();
   expect(page.queryByRole('region', { name: /Видання/ })).toBeNull();
@@ -218,7 +218,7 @@ test('the Account page folds the XP log as the Core does: only the records after
   );
   const page = await openFromList();
 
-  const edition = within(page.getByRole('region', { name: 'Видання uk' }));
+  const edition = within(page.getByRole('region', { name: EDITION }));
   const progress = within(edition.getByRole('region', { name: 'Прогрес' }));
   // The Level waits for the Edition card; the Streak ended long before today.
   await waitFor(() => {
@@ -257,7 +257,7 @@ function withRecords(records: readonly { key: string; value: RecordValue }[]) {
 
 /** The lines of a block of the UA Edition on the Account page. */
 const linesOf = (page: Awaited<ReturnType<typeof openFromList>>, name: string) =>
-  within(within(page.getByRole('region', { name: 'Видання uk' })).getByRole('region', { name }))
+  within(within(page.getByRole('region', { name: EDITION })).getByRole('region', { name }))
     .getAllByRole('listitem')
     .map((item) => item.textContent);
 
@@ -322,14 +322,14 @@ test('the Account page names the synced kinds it knows, the Best results after t
 
   expect(linesOf(page, 'Активність')).toEqual([
     'Переглянуті: 2 слова',
-    'Активні дні до 1.0: 3, останній 2026-10-05',
+    'Активні дні до 1.0: 3, останній 5 жовт. 2026 р.',
     'Підтверджені: 1 слово',
     'Розібрані виправлення: 1',
     'Відкриті добірки редакції: 1',
   ]);
   expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12', 'no-such-mode: 3']);
   // The Best results kept before, which counted Rounds passed, are not read.
-  expect(linesOf(page, 'Інші записи')).toEqual(['game: 1']);
+  expect(linesOf(page, 'Інші записи')).toEqual(['Ігри: 1']);
   // The fixture's Edition card names no Category, so each reads by its id.
   expect(linesOf(page, 'Мікс')).toEqual([
     'Категорія «nature»: у Міксі',
@@ -389,13 +389,13 @@ test('the Account page reads the XP days the Core folds old records into, beside
       'Найкраща серія: 1 дн.',
       'Заморозки залишилось: 2',
       'Заморозки використано: 1',
-      'Відзнака «Тиждень поспіль» · 2026-10-01',
+      'Відзнака «Тиждень поспіль» · 1 жовт. 2026 р.',
     ]);
   });
   // The reset marker folded into an XP day is the latest, so the Best result after it counts.
   expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12']);
   expect(
-    within(page.getByRole('region', { name: 'Видання uk' })).queryByRole('region', {
+    within(page.getByRole('region', { name: EDITION })).queryByRole('region', {
       name: 'Інші записи',
     }),
   ).toBeNull();

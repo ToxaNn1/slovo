@@ -27,6 +27,7 @@ import {
 import { z } from 'zod';
 
 import { titleOf } from './action-texts';
+import { formatDay } from './format';
 import { SWITCH_TEXTS } from './switches/switch-texts';
 
 type SignInMethod = AccountRow['signInMethods'][number];
@@ -72,6 +73,13 @@ export interface EditionRecords {
 
 /** What the summary reads for a fact the records do not hold. */
 const NO_DATA = 'Немає даних';
+
+/** The kinds of record counted under «Інші записи» the admin has a name for. */
+const OTHER_KINDS: Readonly<Record<string, string>> = {
+  mood: 'Настрої',
+  feed: 'Стрічка',
+  game: 'Ігри',
+};
 
 /** One block of an Edition's records on the Account page, each line a fact. */
 export interface RecordsBlock {
@@ -265,7 +273,6 @@ export function editionRecords(
   const nameIn = (named: readonly { id: string; name: string }[] | undefined) => (id: string) =>
     named?.find((each) => each.id === id)?.name ?? id;
   const settingText = settingsOf(nameIn(card?.narratorVoices));
-  let narratorVoice: string | undefined;
 
   const favorites: string[] = [];
   const collections = new Map<string, { name: string; entries: string[] }>();
@@ -323,9 +330,6 @@ export function editionRecords(
     (synced) => of(readRecords(progressRecords.xpDays, synced), () => true),
     (synced) =>
       prefixed('settings.', synced, (id, value) => {
-        if (id === 'narratorVoice' && typeof value === 'string') {
-          narratorVoice = nameIn(card?.narratorVoices)(value);
-        }
         settings.push(settingText(id, value));
         return true;
       }),
@@ -419,9 +423,11 @@ export function editionRecords(
     `Найкраща серія: ${String(streak.bestStreak)} дн.`,
     `Заморозки залишилось: ${String(streak.freezesHeld)}`,
     `Заморозки використано: ${String(fold.frozen.size)}`,
-    ...[...fold.started].map(([date, { days }]) => `Перерва з ${date} · ${String(days)} дн.`),
+    ...[...fold.started].map(
+      ([date, { days }]) => `Перерва з ${formatDay(date)} · ${String(days)} дн.`,
+    ),
     ...[...fold.milestones.badges].map(
-      ([badge, date]) => `Відзнака «${nameIn(card?.badges)(badge)}» · ${date}`,
+      ([badge, date]) => `Відзнака «${nameIn(card?.badges)(badge)}» · ${formatDay(date)}`,
     ),
   ];
   const solveTimes = [...fold.solves.values()].filter(
@@ -451,7 +457,7 @@ export function editionRecords(
       : [`Відповіді в Повторенні: ${String(reviewAnswered.length)}`]),
     ...(lastDay === undefined
       ? []
-      : [`Активні дні до 1.0: ${String(activeDays.length)}, останній ${lastDay}`]),
+      : [`Активні дні до 1.0: ${String(activeDays.length)}, останній ${formatDay(lastDay)}`]),
     ...(confirmed.length === 0 ? [] : [`Підтверджені: ${words(confirmed.length)}`]),
     ...(workedThrough.length === 0
       ? []
@@ -492,18 +498,16 @@ export function editionRecords(
               `Усього: ${words(archive.length)}`,
               ...archive
                 .toSorted((one, other) => (one.date < other.date ? 1 : -1))
-                .map(({ date, entryId }) => `${date} · ${entryName(entryId)}`),
+                .map(({ date, entryId }) => `${formatDay(date)} · ${entryName(entryId)}`),
             ],
     },
     { title: 'Налаштування', lines: settings },
     { title: 'Мікс', lines: mix },
     {
       title: 'Інші записи',
-      lines: [...others].map(([kind, count]) => `${kind}: ${String(count)}`),
+      lines: [...others].map(([kind, count]) => `${OTHER_KINDS[kind] ?? kind}: ${String(count)}`),
     },
   ];
-  /** The lines of a block as one value, «Немає даних» when there are none. */
-  const joined = (lines: readonly string[]) => (lines.length === 0 ? NO_DATA : lines.join(' · '));
   const summary: SummaryFact[] = [
     { label: 'Серія', value: `${String(streak.streak)} дн.` },
     {
@@ -520,9 +524,6 @@ export function editionRecords(
     { label: 'Обране', value: String(favorites.length) },
     { label: 'Добірки', value: String(collections.size) },
     { label: 'Настрої', value: String(others.get('mood') ?? 0) },
-    { label: 'Найкраще в грі', value: joined(bestLines) },
-    { label: 'Голос диктора', value: narratorVoice ?? NO_DATA },
-    { label: 'Налаштування', value: joined(settings) },
   ];
   return { summary, blocks: blocks.filter(({ lines }) => lines.length > 0) };
 }

@@ -106,7 +106,10 @@ test('a Break and a Badge read by their start and name', () => {
   );
 
   expect(linesOf(blocks, 'Прогрес')).toEqual(
-    expect.arrayContaining(['Перерва з 2026-11-25 · 5 дн.', 'Відзнака «Перший крок» · 2026-11-26']),
+    expect.arrayContaining([
+      'Перерва з 25 лист. 2026 р. · 5 дн.',
+      'Відзнака «Перший крок» · 26 лист. 2026 р.',
+    ]),
   );
 });
 
@@ -155,6 +158,8 @@ test('Review answers and the Word of the Day archive have lines of their own, Mo
       { key: 'wordOfTheDayArchive.2026-11-28', value: 'w_2' },
       { key: 'wordOfTheDayArchive.2026-11-29', value: 'w_9' },
       { key: 'mood.2026-11-28', value: { mood: 'calm' } },
+      { key: 'feed.position', value: 3 },
+      { key: 'mystery.one', value: 1 },
     ],
     NAMES,
     TODAY,
@@ -163,11 +168,12 @@ test('Review answers and the Word of the Day archive have lines of their own, Mo
   expect(linesOf(blocks, 'Активність')).toEqual(['Відповіді в Повторенні: 2']);
   expect(linesOf(blocks, 'Архів слова дня')).toEqual([
     'Усього: 3 слова',
-    '2026-11-29 · w_9 (немає в базі)',
-    '2026-11-28 · опрічний',
-    '2026-11-27 · бештат',
+    '29 лист. 2026 р. · w_9 (немає в базі)',
+    '28 лист. 2026 р. · опрічний',
+    '27 лист. 2026 р. · бештат',
   ]);
-  expect(linesOf(blocks, 'Інші записи')).toEqual(['mood: 1']);
+  // A kind of record the admin names reads by its name, any other by its key.
+  expect(linesOf(blocks, 'Інші записи')).toEqual(['Настрої: 1', 'Стрічка: 1', 'mystery: 1']);
 });
 
 test('the Mix settings and the Daily Limit of 0.9 read in words', () => {
@@ -253,10 +259,6 @@ test('a Break keeps the Streak and its days add nothing, cut at the day it ended
   expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
 });
 
-/** The summary's value of the label. */
-const summaryOf = (summary: ReturnType<typeof editionRecords>['summary'], label: string) =>
-  summary.find((fact) => fact.label === label)?.value;
-
 test('the summary opens with the facts of the blocks, from the same fold', () => {
   const card =
     NAMES.card === undefined
@@ -296,15 +298,13 @@ test('the summary opens with the facts of the blocks, from the same fold', () =>
     { label: 'Обране', value: '1' },
     { label: 'Добірки', value: '1' },
     { label: 'Настрої', value: '2' },
-    { label: 'Найкраще в грі', value: linesOf(blocks, 'Найкраще в грі')?.join(' · ') },
-    { label: 'Голос диктора', value: 'Оксана' },
-    { label: 'Налаштування', value: linesOf(blocks, 'Налаштування')?.join(' · ') },
   ]);
   expect(linesOf(blocks, 'Прогрес')).toEqual(
     expect.arrayContaining(['Серія: 8 дн.', 'Рівень: 0 · Початківець', 'XP: 47']),
   );
-  expect(summaryOf(summary, 'Найкраще в грі')).toMatch(/: 9$/);
-  expect(summaryOf(summary, 'Налаштування')).toBe('Голос диктора: Оксана · Тема: Темна');
+  // The Best results and the Settings show once, in their own blocks below.
+  expect(linesOf(blocks, 'Найкраще в грі')?.at(0)).toMatch(/: 9$/);
+  expect(linesOf(blocks, 'Налаштування')).toEqual(['Голос диктора: Оксана', 'Тема: Темна']);
 });
 
 test('a summary of no records reads 0 for a count and «Немає даних» for a fact not kept', () => {
@@ -320,9 +320,6 @@ test('a summary of no records reads 0 for a count and «Немає даних» 
     { label: 'Обране', value: '0' },
     { label: 'Добірки', value: '0' },
     { label: 'Настрої', value: '0' },
-    { label: 'Найкраще в грі', value: 'Немає даних' },
-    { label: 'Голос диктора', value: 'Немає даних' },
-    { label: 'Налаштування', value: 'Немає даних' },
   ]);
   expect(blocks).toEqual([expect.objectContaining({ title: 'Прогрес' })]);
 });
