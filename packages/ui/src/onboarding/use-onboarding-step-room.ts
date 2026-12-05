@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { capitalMarkRoom, minTouchTarget, onboardingLayout, roleSize } from '../tokens';
+import { introCover, onboardingHero } from './OnboardingStepLayout';
+
+/**
+ * The room a step's parts take on the screen: the red top's height and its
+ * art, the intro's cover, and whether the buttons scroll under the content.
+ * It measures the content, the buttons and the shout word as they are laid out.
+ */
+export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intro: boolean }) {
+  const { top, bottom } = useSafeAreaInsets();
+  const { width, height } = useSafeAreaFrame();
+  // The content's and the buttons' own heights, once laid out: a taller content gets a shorter red top.
+  const [content, setContent] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
+  // How far the shout word is shrunk to fit across the top, from its height as drawn (a word
+  // that wraps counts as unshrunk): the marks over its capitals rise above it in proportion.
+  const shoutSize = roleSize('stepShout');
+  const [shoutHeight, setShoutHeight] = useState(shoutSize.lineHeight);
+  const shoutRatio = Math.min(1, shoutHeight / shoutSize.lineHeight);
+  const shoutRoom = capitalMarkRoom('stepShout', {
+    fontSize: shoutSize.fontSize * shoutRatio,
+    lineHeight: shoutSize.lineHeight * shoutRatio,
+  });
+  // The buttons go into the scroll under the question when, pinned, they leave the dots and the
+  // question less than their least room under the shortest red top (a small phone at the largest
+  // text sizes). Their height is the same either way, so the choice never flips back and forth.
+  const inline =
+    !framed &&
+    !intro &&
+    height - bottom - onboardingLayout.minHeroHeight - footerHeight <
+      onboardingLayout.minContentRoom;
+  const hero = onboardingHero({
+    width,
+    height,
+    bottom,
+    skipBottom: top + minTouchTarget,
+    shoutRoom,
+    // A framed step's content takes whatever room there is: the red top stays its shortest.
+    content: framed ? Number.POSITIVE_INFINITY : content,
+    // Inline, the buttons are part of the scrolled content's height.
+    footer: inline ? 0 : footerHeight,
+  });
+  // The intro: its red top over the whole screen.
+  const cover = introCover({ width, height, top, bottom, shoutRoom });
+  return {
+    top,
+    bottom,
+    width,
+    hero,
+    cover,
+    inline,
+    setContent,
+    setFooterHeight,
+    setShoutHeight,
+  };
+}
