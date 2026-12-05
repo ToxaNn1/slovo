@@ -459,11 +459,16 @@ test('the anonymous readers say PostHog is down while it cannot answer', async (
   expect(block.queryByText('Немає даних')).toBeNull();
 });
 
-test('no anonymous reader links to an Account', async () => {
+test('each anonymous reader links to its own page and none to an Account', async () => {
   anonymousReadersBackend();
   render(<Admin />);
 
   const block = within(await screen.findByRole('region', { name: 'Анонімні читачі' }));
   await block.findByText('1–50 з 51');
-  expect(block.queryAllByRole('link')).toEqual([]);
+  const links = block.getAllByRole('link');
+  expect(links).toHaveLength(50);
+  expect(links[0]?.getAttribute('href')).toBe(
+    '/admin/security/readers/00000000-2b4d-4e6f-8a1b-5c7d9e0f2a4b',
+  );
+  expect(links.filter((link) => link.getAttribute('href')?.includes('/accounts'))).toEqual([]);
 });
