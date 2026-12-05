@@ -213,8 +213,11 @@ export interface Composition extends Hiding {
     screenViewed(screen: string): Promise<void>;
     /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
     controlTapped(screen: string, control: string): Promise<void>;
-    /** The reader sent a Share Card from the system share sheet. */
-    shareCardShared(card: ShareCardKind): Promise<void>;
+    /**
+     * The reader sent a Share Card from the system share sheet; an Entry
+     * Share Card names its Entry, which the Community Counters count shared.
+     */
+    shareCardShared(card: ShareCardKind, entryId?: string): Promise<void>;
     /** The reader opened the app from a notification of this kind. */
     notificationOpened(kind: NotificationKind): Promise<void>;
     /** The app came to the foreground: a Visit begins. */

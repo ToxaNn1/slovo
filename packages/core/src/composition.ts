@@ -1,5 +1,6 @@
 import { createAnalytics, createVisit } from './analytics/analytics';
 import { createWeeklySnapshot } from './analytics/weekly-snapshot';
+import { countingGameAnswers, countingShellUses } from './community-counters/counted-uses';
 import { countersTurnOf, openCommunityCounters } from './community-counters/counter-deltas';
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
 import { closable } from './composition-closable';
@@ -113,6 +114,7 @@ export async function openComposition({
   const openings = createAppOpenings({ analytics, visit, clock });
   const { entryEvent } = entryEvents;
   seen.subscribe((entryId) => entryEvent('seen', entryId));
+  seen.subscribe((entryId) => communityCounters.countUse(entryId, 'seen').catch(() => undefined));
   const knowledge = await openCompositionKnowledge({
     session,
     rows,
@@ -157,7 +159,7 @@ export async function openComposition({
     comparison,
     entries,
     history,
-    knowledge,
+    knowledge: countingGameAnswers(knowledge, communityCounters),
     xp: xpLog,
     userState,
     clock,
@@ -309,16 +311,19 @@ export async function openComposition({
       opened: openings.from('widget', openedFromOutside),
     }),
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
-    analytics: shellAnalytics({
-      analytics,
-      entryEvents,
-      edition,
-      userState,
-      visit,
-      clock,
-      openings,
-      weeklySnapshot,
-    }),
+    analytics: countingShellUses(
+      shellAnalytics({
+        analytics,
+        entryEvents,
+        edition,
+        userState,
+        visit,
+        clock,
+        openings,
+        weeklySnapshot,
+      }),
+      communityCounters,
+    ),
     close,
   };
 }
