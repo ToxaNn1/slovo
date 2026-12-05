@@ -1,5 +1,6 @@
 import type { ReaderCounts as Counts } from '@slovo/contracts/admin-api';
 import type { ReactNode } from 'react';
+import { ReadersOffNote } from './readers-off-note';
 
 const number = (value: number) => value.toLocaleString('uk-UA');
 
@@ -35,6 +36,7 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
   return (
     <div className="silk-card silk-rise flex flex-col gap-4 rounded-[32px] p-6 max-[760px]:rounded-[22px] max-[760px]:p-4">
       <h2 className="font-display text-lg font-semibold">Читачі</h2>
+      <ReadersOffNote />
       <ul
         aria-label="Читачі"
         className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3.5"

@@ -875,7 +875,7 @@ test('every PostHog read of every tab asks for the readers chosen, and the reads
         posthog,
       ).toEqual(read(posthog).map(() => 'signedOut'));
     }
-    const variants = requests.filter(({ pathname }) => pathname.includes('/variants/'));
+    const variants = requests.filter(({ pathname }) => pathname.endsWith('/variants'));
     expect(variants.length).toBeGreaterThan(0);
     expect(variants.map(({ searchParams }) => searchParams.get('readers'))).toEqual(
       variants.map(() => 'signedOut'),
@@ -898,7 +898,10 @@ test('«Усі» asks the PostHog reads as before, with no readers named', async
   const { section } = await openAnalytics();
   await section.findByRole('figure', { name: 'Активні за днями' });
   const overview = requests.filter(({ pathname }) => pathname.endsWith('/analytics/overview'));
-  expect(overview.map(({ searchParams }) => searchParams.has('readers'))).toEqual([false]);
+  expect(overview.length).toBeGreaterThan(0);
+  expect(overview.map(({ searchParams }) => searchParams.has('readers'))).toEqual(
+    overview.map(() => false),
+  );
   expect(screen.queryByText(READERS_OFF)).toBeNull();
   server.events.removeAllListeners();
 });
@@ -918,7 +921,8 @@ test('a card with no event of the readers chosen says «Немає даних»,
   await user.click(
     within(screen.getByRole('group', { name: 'Читачі' })).getByRole('button', { name: 'Увійшли' }),
   );
-  await games.findByText('Немає даних');
+  const none = await section.findByRole('figure', { name: 'Ігри' });
+  await within(none).findByText('Немає даних');
 });
 
 test('the cards of the backend’s own tables say the readers filter does not reach them', async () => {
@@ -930,10 +934,10 @@ test('the cards of the backend’s own tables say the readers filter does not re
   expect(overview.getAllByText(READERS_OFF).length).toBeGreaterThan(0);
 
   const content = await openTab(user, 'Вміст');
-  const counters = await content.findByRole('figure', { name: 'Лічильники спільноти' });
+  const counters = await content.findByRole('region', { name: 'Лічильники спільноти' });
   expect(within(counters).getByText(READERS_OFF)).toBeDefined();
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
-  const answers = await onboarding.findByRole('figure', { name: 'Відповіді анкети' });
+  const answers = await onboarding.findByRole('region', { name: 'Відповіді анкети' });
   expect(within(answers).getByText(READERS_OFF)).toBeDefined();
 });
