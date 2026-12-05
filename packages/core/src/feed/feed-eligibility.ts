@@ -1,0 +1,72 @@
+import type { Cycle } from './cycle';
+import type { FeedCard } from './feed-card';
+import { isEmptyPage, type FeedNoticeCards } from './feed-notice-cards';
+import type { FeedCards, InTurn } from './feed-parts';
+import type { FeedScreen } from './feed-screen';
+import type { FeedSeen } from './feed-seen';
+import type { EntryCardLinks } from './entry-card-links';
+
+/**
+ * The Feed following eligibility: the cards whose Entry the Cycle no longer
+ * covers leave it, and the dropped ones it covers again come back, as the
+ * page of a Weekly Recap folded with nothing left under it does.
+ */
+export interface FeedEligibility {
+  /** Follows `eligibility`: drops and puts back the cards, then the Word cards' links follow. */
+  follow: () => Promise<void>;
+  /** `Feed.foldWeeklyRecap` when `folded`, else `Feed.restoreWeeklyRecap`, of the card `find` gives. */
+  refold(find: () => FeedCard | undefined, folded: boolean): Promise<boolean>;
+}
+
+export function createFeedEligibility({
+  cycle,
+  screen,
+  links,
+  seen,
+  noticeCards,
+  cards: { session },
+  inTurn,
+}: {
+  cycle: Cycle;
+  screen: Pick<FeedScreen, 'drop' | 'keepNextCardReady'>;
+  links: Pick<EntryCardLinks, 'refresh'>;
+  seen: Pick<FeedSeen, 'inTurnTelling'>;
+  noticeCards: Pick<FeedNoticeCards, 'fold'>;
+  cards: FeedCards;
+  inTurn: InTurn;
+}): FeedEligibility {
+  /**
+   * Drops and puts back the cards by what the Cycle covers, and the page of
+   * a Weekly Recap folded with no Yesterday under it, which shows nothing.
+   * Returns the Entry of the card that left the screen this way, if it
+   * became Seen.
+   */
+  function followCovered(): Promise<string | undefined> {
+    const out = new Set(
+      session.all.filter((card) => {
+        if (isEmptyPage(card)) return true;
+        const entryId = card.entryId;
+        return entryId !== undefined && !cycle.covers(entryId);
+      }),
+    );
+    return screen.drop(out);
+  }
+
+  return {
+    async follow() {
+      await seen.inTurnTelling(async () => {
+        const seenId = await followCovered();
+        await links.refresh();
+        return seenId;
+      });
+      await screen.keepNextCardReady();
+    },
+    async refold(find, folded) {
+      if (!(await inTurn(() => noticeCards.fold(find(), folded)))) return false;
+      // Its page drops or comes back as the cards the Cycle covers do.
+      await seen.inTurnTelling(followCovered);
+      await screen.keepNextCardReady();
+      return true;
+    },
+  };
+}
