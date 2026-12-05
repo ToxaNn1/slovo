@@ -35,10 +35,9 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
+import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
-import { wordOfTheDayLanding } from '@/feed/word-of-the-day-landing';
-import { readerPlace } from '@/feed/reader-place';
 import { useFirstWeekStreak } from '@/feed/first-week';
 import { useFeedHeaderRows } from '@/feed/feed-page';
 import { ShownCardFeatures } from '@/entries/card-features';
@@ -74,8 +73,7 @@ function FeedScreen() {
   const voice = useSettings().current.narratorVoice;
   const feed = useFeed(pager, {
     clock: deviceClock,
-    landing: wordOfTheDayLanding,
-    place: readerPlace,
+    place: useShell().readerPlace,
     voice,
   });
   const { colors } = useTokens();

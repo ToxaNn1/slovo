@@ -1,5 +1,6 @@
 import {
   createAnalytics,
+  createReaderPlace,
   createSettings,
   openComposition,
   openCounterSending,
@@ -33,6 +34,7 @@ import {
 
 import { edition as shipped } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
+import { keep } from '../keep';
 import { openOnce, type Opening } from '../opening';
 import type { EditionSwitches, OpenedSettings, Shell } from '../shell-value';
 
@@ -296,6 +298,7 @@ export function testShell(overrides: Partial<Shell> = {}): Shell {
         }),
       { onError },
     ),
+    readerPlace: createReaderPlace({ kept: keep }),
     shareCard: undefined,
     shareFile: undefined,
     ...overrides,
