@@ -717,9 +717,11 @@ const KeptEntrySchema = z.object({
  * them, in the order they were kept, a tombstone left out, and the Entries
  * its Favorites, Collections, Hidden Entries and «Знаю» / «Не знаю» marks
  * name, as the content database keeps them now; an id the Edition has no
- * record of has none.
+ * record of has none. Its Sessions, newest first, are when each began and
+ * was last used, with no id, token, IP address or user agent.
  */
 export const AccountDetailSchema = AccountRowSchema.extend({
+  sessions: z.array(z.object({ startedAt: z.string(), lastUsedAt: z.string() })),
   editions: z.array(
     z.object({
       editionId: z.string(),
@@ -732,6 +734,26 @@ export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
 /** How many Accounts Безпека lists on one page. */
 export const ACCOUNTS_PAGE_SIZE = 50;
+
+/** How many anonymous readers Безпека lists on one page. */
+export const ANONYMOUS_READERS_PAGE_SIZE = 50;
+
+/**
+ * One reader as PostHog keeps them, by the Install id alone: never an
+ * Account id, an email or a Session, and nothing that leads to an Account.
+ */
+export const AnonymousReaderSchema = z.object({
+  installId: z.string(),
+  /** The Editions the reader's Analytics events came from, in order. */
+  editionIds: z.array(z.string()),
+  firstSeenAt: z.iso.datetime(),
+  lastSeenAt: z.iso.datetime(),
+  /** The Відвідини the reader began. */
+  visits: z.number().int().nonnegative(),
+  /** Every Analytics event of the reader. */
+  events: z.number().int().nonnegative(),
+});
+export type AnonymousReader = z.infer<typeof AnonymousReaderSchema>;
 
 /** How many records the content editor lists on one page. */
 export const CONTENT_PAGE_SIZE = 50;
@@ -1817,13 +1839,39 @@ export const adminContract = {
       }),
     ),
 
+  anonymousReaders: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/anonymous-readers',
+      summary:
+        'The readers PostHog keeps by their Install id, newest last seen first, a page of 50 at a time with the count of all',
+      description:
+        'A Безпека procedure: a Власник only, and never logged. Over every Edition and all the time PostHog keeps, cached for 10 minutes; no Account id, email or Session.',
+      tags: ['admin'],
+    })
+    .errors(ANALYTICS_ERRORS)
+    .input(
+      z.strictObject({
+        /** The page from 1, of `ANONYMOUS_READERS_PAGE_SIZE` readers; past the last one it lists none. */
+        page: z.coerce.number<number>().int().positive().optional(),
+      }),
+    )
+    .output(
+      z.object({
+        readers: z.array(AnonymousReaderSchema),
+        /** How many readers there are, on every page. */
+        total: z.number().int().nonnegative(),
+        fetchedAt: FetchedAtSchema,
+      }),
+    ),
+
   getAccount: procedure
     .route({
       method: 'GET',
       path: '/admin/accounts/{accountId}',
       summary: "One reader's Account with its Sync records in every Edition, read only",
       description:
-        'A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.',
+        'A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods, when each Session began and was last used and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)

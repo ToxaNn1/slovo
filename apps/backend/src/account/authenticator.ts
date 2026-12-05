@@ -348,6 +348,14 @@ export function createAuthenticator(
 
     accountById: (accountId) => readerAccountWhere(eq(accounts.id, accountId)),
 
+    // better-auth moves `updated_at` with `expires_at` each day a Session is used.
+    sessionTimesOf: (accountId) =>
+      database.db
+        .select({ startedAt: sessions.createdAt, lastUsedAt: sessions.updatedAt })
+        .from(sessions)
+        .where(eq(sessions.accountId, accountId))
+        .orderBy(desc(sessions.createdAt)),
+
     async accounts({ search, offset, limit }) {
       // The search is text: LIKE's wildcards and its escape character match only themselves.
       const holds = like(accounts.email, `%${search.replace(/[\\%_]/g, '\\$&')}%`);
