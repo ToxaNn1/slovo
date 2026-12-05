@@ -76,6 +76,7 @@ export {
   type AccountRecord,
   type AccountsPage,
   type ReaderAccount,
+  type SessionTimes,
   type RecordedSignInMethod,
   type AnalyticsAnswer,
   type AnalyticsPeriod,
