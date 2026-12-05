@@ -182,6 +182,11 @@ export interface AnalyticsReader {
   readonly distinctId: string;
   /** The Edition the event comes from, so the admin reads each Edition apart. */
   readonly edition: string;
+  /**
+   * Whether the reader is signed in to the Account (ADR 0225): a yes or no
+   * and nothing more of the Account, read at each event.
+   */
+  readonly signedIn: boolean;
   readonly variants: Readonly<Partial<Record<VariantProperty, Variant>>>;
 }
 
@@ -219,14 +224,18 @@ export interface AnalyticsSink {
 const everyFeature = FeatureSwitchesSchema.keyof().options;
 
 /** The reader an event comes from, by the verdicts in effect now. */
-function readerOf(edition: string, { installId, verdicts }: AnalyticsSwitches): AnalyticsReader {
+function readerOf(
+  edition: string,
+  signedIn: boolean,
+  { installId, verdicts }: AnalyticsSwitches,
+): AnalyticsReader {
   const variants: Partial<Record<VariantProperty, Variant>> = {};
   for (const feature of everyFeature) {
     const verdict = verdicts[feature];
     if (verdict.on && verdict.variant !== undefined)
       variants[`variant_${feature}`] = verdict.variant;
   }
-  return { distinctId: installId, edition, variants };
+  return { distinctId: installId, edition, signedIn, variants };
 }
 
 /**
@@ -267,12 +276,15 @@ export function createAnalytics({
   userState,
   sink,
   consent,
+  signedIn = () => false,
 }: {
   edition: Pick<Edition, 'id' | 'isFeatureEnabled'>;
   userState: Pick<UserState, 'read'>;
   sink?: AnalyticsSink | undefined;
   /** The Statistics consent of this device (ADR 0210); without it, no one is asked. */
   consent?: StatisticsConsent | undefined;
+  /** Whether the reader is signed in now (ADR 0225); without it, as where the app has no Account, never. */
+  signedIn?: (() => boolean) | undefined;
 }): Analytics {
   return {
     async track(event, properties) {
@@ -282,7 +294,7 @@ export function createAnalytics({
       if (eventSwitch !== undefined && !edition.isFeatureEnabled(eventSwitch)) return;
       // Read here, in one turn, so an event reaches the port as soon as before the consent.
       if (!sharedBy(await userState.read(userStateRecords.shareCounters), consent)) return;
-      sink.port.track(event, properties, readerOf(edition.id, sink.switches));
+      sink.port.track(event, properties, readerOf(edition.id, signedIn(), sink.switches));
     },
     stop: () => {
       sink?.port.stop();

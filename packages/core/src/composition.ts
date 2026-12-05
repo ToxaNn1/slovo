@@ -484,7 +484,13 @@ export async function openComposition({
   // The Cycle reads the eligible Entries first; the Feed, the plan and the Game follow it.
   eligibility.subscribe(() => cycle.readEligibleAgain());
   const wordOfTheDay = await openWordOfTheDay({ cycle, userState, clock });
-  const analytics = createAnalytics({ edition, userState, sink: analyticsSink, consent });
+  const analytics = createAnalytics({
+    edition,
+    userState,
+    sink: analyticsSink,
+    consent,
+    signedIn,
+  });
   const { history, recorder } = await openHistory({ rows, userState, clock });
   const xpLog = await openXpLog({
     edition,

@@ -67,8 +67,16 @@ export async function openAccount({
   consent?: StatisticsConsent | undefined;
 }): Promise<Account> {
   const api = accountRequests(backend, edition.id);
-  const analytics = createAnalytics({ edition, userState, sink: analyticsSink, consent });
   const kept = await sessions.read();
+  // Signed in while this device holds a Session: read at each event, so it
+  // follows a sign-in and a sign-out at once (ADR 0225).
+  const analytics = createAnalytics({
+    edition,
+    userState,
+    sink: analyticsSink,
+    consent,
+    signedIn: () => session.token !== undefined,
+  });
   const retried: Retried = (call) => withRetries(call, { schedule, random });
   const signOuts = await openUntoldSignOuts({ sessions, api, retried });
   const session = createDeviceSession({ kept, sessions, googleSheet, clock, analytics, signOuts });
