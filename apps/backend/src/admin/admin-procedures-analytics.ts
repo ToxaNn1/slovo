@@ -1,0 +1,238 @@
+import { ALL_EDITIONS } from '@slovo/contracts/admin-api';
+import type { AdminAnalytics, Edition } from '@slovo/server-core';
+
+import { countriesOf } from '../analytics/time-zone-countries';
+import type { LandingVisitsReader } from '../analytics/web-analytics';
+import { adminImplementer } from './admin-procedures-parts';
+
+/** The period an Аналітика read covers, from its input. */
+const periodOf = ({ from, to }: { from: string; to: string }) => ({ from, to });
+
+/** Аналітика: the readers' use of the Editions served, and the landing site's visits. */
+export function analyticsProcedures({
+  analytics,
+  landingVisits,
+  served,
+}: {
+  readonly analytics: AdminAnalytics;
+  readonly landingVisits: LandingVisitsReader;
+  /** The Editions the backend serves, which an Аналітика read sums. */
+  readonly served: readonly Edition[];
+}) {
+  const os = adminImplementer();
+
+  /** The Editions an Аналітика read sums: the one named, or every Edition served for `all`. */
+  function editionIdsOf(editionId: string, errors: { NOT_FOUND: () => Error }): string[] {
+    const ids = served.map(({ config }) => config.id);
+    if (editionId === ALL_EDITIONS) return ids;
+    if (!ids.includes(editionId)) throw errors.NOT_FOUND();
+    return [editionId];
+  }
+
+  return {
+    analyticsOverview: os.analyticsOverview.handler(async ({ input, errors }) => {
+      const read = await analytics.overview(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { activeByDay, visitsByDay, medianVisitSeconds, minutesByDay, minutesPerReader } =
+        read.value;
+      return {
+        activeByDay: [...activeByDay],
+        visitsByDay: [...visitsByDay],
+        medianVisitSeconds,
+        minutesByDay: [...minutesByDay],
+        minutesPerReader,
+        retention: [...read.value.retention],
+        entriesPerVisit: read.value.entriesPerVisit,
+        entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
+        openings: [...read.value.openings],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsAudience: os.analyticsAudience.handler(async ({ input, errors }) => {
+      const read = await analytics.audience(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return {
+        devices: [...read.value.devices],
+        appVersions: [...read.value.appVersions],
+        languages: [...read.value.languages],
+        timeZones: [...read.value.timeZones],
+        countries: [...countriesOf(read.value.timeZones)],
+        osVersions: [...read.value.osVersions],
+        screenSizes: [...read.value.screenSizes],
+        signIns: [...read.value.signIns],
+        notificationPermission: read.value.notificationPermission,
+        notificationsOpened: [...read.value.notificationsOpened],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsGames: os.analyticsGames.handler(async ({ input, errors }) => {
+      const read = await analytics.games(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return { games: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
+    }),
+
+    analyticsScreens: os.analyticsScreens.handler(async ({ input, errors }) => {
+      const read = await analytics.screens(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { screens, features, taps } = read.value;
+      return {
+        screens: [...screens],
+        features: [...features],
+        taps: taps.map(({ screen, count, controls }) => ({
+          screen,
+          count,
+          controls: [...controls],
+        })),
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
+      const read = await analytics.habits(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { quickQuestions, ...rows } = read.value;
+      return {
+        dailyGoalsChosen: [...rows.dailyGoalsChosen],
+        dailyGoalsMetByDay: [...rows.dailyGoalsMetByDay],
+        streaksBrokenByDay: [...rows.streaksBrokenByDay],
+        freezesUsedByDay: [...rows.freezesUsedByDay],
+        breaksStartedByDay: [...rows.breaksStartedByDay],
+        levelsReached: [...rows.levelsReached],
+        badgesEarned: [...rows.badgesEarned],
+        dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
+        reviewAnswers: [...rows.reviewAnswers],
+        quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
+        moodsChosen: [...rows.moodsChosen],
+        moodsUnpickedByDay: [...rows.moodsUnpickedByDay],
+        moodsSkippedByDay: [...rows.moodsSkippedByDay],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
+      const editionIds = editionIdsOf(input.editionId, errors);
+      const read = await analytics.contentUse(editionIds, periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      // A Category by its name in the Editions read; one they no longer have keeps its id.
+      const names = new Map(
+        served
+          .filter(({ config }) => editionIds.includes(config.id))
+          .flatMap(({ config }) =>
+            config.categories.map(({ id, displayName }) => [id, displayName]),
+          ),
+      );
+      const { marksByCategory, ...cards } = read.value;
+      return {
+        marksByRarity: [...cards.marksByRarity],
+        marksByCategory: marksByCategory.map((row) => ({
+          ...row,
+          key: names.get(row.key) ?? row.key,
+        })),
+        marksByEntryKind: [...cards.marksByEntryKind],
+        pronunciations: [...cards.pronunciations],
+        historyOpens: [...cards.historyOpens],
+        favoritesAdded: [...cards.favoritesAdded],
+        favoritesRemoved: [...cards.favoritesRemoved],
+        shares: [...cards.shares],
+        searchesWithoutResult: [...cards.searchesWithoutResult],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    variantResults: os.variantResults.handler(async ({ input, errors }) => {
+      const read = await analytics.variants(editionIdsOf(input.editionId, errors), input.feature);
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return { variants: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
+    }),
+
+    analyticsContent: os.analyticsContent.handler(async ({ input, errors }) => {
+      const { totals, top, countedFrom } = await analytics.content(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return {
+        ...totals,
+        top: { known: [...top.known], unknown: [...top.unknown], saved: [...top.saved] },
+        countedFrom: countedFrom ?? null,
+      };
+    }),
+
+    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(async ({ input, errors }) => {
+      const read = await analytics.onboardingChoices(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { funnel, settings, nps } = read.value;
+      return {
+        funnel: funnel === null ? null : { ...funnel, steps: [...funnel.steps] },
+        settings: settings.map(({ setting, values }) => ({ setting, values: [...values] })),
+        nps: nps === null ? null : { ...nps, scores: [...nps.scores] },
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => {
+      const { answers, countedFrom } = await analytics.onboarding(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { answers: [...answers], countedFrom: countedFrom ?? null };
+    }),
+
+    analyticsFavoritesAdds: os.analyticsFavoritesAdds.handler(async ({ input, errors }) => {
+      const weeks = await analytics.favoritesAdds(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
+    }),
+
+    // Never logged: reads are not (ADR 0088). Over every Edition served, by
+    // the Install id alone: nothing here leads to an Account.
+    anonymousReaders: os.anonymousReaders.handler(async ({ input, errors }) => {
+      const read = await analytics.anonymousReaders(
+        editionIdsOf(ALL_EDITIONS, errors),
+        input.page ?? 1,
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return {
+        readers: read.value.readers.map((reader) => ({
+          installId: reader.installId,
+          editionIds: [...reader.editionIds],
+          firstSeenAt: reader.firstSeenAt.toISOString(),
+          lastSeenAt: reader.lastSeenAt.toISOString(),
+          visits: reader.visits,
+          events: reader.events,
+        })),
+        total: read.value.total,
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    collectionLinks: os.collectionLinks.handler(async ({ input, errors }) => {
+      const { links, total } = await analytics.collectionLinks(
+        editionIdsOf(input.editionId, errors),
+        input.page ?? 1,
+      );
+      return {
+        links: links.map(({ name, entries, createdAt }) => ({
+          name,
+          entries,
+          createdAt: createdAt.toISOString(),
+        })),
+        total,
+      };
+    }),
+
+    readerCounts: os.readerCounts.handler(async ({ input, errors }) => {
+      return analytics.readers(editionIdsOf(input.editionId, errors), periodOf(input));
+    }),
+
+    landingVisits: os.landingVisits.handler(({ input }) =>
+      landingVisits.read({ from: input.from, to: input.to }),
+    ),
+  };
+}
