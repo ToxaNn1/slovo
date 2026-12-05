@@ -12,7 +12,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { useCascade } from '../primitives/useCascade';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import {
   entryCardFrame,
   swipeStampLayout,
@@ -53,7 +53,7 @@ export function YesterdayCard({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const gameHaptics = useGameHaptics();
   const entered = useCascade(0, {
     variant: 'rise',

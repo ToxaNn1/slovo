@@ -49,7 +49,6 @@ export {
   type FeedOpener,
   type LandingAsked,
   type ReaderPlace,
-  type WordOfTheDayLanding,
 } from './feed/reader-place';
 export { categoryFeedPage, type CategoryFeedPage } from './feed/category-feed';
 export { collectionFeedPage } from './feed/collection-feed';

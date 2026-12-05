@@ -21,13 +21,7 @@ import Animated, {
 import Svg, { Path, Polygon } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import {
-  PageActionsProvider,
-  useIsPageOnScreen,
-  useTurnToNextPage,
-  useTurnToNextPageOnUI,
-  useTurnToThisPage,
-} from '../primitives/VerticalPager';
+import { FeedPageActions, useFeedPage } from '../primitives/FeedPage';
 import { useUndoToast } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { demoCard, demoEdge, useSwipeDemo } from './swipe-demo';
@@ -150,10 +144,8 @@ export function SwipeMarks({
   const reduceMotion = useReduceMotion();
   const haptics = useHaptics();
   const showToast = useUndoToast();
-  const turnToNext = useTurnToNextPage();
-  const turnToNextOnUI = useTurnToNextPageOnUI();
-  const turnBackHere = useTurnToThisPage();
-  const onScreen = useIsPageOnScreen();
+  const { turnToNext, turnToNextOnUI, turnBackHere, phase } = useFeedPage();
+  const onScreen = phase !== 'waiting';
   /** The swipe hint's demo, which only the card on screen plays, and only while it can be swiped. */
   const swipeDemo = useSwipeDemo();
   const demo = onScreen && !concealed ? swipeDemo : undefined;
@@ -421,7 +413,7 @@ export function SwipeMarks({
     fill && mark !== undefined && stampHeight > 0 ? stampHeight + swipeStampLayout.coverReach : 0;
 
   return (
-    <PageActionsProvider actions={markActions} onAction={onAction}>
+    <FeedPageActions actions={markActions} onAction={onAction}>
       {/* A card that fills its page leaves room under it for the stamp, which the page would cut. */}
       <View testID="swipe-frame" style={[styles.frame, fill && styles.filled]}>
         <GestureDetector gesture={pan}>
@@ -531,7 +523,7 @@ export function SwipeMarks({
           </Animated.View>
         </GestureDetector>
       </View>
-    </PageActionsProvider>
+    </FeedPageActions>
   );
 }
 

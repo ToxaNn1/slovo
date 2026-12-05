@@ -35,7 +35,7 @@ import {
   roleTextSize,
 } from '../tokens';
 import { bezier, REDUCED_FADE } from './timing';
-import { useIsPageOnScreen } from './VerticalPager';
+import { useFeedPage } from './FeedPage';
 
 /** The colour of each paint role of the Mascot's vector. */
 type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
@@ -266,7 +266,7 @@ function useSleepMarkDrift(index: number, scale: number) {
   const delay = delays[index] ?? 0;
 
   // A page waiting off screen in the Feed keeps its loops still (27.11 pass).
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
 
   useEffect(() => {
     cancelAnimation(cycle);
@@ -305,7 +305,7 @@ function useRayFlicker() {
   const reduceMotion = useReduceMotion();
   const cycle = useSharedValue(0);
   const { duration, opacities } = mascotRayFlicker;
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
 
   useEffect(() => {
     cancelAnimation(cycle);
@@ -378,7 +378,7 @@ function useFigureMotion(state: MascotState) {
   const progress = useSharedValue(0);
   const shown = useSharedValue(reduceMotion ? 0 : 1);
   // Off screen it stands still and moves once its page comes on screen.
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
   const plan = reduceMotion || !onScreen ? undefined : mascotMotion[state];
 
   useEffect(() => {

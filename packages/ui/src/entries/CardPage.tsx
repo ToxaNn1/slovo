@@ -1,30 +1,24 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCardRoom } from '../primitives/FeedPageFrame';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { space } from '../tokens';
 
 /**
- * The page an Entry card lays itself out on: the room above it, as a fixed
- * frame and as a card that scrolls, and the testID its frame or scroll takes
- * after.
+ * The page an Entry card lays itself out on: the testID its frame or scroll
+ * takes after. The room above it is the Feed page's (`FeedPageFrame`).
  */
 export interface EntryCardPage {
   /** Names the frame `<testID>-frame` and the scroll `<testID>-scroll`. */
   testID: string;
-  clearance: {
-    /** Above a tabbed card in its fixed frame. */
-    framed: number;
-    /** Above the red card of the Word of the Day that scrolls. */
-    scrolled: number;
-  };
 }
 
 /**
  * A tabbed card is a fixed frame the page's height: nothing around it scrolls,
  * only an opened tab inside it, so its frame and tab bar never move.
  * Any other card, the red one of the Word of the Day Self-check keeps closed,
- * scrolls, under the room above it.
+ * scrolls, under the room its Feed page leaves above it.
  */
 export function CardPage({
   page,
@@ -35,17 +29,18 @@ export function CardPage({
   framed: boolean;
   children: ReactNode;
 }) {
+  const room = useCardRoom();
   return framed ? (
     <View
       testID={`${page.testID}-frame`}
-      style={[styles.page, styles.content, { paddingTop: page.clearance.framed }]}
+      style={[styles.page, styles.content, { paddingTop: room.framed }]}
     >
       {children}
     </View>
   ) : (
     <PagerScrollView
       testID={`${page.testID}-scroll`}
-      contentContainerStyle={[styles.content, { paddingTop: page.clearance.scrolled }]}
+      contentContainerStyle={[styles.content, { paddingTop: room.scrolled }]}
     >
       {children}
     </PagerScrollView>

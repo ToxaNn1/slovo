@@ -65,6 +65,7 @@ jest.mock('expo-updates', () => ({ updateId: null }));
 
 /** The Recording of the sample Word in each Narrator Voice, as the audio module gets it. */
 const sampleRecordings: Record<string, number> = {
+  solomiia: 105,
   oksana: 101,
   taras: 102,
   marta: 103,
@@ -435,7 +436,7 @@ describe('Settings › «Голос диктора»', () => {
     expect(
       within(voiceScreen).getByText('Хто читає слова вголос на картці та в іграх.'),
     ).toBeOnTheScreen();
-    expect(within(voiceScreen).getByTestId('narrator-voice-voice-oksana')).toBeSelected();
+    expect(within(voiceScreen).getByTestId('narrator-voice-voice-solomiia')).toBeSelected();
   });
 
   it('chooses a voice from its tile and reads the sample Word in it at once', async () => {
@@ -462,9 +463,9 @@ describe('Settings › «Голос диктора»', () => {
     expect(playedRecordings).toEqual([sampleRecordings['marta']]);
   });
 
-  it('names the chosen voice on its row: «Оксана» as it ships, «Тарас» once chosen', async () => {
+  it('names the chosen voice on its row: «Соломія» as it ships, «Тарас» once chosen', async () => {
     await renderSettings();
-    expect(screen.getByRole('button', { name: 'Голос диктора, Оксана' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Голос диктора, Соломія' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('settings-row-narrator-voice'));
     await fireEvent.press(await screen.findByTestId('narrator-voice-voice-taras'));

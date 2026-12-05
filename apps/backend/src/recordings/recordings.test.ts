@@ -23,8 +23,8 @@ import type { RecordingGenerator, RecordingRequest } from './generator';
 import { createRecordings, RECORDING_LEASE_MS, RETIRED_FILE_KEPT_MS } from './recordings';
 
 const editions = readEditions(EDITIONS_DIR);
-const VOICES = ['oksana', 'taras', 'marta', 'ostap'];
-const DEFAULT_VOICE = 'oksana';
+const VOICES = ['solomiia', 'oksana', 'taras', 'marta', 'ostap'];
+const DEFAULT_VOICE = 'solomiia';
 
 /** A generator whose file is the voice and the text it read; it fails every text that starts with `failing`. */
 function fakeGenerator(
@@ -474,7 +474,7 @@ describe('the Recordings job', () => {
     const words = (await records({ editionId: 'uk', kind: 'word' })).total;
     const complete = await records({ editionId: 'uk', kind: 'word', recordings: 'complete' });
     expect(complete.records.map(({ id, recordings }) => ({ id, recordings }))).toEqual([
-      { id: sample, recordings: { live: 4, of: 4, allVoices: true } },
+      { id: sample, recordings: { live: 5, of: 5, allVoices: true } },
     ]);
     expect((await records({ editionId: 'uk', kind: 'word', recordings: 'incomplete' })).total).toBe(
       words - 1,
@@ -487,13 +487,13 @@ describe('the Recordings job', () => {
     await run(fakeGenerator());
     const listed = async () =>
       (await records({ editionId: 'uk', kind: 'word', query: 'обручичок' })).records[0]?.recordings;
-    expect(await listed()).toEqual({ live: 1, of: 4, allVoices: false });
+    expect(await listed()).toEqual({ live: 1, of: 5, allVoices: false });
 
     await expect(agent.admin.content.addOtherVoices({ editionId: 'uk', id })).rejects.toMatchObject(
       { code: 'FORBIDDEN' },
     );
     expect(await adminUser.admin.content.addOtherVoices({ editionId: 'uk', id })).toEqual({ id });
-    expect(await listed()).toEqual({ live: 1, of: 4, allVoices: true });
+    expect(await listed()).toEqual({ live: 1, of: 5, allVoices: true });
     await expect(
       adminUser.admin.content.addOtherVoices({ editionId: 'uk', id }),
     ).rejects.toMatchObject({ code: 'NOT_ADDABLE', data: { reason: 'listed' } });
@@ -511,7 +511,7 @@ describe('the Recordings job', () => {
     ]);
 
     await run(fakeGenerator());
-    expect(await listed()).toEqual({ live: 4, of: 4, allVoices: true });
+    expect(await listed()).toEqual({ live: 5, of: 5, allVoices: true });
 
     const other = await createWord(client, agent, batchId, 'ґудзичок', 1);
     await agent.admin.content.retire({

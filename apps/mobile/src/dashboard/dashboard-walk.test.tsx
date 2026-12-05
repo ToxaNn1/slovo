@@ -18,7 +18,6 @@ import { opened, switchedTo, testShell } from '../shell/test-support';
 import { Onboarding } from '../onboarding/onboarding';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
-import { wordOfTheDayLanding } from '../feed/word-of-the-day-landing';
 
 const { config } = activeEditionFiles;
 const { onboarding: steps } = editionStrings;
@@ -169,7 +168,7 @@ async function openApp(feedScreen: () => ReactElement = FeedScreen) {
     { shell },
   );
   await settle();
-  return { pathname: () => app.getPathname() };
+  return { pathname: () => app.getPathname(), landing: shell.readerPlace.landing };
 }
 
 beforeEach(() => {
@@ -377,11 +376,11 @@ describe('a landing on the Word of the Day card', () => {
       if (step === 'start') await pastTheRed();
     }
     await settle(() => {
-      wordOfTheDayLanding.ask('link');
+      app.landing.ask('link');
     });
     expect(app.pathname()).toBe('/');
     await settle(() => {
-      wordOfTheDayLanding.landed();
+      app.landing.landed();
     });
   });
 });

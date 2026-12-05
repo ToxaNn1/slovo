@@ -323,14 +323,14 @@ describe('the onboarding', () => {
     expect(screen.getByLabelText('Крок 3 з 8')).toBeTruthy();
     const row = (name: string) => screen.getByRole('button', { name }).props;
     // Nothing chosen yet: the Edition's default voice is.
-    expect(row('Оксана')).toMatchObject({ accessibilityState: { selected: true } });
-    for (const name of ['Тарас', 'Марта', 'Остап']) {
+    expect(row('Соломія')).toMatchObject({ accessibilityState: { selected: true } });
+    for (const name of ['Оксана', 'Тарас', 'Марта', 'Остап']) {
       expect(row(name)).toMatchObject({ accessibilityState: { selected: false } });
     }
 
     await press('onboarding-voice-list-taras');
     expect(row('Тарас')).toMatchObject({ accessibilityState: { selected: true } });
-    expect(row('Оксана')).toMatchObject({ accessibilityState: { selected: false } });
+    expect(row('Соломія')).toMatchObject({ accessibilityState: { selected: false } });
 
     await press('onboarding-next');
     expect(screen.getByText(strings.playStep.title)).toBeTruthy();
@@ -354,7 +354,7 @@ describe('the onboarding', () => {
       userState: readerState,
       defaults: loadEdition(activeEditionFiles.config).userSettingDefaults,
     });
-    expect((await settings.read()).narratorVoice).toBe('oksana');
+    expect((await settings.read()).narratorVoice).toBe('solomiia');
   });
 
   it('asks no question while the questionnaire is off', async () => {
