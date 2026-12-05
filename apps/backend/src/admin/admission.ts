@@ -80,6 +80,7 @@ const ADMISSION = {
   analyticsOverview: read(PEOPLE),
   analyticsAudience: read(PEOPLE),
   analyticsContent: read(PEOPLE),
+  analyticsContentUse: read(PEOPLE),
   analyticsGames: read(PEOPLE),
   analyticsScreens: read(PEOPLE),
   analyticsOnboarding: read(PEOPLE),
