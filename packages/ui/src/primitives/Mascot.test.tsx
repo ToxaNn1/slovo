@@ -4,18 +4,16 @@ import {
   coreTokens,
   DecorProvider,
   EditionProvider,
-  HapticsProvider,
   Mascot,
   MascotShownProvider,
   TokensProvider,
-  usePageTurnActions,
-  VerticalPager,
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
+import { FeedPage } from './FeedPage';
 
 const states: readonly MascotState[] = [
   'sleeps',
@@ -60,19 +58,6 @@ const { light } = coreTokens.colors;
 
 /** A `#RRGGBB` colour as react-native-svg hands it to the native side. */
 const argb = (hex: string) => parseInt(`FF${hex.slice(1)}`, 16);
-
-/** A page the pager turns from with its VoiceOver action. */
-function FirstPage() {
-  return <Text {...usePageTurnActions()}>First</Text>;
-}
-
-const haptics = {
-  selection: jest.fn(),
-  impactLight: jest.fn(),
-  impactMedium: jest.fn(),
-  success: jest.fn(),
-  warning: jest.fn(),
-};
 
 async function renderMascot(
   state: MascotState,
@@ -264,33 +249,20 @@ describe('Mascot', () => {
   });
 
   it('stands still on a Feed page waiting off screen, and bobs once the page is turned to', async () => {
-    await render(
+    const onPage = (phase: 'waiting' | 'current') => (
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <DecorProvider decor={withMascot}>
-          <HapticsProvider haptics={haptics}>
-            <VerticalPager
-              testID="pager"
-              items={['first', 'second']}
-              initialIndex={0}
-              onIndexChange={jest.fn()}
-              renderPage={(page) =>
-                page === 'second' ? <Mascot state="waits" line="A line" /> : <FirstPage />
-              }
-              turnActionLabels={{ next: 'Next page', previous: 'Previous page' }}
-            />
-          </HapticsProvider>
+          <FeedPage page={{ phase, inPager: true }}>
+            <Mascot state="waits" line="A line" />
+          </FeedPage>
         </DecorProvider>
-      </EditionProvider>,
+      </EditionProvider>
     );
-    await fireEvent(screen.getByTestId('pager'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-    });
+    await render(onPage('waiting'));
     await pass(1200);
     expect(figureNow().moving).toBe(false);
 
-    await fireEvent(screen.getByText('First'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'next' },
-    });
+    await screen.rerender(onPage('current'));
     await pass(2000);
     expect(figureNow().moving).toBe(true);
   });

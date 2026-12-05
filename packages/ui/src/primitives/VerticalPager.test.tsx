@@ -1,10 +1,5 @@
 import type { Haptics } from '@slovo/core';
-import {
-  HapticsProvider,
-  usePageTurnActions,
-  VerticalPager,
-  type VerticalPagerHandle,
-} from '@slovo/ui';
+import { HapticsProvider, useFeedPage, VerticalPager, type VerticalPagerHandle } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type Ref } from 'react';
@@ -21,7 +16,7 @@ const TURN_LABELS = { next: 'Next page', previous: 'Previous page' };
 
 /** A page whose text offers the page-turn actions to VoiceOver. */
 function TurnablePage({ page }: { page: string }) {
-  return <Text {...usePageTurnActions()}>{page}</Text>;
+  return <Text {...useFeedPage().turnActions}>{page}</Text>;
 }
 
 async function renderPager({

@@ -7,6 +7,8 @@ import {
   SaveProgressCard,
   EndOfCycleCard,
   EntryCard,
+  FeedHeaderBar,
+  FeedPageFrame,
   FirstWeekCard,
   GesturesHintSheet,
   RevealPace,
@@ -14,14 +16,14 @@ import {
   Placeholder,
   QuickQuestionRound,
   ClearOfToasts,
-  OverCardToasts,
   UndoToastProvider,
-  useCloseUndoToast,
   useTokens,
   VerticalPager,
   YesterdayCard,
   type VerticalPagerHandle,
   useGesturesDemo,
+  type FeedHeaderRows,
+  type FeedPageLayout,
 } from '@slovo/ui';
 import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
@@ -33,19 +35,11 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
+import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
-import { wordOfTheDayLanding } from '@/feed/word-of-the-day-landing';
-import { readerPlace } from '@/feed/reader-place';
 import { useFirstWeekStreak } from '@/feed/first-week';
-import {
-  entryPage,
-  FeedHeaderBar,
-  FeedPageFrame,
-  useFeedHeaderRows,
-  type FeedHeaderRows,
-  type FeedPageLayout,
-} from '@/feed/feed-page';
+import { useFeedHeaderRows } from '@/feed/feed-page';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useGesturesHint } from '@/feed/gestures-hint';
@@ -79,8 +73,7 @@ function FeedScreen() {
   const voice = useSettings().current.narratorVoice;
   const feed = useFeed(pager, {
     clock: deviceClock,
-    landing: wordOfTheDayLanding,
-    place: readerPlace,
+    place: useShell().readerPlace,
     voice,
   });
   const { colors } = useTokens();
@@ -102,7 +95,6 @@ function FeedScreen() {
     foldWeeklyRecap,
     restoreWeeklyRecap,
   } = feed;
-  const closeUndoToast = useCloseUndoToast();
   // Kept from render to render: a swipe re-renders the pager, and its pages
   // re-render only when their card changes.
   const renderPage = useCallback(
@@ -129,10 +121,6 @@ function FeedScreen() {
       restoreWeeklyRecap,
     ],
   );
-  // The undo toast of a side swipe goes once the reader moves on to another card.
-  const onIndexChange = useCallback(() => {
-    closeUndoToast();
-  }, [closeUndoToast]);
 
   if (cards.length === 0)
     return <Placeholder message={editionStrings.noWords[mixPlaceOf(inEffect)]} />;
@@ -151,7 +139,6 @@ function FeedScreen() {
               renderPage={renderPage}
               // A card's page stays drawn as it is when a card before it leaves.
               pageKey={pageKey}
-              onIndexChange={onIndexChange}
               // The reader's place hears of a turn once the page rests (27.11 pass).
               onIndexSettled={onCardChange}
               turnActionLabels={turnActionLabels}
@@ -229,21 +216,19 @@ const FeedPage = memo(function FeedPage({
       // In the Word card's frame, so both cards are the same height (owner 16.11).
       <FeedPageFrame position={position} header={header} layout={{ style: 'hero', under: 'card' }}>
         {/* A side swipe's toast that lands on the card stays clear of its options. */}
-        <OverCardToasts>
-          <QuickQuestionRound
-            title={feedStrings.quickQuestion}
-            round={card.round}
-            label={
-              card.source.kind === 'game-mode'
-                ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
-                : feedStrings.quickQuestion
-            }
-            answer={card.answer}
-            onAnswer={(option) => {
-              onAnswerQuickQuestion(position, option);
-            }}
-          />
-        </OverCardToasts>
+        <QuickQuestionRound
+          title={feedStrings.quickQuestion}
+          round={card.round}
+          label={
+            card.source.kind === 'game-mode'
+              ? gameModeStrings(editionStrings.game.modes, card.source.modeId).roundLabel
+              : feedStrings.quickQuestion
+          }
+          answer={card.answer}
+          onAnswer={(option) => {
+            onAnswerQuickQuestion(position, option);
+          }}
+        />
       </FeedPageFrame>
     );
   if (card.kind === 'notice')
@@ -267,7 +252,8 @@ const FeedPage = memo(function FeedPage({
         <EndOfCycleCard />
       </FeedPageFrame>
     );
-  const page = entryPage(header, position);
+  // The card lays out its own page, under the room its Feed page leaves it.
+  const page = { testID: `feed-card-${String(position)}` };
   if (card.kind === 'tip')
     return (
       <FeedPageFrame position={position} header={header}>
@@ -306,14 +292,6 @@ const FeedPage = memo(function FeedPage({
 
 /** An Entry's card in the Feed, with its action row or its corner and side swipes, whose toasts sit over it. */
 function SwipedEntryCard(props: Omit<ComponentProps<typeof EntryCard>, 'slots'>) {
-  return (
-    <OverCardToasts>
-      <SlottedEntryCard {...props} />
-    </OverCardToasts>
-  );
-}
-
-function SlottedEntryCard(props: Omit<ComponentProps<typeof EntryCard>, 'slots'>) {
   return <EntryCard {...props} slots={useEntrySlots(props.card)} />;
 }
 
