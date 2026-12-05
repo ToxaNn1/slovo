@@ -1,3 +1,4 @@
+import type { CounterEvent } from '@slovo/contracts';
 import type { AnalyticsPeriod, CounterStore } from '@slovo/server-core';
 import {
   and,
@@ -27,6 +28,32 @@ import {
   questionnaireCounters,
   statisticsOffCounters,
 } from '../database/schema';
+
+/** The counts of use an event may add to, each never taken away. */
+const USES = ['seen', 'listened', 'shared', 'gameRight', 'gameWrong'] as const;
+
+/** The event with each count of use it left out as zero. */
+const usesOf = ({
+  entryId,
+  known,
+  unknown,
+  saved,
+  seen = 0,
+  listened = 0,
+  shared = 0,
+  gameRight = 0,
+  gameWrong = 0,
+}: CounterEvent) => ({
+  entryId,
+  known,
+  unknown,
+  saved,
+  seen,
+  listened,
+  shared,
+  gameRight,
+  gameWrong,
+});
 
 /**
  * The Community Counters of every Edition and Entry, kept in the
@@ -98,14 +125,25 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
       // batches with the same Entries never wait on each other in a circle.
       const sorted = [...events].sort((a, b) => (a.entryId < b.entryId ? -1 : 1));
       const entryIds = sorted.map(({ entryId }) => entryId);
+      const counted = sorted.map(usesOf);
       const deltas = sql.join(
-        sorted.map(
-          ({ entryId, known, unknown, saved }) =>
-            sql`(${entryId}::text, ${known}::integer, ${unknown}::integer, ${saved}::integer)`,
+        counted.map(
+          ({ entryId, known, unknown, saved, seen, listened, shared, gameRight, gameWrong }) =>
+            sql`(${entryId}::text, ${known}::integer, ${unknown}::integer, ${saved}::integer,
+              ${seen}::integer, ${listened}::integer, ${shared}::integer,
+              ${gameRight}::integer, ${gameWrong}::integer)`,
         ),
         sql`, `,
       );
       const { known, unknown, saved } = communityCounters;
+      /** `column = column + deltas.<column>` for each count of use. */
+      const usesAdded = sql.join(
+        USES.map((use) => {
+          const name = sql.identifier(communityCounters[use].name);
+          return sql`${name} = ${communityCounters[use]} + deltas.${name}`;
+        }),
+        sql`, `,
+      );
       // An Entry is named once in a batch, so each saved +1 is one add.
       const added = sorted.filter(({ saved }) => saved === 1);
       // One transaction, so a batch is counted whole or not at all: a row of
@@ -134,8 +172,10 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
           update ${communityCounters}
           set ${sql.identifier(known.name)} = greatest(0, ${known} + deltas.known),
               ${sql.identifier(unknown.name)} = greatest(0, ${unknown} + deltas.unknown),
-              ${sql.identifier(saved.name)} = greatest(0, ${saved} + deltas.saved)
-          from (values ${deltas}) as deltas (entry_id, known, unknown, saved)
+              ${sql.identifier(saved.name)} = greatest(0, ${saved} + deltas.saved),
+              ${usesAdded}
+          from (values ${deltas}) as deltas (entry_id, known, unknown, saved,
+            seen, listened, shared, game_right, game_wrong)
           where ${communityCounters.editionId} = ${editionId}
             and ${communityCounters.entryId} = deltas.entry_id`);
         if (added.length === 0) return;
@@ -153,14 +193,7 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         db
           .insert(days)
           .values(
-            sorted.map(({ entryId, known, unknown, saved }) => ({
-              editionId,
-              day,
-              entryId,
-              known,
-              unknown,
-              saved,
-            })),
+            counted.map((counts) => ({ editionId, day, ...counts })),
           )
           .onConflictDoUpdate({
             target: [days.editionId, days.day, days.entryId],
@@ -168,6 +201,11 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
               known: sql`${days.known} + excluded.known`,
               unknown: sql`${days.unknown} + excluded.unknown`,
               saved: sql`${days.saved} + excluded.saved`,
+              seen: sql`${days.seen} + excluded.seen`,
+              listened: sql`${days.listened} + excluded.listened`,
+              shared: sql`${days.shared} + excluded.shared`,
+              gameRight: sql`${days.gameRight} + excluded.game_right`,
+              gameWrong: sql`${days.gameWrong} + excluded.game_wrong`,
             },
           }),
       );
