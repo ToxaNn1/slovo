@@ -743,7 +743,13 @@ function AnonymousReaders() {
               {readers.map((reader) => (
                 <tr key={reader.installId}>
                   <td className={`${cellClass} font-medium`}>
-                    Читач №{reader.installId.slice(0, 8)}
+                    <Link
+                      to="/security/readers/$installId"
+                      params={{ installId: reader.installId }}
+                      className="font-medium text-primary no-underline hover:underline"
+                    >
+                      Читач №{reader.installId.slice(0, 8)}
+                    </Link>
                   </td>
                   <td className={cellClass}>{reader.editionIds.join(', ')}</td>
                   <td className={cellClass}>{formatMoment(reader.firstSeenAt)}</td>

@@ -410,6 +410,7 @@ const storedIn1_0: readonly (readonly [
   ['correctionsWorkedThrough', 'c-1', 'correctionsWorkedThrough.c-1', 'true'],
   ['curatedCollectionsOpened', 'cc-1', 'curatedCollections.opened.cc-1', 'true'],
   ['historyCleared', '2026-10-30', 'historyCleared.2026-10-30', '{"entries":3,"words":2}'],
+  ['weeklySnapshotWeek', undefined, 'analytics.weeklySnapshotWeek', '"2026-10-26"'],
 ];
 
 describe('a user state kept by 1.0', () => {

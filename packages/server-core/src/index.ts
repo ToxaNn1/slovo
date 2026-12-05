@@ -40,6 +40,7 @@ export {
   type AnalyticsOverview,
   type AnalyticsScreens,
   type AnalyticsHabits,
+  type AnalyticsSnapshots,
   type GameModeCounts,
   type ScreenTaps,
   type PostHogRead,
@@ -51,6 +52,11 @@ export {
   type AnonymousReader,
   type AnonymousReadersPage,
 } from './analytics/anonymous-readers';
+export type {
+  AnonymousReaderDetail,
+  ReaderDevice,
+  ReaderVisit,
+} from './analytics/anonymous-reader';
 export { createSourceCache, type Fetched, type SourceCache } from './analytics/source-cache';
 export { createQueryQueue, type QueryQueue, type Wait } from './analytics/query-queue';
 export { createCommunityCounters, type CommunityCounters } from './counters/community-counters';

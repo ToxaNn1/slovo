@@ -317,7 +317,12 @@ describe('the Game and the Community Counters', () => {
     if (first === undefined) throw new Error('No Round');
 
     expect(app.knowledge.state.shown.get(answerOf(first).id)).toBe('unknown');
-    expect([...(await app.communityCounters.unsent())]).toEqual([]);
+    // The answers count as Game answers (#2492), never as a mark.
+    const unsent = [...(await app.communityCounters.unsent()).values()];
+    expect(unsent.map(({ known, unknown, saved }) => [known, unknown, saved])).toEqual(
+      unsent.map(() => [0, 0, 0]),
+    );
+    expect(unsent.some(({ gameWrong }) => gameWrong === 1)).toBe(true);
   });
 });
 

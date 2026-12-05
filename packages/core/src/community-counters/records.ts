@@ -5,6 +5,9 @@ import { declareRecords, InstantSchema } from '../user-state/user-state-record';
 /** A change of one Community Counter: one taken away, none or one added. */
 const CounterChangeSchema = z.literal([-1, 0, 1]);
 
+/** How many times an Entry was used one way and not yet sent; left out in a record from before the uses. */
+const UsesSchema = z.int().positive().optional();
+
 /** The records of the Community Counters. */
 export const communityCounterRecords = {
   /**
@@ -22,7 +25,7 @@ export const communityCounterRecords = {
   /**
    * The Community Counter changes counted and not yet sent, one record per
    * Entry, by Entry id: the change of its known, unknown and saved counts,
-   * merged. It stays on the device. A new key, so no migration.
+   * merged, and how many times it was used each way. It stays on the device. A new key, so no migration.
    */
   countersUnsent: declareRecords(
     'counters.unsent.',
@@ -30,6 +33,11 @@ export const communityCounterRecords = {
       known: CounterChangeSchema,
       unknown: CounterChangeSchema,
       saved: CounterChangeSchema,
+      seen: UsesSchema,
+      listened: UsesSchema,
+      shared: UsesSchema,
+      gameRight: UsesSchema,
+      gameWrong: UsesSchema,
     }),
     { sync: 'device-only' },
   ),

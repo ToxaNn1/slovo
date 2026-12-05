@@ -37,7 +37,8 @@ export interface AnalyticsEvents {
   readonly unknown: EntryEventProperties;
   readonly favoriteAdded: EntryEventProperties;
   readonly favoriteRemoved: EntryEventProperties;
-  readonly pronunciationPlayed: EntryEventProperties;
+  /** A Pronunciation played, with the id of the Narrator Voice that spoke it. */
+  readonly pronunciationPlayed: EntryEventProperties & { readonly narratorVoice: string };
   readonly wordHistoryOpened: EntryEventProperties;
   readonly screenViewed: { readonly screen: string };
   /** A held Streak freeze covered a missed day; the freezes held after it. */
@@ -68,8 +69,12 @@ export interface AnalyticsEvents {
     readonly durationSeconds: number;
     readonly played: number;
   };
-  /** The reader solved the Daily Crossword of the local date. */
-  readonly dailyCrosswordSolved: { readonly date: string };
+  /**
+   * The reader solved the Daily Crossword of the local date, in its Solve
+   * time: the whole seconds on screen, the background left out; none while
+   * `crosswordSolveTime` is off.
+   */
+  readonly dailyCrosswordSolved: { readonly date: string; readonly durationSeconds?: number };
   /** The reader answered an Entry due for Review. */
   readonly reviewAnswered: EntryEventProperties & { readonly mark: 'known' | 'unknown' };
   /**
@@ -97,7 +102,7 @@ export interface AnalyticsEvents {
   readonly onboardingStepViewed: { readonly step: OnboardingStepKind | 'rarityTest' };
   /** The onboarding finished, past its last step or skipped. */
   readonly onboardingFinished: { readonly skipped: boolean };
-  /** The reader answered «Рівень» (`level`) or «Навіщо» (`why`) with an option's id. */
+  /** The reader answered «Рівень» (`level`), «Навіщо» (`why`) or «Звідки?» (`source`) with an option's id. */
   readonly questionnaireAnswered: {
     readonly question: QuestionnaireQuestion;
     readonly answer: string;
@@ -120,6 +125,11 @@ export interface AnalyticsEvents {
    * for «Account created» of ADR 0068.
    */
   readonly signedIn: { readonly method: SignInMethod };
+  /**
+   * A setting changed to its value. A Notification time is sent as
+   * `notificationTime.word` or `notificationTime.reminder` with its hour alone,
+   * 0 to 23, never its minutes.
+   */
   readonly settingChanged: { readonly setting: string; readonly value: string | number | boolean };
   /** The app came to the foreground: a Visit («Відвідини») began. */
   readonly sessionStarted: Record<string, never>;
@@ -138,7 +148,34 @@ export interface AnalyticsEvents {
   readonly notificationPermissionAnswered: { readonly granted: boolean };
   /** The reader answered «Наскільки ймовірно, що ти порадиш застосунок?» from 0 to 10. */
   readonly npsAnswered: { readonly score: number };
+  /**
+   * Once per ISO week, on its first Visit: the Streak's length, the Level
+   * (none with Levels off) and the Favorites, Collections and Known counts.
+   * Numbers only: never a Word or a Collection's name.
+   */
+  readonly weeklySnapshot: {
+    readonly streak: number;
+    readonly level: number | null;
+    readonly favorites: number;
+    readonly collections: number;
+    readonly known: number;
+  };
+  /** The app was opened, once per Visit: where from, never what it opened. */
+  readonly appOpened: { readonly entryPoint: AppEntryPoint };
 }
+
+/** Where the app was opened from: its icon, the widget, a notification or a Collection Link. */
+export type AppEntryPoint = 'icon' | OutsideEntryPoint;
+
+/** An entry point that opens the app on something of its own, not from its icon. */
+export type OutsideEntryPoint = 'widget' | 'notification' | 'collectionLink';
+
+/**
+ * How near the Visit's beginning, before or after it, an opening from outside
+ * names the Visit's opening: the system hands the app its widget, notification
+ * or link at about the time it comes to the foreground, in either order.
+ */
+export const OPENING_WINDOW_MS = 10_000;
 
 /**
  * The Feature Switch each event of the admin's Аналітика goes behind, beside
@@ -156,6 +193,8 @@ const EVENT_SWITCHES: Partial<Record<AnalyticsEvent, FeatureSwitch>> = {
   gameFinished: 'analyticsGames',
   gameAbandoned: 'analyticsGames',
   controlTapped: 'analyticsTaps',
+  weeklySnapshot: 'analyticsWeeklySnapshot',
+  appOpened: 'analyticsAppOpened',
 };
 
 /**
@@ -182,6 +221,11 @@ export interface AnalyticsReader {
   readonly distinctId: string;
   /** The Edition the event comes from, so the admin reads each Edition apart. */
   readonly edition: string;
+  /**
+   * Whether the reader is signed in to the Account (ADR 0225): a yes or no
+   * and nothing more of the Account, read at each event.
+   */
+  readonly signedIn: boolean;
   readonly variants: Readonly<Partial<Record<VariantProperty, Variant>>>;
 }
 
@@ -203,6 +247,8 @@ export interface AnalyticsPort {
 /** Analytics as the Core uses it: an event goes to the port only while sharing is allowed. */
 export interface Analytics {
   track<E extends AnalyticsEvent>(event: E, properties: AnalyticsEvents[E]): Promise<void>;
+  /** Whether the gate lets the event through now, so `track` would send it. */
+  sends(event: AnalyticsEvent): Promise<boolean>;
   /** Tells the port sharing was turned off. */
   stop(): void;
 }
@@ -219,14 +265,18 @@ export interface AnalyticsSink {
 const everyFeature = FeatureSwitchesSchema.keyof().options;
 
 /** The reader an event comes from, by the verdicts in effect now. */
-function readerOf(edition: string, { installId, verdicts }: AnalyticsSwitches): AnalyticsReader {
+function readerOf(
+  edition: string,
+  signedIn: boolean,
+  { installId, verdicts }: AnalyticsSwitches,
+): AnalyticsReader {
   const variants: Partial<Record<VariantProperty, Variant>> = {};
   for (const feature of everyFeature) {
     const verdict = verdicts[feature];
     if (verdict.on && verdict.variant !== undefined)
       variants[`variant_${feature}`] = verdict.variant;
   }
-  return { distinctId: installId, edition, variants };
+  return { distinctId: installId, edition, signedIn, variants };
 }
 
 /**
@@ -246,13 +296,39 @@ export interface Visit {
   begin(at: Date): void;
   /** Ends the Visit under way and gives when it began; none while no Visit is under way. */
   end(): Date | undefined;
+  /** The app opened on something of its own from outside at `at`, in a Visit or just before one. */
+  openedFrom(entryPoint: OutsideEntryPoint, at: Date): void;
+  /**
+   * The Visit's opening, once it is known by `at` and only once per Visit: the
+   * entry point of an opening from outside within {@link OPENING_WINDOW_MS} of
+   * the Visit's beginning, or `icon` once the window passed with none; with
+   * `ending`, `icon` at once. None while no Visit is under way.
+   */
+  opening(at: Date, ending?: 'ending'): AppEntryPoint | undefined;
 }
 
 export function createVisit(): Visit {
   let started: Date | undefined;
+  let openingSent = false;
+  let outside: { readonly entryPoint: OutsideEntryPoint; readonly at: Date } | undefined;
   return {
     begin: (at) => {
       started = at;
+      openingSent = false;
+    },
+    openedFrom: (entryPoint, at) => {
+      outside = { entryPoint, at };
+    },
+    opening: (at, ending) => {
+      if (started === undefined || openingSent) return undefined;
+      const began = started.getTime();
+      if (outside !== undefined && Math.abs(outside.at.getTime() - began) <= OPENING_WINDOW_MS) {
+        openingSent = true;
+        return outside.entryPoint;
+      }
+      if (ending === undefined && at.getTime() - began < OPENING_WINDOW_MS) return undefined;
+      openingSent = true;
+      return 'icon';
     },
     end: () => {
       const began = started;
@@ -267,12 +343,15 @@ export function createAnalytics({
   userState,
   sink,
   consent,
+  signedIn = () => false,
 }: {
   edition: Pick<Edition, 'id' | 'isFeatureEnabled'>;
   userState: Pick<UserState, 'read'>;
   sink?: AnalyticsSink | undefined;
   /** The Statistics consent of this device (ADR 0210); without it, no one is asked. */
   consent?: StatisticsConsent | undefined;
+  /** Whether the reader is signed in now (ADR 0225); without it, as where the app has no Account, never. */
+  signedIn?: (() => boolean) | undefined;
 }): Analytics {
   return {
     async track(event, properties) {
@@ -282,7 +361,13 @@ export function createAnalytics({
       if (eventSwitch !== undefined && !edition.isFeatureEnabled(eventSwitch)) return;
       // Read here, in one turn, so an event reaches the port as soon as before the consent.
       if (!sharedBy(await userState.read(userStateRecords.shareCounters), consent)) return;
-      sink.port.track(event, properties, readerOf(edition.id, sink.switches));
+      sink.port.track(event, properties, readerOf(edition.id, signedIn(), sink.switches));
+    },
+    async sends(event) {
+      if (sink === undefined || !edition.isFeatureEnabled('analytics')) return false;
+      const eventSwitch = EVENT_SWITCHES[event];
+      if (eventSwitch !== undefined && !edition.isFeatureEnabled(eventSwitch)) return false;
+      return sharedBy(await userState.read(userStateRecords.shareCounters), consent);
     },
     stop: () => {
       sink?.port.stop();

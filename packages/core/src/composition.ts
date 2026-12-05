@@ -1,8 +1,11 @@
 import { createAnalytics, createVisit } from './analytics/analytics';
+import { createWeeklySnapshot } from './analytics/weekly-snapshot';
+import { countingGameAnswers, countingShellUses } from './community-counters/counted-uses';
 import { countersTurnOf, openCommunityCounters } from './community-counters/counter-deltas';
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
 import { closable } from './composition-closable';
 import { openCollectionLinks } from './composition-collection-links';
+import { createAppOpenings, withLinkOpening } from './composition-opening';
 import { openDashboardParts } from './composition-dashboard';
 import { openDayParts } from './composition-day';
 import { leaveUnhandled, type CompositionDependencies } from './composition-dependencies';
@@ -92,7 +95,13 @@ export async function openComposition({
     eligibility,
     reportError,
   });
-  const analytics = createAnalytics({ edition, userState, sink: analyticsSink, consent });
+  const analytics = createAnalytics({
+    edition,
+    userState,
+    sink: analyticsSink,
+    consent,
+    signedIn,
+  });
   const session = { edition, userState, clock, random, comparison, analytics, subjects };
   const { cycle, wordOfTheDay, history, recorder, xpLog, readerName, activeDays, day } =
     await openDayParts({
@@ -109,8 +118,10 @@ export async function openComposition({
     consent,
   });
   const entryEvents = createEntryEvents({ entries, analytics });
+  const openings = createAppOpenings({ analytics, visit, clock });
   const { entryEvent } = entryEvents;
   seen.subscribe((entryId) => entryEvent('seen', entryId));
+  seen.subscribe((entryId) => communityCounters.countUse(entryId, 'seen').catch(() => undefined));
   const knowledge = await openCompositionKnowledge({
     session,
     rows,
@@ -155,7 +166,7 @@ export async function openComposition({
     comparison,
     entries,
     history,
-    knowledge,
+    knowledge: countingGameAnswers(knowledge, communityCounters),
     xp: xpLog,
     userState,
     clock,
@@ -177,6 +188,21 @@ export async function openComposition({
     activeDays,
     communityCounters,
     entryEvent,
+  });
+  const weeklySnapshot = createWeeklySnapshot({
+    userState,
+    clock,
+    analytics,
+    numbers: () => {
+      const { streak, favorites: favoriteCount, known } = progress.state;
+      return {
+        streak,
+        level: xpLog.state.level?.level ?? null,
+        favorites: favoriteCount,
+        collections: collections.list.length,
+        known: Object.values(known).reduce((sum, count) => sum + count, 0),
+      };
+    },
   });
   await day.resume();
   // Once the day is turned to, so its hero is today's Word of the Day.
@@ -223,7 +249,10 @@ export async function openComposition({
     mood,
     favorites,
     collections,
-    ...openCollectionLinks({ backend, edition, rows, collections, schedule, random, stopped }),
+    ...withLinkOpening(
+      openings,
+      openCollectionLinks({ backend, edition, rows, collections, schedule, random, stopped }),
+    ),
     history,
     dataExport: () => buildDataExport({ userState, clock, edition, rows }),
     wordOfTheDayArchive,
@@ -270,7 +299,7 @@ export async function openComposition({
     }),
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
-    openedFromNotification: openedFromOutside,
+    openedFromNotification: openings.from('notification', openedFromOutside),
     // Opened from inside the app: nothing Seen.
     openedFromSearch: entryCard,
     entryRow: (entryId) => rows.row(entryId),
@@ -286,10 +315,22 @@ export async function openComposition({
       activeDays,
       userState,
       clock,
-      opened: openedFromOutside,
+      opened: openings.from('widget', openedFromOutside),
     }),
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
-    analytics: shellAnalytics({ analytics, entryEvent, visit, clock }),
+    analytics: countingShellUses(
+      shellAnalytics({
+        analytics,
+        entryEvents,
+        edition,
+        userState,
+        visit,
+        clock,
+        openings,
+        weeklySnapshot,
+      }),
+      communityCounters,
+    ),
     close,
   };
 }

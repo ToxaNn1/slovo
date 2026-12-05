@@ -262,7 +262,7 @@ export interface AnalyticsPeriod {
 /**
  * One aggregate read of the Analytics events of some Editions. Every read
  * answers counts per key only, never a person or an id, but
- * `anonymousReaders`.
+ * `anonymousReaders` and the reads of one reader by the Install id.
  */
 export type AnalyticsQuery =
   | {
@@ -438,6 +438,31 @@ export type AnalyticsQuery =
       readonly limit: number;
     }
   | {
+      /** The pronunciation plays by the Narrator Voice that spoke (key: its id; empty for a play sent without it). */
+      readonly kind: 'pronunciationsByNarratorVoice';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Solve time of the Daily Crosswords solved with one: how many
+       * (key: `solves`), the median seconds (key: `median`) and the lower and
+       * upper quartile (keys: `lower`, `upper`); no row while none was solved.
+       */
+      readonly kind: 'dailyCrosswordSeconds';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The changes of a Notification time by its slot and hour (key: `word`
+       * or `reminder`, one space, then the hour 0 to 23).
+       */
+      readonly kind: 'notificationHours';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
       readonly kind: 'npsScores';
       readonly editionIds: readonly string[];
@@ -460,6 +485,27 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /**
+       * The readers, by PostHog's person, by each number of their newest weekly
+       * snapshot in the period (key: the number): the Streak, the Level, the
+       * Favorites, Collections and Known counts.
+       */
+      readonly kind:
+        | 'snapshotStreak'
+        | 'snapshotLevel'
+        | 'snapshotFavorites'
+        | 'snapshotCollections'
+        | 'snapshotKnown';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
+      readonly kind: 'appOpenings';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
@@ -474,6 +520,47 @@ export type AnalyticsQuery =
        */
       readonly kind: 'anonymousReaders';
       readonly editionIds: readonly string[];
+    }
+  | {
+      /**
+       * One reader by the Install id, a query value, over all the time
+       * PostHog keeps, one kind per card of the reader's page in Безпека and
+       * never with an Account. `readerSeen`: one row, its key
+       * `anonymousReaderKey` of the reader, its count the reader's events;
+       * none for an id with no event. `readerVisits`: each ended Відвідини,
+       * newest first, at most `limit` (key: its end in Unix seconds and its
+       * seconds, one space between). `readerScreens`: the screens opened (key:
+       * the route), the most first. `readerTaps`: the taps (key: the screen's
+       * route and the control's id, one space between). `readerGames`: the
+       * Games started and finished (key: the Game Mode, the event's name and
+       * the status, empty for a start, one space apart). `readerEventsByDay`:
+       * the events (key: the Kyiv day and the event's name, one space
+       * between). `readerDevice`: the facts of the newest event, a row each
+       * (key: `device`, `os`, `app`, `language`, `timeZone` or `screen`, one
+       * space, then the value, empty when the event lacked it).
+       */
+      readonly kind:
+        | 'readerSeen'
+        | 'readerVisits'
+        | 'readerScreens'
+        | 'readerTaps'
+        | 'readerGames'
+        | 'readerEventsByDay'
+        | 'readerDevice';
+      readonly editionIds: readonly string[];
+      readonly installId: string;
+      readonly limit: number;
+    }
+  | {
+      /**
+       * The Variant one reader, by the Install id, is in of each of these A/B
+       * Feature Switches (key: the feature, one space, then the Variant of the
+       * newest event that has one, empty for none).
+       */
+      readonly kind: 'readerVariants';
+      readonly editionIds: readonly string[];
+      readonly installId: string;
+      readonly features: readonly string[];
     };
 
 /** A count of one key of an aggregate read. */

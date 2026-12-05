@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 
 import { PATCH_FORMAT, type ApiClient } from '@slovo/contracts/api';
+import { anonymousReaderKey } from '@slovo/server-core';
 import { eq, getTableColumns, is, type Column } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { expect, it } from 'vitest';
@@ -366,6 +367,36 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         anonymousReaders: async () => {
           await client.admin.anonymousReaders({}).catch(refused);
         },
+        anonymousReader: async () => {
+          await client.admin.anonymousReader({ installId: randomUUID() }).catch(refused);
+          // A Власник's answer of a reader who also has an Account: none of it leads there.
+          const backend = testApp({ database });
+          const owner = await signedInAdmin(backend, 'owner');
+          const email = `reader-${randomUUID()}@example.com`;
+          await signIn(email);
+          const [reader] = await db.select().from(accounts).where(eq(accounts.email, email));
+          if (reader === undefined) throw new Error(`${email} has no Account`);
+          const installId = randomUUID();
+          const seen = new Date('2026-12-01T10:00:00.000Z');
+          backend.posthog.answer('readerSeen', [
+            {
+              key: anonymousReaderKey({
+                installId,
+                editionIds: [EDITION],
+                firstSeenAt: seen,
+                lastSeenAt: seen,
+                visits: 1,
+              }),
+              count: 1,
+            },
+          ]);
+          const opened = await owner.client.admin.anonymousReader({ installId });
+          expect(opened.reader?.installId).toBe(installId);
+          const text = JSON.stringify(opened);
+          expect([...secrets, reader.id, email].filter((secret) => text.includes(secret))).toEqual(
+            [],
+          );
+        },
         getAccount: async () => {
           await client.admin.getAccount({ accountId: randomUUID() }).catch(refused);
           // A Власник's answer, from a backend of the same database whose sign-in this test does not keep.
@@ -419,6 +450,11 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         analyticsHabits: async () => {
           await client.admin
             .analyticsHabits({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        analyticsSnapshots: async () => {
+          await client.admin
+            .analyticsSnapshots({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
         analyticsContentUse: async () => {
