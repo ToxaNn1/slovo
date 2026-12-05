@@ -15,7 +15,7 @@ async function takes(
 
 describe('an Аналітика period', () => {
   it('takes only a day of the calendar', async () => {
-    const { analytics } = adminContract;
+    const { analyticsOverview: analytics } = adminContract;
     const period = (to: string) => ({ editionId: 'uk', from: '2026-11-01', to });
 
     expect(await takes(analytics, period('2026-11-13'))).toBe(true);
