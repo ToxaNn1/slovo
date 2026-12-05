@@ -334,6 +334,34 @@ export type AnalyticsQuery =
       readonly limit: number;
     }
   | {
+      /**
+       * The habits and the progress of «Звички й поступ», one kind per card.
+       * By day (key: the day): the Daily Goals met, the Streaks broken, the
+       * Streak freezes used, the Breaks started, the Daily Crosswords solved,
+       * the Moods unpicked and skipped. Readers by PostHog's person: the Daily
+       * Goal chosen (key: the goal, `none` for no goal), the Level reached (key:
+       * the Level), the Badge earned (key: the Badge). Times: the Review answers
+       * (key: the mark), the Quick Question answers (key: `true` when right,
+       * `false`), the Moods chosen (key: the Mood).
+       */
+      readonly kind:
+        | 'dailyGoalsChosen'
+        | 'dailyGoalsMetByDay'
+        | 'streaksBrokenByDay'
+        | 'freezesUsedByDay'
+        | 'breaksStartedByDay'
+        | 'levelsReached'
+        | 'badgesEarned'
+        | 'dailyCrosswordsByDay'
+        | 'reviewAnswers'
+        | 'quickQuestionAnswers'
+        | 'moodsChosen'
+        | 'moodsUnpickedByDay'
+        | 'moodsSkippedByDay';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];

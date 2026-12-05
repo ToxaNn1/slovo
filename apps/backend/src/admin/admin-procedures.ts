@@ -613,6 +613,28 @@ export function adminProcedures({
       };
     }),
 
+    analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
+      const read = await analytics.habits(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { quickQuestions, ...rows } = read.value;
+      return {
+        dailyGoalsChosen: [...rows.dailyGoalsChosen],
+        dailyGoalsMetByDay: [...rows.dailyGoalsMetByDay],
+        streaksBrokenByDay: [...rows.streaksBrokenByDay],
+        freezesUsedByDay: [...rows.freezesUsedByDay],
+        breaksStartedByDay: [...rows.breaksStartedByDay],
+        levelsReached: [...rows.levelsReached],
+        badgesEarned: [...rows.badgesEarned],
+        dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
+        reviewAnswers: [...rows.reviewAnswers],
+        quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
+        moodsChosen: [...rows.moodsChosen],
+        moodsUnpickedByDay: [...rows.moodsUnpickedByDay],
+        moodsSkippedByDay: [...rows.moodsSkippedByDay],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     variantResults: os.variantResults.handler(async ({ input, errors }) => {
       const read = await analytics.variants(editionIdsOf(input.editionId, errors), input.feature);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();

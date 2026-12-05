@@ -50,6 +50,7 @@ export {
   type AnalyticsAudience,
   type AnalyticsGames,
   type AnalyticsScreens,
+  type AnalyticsHabits,
   type AnalyticsContent,
   type AnalyticsOnboarding,
   type GameModeCounts,

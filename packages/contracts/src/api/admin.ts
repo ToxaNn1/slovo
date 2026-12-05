@@ -209,6 +209,36 @@ const AnalyticsScreensSchema = z.object({
 });
 export type AnalyticsScreens = z.infer<typeof AnalyticsScreensSchema>;
 
+/**
+ * «Звички й поступ» of an Edition over a period, from PostHog. A card whose
+ * event never came in the period has no rows, never a 0.
+ */
+const AnalyticsHabitsSchema = z.object({
+  /** The readers of each Daily Goal chosen (key: the goal, `none` for no goal), `none` first. */
+  dailyGoalsChosen: z.array(AnalyticsCountSchema),
+  dailyGoalsMetByDay: z.array(AnalyticsCountSchema),
+  streaksBrokenByDay: z.array(AnalyticsCountSchema),
+  freezesUsedByDay: z.array(AnalyticsCountSchema),
+  breaksStartedByDay: z.array(AnalyticsCountSchema),
+  /** The readers who reached each Level (key: the Level), the lowest first. */
+  levelsReached: z.array(AnalyticsCountSchema),
+  /** The readers who earned each Badge (key: the Badge's id), the most first. */
+  badgesEarned: z.array(AnalyticsCountSchema),
+  dailyCrosswordsByDay: z.array(AnalyticsCountSchema),
+  /** The Review answers of each mark (key: `known` or `unknown`). */
+  reviewAnswers: z.array(AnalyticsCountSchema),
+  /** The Quick Question answers and the share right, in whole percent; null without answers. */
+  quickQuestions: z
+    .object({ answered: CountSchema, rightPercent: z.number().int().min(0).max(100) })
+    .nullable(),
+  /** The times each Mood was chosen (key: the Mood's id), the most first. */
+  moodsChosen: z.array(AnalyticsCountSchema),
+  moodsUnpickedByDay: z.array(AnalyticsCountSchema),
+  moodsSkippedByDay: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsHabits = z.infer<typeof AnalyticsHabitsSchema>;
+
 /** A tab of the Аналітика read from PostHog over an Edition, or `all`, and a period. */
 const postHogTab = ({
   tab,
@@ -1805,6 +1835,13 @@ export const adminContract = {
     description:
       'The most viewed screens, the most used features and the most tapped controls: counts only, cached for 10 minutes.',
   }).output(AnalyticsScreensSchema),
+  analyticsHabits: postHogTab({
+    tab: 'habits',
+    summary:
+      '«Звички й поступ» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Daily Goals, Streaks, Levels, Badges, Daily Crosswords, Review and Quick Question answers, Moods: counts only, cached for 10 minutes.',
+  }).output(AnalyticsHabitsSchema),
 
   variantResults: procedure
     .route({

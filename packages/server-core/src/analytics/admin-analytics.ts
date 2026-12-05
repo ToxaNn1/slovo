@@ -77,6 +77,32 @@ export interface GameModeCounts {
 /** How many screens and features the Аналітика names. */
 export const TOP_SCREENS = 15;
 
+/**
+ * «Звички й поступ» of some Editions over a period. A card whose event never
+ * came in the period has no rows, never a 0.
+ */
+export interface AnalyticsHabits {
+  /** The readers of each Daily Goal chosen, `none` (no goal) first, then the smallest goal. */
+  readonly dailyGoalsChosen: readonly AnalyticsRow[];
+  readonly dailyGoalsMetByDay: readonly AnalyticsRow[];
+  readonly streaksBrokenByDay: readonly AnalyticsRow[];
+  readonly freezesUsedByDay: readonly AnalyticsRow[];
+  readonly breaksStartedByDay: readonly AnalyticsRow[];
+  /** The readers who reached each Level, the lowest first. */
+  readonly levelsReached: readonly AnalyticsRow[];
+  /** The readers who earned each Badge, the most first. */
+  readonly badgesEarned: readonly AnalyticsRow[];
+  readonly dailyCrosswordsByDay: readonly AnalyticsRow[];
+  /** The Review answers of each mark, `known` first. */
+  readonly reviewAnswers: readonly AnalyticsRow[];
+  /** The Quick Question answers and the share right, in whole percent; none without answers. */
+  readonly quickQuestions: { readonly answered: number; readonly rightPercent: number } | null;
+  /** The times each Mood was chosen, the most first. */
+  readonly moodsChosen: readonly AnalyticsRow[];
+  readonly moodsUnpickedByDay: readonly AnalyticsRow[];
+  readonly moodsSkippedByDay: readonly AnalyticsRow[];
+}
+
 /** How many screens the taps name, and how many controls of each. */
 export const TOP_TAPPED_SCREENS = 10;
 export const TOP_CONTROLS = 5;
@@ -134,6 +160,10 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsScreens>>;
+  habits(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<AnalyticsHabits>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
     editionIds: readonly string[],
@@ -259,6 +289,55 @@ export function createAdminAnalytics({
           rows({ kind: 'taps', ...over, limit: TAP_ROWS }),
         ]);
         return { screens: mostFirst(screens), features: mostFirst(features), taps: tapsOf(taps) };
+      }),
+
+    habits: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [
+          dailyGoalsChosen,
+          dailyGoalsMetByDay,
+          streaksBrokenByDay,
+          freezesUsedByDay,
+          breaksStartedByDay,
+          levelsReached,
+          badgesEarned,
+          dailyCrosswordsByDay,
+          reviewAnswers,
+          quickQuestionAnswers,
+          moodsChosen,
+          moodsUnpickedByDay,
+          moodsSkippedByDay,
+        ] = await Promise.all([
+          rows({ kind: 'dailyGoalsChosen', ...over }),
+          rows({ kind: 'dailyGoalsMetByDay', ...over }),
+          rows({ kind: 'streaksBrokenByDay', ...over }),
+          rows({ kind: 'freezesUsedByDay', ...over }),
+          rows({ kind: 'breaksStartedByDay', ...over }),
+          rows({ kind: 'levelsReached', ...over }),
+          rows({ kind: 'badgesEarned', ...over }),
+          rows({ kind: 'dailyCrosswordsByDay', ...over }),
+          rows({ kind: 'reviewAnswers', ...over }),
+          rows({ kind: 'quickQuestionAnswers', ...over }),
+          rows({ kind: 'moodsChosen', ...over }),
+          rows({ kind: 'moodsUnpickedByDay', ...over }),
+          rows({ kind: 'moodsSkippedByDay', ...over }),
+        ]);
+        return {
+          dailyGoalsChosen: byNumber(dailyGoalsChosen),
+          dailyGoalsMetByDay: everyDayOf(period, dailyGoalsMetByDay),
+          streaksBrokenByDay: everyDayOf(period, streaksBrokenByDay),
+          freezesUsedByDay: everyDayOf(period, freezesUsedByDay),
+          breaksStartedByDay: everyDayOf(period, breaksStartedByDay),
+          levelsReached: byNumber(levelsReached),
+          badgesEarned: mostFirstOf(badgesEarned),
+          dailyCrosswordsByDay: everyDayOf(period, dailyCrosswordsByDay),
+          reviewAnswers: [...reviewAnswers].sort((a, b) => a.key.localeCompare(b.key)),
+          quickQuestions: quickQuestionsOf(quickQuestionAnswers),
+          moodsChosen: mostFirstOf(moodsChosen),
+          moodsUnpickedByDay: everyDayOf(period, moodsUnpickedByDay),
+          moodsSkippedByDay: everyDayOf(period, moodsSkippedByDay),
+        };
       }),
 
     variants: (editionIds, feature) =>
@@ -395,4 +474,27 @@ function tapsOf(rows: readonly AnalyticsRow[]): ScreenTaps[] {
     }))
     .sort((a, b) => b.count - a.count || a.screen.localeCompare(b.screen))
     .slice(0, TOP_TAPPED_SCREENS);
+}
+
+/** The rows the most first, all of them. */
+const mostFirstOf = (rows: readonly AnalyticsRow[]) =>
+  [...rows].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+
+/** The rows by their number key, the smallest first; a key that is no number (`none`) before them. */
+function byNumber(rows: readonly AnalyticsRow[]): AnalyticsRow[] {
+  const numberOf = (key: string) => {
+    const value = Number(key);
+    return key === '' || Number.isNaN(value) ? -Infinity : value;
+  };
+  return [...rows].sort((a, b) => numberOf(a.key) - numberOf(b.key) || a.key.localeCompare(b.key));
+}
+
+/** The Quick Question answers and the share right, from the rows of `true` and `false`. */
+function quickQuestionsOf(
+  rows: readonly AnalyticsRow[],
+): { answered: number; rightPercent: number } | null {
+  const answered = sumOf(rows);
+  if (answered === 0) return null;
+  const right = rows.find(({ key }) => key === 'true')?.count ?? 0;
+  return { answered, rightPercent: Math.round((right / answered) * 100) };
 }
