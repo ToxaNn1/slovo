@@ -382,16 +382,39 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         switches: async () => {
           await client.admin.switches({ editionId: EDITION }).catch(refused);
         },
-        analytics: async () => {
+        analyticsOverview: async () => {
           await client.admin
-            .analytics({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .analyticsOverview({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        analyticsAudience: async () => {
+          await client.admin
+            .analyticsAudience({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        analyticsGames: async () => {
+          await client.admin
+            .analyticsGames({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        analyticsScreens: async () => {
+          await client.admin
+            .analyticsScreens({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
+        },
+        analyticsContentUse: async () => {
+          await client.admin
+            .analyticsContentUse({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
             .catch(refused);
         },
         variantResults: async () => {
           await client.admin.variantResults({ editionId: EDITION, feature: 'game' }).catch(refused);
         },
-        counters: async () => {
-          await client.admin.counters({ editionId: EDITION }).catch(refused);
+        analyticsContent: async () => {
+          await client.admin.analyticsContent({ editionId: EDITION }).catch(refused);
+        },
+        analyticsOnboarding: async () => {
+          await client.admin.analyticsOnboarding({ editionId: EDITION }).catch(refused);
         },
         readerCounts: async () => {
           await client.admin

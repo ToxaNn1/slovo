@@ -44,6 +44,16 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT toString(${property}) AS key, count() AS times FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
     values: { ...values, limit },
   });
+  /** The Known and Unknown marks by a property of the Entry, the mark and its value one space apart. */
+  const marksBy = (property: string) => ({
+    sql: `SELECT concat(event, ' ', coalesce(toString(properties.${property}), '')) AS key, count() FROM events WHERE event IN ('known', 'unknown') AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+    values,
+  });
+  /** The events of one name by one of their properties, an event without it under an empty key. */
+  const eventsBy = (event: string, property: string) => ({
+    sql: `SELECT coalesce(toString(properties.${property}), '') AS key, count() FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+    values,
+  });
   switch (query.kind) {
     case 'activeByDay':
       return byPeople(DAY);
@@ -88,6 +98,24 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return mostOf('screenViewed', 'properties.screen', query.limit);
     case 'features':
       return mostOf('featureUsed', 'properties.feature', query.limit);
+    case 'marksByRarity':
+      return marksBy('rarity');
+    case 'marksByCategory':
+      return marksBy('categoryId');
+    case 'marksByEntryKind':
+      return marksBy('entryKind');
+    case 'pronunciationsByEntryKind':
+      return eventsBy('pronunciationPlayed', 'entryKind');
+    case 'historyOpensByEntryKind':
+      return eventsBy('wordHistoryOpened', 'entryKind');
+    case 'favoritesAddedByEntryKind':
+      return eventsBy('favoriteAdded', 'entryKind');
+    case 'favoritesRemovedByEntryKind':
+      return eventsBy('favoriteRemoved', 'entryKind');
+    case 'sharesByCard':
+      return eventsBy('shareCardShared', 'card');
+    case 'searchesWithoutResultByLength':
+      return eventsBy('searchNoResult', 'queryLength');
   }
 }
 

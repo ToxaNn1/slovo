@@ -14,7 +14,7 @@ import { StyleSheet, View, type LayoutChangeEvent, type TextLayoutEvent } from '
  * narrower than the room, so rounding never pushes it back over the edge, and
  * a measured height may run half a point past its room and still fit.
  */
-export const fitSlack = { width: 1, height: 0.5 } as const;
+const fitSlack = { width: 1, height: 0.5 } as const;
 
 /**
  * The scale a line `natural` wide at full size is drawn at in a room `room`

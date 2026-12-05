@@ -34,6 +34,14 @@ async function analyticsBackend() {
 const periodRows = (counts: Readonly<Record<number, number>>) =>
   [1, 2, 3, 4, 5, 6, 7].map((day) => ({ key: `2026-11-0${String(day)}`, count: counts[day] ?? 0 }));
 
+/** The reads of the tabs fed by PostHog, each over an Edition and a period. */
+const postHogTabs = (client: Awaited<ReturnType<typeof analyticsBackend>>['client']) => [
+  client.admin.analyticsOverview,
+  client.admin.analyticsAudience,
+  client.admin.analyticsGames,
+  client.admin.analyticsScreens,
+];
+
 /** Lets the queries waiting in the queue start. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -49,23 +57,23 @@ describe('the Аналітика reads', () => {
     ]);
     app.posthog.answer('appVersions', [{ key: '1.4.0', count: 12 }]);
 
-    const overview = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const overview = await client.admin.analyticsOverview({ editionId: ids[0], ...PERIOD });
+    const audience = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
 
     expect(overview).toEqual({
       activeByDay: periodRows({ 1: 12 }),
       visitsByDay: periodRows({ 1: 30 }),
       medianVisitSeconds: 184,
+      minutesByDay: [],
+      minutesPerReader: null,
+      fetchedAt: new Date().toISOString(),
+    });
+    expect(audience).toEqual({
       devices: [
         { key: 'ios', count: 8 },
         { key: 'android', count: 4 },
       ],
       appVersions: [{ key: '1.4.0', count: 12 }],
-      minutesByDay: [],
-      minutesPerReader: null,
-      games: [],
-      screens: [],
-      features: [],
-      taps: [],
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toContainEqual({
@@ -86,7 +94,7 @@ describe('the Аналітика reads', () => {
       { key: '2026-11-02', count: 290 },
     ]);
 
-    const { minutesByDay, minutesPerReader } = await client.admin.analytics({
+    const { minutesByDay, minutesPerReader } = await client.admin.analyticsOverview({
       editionId: ids[0],
       ...PERIOD,
     });
@@ -104,7 +112,7 @@ describe('the Аналітика reads', () => {
     ]);
     app.posthog.answer('secondsByDay', [{ key: '2026-11-03', count: 120 }]);
 
-    const overview = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const overview = await client.admin.analyticsOverview({ editionId: ids[0], ...PERIOD });
 
     expect(overview.activeByDay).toEqual(periodRows({ 2: 9, 6: 4 }));
     expect(overview.minutesByDay).toEqual(periodRows({ 3: 2 }));
@@ -136,7 +144,7 @@ describe('the Аналітика reads', () => {
       { key: 'timed', count: 75 },
     ]);
 
-    const { games } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const { games } = await client.admin.analyticsGames({ editionId: ids[0], ...PERIOD });
 
     expect(games).toEqual([
       {
@@ -187,7 +195,7 @@ describe('the Аналітика reads', () => {
       { key: '/(tabs)/feed', count: 50 },
     ]);
 
-    const { taps } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const { taps } = await client.admin.analyticsScreens({ editionId: ids[0], ...PERIOD });
 
     expect(taps.map(({ screen }) => screen)).toEqual(['/(tabs)/feed', '/(tabs)/games']);
     expect(taps[0]?.count).toBe(19);
@@ -216,7 +224,10 @@ describe('the Аналітика reads', () => {
     app.posthog.answer('screens', many('/screen-'));
     app.posthog.answer('features', many('feature'));
 
-    const { screens, features } = await client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const { screens, features } = await client.admin.analyticsScreens({
+      editionId: ids[0],
+      ...PERIOD,
+    });
 
     expect(screens).toHaveLength(15);
     expect(screens[0]).toEqual({ key: '/screen-19', count: 19 });
@@ -227,7 +238,7 @@ describe('the Аналітика reads', () => {
 
   it('read every Edition served for `all`', async () => {
     const { app, client, ids } = await analyticsBackend();
-    await client.admin.analytics({ editionId: 'all', ...PERIOD });
+    await client.admin.analyticsOverview({ editionId: 'all', ...PERIOD });
     expect(app.posthog.asked.map(({ editionIds }) => [...editionIds].sort())).toContainEqual(
       [...ids].sort(),
     );
@@ -237,7 +248,7 @@ describe('the Аналітика reads', () => {
     const { app, client, ids } = await analyticsBackend();
     app.posthog.hold();
 
-    const read = client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const read = client.admin.analyticsOverview({ editionId: ids[0], ...PERIOD });
     await vi.waitFor(() => {
       expect(app.posthog.asked).toHaveLength(3);
     });
@@ -252,12 +263,12 @@ describe('the Аналітика reads', () => {
 
     app.posthog.releaseAll();
     await read;
-    expect(app.posthog.asked).toHaveLength(15);
+    expect(app.posthog.asked).toHaveLength(4);
   });
 
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
     const { app, client, ids } = await analyticsBackend();
-    const read = () => client.admin.analytics({ editionId: ids[0], ...PERIOD });
+    const read = () => client.admin.analyticsGames({ editionId: ids[0], ...PERIOD });
     const first = await read();
     const asked = app.posthog.asked.length;
 
@@ -272,13 +283,56 @@ describe('the Аналітика reads', () => {
     expect(fresh.fetchedAt).toBe(new Date().toISOString());
   });
 
-  it('answer «PostHog недоступний» while PostHog can not answer', async () => {
+  it('answer «PostHog недоступний» while PostHog can not answer, each tab', async () => {
     const { app, client, ids } = await analyticsBackend();
     app.posthog.down(true);
-    await expect(client.admin.analytics({ editionId: ids[0], ...PERIOD })).rejects.toMatchObject({
-      code: 'ANALYTICS_UNAVAILABLE',
-      status: 503,
-    });
+    for (const read of postHogTabs(client)) {
+      await expect(read({ editionId: ids[0], ...PERIOD })).rejects.toMatchObject({
+        code: 'ANALYTICS_UNAVAILABLE',
+        status: 503,
+      });
+    }
+  });
+
+  it('ask PostHog, for each tab, only the queries of its own cards', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const kindsOf = async (read: () => Promise<unknown>) => {
+      const before = app.posthog.asked.length;
+      await read();
+      return app.posthog.asked
+        .slice(before)
+        .map(({ kind }) => kind)
+        .sort();
+    };
+    const over = { editionId: ids[0], ...PERIOD };
+
+    expect(await kindsOf(() => client.admin.analyticsOverview(over))).toEqual([
+      'activeByDay',
+      'secondsByDay',
+      'visitSeconds',
+      'visitsByDay',
+    ]);
+    expect(await kindsOf(() => client.admin.analyticsAudience(over))).toEqual([
+      'appVersions',
+      'devices',
+    ]);
+    expect(await kindsOf(() => client.admin.analyticsGames(over))).toEqual([
+      'gameAbandonedSeconds',
+      'gameMedianSeconds',
+      'gameTotalSeconds',
+      'gamesFinished',
+      'gamesStarted',
+      'gamesWon',
+    ]);
+    expect(await kindsOf(() => client.admin.analyticsScreens(over))).toEqual([
+      'features',
+      'screens',
+      'taps',
+    ]);
+    expect(await kindsOf(() => client.admin.analyticsContent({ editionId: ids[0] }))).toEqual([]);
+    expect(await kindsOf(() => client.admin.analyticsOnboarding({ editionId: ids[0] }))).toEqual(
+      [],
+    );
   });
 
   it('answer the people of each Variant of an A/B switch', async () => {
@@ -300,11 +354,16 @@ describe('the Аналітика reads', () => {
     ]);
   });
 
-  it('answer 404 for an Edition the backend does not serve', async () => {
+  it('answer 404 for an Edition the backend does not serve, each tab', async () => {
     const { client } = await analyticsBackend();
-    await expect(client.admin.analytics({ editionId: 'nowhere', ...PERIOD })).rejects.toMatchObject(
-      { code: 'NOT_FOUND' },
-    );
+    for (const read of postHogTabs(client)) {
+      await expect(read({ editionId: 'nowhere', ...PERIOD })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    }
+    for (const read of [client.admin.analyticsContent, client.admin.analyticsOnboarding]) {
+      await expect(read({ editionId: 'nowhere' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    }
   });
 });
 
@@ -365,9 +424,13 @@ describe('no Аналітика read', () => {
       answer: 'only-starting',
     });
     const answers = [
-      await client.admin.analytics({ editionId: 'all', ...PERIOD }),
+      await client.admin.analyticsOverview({ editionId: 'all', ...PERIOD }),
+      await client.admin.analyticsAudience({ editionId: 'all', ...PERIOD }),
+      await client.admin.analyticsGames({ editionId: 'all', ...PERIOD }),
+      await client.admin.analyticsScreens({ editionId: 'all', ...PERIOD }),
       await client.admin.variantResults({ editionId: 'all', feature: 'dailyGoal' }),
-      await client.admin.counters({ editionId: 'all' }),
+      await client.admin.analyticsContent({ editionId: 'all' }),
+      await client.admin.analyticsOnboarding({ editionId: 'all' }),
       await client.admin.readerCounts({ editionId: 'all', ...PERIOD }),
     ];
     const allowed = new Set([
@@ -570,7 +633,7 @@ describe('the reader counts', () => {
 });
 
 describe('the Counters read', () => {
-  it('sums the Community Counters and the questionnaire answers stored, per Edition and for all', async () => {
+  it('sums the Community Counters on «Вміст» and the questionnaire answers on «Онбординг і налаштування», per Edition and for all', async () => {
     const { app, client, ids } = await analyticsBackend();
     // A Community Counter counts only live Entries of its Edition.
     await contentWordsOf(app.database, ids[0], ['w_a', 'w_b']);
@@ -594,7 +657,7 @@ describe('the Counters read', () => {
       answer: 'only-starting',
     });
 
-    expect(await client.admin.counters({ editionId: ids[0] })).toEqual({
+    expect(await client.admin.analyticsContent({ editionId: ids[0] })).toEqual({
       known: 2,
       unknown: 1,
       saved: 1,
@@ -603,11 +666,18 @@ describe('the Counters read', () => {
         unknown: [{ entryId: 'w_b', lemma: 'w_b', count: 1 }],
         saved: [{ entryId: 'w_a', lemma: 'w_a', count: 1 }],
       },
+    });
+    expect(await client.admin.analyticsOnboarding({ editionId: ids[0] })).toEqual({
       answers: [{ question: 'level', answer: 'only-starting', count: 1 }],
     });
-    const all = await client.admin.counters({ editionId: 'all' });
-    expect(all).toMatchObject({ known: 2, unknown: 1, saved: 2 });
-    expect(all.answers).toEqual([{ question: 'level', answer: 'only-starting', count: 2 }]);
+    expect(await client.admin.analyticsContent({ editionId: 'all' })).toMatchObject({
+      known: 2,
+      unknown: 1,
+      saved: 2,
+    });
+    expect(await client.admin.analyticsOnboarding({ editionId: 'all' })).toEqual({
+      answers: [{ question: 'level', answer: 'only-starting', count: 2 }],
+    });
   });
 });
 
@@ -638,7 +708,7 @@ describe('the top Words of the Counters', () => {
       await app.client.counters.send({ editionId: 'uk', events });
     }
 
-    const { top } = await admin.admin.counters({ editionId: 'uk' });
+    const { top } = await admin.admin.analyticsContent({ editionId: 'uk' });
 
     expect(top).toEqual({
       unknown: [
@@ -648,6 +718,178 @@ describe('the top Words of the Counters', () => {
       known: [{ entryId: three.id, lemma: three.lemma, count: 1 }],
       saved: [{ entryId: two.id, lemma: two.lemma, count: 1 }],
     });
-    expect((await admin.admin.counters({ editionId: 'all' })).top).toEqual(top);
+    expect((await admin.admin.analyticsContent({ editionId: 'all' })).top).toEqual(top);
+  });
+});
+
+describe('the «Вміст» use read', () => {
+  /** Every card of the read with no event in the period. */
+  const NO_EVENTS = {
+    marksByRarity: [],
+    marksByCategory: [],
+    marksByEntryKind: [],
+    pronunciations: [],
+    historyOpens: [],
+    favoritesAdded: [],
+    favoritesRemoved: [],
+    shares: [],
+    searchesWithoutResult: [],
+  };
+
+  it('answers Known against Unknown by Rarity, by Category name and by Entry kind, each with the share Known', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('marksByRarity', [
+      { key: 'known 1', count: 9 },
+      { key: 'unknown 1', count: 1 },
+      { key: 'unknown 4', count: 6 },
+      { key: 'known 4', count: 2 },
+      // An Entry without a Rarity.
+      { key: 'known ', count: 3 },
+    ]);
+    app.posthog.answer('marksByCategory', [
+      { key: 'known human-body', count: 2 },
+      { key: 'unknown emotions-character', count: 4 },
+      { key: 'known emotions-character', count: 4 },
+      { key: 'unknown gone-category', count: 1 },
+    ]);
+    app.posthog.answer('marksByEntryKind', [
+      { key: 'known word', count: 12 },
+      { key: 'unknown word', count: 4 },
+      { key: 'unknown phrase', count: 1 },
+    ]);
+
+    const use = await client.admin.analyticsContentUse({ editionId: ids[0], ...PERIOD });
+
+    expect(use.marksByRarity).toEqual([
+      { key: '1', known: 9, unknown: 1, knownPercent: 90 },
+      { key: '4', known: 2, unknown: 6, knownPercent: 25 },
+      { key: '', known: 3, unknown: 0, knownPercent: 100 },
+    ]);
+    expect(use.marksByCategory).toEqual([
+      { key: 'Емоції та характер', known: 4, unknown: 4, knownPercent: 50 },
+      { key: 'Людина і тіло', known: 2, unknown: 0, knownPercent: 100 },
+      // A Category the Edition no longer has keeps its id.
+      { key: 'gone-category', known: 0, unknown: 1, knownPercent: 0 },
+    ]);
+    expect(use.marksByEntryKind).toEqual([
+      { key: 'word', known: 12, unknown: 4, knownPercent: 75 },
+      { key: 'phrase', known: 0, unknown: 1, knownPercent: 0 },
+    ]);
+    expect(use.fetchedAt).toBe(new Date().toISOString());
+  });
+
+  it('answers the uses by Entry kind, the Share Cards by kind and the searches with no result by query length', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('pronunciationsByEntryKind', [
+      { key: 'phrase', count: 2 },
+      { key: 'word', count: 30 },
+    ]);
+    app.posthog.answer('historyOpensByEntryKind', [{ key: 'word', count: 5 }]);
+    app.posthog.answer('favoritesAddedByEntryKind', [{ key: 'word', count: 7 }]);
+    app.posthog.answer('favoritesRemovedByEntryKind', [{ key: 'word', count: 1 }]);
+    app.posthog.answer('sharesByCard', [
+      { key: 'streak', count: 1 },
+      { key: 'entry', count: 6 },
+    ]);
+    app.posthog.answer('searchesWithoutResultByLength', [
+      { key: '12', count: 1 },
+      { key: '3', count: 8 },
+      { key: '4', count: 2 },
+    ]);
+
+    const use = await client.admin.analyticsContentUse({ editionId: ids[0], ...PERIOD });
+
+    expect(use).toMatchObject({
+      pronunciations: [
+        { key: 'word', count: 30 },
+        { key: 'phrase', count: 2 },
+      ],
+      historyOpens: [{ key: 'word', count: 5 }],
+      favoritesAdded: [{ key: 'word', count: 7 }],
+      favoritesRemoved: [{ key: 'word', count: 1 }],
+      shares: [
+        { key: 'entry', count: 6 },
+        { key: 'streak', count: 1 },
+      ],
+      searchesWithoutResult: [
+        { key: '3', count: 8 },
+        { key: '4', count: 2 },
+        { key: '12', count: 1 },
+      ],
+    });
+  });
+
+  it('answers no row, never a 0, for a card whose event never came in the period', async () => {
+    const { client, ids } = await analyticsBackend();
+    const { fetchedAt: _, ...cards } = await client.admin.analyticsContentUse({
+      editionId: ids[0],
+      ...PERIOD,
+    });
+    expect(cards).toEqual(NO_EVENTS);
+  });
+
+  it('asks PostHog only its own queries, over the Edition filter and the period', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    await client.admin.analyticsContentUse({ editionId: 'all', ...PERIOD });
+    expect(app.posthog.asked.map(({ kind }) => kind).sort()).toEqual([
+      'favoritesAddedByEntryKind',
+      'favoritesRemovedByEntryKind',
+      'historyOpensByEntryKind',
+      'marksByCategory',
+      'marksByEntryKind',
+      'marksByRarity',
+      'pronunciationsByEntryKind',
+      'searchesWithoutResultByLength',
+      'sharesByCard',
+    ]);
+    for (const query of app.posthog.asked) {
+      expect(query).toMatchObject({ period: PERIOD });
+      expect([...query.editionIds].sort()).toEqual([...ids].sort());
+    }
+  });
+
+  it('answers «PostHog недоступний» while PostHog can not answer', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.down(true);
+    await expect(
+      client.admin.analyticsContentUse({ editionId: ids[0], ...PERIOD }),
+    ).rejects.toMatchObject({ code: 'ANALYTICS_UNAVAILABLE', status: 503 });
+  });
+
+  it('answers no list of people or any identifier', async () => {
+    const { app, client } = await analyticsBackend();
+    for (const kind of [
+      'marksByRarity',
+      'marksByCategory',
+      'marksByEntryKind',
+      'pronunciationsByEntryKind',
+      'historyOpensByEntryKind',
+      'favoritesAddedByEntryKind',
+      'favoritesRemovedByEntryKind',
+      'sharesByCard',
+      'searchesWithoutResultByLength',
+    ] as const) {
+      app.posthog.answer(kind, [{ key: 'known k', count: 1 }]);
+    }
+    const answer = await client.admin.analyticsContentUse({ editionId: 'all', ...PERIOD });
+    const allowed = new Set([
+      ...Object.keys(NO_EVENTS),
+      'fetchedAt',
+      'key',
+      'count',
+      'known',
+      'unknown',
+      'knownPercent',
+    ]);
+    expect(keysOf([answer]).filter((key) => !allowed.has(key))).toEqual([]);
+    const people = stringsOf([answer]).filter((text) => /@|^[0-9a-f-]{32,}$|^ins_/i.test(text));
+    expect(people).toEqual([]);
+  });
+
+  it('answers 404 for an Edition the backend does not serve', async () => {
+    const { client } = await analyticsBackend();
+    await expect(
+      client.admin.analyticsContentUse({ editionId: 'nowhere', ...PERIOD }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

@@ -163,19 +163,42 @@ const ScreenTapsSchema = z.object({
 export type ScreenTaps = z.infer<typeof ScreenTapsSchema>;
 export type GameModeCounts = z.infer<typeof GameModeCountsSchema>;
 
-/** The Аналітика of an Edition over a period, from PostHog: aggregates only. */
+/*
+ * Аналітика reads one answer per tab, each from only the queries of its own
+ * cards: aggregates only, never a person.
+ */
+
+/** «Огляд» of an Edition over a period, from PostHog. */
 const AnalyticsOverviewSchema = z.object({
   activeByDay: z.array(AnalyticsCountSchema),
   visitsByDay: z.array(AnalyticsCountSchema),
   medianVisitSeconds: z.number().int().min(0),
-  devices: z.array(AnalyticsCountSchema),
-  appVersions: z.array(AnalyticsCountSchema),
   /** The whole minutes in the app on each day, from the ended Відвідини. */
   minutesByDay: z.array(AnalyticsCountSchema),
   /** The minutes in the app per active reader per day, to a tenth; null without time or readers. */
   minutesPerReader: z.number().min(0).nullable(),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
+
+/** «Аудиторія» of an Edition over a period, from PostHog: the devices and the app versions. */
+const AnalyticsAudienceSchema = z.object({
+  devices: z.array(AnalyticsCountSchema),
+  appVersions: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsAudience = z.infer<typeof AnalyticsAudienceSchema>;
+
+/** «Ігри» of an Edition over a period, from PostHog. */
+const AnalyticsGamesSchema = z.object({
   /** The Games of each Game Mode, the most started first. */
   games: z.array(GameModeCountsSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsGames = z.infer<typeof AnalyticsGamesSchema>;
+
+/** «Екрани» of an Edition over a period, from PostHog. */
+const AnalyticsScreensSchema = z.object({
   /** The most viewed screens, the most first, at most 15. */
   screens: z.array(AnalyticsCountSchema),
   /** The most used Feature Switch screens, the most first, at most 15. */
@@ -184,7 +207,67 @@ const AnalyticsOverviewSchema = z.object({
   taps: z.array(ScreenTapsSchema),
   fetchedAt: FetchedAtSchema,
 });
-export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
+export type AnalyticsScreens = z.infer<typeof AnalyticsScreensSchema>;
+
+/** The Known and Unknown marks of one Rarity, Category or Entry kind. */
+const MarkCountsSchema = z.object({
+  /** The Rarity, the Category's name or the Entry kind; empty for an Entry without it. */
+  key: z.string(),
+  known: CountSchema,
+  unknown: CountSchema,
+  /** The share of the marks that are Known, in whole percent. */
+  knownPercent: z.number().int().min(0).max(100),
+});
+export type MarkCounts = z.infer<typeof MarkCountsSchema>;
+
+/**
+ * How readers mark, use and share Entries on «Вміст» over a period, from
+ * PostHog: counts of events only. A card with no event in the period has no
+ * row, which the admin shows as «Немає даних».
+ */
+const AnalyticsContentUseSchema = z.object({
+  /** By Rarity, the lowest first, an Entry without a Rarity last. */
+  marksByRarity: z.array(MarkCountsSchema),
+  /** By Category name, the most marked first. */
+  marksByCategory: z.array(MarkCountsSchema),
+  /** By Entry kind, the most marked first. */
+  marksByEntryKind: z.array(MarkCountsSchema),
+  /** Pronunciation plays by Entry kind, the most first. */
+  pronunciations: z.array(AnalyticsCountSchema),
+  /** Word history opens by Entry kind, the most first. */
+  historyOpens: z.array(AnalyticsCountSchema),
+  /** Favorites adds by Entry kind, the most first. */
+  favoritesAdded: z.array(AnalyticsCountSchema),
+  /** Favorites removes by Entry kind, the most first. */
+  favoritesRemoved: z.array(AnalyticsCountSchema),
+  /** Share Cards shared by card kind, the most first. */
+  shares: z.array(AnalyticsCountSchema),
+  /** Searches with no result by query length, the shortest first. */
+  searchesWithoutResult: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsContentUse = z.infer<typeof AnalyticsContentUseSchema>;
+
+/** A tab of the Аналітика read from PostHog over an Edition, or `all`, and a period. */
+const postHogTab = ({
+  tab,
+  summary,
+  description,
+}: {
+  tab: string;
+  summary: string;
+  description: string;
+}) =>
+  procedure
+    .route({
+      method: 'GET',
+      path: `/admin/editions/{editionId}/analytics/${tab}`,
+      summary,
+      description,
+      tags: ['admin'],
+    })
+    .errors(ANALYTICS_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }));
 
 /** People active in each Variant of an A/B Feature Switch. */
 const VariantResultsSchema = z.object({
@@ -200,8 +283,8 @@ const TopWordSchema = z.object({
   count: z.number().int().min(1),
 });
 
-/** The Community Counters sums and the questionnaire counters of an Edition. */
-const CountersSummarySchema = z.object({
+/** «Вміст»: the Community Counters sums and the top Words of an Edition, of all time. */
+const AnalyticsContentSchema = z.object({
   known: z.number().int().min(0),
   unknown: z.number().int().min(0),
   saved: z.number().int().min(0),
@@ -211,11 +294,16 @@ const CountersSummarySchema = z.object({
     unknown: z.array(TopWordSchema),
     saved: z.array(TopWordSchema),
   }),
+});
+export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
+
+/** «Онбординг і налаштування»: the questionnaire answers counted of an Edition, of all time. */
+const AnalyticsOnboardingSchema = z.object({
   answers: z.array(
     z.object({ question: z.string(), answer: z.string(), count: z.number().int().min(0) }),
   ),
 });
-export type CountersSummary = z.infer<typeof CountersSummarySchema>;
+export type AnalyticsOnboarding = z.infer<typeof AnalyticsOnboardingSchema>;
 
 /** How many people read the Editions (ADR 0163). */
 export const ReaderCountsSchema = z.object({
@@ -435,11 +523,10 @@ const ContentRecordSummarySchema = z.object({
 });
 
 /** A count on one Kyiv day `YYYY-MM-DD`, as the charts of the admin draw them. */
-export const DayCountSchema = z.object({
+const DayCountSchema = z.object({
   date: z.iso.date(),
   count: z.number().int().nonnegative(),
 });
-export type DayCount = z.infer<typeof DayCountSchema>;
 
 /**
  * The sign-in limits of the public API whose refusals Безпека counts, in the
@@ -1733,18 +1820,36 @@ export const adminContract = {
     .input(z.strictObject({ editionId: EditionIdSchema }))
     .output(EditionCardSchema),
 
-  analytics: procedure
-    .route({
-      method: 'GET',
-      path: '/admin/editions/{editionId}/analytics',
-      summary: 'The Аналітика of an Edition, or of `all`, over a period, from PostHog',
-      description:
-        'Active people by day, Відвідини by day and their median length, devices and app versions: counts only, cached for 10 minutes.',
-      tags: ['admin'],
-    })
-    .errors(ANALYTICS_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
-    .output(AnalyticsOverviewSchema),
+  analyticsOverview: postHogTab({
+    tab: 'overview',
+    summary: '«Огляд» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Active people by day, Відвідини by day and their median length, the minutes in the app: counts only, cached for 10 minutes.',
+  }).output(AnalyticsOverviewSchema),
+  analyticsAudience: postHogTab({
+    tab: 'audience',
+    summary: '«Аудиторія» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description: 'Devices and app versions: counts only, cached for 10 minutes.',
+  }).output(AnalyticsAudienceSchema),
+  analyticsGames: postHogTab({
+    tab: 'games',
+    summary: '«Ігри» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The Games of each Game Mode: started, finished, won, their lengths. Counts only, cached for 10 minutes.',
+  }).output(AnalyticsGamesSchema),
+  analyticsScreens: postHogTab({
+    tab: 'screens',
+    summary: '«Екрани» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The most viewed screens, the most used features and the most tapped controls: counts only, cached for 10 minutes.',
+  }).output(AnalyticsScreensSchema),
+  analyticsContentUse: postHogTab({
+    tab: 'content-use',
+    summary:
+      'How readers mark, use and share Entries, on «Вміст» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Known against Unknown by Rarity, Category and Entry kind; pronunciation plays, Word history opens and Favorites by Entry kind; Share Cards by kind; searches with no result by query length. Counts only, cached for 10 minutes.',
+  }).output(AnalyticsContentUseSchema),
 
   variantResults: procedure
     .route({
@@ -1757,17 +1862,28 @@ export const adminContract = {
     .input(z.strictObject({ editionId: AnalyticsEditionSchema, feature: z.string().min(1) }))
     .output(VariantResultsSchema),
 
-  counters: procedure
+  analyticsContent: procedure
     .route({
       method: 'GET',
-      path: '/admin/editions/{editionId}/counters',
+      path: '/admin/editions/{editionId}/analytics/content',
       summary:
-        'The Community Counters sums and the questionnaire counters of an Edition, or of `all`',
+        '«Вміст» of the Аналітика: the Community Counters sums and the top Words of an Edition, or of `all`',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
-    .output(CountersSummarySchema),
+    .output(AnalyticsContentSchema),
+  analyticsOnboarding: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/analytics/onboarding',
+      summary:
+        '«Онбординг і налаштування» of the Аналітика: the questionnaire answers of an Edition, or of `all`',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
+    .output(AnalyticsOnboardingSchema),
   readerCounts: procedure
     .route({
       method: 'GET',

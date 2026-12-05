@@ -298,5 +298,3 @@ export interface OverlayAsk {
 export interface FreestyleAsk {
   readonly freestyleId: string;
 }
-
-export type RenderSubjects = ReturnType<typeof renderSubjects>;

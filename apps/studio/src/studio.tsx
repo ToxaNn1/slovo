@@ -241,7 +241,7 @@ function SideBar({ path }: { path: string }) {
 }
 
 /** Рупор, Логотип, AI-відео: the three ways to make a video, on top of «Створити». */
-export function CreateModes() {
+function CreateModes() {
   const path = useLocation({ select: (location) => location.pathname });
   const modes = [
     { to: '/', label: 'Рупор' },

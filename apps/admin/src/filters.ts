@@ -38,6 +38,26 @@ export const FiltersSchema = z.object({
   period: z.enum(PERIODS).optional().catch(undefined),
 });
 
+/** The tabs of Аналітика, in their order; no `tab` in the URL is the first. */
+export const ANALYTICS_TABS = [
+  'overview',
+  'audience',
+  'content',
+  'games',
+  'screens',
+  'onboarding',
+] as const;
+
+export type AnalyticsTab = (typeof ANALYTICS_TABS)[number];
+
+/**
+ * The search keys a change of the global filters keeps: the Аналітика tab,
+ * which names a part of the page and holds for every Edition and period.
+ */
+export const KeptOnFilterChangeSchema = z.object({
+  tab: z.enum(ANALYTICS_TABS).optional().catch(undefined),
+});
+
 /** The longest period Якість reads: Sentry keeps 30 days. */
 const QUALITY_MAX_DAYS = 30;
 

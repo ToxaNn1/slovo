@@ -6,6 +6,7 @@ import {
   DEFAULT_PERIOD,
   FILTERS_OFF_HINT,
   FiltersSchema,
+  KeptOnFilterChangeSchema,
   PERIOD_LABELS,
   PERIODS,
   QUALITY_CAP_HINT,
@@ -27,7 +28,10 @@ function useChooseFilters() {
   return (patch: Record<string, string | undefined>) =>
     void navigate({
       to: '.',
-      search: (previous) => FiltersSchema.parse({ ...previous, ...patch }),
+      search: (previous) => ({
+        ...KeptOnFilterChangeSchema.parse(previous),
+        ...FiltersSchema.parse({ ...previous, ...patch }),
+      }),
     });
 }
 
@@ -58,7 +62,7 @@ export function Logo({ link = true }: { readonly link?: boolean }) {
  * The sections of the role as pills; a link keeps the global filters of the
  * URL. Контент counts the Агент batches not reviewed yet for the Edition filter.
  */
-export function SectionNav({ role }: { readonly role: 'owner' | 'admin' }) {
+function SectionNav({ role }: { readonly role: 'owner' | 'admin' }) {
   const open = useQueueBatches().data?.batches.length ?? 0;
   return (
     <nav
@@ -89,7 +93,7 @@ export function SectionNav({ role }: { readonly role: 'owner' | 'admin' }) {
 }
 
 /** The global Edition filter in the header, written to the URL. */
-export function EditionPicker() {
+function EditionPicker() {
   const search = useSearch({ from: '__root__' });
   const choose = useChooseFilters();
   const matchRoute = useMatchRoute();
