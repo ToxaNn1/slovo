@@ -6,10 +6,10 @@ import {
   openComposition,
   type Clock,
   type Composition,
-  type Feed,
   type FeedCard,
   type UserStatePort,
 } from '../index';
+import type { Feed } from '../feed/feed';
 import { SEEN_DWELL_MS } from '../feed/feed';
 import { createMemoryContentPort } from '../testing';
 import { correction, fakeClock, testEdition, word } from '../test-support';

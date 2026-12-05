@@ -44,7 +44,7 @@ export { fakeClock, testEdition, type TestEditionOverrides } from './test-suppor
 export { buildCorrectionCard } from './entries/correction-card';
 export { wordGrammarText } from './entries/part-of-speech';
 export { createEntries, EVERYTHING_IN, type Entries } from './entries/entries';
-export { buildEntryCard, SEEN_DWELL_MS } from './feed/feed';
+export { buildEntryCard, SEEN_DWELL_MS, type Feed } from './feed/feed';
 export { type IdiomFeedCard, type WordFeedCard } from './feed/feed-card';
 export { type PlayingGame } from './game/game';
 export { type GameHubGroup, type GameMode } from './game/game-mode';

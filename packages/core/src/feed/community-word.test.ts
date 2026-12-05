@@ -4,7 +4,8 @@ import type { Word } from '@slovo/contracts';
 import { createApiClient } from '@slovo/contracts/api';
 import { answeringWith } from '@slovo/contracts/api/test-support';
 
-import { openComposition, type Feed, type FeedCard } from '../index';
+import { openComposition, type FeedCard } from '../index';
+import type { Feed } from './feed';
 import { createFakeBackend, type FakeBackend, createMemoryContentPort } from '../testing';
 import { fakeClock, randomOf, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';

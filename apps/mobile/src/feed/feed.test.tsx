@@ -251,7 +251,6 @@ describe('the Feed on its pager', () => {
 
 // Ticket #2106: the goal-reached card holds its own Mascot, which learns of it from the reader's place.
 describe('the card in front of the reader', () => {
-
   it('is the goal-reached card a hide puts in front of the reader, and again once back from another tab', async () => {
     const { feed, place, dwell } = await openFeed();
     await act(() => mockComposition.xpLog.setDailyGoal(3));

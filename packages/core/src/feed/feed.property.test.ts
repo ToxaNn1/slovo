@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 
-import { openComposition, type Feed } from '../index';
+import { openComposition } from '../index';
+import type { Feed } from './feed';
 import { ENTRY_KINDS } from '../entries/entry-kinds';
 import { createMemoryContentPort } from '../testing';
 import {

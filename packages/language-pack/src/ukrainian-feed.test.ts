@@ -10,11 +10,11 @@ import {
   type Clock,
   type ContentReadPort,
   type Edition,
-  type Feed,
   type FeedCard,
   type Random,
   type TrackedUserState,
 } from '@slovo/core';
+import type { Feed } from '@slovo/core/testing';
 import {
   createFakeNotificationScheduler,
   seedUserState,

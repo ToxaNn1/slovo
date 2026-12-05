@@ -3,17 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { Correction, EntryKind, Idiom, SynonymRow, Tip, Word } from '@slovo/contracts';
 
 import {
-  isTodaysWordOfTheDay,
   openComposition,
   type Clock,
   type Composition,
   type ContentReadPort,
-  type Feed,
   type FeedCard,
   type Random,
   type UserStatePort,
 } from '../index';
-import { buildEntryCard, SEEN_DWELL_MS } from './feed';
+import { buildEntryCard, isTodaysWordOfTheDay, SEEN_DWELL_MS, type Feed } from './feed';
 import { createEntries, EVERYTHING_IN } from '../entries/entries';
 import { type WordFeedCard } from './feed-card';
 import { ENTRY_KINDS } from '../entries/entry-kinds';
