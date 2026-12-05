@@ -676,6 +676,29 @@ export function adminProcedures({
       answers: [...(await analytics.onboarding(editionIdsOf(input.editionId, errors)))],
     })),
 
+    analyticsFavoritesAdds: os.analyticsFavoritesAdds.handler(async ({ input, errors }) => {
+      const weeks = await analytics.favoritesAdds(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
+    }),
+
+    collectionLinks: os.collectionLinks.handler(async ({ input, errors }) => {
+      const { links, total } = await analytics.collectionLinks(
+        editionIdsOf(input.editionId, errors),
+        input.page ?? 1,
+      );
+      return {
+        links: links.map(({ name, entries, createdAt }) => ({
+          name,
+          entries,
+          createdAt: createdAt.toISOString(),
+        })),
+        total,
+      };
+    }),
+
     readerCounts: os.readerCounts.handler(async ({ input, errors }) => {
       return analytics.readers(editionIdsOf(input.editionId, errors), periodOf(input));
     }),

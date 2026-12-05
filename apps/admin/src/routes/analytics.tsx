@@ -17,6 +17,7 @@ import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
+import { ContentLists } from '../components/content-lists';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
@@ -304,6 +305,7 @@ function ContentTab() {
         <SkeletonCards shapes={['list', 'list', 'list']} className="min-[1100px]:grid-cols-3" />
       )}
       {use.data !== undefined && <ContentUse use={use.data} />}
+      <ContentLists editionId={editionId} days={days} />
     </>
   );
 }

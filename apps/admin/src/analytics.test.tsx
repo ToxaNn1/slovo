@@ -519,7 +519,11 @@ test('«Вміст» reads its own procedures only, over the Edition and the per
   const content = await openTab(user, 'Вміст');
   await content.findByRole('figure', { name: 'Вимова' });
   expect(new Set(reads)).toEqual(
-    new Set(['/editions/all/analytics/content', '/editions/all/analytics/content-use']),
+    new Set([
+      '/editions/all/analytics/content',
+      '/editions/all/analytics/content-use',
+      '/editions/all/analytics/favorites-adds',
+    ]),
   );
   server.events.removeAllListeners();
 });

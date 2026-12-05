@@ -514,6 +514,13 @@ export interface KeptCollectionLink extends CollectionLink {
   readonly createdAt: Date;
 }
 
+/** A Collection Link as the admin lists it: no id of the link, an Entry or a reader. */
+export interface CollectionLinkRow {
+  readonly name: string;
+  readonly entries: number;
+  readonly createdAt: Date;
+}
+
 /**
  * The Collection Links of every Edition (Postgres in the backend), each under
  * its id. A link is never changed; it keeps no IP address, no device id and
@@ -524,6 +531,16 @@ export interface CollectionLinkStore {
   keep(id: string, link: KeptCollectionLink): Promise<boolean>;
   /** The link kept under the id, if any. */
   find(id: string): Promise<KeptCollectionLink | undefined>;
+  /**
+   * The Editions' links, newest first: `limit` of them after the first
+   * `offset`, each by its name, its number of Entries and when it was kept,
+   * with how many there are in all.
+   */
+  page(
+    editionIds: readonly string[],
+    offset: number,
+    limit: number,
+  ): Promise<{ readonly links: readonly CollectionLinkRow[]; readonly total: number }>;
 }
 
 /** A JSON value, as a record of the user state holds it. */
@@ -623,6 +640,31 @@ export interface CounterStore {
    * at most `limit` of each; a Word not counted for a mark is not among them.
    */
   topWords(editionIds: readonly string[], limit: number): Promise<TopWords>;
+  /**
+   * The Editions' Words most added to Favorites in each ISO week whose
+   * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
+   * Editions: the newest week first, at most `perWeek` Words of each, the most
+   * added first; a week nobody added a Word in is not among them.
+   */
+  weeklyAdds(
+    editionIds: readonly string[],
+    fromWeek: string,
+    toWeek: string,
+    perWeek: number,
+  ): Promise<readonly WeekAdds[]>;
+}
+
+/** A Word among the most added to Favorites in a week. */
+export interface AddedWord {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly adds: number;
+}
+
+/** The Words most added to Favorites in an ISO week, by its Monday `YYYY-MM-DD`. */
+export interface WeekAdds {
+  readonly week: string;
+  readonly words: readonly AddedWord[];
 }
 
 /** A Word among the most counted of a mark. */
