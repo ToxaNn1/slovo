@@ -206,6 +206,16 @@ const ServerVariablesSchema = z.object({
   // where recordings.Dockerfile puts them.
   RECORDINGS_PYTHON: emptyAsUnset(z.string().min(1).default('/opt/recordings/venv/bin/python')),
   RECORDINGS_MODEL_DIR: emptyAsUnset(z.string().min(1).default('/opt/recordings/model')),
+  // The same for the generator's HolosTTS engine, which reads Соломія.
+  RECORDINGS_HOLOS_PYTHON: emptyAsUnset(
+    z.string().min(1).default('/opt/recordings/holos-venv/bin/python'),
+  ),
+  RECORDINGS_HOLOS_MODEL_DIR: emptyAsUnset(
+    z.string().min(1).default('/opt/recordings/holos-model'),
+  ),
+  // The most Words one run of the Recordings job records per Edition. The
+  // owner raises it for a run from his laptop that records a backlog.
+  RECORDINGS_BATCH: emptyAsUnset(z.coerce.number().int().min(1).max(5000).default(50)),
   // The key of the Vault that seals the Service entries of «Сервіси»: 32 random bytes in base64, `openssl rand -base64 32`, apart from
   // AUTH_SECRET. Unset, the Vault is off and no entry is written. Lost, the
   // sealed entries are lost: the owner keeps a copy outside Railway.
@@ -617,6 +627,9 @@ export const RecordingsConfigSchema = ServerVariablesSchema.pick({
   R2_SECRET_ACCESS_KEY: true,
   RECORDINGS_PYTHON: true,
   RECORDINGS_MODEL_DIR: true,
+  RECORDINGS_HOLOS_PYTHON: true,
+  RECORDINGS_HOLOS_MODEL_DIR: true,
+  RECORDINGS_BATCH: true,
   RAILWAY_DEPLOYMENT_ID: true,
   TELEGRAM_BOT_TOKEN: true,
   TELEGRAM_CHAT_ID: true,
