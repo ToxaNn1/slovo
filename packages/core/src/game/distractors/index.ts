@@ -5,11 +5,11 @@ import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
 import { ENDING_LETTERS, sharedEnding } from './letters';
+import { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 
 export { correctionOptions } from './correction-fit';
 export { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 export { standardFormOf } from './standard-form';
-import { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 export type { DistractorTraits } from './grammar';
 
 /**

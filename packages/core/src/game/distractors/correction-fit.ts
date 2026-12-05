@@ -6,8 +6,7 @@ import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
 import { mainEquivalentOf, standardFormOf } from './standard-form';
 import { grammarOf, type DistractorTraits, type Grammar } from './grammar';
-import { ROUND_OPTIONS } from './pick';
-import { optionsOf, pickDistractors, type PickedOptions } from './pick';
+import { optionsOf, pickDistractors, ROUND_OPTIONS, type PickedOptions } from './pick';
 import { ENDING_LETTERS, sharedEnding } from './letters';
 
 /**
