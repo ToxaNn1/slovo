@@ -2,6 +2,8 @@ import {
   ANONYMOUS_READERS_PAGE_SIZE,
   COLLECTION_LINKS_PAGE_SIZE,
   FAVORITES_ADDS_PER_WEEK,
+  SNAPSHOT_BANDS,
+  type SnapshotNumber,
 } from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
@@ -28,6 +30,7 @@ import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
 import {
   funnelOf,
+  notificationHoursOf,
   npsOf,
   settingsOf,
   SETTING_ROWS,
@@ -59,6 +62,8 @@ export interface AnalyticsOverview {
   readonly entriesPerVisit: number | null;
   /** The same on every day of the period, a day without Відвідини as 0; none while no Entry was seen. */
   readonly entriesPerVisitByDay: readonly DayAverage[];
+  /** The openings of the app by entry point, the most first; none while the event never came. */
+  readonly openings: readonly AnalyticsRow[];
 }
 
 /** The readers whose first Відвідини was in one week, and the share of them active later. */
@@ -159,6 +164,8 @@ export interface AnalyticsContentUse {
   readonly marksByEntryKind: readonly MarkCounts[];
   /** By Entry kind, the most first. */
   readonly pronunciations: readonly AnalyticsRow[];
+  /** By the Narrator Voice's id, the most first; a play sent without its voice left out. */
+  readonly pronunciationsByNarratorVoice: readonly AnalyticsRow[];
   readonly historyOpens: readonly AnalyticsRow[];
   readonly favoritesAdded: readonly AnalyticsRow[];
   readonly favoritesRemoved: readonly AnalyticsRow[];
@@ -187,6 +194,8 @@ export interface AnalyticsHabits {
   /** The readers who earned each Badge, the most first. */
   readonly badgesEarned: readonly AnalyticsRow[];
   readonly dailyCrosswordsByDay: readonly AnalyticsRow[];
+  /** The Solve time of the Daily Crosswords solved; none while none was solved with one. */
+  readonly dailyCrosswordTime: DailyCrosswordTime | null;
   /** The Review answers of each mark, `known` first. */
   readonly reviewAnswers: readonly AnalyticsRow[];
   /** The Quick Question answers and the share right, in whole percent; none without answers. */
@@ -195,6 +204,20 @@ export interface AnalyticsHabits {
   readonly moodsChosen: readonly AnalyticsRow[];
   readonly moodsUnpickedByDay: readonly AnalyticsRow[];
   readonly moodsSkippedByDay: readonly AnalyticsRow[];
+}
+
+/**
+ * The weekly snapshots on «Звички й поступ»: the readers by fixed band of each
+ * number, from each reader's newest snapshot in the period. A number no
+ * snapshot came with has no rows, never a 0.
+ */
+export type AnalyticsSnapshots = Readonly<Record<SnapshotNumber, readonly AnalyticsRow[]>>;
+/** The median Solve time of the Daily Crosswords solved and its spread, the middle half, in whole seconds. */
+export interface DailyCrosswordTime {
+  readonly solves: number;
+  readonly medianSeconds: number;
+  readonly lowerSeconds: number;
+  readonly upperSeconds: number;
 }
 
 /** How many screens the taps name, and how many controls of each. */
@@ -295,6 +318,11 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsHabits>>;
+  /** The readers by band of each number of the weekly snapshot, on «Звички й поступ». */
+  snapshots(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<AnalyticsSnapshots>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
     editionIds: readonly string[],
@@ -398,15 +426,23 @@ export function createAdminAnalytics({
     overview: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [activeByDay, visitsByDay, visitSeconds, secondsByDay, retention, seenByDay] =
-          await Promise.all([
-            rows({ kind: 'activeByDay', ...over }),
-            rows({ kind: 'visitsByDay', ...over }),
-            rows({ kind: 'visitSeconds', ...over }),
-            rows({ kind: 'secondsByDay', ...over }),
-            rows({ kind: 'retention', ...over }),
-            rows({ kind: 'seenByDay', ...over }),
-          ]);
+        const [
+          activeByDay,
+          visitsByDay,
+          visitSeconds,
+          secondsByDay,
+          retention,
+          seenByDay,
+          openings,
+        ] = await Promise.all([
+          rows({ kind: 'activeByDay', ...over }),
+          rows({ kind: 'visitsByDay', ...over }),
+          rows({ kind: 'visitSeconds', ...over }),
+          rows({ kind: 'secondsByDay', ...over }),
+          rows({ kind: 'retention', ...over }),
+          rows({ kind: 'seenByDay', ...over }),
+          rows({ kind: 'appOpenings', ...over }),
+        ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
           activeByDay: everyDayOf(period, activeByDay),
@@ -421,6 +457,7 @@ export function createAdminAnalytics({
           entriesPerVisit:
             seenByDay.length === 0 ? null : tenthOf(sumOf(seenByDay), sumOf(visitsByDay)),
           entriesPerVisitByDay: entriesPerVisitByDay(period, seenByDay, visitsByDay),
+          openings: byCount(openings),
         };
       }),
 
@@ -503,6 +540,7 @@ export function createAdminAnalytics({
           moodsChosen,
           moodsUnpickedByDay,
           moodsSkippedByDay,
+          dailyCrosswordSeconds,
         ] = await Promise.all([
           rows({ kind: 'dailyGoalsChosen', ...over }),
           rows({ kind: 'dailyGoalsMetByDay', ...over }),
@@ -517,6 +555,7 @@ export function createAdminAnalytics({
           rows({ kind: 'moodsChosen', ...over }),
           rows({ kind: 'moodsUnpickedByDay', ...over }),
           rows({ kind: 'moodsSkippedByDay', ...over }),
+          rows({ kind: 'dailyCrosswordSeconds', ...over }),
         ]);
         return {
           dailyGoalsChosen: byNumber(dailyGoalsChosen),
@@ -527,11 +566,31 @@ export function createAdminAnalytics({
           levelsReached: byNumber(levelsReached),
           badgesEarned: mostFirstOf(badgesEarned),
           dailyCrosswordsByDay: everyDayOf(period, dailyCrosswordsByDay),
+          dailyCrosswordTime: dailyCrosswordTimeOf(dailyCrosswordSeconds),
           reviewAnswers: [...reviewAnswers].sort((a, b) => a.key.localeCompare(b.key)),
           quickQuestions: quickQuestionsOf(quickQuestionAnswers),
           moodsChosen: mostFirstOf(moodsChosen),
           moodsUnpickedByDay: everyDayOf(period, moodsUnpickedByDay),
           moodsSkippedByDay: everyDayOf(period, moodsSkippedByDay),
+        };
+      }),
+
+    snapshots: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [streak, level, favorites, collections, known] = await Promise.all([
+          rows({ kind: 'snapshotStreak', ...over }),
+          rows({ kind: 'snapshotLevel', ...over }),
+          rows({ kind: 'snapshotFavorites', ...over }),
+          rows({ kind: 'snapshotCollections', ...over }),
+          rows({ kind: 'snapshotKnown', ...over }),
+        ]);
+        return {
+          streak: bandsOf(SNAPSHOT_BANDS.streak, streak),
+          level: bandsOf(SNAPSHOT_BANDS.level, level),
+          favorites: bandsOf(SNAPSHOT_BANDS.favorites, favorites),
+          collections: bandsOf(SNAPSHOT_BANDS.collections, collections),
+          known: bandsOf(SNAPSHOT_BANDS.known, known),
         };
       }),
 
@@ -551,6 +610,7 @@ export function createAdminAnalytics({
           favoritesRemoved,
           shares,
           searches,
+          byNarratorVoice,
         ] = await Promise.all([
           rows({ kind: 'marksByRarity', ...over }),
           rows({ kind: 'marksByCategory', ...over }),
@@ -561,6 +621,7 @@ export function createAdminAnalytics({
           rows({ kind: 'favoritesRemovedByEntryKind', ...over }),
           rows({ kind: 'sharesByCard', ...over }),
           rows({ kind: 'searchesWithoutResultByLength', ...over }),
+          rows({ kind: 'pronunciationsByNarratorVoice', ...over }),
         ]);
         const total = ({ known, unknown }: MarkCounts) => known + unknown;
         return {
@@ -574,6 +635,7 @@ export function createAdminAnalytics({
             (a, b) => total(b) - total(a) || a.key.localeCompare(b.key),
           ),
           pronunciations: mostOf(pronunciations),
+          pronunciationsByNarratorVoice: mostOf(byNarratorVoice.filter(({ key }) => key !== '')),
           historyOpens: mostOf(historyOpens),
           favoritesAdded: mostOf(favoritesAdded),
           favoritesRemoved: mostOf(favoritesRemoved),
@@ -600,16 +662,18 @@ export function createAdminAnalytics({
     onboardingChoices: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [steps, finished, settings, nps] = await Promise.all([
+        const [steps, finished, settings, nps, hours] = await Promise.all([
           rows({ kind: 'onboardingSteps', ...over }),
           rows({ kind: 'onboardingFinished', ...over }),
           rows({ kind: 'settingChoices', ...over, limit: SETTING_ROWS }),
           rows({ kind: 'npsScores', ...over }),
+          rows({ kind: 'notificationHours', ...over }),
         ]);
         return {
           funnel: funnelOf(steps, finished),
           settings: settingsOf(settings),
           nps: npsOf(nps),
+          notificationHours: notificationHoursOf(hours),
         };
       }),
 
@@ -864,6 +928,19 @@ function quickQuestionsOf(
   return { answered, rightPercent: Math.round((right / answered) * 100) };
 }
 
+/** The Solve time of the rows of the `dailyCrosswordSeconds` read, rounded to whole seconds. */
+function dailyCrosswordTimeOf(rows: readonly AnalyticsRow[]): DailyCrosswordTime | null {
+  const of = (key: string) => rows.find((row) => row.key === key)?.count;
+  const [solves, median, lower, upper] = ['solves', 'median', 'lower', 'upper'].map(of);
+  if (!solves || median === undefined || lower === undefined || upper === undefined) return null;
+  return {
+    solves,
+    medianSeconds: Math.round(median),
+    lowerSeconds: Math.round(lower),
+    upperSeconds: Math.round(upper),
+  };
+}
+
 /** The rows the most first, every one of them. */
 const mostOf = (rows: readonly AnalyticsRow[]) =>
   [...rows].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
@@ -891,4 +968,25 @@ function marksOf(rows: readonly AnalyticsRow[]): MarkCounts[] {
       unknown,
       knownPercent: Math.round((known / (known + unknown)) * 100),
     }));
+}
+
+/**
+ * The readers of each band, the lowest first, each band keyed by its lowest
+ * number; a number below the first band or no number is left out. No band at
+ * all while no reader came.
+ */
+function bandsOf(lows: readonly number[], rows: readonly AnalyticsRow[]): AnalyticsRow[] {
+  const counts = lows.map(() => 0);
+  let readers = 0;
+  for (const { key, count } of rows) {
+    const value = Number(key);
+    if (key === '' || !Number.isFinite(value)) continue;
+    const band = lows.findLastIndex((low) => low <= value);
+    if (band === -1) continue;
+    counts[band] = (counts[band] ?? 0) + count;
+    readers += count;
+  }
+  return readers === 0
+    ? []
+    : lows.map((low, band) => ({ key: String(low), count: counts[band] ?? 0 }));
 }

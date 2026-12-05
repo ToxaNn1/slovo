@@ -89,6 +89,15 @@ test('the NPS card shows every score and the NPS', async () => {
   ).toEqual(['00', '10', '20', '32', '40', '50', '60', '72', '80', '91', '105']);
 });
 
+test('«Час сповіщень» shows each hour the Notification time was changed to, for the Word and the Reminder', async () => {
+  const { section } = await openOnboarding();
+
+  expect(await rowsOf(section, 'Час сповіщень')).toEqual([
+    '07:00Слово 6 · Нагадування 1',
+    '21:00Слово 0 · Нагадування 2',
+  ]);
+});
+
 test('a card whose event never came says «Немає даних», never 0', async () => {
   server.use(
     override('analyticsOnboardingChoices', () => ({
@@ -103,12 +112,13 @@ test('a card whose event never came says «Немає даних», never 0', as
         'sounds',
       ].map((setting) => ({ setting, values: [] })),
       nps: null,
+      notificationHours: [],
       fetchedAt: FETCHED_AT,
     })),
   );
   const { section } = await openOnboarding();
 
-  for (const name of ['Воронка онбордингу', 'Вибір у налаштуваннях', 'NPS']) {
+  for (const name of ['Воронка онбордингу', 'Вибір у налаштуваннях', 'NPS', 'Час сповіщень']) {
     const card = within(await section.findByRole('figure', { name }));
     expect(card.getByText('Немає даних')).toBeDefined();
     expect(card.queryByText(/^0$|NPS 0/)).toBeNull();

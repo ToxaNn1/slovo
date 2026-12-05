@@ -116,7 +116,7 @@ afterEach(() => {
 
 // Spec #1358, ticket #1379: the onboarding of 1.0.
 describe('the onboarding', () => {
-  it('goes from the welcome to the first Word, «ГОЛОС», «ГРАЙ!», «Рівень», «Навіщо», the Daily Goal and «Коли нагадати?», then the Feed', async () => {
+  it('goes from the welcome to the first Word, «ГОЛОС», «ГРАЙ!», «Рівень», «Навіщо», «Звідки?», the Daily Goal and «Коли нагадати?», then the Feed', async () => {
     await renderOnboarding();
     expect(screen.getByText(strings.welcome.title)).toBeTruthy();
 
@@ -152,6 +152,25 @@ describe('the onboarding', () => {
     ).toBeTruthy();
     // «Пізніше» goes on and keeps the Mix kind weights.
     const weights = composition.mix.state;
+    await press('onboarding-later');
+    expect(composition.mix.state).toBe(weights);
+
+    // #2495: «Звідки ви дізналися про SLOVO?» with the eight options in the approved order, skippable.
+    expect(screen.getByText('Звідки ви дізналися про SLOVO?')).toBeTruthy();
+    const sources = [
+      'Instagram',
+      'TikTok',
+      'Threads',
+      'YouTube',
+      'Telegram',
+      'Від друзів',
+      'З App Store',
+      'Інше',
+    ];
+    const labels = within(screen.getByTestId('onboarding-footer'))
+      .getAllByRole('button')
+      .map(({ props }) => String(props['accessibilityLabel']));
+    expect(labels.filter((label) => sources.includes(label))).toEqual(sources);
     await press('onboarding-later');
     expect(composition.mix.state).toBe(weights);
 
@@ -237,6 +256,8 @@ describe('the onboarding', () => {
     await press('onboarding-skip');
     expect(screen.getByText(strings.why.title)).toBeTruthy();
     await press('onboarding-skip');
+    expect(screen.getByText(strings.source.title)).toBeTruthy();
+    await press('onboarding-skip');
     expect(screen.getByText(strings.dailyGoal.title)).toBeTruthy();
     expect(composition.onboarding.state.status).toBe('open');
   });
@@ -260,7 +281,7 @@ describe('the onboarding', () => {
 
   it('ends on «Пропустити» on the last step, «Коли нагадати?», which offers no «До слів»', async () => {
     await renderOnboarding();
-    for (let step = 0; step < 7; step += 1) await press('onboarding-skip');
+    for (let step = 0; step < 8; step += 1) await press('onboarding-skip');
     expect(screen.getByTestId('onboarding-notification-time')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-exit')).toBeNull();
 
@@ -320,7 +341,7 @@ describe('the onboarding', () => {
     expect(step.getByText(strings.voiceStep.shout)).toBeTruthy();
     expect(step.getByRole('header', { name: strings.voiceStep.title })).toBeTruthy();
     expect(step.getByText(strings.voiceStep.subtitle)).toBeTruthy();
-    expect(screen.getByLabelText('Крок 3 з 8')).toBeTruthy();
+    expect(screen.getByLabelText('Крок 3 з 9')).toBeTruthy();
     const row = (name: string) => screen.getByRole('button', { name }).props;
     // Nothing chosen yet: the Edition's default voice is.
     expect(row('Соломія')).toMatchObject({ accessibilityState: { selected: true } });
@@ -381,6 +402,7 @@ describe('the onboarding', () => {
       'onboarding-next',
       'onboarding-next',
       'onboarding-answer-good',
+      'onboarding-later',
       'onboarding-later',
       'onboarding-done',
     ])

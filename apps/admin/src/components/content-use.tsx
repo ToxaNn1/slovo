@@ -93,6 +93,12 @@ export function ContentUse({ use }: { readonly use: AnalyticsContentUse }) {
         keyLabel={entryKindOf}
       />
       <BarList
+        label="Вимова за голосами"
+        meta="прослухали"
+        className={THIRD}
+        rows={use.pronunciationsByNarratorVoice}
+      />
+      <BarList
         label="Історія слова"
         meta="відкрили"
         className={THIRD}
