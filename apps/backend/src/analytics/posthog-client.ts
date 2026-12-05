@@ -44,6 +44,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT toString(${property}) AS key, count() AS times FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
     values: { ...values, limit },
   });
+  /** The readers of one event per value of a property, counted by PostHog's person. */
+  const byPerson = (event: string, property: string) => ({
+    sql: `SELECT toString(${property}) AS key, count(DISTINCT person_id) FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+    values,
+  });
   /** The Known and Unknown marks by a property of the Entry, the mark and its value one space apart. */
   const marksBy = (property: string) => ({
     sql: `SELECT concat(event, ' ', coalesce(toString(properties.${property}), '')) AS key, count() FROM events WHERE event IN ('known', 'unknown') AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
@@ -98,6 +103,18 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return mostOf('screenViewed', 'properties.screen', query.limit);
     case 'features':
       return mostOf('featureUsed', 'properties.feature', query.limit);
+    case 'onboardingSteps':
+      return byPerson('onboardingStepViewed', 'properties.step');
+    case 'onboardingFinished':
+      return byPerson('onboardingFinished', 'properties.skipped');
+    case 'settingChoices':
+      return mostOf(
+        'settingChanged',
+        "concat(toString(properties.setting), ' ', toString(properties.value))",
+        query.limit,
+      );
+    case 'npsScores':
+      return byPerson('npsAnswered', 'properties.score');
     case 'marksByRarity':
       return marksBy('rarity');
     case 'marksByCategory':

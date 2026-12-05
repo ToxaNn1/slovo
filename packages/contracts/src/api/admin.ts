@@ -209,6 +209,48 @@ const AnalyticsScreensSchema = z.object({
 });
 export type AnalyticsScreens = z.infer<typeof AnalyticsScreensSchema>;
 
+/** One onboarding step: its readers and the share of them not seen at the next step. */
+const FunnelStepSchema = z.object({
+  /** The step, as `onboardingStepViewed` names it. */
+  step: z.string(),
+  readers: CountSchema,
+  /** In whole percent; null for a side step (the Rarity test) or a step the backend doesn't know. */
+  lostPercent: z.number().int().min(0).max(100).nullable(),
+});
+
+/**
+ * «Онбординг і налаштування» of an Edition over a period, from PostHog: the
+ * onboarding funnel, the settings chosen and the NPS. A card whose event never
+ * came is null, which the admin shows as «Немає даних».
+ */
+const AnalyticsOnboardingChoicesSchema = z.object({
+  /** The readers, by PostHog's person, of each step in the order of the steps. */
+  funnel: z
+    .object({
+      steps: z.array(FunnelStepSchema),
+      /** The readers who finished, past the last step or skipped. */
+      finished: CountSchema,
+      /** The share of the readers who began that finished by skipping, in whole percent. */
+      skippedPercent: z.number().int().min(0).max(100),
+    })
+    .nullable(),
+  /**
+   * The seven settings in the order of the app's Settings, each with the
+   * values it was changed to and how many times, the most first.
+   */
+  settings: z.array(z.object({ setting: z.string(), values: z.array(AnalyticsCountSchema) })),
+  /** The readers of each score from 0 to 10 and the NPS, from -100 to 100. */
+  nps: z
+    .object({
+      scores: z.array(AnalyticsCountSchema),
+      answers: CountSchema,
+      score: z.number().int().min(-100).max(100),
+    })
+    .nullable(),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
+
 /** The Known and Unknown marks of one Rarity, Category or Entry kind. */
 const MarkCountsSchema = z.object({
   /** The Rarity, the Category's name or the Entry kind; empty for an Entry without it. */
@@ -1850,6 +1892,14 @@ export const adminContract = {
     description:
       'Known against Unknown by Rarity, Category and Entry kind; pronunciation plays, Word history opens and Favorites by Entry kind; Share Cards by kind; searches with no result by query length. Counts only, cached for 10 minutes.',
   }).output(AnalyticsContentUseSchema),
+
+  analyticsOnboardingChoices: postHogTab({
+    tab: 'onboarding-choices',
+    summary:
+      '«Онбординг і налаштування» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The onboarding funnel, the settings chosen and the NPS: counts only, cached for 10 minutes.',
+  }).output(AnalyticsOnboardingChoicesSchema),
 
   variantResults: procedure
     .route({

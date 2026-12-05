@@ -17,6 +17,7 @@ import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
+import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
 import { cn } from '../lib/utils';
@@ -437,17 +438,46 @@ function ScreensTab() {
   );
 }
 
-/** «Онбординг і налаштування»: the questionnaire answers, named by the Editions' options. */
+/**
+ * «Онбординг і налаштування»: the onboarding funnel, the settings chosen and
+ * the NPS over the period, and the questionnaire answers, named by the
+ * Editions' options.
+ */
 function OnboardingTab() {
-  const { edition, editionId } = useFilters();
+  const { edition, editionId, days } = useFilters();
   const onboarding = useQuery({
     queryKey: ['analyticsOnboarding', editionId],
     queryFn: () => adminApi.analyticsOnboarding({ editionId }),
     retry: false,
   });
+  const choices = useQuery({
+    queryKey: ['analyticsOnboardingChoices', editionId, days],
+    queryFn: () => adminApi.analyticsOnboardingChoices({ editionId, ...days }),
+    retry: false,
+  });
   const cards = useEditionCards(edition);
+  useReadTime(choices.data?.fetchedAt);
   return (
     <>
+      {choices.isError && <PostHogDown />}
+      {choices.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {choices.data !== undefined && (
+        <div className={GRID}>
+          <OnboardingFunnel funnel={choices.data.funnel} className={THIRD} />
+          <SettingChoices
+            settings={choices.data.settings}
+            cards={cards.data ?? []}
+            className={THIRD}
+          />
+          <NpsScores nps={choices.data.nps} className={THIRD} />
+        </div>
+      )}
       {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
       {onboarding.data !== undefined && (
         <QuestionnaireAnswers answers={onboarding.data.answers} cards={cards.data ?? []} />

@@ -14,6 +14,13 @@ import type {
 import { lastKyivDays } from '../kyiv-days';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
+import {
+  funnelOf,
+  npsOf,
+  settingsOf,
+  SETTING_ROWS,
+  type OnboardingChoices,
+} from './onboarding-choices';
 
 /** How long a PostHog answer is kept before it is read again (spec #1709). */
 export const POSTHOG_FRESH_FOR_MS = 10 * 60_000;
@@ -177,6 +184,11 @@ export interface AdminAnalytics {
     period: AnalyticsPeriod,
   ): Promise<PostHogRead<AnalyticsContentUse>>;
   content(editionIds: readonly string[]): Promise<AnalyticsContent>;
+  /** The onboarding funnel, the settings chosen and the NPS, for «Онбординг і налаштування». */
+  onboardingChoices(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<PostHogRead<OnboardingChoices>>;
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
   onboarding(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
@@ -352,6 +364,22 @@ export function createAdminAnalytics({
       ]);
       return { totals, top };
     },
+
+    onboardingChoices: (editionIds, period) =>
+      guarded(async (rows) => {
+        const over = { editionIds, period };
+        const [steps, finished, settings, nps] = await Promise.all([
+          rows({ kind: 'onboardingSteps', ...over }),
+          rows({ kind: 'onboardingFinished', ...over }),
+          rows({ kind: 'settingChoices', ...over, limit: SETTING_ROWS }),
+          rows({ kind: 'npsScores', ...over }),
+        ]);
+        return {
+          funnel: funnelOf(steps, finished),
+          settings: settingsOf(settings),
+          nps: npsOf(nps),
+        };
+      }),
 
     onboarding: (editionIds) => counters.answers(editionIds),
 

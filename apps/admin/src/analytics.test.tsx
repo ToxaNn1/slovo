@@ -121,7 +121,9 @@ test('opening a tab reads only that tab', async () => {
   reads.length = 0;
   const onboarding = await openTab(user, 'Онбординг і налаштування');
   await onboarding.findByRole('figure', { name: '«Як добре ти знаєш мову?»' });
-  expect(reads).toEqual(['/editions/all/analytics/onboarding']);
+  expect(new Set(reads)).toEqual(
+    new Set(['/editions/all/analytics/onboarding', '/editions/all/analytics/onboarding-choices']),
+  );
   server.events.removeAllListeners();
 });
 

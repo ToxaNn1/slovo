@@ -493,6 +493,57 @@ export const FIXTURES: AdminApiOutputs = {
       saved: [],
     },
   },
+  analyticsOnboardingChoices: {
+    funnel: {
+      steps: [
+        { step: 'welcome', readers: 100, lostPercent: 20 },
+        { step: 'statisticsConsent', readers: 80, lostPercent: 25 },
+        { step: 'level', readers: 60, lostPercent: 17 },
+        { step: 'rarityTest', readers: 20, lostPercent: null },
+        { step: 'why', readers: 50, lostPercent: 20 },
+        { step: 'newStep', readers: 5, lostPercent: null },
+      ],
+      finished: 40,
+      skippedPercent: 10,
+    },
+    settings: [
+      {
+        setting: 'theme',
+        values: [
+          { key: 'dark', count: 7 },
+          { key: 'system', count: 2 },
+        ],
+      },
+      { setting: 'textSize', values: [{ key: 'larger', count: 3 }] },
+      {
+        setting: 'narratorVoice',
+        values: [
+          { key: 'taras', count: 3 },
+          { key: 'marta', count: 1 },
+          { key: 'oksana', count: 1 },
+        ],
+      },
+      { setting: 'noCounters', values: [{ key: 'true', count: 4 }] },
+      { setting: 'selfCheck', values: [{ key: 'false', count: 1 }] },
+      { setting: 'vibration', values: [] },
+      {
+        setting: 'sounds',
+        values: [
+          { key: 'false', count: 2 },
+          { key: 'loud', count: 1 },
+        ],
+      },
+    ],
+    nps: {
+      scores: [0, 0, 0, 2, 0, 0, 0, 2, 0, 1, 5].map((count, score) => ({
+        key: String(score),
+        count,
+      })),
+      answers: 10,
+      score: 40,
+    },
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   analyticsContentUse: {
     marksByRarity: [
       { key: '1', known: 90, unknown: 10, knownPercent: 90 },
