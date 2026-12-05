@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { clamp, FAMILIES, pop, Rupor, SFX, textWidth, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -9,13 +10,9 @@ import {
 } from 'remotion';
 
 import { EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { type Safe, useSafe } from '../safe';
-import { Bed, Horn, Knock, levels, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, Knock, levels, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { charInEm, onestInEm } from './onest';
-import { clamp, pop } from '../shared/motion';
 import { Rings } from '../shared/Rings';
 
 /** One episode of «Скажи гарніше»: an everyday answer in a chat and the nicer word for it. */
@@ -130,11 +127,11 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
 
   // The answer as it is typed: one line of Onest, as big as the bubble lets it be.
   const cursor = 16 * s;
-  const wasFont = Math.min(60 * s, (safe.width - 2 * padX - cursor) / onestInEm(episode.was));
+  const wasFont = Math.min(60 * s, (safe.width - 2 * padX - cursor) / textWidth(episode.was, 'uiSemiBold', 1));
   if (wasFont < 44 * s) throw new Error(`«${episode.was}» is too long for its bubble`);
   const was = {
     font: wasFont,
-    width: onestInEm(episode.was) * wasFont + cursor + 2 * padX,
+    width: textWidth(episode.was, 'uiSemiBold', 1) * wasFont + cursor + 2 * padX,
     height: 150 * s,
   };
 
@@ -167,7 +164,7 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
   const rowWidth = x;
 
   const tailFont = 54 * s;
-  const tailWidth = episode.tail === undefined ? 0 : onestInEm(episode.tail) * tailFont;
+  const tailWidth = episode.tail === undefined ? 0 : textWidth(episode.tail, 'uiSemiBold', 1) * tailFont;
   // Room over the tiles for the Stress mark.
   const padTop = 70 * s;
   const padBottom = 46 * s;
@@ -216,7 +213,7 @@ export function SayNicer({ episode = 0 }: SayNicerProps) {
   const item = episodes[episode] ?? episodes[0];
   if (item === undefined) return null;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="Say it nicer">
         <Scene episode={item} />
       </Sequence>
@@ -237,18 +234,18 @@ export function SayNicerSound({ episode }: { episode: Episode }) {
   return (
     <>
       <Bed beatFrom={0} />
-      <Sfx src={sfx.pop} at={0} volume={0.5} />
-      <Sfx src={sfx.whoosh} at={beats.inhale} volume={0.4} />
+      <Sfx src={SFX.pop} at={0} volume={0.5} />
+      <Sfx src={SFX.whoosh} at={beats.inhale} volume={0.4} />
       <Horn at={beats.shout} />
-      <Sfx src={sfx.swish} at={beats.shout + 4} volume={0.45} />
+      <Sfx src={SFX.swish} at={beats.shout + 4} volume={0.45} />
       {Array.from({ length: count }, (_, i) => (
         <Knock key={i} index={i} at={tiles.land(i)} />
       ))}
-      <Sfx src={sfx.pluck} at={tiles.solved - 1} volume={levels.stress} />
+      <Sfx src={SFX.pluck} at={tiles.solved - 1} volume={levels.stress} />
       {/* «Рупор вимовляє слово»: nothing is recorded yet (SOUNDS.md). */}
       <Voice src={episode.voice} at={tiles.solved} />
-      <Sfx src={sfx.pop} at={tiles.praise} volume={0.5} />
-      <Sfx src={sfx.swish} at={beats.call - 2} volume={0.4} />
+      <Sfx src={SFX.pop} at={tiles.praise} volume={0.5} />
+      <Sfx src={SFX.swish} at={beats.call - 2} volume={0.4} />
     </>
   );
 }
@@ -319,7 +316,7 @@ function Scene({ episode }: { episode: Episode }) {
           padX={layout.padX}
           s={s}
         >
-          <Line font={layout.ask.font} color={light.ink}>
+          <Line font={layout.ask.font} color={THEMES.light.ink}>
             {episode.ask}
           </Line>
         </Bubble>
@@ -373,9 +370,9 @@ function Scene({ episode }: { episode: Episode }) {
                 <Tile
                   letter={piece.text}
                   size={layout.tile}
-                  face={light.tile}
-                  edge={light.accentEdge}
-                  ink={light.accent}
+                  face={THEMES.light.tile}
+                  edge={THEMES.light.accentEdge}
+                  ink={THEMES.light.accent}
                 />
               ) : (
                 <div
@@ -385,11 +382,11 @@ function Scene({ episode }: { episode: Episode }) {
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: piece.kind === 'apostrophe' ? 'flex-start' : 'center',
-                    fontFamily: wordFont,
+                    fontFamily: FAMILIES.word,
                     fontWeight: 900,
                     fontSize: layout.tile * (piece.kind === 'apostrophe' ? 0.9 : 0.86),
                     lineHeight: 1,
-                    color: light.background,
+                    color: THEMES.light.background,
                   }}
                 >
                   {piece.text}
@@ -416,7 +413,7 @@ function Scene({ episode }: { episode: Episode }) {
               opacity: interpolate(frame, [tiles.stress - 6, tiles.stress + 2], [0, 1], clamp),
             }}
           >
-            <Line font={layout.tail.font} color={light.background}>
+            <Line font={layout.tail.font} color={THEMES.light.background}>
               {episode.tail}
             </Line>
           </div>
@@ -453,7 +450,7 @@ function Line({ font, color, children }: { font: number; color: string; children
   return (
     <div
       style={{
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: font,
         lineHeight: 1.2,
@@ -507,9 +504,9 @@ function Bubble({
         borderRadius: ours
           ? `${round}px ${round}px ${tight}px ${round}px`
           : `${round}px ${round}px ${round}px ${tight}px`,
-        background: ours ? light.accent : light.surface,
-        border: ours ? undefined : `${5 * s}px solid ${light.ink}`,
-        boxShadow: `0 ${9 * s}px 0 ${ours ? light.accentEdge : light.ink}`,
+        background: ours ? THEMES.light.accent : THEMES.light.surface,
+        border: ours ? undefined : `${5 * s}px solid ${THEMES.light.ink}`,
+        boxShadow: `0 ${9 * s}px 0 ${ours ? THEMES.light.accentEdge : THEMES.light.ink}`,
         display: 'flex',
         alignItems: 'center',
         overflow: 'visible',
@@ -541,11 +538,11 @@ function Typed({
       style={{
         display: 'flex',
         alignItems: 'center',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: font,
         lineHeight: 1.2,
-        color: light.background,
+        color: THEMES.light.background,
         whiteSpace: 'pre',
       }}
     >
@@ -556,19 +553,19 @@ function Typed({
           ...clamp,
           easing: Easing.in(Easing.quad),
         });
-        if (t === 1) return <span key={i} style={{ width: charInEm(letter) * font }} />;
+        if (t === 1) return <span key={i} style={{ width: textWidth(letter, 'uiSemiBold', 1) * font }} />;
         const side = i % 2 === 0 ? 1 : -1;
         return (
           <span
             key={i}
             style={{
-              width: charInEm(letter) * font,
+              width: textWidth(letter, 'uiSemiBold', 1) * font,
               display: 'inline-block',
               textAlign: 'center',
               translate: `${blow.x * t * 1000 * s + side * t * 40 * s}px ${blow.y * t * 1000 * s - Math.sin(t * Math.PI) * 60 * s}px`,
               rotate: `${side * t * (220 + (i % 3) * 70)}deg`,
               // Cream on the bubble, ink once it is over the cream background.
-              color: interpolateColors(t, [0, 0.12], [light.background, light.ink]),
+              color: interpolateColors(t, [0, 0.12], [THEMES.light.background, THEMES.light.ink]),
               opacity: interpolate(t, [0.8, 1], [1, 0], clamp),
             }}
           >
@@ -582,7 +579,7 @@ function Typed({
           height: font * 1.05,
           marginLeft: 9 * s,
           borderRadius: 3 * s,
-          background: light.background,
+          background: THEMES.light.background,
           opacity: blink ? 1 : 0,
         }}
       />
@@ -604,11 +601,11 @@ function Doubt({ top, safe, s }: { top: number; safe: Safe; s: number }) {
         width: safe.width - 12 * s,
         top,
         textAlign: 'right',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: 42 * s,
         lineHeight: 1.2,
-        color: light.muted,
+        color: THEMES.light.muted,
         opacity: come * go,
         translate: `0px ${(1 - come) * 10 * s}px`,
       }}
@@ -651,7 +648,7 @@ function StressMark({
         width: markWidth,
         height: markHeight,
         borderRadius: markWidth / 2,
-        background: light.background,
+        background: THEMES.light.background,
         rotate: '35deg',
         scale: String(bump),
         opacity: interpolate(frame, [from, from + 2], [0, 1], clamp),
@@ -693,7 +690,7 @@ function Praise({
       s={s}
       style={{ scale: String(come), transformOrigin: 'left bottom' }}
     >
-      <Line font={font} color={light.ink}>
+      <Line font={font} color={THEMES.light.ink}>
         {text}
       </Line>
     </Bubble>
@@ -725,7 +722,7 @@ function Meaning({
     easing: Easing.out(Easing.cubic),
   });
   // One line: as big as the room right of Рупор lets it be.
-  const font = Math.min(46 * s, ((safe.right - left) * 0.99) / onestInEm(episode.meaning));
+  const font = Math.min(46 * s, ((safe.right - left) * 0.99) / textWidth(episode.meaning, 'uiSemiBold', 1));
   if (font < 40 * s) throw new Error(`«${episode.meaning}» is too long for one line`);
   return (
     <div
@@ -744,11 +741,11 @@ function Meaning({
     >
       <div
         style={{
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 800,
           fontSize: 64 * s,
           lineHeight: 1.25,
-          color: light.accent,
+          color: THEMES.light.accent,
         }}
       >
         <Accented text={episode.nicer} at={episode.stress} />
@@ -756,11 +753,11 @@ function Meaning({
       <div
         style={{
           marginTop: 10 * s,
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: font,
           lineHeight: 1.2,
-          color: light.ink,
+          color: THEMES.light.ink,
           whiteSpace: 'nowrap',
         }}
       >
@@ -811,7 +808,7 @@ function Call({ safe, s }: { safe: Safe; s: number }) {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'flex-start',
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: 84 * s,
         lineHeight: 1.16,
@@ -829,7 +826,7 @@ function Call({ safe, s }: { safe: Safe; s: number }) {
           <div
             key={line}
             style={{
-              color: i === 0 ? light.ink : light.accent,
+              color: i === 0 ? THEMES.light.ink : THEMES.light.accent,
               opacity: interpolate(frame, [start, start + 4], [0, 1], clamp),
               translate: `0px ${(1 - come) * 70 * s}px`,
             }}
@@ -853,10 +850,10 @@ function Title({ safe, s }: { safe: Safe; s: number }) {
           height: 100 * s,
           padding: `0 ${30 * s}px`,
           borderRadius: 20 * s,
-          background: light.ink,
+          background: THEMES.light.ink,
           boxShadow: `0 ${9 * s}px 0 rgba(20, 12, 10, 0.28)`,
-          color: light.background,
-          fontFamily: wordFont,
+          color: THEMES.light.background,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 52 * s,
           lineHeight: 1,
@@ -948,7 +945,7 @@ function Shouter({
         scale: `${squeeze} 1`,
       }}
     >
-      <Rupor state={state} width={width} />
+      <Rupor mood={state} width={width} />
     </div>
   );
 }

@@ -1,14 +1,10 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, textWidth, THEMES } from '@slovo/studio-scenes';
 
-import flapSound from '../../sounds/flap.wav';
 import { EndCardAt, endCardFrom } from '../EndCard';
-import { widthInEm } from '../fix/advance';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
-import { Bed, Horn, levels, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, levels, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 
 /** One card of the roulette. */
 export type Card = {
@@ -187,7 +183,7 @@ export function StopFrame({ episode = 0 }: StopFrameProps) {
   const item = episodes[episode] ?? episodes[0];
   if (item === undefined) return null;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="Stop frame">
         <Scene episode={item} />
       </Sequence>
@@ -204,7 +200,7 @@ export function StopFrameSound({ episode }: { episode: Episode }) {
   return (
     <>
       <Bed beatFrom={0} />
-      <Sfx src={sfx.stamp} at={0} volume={0.7} />
+      <Sfx src={SFX.stamp} at={0} volume={0.7} />
       <Horn at={beats.horn} volume={levels.horn * 0.6} />
       {changes.map((at, i) => {
         if (i === 0) return null;
@@ -212,20 +208,20 @@ export function StopFrameSound({ episode }: { episode: Episode }) {
         return (
           <Sequence key={at} from={at} layout="none" name="Flap">
             <Audio
-              src={flapSound}
+              src={SFX.flap}
               volume={late < 0 ? 0.22 : 0.4 + late * 0.1}
               playbackRate={late < 0 ? 1 : 0.9 - late * 0.1}
             />
           </Sequence>
         );
       })}
-      <Sfx src={sfx.chime} at={beats.stop} volume={0.6} />
-      <Sfx src={sfx.pop} at={beats.stop + 2} volume={0.5} />
-      <Sfx src={sfx.chord} at={beats.stop + 8} volume={0.35} />
+      <Sfx src={SFX.chime} at={beats.stop} volume={0.6} />
+      <Sfx src={SFX.pop} at={beats.stop + 2} volume={0.5} />
+      <Sfx src={SFX.chord} at={beats.stop + 8} volume={0.35} />
       {/* «Рупор вимовляє слово»: nothing is recorded yet (SOUNDS.md). */}
       <Voice src={episode.voice} at={beats.stop + 8} />
-      <Sfx src={sfx.swish} at={beats.ask - 2} volume={0.4} />
-      <Sfx src={sfx.pop} at={beats.comments} volume={0.5} />
+      <Sfx src={SFX.swish} at={beats.ask - 2} volume={0.4} />
+      <Sfx src={SFX.pop} at={beats.comments} volume={0.5} />
     </>
   );
 }
@@ -279,12 +275,12 @@ function Scene({ episode }: { episode: Episode }) {
           position: 'absolute',
           left: safe.left,
           top: box.brand * s,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 44 * s,
           lineHeight: 1,
           letterSpacing: '0.16em',
-          color: light.accent,
+          color: THEMES.light.accent,
         }}
       >
         {texts.brand}
@@ -310,7 +306,7 @@ function Title({ episode, safe, s }: { episode: Episode; safe: Safe; s: number }
   const frame = useCurrentFrame();
   const answered = frame >= beats.stop + 4;
   const lines = answered ? episode.result : episode.title;
-  const widest = Math.max(...lines.map((line) => widthInEm(line)));
+  const widest = Math.max(...lines.map((line) => textWidth(line.toUpperCase(), 'word', 1)));
   const lineHeight = 1.08;
   const font = Math.min(
     96 * s,
@@ -343,13 +339,13 @@ function Title({ episode, safe, s }: { episode: Episode; safe: Safe; s: number }
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: font,
         lineHeight,
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
-        color: light.ink,
+        color: THEMES.light.ink,
         scale: `${bump * press} ${bump * press * flip}`,
       }}
     >
@@ -382,10 +378,10 @@ function Hint({ safe, s }: { safe: Safe; s: number }) {
           height: box.hint.height * s,
           padding: `0 ${40 * s}px`,
           borderRadius: (box.hint.height / 2) * s,
-          background: light.accent,
-          boxShadow: `0 ${7 * s}px 0 ${light.accentEdge}`,
-          color: light.background,
-          fontFamily: uiFont,
+          background: THEMES.light.accent,
+          boxShadow: `0 ${7 * s}px 0 ${THEMES.light.accentEdge}`,
+          color: THEMES.light.background,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 50 * s,
           lineHeight: 1,
@@ -409,7 +405,7 @@ function PauseSign({ size }: { size: number }) {
     width: size * 0.3,
     height: size,
     borderRadius: size * 0.08,
-    background: light.background,
+    background: THEMES.light.background,
   };
   return (
     <div style={{ display: 'flex', gap: size * 0.26 }}>
@@ -458,9 +454,9 @@ function WordCard({
         height: box.card.height * s,
         boxSizing: 'border-box',
         borderRadius: 32 * s,
-        background: light.surface,
-        border: `${5 * s}px solid ${light.ink}`,
-        boxShadow: `0 ${10 * s}px 0 ${light.ink}`,
+        background: THEMES.light.surface,
+        border: `${5 * s}px solid ${THEMES.light.ink}`,
+        boxShadow: `0 ${10 * s}px 0 ${THEMES.light.ink}`,
       }}
     >
       <div
@@ -481,9 +477,9 @@ function WordCard({
             <Tile
               letter={letter}
               size={tile}
-              face={i === stressed ? light.ink : light.accent}
-              edge={i === stressed ? light.muted : light.accentEdge}
-              ink={light.background}
+              face={i === stressed ? THEMES.light.ink : THEMES.light.accent}
+              edge={i === stressed ? THEMES.light.muted : THEMES.light.accentEdge}
+              ink={THEMES.light.background}
             />
             {i === stressed && (
               <div
@@ -494,7 +490,7 @@ function WordCard({
                   width: tile * 0.14,
                   height: tile * 0.36,
                   borderRadius: tile * 0.07,
-                  background: light.accent,
+                  background: THEMES.light.accent,
                   rotate: '35deg',
                 }}
               />
@@ -514,11 +510,11 @@ function WordCard({
           justifyContent: 'center',
           textAlign: 'center',
           whiteSpace: 'pre-line',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: (meaning === undefined ? 52 : 44) * s,
           lineHeight: 1.14,
-          color: light.ink,
+          color: THEMES.light.ink,
         }}
       >
         {meaning ?? card.gloss}
@@ -554,21 +550,21 @@ function Ask({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           lineHeight: 1.08,
           letterSpacing: '-0.02em',
           whiteSpace: 'nowrap',
         }}
       >
-        <div style={{ fontSize: 92 * s, color: light.ink, scale: String(at(beats.ask)) }}>
+        <div style={{ fontSize: 92 * s, color: THEMES.light.ink, scale: String(at(beats.ask)) }}>
           {episode.ask}
         </div>
         <div
           style={{
             marginTop: 10 * s,
             fontSize: 54 * s,
-            color: light.accent,
+            color: THEMES.light.accent,
             rotate: '-2deg',
             scale: String(at(beats.comments)),
           }}
@@ -583,11 +579,11 @@ function Ask({
           right: `calc(100% - ${safe.right}px)`,
           top: 1236 * s,
           whiteSpace: 'pre-line',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 46 * s,
           lineHeight: 1.2,
-          color: light.ink,
+          color: THEMES.light.ink,
           opacity: interpolate(frame, [beats.again, beats.again + 8], [0, 1], clamp),
           translate: `0px ${(1 - at(beats.again)) * 20 * s}px`,
         }}
@@ -631,7 +627,7 @@ function Rings({
               height: size,
               boxSizing: 'border-box',
               borderRadius: '50%',
-              border: `${9 * s}px solid ${light.accent}`,
+              border: `${9 * s}px solid ${THEMES.light.accent}`,
               scale: String(0.5 + t * 2.4),
               opacity: 1 - t,
             }}
@@ -692,7 +688,7 @@ function Shouter({
         rotate: `${rotate}deg`,
       }}
     >
-      <Rupor state={state} width={width} />
+      <Rupor mood={state} width={width} />
     </div>
   );
 }

@@ -1,18 +1,13 @@
+import { type Box, layout } from '@slovo/studio-scenes';
+
 import { useLayout } from './look';
 
-/** A box in frame pixels: `right` and `bottom` are coordinates, not insets. */
-export type Box = { left: number; top: number; right: number; bottom: number };
-
 /**
- * Where everything that matters must sit, in the pixels of the native frame.
- * 9:16 (1080×1920) goes to Reels, TikTok and Shorts, whose interface covers
- * the top, the bottom and a strip of buttons on the right; 16:9 (1920×1080)
- * keeps plain 5% margins.
+ * Where everything that matters must sit, in the pixels of the native frame:
+ * the safe zone every video keeps, 9:16 for Reels, TikTok and Shorts, 16:9
+ * with plain 5% margins.
  */
-export const safeZone = {
-  portrait: { left: 60, top: 240, right: 940, bottom: 1450 },
-  landscape: { left: 96, top: 54, right: 1824, bottom: 1026 },
-} as const satisfies Record<string, Box>;
+export const safeZone = { portrait: layout('9:16').safe, landscape: layout('16:9').safe } as const;
 
 /** Рупор's band in 9:16, in the pixels of the 1080×1920 frame. */
 export const ruporBand = { top: 1000, bottom: 1400 } as const;

@@ -1,10 +1,9 @@
 import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, SFX, THEMES } from '@slovo/studio-scenes';
 
 import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
 import { tileSizeFor, useSafe } from '../safe';
-import { Bed, Knock, Sfx, sfx } from '../sound';
-import { clamp, pop } from '../shared/motion';
+import { Bed, Knock, Sfx } from '../sound';
 import { Tile } from '../Tile';
 
 /** One episode of «Вгадай значення»: the word, three meanings, one of them true. */
@@ -63,7 +62,7 @@ export function Guess({ episode = 0 }: { episode?: number }) {
   const item = guessEpisodes[episode] ?? guessEpisodes[0];
   if (item === undefined) return null;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="Guess">
         <Scene item={item} />
       </Sequence>
@@ -73,9 +72,9 @@ export function Guess({ episode = 0 }: { episode?: number }) {
         <Knock key={i} index={i} at={knockAt(i)} />
       ))}
       {beats.options.map((at) => (
-        <Sfx key={at} src={sfx.pop} at={at} volume={0.4} />
+        <Sfx key={at} src={SFX.pop} at={at} volume={0.4} />
       ))}
-      <Sfx src={sfx.chord} at={beats.answer} volume={0.8} />
+      <Sfx src={SFX.chord} at={beats.answer} volume={0.8} />
     </AbsoluteFill>
   );
 }
@@ -124,13 +123,13 @@ function Scene({ item }: { item: GuessEpisode }) {
           width: safe.width,
           textAlign: 'center',
           top,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: titleFont,
           lineHeight: 1.1,
           whiteSpace: 'nowrap',
           letterSpacing: '-0.02em',
-          color: light.ink,
+          color: THEMES.light.ink,
           rotate: '-3deg',
         }}
       >
@@ -159,9 +158,9 @@ function Scene({ item }: { item: GuessEpisode }) {
                 letter={letter}
                 size={size}
                 height={tall}
-                face={hit ? light.ink : light.accent}
-                edge={hit ? '#1a0f0c' : light.accentEdge}
-                ink={light.background}
+                face={hit ? THEMES.light.ink : THEMES.light.accent}
+                edge={hit ? '#1a0f0c' : THEMES.light.accentEdge}
+                ink={THEMES.light.background}
               />
             </div>
           );
@@ -192,15 +191,15 @@ function Scene({ item }: { item: GuessEpisode }) {
                 marginBottom: optionGap * keep,
                 boxSizing: 'border-box',
                 borderRadius: 30 * s,
-                border: `${6 * s}px solid ${light.ink}`,
-                background: answered && isRight ? light.accent : 'transparent',
-                color: answered && isRight ? light.background : light.ink,
+                border: `${6 * s}px solid ${THEMES.light.ink}`,
+                background: answered && isRight ? THEMES.light.accent : 'transparent',
+                color: answered && isRight ? THEMES.light.background : THEMES.light.ink,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 26 * s,
                 padding: `0 ${30 * s}px`,
                 overflow: 'hidden',
-                fontFamily: uiFont,
+                fontFamily: FAMILIES.ui,
                 fontWeight: 600,
                 fontSize: 64 * s,
                 lineHeight: 1.08,
@@ -208,7 +207,7 @@ function Scene({ item }: { item: GuessEpisode }) {
                 opacity: appear > 0 && keep > 0 ? dim : 0,
               }}
             >
-              <span style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 88 * s }}>
+              <span style={{ fontFamily: FAMILIES.word, fontWeight: 900, fontSize: 88 * s }}>
                 {letterOf[i]}
               </span>
               <span>{option}</span>
@@ -222,11 +221,11 @@ function Scene({ item }: { item: GuessEpisode }) {
               left: 0,
               right: 0,
               top: 24 * s,
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontWeight: 600,
               fontSize: 96 * s,
               lineHeight: 1.1,
-              color: light.ink,
+              color: THEMES.light.ink,
               scale: String(think),
               opacity: think > 0 ? 1 : 0,
             }}
@@ -237,11 +236,11 @@ function Scene({ item }: { item: GuessEpisode }) {
             style={{
               marginTop: 10 * s,
               whiteSpace: 'pre-line',
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontWeight: 600,
               fontSize: meaningFont,
               lineHeight: 1.18,
-              color: light.ink,
+              color: THEMES.light.ink,
               opacity: fade(beats.meaning),
               translate: `0px ${(1 - fade(beats.meaning)) * 16 * s}px`,
             }}
@@ -252,11 +251,11 @@ function Scene({ item }: { item: GuessEpisode }) {
             style={{
               marginTop: 24 * s,
               whiteSpace: 'pre-line',
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontWeight: 500,
               fontSize: exampleFont,
               lineHeight: 1.25,
-              color: light.muted,
+              color: THEMES.light.muted,
               opacity: fade(beats.example),
             }}
           >

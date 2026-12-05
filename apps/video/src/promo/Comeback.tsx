@@ -1,12 +1,10 @@
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 
-import { dark, light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { tileSizeFor, useSafe } from '../safe';
-import { Horn, hornLength, Knock, Sfx, sfx, Voice } from '../sound';
+import { Horn, hornLength, Knock, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
 import { Crack, greyInk, mainWord } from './Forgotten';
-import { clamp, pop } from '../shared/motion';
 
 /** A forgotten tile on cream: grey, its letter still readable. */
 const forgottenFace = '#D6C8B8';
@@ -40,13 +38,13 @@ export function Wedge() {
     <AbsoluteFill>
       <AbsoluteFill
         style={{
-          background: dark.background,
+          background: THEMES.dark.background,
           clipPath: `polygon(${black * 140}% 0, 100% 0, 100% 100%, ${black * 140 - 40}% 100%)`,
         }}
       />
       <AbsoluteFill
         style={{
-          background: light.accent,
+          background: THEMES.light.accent,
           clipPath: `polygon(${sweep * 140 - 18}% 0, ${sweep * 140}% 0, ${sweep * 140 - 40}% 100%, ${
             sweep * 140 - 58
           }% 100%)`,
@@ -116,7 +114,7 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
   const stampSize = (portrait ? 124 : 112) * s;
 
   return (
-    <AbsoluteFill style={{ background: light.background, translate: `0px ${hit}px` }}>
+    <AbsoluteFill style={{ background: THEMES.light.background, translate: `0px ${hit}px` }}>
       {[0, 1, 2].map((ring) => {
         const t = interpolate(
           frame,
@@ -134,7 +132,7 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
               width: 120 * s,
               height: 120 * s,
               borderRadius: '50%',
-              border: `${10 * s}px solid ${light.accent}`,
+              border: `${10 * s}px solid ${THEMES.light.accent}`,
               scale: String(1 + t * 9),
               opacity: t === 0 ? 0 : 1 - t,
             }}
@@ -149,7 +147,7 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
           translate: `${enter + shake}px 0px`,
         }}
       >
-        <Rupor state={forgotten ? 'sad' : 'shouts'} width={ruporWidth} />
+        <Rupor mood={forgotten ? 'sad' : 'shouts'} width={ruporWidth} />
       </div>
       {[...mainWord].map((letter, i) => {
         const at = beats.tiles + i * beats.tileStep;
@@ -182,11 +180,11 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
             <Tile
               letter={letter}
               size={size}
-              face={toGrey > 0 ? forgottenFace : light.accent}
-              edge={toGrey > 0 ? light.tileEdge : light.accentEdge}
-              ink={toGrey > 0 ? greyInk : light.background}
+              face={toGrey > 0 ? forgottenFace : THEMES.light.accent}
+              edge={toGrey > 0 ? THEMES.light.tileEdge : THEMES.light.accentEdge}
+              ink={toGrey > 0 ? greyInk : THEMES.light.background}
             />
-            <Crack seed={`shout-${i}`} size={size} progress={crack} stroke={light.background} />
+            <Crack seed={`shout-${i}`} size={size} progress={crack} stroke={THEMES.light.background} />
           </div>
         );
       })}
@@ -196,11 +194,11 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
             position: 'absolute',
             left: wordLeft,
             top: lineTop + 30 * s,
-            fontFamily: uiFont,
+            fontFamily: FAMILIES.ui,
             fontWeight: 600,
             fontSize: (portrait ? 76 : 64) * s,
             lineHeight: 1.15,
-            color: light.ink,
+            color: THEMES.light.ink,
             opacity: interpolate(frame, [beats.forgotten, beats.forgotten + 5], [0, 1], clamp),
           }}
         >
@@ -212,20 +210,20 @@ export function Shout({ beats }: { beats: ShoutBeats }) {
           position: 'absolute',
           left: wordLeft + 8 * s,
           top: lineTop,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: stampSize,
           lineHeight: 1.05,
           letterSpacing: '-0.02em',
           whiteSpace: 'nowrap',
-          color: light.ink,
+          color: THEMES.light.ink,
           rotate: '-3deg',
           scale: String(stampScale),
           opacity: frame < beats.stamp - 5 ? 0 : Math.min(1, 0.3 + drop),
           transformOrigin: portrait ? '45% 50%' : '50% 50%',
         }}
       >
-        <span style={{ color: light.accent }}>SLOVO</span>
+        <span style={{ color: THEMES.light.accent }}>SLOVO</span>
         {portrait ? <br /> : ' '}
         повертає.
       </div>
@@ -258,9 +256,9 @@ export function ShoutSound({
         return landed < 0 ? null : <Knock key={i} index={i} at={landed} />;
       })}
       {beats.forgotten !== undefined && (
-        <Sfx src={sfx.crack} at={at + beats.forgotten} volume={0.7} />
+        <Sfx src={SFX.crack} at={at + beats.forgotten} volume={0.7} />
       )}
-      <Sfx src={sfx.stamp} at={at + beats.stamp} volume={0.75} />
+      <Sfx src={SFX.stamp} at={at + beats.stamp} volume={0.75} />
     </>
   );
 }

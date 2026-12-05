@@ -1,3 +1,4 @@
+import { clamp, FAMILIES, pop, Rupor, SFX, textWidth, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -8,13 +9,9 @@ import {
 } from 'remotion';
 
 import { EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { type Safe, useSafe } from '../safe';
-import { Bed, Horn, Knock, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, Knock, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { widthInEm } from './advance';
-import { clamp, pop } from '../shared/motion';
 import { Rings } from '../shared/Rings';
 
 /** One episode of «Знайди помилку»: a phrase everyone hears, with one calque in it. */
@@ -150,7 +147,7 @@ function layoutFor(episode: Episode, safe: Safe, s: number) {
     throw new Error(`«${episode.wrong}» is not in the phrase «${episode.phrase.join(' ')}»`);
 
   const emOf = (item: { kind: Item['kind']; text: string }) =>
-    item.kind === 'mark' ? widthInEm(item.text) : widthInEm(item.text) + 2 * pad;
+    item.kind === 'mark' ? textWidth(item.text.toUpperCase(), 'word', 1) : textWidth(item.text.toUpperCase(), 'word', 1) + 2 * pad;
   const gapOf = (kind: Item['kind'], index: number) =>
     index === 0 ? 0 : kind === 'mark' ? 0.05 : gap;
   const rowEm = (row: (typeof parsed)[number]) =>
@@ -222,7 +219,7 @@ export function FindMistake({ episode = 0 }: FindMistakeProps) {
   const item = episodes[episode] ?? episodes[0];
   if (item === undefined) return null;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="Find the mistake">
         <Scene episode={item} />
       </Sequence>
@@ -239,27 +236,27 @@ export function FindMistakeSound({ episode }: { episode: Episode }) {
   return (
     <>
       <Bed beatFrom={0} />
-      <Sfx src={sfx.stamp} at={0} volume={0.7} />
+      <Sfx src={SFX.stamp} at={0} volume={0.7} />
       {beats.ticks.map((at, i) => (
         <Sequence key={at} from={at} layout="none" name="Tick">
-          <Sfx src={sfx.flap} at={0} volume={0.8} />
+          <Sfx src={SFX.flap} at={0} volume={0.8} />
           <Knock index={i} at={0} volume={0.45} />
         </Sequence>
       ))}
       <Horn at={beats.shout} />
-      <Sfx src={sfx.miss} at={beats.shout + 3} volume={0.6} />
-      <Sfx src={sfx.crack} at={beats.crack} volume={0.7} />
-      <Sfx src={sfx.rubble} at={beats.fall} volume={0.55} />
+      <Sfx src={SFX.miss} at={beats.shout + 3} volume={0.6} />
+      <Sfx src={SFX.crack} at={beats.crack} volume={0.7} />
+      <Sfx src={SFX.rubble} at={beats.fall} volume={0.55} />
       {Array.from({ length: count }, (_, i) => (
         <Knock key={i} index={i} at={tiles.land(i)} />
       ))}
-      <Sfx src={sfx.chord} at={tiles.solved} volume={0.55} />
+      <Sfx src={SFX.chord} at={tiles.solved} volume={0.55} />
       {/* «Рупор вимовляє правильний варіант»: nothing is recorded yet (SOUNDS.md). */}
       <Voice src={episode.voice} at={tiles.solved} />
-      <Sfx src={sfx.flap} at={beats.reveal} volume={0.7} />
-      <Sfx src={sfx.pop} at={beats.rule} volume={0.4} />
-      <Sfx src={sfx.swish} at={beats.ask - 2} volume={0.4} />
-      <Sfx src={sfx.pop} at={beats.honest} volume={0.5} />
+      <Sfx src={SFX.flap} at={beats.reveal} volume={0.7} />
+      <Sfx src={SFX.pop} at={beats.rule} volume={0.4} />
+      <Sfx src={SFX.swish} at={beats.ask - 2} volume={0.4} />
+      <Sfx src={SFX.pop} at={beats.honest} volume={0.5} />
     </>
   );
 }
@@ -349,11 +346,11 @@ function Scene({ episode }: { episode: Episode }) {
                   height: layout.plateHeight,
                   display: 'flex',
                   alignItems: 'center',
-                  fontFamily: wordFont,
+                  fontFamily: FAMILIES.word,
                   fontWeight: 900,
                   fontSize: layout.font,
                   lineHeight: 1,
-                  color: light.ink,
+                  color: THEMES.light.ink,
                 }}
               >
                 {item.text}
@@ -387,9 +384,9 @@ function Scene({ episode }: { episode: Episode }) {
                   face={interpolateColors(
                     blacken,
                     [0, 1],
-                    [seen > 0 ? light.highlight : light.tile, light.ink],
+                    [seen > 0 ? THEMES.light.highlight : THEMES.light.tile, THEMES.light.ink],
                   )}
-                  ink={interpolateColors(blacken, [0, 1], [light.ink, light.background])}
+                  ink={interpolateColors(blacken, [0, 1], [THEMES.light.ink, THEMES.light.background])}
                   s={s}
                 />
                 <CrackLine width={item.width} height={layout.plateHeight} s={s} />
@@ -411,8 +408,8 @@ function Scene({ episode }: { episode: Episode }) {
                 width={item.width}
                 height={layout.plateHeight}
                 font={layout.font}
-                face={seen > 0 ? light.highlight : light.tile}
-                ink={light.ink}
+                face={seen > 0 ? THEMES.light.highlight : THEMES.light.tile}
+                ink={THEMES.light.ink}
                 s={s}
               />
             </div>
@@ -453,9 +450,9 @@ function Scene({ episode }: { episode: Episode }) {
             <Tile
               letter={letter}
               size={layout.tile}
-              face={light.accent}
-              edge={light.accentEdge}
-              ink={light.background}
+              face={THEMES.light.accent}
+              edge={THEMES.light.accentEdge}
+              ink={THEMES.light.background}
             />
           </div>
         );
@@ -502,10 +499,10 @@ function Plate({
         boxSizing: 'border-box',
         borderRadius: height * 0.16,
         background: face,
-        border: `${5 * s}px solid ${light.ink}`,
-        boxShadow: `0 ${height * 0.08}px 0 ${light.ink}`,
+        border: `${5 * s}px solid ${THEMES.light.ink}`,
+        boxShadow: `0 ${height * 0.08}px 0 ${THEMES.light.ink}`,
         color: ink,
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: font,
         lineHeight: 1,
@@ -540,7 +537,7 @@ function CrackLine({ width, height, s }: { width: number; height: number; s: num
       <polyline
         points={points}
         fill="none"
-        stroke={light.background}
+        stroke={THEMES.light.background}
         strokeWidth={6 * s}
         strokeLinejoin="round"
         pathLength={1}
@@ -603,8 +600,8 @@ function Halves({
               width={width}
               height={height}
               font={font}
-              face={light.ink}
-              ink={light.background}
+              face={THEMES.light.ink}
+              ink={THEMES.light.background}
               s={s}
             />
           </div>
@@ -622,7 +619,7 @@ function Title({ answer, safe, s }: { answer: string; safe: Safe; s: number }) {
   const padding = 30 * s;
   const font = Math.min(
     (mended ? 72 : 60) * s,
-    (safe.rowWidth - 2 * padding - 24 * s) / widthInEm(text),
+    (safe.rowWidth - 2 * padding - 24 * s) / textWidth(text.toUpperCase(), 'word', 1),
   );
   // The stamp is already down on the first frame, inside the safe zone, and settles in six.
   const stamp = interpolate(frame, [0, 6], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
@@ -656,10 +653,10 @@ function Title({ answer, safe, s }: { answer: string; safe: Safe; s: number }) {
           height: 112 * s,
           padding: `0 ${padding}px`,
           borderRadius: 20 * s,
-          background: mended ? light.accent : light.ink,
-          boxShadow: `0 ${9 * s}px 0 ${mended ? light.accentEdge : 'rgba(20, 12, 10, 0.28)'}`,
-          color: light.background,
-          fontFamily: wordFont,
+          background: mended ? THEMES.light.accent : THEMES.light.ink,
+          boxShadow: `0 ${9 * s}px 0 ${mended ? THEMES.light.accentEdge : 'rgba(20, 12, 10, 0.28)'}`,
+          color: THEMES.light.background,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: font,
           lineHeight: 1,
@@ -708,9 +705,9 @@ function Timer({ safe, s }: { safe: Safe; s: number }) {
       <Tile
         letter={String(digit)}
         size={size}
-        face={light.ink}
+        face={THEMES.light.ink}
         edge="rgba(20, 12, 10, 0.28)"
-        ink={light.background}
+        ink={THEMES.light.background}
       />
     </div>
   );
@@ -738,11 +735,11 @@ function Rule({ text, safe, s }: { text: string; safe: Safe; s: number }) {
         justifyContent: 'center',
         textAlign: 'center',
         whiteSpace: 'pre-line',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: 60 * s,
         lineHeight: 1.22,
-        color: light.ink,
+        color: THEMES.light.ink,
         opacity: come * go,
         translate: `0px ${(1 - come) * 24 * s}px`,
       }}
@@ -771,19 +768,19 @@ function Ask({ safe, s }: { safe: Safe; s: number }) {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         lineHeight: 1.08,
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
       }}
     >
-      <div style={{ fontSize: 80 * s, color: light.ink, scale: String(ask) }}>{texts.ask}</div>
+      <div style={{ fontSize: 80 * s, color: THEMES.light.ink, scale: String(ask) }}>{texts.ask}</div>
       <div
         style={{
           marginTop: 6 * s,
           fontSize: 96 * s,
-          color: light.accent,
+          color: THEMES.light.accent,
           rotate: '-3deg',
           scale: String(honest),
           opacity: honest > 0 ? 1 : 0,
@@ -852,7 +849,7 @@ function Shouter({
         scale: `${squeeze} 1`,
       }}
     >
-      <Rupor state={state} width={width} />
+      <Rupor mood={state} width={width} />
     </div>
   );
 }

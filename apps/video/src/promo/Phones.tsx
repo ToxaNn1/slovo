@@ -1,9 +1,8 @@
 import { AbsoluteFill, Easing, Img, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, SFX, THEMES } from '@slovo/studio-scenes';
 
-import { dark, light, uiFont, wordFont } from '../look';
 import { useSafe } from '../safe';
-import { Knock, Sfx, sfx } from '../sound';
-import { clamp, pop } from '../shared/motion';
+import { Knock, Sfx } from '../sound';
 
 /** How long a step's background takes to wipe over the one before it. */
 const wipe = 8;
@@ -67,18 +66,18 @@ export const phonesLength = (list: readonly PhoneStep[]) =>
   list.reduce((sum, step) => sum + step.frames, 0);
 
 const tones = {
-  red: { background: light.accent, caption: light.background, kicker: light.ink, frame: light.ink },
+  red: { background: THEMES.light.accent, caption: THEMES.light.background, kicker: THEMES.light.ink, frame: THEMES.light.ink },
   cream: {
-    background: light.background,
-    caption: light.ink,
-    kicker: light.accent,
-    frame: light.ink,
+    background: THEMES.light.background,
+    caption: THEMES.light.ink,
+    kicker: THEMES.light.accent,
+    frame: THEMES.light.ink,
   },
   dark: {
-    background: dark.background,
-    caption: dark.ink,
-    kicker: light.accent,
-    frame: light.accent,
+    background: THEMES.dark.background,
+    caption: THEMES.dark.ink,
+    kicker: THEMES.light.accent,
+    frame: THEMES.light.accent,
   },
 } as const;
 
@@ -153,7 +152,7 @@ function Step({ step, next }: { step: PhoneStep; next?: PhoneStep }) {
               position: 'absolute',
               bottom: '100%',
               marginBottom: 26 * s,
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontWeight: 600,
               fontSize: 38 * s,
               letterSpacing: '0.14em',
@@ -172,7 +171,7 @@ function Step({ step, next }: { step: PhoneStep; next?: PhoneStep }) {
             <div
               key={i}
               style={{
-                fontFamily: wordFont,
+                fontFamily: FAMILIES.word,
                 fontWeight: 900,
                 fontSize: captionSize,
                 lineHeight,
@@ -257,7 +256,7 @@ function Phone({
         height,
         boxSizing: 'border-box',
         borderRadius: width * 0.13,
-        background: light.surface,
+        background: THEMES.light.surface,
         border: `${Math.max(8 * s, width * 0.03)}px solid ${frameColor}`,
         boxShadow: `0 ${18 * s}px ${40 * s}px rgba(20, 12, 10, 0.22)`,
         overflow: 'hidden',
@@ -274,23 +273,23 @@ function Phone({
         <>
           <div
             style={{
-              fontFamily: wordFont,
+              fontFamily: FAMILIES.word,
               fontWeight: 900,
               fontSize: titleSize,
-              color: light.ink,
+              color: THEMES.light.ink,
               rotate: '-4deg',
             }}
           >
             {screen.title}
           </div>
-          <div style={{ fontFamily: uiFont, fontSize: titleSize * 0.45, color: light.muted }}>
+          <div style={{ fontFamily: FAMILIES.ui, fontSize: titleSize * 0.45, color: THEMES.light.muted }}>
             {screen.line}
           </div>
           <div
             style={{
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontSize: titleSize * 0.35,
-              color: light.muted,
+              color: THEMES.light.muted,
               marginTop: width * 0.08,
             }}
           >
@@ -325,16 +324,16 @@ function StepSound({ at, sound }: { at: number; sound: PhoneStep['sound'] }) {
     case 'feed':
       return (
         <>
-          <Sfx src={sfx.swish} at={at} volume={0.45} />
-          <Sfx src={sfx.flap} at={at + 12} volume={0.7} />
-          <Sfx src={sfx.flap} at={at + 19} volume={0.7} />
+          <Sfx src={SFX.swish} at={at} volume={0.45} />
+          <Sfx src={SFX.flap} at={at + 12} volume={0.7} />
+          <Sfx src={SFX.flap} at={at + 19} volume={0.7} />
         </>
       );
     case 'stress':
       return (
         <>
-          <Sfx src={sfx.swish} at={at} volume={0.25} />
-          <Sfx src={sfx.chord} at={at + 6} volume={0.4} />
+          <Sfx src={SFX.swish} at={at} volume={0.25} />
+          <Sfx src={SFX.chord} at={at + 6} volume={0.4} />
         </>
       );
     case 'crossword':
@@ -348,8 +347,8 @@ function StepSound({ at, sound }: { at: number; sound: PhoneStep['sound'] }) {
     case 'reward':
       return (
         <>
-          <Sfx src={sfx.swish} at={at} volume={0.3} />
-          <Sfx src={sfx.stamp} at={at + 15} volume={0.6} />
+          <Sfx src={SFX.swish} at={at} volume={0.3} />
+          <Sfx src={SFX.stamp} at={at + 15} volume={0.6} />
         </>
       );
   }

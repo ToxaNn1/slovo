@@ -1,7 +1,8 @@
 import { AbsoluteFill, Audio, Sequence } from 'remotion';
+import { SFX } from '@slovo/studio-scenes';
 
 import { EndCardAt } from '../EndCard';
-import { Bed, Sfx, sfx } from '../sound';
+import { Bed, Sfx } from '../sound';
 import { beatFrames, Shout, type ShoutBeats, ShoutSound, Wedge } from './Comeback';
 import { captions, Forgotten, forgottenBeats as dim, forgottenLength } from './Forgotten';
 import { Phones, phonesLength, type PhoneStep, PhonesSound, steps } from './Phones';
@@ -69,7 +70,7 @@ export function Promo() {
       <Bed beatFrom={at.shout} />
       {/* Act 1: a pop as each letter of the first word appears, 3 frames a letter. */}
       {Array.from({ length: 8 }, (_, i) => (
-        <Sfx key={`pop-${i}`} src={sfx.pop} at={dim.word + i * 3} volume={0.4} />
+        <Sfx key={`pop-${i}`} src={SFX.pop} at={dim.word + i * 3} volume={0.4} />
       ))}
       {/* The captions are typed: a tick on every other letter. */}
       <Ticks at={dim.first} text={captions.first} />
@@ -78,7 +79,7 @@ export function Promo() {
       {Array.from({ length: 4 }, (_, i) => (
         <Sfx
           key={`sky-${i}`}
-          src={sfx.pop}
+          src={SFX.pop}
           at={dim.others + (i + 1) * dim.othersStep}
           volume={0.22}
         />
@@ -94,10 +95,10 @@ export function Promo() {
       ))}
       <Low at={dim.greyMain} rate={0.45} volume={0.55} />
       {/* The cracks run over the tiles, then the letters fall into a heap. */}
-      <Sfx src={sfx.crack} at={dim.crack} volume={0.9} />
-      <Sfx src={sfx.rubble} at={dim.fall + 4} volume={0.7} />
+      <Sfx src={SFX.crack} at={dim.crack} volume={0.9} />
+      <Sfx src={SFX.rubble} at={dim.fall + 4} volume={0.7} />
       {/* Act 3: the red sweep, then the shout, the tiles and the stamp. */}
-      <Sfx src={sfx.whoosh} at={at.comeback - 4} volume={0.6} />
+      <Sfx src={SFX.whoosh} at={at.comeback - 4} volume={0.6} />
       <ShoutSound at={at.comeback} beats={shout} />
       <PhonesSound at={at.phones} steps={phones} />
     </AbsoluteFill>
@@ -109,7 +110,7 @@ function Ticks({ at, text }: { at: number; text: string }) {
   return (
     <>
       {Array.from({ length: Math.ceil(typedFrames(text) / 4) }, (_, i) => (
-        <Sfx key={i} src={sfx.flap} at={at + i * 4} volume={0.3} />
+        <Sfx key={i} src={SFX.flap} at={at + i * 4} volume={0.3} />
       ))}
     </>
   );
@@ -119,7 +120,7 @@ function Ticks({ at, text }: { at: number; text: string }) {
 function Low({ at, rate, volume }: { at: number; rate: number; volume: number }) {
   return (
     <Sequence from={at} name="Sound" layout="none">
-      <Audio src={sfx.pop} playbackRate={rate} volume={volume} />
+      <Audio src={SFX.pop} playbackRate={rate} volume={volume} />
     </Sequence>
   );
 }

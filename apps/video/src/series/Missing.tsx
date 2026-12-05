@@ -1,13 +1,11 @@
 import type { ComponentType } from 'react';
 import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 
 import { EndCardAt } from '../EndCard';
-import { dark, light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { tileSizeFor, useSafe } from '../safe';
-import { Bed, Horn, hornLength, Knock, levels, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, hornLength, Knock, levels, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 
 /** The beats of an episode in frames at 30 fps, 15 s in all; an episode's scene times itself by them. */
 export const beats = {
@@ -103,7 +101,7 @@ export function Missing({
   const letters = [...word.lemma];
   const typed = typedLength(hesitation);
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={beats.end} name="Situation">
         <Sequence durationInFrames={beats.word} name="Scene">
           <Scene />
@@ -116,18 +114,18 @@ export function Missing({
       <Bed beatFrom={beats.shout} />
       {/* The hesitation typing in: a quiet tick every other letter, then a muffled, unsure pluck. */}
       {Array.from({ length: Math.floor(typed / 4) }, (_, k) => (
-        <Sfx key={k} src={sfx.flap} at={beats.hesitate + k * 4} volume={0.2} />
+        <Sfx key={k} src={SFX.flap} at={beats.hesitate + k * 4} volume={0.2} />
       ))}
-      <Sfx src={sfx.miss} at={beats.hesitate + typed + 2} volume={0.3} />
-      <Sfx src={sfx.whoosh} at={beats.ruporIn - 2} volume={0.55} />
+      <Sfx src={SFX.miss} at={beats.hesitate + typed + 2} volume={0.3} />
+      <Sfx src={SFX.whoosh} at={beats.ruporIn - 2} volume={0.55} />
       <Horn at={beats.shout} />
       {/* «Рупор вимовляє слово»: right after the shout, under the tiles landing. Nothing is recorded yet (SOUNDS.md). */}
       <Voice src={voice} at={beats.shout + hornLength} />
       {letters.map((_, i) => (
         <Knock key={i} index={i} at={landAt(i)} volume={0.7} />
       ))}
-      <Sfx src={sfx.pluck} at={stressLands(letters.length)} volume={levels.stress} />
-      <Sfx src={sfx.pop} at={beats.word + 4} volume={0.4} />
+      <Sfx src={SFX.pluck} at={stressLands(letters.length)} volume={levels.stress} />
+      <Sfx src={SFX.pop} at={beats.word + 4} volume={0.4} />
     </AbsoluteFill>
   );
 }
@@ -153,19 +151,19 @@ function Lines({ setup, hesitation }: { setup: string; hesitation: string }) {
         top: safe.top + 16 * s,
         textAlign: 'center',
         whiteSpace: 'pre-line',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: (hesitating ? 76 : 84) * s,
         lineHeight: 1.16,
         letterSpacing: '0.01em',
-        color: light.ink,
+        color: THEMES.light.ink,
         opacity: interpolate(frame, [beats.hit, beats.hit + 6], [1, 0], clamp),
       }}
     >
       {hesitating ? (
         <>
           {hesitation.slice(0, shown)}
-          <span style={{ opacity: caret ? 1 : 0, color: light.accent }}>▍</span>
+          <span style={{ opacity: caret ? 1 : 0, color: THEMES.light.accent }}>▍</span>
           {/* The untyped rest keeps the line where it will be. */}
           <span style={{ opacity: 0 }}>{hesitation.slice(shown)}</span>
         </>
@@ -226,7 +224,7 @@ function Shouter() {
               width: 120 * s,
               height: 120 * s,
               borderRadius: '50%',
-              border: `${10 * s}px solid ${light.accent}`,
+              border: `${10 * s}px solid ${THEMES.light.accent}`,
               scale: String(1 + t * 8),
               opacity: t === 0 ? 0 : 1 - t,
             }}
@@ -242,7 +240,7 @@ function Shouter() {
           rotate: calm ? `${-4 + Math.sin(frame / 8) * 3}deg` : `${tilt}deg`,
         }}
       >
-        <Rupor state={calm ? 'happy' : 'shouts'} width={width} />
+        <Rupor mood={calm ? 'happy' : 'shouts'} width={width} />
       </div>
     </AbsoluteFill>
   );
@@ -315,9 +313,9 @@ function WordCard({
             <Tile
               letter={letter}
               size={size}
-              face={stressed && landed ? light.ink : light.accent}
-              edge={stressed && landed ? dark.background : light.accentEdge}
-              ink={light.background}
+              face={stressed && landed ? THEMES.light.ink : THEMES.light.accent}
+              edge={stressed && landed ? THEMES.dark.background : THEMES.light.accentEdge}
+              ink={THEMES.light.background}
             />
             {stressed && <Acute size={size} frame={frame} falls={stressFalls(letters.length)} />}
           </div>
@@ -330,19 +328,19 @@ function WordCard({
           width: safe.width,
           top: rowTop + size + 76 * s,
           textAlign: 'center',
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 800,
           fontSize: 82 * s,
           lineHeight: 1.18,
           letterSpacing: '-0.01em',
-          color: light.ink,
+          color: THEMES.light.ink,
           scale: String(line),
           opacity: line > 0 ? 1 : 0,
         }}
       >
         {reply[0]}
         <br />
-        <span style={{ color: light.accent }}>{reply[1]}</span>
+        <span style={{ color: THEMES.light.accent }}>{reply[1]}</span>
       </div>
       <div
         style={{
@@ -352,11 +350,11 @@ function WordCard({
           top: rowTop + size + 76 * s + 82 * 1.18 * 2 * s + 40 * s,
           textAlign: 'center',
           textWrap: 'balance',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 52 * s,
           lineHeight: 1.25,
-          color: light.ink,
+          color: THEMES.light.ink,
           opacity: small,
           translate: `0px ${(1 - small) * 20 * s}px`,
         }}
@@ -384,7 +382,7 @@ function Acute({ size, frame, falls }: { size: number; frame: number; falls: num
         width: size * 0.22,
         height: size * 0.62,
         borderRadius: size * 0.11,
-        background: light.accent,
+        background: THEMES.light.accent,
         rotate: '35deg',
         translate: `0px ${(1 - t) * -size * 1.4}px`,
         scale: `1 ${squash}`,

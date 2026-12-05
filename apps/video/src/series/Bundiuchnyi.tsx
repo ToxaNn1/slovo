@@ -1,10 +1,9 @@
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, SFX, THEMES } from '@slovo/studio-scenes';
 
-import { light, uiFont } from '../look';
 import { useSafe } from '../safe';
-import { Sfx, sfx } from '../sound';
+import { Sfx } from '../sound';
 import { beats, Missing } from './Missing';
-import { clamp, pop } from '../shared/motion';
 import { word as snapshotWord } from '../words';
 
 const word = snapshotWord('w_ft35h4');
@@ -57,11 +56,11 @@ function BossBalloon() {
 
   return (
     <AbsoluteFill>
-      <Sfx src={sfx.pop} at={bubbleAt} volume={0.5} />
+      <Sfx src={SFX.pop} at={bubbleAt} volume={0.5} />
       {/* He swells: a rubbery tone creeping up under the caption and the hesitation. */}
-      <Sfx src={sfx.inflate} at={bubbleAt + 2} volume={0.3} />
+      <Sfx src={SFX.inflate} at={bubbleAt + 2} volume={0.3} />
       {/* The air going out of him: quieter than the shout and clear of its attack. */}
-      <Sfx src={sfx.deflate} at={beats.hit} volume={0.35} />
+      <Sfx src={SFX.deflate} at={beats.hit} volume={0.35} />
       <div
         style={{
           position: 'absolute',
@@ -92,7 +91,7 @@ function BossBalloon() {
                 width: 14 * s,
                 height: 60 * s,
                 borderRadius: 7 * s,
-                background: light.ink,
+                background: THEMES.light.ink,
                 rotate: `${angle + 90}deg`,
                 opacity: t === 0 ? 0 : 1 - t,
               }}
@@ -106,9 +105,9 @@ function BossBalloon() {
           width: 490 * s,
           top: boss.deskTop * s,
           height: 100 * s,
-          background: light.ink,
+          background: THEMES.light.ink,
           borderRadius: 18 * s,
-          borderTop: `${16 * s}px solid ${light.accent}`,
+          borderTop: `${16 * s}px solid ${THEMES.light.accent}`,
           translate: `0px ${desk * 60 * s}px`,
           opacity: 1 - desk,
         }}
@@ -120,10 +119,10 @@ function BossBalloon() {
 
 /** The boss himself: a round head-and-body, smug while swollen, startled when deflated. */
 function Boss({ deflated, size }: { deflated: boolean; size: number }) {
-  const ink = light.ink;
+  const ink = THEMES.light.ink;
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }}>
-      <circle cx={50} cy={50} r={45} fill={light.surface} stroke={ink} strokeWidth={7} />
+      <circle cx={50} cy={50} r={45} fill={THEMES.light.surface} stroke={ink} strokeWidth={7} />
       <path d="M44 3 Q50 -9 58 3" fill="none" stroke={ink} strokeWidth={5} strokeLinecap="round" />
       {deflated ? (
         <>
@@ -158,7 +157,7 @@ function Boss({ deflated, size }: { deflated: boolean; size: number }) {
       )}
       <path
         d="M50 78 L43 98 L50 104 L57 98 Z"
-        fill={light.accent}
+        fill={THEMES.light.accent}
         stroke={ink}
         strokeWidth={4}
         strokeLinejoin="round"
@@ -190,10 +189,10 @@ function Bubble({
         right: width - right,
         bottom: height - bottom,
         padding: `${24 * s}px ${36 * s}px`,
-        background: light.ink,
-        color: light.background,
+        background: THEMES.light.ink,
+        color: THEMES.light.background,
         borderRadius: `${32 * s}px ${32 * s}px ${6 * s}px ${32 * s}px`,
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: 54 * s,
         lineHeight: 1.15,

@@ -1,6 +1,6 @@
 import { AbsoluteFill } from 'remotion';
+import { FAMILIES, THEMES } from '@slovo/studio-scenes';
 
-import { light, uiFont, wordFont } from '../look';
 import { Tile } from '../Tile';
 
 export type CardProps = {
@@ -30,15 +30,15 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
   const size = count > 0 ? Math.min(150, Math.floor(920 / (count + (count - 1) * gap))) : 0;
   return (
     <AbsoluteFill
-      style={{ background: light.background, padding: '70px 80px', boxSizing: 'border-box' }}
+      style={{ background: THEMES.light.background, padding: '70px 80px', boxSizing: 'border-box' }}
     >
       <div
         style={{
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 40,
           letterSpacing: '0.12em',
-          color: light.accent,
+          color: THEMES.light.accent,
         }}
       >
         SLOVO
@@ -46,12 +46,12 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
       <div
         style={{
           marginTop: 22,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 62,
           lineHeight: 1.1,
           letterSpacing: '-0.02em',
-          color: light.ink,
+          color: THEMES.light.ink,
           whiteSpace: 'pre-line',
         }}
       >
@@ -64,9 +64,9 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
               key={i}
               letter={letter.toUpperCase()}
               size={size}
-              face={i === stress ? light.ink : light.accent}
-              edge={i === stress ? '#1a0f0c' : light.accentEdge}
-              ink={light.background}
+              face={i === stress ? THEMES.light.ink : THEMES.light.accent}
+              edge={i === stress ? '#1a0f0c' : THEMES.light.accentEdge}
+              ink={THEMES.light.background}
             />
           ))}
         </div>
@@ -78,14 +78,14 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gap: '18px 30px',
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: 54,
-            color: light.ink,
+            color: THEMES.light.ink,
           }}
         >
           {list.map((item, i) => (
-            <div key={i} style={{ color: i % 2 === 0 ? light.ink : light.accent }}>
+            <div key={i} style={{ color: i % 2 === 0 ? THEMES.light.ink : THEMES.light.accent }}>
               {item}
             </div>
           ))}
@@ -95,11 +95,11 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
         <div
           style={{
             marginTop: 56,
-            fontFamily: uiFont,
+            fontFamily: FAMILIES.ui,
             fontWeight: 600,
             fontSize: 48,
             lineHeight: 1.25,
-            color: light.ink,
+            color: THEMES.light.ink,
             whiteSpace: 'pre-line',
             textAlign: letters !== undefined ? 'center' : 'left',
           }}
@@ -111,11 +111,11 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
         <div
           style={{
             marginTop: 28,
-            fontFamily: uiFont,
+            fontFamily: FAMILIES.ui,
             fontWeight: 500,
             fontSize: 34,
             lineHeight: 1.3,
-            color: light.muted,
+            color: THEMES.light.muted,
             whiteSpace: 'pre-line',
             textAlign: letters !== undefined ? 'center' : 'left',
           }}
@@ -129,10 +129,10 @@ export function Card({ kicker, letters, stress, lines, small, list, foot }: Card
           left: 80,
           right: 80,
           bottom: 60,
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 32,
-          color: light.ink,
+          color: THEMES.light.ink,
         }}
       >
         {foot}

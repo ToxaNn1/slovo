@@ -1,3 +1,4 @@
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Freeze,
@@ -8,11 +9,8 @@ import {
 } from 'remotion';
 
 import { EndCardAt, endCardLength } from '../EndCard';
-import { dark, light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
-import { Bed, Horn, Knock, levels, Sfx, sfx } from '../sound';
+import { Bed, Horn, Knock, levels, Sfx } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 import source from './drymba-source.mp4';
 
 /**
@@ -97,7 +95,7 @@ function Game() {
         ? `Лишились ${winners}`
         : `Лишилось кімнат: ${left}`;
   return (
-    <AbsoluteFill style={{ background: dark.background }}>
+    <AbsoluteFill style={{ background: THEMES.dark.background }}>
       <div
         style={{
           position: 'absolute',
@@ -109,10 +107,10 @@ function Game() {
           opacity: hook,
         }}
       >
-        <div style={{ fontFamily: wordFont, fontWeight: 900, fontSize: 64, lineHeight: 1.05, color: dark.ink }}>
-          Обери кімнату <span style={{ color: dark.accent }}>1–9</span>
+        <div style={{ fontFamily: FAMILIES.word, fontWeight: 900, fontSize: 64, lineHeight: 1.05, color: THEMES.dark.ink }}>
+          Обери кімнату <span style={{ color: THEMES.dark.accent }}>1–9</span>
         </div>
-        <div style={{ marginTop: 14, fontFamily: uiFont, fontWeight: 600, fontSize: 34, lineHeight: 1.25, color: dark.muted }}>
+        <div style={{ marginTop: 14, fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 34, lineHeight: 1.25, color: THEMES.dark.muted }}>
           Куди зайде Рупор — та вибуває. Хто вціліє, дізнається таємне слово.
         </div>
       </div>
@@ -152,10 +150,10 @@ function Game() {
             left: 60,
             right: 140,
             top: plan.top + plan.height + 30,
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: 46,
-            color: left === 2 ? dark.accent : dark.ink,
+            color: left === 2 ? THEMES.dark.accent : THEMES.dark.ink,
             transform: `scale(${1 + 0.12 * bump})`,
             transformOrigin: 'left center',
           }}
@@ -172,11 +170,11 @@ function Reveal() {
   const at = (start: number) => interpolate(frame, [start, start + 9], [0, 1], { ...clamp, easing: pop });
   const size = 132;
   return (
-    <AbsoluteFill style={{ background: light.background, alignItems: 'center' }}>
-      <div style={{ marginTop: 360, fontFamily: wordFont, fontWeight: 900, fontSize: 72, color: light.accent, opacity: at(0) }}>
+    <AbsoluteFill style={{ background: THEMES.light.background, alignItems: 'center' }}>
+      <div style={{ marginTop: 360, fontFamily: FAMILIES.word, fontWeight: 900, fontSize: 72, color: THEMES.light.accent, opacity: at(0) }}>
         Вітаємо, {winners}!
       </div>
-      <div style={{ marginTop: 24, fontFamily: uiFont, fontWeight: 600, fontSize: 40, color: light.tagline, opacity: at(6) }}>
+      <div style={{ marginTop: 24, fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 40, color: THEMES.light.tagline, opacity: at(6) }}>
         Таємне слово було
       </div>
       <div style={{ display: 'flex', gap: 12, marginTop: 60 }}>
@@ -185,18 +183,18 @@ function Reveal() {
             key={i}
             letter={letter.toUpperCase()}
             size={size}
-            face={i === word.stress ? light.ink : light.accent}
-            edge={i === word.stress ? '#1a0f0c' : light.accentEdge}
-            ink={light.background}
+            face={i === word.stress ? THEMES.light.ink : THEMES.light.accent}
+            edge={i === word.stress ? '#1a0f0c' : THEMES.light.accentEdge}
+            ink={THEMES.light.background}
             style={{ transform: `translateY(${(1 - at(14 + i * 4)) * -80}px)`, opacity: at(14 + i * 4) }}
           />
         ))}
       </div>
-      <div style={{ marginTop: 40, fontFamily: uiFont, fontWeight: 600, fontSize: 38, color: light.muted, opacity: at(44) }}>
+      <div style={{ marginTop: 40, fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 38, color: THEMES.light.muted, opacity: at(44) }}>
         наголос на «и»: {word.shown}
       </div>
       <div style={{ position: 'absolute', top: 930, transform: `scale(${at(4)})` }}>
-        <Rupor state="celebrates" width={440} />
+        <Rupor mood="celebrates" width={440} />
       </div>
     </AbsoluteFill>
   );
@@ -207,20 +205,20 @@ function WordCard() {
   const at = (start: number) => interpolate(frame, [start, start + 10], [0, 1], { ...clamp, easing: pop });
   const ask = sec(3);
   return (
-    <AbsoluteFill style={{ background: light.accent, padding: '240px 140px 0 60px', boxSizing: 'border-box' }}>
-      <div style={{ fontFamily: uiFont, fontWeight: 600, fontSize: 30, letterSpacing: '0.12em', color: light.ink, textTransform: 'uppercase', opacity: at(0) }}>
+    <AbsoluteFill style={{ background: THEMES.light.accent, padding: '240px 140px 0 60px', boxSizing: 'border-box' }}>
+      <div style={{ fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 30, letterSpacing: '0.12em', color: THEMES.light.ink, textTransform: 'uppercase', opacity: at(0) }}>
         {word.topic}
       </div>
-      <div style={{ marginTop: 10, fontFamily: wordFont, fontWeight: 900, fontSize: 150, lineHeight: 1.05, color: light.ink, opacity: at(2) }}>
+      <div style={{ marginTop: 10, fontFamily: FAMILIES.word, fontWeight: 900, fontSize: 150, lineHeight: 1.05, color: THEMES.light.ink, opacity: at(2) }}>
         {word.shown}
       </div>
-      <div style={{ fontFamily: uiFont, fontWeight: 500, fontSize: 32, color: light.ink, opacity: at(4) }}>{word.grammar}</div>
-      <div style={{ marginTop: 40, fontFamily: uiFont, fontWeight: 600, fontSize: 46, lineHeight: 1.3, color: light.background, opacity: at(8) }}>
+      <div style={{ fontFamily: FAMILIES.ui, fontWeight: 500, fontSize: 32, color: THEMES.light.ink, opacity: at(4) }}>{word.grammar}</div>
+      <div style={{ marginTop: 40, fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 46, lineHeight: 1.3, color: THEMES.light.background, opacity: at(8) }}>
         {word.meaning}
       </div>
-      <div style={{ marginTop: 40, borderLeft: `8px solid ${light.ink}`, paddingLeft: 28, opacity: at(16) }}>
-        <div style={{ fontFamily: uiFont, fontWeight: 600, fontSize: 30, color: light.ink }}>Приклад</div>
-        <div style={{ marginTop: 8, fontFamily: uiFont, fontWeight: 500, fontSize: 38, lineHeight: 1.35, color: light.ink }}>
+      <div style={{ marginTop: 40, borderLeft: `8px solid ${THEMES.light.ink}`, paddingLeft: 28, opacity: at(16) }}>
+        <div style={{ fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 30, color: THEMES.light.ink }}>Приклад</div>
+        <div style={{ marginTop: 8, fontFamily: FAMILIES.ui, fontWeight: 500, fontSize: 38, lineHeight: 1.35, color: THEMES.light.ink }}>
           {word.example}
         </div>
       </div>
@@ -232,18 +230,18 @@ function WordCard() {
           top: 1270,
           padding: '28px 34px',
           borderRadius: 28,
-          background: light.background,
-          fontFamily: wordFont,
+          background: THEMES.light.background,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 44,
           lineHeight: 1.2,
-          color: light.ink,
+          color: THEMES.light.ink,
           transform: `scale(${at(ask)})`,
           transformOrigin: 'left center',
         }}
       >
         А ти знав це слово?
-        <span style={{ display: 'block', marginTop: 6, fontFamily: uiFont, fontWeight: 600, fontSize: 34, color: light.muted }}>Пиши в коментарях 👇</span>
+        <span style={{ display: 'block', marginTop: 6, fontFamily: FAMILIES.ui, fontWeight: 600, fontSize: 34, color: THEMES.light.muted }}>Пиши в коментарях 👇</span>
       </div>
     </AbsoluteFill>
   );
@@ -251,7 +249,7 @@ function WordCard() {
 
 export function HideWord() {
   return (
-    <AbsoluteFill style={{ background: dark.background }}>
+    <AbsoluteFill style={{ background: THEMES.dark.background }}>
       <Sequence durationInFrames={reveal.from} name="Game">
         <Game />
       </Sequence>
@@ -264,19 +262,19 @@ export function HideWord() {
       <EndCardAt from={endFrom} line="Більше рідкісних слів — у SLOVO" />
 
       <Bed beatFrom={fast.from} volume={0.8} />
-      <Sfx src={sfx.pop} at={4} volume={0.5} />
+      <Sfx src={SFX.pop} at={4} volume={0.5} />
       {outsAt.map((out, i) => (
-        <Sfx key={out.room} src={i === outsAt.length - 1 ? sfx.stamp : sfx.miss} at={out.frame} volume={0.6} />
+        <Sfx key={out.room} src={i === outsAt.length - 1 ? SFX.stamp : SFX.miss} at={out.frame} volume={0.6} />
       ))}
-      <Sfx src={sfx.whoosh} at={ff.from} volume={0.4} />
+      <Sfx src={SFX.whoosh} at={ff.from} volume={0.4} />
       <Horn at={zoom.from + 10} />
-      <Sfx src={sfx.chime} at={reveal.from + 2} volume={levels.endChime} />
+      <Sfx src={SFX.chime} at={reveal.from + 2} volume={levels.endChime} />
       {word.letters.map((_, i) => (
         <Knock key={i} at={reveal.from + 14 + i * 4 + 6} index={i} />
       ))}
-      <Sfx src={sfx.pluck} at={reveal.from + 44} volume={levels.stress} />
-      <Sfx src={sfx.swish} at={card.from - 2} volume={levels.endSwish} />
-      <Sfx src={sfx.pop} at={card.from + sec(3)} volume={0.5} />
+      <Sfx src={SFX.pluck} at={reveal.from + 44} volume={levels.stress} />
+      <Sfx src={SFX.swish} at={card.from - 2} volume={levels.endSwish} />
+      <Sfx src={SFX.pop} at={card.from + sec(3)} volume={0.5} />
     </AbsoluteFill>
   );
 }

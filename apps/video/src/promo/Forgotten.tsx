@@ -1,3 +1,4 @@
+import { clamp, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -7,11 +8,9 @@ import {
   useCurrentFrame,
 } from 'remotion';
 
-import { dark } from '../look';
 import { tileSizeFor, useSafe } from '../safe';
 import { Tile } from '../Tile';
 import { Caption } from './Caption';
-import { clamp } from '../shared/motion';
 
 /** The word that opens the video, then the words around it, by their place. */
 export const mainWord = 'КРАКЕЛЮР';
@@ -83,7 +82,7 @@ export function Forgotten() {
   const captionSize = (portrait ? 64 : 54) * s;
 
   return (
-    <AbsoluteFill style={{ background: dark.background }}>
+    <AbsoluteFill style={{ background: THEMES.dark.background }}>
       <AbsoluteFill style={{ opacity: fade }}>
         <div style={{ position: 'absolute', left: center.x, top: center.y, scale: String(zoom) }}>
           {words.map((w, k) => {
@@ -107,7 +106,7 @@ export function Forgotten() {
           text={captions.first}
           from={b.first}
           until={b.firstUntil}
-          color={dark.ink}
+          color={THEMES.dark.ink}
           size={captionSize}
           top={captionTop}
           centerX={center.x}
@@ -115,7 +114,7 @@ export function Forgotten() {
         <Caption
           text={captions.second}
           from={b.grey}
-          color={dark.ink}
+          color={THEMES.dark.ink}
           size={captionSize}
           top={captionTop}
           centerX={center.x}
@@ -194,16 +193,16 @@ function Word({
             <Tile
               letter={letter}
               size={size}
-              face={interpolateColors(toGrey, [0, 1], [dark.tile, grey])}
-              edge={dark.tileEdge}
-              ink={interpolateColors(toGrey, [0, 1], [dark.ink, greyInk])}
+              face={interpolateColors(toGrey, [0, 1], [THEMES.dark.tile, grey])}
+              edge={THEMES.dark.tileEdge}
+              ink={interpolateColors(toGrey, [0, 1], [THEMES.dark.ink, greyInk])}
               style={{
-                boxShadow: `0 ${size * 0.08}px 0 ${dark.tileEdge}, 0 0 ${
+                boxShadow: `0 ${size * 0.08}px 0 ${THEMES.dark.tileEdge}, 0 0 ${
                   (1 - toGrey) * (24 + 22 * breathe) * (size / 96)
                 }px rgba(255, 244, 230, ${(1 - toGrey) * 0.28})`,
               }}
             />
-            <Crack seed={`${index}-${i}`} size={size} progress={crack} stroke={dark.background} />
+            <Crack seed={`${index}-${i}`} size={size} progress={crack} stroke={THEMES.dark.background} />
           </div>
         );
       })}
@@ -283,7 +282,7 @@ function Heap({ floor }: { floor: number }) {
               rotate: `${(random(`hr-${i}`) - 0.5) * 70}deg`,
             }}
           >
-            <Tile letter={letter} size={size} face={grey} edge={dark.tileEdge} ink={greyInk} />
+            <Tile letter={letter} size={size} face={grey} edge={THEMES.dark.tileEdge} ink={greyInk} />
           </div>
         );
       })}

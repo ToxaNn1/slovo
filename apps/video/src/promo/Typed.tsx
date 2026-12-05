@@ -1,6 +1,6 @@
 import { useCurrentFrame } from 'remotion';
+import { FAMILIES } from '@slovo/studio-scenes';
 
-import { uiFont } from '../look';
 
 /** A caption typed letter by letter from `from`, two frames a letter, `bottom` above the frame's foot. */
 export function Typed({
@@ -30,7 +30,7 @@ export function Typed({
         right: 0,
         bottom,
         textAlign: 'center',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: size,
         color,
