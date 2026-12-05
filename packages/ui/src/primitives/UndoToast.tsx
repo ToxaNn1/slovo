@@ -45,7 +45,7 @@ import {
 import { systemSchedule } from '../providers/system-schedule';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionAskedAfresh } from '../providers/useReduceMotion';
-import { useIsInPager, useIsPageCurrent } from './VerticalPager';
+import { useFeedPage } from './FeedPage';
 import { Wedge } from './Wedge';
 import { bezier, REDUCED_FADE } from './timing';
 
@@ -149,8 +149,8 @@ const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 export function OverCardToasts({ children }: { children: ReactNode }) {
   const [anchor] = useState(newAnchor);
   const currentCard = useContext(CurrentCardContext);
-  const inPager = useIsInPager();
-  const current = useIsPageCurrent();
+  const { inPager, phase } = useFeedPage();
+  const current = phase === 'current';
   useEffect(() => {
     if (!inPager || currentCard === undefined) return;
     currentCard(anchor, current);

@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { LabelChip } from '../primitives/LabelChip';
-import { useIsPageOnScreen, usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -233,7 +233,7 @@ function CardTitle({
   const { colors } = tokens;
   const { voice, strings } = useEdition();
   // In the Feed, VoiceOver turns to the next or previous card from the title.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   // The headline's letters fly in as the card reveals.
   const flying = useFlyingText();
   const title = titleOf(card, strings, concealed);
@@ -378,9 +378,9 @@ export function WordHeadline({
   const edition = useEdition();
   const { voice, Pronunciation } = edition;
   const strings = edition.strings.wordCard;
-  const turnActions = usePageTurnActions();
+  const { turnActions, phase } = useFeedPage();
   const flying = useFlyingText();
-  const onScreen = useIsPageOnScreen();
+  const onScreen = phase !== 'waiting';
   const reduceMotion = useReduceMotionKnown();
   // Until the system answers on Reduce Motion, and while the page is off screen,
   // as when a drag shows it beside the current one, the mark waits unseen above its vowel.

@@ -17,8 +17,6 @@ import {
 import {
   StyleSheet,
   View,
-  type AccessibilityActionEvent,
-  type AccessibilityActionInfo,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -41,6 +39,7 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSpring,
   withTiming,
@@ -49,6 +48,14 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { useHaptics } from '../providers/HapticsProvider';
+import {
+  FeedPage,
+  useFeedPage,
+  type FeedPageState,
+  type PageMotion,
+  type PagePhase,
+  type TurnActions,
+} from './FeedPage';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { pageTurn } from '../tokens';
 
@@ -162,37 +169,8 @@ interface PagerContextValue {
   readonly turnTo: (index: number) => void;
 }
 
-/** The props that give an accessible element the page-turn actions. */
-interface TurnActions {
-  readonly accessibilityActions: readonly AccessibilityActionInfo[];
-  readonly onAccessibilityAction: (event: AccessibilityActionEvent) => void;
-}
-
 const PagerContext = createContext<PagerContextValue | undefined>(undefined);
 const PageIndexContext = createContext(0);
-/**
- * Whether the page is on screen: the one before the reader, or one still
- * moving off screen; true outside a pager.
- */
-const PageOnScreenContext = createContext(true);
-/** Whether the page is the one the pager stands on; true outside a pager. */
-const PageCurrentContext = createContext(true);
-/**
- * Whether the page's item took the place of another while the pager stood on
- * the page, with no turn to it; false outside a pager.
- */
-const PageTakenInPlaceContext = createContext(false);
-/**
- * The VoiceOver actions of the page, which turn it as a swipe would; none
- * on a page that isn't current. Each page has its own, so a turn re-renders
- * the cards of the pages it makes current or not current, and no others.
- */
-const PageTurnActionsContext = createContext<TurnActions | undefined>(undefined);
-/** Turns the pager to the page after the current one; none on another page or the last. */
-const TurnToNextPageContext = createContext<(() => void) | undefined>(undefined);
-/** `TurnToNextPageContext`'s turn as a worklet, which starts on the UI thread at once. */
-const TurnToNextPageOnUIContext = createContext<(() => void) | undefined>(undefined);
-
 /**
  * Full-screen pages stacked vertically: swipe up for the next page, down for
  * the one before. It snaps one page per swipe and draws only the pages next
@@ -530,14 +508,19 @@ export function VerticalPager<Item>({
               visible.map((item, offset) => (
                 <Page
                   key={keys[first + offset]}
-                  takenInPlace={item === takenInPlace?.item}
+                  came={item === takenInPlace?.item ? 'inPlace' : 'turn'}
                   index={first + offset}
-                  current={first + offset === index}
-                  onScreen={first + offset === index || first + offset === rested}
+                  phase={
+                    first + offset === index
+                      ? 'current'
+                      : first + offset === rested
+                        ? 'leaving'
+                        : 'waiting'
+                  }
                   turnActions={first + offset === index ? turnActions : undefined}
                   turnToNext={first + offset === index ? turnToNext : undefined}
                   turnToNextOnUI={first + offset === index ? turnToNextOnUI : undefined}
-                  position={position}
+                  pager={pager}
                   height={height}
                   crossFade={reduceMotion}
                 >
@@ -552,40 +535,57 @@ export function VerticalPager<Item>({
 }
 
 function Page({
-  takenInPlace,
+  came,
   index,
-  current,
-  onScreen,
+  phase,
   turnActions,
   turnToNext,
   turnToNextOnUI,
-  position,
+  pager,
   height,
   crossFade,
   children,
 }: {
-  /**
-   * Whether the page's item took the place of another while the pager stood
-   * on the page, with no turn to it, as when the Feed drops the card on screen.
-   */
-  takenInPlace: boolean;
+  came: FeedPageState['came'];
   index: number;
-  current: boolean;
-  /** Current, or still moving off screen after a turn. */
-  onScreen: boolean;
+  phase: PagePhase;
   turnActions: TurnActions | undefined;
   turnToNext: (() => void) | undefined;
   turnToNextOnUI: (() => void) | undefined;
-  position: SharedValue<number>;
+  pager: PagerContextValue;
   height: number;
   /** Reduce Motion: the page stays in place and fades in and out instead of moving. */
   crossFade: boolean;
   children: ReactNode;
 }) {
+  const { position, turnedTo, settled, turnTo } = pager;
+  const current = phase === 'current';
   const style = useAnimatedStyle(() =>
     crossFade
       ? { opacity: Math.max(1 - Math.abs(index - position.value), 0), transform: [] }
       : { opacity: 1, transform: [{ translateY: (index - position.value) * height }] },
+  );
+  const inView = useDerivedValue(() => Math.abs(position.value - index) < 1);
+  const towards = useDerivedValue((): PageMotion['towards']['value'] => {
+    if (settled.value === index) return 'settled';
+    return turnedTo.value === index ? 'heading' : 'away';
+  });
+  const motion = useMemo((): PageMotion => ({ inView, towards }), [inView, towards]);
+  const turnBackHere = useCallback(() => {
+    turnTo(index);
+  }, [turnTo, index]);
+  const page = useMemo(
+    () => ({
+      phase,
+      came,
+      inPager: true,
+      turnActions,
+      turnToNext,
+      turnToNextOnUI,
+      turnBackHere,
+      motion,
+    }),
+    [phase, came, turnActions, turnToNext, turnToNextOnUI, turnBackHere, motion],
   );
   return (
     // Only the current page is there for VoiceOver and touches; its neighbours
@@ -597,157 +597,33 @@ function Page({
       style={[StyleSheet.absoluteFill, { height }, style]}
     >
       <PageIndexContext value={index}>
-        <PageOnScreenContext value={onScreen}>
-          <PageCurrentContext value={current}>
-            <PageTakenInPlaceContext value={takenInPlace}>
-              <PageTurnActionsContext value={turnActions}>
-                <TurnToNextPageContext value={turnToNext}>
-                  <TurnToNextPageOnUIContext value={turnToNextOnUI}>
-                    {children}
-                  </TurnToNextPageOnUIContext>
-                </TurnToNextPageContext>
-              </PageTurnActionsContext>
-            </PageTakenInPlaceContext>
-          </PageCurrentContext>
-        </PageOnScreenContext>
+        <FeedPage page={page}>{children}</FeedPage>
       </PageIndexContext>
     </Animated.View>
   );
 }
 
-/**
- * The VoiceOver actions that turn the page as a swipe would ("next",
- * "previous"), as props for an accessible element on the current page of a
- * `VerticalPager`. Nothing outside a pager or on a page that isn't current.
- */
+// Left for the Feed cards of `src/feed` and the app until they read
+// `useFeedPage`; their folder was outside the lane of #2432.
+
+/** `useFeedPage().turnActions`. */
 export function usePageTurnActions(): Partial<TurnActions> {
-  return useContext(PageTurnActionsContext) ?? {};
+  return useFeedPage().turnActions;
 }
 
-/**
- * Adds a card's own VoiceOver actions, such as its Knowledge Marks, to the
- * page-turn actions that `usePageTurnActions` gives the elements under it,
- * ahead of "next" and "previous". Outside a pager the card's actions stand alone.
- */
-export function PageActionsProvider({
-  actions,
-  onAction,
-  children,
-}: {
-  actions: readonly AccessibilityActionInfo[];
-  onAction: (name: string) => void;
-  children: ReactNode;
-}) {
-  const outer = useContext(PageTurnActionsContext);
-  const merged = useMemo((): TurnActions | undefined => {
-    if (actions.length === 0) return outer;
-    return {
-      accessibilityActions: [...actions, ...(outer?.accessibilityActions ?? [])],
-      onAccessibilityAction(event) {
-        const { actionName } = event.nativeEvent;
-        if (actions.some((action) => action.name === actionName)) onAction(actionName);
-        else outer?.onAccessibilityAction(event);
-      },
-    };
-  }, [actions, onAction, outer]);
-  return <PageTurnActionsContext value={merged}>{children}</PageTurnActionsContext>;
-}
-
-/**
- * Turns a `VerticalPager` from its current page to the next in 300 ms, as
- * `turnTo` does, such as a card's button that leads on. None outside a
- * pager, on a page that isn't current or on the last page.
- */
+/** `useFeedPage().turnToNext`. */
 export function useTurnToNextPage(): (() => void) | undefined {
-  return useContext(TurnToNextPageContext);
+  return useFeedPage().turnToNext;
 }
 
-/**
- * `useTurnToNextPage` as a worklet, for a gesture that turns the page on the
- * UI thread in the same frame as its own motion starts, without waiting for
- * the JS thread. None outside a pager, on a page that isn't current or on the last page.
- */
-export function useTurnToNextPageOnUI(): (() => void) | undefined {
-  return useContext(TurnToNextPageOnUIContext);
-}
-
-/**
- * Whether the element is on a page of a `VerticalPager`, current or not: a
- * card's button that turns to the next card is only drawn there.
- */
+/** `useFeedPage().inPager`. */
 export function useIsInPager(): boolean {
-  return useContext(PagerContext) !== undefined;
+  return useFeedPage().inPager;
 }
 
-/**
- * Turns a `VerticalPager` back to this page in 300 ms, from whichever page is
- * current, such as an undo that brings back a card the reader left. None
- * outside a pager.
- */
-export function useTurnToThisPage(): (() => void) | undefined {
-  const pager = useContext(PagerContext);
-  const page = useContext(PageIndexContext);
-  return useMemo(
-    () =>
-      pager === undefined
-        ? undefined
-        : () => {
-            pager.turnTo(page);
-          },
-    [pager, page],
-  );
-}
-
-/**
- * Whether the page is on screen: the one before the reader, or the one a
- * turn takes away until its motion ends, rather than a neighbour waiting off
- * screen. Always true outside a `VerticalPager`.
- */
+/** Whether `useFeedPage().phase` is on screen: current or leaving. */
 export function useIsPageOnScreen(): boolean {
-  return useContext(PageOnScreenContext);
-}
-
-/**
- * Whether the page is the one the pager stands on, the one a turn goes to
- * from its start. Always true outside a `VerticalPager`.
- */
-export function useIsPageCurrent(): boolean {
-  return useContext(PageCurrentContext);
-}
-
-/**
- * Whether what the page shows took the place of what it showed while the
- * pager stood on it, with no turn to it, as a card that takes the place of
- * one the Feed dropped. Read where the page's content mounts. Always false
- * outside a `VerticalPager`.
- */
-export function useIsPageTakenInPlace(): boolean {
-  return useContext(PageTakenInPlaceContext);
-}
-
-/**
- * Where the pager stands towards a page, on the UI thread, so a page can start
- * its motion there without a render: the page's index, the page the last swipe
- * or turn went to, the page the screen last came to rest on, and the page on
- * screen as a swipe moves. None outside a `VerticalPager`.
- */
-export interface PageSettle {
-  readonly page: number;
-  readonly turnedTo: SharedValue<number>;
-  readonly settled: SharedValue<number>;
-  readonly position: SharedValue<number>;
-}
-
-export function usePageSettle(): PageSettle | undefined {
-  const pager = useContext(PagerContext);
-  const page = useContext(PageIndexContext);
-  return useMemo(
-    () =>
-      pager === undefined
-        ? undefined
-        : { page, turnedTo: pager.turnedTo, settled: pager.settled, position: pager.position },
-    [pager, page],
-  );
+  return useFeedPage().phase !== 'waiting';
 }
 
 const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);

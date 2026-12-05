@@ -6,7 +6,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { exampleMark, roleAt, space, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { capitalised } from './capitalised';
 import { SourceLine } from './SourceLine';
 import { NumberedDefinitions } from './NumberedDefinitions';
@@ -58,7 +58,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
   const sizes = useWordTextSizes();
   const { voice, strings: editionStrings } = useEdition();
   // In the Feed, VoiceOver turns to the next or previous card from the Definition too.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const body = [typeStyle('sectionText', tokens), { color: colors.ink }];
   switch (tab.key) {
     case 'essence':

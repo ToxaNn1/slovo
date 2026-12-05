@@ -23,11 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { FlyingTextOf } from '../primitives/FlyingText';
-import {
-  useIsPageOnScreen,
-  useIsPageTakenInPlace,
-  usePageSettle,
-} from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { entryReveal, motion, type RevealTimings } from '../tokens';
 
@@ -118,9 +114,6 @@ function stepOf(ms: number, at: number, duration: number): number {
   return Math.min(1, Math.max(0, (ms - at) / duration));
 }
 
-/** Where the pager stands towards the card: resting on it, heading for it, or away. */
-type Towards = 'settled' | 'heading' | 'away';
-
 /**
  * An Entry card's reveal, played once: the headline flies in and the details
  * rise into place after it. It starts on the UI thread as soon as the card
@@ -135,10 +128,11 @@ type Towards = 'settled' | 'heading' | 'away';
  * reader. Returns the card's fade, and the reveal its parts read.
  */
 function useEntryReveal() {
-  const onScreen = useIsPageOnScreen();
-  const takenInPlace = useIsPageTakenInPlace();
+  const page = useFeedPage();
+  const onScreen = page.phase !== 'waiting';
+  const takenInPlace = page.came === 'inPlace';
   const reduceMotion = useReduceMotionKnown();
-  const settle = usePageSettle();
+  const { motion: pageMotion } = page;
   const pacer = useContext(PacerContext);
   const elapsed = useSharedValue(takenInPlace ? FULL_END : 0);
   const fast = useSharedValue(false);
@@ -160,7 +154,7 @@ function useEntryReveal() {
   const known = reduceMotion === false;
   // Plays once the card is in view: resting on screen, or partly there as a swipe moves it.
   useAnimatedReaction(
-    () => known && (settle === undefined || Math.abs(settle.position.value - settle.page) < 1),
+    () => known && (pageMotion === undefined || pageMotion.inView.value),
     (inView) => {
       if (!inView || started.value) return;
       if (takenInPlace) {
@@ -181,14 +175,10 @@ function useEntryReveal() {
         }),
       );
     },
-    [known, settle, pacer, takenInPlace],
+    [known, pageMotion, pacer, takenInPlace],
   );
   useAnimatedReaction(
-    (): Towards | undefined => {
-      if (!known || settle === undefined) return undefined;
-      if (settle.settled.value === settle.page) return 'settled';
-      return settle.turnedTo.value === settle.page ? 'heading' : 'away';
-    },
+    () => (known && pageMotion !== undefined ? pageMotion.towards.value : undefined),
     (towards, previous) => {
       if (towards !== 'away' || previous !== 'heading') return;
       // Swiped past before it settled: whole at once, never half drawn.
@@ -196,7 +186,7 @@ function useEntryReveal() {
       fast.set(false);
       elapsed.set(FULL_END);
     },
-    [known, settle],
+    [known, pageMotion],
   );
 
   const reveal = useMemo<Reveal>(

@@ -12,7 +12,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { PageActionsProvider } from '../primitives/VerticalPager';
+import { FeedPageActions } from '../primitives/FeedPage';
 import { FontSizeProvider, useLemmaSize, type TextSizeStep } from '../providers/FontSizeProvider';
 import { testStrings } from '../test-strings';
 import { tightLineDrop, titleScale, typeRoles } from '../tokens';
@@ -265,9 +265,9 @@ describe('the head of an Entry card', () => {
     const onAction = jest.fn();
     await render(
       inEdition(
-        <PageActionsProvider actions={[{ name: 'known', label: 'Known' }]} onAction={onAction}>
+        <FeedPageActions actions={[{ name: 'known', label: 'Known' }]} onAction={onAction}>
           <CardHead card={cards.idiom} />
-        </PageActionsProvider>,
+        </FeedPageActions>,
       ),
     );
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { useIsPageOnScreen } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 
 /**
  * How far down an Entry card's tab content the reader has had in view, in
@@ -19,7 +19,7 @@ export const SeenDepthContext = createContext(Number.POSITIVE_INFINITY);
  */
 export function useSeenOnce(onSeen: (() => void) | undefined): (event: LayoutChangeEvent) => void {
   const depth = useContext(SeenDepthContext);
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
   const [middle, setMiddle] = useState<number | undefined>(undefined);
   const seen = onScreen && middle !== undefined && depth >= middle;
   const told = useRef(false);
