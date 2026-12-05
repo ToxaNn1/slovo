@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { scriptGenerator } from './generator';
+import { engineGenerator, scriptGenerator, type RecordingGenerator } from './generator';
 
 // Stands in for recordings/generate.py: answers by the --out-dir protocol,
 // failing every request whose text is «зламане».
@@ -133,5 +133,70 @@ setTimeout(() => {}, 60_000);`,
   it('records nothing for no requests, without running the script', async () => {
     const generator = scriptGenerator({ command: ['/nonexistent'], modelDir: dir });
     expect(await generator.record([])).toEqual({ outcomes: [], timedOut: false });
+  });
+});
+
+describe('the engine generator', () => {
+  // Reads its voices' requests as «<name>:<voice>:<text>» and keeps what it was asked.
+  const engine = (name: string, asked: string[][], timedOut = false): RecordingGenerator => ({
+    record: (requests) => {
+      asked.push(requests.map(({ voice, text }) => `${voice}:${text}`));
+      return Promise.resolve({
+        outcomes: requests.map(({ voice, text }) => ({
+          ok: true,
+          bytes: new Uint8Array(Buffer.from(`${name}:${voice}:${text}`)),
+          durationMs: 700,
+        })),
+        timedOut,
+      });
+    },
+  });
+  const read = (bytes: Uint8Array) => Buffer.from(bytes).toString();
+
+  it('sends each request to the engine of its Narrator Voice and answers in request order', async () => {
+    const old: string[][] = [];
+    const holos: string[][] = [];
+    const generator = engineGenerator([
+      { voices: ['oksana', 'taras'], generator: engine('old', old) },
+      { voices: ['solomiia'], generator: engine('holos', holos) },
+    ]);
+    const { outcomes, timedOut } = await generator.record([
+      { voice: 'solomiia', text: 'обру́ч' },
+      { voice: 'taras', text: 'обру́ч' },
+      { voice: 'solomiia', text: 'за́плава' },
+    ]);
+    expect(old).toEqual([['taras:обру́ч']]);
+    expect(holos).toEqual([['solomiia:обру́ч', 'solomiia:за́плава']]);
+    expect(outcomes.map((outcome) => (outcome.ok ? read(outcome.bytes) : 'failed'))).toEqual([
+      'holos:solomiia:обру́ч',
+      'old:taras:обру́ч',
+      'holos:solomiia:за́плава',
+    ]);
+    expect(timedOut).toBe(false);
+  });
+
+  it('fails a request whose Narrator Voice no engine reads and leaves an engine with no request alone', async () => {
+    const old: string[][] = [];
+    const generator = engineGenerator([{ voices: ['oksana'], generator: engine('old', old) }]);
+    const { outcomes } = await generator.record([{ voice: 'solomiia', text: 'обру́ч' }]);
+    expect(outcomes).toEqual([{ ok: false }]);
+    expect(old).toEqual([]);
+  });
+
+  it('keeps the Recordings of one engine when the other fails, and says when either hit its time limit', async () => {
+    const holos: string[][] = [];
+    const broken: RecordingGenerator = {
+      record: () => Promise.reject(new Error('no model')),
+    };
+    const generator = engineGenerator([
+      { voices: ['oksana'], generator: broken },
+      { voices: ['solomiia'], generator: engine('holos', holos, true) },
+    ]);
+    const { outcomes, timedOut } = await generator.record([
+      { voice: 'oksana', text: 'обру́ч' },
+      { voice: 'solomiia', text: 'обру́ч' },
+    ]);
+    expect(outcomes.map((outcome) => outcome.ok)).toEqual([false, true]);
+    expect(timedOut).toBe(true);
   });
 });

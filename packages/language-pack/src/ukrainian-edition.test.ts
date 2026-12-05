@@ -115,14 +115,15 @@ describe('the UA Edition', () => {
     expect(edition.isFeatureEnabled('analytics')).toBe(true);
   });
 
-  it('reads Words in four Narrator Voices, Оксана by default', () => {
+  it('reads Words in five Narrator Voices, Соломія by default', () => {
     expect(edition.narratorVoices.map(({ name }) => name)).toEqual([
+      'Соломія',
       'Оксана',
       'Тарас',
       'Марта',
       'Остап',
     ]);
-    expect(edition.narratorVoiceOf(undefined).name).toBe('Оксана');
+    expect(edition.narratorVoiceOf(undefined).name).toBe('Соломія');
   });
 
   it('starts new users on the agreed defaults', () => {
@@ -137,7 +138,7 @@ describe('the UA Edition', () => {
         kinds: { correction: true, idiom: true, synonymRow: true, tip: true },
       },
       rarityCeiling: 5,
-      narratorVoice: 'oksana',
+      narratorVoice: 'solomiia',
     });
   });
 
