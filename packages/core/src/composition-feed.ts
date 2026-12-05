@@ -8,7 +8,7 @@ import type { WordOfTheDay } from './feed/word-of-the-day';
 import { openMoodCheckIns, type MoodCheckIns } from './mood/mood';
 import { openNotifications } from './notifications/notifications';
 import { openQuestionnaire } from './questionnaire/questionnaire';
-import type { HistoryRecorder } from './saved/history';
+import type { History, HistoryRecorder } from './saved/history';
 import { openWordOfTheDayArchive, type WordOfTheDayArchive } from './saved/word-of-the-day-archive';
 import type { EntryEvents } from './composition-analytics';
 import type { Entries } from './entries/entries';
@@ -30,7 +30,6 @@ import type { Notifications } from './notifications/notifications';
 import type { Backend, ContentReadPort } from './ports';
 import type { ActiveDays } from './progress/active-days';
 import type { XpLog } from './progress/xp-log';
-import type { History } from './saved/history';
 
 /**
  * The queue of the Feed Notices of each day: the Edition's own, the
