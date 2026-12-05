@@ -3,7 +3,6 @@ import {
   POST_STILLS_PATH,
   PostStillsSchema,
   type WordPostCarousel,
-  normScenario,
   STILLS_PATH,
   RenderCallbackSchema,
   STUDIO_RENDER_SECRET_HEADER,
@@ -12,7 +11,6 @@ import {
   type FreestyleVideo,
   type OverlayJob,
   type RenderCallback,
-  type ScenarioJob,
 } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
@@ -28,11 +26,12 @@ import {
 const SECRET = 'a-test-studio-render-secret';
 const VIDEO = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 
-const job = (renderId = '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'): ScenarioJob => ({
+const job = (renderId = '5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11'): OverlayJob => ({
+  kind: 'overlay',
   renderId,
-  scenario: normScenario({ scenes: [{ type: 'end', dur: 3 }] }),
+  overlay: DEFAULT_OVERLAY,
+  source: { url: 'https://r2.studio.test/get/a.mp4', seconds: 3, width: 1080, height: 1080 },
   size: '1:1',
-  music: null,
   uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
   callbackUrl: 'https://studio.slovo.test/api/render-callback',
 });
@@ -119,33 +118,6 @@ describe('studio-render over HTTP', () => {
     expect(await response.json()).toEqual({ code: 'NOT_FOUND' });
   });
 
-  it('renders an uploaded video with our overlay (#2255) and uploads it the same way', async () => {
-    const { renderer, asked } = fakeRenderer();
-    const world = fakeWorld();
-    const service = createRenderApp({ secret: SECRET, renderer, fetch: world.fetcher });
-    const renderId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
-    const overlayJob: OverlayJob = {
-      renderId,
-      overlay: DEFAULT_OVERLAY,
-      source: {
-        url: 'https://r2.studio.test/get/studio/sources/a.mp4',
-        seconds: 8,
-        width: 720,
-        height: 1280,
-      },
-      size: '9:16',
-      uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
-      callbackUrl: 'https://studio.slovo.test/api/render-callback',
-    };
-
-    expect((await post(service, overlayJob)).status).toBe(202);
-    await service.idle();
-
-    expect(asked).toEqual([{ overlay: DEFAULT_OVERLAY, source: overlayJob.source, size: '9:16' }]);
-    expect(world.uploads.map((upload) => upload.url)).toEqual([overlayJob.uploadUrl]);
-    expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
-  });
-
   it('renders a free-style video (#2256) from its module and uploads it the same way', async () => {
     const { renderer, asked } = fakeRenderer();
     const world = fakeWorld();
@@ -160,6 +132,7 @@ describe('studio-render over HTTP', () => {
       look: 'clean',
     };
     const freestyleJob: FreestyleJob = {
+      kind: 'freestyle',
       renderId,
       freestyle,
       uploadUrl: `https://r2.studio.test/put/studio/renders/${renderId}.mp4`,
@@ -169,7 +142,7 @@ describe('studio-render over HTTP', () => {
     expect((await post(service, freestyleJob)).status).toBe(202);
     await service.idle();
 
-    expect(asked).toEqual([{ freestyle }]);
+    expect(asked).toEqual([{ kind: 'freestyle', freestyle }]);
     expect(world.uploads.map((upload) => upload.url)).toEqual([freestyleJob.uploadUrl]);
     expect(world.callbacks.at(-1)?.body.outcome).toMatchObject({ status: 'done' });
   });
@@ -182,7 +155,9 @@ describe('studio-render over HTTP', () => {
     expect(response.status).toBe(202);
     await service.idle();
 
-    expect(asked).toEqual([{ scenario: job().scenario, size: '1:1', music: null }]);
+    expect(asked).toEqual([
+      { kind: 'overlay', overlay: DEFAULT_OVERLAY, source: job().source, size: '1:1' },
+    ]);
     expect(world.uploads).toEqual([{ url: job().uploadUrl, type: 'video/mp4', bytes: VIDEO }]);
     expect(world.callbacks.map((callback) => callback.body.outcome)).toEqual([
       { status: 'progress', progress: 0.3 },

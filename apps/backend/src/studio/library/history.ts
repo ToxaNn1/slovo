@@ -1,19 +1,14 @@
-import type {
-  HistoryItem,
-  HistoryPage,
-  Rating,
-  Render,
-  RenderState,
-  Size,
-} from '@slovo/contracts/studio';
-import { SIZES } from '@slovo/contracts/studio';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import type { HistoryItem, HistoryPage, Rating, Render } from '@slovo/contracts/studio';
+import { and, desc, inArray, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
-import { studioGenerations, studioRatings, studioRenders } from '../../database/schema';
+import { studioGenerations, studioRatings } from '../../database/schema';
 import { generationOf } from '../generation/generation-row';
-import type { StudioFiles } from '../studio-ports';
+import type { RenderQueue } from '../render/render-queue';
 import { verdictOf } from './ratings';
+
+/** The Renders the history shows: a Scenario's, as the render queue draws them. */
+export type HistoryRenders = Pick<RenderQueue['renders'], 'scenario'>;
 
 const PAGE = 20;
 
@@ -45,7 +40,7 @@ const literal = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`)
  */
 export async function historyPage(
   { db }: Database,
-  files: StudioFiles,
+  renders: HistoryRenders,
   { q, cursor }: { q: string | undefined; cursor: Cursor | undefined },
 ): Promise<HistoryPage> {
   const subject = sql`${studioGenerations.request}->'subject'`;
@@ -71,25 +66,13 @@ export async function historyPage(
   const generations = rows.slice(0, PAGE);
   const last = generations.at(-1);
   const ids = generations.map(({ id }) => id);
-  const [renders, ratings, queue] = await Promise.all([
-    ids.length === 0
-      ? []
-      : db
-          .select()
-          .from(studioRenders)
-          .where(inArray(studioRenders.generationId, ids))
-          .orderBy(asc(studioRenders.createdAt), asc(studioRenders.id)),
+  const [newestFirst, ratings] = await Promise.all([
+    renders.scenario.list({ subjects: ids }),
     ids.length === 0
       ? []
       : db.select().from(studioRatings).where(inArray(studioRatings.generationId, ids)),
-    db
-      .select({ id: studioRenders.id })
-      .from(studioRenders)
-      .where(eq(studioRenders.status, 'queued'))
-      .orderBy(asc(studioRenders.createdAt), asc(studioRenders.id)),
   ]);
-  const positions = new Map(queue.map(({ id }, index) => [id, index + 1]));
-  const states = await Promise.all(renders.map((render) => stateOf(render, files, positions)));
+  const oldestFirst = newestFirst.toReversed();
 
   const items = generations.map((generation): HistoryItem => {
     const rated = new Map(
@@ -102,25 +85,7 @@ export async function historyPage(
     );
     return {
       generation: generationOf(generation),
-      renders: renders.flatMap((render, index): Render[] => {
-        const state = states[index];
-        if (
-          render.generationId !== generation.id ||
-          render.scenario === null ||
-          state === undefined
-        )
-          return [];
-        return [
-          {
-            id: render.id,
-            generationId: generation.id,
-            scenario: render.scenario,
-            size: sizeOf(render.size),
-            createdAt: render.createdAt.toISOString(),
-            state,
-          },
-        ];
-      }),
+      renders: oldestFirst.filter((render: Render) => render.generationId === generation.id),
       ratings:
         generation.request.subject.kind === 'word'
           ? generation.scenarios.map((_, index) => rated.get(index) ?? null)
@@ -135,34 +100,3 @@ export async function historyPage(
         : null,
   };
 }
-
-type RenderRow = typeof studioRenders.$inferSelect;
-
-/** What the studio shows of a Render; undefined once its video is gone. */
-async function stateOf(
-  render: RenderRow,
-  files: StudioFiles,
-  positions: ReadonlyMap<string, number>,
-): Promise<RenderState | undefined> {
-  switch (render.status) {
-    case 'queued':
-      return { status: 'queued', position: positions.get(render.id) ?? 1, etaSeconds: 0 };
-    case 'rendering':
-      return { status: 'rendering', progress: render.progress, etaSeconds: 0 };
-    case 'done':
-      if (render.videoKey === null) return undefined;
-      return {
-        status: 'done',
-        by: render.renderer === 'browser' ? 'browser' : 'server',
-        url: await files.readUrl(render.videoKey),
-        seconds: render.videoSeconds ?? 0,
-        // Every done row has it: set as it finishes, and `off` on rows done before it.
-        group: render.groupPost ?? 'off',
-      };
-    default:
-      return { status: 'failed', error: (render.error ?? '').slice(0, 600) };
-  }
-}
-
-/** The table's checks keep these columns to the contract's values. */
-const sizeOf = (size: string): Size => SIZES.find((known) => known === size) ?? '9:16';

@@ -11,10 +11,7 @@ import { fakeGenerationApi } from './features/generation/generation-api';
 import { sampleScenario } from './features/generation/sample-scenario';
 import { fakeHistoryApi } from './features/history/history-api';
 import { fakeMusicApi } from './features/music/music-api';
-import type { Preview } from './features/scenarios/scenarios-page';
 import { Studio } from './studio';
-
-const preview: Preview = ({ scenario }) => <p>Прев’ю: {scenario.title}</p>;
 
 const words = [
   {
@@ -31,20 +28,14 @@ function studio(
   freestyle = fakeFreestyleApi(),
 ) {
   const api = fakeStudioApi({ password: 'рупор', signedIn: true, generation, freestyle });
-  render(
-    <Studio
-      api={api}
-      preview={preview}
-      cutFrames={(video) => Promise.resolve([video, video, video])}
-    />,
-  );
+  render(<Studio api={api} cutFrames={(video) => Promise.resolve([video, video, video])} />);
   return { user: userEvent.setup(), generation, freestyle };
 }
 
 describe('sign-in', () => {
   test('the owner signs in to the studio with the password', async () => {
     const user = userEvent.setup();
-    render(<Studio api={fakeStudioApi({ password: 'рупор' })} preview={preview} />);
+    render(<Studio api={fakeStudioApi({ password: 'рупор' })} />);
 
     expect(await screen.findByRole('heading', { name: 'Студія Рупора' })).toBeTruthy();
     await user.type(await screen.findByLabelText('Пароль'), 'не той');
@@ -95,7 +86,6 @@ describe('after a deploy', () => {
     render(
       <Studio
         api={fakeStudioApi({ password: 'рупор', signedIn: true, generation: outdated })}
-        preview={preview}
         reload={reload}
       />,
     );
@@ -123,7 +113,7 @@ describe('after a deploy', () => {
         spend: () => Promise.reject(new StudioUpdatedError('GET /api/spend', 'a new field')),
       },
     });
-    render(<Studio api={api} preview={preview} reload={() => undefined} />);
+    render(<Studio api={api} reload={() => undefined} />);
     expect(
       await screen.findByRole('alertdialog', { name: 'Студію оновлено — перезавантаж сторінку' }),
     ).toBeTruthy();
@@ -299,7 +289,7 @@ describe('Scenarios and the editor', () => {
     ]);
     expect(screen.getByRole('button', { name: 'Редагувати 1-й' })).toBeTruthy();
     await edit(user, 2);
-    expect(screen.getByText('Прев’ю: Варіант 2: бурштин')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Редактор' })).toBeTruthy();
   });
 
   test('the owner edits scenes, their order, seconds, emotion, sounds and the caption', async () => {
@@ -399,12 +389,7 @@ test('a tile of an idea Generation in the history opens its Readings', async () 
     ratings: [],
   };
   const library = { ...fakeHistoryApi({ items: [idea] }), ...fakeMusicApi() };
-  render(
-    <Studio
-      api={fakeStudioApi({ password: 'рупор', signedIn: true, library })}
-      preview={preview}
-    />,
-  );
+  render(<Studio api={fakeStudioApi({ password: 'рупор', signedIn: true, library })} />);
   const tabs = await screen.findByRole('navigation', { name: 'Розділи' });
   await user.click(within(tabs).getByRole('link', { name: 'Історія' }));
   await user.click(await screen.findByRole('button', { name: 'Перша чашка' }));
@@ -500,7 +485,6 @@ describe('form drafts', () => {
           signedIn: true,
           generation: fakeGenerationApi({ words, write: sampleScenario }),
         })}
-        preview={preview}
         history={history}
       />,
     );

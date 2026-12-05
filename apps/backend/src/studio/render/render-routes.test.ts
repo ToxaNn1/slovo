@@ -77,13 +77,13 @@ function studio(
   }
 
   async function ask(freestyleId: string, size: Size = '9:16') {
-    const made = await queue.requestFreestyle(freestyleId, size);
-    if (!made.ok) throw new Error(`refused: ${made.refusal}`);
+    const made = await queue.renders.freestyle.request({ freestyleId }, size);
+    if (!made.ok) throw new Error('refused');
     return { created: made.created, render: made.render };
   }
 
   async function render(id: string): Promise<FreestyleRender> {
-    const found = await queue.getFreestyle(id);
+    const found = await queue.renders.freestyle.get(id);
     if (found === undefined) throw new Error(`no Render ${id}`);
     return found;
   }
@@ -368,7 +368,7 @@ describe('the browser fallback', () => {
   it('keeps the MP4 the browser made, labelled as made in the browser', async () => {
     const s = studio(() => ({ renderer: undefined }));
     const { render } = await s.ask(await s.freestyle());
-    const kept = await s.queue.browserFreestyleVideo(render.id, mp4);
+    const kept = await s.queue.renders.freestyle.browserVideo(render.id, mp4);
     expect(kept?.state).toEqual({
       status: 'done',
       by: 'browser',
@@ -388,7 +388,7 @@ describe('the browser fallback', () => {
     const slow = await s.ask(await s.freestyle());
     const next = await s.ask(await s.freestyle());
     passTime(5 * MINUTE);
-    await s.queue.browserFreestyleVideo(slow.render.id, mp4);
+    await s.queue.renders.freestyle.browserVideo(slow.render.id, mp4);
     expect((await s.render(next.render.id)).state).toMatchObject({ status: 'rendering' });
     await s.done(slow.render.id);
     expect((await s.render(slow.render.id)).state).toMatchObject({ status: 'done', by: 'browser' });
@@ -397,7 +397,7 @@ describe('the browser fallback', () => {
   it('takes a video only for a Render that is there', async () => {
     const s = studio(() => ({ renderer: undefined }));
     expect(
-      await s.queue.browserFreestyleVideo('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11', mp4),
+      await s.queue.renders.freestyle.browserVideo('5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11', mp4),
     ).toBeUndefined();
     expect(
       await s.fakes.files.get('studio/renders/5f8e1a52-6b0d-4a3e-9d2c-0f0e5d0c9b11.mp4'),
@@ -427,7 +427,7 @@ describe('the group post of a finished Render', () => {
   it('posts the MP4 the browser made too, and never a failed Render', async () => {
     const s = studio(() => ({ renderer: undefined }));
     const { render } = await s.ask(await s.freestyle());
-    await s.queue.browserFreestyleVideo(render.id, mp4);
+    await s.queue.renders.freestyle.browserVideo(render.id, mp4);
     expect(s.fakes.messenger.posts.map((post) => post.video.bytes)).toEqual([mp4]);
 
     const failing = studio();
@@ -683,7 +683,7 @@ describe('a free-style Render', () => {
     const id = await s.freestyle();
     const first = await doneRender(s, id);
 
-    const again = await s.queue.requestFreestyle(id, '9:16');
+    const again = await s.queue.renders.freestyle.request({ freestyleId: id }, '9:16');
 
     expect(again).toMatchObject({ ok: true, created: false, render: { id: first } });
   });
@@ -694,7 +694,7 @@ describe('a free-style Render', () => {
     const old = await doneRender(before, id);
 
     const after = studio(() => ({}), 'runtime-b');
-    const fresh = await after.queue.requestFreestyle(id, '9:16');
+    const fresh = await after.queue.renders.freestyle.request({ freestyleId: id }, '9:16');
 
     expect(fresh).toMatchObject({ ok: true, created: true });
     if (fresh.ok) expect(fresh.render.id).not.toBe(old);
