@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { FeatureSwitch } from '@slovo/contracts';
 
+import { createFakeBackend } from '../fakes/fake-backend';
 import { openComposition } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { fakeClock, testEdition, word } from '../test-support';
+import { fakeClock, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** An Edition whose Mix holds only the Category `test`, with Search on unless `off` names it. */
@@ -108,5 +109,114 @@ describe("the composition's Search", () => {
 
     await app.recentQueries.clear();
     expect(await app.recentQueries.list()).toEqual([]);
+  });
+});
+
+/** The UA Edition's letters, so a query of them is one word of the Edition's letters. */
+const ukAlphabet = 'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я'.split(' ');
+
+/** The Core composition of one app run with the fake backend, the reader sharing statistics unless `shared` is false. */
+async function runWithBackend({ shared = true }: { shared?: boolean } = {}) {
+  const server = createFakeBackend();
+  const records = new Map(shared ? [] : [['settings.shareCounters', 'false']]);
+  const app = await openComposition({
+    content,
+    edition: testEdition({
+      locale: 'uk',
+      languageTraits: {
+        alphabet: ukAlphabet,
+        lemmaPunctuation: ['-'],
+        apostrophes: ['ʼ', "'", '’'],
+        sortLocale: 'uk',
+      },
+      userSettingDefaults: { mix: { kinds: { correction: false } } },
+    }),
+    userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+    clock: fakeClock().clock,
+    random: { next: () => 0.25 },
+    backend: server.backend,
+  });
+  /** Searches each query in turn, as a reader settles on one after another. */
+  const searchAll = async (...queries: readonly string[]) => {
+    for (const query of queries) await app.search.search(query);
+    await settle();
+  };
+  return { server, app, searchAll };
+}
+
+describe('a query Search found nothing for, sent to the backend', () => {
+  it("sends a one-word miss of the Edition's letters with the Edition, once, trimmed and without a Session", async () => {
+    const { server, searchAll } = await runWithBackend();
+
+    await searchAll(' Жовтогарячий ', 'жовтогарячий', 'Жовтогарячий', 'пʼятірка', 'будь-що');
+
+    expect(server.counters.searchNotFound).toEqual([
+      { body: { editionId: 'test', query: 'Жовтогарячий' }, session: undefined },
+      { body: { editionId: 'test', query: 'пʼятірка' }, session: undefined },
+      { body: { editionId: 'test', query: 'будь-що' }, session: undefined },
+    ]);
+  });
+
+  it('sends nothing for a query that found something or that Search still asks to keep typing', async () => {
+    const { server, searchAll } = await runWithBackend();
+
+    await searchAll('сум', 'жо');
+
+    expect(server.calls).not.toContain('counters.searchNotFound');
+  });
+
+  it('sends no query of several words, with a digit or another sign, or over 30 characters', async () => {
+    const { server, searchAll } = await runWithBackend();
+
+    await searchAll(
+      'жовта хата',
+      'жовт2',
+      'жовт!',
+      '-жовт',
+      'жовт-',
+      'до́м',
+      'abcd',
+      'ж'.repeat(31),
+    );
+
+    expect(server.calls).not.toContain('counters.searchNotFound');
+  });
+
+  it('sends a miss of exactly 30 characters', async () => {
+    const { server, searchAll } = await runWithBackend();
+
+    await searchAll('ж'.repeat(30));
+
+    expect(server.counters.searchNotFound.map(({ body }) => body.query)).toEqual(['ж'.repeat(30)]);
+  });
+
+  it('sends nothing while the reader does not share statistics', async () => {
+    const { server, searchAll } = await runWithBackend({ shared: false });
+
+    await searchAll('жовтогарячий');
+
+    expect(server.calls).not.toContain('counters.searchNotFound');
+  });
+
+  it('drops a failed send: the results stay the same and the query is not sent again', async () => {
+    const { server, app, searchAll } = await runWithBackend();
+    server.failNext('server-error');
+
+    const results = await app.search.search('жовтогарячий');
+    await searchAll('жовтогарячий', 'жовтенький');
+
+    expect(results.words).toEqual([]);
+    expect(server.calls.filter((call) => call === 'counters.searchNotFound')).toHaveLength(2);
+    expect(server.counters.searchNotFound.map(({ body }) => body.query)).toEqual(['жовтенький']);
+  });
+
+  it('never makes Search wait for the backend', async () => {
+    const { server, app } = await runWithBackend();
+    const release = server.hold();
+
+    await expect(app.search.search('жовтогарячий')).resolves.toMatchObject({ words: [] });
+    release();
+    await settle();
+    expect(server.counters.searchNotFound).toHaveLength(1);
   });
 });
