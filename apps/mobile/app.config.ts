@@ -440,6 +440,32 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // «Увійти через Apple» on the SLOVO ID screen (ADR 0047).
         'com.apple.developer.applesignin': ['Default'],
       },
+      // The app's PrivacyInfo.xcprivacy, which App Store Connect requires: no
+      // tracking, and the reason for each required-reason API that the app and
+      // its React Native and Expo modules call.
+      privacyManifests: {
+        NSPrivacyTracking: false,
+        NSPrivacyTrackingDomains: [],
+        NSPrivacyCollectedDataTypes: [],
+        NSPrivacyAccessedAPITypes: [
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+            NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+            NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+            NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+            NSPrivacyAccessedAPITypeReasons: ['E174.1'],
+          },
+        ],
+      },
     },
     // The App Intents' titles, which their Swift code names by key.
     locales: {
