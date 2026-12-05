@@ -425,6 +425,8 @@ describe('DailyCrosswordBoard: the grid and the clue bar', () => {
           const letters = within(screen.getByTestId(`${testID}-face`)).getAllByText(/./);
           // The letter is a graphic: drawn at its own size, never grown with the text size.
           expect(letters[0]).toHaveProp('maxFontSizeMultiplier', fontScaleCap.fixed);
+          // The number in its corner grows only as far as a number in a small box may.
+          expect(letters[1]).toHaveProp('maxFontSizeMultiplier', fontScaleCap.number);
           const letter = StyleSheet.flatten(letters[0]?.props['style']) as {
             fontSize: number;
             transform?: { translateY: number }[];

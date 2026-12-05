@@ -34,7 +34,7 @@ export function cellLetterSize(
   digits: number,
   radius: number,
 ): number {
-  const board = roleSize('crosswordLetter').fontSize * (side / crossingCrosswordLayout.cell);
+  const board = roleSize('crosswordCellLetter').fontSize * (side / crossingCrosswordLayout.cell);
   const { ring } = crosswordLayout;
   const fits = (size: number) => layOut(side, size, fontScale, digits, ring, radius).fits;
   if (fits(board)) return board;

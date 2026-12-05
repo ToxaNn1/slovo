@@ -416,12 +416,16 @@ export const gameTypeRoles = {
   pairsWord: role('word', '800', 15, 17.1),
   /** A Definition on its cell of the Pairs Game, wrapping over as many lines as it needs. */
   pairsDefinition: role('ui', '600', 15, 19),
-  /** A letter on its cell of the Daily Crossword. */
+  /** A letter on a tile of the Daily Crossword's Letter Wheel. */
   crosswordLetter: withTextSize('number', role('word', '900', 26, 31.2, 0, 'uppercase')),
+  /** A letter in its fixed cell of the Daily Crossword's grid, drawn at its own size. */
+  crosswordCellLetter: withTextSize('fixed', role('word', '900', 26, 31.2, 0, 'uppercase')),
   /** The clue of the Daily Crossword's selected word, on its bar. */
   crosswordClue: withTextSize('clue', role('ui', '600', 15, 19.5)),
   /** The selected word's number and direction, such as «1→», on its red badge of the clue bar. */
   crosswordClueNumber: role('word', '900', 15, 15),
+  /** The selected word's number on its red badge of the clue bar, kept to the badge. */
+  crosswordClueBadge: withTextSize('number', role('word', '900', 15, 15)),
   /** A letter on a path chip over the Daily Crossword's Letter Wheel: uppercase, as the tiles. */
   crosswordPathLetter: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
   /** A word's number in the corner of its first cell of the Daily Crossword. */
