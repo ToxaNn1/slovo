@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import {
   GAME_ROUNDS,
@@ -68,6 +69,10 @@ function seededRandom(seed: number): Random {
 }
 
 /** A seeded user state that keeps every write it is given. */
+/** The Game uses of an Entry's unsent Community Counter changes. */
+const GameUsesSchema = z.object({ gameRight: z.int().optional(), gameWrong: z.int().optional() });
+type GameUses = z.infer<typeof GameUsesSchema>;
+
 async function recordingUserState() {
   const userState = await seedUserState();
   const writes: UserStateChanges[] = [];
@@ -317,7 +322,7 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
     }
   });
 
-  it('writes no Seen, no History and no Active Day while it is played, only the confirmed Entries, its XP, its Best result and the Badges it earns', async () => {
+  it('writes no Seen, no History and no Active Day while it is played, only the confirmed Entries, the unsent Community Counter changes of its Rounds, its XP, its Best result and the Badges it earns', async () => {
     const { userState, writes } = await recordingUserState();
     const app = await runWords(6, userState);
     writes.length = 0;
@@ -340,7 +345,30 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
       [...write.keys()].every((key) => key.startsWith('xp.badge-')),
     );
     expect(badges.every((write) => write.size === 1)).toBe(true);
-    const others = writes.filter((write) => !confirmed.includes(write) && !badges.includes(write));
+    // Each answered Round counts its Entry right or wrong for the Community
+    // Counters in its own write of the Entry's unsent changes.
+    const counters = writes.filter((write) =>
+      [...write.keys()].every((key) => key.startsWith('counters.unsent.')),
+    );
+    expect(counters).toHaveLength(played.length);
+    expect(counters.every((write) => write.size === 1)).toBe(true);
+    const counted = new Map<string, GameUses>();
+    for (const write of counters) {
+      for (const [key, value] of write) {
+        counted.set(key, GameUsesSchema.parse(JSON.parse(String(value))));
+      }
+    }
+    const expected = new Map<string, GameUses>();
+    for (const { entry, right: isRight } of played) {
+      const key = `counters.unsent.${entry.id}`;
+      const uses = expected.get(key) ?? {};
+      const use = isRight ? 'gameRight' : 'gameWrong';
+      expected.set(key, { ...uses, [use]: (uses[use] ?? 0) + 1 });
+    }
+    expect(counted).toEqual(expected);
+    const others = writes.filter(
+      (write) => !confirmed.includes(write) && !badges.includes(write) && !counters.includes(write),
+    );
     const withBest = others.filter((write) => write.has(bestKey));
     expect(withBest).toHaveLength(1);
     expect(withBest[0]?.get(bestKey)).toBe(String(right));
