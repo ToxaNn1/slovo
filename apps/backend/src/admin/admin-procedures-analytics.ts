@@ -1,7 +1,7 @@
 import { ALL_EDITIONS, type AnalyticsReaders } from '@slovo/contracts/admin-api';
 import type { AdminAnalytics, AnalyticsScope, Edition, EditionRegistry } from '@slovo/server-core';
 
-import { countriesOf } from '../analytics/time-zone-countries';
+import { countriesOf, timeZonesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
 import { adminImplementer } from './admin-procedures-parts';
 
@@ -84,7 +84,7 @@ export function analyticsProcedures({
         devices: [...read.value.devices],
         appVersions: [...read.value.appVersions],
         languages: [...read.value.languages],
-        timeZones: [...read.value.timeZones],
+        timeZones: [...timeZonesOf(read.value.timeZones)],
         countries: [...countriesOf(read.value.timeZones)],
         osVersions: [...read.value.osVersions],
         screenSizes: [...read.value.screenSizes],
