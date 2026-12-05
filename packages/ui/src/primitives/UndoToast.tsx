@@ -137,8 +137,8 @@ const CurrentCardContext = createContext<CurrentCard | undefined>(undefined);
 const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 
 /**
- * Wraps a card on a page of the Feed or a list's Feed: a toast its actions
- * raise spans the card. On an Entry card it sits above the tab bar, which
+ * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
+ * toast the actions of the card on it raise spans the card. On an Entry card it sits above the tab bar, which
  * stays in reach; on a card without one, such as a Quick Question, it sits
  * below what the reader acts on, or over the card's top when there is no
  * room. A toast raised over a card the pager then turns away from, such as a
@@ -161,11 +161,16 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
   return <OverCardContext value={anchor}>{children}</OverCardContext>;
 }
 
+/** The anchor, if the card on its page gave its frame (`useOverCardFrameRef`). */
+function framed(anchor: CardAnchor | undefined): CardAnchor | undefined {
+  return anchor?.card === null ? undefined : anchor;
+}
+
 function newAnchor(): CardAnchor {
   return { card: null, tabs: null, content: null };
 }
 
-/** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside `OverCardToasts`. */
+/** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside a pager's page. */
 export function useOverCardFrameRef(): ((node: HostInstance | null) => void) | undefined {
   const anchor = useContext(OverCardContext);
   return useCallback(
@@ -179,7 +184,7 @@ export function useOverCardFrameRef(): ((node: HostInstance | null) => void) | u
 /**
  * The ref for what the reader acts on in a card without a tab bar, such as a
  * Quick Question's options, which a toast over the card stays clear of; none
- * outside `OverCardToasts`.
+ * outside a pager's page.
  */
 export function useOverCardContentRef(): ((node: HostInstance | null) => void) | undefined {
   const anchor = useContext(OverCardContext);
@@ -198,14 +203,6 @@ export function useOverCardContentRef(): ((node: HostInstance | null) => void) |
  * would.
  */
 export function ClearOfToasts({ children }: { children: ReactNode }) {
-  return (
-    <OverCardToasts>
-      <ClearView>{children}</ClearView>
-    </OverCardToasts>
-  );
-}
-
-function ClearView({ children }: { children: ReactNode }) {
   const frameRef = useOverCardFrameRef();
   const contentRef = useOverCardContentRef();
   return (
@@ -222,7 +219,7 @@ function ClearView({ children }: { children: ReactNode }) {
   );
 }
 
-/** The ref for an Entry card's tab bar, which a toast over the card sits above; none outside `OverCardToasts`. */
+/** The ref for an Entry card's tab bar, which a toast over the card sits above; none outside a pager's page. */
 export function useOverCardTabsRef(): ((node: HostInstance | null) => void) | undefined {
   const anchor = useContext(OverCardContext);
   return useCallback(
@@ -317,7 +314,7 @@ export function UndoToastProvider({
   const lastId = useRef(0);
   const host = useRef<HostInstance>(null);
   const hostHeight = useRef(0);
-  /** The card on the pager's current page, when it is wrapped in `OverCardToasts`. */
+  /** The card on the pager's current page, once that card gave its frame. */
   const currentCard = useRef<CardAnchor>(undefined);
   const hearCurrentCard = useCallback<CurrentCard>((anchor, current) => {
     if (current) currentCard.current = anchor;
@@ -327,7 +324,9 @@ export function UndoToastProvider({
     lastId.current += 1;
     const id = lastId.current;
     // A side swipe's toast comes once the next card is in: it goes over that card, not the one that left.
-    const anchor = raisedOver === undefined ? undefined : (currentCard.current ?? raisedOver);
+    // A page whose card gave no frame, such as the end of the cycle, takes no part.
+    const anchor =
+      raisedOver === undefined ? undefined : (framed(currentCard.current) ?? raisedOver);
     setToast({ id, content, overCard: anchor?.content === null });
     if (anchor === undefined) return;
     placeOverCard(anchor, host.current, hostHeight.current, (place) => {
@@ -373,7 +372,7 @@ export function UndoToastProvider({
 
 /**
  * Shows a toast, with an undo or without, on the screen of the nearest
- * `UndoToastProvider`, over the card when raised inside `OverCardToasts`.
+ * `UndoToastProvider`, over the card when raised on a pager's page.
  */
 export function useUndoToast(): (toast: ToastContent) => void {
   const show = useContext(UndoToastContext);

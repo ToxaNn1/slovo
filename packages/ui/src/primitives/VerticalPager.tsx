@@ -55,6 +55,7 @@ import {
   type PagePhase,
   type TurnActions,
 } from './FeedPage';
+import { OverCardToasts, useCloseUndoToast } from './UndoToast';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { pageTurn } from '../tokens';
 
@@ -120,9 +121,10 @@ export interface VerticalPagerProps<Item> {
   /**
    * Called as soon as a swipe or `turnTo` heads for another page, while that
    * page still moves in, so the next swipe can follow on from it. Keep it
-   * light: what a turn sets off goes into `onIndexSettled`.
+   * light: what a turn sets off goes into `onIndexSettled`. The undo toast
+   * of the page turned from closes as the turn starts.
    */
-  readonly onIndexChange: (index: number) => void;
+  readonly onIndexChange?: (index: number) => void;
   /**
    * Called for each page a swipe or `turnTo` headed for, in order, once the
    * screen comes to rest (or the pager leaves, or `showPage` jumps), so the
@@ -190,6 +192,7 @@ export function VerticalPager<Item>({
 }: VerticalPagerProps<Item>) {
   const reduceMotion = useReduceMotion();
   const haptics = useHaptics();
+  const closeUndoToast = useCloseUndoToast();
   const motion = reduceMotion ? CROSS_FADE : TURN;
   /** The page the last swipe went to, which may still be moving in. */
   const [index, setIndex] = useState(initialIndex);
@@ -306,10 +309,12 @@ export function VerticalPager<Item>({
   const turn = useCallback(
     (target: number) => {
       setIndex(target);
-      onIndexChange(target);
+      onIndexChange?.(target);
+      // The undo toast of a side swipe goes once the reader moves on to another card.
+      closeUndoToast();
       untold.current.push(target);
     },
-    [onIndexChange],
+    [onIndexChange, closeUndoToast],
   );
 
   const turnTo = useCallback(
@@ -596,7 +601,10 @@ function Page({
       style={[StyleSheet.absoluteFill, { height }, style]}
     >
       <PageIndexContext value={index}>
-        <FeedPage page={page}>{children}</FeedPage>
+        <FeedPage page={page}>
+          {/* A toast a card on the page raises spans the card. */}
+          <OverCardToasts>{children}</OverCardToasts>
+        </FeedPage>
       </PageIndexContext>
     </Animated.View>
   );

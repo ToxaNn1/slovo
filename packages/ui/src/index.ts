@@ -234,9 +234,7 @@ export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';
 export {
   ClearOfToasts,
-  OverCardToasts,
   UndoToastProvider,
-  useCloseUndoToast,
   useOverCardContentRef,
   useOverCardFrameRef,
   useUndoToast,
