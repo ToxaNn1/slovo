@@ -146,8 +146,9 @@ type DailyCrosswordPorts = CrosswordPorts<'languageTraits'> & {
  * gets the same puzzle on a date. A crossword the reader has begun is never
  * swapped for another as the eligible Words change: it stays until the local
  * day turns. The progress is kept with the puzzle's fingerprint: a new local
- * date, or another puzzle the same day, starts empty; the trace is never kept. It is not a Game and never touches Seen or
- * Knowledge Marks; its progress stays on this device with no Sync. The Word
+ * date, or another puzzle the same day, starts empty; the trace is never
+ * kept. It is not a Game and never touches Seen or Knowledge Marks; its
+ * progress stays on this device with no Sync. The Word
  * that solves the day appends its XP in the same write, which the XP log
  * gives once for the date (ADR 0066); the record carries the Solve time and
  * whether a hint was used, so they sync with it, and answers today's solve.
