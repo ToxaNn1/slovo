@@ -44,6 +44,7 @@ export function analyticsProcedures({
         retention: [...read.value.retention],
         entriesPerVisit: read.value.entriesPerVisit,
         entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
+        openings: [...read.value.openings],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

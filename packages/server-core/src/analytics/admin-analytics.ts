@@ -57,6 +57,8 @@ export interface AnalyticsOverview {
   readonly entriesPerVisit: number | null;
   /** The same on every day of the period, a day without Відвідини as 0; none while no Entry was seen. */
   readonly entriesPerVisitByDay: readonly DayAverage[];
+  /** The openings of the app by entry point, the most first; none while the event never came. */
+  readonly openings: readonly AnalyticsRow[];
 }
 
 /** The readers whose first Відвідини was in one week, and the share of them active later. */
@@ -369,15 +371,23 @@ export function createAdminAnalytics({
     overview: (editionIds, period) =>
       guarded(async (rows) => {
         const over = { editionIds, period };
-        const [activeByDay, visitsByDay, visitSeconds, secondsByDay, retention, seenByDay] =
-          await Promise.all([
-            rows({ kind: 'activeByDay', ...over }),
-            rows({ kind: 'visitsByDay', ...over }),
-            rows({ kind: 'visitSeconds', ...over }),
-            rows({ kind: 'secondsByDay', ...over }),
-            rows({ kind: 'retention', ...over }),
-            rows({ kind: 'seenByDay', ...over }),
-          ]);
+        const [
+          activeByDay,
+          visitsByDay,
+          visitSeconds,
+          secondsByDay,
+          retention,
+          seenByDay,
+          openings,
+        ] = await Promise.all([
+          rows({ kind: 'activeByDay', ...over }),
+          rows({ kind: 'visitsByDay', ...over }),
+          rows({ kind: 'visitSeconds', ...over }),
+          rows({ kind: 'secondsByDay', ...over }),
+          rows({ kind: 'retention', ...over }),
+          rows({ kind: 'seenByDay', ...over }),
+          rows({ kind: 'appOpenings', ...over }),
+        ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
           activeByDay: everyDayOf(period, activeByDay),
@@ -392,6 +402,7 @@ export function createAdminAnalytics({
           entriesPerVisit:
             seenByDay.length === 0 ? null : tenthOf(sumOf(seenByDay), sumOf(visitsByDay)),
           entriesPerVisitByDay: entriesPerVisitByDay(period, seenByDay, visitsByDay),
+          openings: byCount(openings),
         };
       }),
 
