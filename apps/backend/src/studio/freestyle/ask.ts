@@ -1,4 +1,5 @@
 import {
+  FREESTYLE_API,
   FREESTYLE_END_CARD_SECONDS,
   MASCOT_MOODS,
   type FreestyleLook,
@@ -7,65 +8,16 @@ import {
 
 import type { ScenarioAsk } from '../studio-ports';
 
-/** The frame rate a module is drawn at, as the prompt tells it. */
-export const FREESTYLE_FPS = 30;
-
-const MOODS = MASCOT_MOODS.filter(Boolean)
-  .map((mood) => `'${mood}'`)
-  .join(', ');
-
-/** The recorded story sounds a module may play, with what each one is (apps/video/SOUNDS.md). */
-const STORY_SOUND_MEANINGS: Readonly<Record<string, string>> = {
-  goose: 'geese honking',
-  duck: 'one duck quack',
-  hen: 'a hen clucking',
-  rooster: 'a rooster crowing',
-  dog: 'a dog barking',
-  cat: 'a cat meowing',
-  cow: 'a cow mooing',
-  sheep: 'a sheep bleating',
-  horse: 'a horse neighing',
-  frog: 'a frog croaking',
-  birds: 'small birds singing',
-  crow: 'a crow cawing',
-  splash: 'something falling into water, a puddle splash',
-  drip: 'one water drop',
-  bubbles: 'bubbles rising in water',
-  rain: 'rain falling',
-  thunder: 'a thunderclap and its rumble',
-  wind: 'a gust of wind',
-  fire: 'a fire crackling',
-  'steps-grass': 'footsteps on grass',
-  'steps-wood': 'footsteps on a wooden floor indoors',
-  'door-knock': 'knocking on a door',
-  door: 'a door opening',
-  creak: 'old wood creaking',
-  page: 'a book page turning',
-  paper: 'paper crumpling',
-  cloth: 'clothes rustling',
-  crowd: 'a crowd murmuring',
-  laugh: 'a woman laughing',
-  gasp: 'a surprised gasp',
-  kiss: 'a kiss, a smooch',
-  applause: 'a small audience clapping',
-  cheer: 'a crowd cheering',
-  bell: 'a hand bell ringing',
-  'glass-clink': 'glasses clinking, a toast',
-  'glass-break': 'glass shattering',
-  car: 'a car driving past',
-  phone: 'a phone ringing',
-  clock: 'a clock ticking',
-  heartbeat: 'a heart beating',
-};
-
-const STORY_SOUNDS = Object.entries(STORY_SOUND_MEANINGS)
-  .map(([id, meaning]) => `  '${id}' — ${meaning};`)
-  .join('\n');
+/** Every name a free-style module's `props` holds, one line each, from the contracts' description. */
+const API = FREESTYLE_API.map(
+  (entry) => `- ${entry.text({ moods: MASCOT_MOODS.filter(Boolean) })}`,
+).join('\n');
 
 /**
  * The drawing API a free-style module is written against: the stable part
- * of every ask, so it is read from the prompt cache. The browser runner in
- * `packages/studio-scenes/src/freestyle` implements exactly this.
+ * of every ask, so it is read from the prompt cache. Its names come from
+ * `FREESTYLE_API` in the contracts, which the browser runner in
+ * `packages/studio-scenes/src/freestyle` gives as the module's `props`.
  */
 export const FREESTYLE_SYSTEM = `You draw short 2D animated videos as code.
 
@@ -85,58 +37,7 @@ state, no timers, no randomness except \`props.random\`.
 
 \`props\` holds everything the module may use; there are no imports:
 
-- \`frame\` — the frame number, from 0; \`fps\` — ${String(FREESTYLE_FPS)}; \`durationInFrames\`.
-- \`seconds\` — the video's length; \`width\`, \`height\` — the frame in pixels.
-- \`h(type, props, ...children)\` — makes an element, as React.createElement:
-  SVG tags ('svg', 'g', 'rect', 'circle', 'ellipse', 'path', 'line',
-  'polygon', 'polyline', 'text', 'tspan', 'defs', 'linearGradient',
-  'radialGradient', 'stop', 'clipPath', 'mask') or 'div' / 'span' with inline styles.
-- \`Screenshot\` — a component: \`h(Screenshot, { id, x, y, width, height, radius })\`
-  places one of our real app screenshots, inside an SVG, cover-fitted and
-  clipped to the box with rounded corners. Use it on a drawn phone's screen.
-- \`screenshots\` — the ids of the screenshots given, in order.
-- \`Sound\` — a component that draws nothing and plays one of our sounds:
-  \`h(Sound, { id, at, volume })\` starts sound \`id\` on frame \`at\` (volume 0–1,
-  0.8 by default). Place 4 to 12 cues, one per key moment, in every frame's
-  tree. Our music bed already plays under the video; never place a cue on the
-  end card.
-  Interface sounds, synthesised: 'whoosh', 'swish', 'pop', 'stamp', 'pluck',
-  'crack', 'chime', 'beat', 'horn', 'miss', 'knock-1'. 'whoosh' or 'stamp'
-  when the word lands, 'pluck' on its definition or example, 'pop' on small
-  items (chips, badges), 'swish' on fast motion.
-  Story sounds, real recordings, each at most 2.8 s:
-${STORY_SOUNDS}
-  When the story shows an action or a creature with one of these sounds, play
-  that literal sound on the frame it happens: a splash when something falls in
-  water, 'goose' when a goose honks, never 'pop' or 'horn' in their place.
-- \`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
-  Remotion's, but it clamps at both ends unless you pass \`extrapolateLeft\` or
-  \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;
-  \`Easing\` — Remotion's easings; \`clamp(value, min, max)\`.
-- \`random(seed)\` — a stable number in [0, 1) for a string or number seed.
-- \`fitText(text, { width, height, maxLines, charWidth, lineHeight, min, max })\`
-  — the largest \`fontSize\` at which the text fits the box, and its \`lines\`
-  (broken at spaces, at most \`maxLines\`, 1 by default): draw each line as
-  its own \`text\` (or \`tspan\`) \`lineHeight\` (1.15 by default) apart.
-  \`charWidth\` is a glyph's mean width in em, 0.6 by default; never guess a
-  font size for a word or a phrase, fit it.
-- \`safe\` — the safe area of this size, clear of the feed's buttons and
-  captions: \`{ x, y, width, height, top, right, bottom, left }\` in pixels.
-  At 9:16 it keeps 12% clear on top and 20% at the bottom.
-- \`ease\` — easing presets for \`interpolate\`'s \`easing\`: \`ease.out\` (entrances,
-  most moves), \`ease.in\` (exits), \`ease.inOut\` (from one place to
-  another), \`ease.pop\` (overshoots: chips, badges, a word popping in),
-  \`ease.linear\` (slow drifts).
-- \`colors\` — SLOVO's palette: \`paper\` #F6F1E7, \`ink\` #1F1B16,
-  \`accent\` #D9541E, \`soft\` #E9DFCC, \`sky\` #9BC1D9, \`leaf\` #7FA37A.
-- Only when the task asks for our style: \`Rupor\` — a component:
-  \`h(Rupor, { x, y, width, mood, wobble, pulse })\` draws Рупор, SLOVO's
-  loudspeaker mascot, inside an SVG with his top-left corner at x, y; \`mood\`
-  is one of ${MOODS}; \`wobble\` rocks him (radians); \`pulse\` swells his
-  rays when he shouts. He is always red with a dark handle, rim and hat:
-  put him on a light background (\`colors.paper\`, \`soft\` or \`sky\`).
-  And \`fonts\` — \`fonts.word\` (heavy, for headlines) and \`fonts.ui\` (for
-  text), CSS font families for \`fontFamily\`.
+${API}
 
 Return one root element covering the whole frame, usually
 \`h('svg', { width, height, viewBox: \`0 0 \${width} \${height}\` }, ...)\`.

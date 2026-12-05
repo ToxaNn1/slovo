@@ -87,8 +87,8 @@ landing. Without `src` it plays nothing.
 Since 01.12 the studio (the `*.mp3` here) also
 carries 40 real recordings for what happens in a story: animals, water,
 weather, steps, doors, people, things. A Scenario and a free-style module name
-them by id like our own sounds (`EFFECT_IDS` in `packages/studio-scenes/src/timeline.ts`);
-the free-style prompt lists each with its meaning (`apps/backend/src/studio/freestyle/ask.ts`).
+them by id like our own sounds: `STUDIO_SOUNDS` in `packages/contracts/src/studio-freestyle.ts`
+holds each id with its meaning, and the free-style prompt lists them from there.
 The landing videos do not use them.
 
 Every one comes from [Freesound](https://freesound.org) and is under
@@ -102,7 +102,7 @@ and saved as 96 kbps MP3: about 1 MB for the 40.
 
 Kenney's site refused the container (403), so nothing comes from it; Freesound's
 CC0 filter covered every sound the owner listed. A new effect follows the same
-path: CC0 only, its row here, its id in `EFFECT_IDS`, `sounds.ts` and the prompt.
+path: CC0 only, its row here, its id and meaning in `STUDIO_SOUNDS` and its file in `sounds.ts`.
 
 | File              | Source                                                                                      | Author           | Licence |
 | ----------------- | ------------------------------------------------------------------------------------------- | ---------------- | ------- |

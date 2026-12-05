@@ -1,12 +1,12 @@
 import type { Size } from '@slovo/contracts/studio';
 
-import { EASE, layout } from '../edition';
+import { layout } from '../edition';
 
 /*
  * The layout and motion helpers a free-style module is given, so the model
  * places text and moves things by measure instead of by guess: `fitText`,
- * `safe` (the safe zone of the frame, as every video keeps it) and `ease`. The backend's prompt
- * (`FREESTYLE_SYSTEM`) documents exactly these.
+ * `safe` (the safe zone of the frame, as every video keeps it) and `ease`, as
+ * the contracts' `FREESTYLE_API` describes them.
  */
 
 export interface FitTextOptions {
@@ -121,6 +121,3 @@ export function safeArea(width: number, height: number): SafeArea {
     height: height - top - bottom,
   };
 }
-
-/** The easing presets, for `interpolate(..., { easing: ease.out })`. */
-export { EASE };

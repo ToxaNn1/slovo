@@ -36,7 +36,8 @@ export {
 } from './piece';
 export { Logo, type OverlayCompositionProps } from './overlay/overlay-composition';
 export { LOGO_ASPECT, type OverlayLayout, overlayLayout } from './overlay/overlay-layout';
-export { COLORS as FREESTYLE_COLORS, endCardFrom } from './freestyle/freestyle-api';
+export { endCardFrom } from './freestyle/freestyle-api';
+export { FREESTYLE_COLORS } from '@slovo/contracts/studio';
 export {
   FREESTYLE_FRAME_CSP,
   FREESTYLE_FRAME_PATH,

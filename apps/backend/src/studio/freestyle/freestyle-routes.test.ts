@@ -1,6 +1,10 @@
 import {
+  FREESTYLE_TAGS,
   FreestyleItemSchema,
   FreestyleRenderSchema,
+  freestyleNames,
+  STUDIO_FPS,
+  STUDIO_SOUNDS,
   STUDIO_WRITE_HEADER,
   type FreestyleItem,
   type GenerationRequest,
@@ -115,6 +119,22 @@ describe('a free-style video', () => {
     expect(spend.generationsToday).toBe(1);
     const listed = (await (await call('/freestyle')).json()) as { items: FreestyleItem[] };
     expect(listed.items.map((entry) => entry.freestyle.id)).toEqual([made.freestyle.id]);
+  });
+
+  it('tells the model the module API the runner gives: every name, tag and sound', async () => {
+    const { writer, settle, create } = await studio();
+    writer.answer(reply(moduleOf('Перший')));
+
+    await settle(await create());
+
+    const system = writer.asks[0]?.system ?? '';
+    for (const name of freestyleNames('slovo')) expect(system).toContain(`\`${name}`);
+    for (const tag of [...FREESTYLE_TAGS.drawing, ...FREESTYLE_TAGS.html])
+      expect(system).toContain(`'${tag}'`);
+    for (const sound of STUDIO_SOUNDS)
+      if (sound.kind === 'recorded') expect(system).toContain(`'${sound.id}' — ${sound.meaning};`);
+      else if (sound.offered) expect(system).toContain(`'${sound.id}'`);
+    expect(system).toContain(`\`fps\` — ${String(STUDIO_FPS)}`);
   });
 
   it('reviews the module on five stills of its render and keeps the fixed one', async () => {
