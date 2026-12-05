@@ -630,6 +630,77 @@ describe('the onboarding', () => {
   });
 });
 
+// Ticket #2495: «Звідки ви дізналися про SLOVO?» after the two questions.
+describe('«Звідки ви дізналися?»', () => {
+  const SOURCE = [
+    { id: 'instagram', label: 'Instagram' },
+    { id: 'friends', label: 'From friends' },
+  ];
+  const withSource = (options: { on?: readonly FeatureSwitch[]; records?: Map<string, string> } = {}) =>
+    run({ ...options, overrides: { questionnaire: { source: SOURCE } } });
+  /** Goes on to the step of `kind`, or past the last. */
+  async function goTo(app: Awaited<ReturnType<typeof run>>['app'], kind: string) {
+    for (let i = 0; i < 10 && stepOf(app) !== undefined && kinds(app) !== kind; i += 1)
+      await app.onboarding.next();
+  }
+
+  it('asks it after «Навіщо» with the Edition options in order, counted in the steps', async () => {
+    const { app } = await withSource();
+    await goTo(app, 'source');
+    expect(stepOf(app)).toEqual({ kind: 'source', number: 5, total: 7, options: SOURCE });
+    await app.onboarding.next();
+    expect(kinds(app)).toBe('dailyGoal');
+  });
+
+  it('counts the answer on the backend with no reader id, changes neither the Mix nor the Rarity Range, and goes on', async () => {
+    const { app, api, events } = await withSource();
+    await goTo(app, 'source');
+    const mix = app.mix.state.kindWeights;
+    const ceiling = app.rarityRange.state.to;
+    await app.onboarding.answer('friends');
+    expect(kinds(app)).toBe('dailyGoal');
+    await vi.waitFor(() => {
+      expect(api.counters.answers).toEqual([
+        { editionId: 'test', question: 'source', answer: 'friends' },
+      ]);
+    });
+    expect(events).toContainEqual([
+      'questionnaireAnswered',
+      { question: 'source', answer: 'friends' },
+    ]);
+    expect(app.mix.state.kindWeights).toEqual(mix);
+    expect(app.rarityRange.state.to).toBe(ceiling);
+  });
+
+  it('counts nothing when skipped, for an id that is no option, or with sharing off', async () => {
+    const skipped = await withSource();
+    await goTo(skipped.app, 'source');
+    await skipped.app.onboarding.answer('nobody');
+    expect(kinds(skipped.app)).toBe('source');
+    await skipped.app.onboarding.next();
+    expect(kinds(skipped.app)).toBe('dailyGoal');
+
+    const quiet = await withSource();
+    await quiet.settings.update({ shareCounters: false });
+    await goTo(quiet.app, 'source');
+    await quiet.app.onboarding.answer('friends');
+    expect(kinds(quiet.app)).toBe('dailyGoal');
+    // Long enough for a count that was sent to arrive.
+    for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+    expect(skipped.api.counters.answers.filter(({ question }) => question === 'source')).toEqual([]);
+    expect(quiet.api.counters.answers).toEqual([]);
+  });
+
+  it('is absent with the questionnaire switch off, and for an Edition that does not ask it', async () => {
+    const off = await withSource({ on: ALL_ON.filter((feature) => feature !== 'questionnaire') });
+    await goTo(off.app, 'source');
+    expect(kinds(off.app)).toBeUndefined();
+    const none = await run();
+    await goTo(none.app, 'source');
+    expect(kinds(none.app)).toBeUndefined();
+  });
+});
+
 describe('the onboarding, step by step', () => {
   it('leaves out the first Word while there is no Word of the Day', async () => {
     const { app } = await run({ pack: createMemoryContentPort({ words: [] }) });

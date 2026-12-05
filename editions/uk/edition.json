@@ -593,6 +593,40 @@
         }
       }
     ],
+    "source": [
+      {
+        "id": "instagram",
+        "label": "Instagram"
+      },
+      {
+        "id": "tiktok",
+        "label": "TikTok"
+      },
+      {
+        "id": "threads",
+        "label": "Threads"
+      },
+      {
+        "id": "youtube",
+        "label": "YouTube"
+      },
+      {
+        "id": "telegram",
+        "label": "Telegram"
+      },
+      {
+        "id": "friends",
+        "label": "Від друзів"
+      },
+      {
+        "id": "app-store",
+        "label": "З App Store"
+      },
+      {
+        "id": "other",
+        "label": "Інше"
+      }
+    ],
     "selfRating": [
       {
         "id": "few",

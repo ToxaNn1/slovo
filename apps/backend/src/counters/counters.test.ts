@@ -914,6 +914,44 @@ describe('counters.questionnaire', () => {
     }
   });
 
+  // Ticket #2495: «Звідки ви дізналися про SLOVO?».
+  it('counts «Звідки ви дізналися?» by its option, and refuses one that is no option, the switch off, or an Edition that does not ask it', async () => {
+    const off = testEditions(['qsoff'], (config) => ({
+      ...config,
+      featureSwitches: { ...config.featureSwitches, questionnaire: 'off' },
+    }));
+    const unasked = testEditions(['qsnone'], (config) => {
+      const { source: _source, ...questionnaire } = config.questionnaire;
+      return { ...config, questionnaire };
+    });
+    const { client, database } = testApp({
+      editions: [...testEditions(['qsrc']).read(), ...off.read(), ...unasked.read()],
+    });
+    const count = (editionId: string, answer: string) =>
+      client.counters.questionnaire({ editionId, question: 'source', answer });
+
+    await count('qsrc', 'friends');
+    await count('qsrc', 'friends');
+    await count('qsrc', 'tiktok');
+    for (const [editionId, answer] of [
+      ['qsrc', 'facebook'],
+      ['qsoff', 'friends'],
+      ['qsnone', 'friends'],
+    ] as const) {
+      await expect(count(editionId, answer)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+        status: 404,
+      });
+      if (editionId !== 'qsrc')
+        await expect(answersOf(database, editionId, 'source')).resolves.toEqual([]);
+    }
+
+    await expect(answersOf(database, 'qsrc', 'source')).resolves.toEqual([
+      { answer: 'friends', count: 2 },
+      { answer: 'tiktok', count: 1 },
+    ]);
+  });
+
   it('counts the Daily Goal chosen, an Edition goal or `none`, and the bucket of the Notification time', async () => {
     const { client, database } = testApp({ editions: testEditions(['qgoal']).read() });
     const count = (question: 'dailyGoal' | 'notificationTime', answer: string) =>
