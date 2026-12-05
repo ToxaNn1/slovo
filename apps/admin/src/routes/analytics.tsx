@@ -80,9 +80,9 @@ function gameLine(game: GameModeCounts): string {
  * A screen's most tapped controls, each by its Ukrainian name or else its
  * test ID in code type, with how many taps each.
  */
-const tapLine = (taps: ScreenTaps) =>
+const tapLine = (taps: ScreenTaps, categoryNames: ReadonlyMap<string, string>) =>
   taps.controls.map(({ key, count }, index) => {
-    const name = controlName(key);
+    const name = controlName(key, categoryNames);
     return (
       <Fragment key={key}>
         {index > 0 && ' · '}
@@ -563,6 +563,13 @@ function ScreensTab() {
   const data = screens.data;
   useReadTime(data?.fetchedAt);
   const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
+  // A control tapped on a Category keeps the Category's name, so its rows tell apart.
+  const cards = useEditionCards(edition);
+  const categoryNames = new Map(
+    (cards.data ?? []).flatMap(({ categories, correctionCategories }) =>
+      [...categories, ...correctionCategories].map(({ id, displayName }) => [id, displayName]),
+    ),
+  );
   return (
     <>
       {screens.isError && <PostHogDown />}
@@ -599,7 +606,7 @@ function ScreensTab() {
             keyLabel={screenName}
             detail={(screen) => {
               const tapped = taps.get(screen);
-              return tapped === undefined ? undefined : tapLine(tapped);
+              return tapped === undefined ? undefined : tapLine(tapped, categoryNames);
             }}
             note={
               data.taps.length > 0

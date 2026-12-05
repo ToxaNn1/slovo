@@ -641,7 +641,7 @@ export const FIXTURES: AdminApiOutputs = {
         screen: '/',
         count: 120,
         controls: [
-          { key: 'dashboard-category-animals', count: 70 },
+          { key: 'dashboard-category-nature-weather', count: 70 },
           { key: 'tab-game', count: 50 },
         ],
       },

@@ -560,7 +560,7 @@ test('«Екрани» shows the screens, features and taps by their Ukrainian n
 
   const taps = within(section.getByRole('figure', { name: 'Дотики' }));
   expect(taps.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-    'Головна120Категорія на головній 70 · Вкладка «Ігри» 50',
+    'Головна120Категорія на головній «Природа і погода» 70 · Вкладка «Ігри» 50',
     'Ігри30game-mode-pairs 30',
   ]);
   expect(taps.getByText('game-mode-pairs').className).toContain('font-mono');
