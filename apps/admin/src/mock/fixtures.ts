@@ -367,6 +367,7 @@ export const FIXTURES: AdminApiOutputs = {
       { limit: 'googleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
       { limit: 'appleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
     ],
+    counterRefusals: { searchNotFoundPerIp: daysTo8Nov([0, 0, 1, 0, 0, 2, 0]) },
   },
   getAccount: {
     account: ACCOUNT,
@@ -586,6 +587,12 @@ export const FIXTURES: AdminApiOutputs = {
       { entryId: 'w_obruchyk', lemma: 'обручик', right: 30, wrong: 10, rightPercent: 75 },
     ],
     countedFrom: '2026-11-01',
+  },
+  analyticsSearchNotFound: {
+    words: [
+      { word: 'жмуток', count: 14 },
+      { word: 'обручик', count: 3 },
+    ],
   },
   analyticsFavoritesAdds: {
     weeks: [

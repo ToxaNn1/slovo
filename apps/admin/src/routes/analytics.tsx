@@ -26,6 +26,7 @@ import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
 import { EntryUse } from '../components/entry-use';
+import { WordsNotFound } from '../components/words-not-found';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
@@ -440,6 +441,7 @@ function ContentTab() {
       )}
       {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
       {content.data !== undefined && <EntryUse content={content.data} />}
+      <WordsNotFound editionId={editionId} days={days} />
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}

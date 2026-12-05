@@ -14,7 +14,7 @@ interface Row {
 }
 
 /** A card of Entries, numbered, the most first; «Немає даних» when none is counted. */
-function EntryList({
+export function EntryList({
   label,
   rows,
   gradient,
