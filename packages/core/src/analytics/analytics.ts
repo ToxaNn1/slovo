@@ -148,6 +148,18 @@ export interface AnalyticsEvents {
   readonly notificationPermissionAnswered: { readonly granted: boolean };
   /** The reader answered «Наскільки ймовірно, що ти порадиш застосунок?» from 0 to 10. */
   readonly npsAnswered: { readonly score: number };
+  /**
+   * Once per ISO week, on its first Visit: the Streak's length, the Level
+   * (none with Levels off) and the Favorites, Collections and Known counts.
+   * Numbers only: never a Word or a Collection's name.
+   */
+  readonly weeklySnapshot: {
+    readonly streak: number;
+    readonly level: number | null;
+    readonly favorites: number;
+    readonly collections: number;
+    readonly known: number;
+  };
   /** The app was opened, once per Visit: where from, never what it opened. */
   readonly appOpened: { readonly entryPoint: AppEntryPoint };
 }
@@ -181,6 +193,7 @@ const EVENT_SWITCHES: Partial<Record<AnalyticsEvent, FeatureSwitch>> = {
   gameFinished: 'analyticsGames',
   gameAbandoned: 'analyticsGames',
   controlTapped: 'analyticsTaps',
+  weeklySnapshot: 'analyticsWeeklySnapshot',
   appOpened: 'analyticsAppOpened',
 };
 
@@ -234,6 +247,8 @@ export interface AnalyticsPort {
 /** Analytics as the Core uses it: an event goes to the port only while sharing is allowed. */
 export interface Analytics {
   track<E extends AnalyticsEvent>(event: E, properties: AnalyticsEvents[E]): Promise<void>;
+  /** Whether the gate lets the event through now, so `track` would send it. */
+  sends(event: AnalyticsEvent): Promise<boolean>;
   /** Tells the port sharing was turned off. */
   stop(): void;
 }
@@ -347,6 +362,12 @@ export function createAnalytics({
       // Read here, in one turn, so an event reaches the port as soon as before the consent.
       if (!sharedBy(await userState.read(userStateRecords.shareCounters), consent)) return;
       sink.port.track(event, properties, readerOf(edition.id, signedIn(), sink.switches));
+    },
+    async sends(event) {
+      if (sink === undefined || !edition.isFeatureEnabled('analytics')) return false;
+      const eventSwitch = EVENT_SWITCHES[event];
+      if (eventSwitch !== undefined && !edition.isFeatureEnabled(eventSwitch)) return false;
+      return sharedBy(await userState.read(userStateRecords.shareCounters), consent);
     },
     stop: () => {
       sink?.port.stop();

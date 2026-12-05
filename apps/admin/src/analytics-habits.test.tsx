@@ -97,7 +97,9 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
     'calm30',
   ]);
 
-  expect(new Set(reads)).toEqual(new Set(['/editions/all/analytics/habits']));
+  expect(new Set(reads)).toEqual(
+    new Set(['/editions/all/analytics/habits', '/editions/all/analytics/snapshots']),
+  );
 });
 
 test('«Звички й поступ» shows the median time of the Daily Crossword and the spread of its middle half', async () => {

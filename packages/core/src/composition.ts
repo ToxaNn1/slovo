@@ -1,4 +1,5 @@
 import { createAnalytics, createVisit } from './analytics/analytics';
+import { createWeeklySnapshot } from './analytics/weekly-snapshot';
 import { countersTurnOf, openCommunityCounters } from './community-counters/counter-deltas';
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
 import { closable } from './composition-closable';
@@ -179,6 +180,21 @@ export async function openComposition({
     communityCounters,
     entryEvent,
   });
+  const weeklySnapshot = createWeeklySnapshot({
+    userState,
+    clock,
+    analytics,
+    numbers: () => {
+      const { streak, favorites: favoriteCount, known } = progress.state;
+      return {
+        streak,
+        level: xpLog.state.level?.level ?? null,
+        favorites: favoriteCount,
+        collections: collections.list.length,
+        known: Object.values(known).reduce((sum, count) => sum + count, 0),
+      };
+    },
+  });
   await day.resume();
   // Once the day is turned to, so its hero is today's Word of the Day.
   const { correctionTypes, curatedCollections, dashboard } = await openDashboardParts({
@@ -301,6 +317,7 @@ export async function openComposition({
       visit,
       clock,
       openings,
+      weeklySnapshot,
     }),
     close,
   };

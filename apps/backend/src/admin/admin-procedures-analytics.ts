@@ -113,6 +113,23 @@ export function analyticsProcedures({
       };
     }),
 
+    analyticsSnapshots: os.analyticsSnapshots.handler(async ({ input, errors }) => {
+      const read = await analytics.snapshots(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { streak, level, favorites, collections, known } = read.value;
+      return {
+        streak: [...streak],
+        level: [...level],
+        favorites: [...favorites],
+        collections: [...collections],
+        known: [...known],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
       const editionIds = editionIdsOf(input.editionId, errors);
       const read = await analytics.contentUse(editionIds, periodOf(input));

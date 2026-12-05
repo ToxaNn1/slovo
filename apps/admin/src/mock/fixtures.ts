@@ -534,6 +534,47 @@ export const FIXTURES: AdminApiOutputs = {
     moodsSkippedByDay: [],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
+  analyticsSnapshots: {
+    streak: [
+      { key: '0', count: 4 },
+      { key: '1', count: 10 },
+      { key: '3', count: 6 },
+      { key: '7', count: 3 },
+      { key: '14', count: 2 },
+      { key: '30', count: 1 },
+      { key: '100', count: 0 },
+    ],
+    level: [
+      { key: '0', count: 3 },
+      { key: '1', count: 8 },
+      { key: '3', count: 5 },
+      { key: '5', count: 2 },
+      { key: '10', count: 1 },
+      { key: '20', count: 0 },
+    ],
+    favorites: [
+      { key: '0', count: 0 },
+      { key: '1', count: 12 },
+      { key: '10', count: 7 },
+      { key: '50', count: 2 },
+      { key: '100', count: 1 },
+    ],
+    collections: [
+      { key: '0', count: 9 },
+      { key: '1', count: 5 },
+      { key: '2', count: 3 },
+      { key: '5', count: 2 },
+      { key: '10', count: 1 },
+    ],
+    known: [
+      { key: '0', count: 0 },
+      { key: '1', count: 14 },
+      { key: '50', count: 6 },
+      { key: '200', count: 2 },
+      { key: '500', count: 0 },
+    ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   analyticsScreens: {
     screens: [
       { key: '/feed', count: 820 },

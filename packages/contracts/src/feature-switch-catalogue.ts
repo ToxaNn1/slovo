@@ -450,6 +450,13 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'analytics',
     dependsOn: ['analytics'],
   },
+  /** The weekly snapshot: once per ISO week, the Streak's length, the Level and the Favorites, Collections and Known counts, numbers only; off while `analytics` is. */
+  analyticsWeeklySnapshot: {
+    name: 'Аналітика: тижневий знімок',
+    line: 'Раз на тиждень рахується довжина серії, рівень і скільки слів в обраному, добірок і знайомих слів: лише числа, без слів і назв добірок.',
+    group: 'analytics',
+    dependsOn: ['analytics'],
+  },
   /** How the app was opened, once per Visit: from the icon, the widget, a notification or a Collection Link, never the link itself; off while `analytics` is. */
   analyticsAppOpened: {
     name: 'Аналітика: відкриття застосунку',

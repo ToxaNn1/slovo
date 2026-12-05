@@ -98,7 +98,22 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT coalesce(toString(properties.${property}), '') AS key, count() FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
     values,
   });
+  /** The readers, by PostHog's person, by a number of their newest weekly snapshot in the period. */
+  const newestSnapshotBy = (property: string) => ({
+    sql: `SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.${property}, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND ${IN_PERIOD} GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key`,
+    values,
+  });
   switch (query.kind) {
+    case 'snapshotStreak':
+      return newestSnapshotBy('streak');
+    case 'snapshotLevel':
+      return newestSnapshotBy('level');
+    case 'snapshotFavorites':
+      return newestSnapshotBy('favorites');
+    case 'snapshotCollections':
+      return newestSnapshotBy('collections');
+    case 'snapshotKnown':
+      return newestSnapshotBy('known');
     case 'dailyGoalsChosen':
       return eventsOrReadersBy(
         'dailyGoalChanged',

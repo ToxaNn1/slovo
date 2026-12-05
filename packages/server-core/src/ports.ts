@@ -485,6 +485,21 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /**
+       * The readers, by PostHog's person, by each number of their newest weekly
+       * snapshot in the period (key: the number): the Streak, the Level, the
+       * Favorites, Collections and Known counts.
+       */
+      readonly kind:
+        | 'snapshotStreak'
+        | 'snapshotLevel'
+        | 'snapshotFavorites'
+        | 'snapshotCollections'
+        | 'snapshotKnown';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
       readonly kind: 'appOpenings';
       readonly editionIds: readonly string[];

@@ -284,6 +284,39 @@ const AnalyticsHabitsSchema = z.object({
 });
 export type AnalyticsHabits = z.infer<typeof AnalyticsHabitsSchema>;
 
+/** The five numbers of the weekly snapshot of a reader, as «Звички й поступ» shows them. */
+export const SNAPSHOT_NUMBERS = ['streak', 'level', 'favorites', 'collections', 'known'] as const;
+export type SnapshotNumber = (typeof SNAPSHOT_NUMBERS)[number];
+
+/**
+ * The fixed bands of each number of the weekly snapshot: each band by its
+ * lowest number, the lowest first; a band runs up to the next one's lowest,
+ * the last has no top.
+ */
+export const SNAPSHOT_BANDS: Readonly<Record<SnapshotNumber, readonly number[]>> = {
+  streak: [0, 1, 3, 7, 14, 30, 100],
+  level: [0, 1, 3, 5, 10, 20],
+  favorites: [0, 1, 10, 50, 100],
+  collections: [0, 1, 2, 5, 10],
+  known: [0, 1, 50, 200, 500],
+};
+
+/**
+ * The readers by band of each number, from each reader's newest weekly
+ * snapshot inside the period (key: the band's lowest number, as
+ * `SNAPSHOT_BANDS` gives it), every band the lowest first. A number no
+ * snapshot came with has no rows, never a 0.
+ */
+const AnalyticsSnapshotsSchema = z.object({
+  streak: z.array(AnalyticsCountSchema),
+  level: z.array(AnalyticsCountSchema),
+  favorites: z.array(AnalyticsCountSchema),
+  collections: z.array(AnalyticsCountSchema),
+  known: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsSnapshots = z.infer<typeof AnalyticsSnapshotsSchema>;
+
 /** One onboarding step: its readers and the share of them not seen at the next step. */
 const FunnelStepSchema = z.object({
   /** The step, as `onboardingStepViewed` names it. */
@@ -2095,6 +2128,13 @@ export const adminContract = {
     description:
       'Daily Goals, Streaks, Levels, Badges, Daily Crosswords, Review and Quick Question answers, Moods: counts only, cached for 10 minutes.',
   }).output(AnalyticsHabitsSchema),
+  analyticsSnapshots: postHogTab({
+    tab: 'snapshots',
+    summary:
+      'The weekly snapshots on «Звички й поступ» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The readers by fixed band of the Streak, the Level and the Favorites, Collections and Known counts, from each reader’s newest weekly snapshot in the period: counts only, cached for 10 minutes.',
+  }).output(AnalyticsSnapshotsSchema),
 
   analyticsContentUse: postHogTab({
     tab: 'content-use',

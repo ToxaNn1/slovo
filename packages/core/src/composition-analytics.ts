@@ -5,6 +5,7 @@ import {
   type EntryEventProperties,
   type Visit,
 } from './analytics/analytics';
+import type { WeeklySnapshot } from './analytics/weekly-snapshot';
 import type { Composition } from './composition-interface';
 import type { AppOpenings } from './composition-opening';
 import type { Edition } from './edition/edition';
@@ -70,6 +71,7 @@ export function shellAnalytics({
   userState,
   visit,
   clock,
+  weeklySnapshot,
   openings,
 }: {
   analytics: Analytics;
@@ -78,6 +80,7 @@ export function shellAnalytics({
   userState: UserState;
   visit: Visit;
   clock: Clock;
+  weeklySnapshot: WeeklySnapshot;
   /** How the app was opened, sent once the Visit's opening is known. */
   openings: AppOpenings;
 }): Composition['analytics'] {
@@ -111,6 +114,7 @@ export function shellAnalytics({
     async sessionStarted() {
       visit.begin(clock.now());
       await analytics.track('sessionStarted', {}).catch(() => undefined);
+      await weeklySnapshot.visitBegan().catch(() => undefined);
       await openings.sendOpening();
     },
     async sessionEnded() {
