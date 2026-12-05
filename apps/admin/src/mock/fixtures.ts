@@ -512,6 +512,85 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     total: 51,
   },
+  analyticsOnboardingChoices: {
+    funnel: {
+      steps: [
+        { step: 'welcome', readers: 100, lostPercent: 20 },
+        { step: 'statisticsConsent', readers: 80, lostPercent: 25 },
+        { step: 'level', readers: 60, lostPercent: 17 },
+        { step: 'rarityTest', readers: 20, lostPercent: null },
+        { step: 'why', readers: 50, lostPercent: 20 },
+        { step: 'newStep', readers: 5, lostPercent: null },
+      ],
+      finished: 40,
+      skippedPercent: 10,
+    },
+    settings: [
+      {
+        setting: 'theme',
+        values: [
+          { key: 'dark', count: 7 },
+          { key: 'system', count: 2 },
+        ],
+      },
+      { setting: 'textSize', values: [{ key: 'larger', count: 3 }] },
+      {
+        setting: 'narratorVoice',
+        values: [
+          { key: 'taras', count: 3 },
+          { key: 'marta', count: 1 },
+          { key: 'oksana', count: 1 },
+        ],
+      },
+      { setting: 'noCounters', values: [{ key: 'true', count: 4 }] },
+      { setting: 'selfCheck', values: [{ key: 'false', count: 1 }] },
+      { setting: 'vibration', values: [] },
+      {
+        setting: 'sounds',
+        values: [
+          { key: 'false', count: 2 },
+          { key: 'loud', count: 1 },
+        ],
+      },
+    ],
+    nps: {
+      scores: [0, 0, 0, 2, 0, 0, 0, 2, 0, 1, 5].map((count, score) => ({
+        key: String(score),
+        count,
+      })),
+      answers: 10,
+      score: 40,
+    },
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsContentUse: {
+    marksByRarity: [
+      { key: '1', known: 90, unknown: 10, knownPercent: 90 },
+      { key: '4', known: 10, unknown: 30, knownPercent: 25 },
+      { key: '', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    marksByCategory: [{ key: 'Емоції та характер', known: 40, unknown: 40, knownPercent: 50 }],
+    marksByEntryKind: [
+      { key: 'word', known: 100, unknown: 40, knownPercent: 71 },
+      { key: 'idiom', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    pronunciations: [
+      { key: 'word', count: 30 },
+      { key: 'idiom', count: 2 },
+    ],
+    historyOpens: [{ key: 'word', count: 5 }],
+    favoritesAdded: [{ key: 'word', count: 7 }],
+    favoritesRemoved: [{ key: 'word', count: 1 }],
+    shares: [
+      { key: 'entry', count: 6 },
+      { key: 'streak', count: 1 },
+    ],
+    searchesWithoutResult: [
+      { key: '3', count: 8 },
+      { key: '12', count: 1 },
+    ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
   analyticsOnboarding: {
     answers: [
       { question: 'dailyGoal', answer: '10', count: 6 },
