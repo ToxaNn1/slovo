@@ -619,6 +619,22 @@ function OnboardingTab() {
             className={THIRD}
           />
           <NpsScores nps={choices.data.nps} className={THIRD} />
+          <Panel label="Час сповіщень" meta="зміни" className={THIRD}>
+            {choices.data.notificationHours.length === 0 ? (
+              <NoData />
+            ) : (
+              <ul aria-label="Години" className="flex flex-col gap-1.5 text-[13px] font-medium">
+                {choices.data.notificationHours.map(({ hour, word, reminder }) => (
+                  <li key={hour} className="flex justify-between gap-2.5 tabular-nums">
+                    <span>{`${pad(hour)}:00`}</span>
+                    <span className="text-muted-foreground">
+                      {`Слово ${String(word)} · Нагадування ${String(reminder)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       )}
       {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
@@ -668,6 +684,27 @@ function quickQuestionsLine({
   const answers = ANSWERS[PLURAL.select(answered)] ?? 'відповідей';
   return `${String(answered)} ${answers} · правильних ${String(rightPercent)} %`;
 }
+
+const SOLVES: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'розв’язок',
+  few: 'розв’язки',
+};
+
+/** The middle half of the Daily Crossword's Solve times: «Половина розв’язків — від 1 хв 32 с до 4 хв 0 с · 24 розв’язки». */
+function crosswordSpreadLine({
+  solves,
+  lowerSeconds,
+  upperSeconds,
+}: {
+  solves: number;
+  lowerSeconds: number;
+  upperSeconds: number;
+}) {
+  const word = SOLVES[PLURAL.select(solves)] ?? 'розв’язків';
+  return `Половина розв’язків — від ${duration(lowerSeconds)} до ${duration(upperSeconds)} · ${String(solves)} ${word}`;
+}
+
+const pad = (hour: number) => String(hour).padStart(2, '0');
 
 /**
  * «Звички й поступ»: the Daily Goals, the Streaks, the progress, the learning
@@ -730,6 +767,18 @@ function HabitsTab() {
             className={THIRD}
           />
           {byDay('Кросворд дня розв’язано', data.dailyCrosswordsByDay)}
+          <Panel label="Час кросворда дня" meta="розв’язки" className={THIRD}>
+            {data.dailyCrosswordTime === null ? (
+              <NoData />
+            ) : (
+              <div className="flex flex-col gap-1.5 text-[13px] font-medium tabular-nums">
+                <p>{`Медіана ${duration(data.dailyCrosswordTime.medianSeconds)}`}</p>
+                <p className="text-muted-foreground">
+                  {crosswordSpreadLine(data.dailyCrosswordTime)}
+                </p>
+              </div>
+            )}
+          </Panel>
           <BarList
             label="Відповіді на повторення"
             meta="позначки"

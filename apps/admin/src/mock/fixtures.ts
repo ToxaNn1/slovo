@@ -496,6 +496,7 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-06', count: 21 },
       { key: '2026-11-07', count: 25 },
     ],
+    dailyCrosswordTime: { solves: 24, medianSeconds: 152, lowerSeconds: 92, upperSeconds: 240 },
     reviewAnswers: [
       { key: 'known', count: 230 },
       { key: 'unknown', count: 70 },
@@ -643,6 +644,10 @@ export const FIXTURES: AdminApiOutputs = {
       answers: 10,
       score: 40,
     },
+    notificationHours: [
+      { hour: 7, word: 6, reminder: 1 },
+      { hour: 21, word: 0, reminder: 2 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsContentUse: {
@@ -659,6 +664,10 @@ export const FIXTURES: AdminApiOutputs = {
     pronunciations: [
       { key: 'word', count: 30 },
       { key: 'idiom', count: 2 },
+    ],
+    pronunciationsByNarratorVoice: [
+      { key: 'Тарас', count: 12 },
+      { key: 'Соломія', count: 3 },
     ],
     historyOpens: [{ key: 'word', count: 5 }],
     favoritesAdded: [{ key: 'word', count: 7 }],
