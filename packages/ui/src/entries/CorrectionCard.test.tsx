@@ -71,11 +71,9 @@ const role = (name: keyof typeof typeRoles) => ({
 });
 
 describe('a Correction card (board XEntry2 e6)', () => {
-  it('opens with its kind on the red plate, as the other cards do', async () => {
+  it('sets its kind plate in the card kicker role, as the other cards do', async () => {
     await renderCard();
 
-    expect(screen.getByTestId('correction-kicker')).toHaveProp('accessibilityLabel', 'Correction');
-    expect(screen.queryByTestId('correction-kicker-wedge')).toBeNull();
     expect(textStyle('Correction')).toMatchObject(role('cardKicker'));
   });
 

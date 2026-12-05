@@ -200,6 +200,7 @@ describe('the head of an Entry card', () => {
       await render(inEdition(<CardHead card={card} />));
 
       expect(screen.getByTestId(plate)).toHaveTextContent(kind);
+      expect(screen.queryByTestId(`${plate}-wedge`)).toBeNull();
       expect(within(screen.getByRole('header')).queryByTestId(plate)).toBeNull();
       expect(screen.getByRole('header', { name: heading })).toBeTruthy();
       expect(within(screen.getByRole('header')).getByTestId(title)).toBeTruthy();
