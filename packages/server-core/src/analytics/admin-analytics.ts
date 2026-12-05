@@ -15,6 +15,7 @@ import type {
   CounterStore,
   CounterTotals,
   PostHogPort,
+  TopEntries,
   TopWords,
   UserRecords,
   WeekAdds,
@@ -211,10 +212,29 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
+/** How many Entries of each use, and how many hardest Words, «Вміст» names. */
+const TOP_ENTRIES = 10;
+
+/** The Game answers a Word needs in the period to be among the hardest. */
+const HARDEST_MIN_ANSWERS = 10;
+
+/** A Word among the hardest in Games: its answers and the share right, in whole percent. */
+export interface HardWord {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly right: number;
+  readonly wrong: number;
+  readonly rightPercent: number;
+}
+
 /** «Вміст»: the Community Counters sums and top Words of some Editions, over a period. */
 export interface AnalyticsContent {
   readonly totals: CounterTotals;
   readonly top: TopWords;
+  /** The Entries most seen, listened to and shared. */
+  readonly entries: TopEntries;
+  /** The Words hardest in Games, the lowest share of right answers first. */
+  readonly hardest: readonly HardWord[];
   /** The first Kyiv day counted by day; none before any was. */
   readonly countedFrom: string | undefined;
 }
@@ -565,12 +585,18 @@ export function createAdminAnalytics({
       }),
 
     async content(editionIds, period) {
-      const [totals, top, countedFrom] = await Promise.all([
+      const [totals, top, entries, answers, countedFrom] = await Promise.all([
         counters.totals(editionIds, period),
         counters.topWords(editionIds, period, TOP_WORDS),
+        counters.topEntries(editionIds, period, TOP_ENTRIES),
+        counters.gameAnswers(editionIds, period, HARDEST_MIN_ANSWERS, TOP_ENTRIES),
         counters.countedFrom(editionIds, 'counters'),
       ]);
-      return { totals, top, countedFrom };
+      const hardest = answers.map((word) => ({
+        ...word,
+        rightPercent: Math.round((100 * word.right) / (word.right + word.wrong)),
+      }));
+      return { totals, top, entries, hardest, countedFrom };
     },
 
     onboardingChoices: (editionIds, period) =>

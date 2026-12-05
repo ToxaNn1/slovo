@@ -148,13 +148,19 @@ export function analyticsProcedures({
     }),
 
     analyticsContent: os.analyticsContent.handler(async ({ input, errors }) => {
-      const { totals, top, countedFrom } = await analytics.content(
+      const { totals, top, entries, hardest, countedFrom } = await analytics.content(
         editionIdsOf(input.editionId, errors),
         periodOf(input),
       );
       return {
         ...totals,
         top: { known: [...top.known], unknown: [...top.unknown], saved: [...top.saved] },
+        entries: {
+          seen: [...entries.seen],
+          listened: [...entries.listened],
+          shared: [...entries.shared],
+        },
+        hardest: [...hardest],
         countedFrom: countedFrom ?? null,
       };
     }),

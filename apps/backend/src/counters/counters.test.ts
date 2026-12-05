@@ -208,7 +208,20 @@ describe('counters.send', () => {
       .from(communityCounters)
       .where(eq(communityCounters.entryId, word));
     // Two readers' changes, one row: the Edition, the Entry and the totals, nothing else.
-    expect(rows).toEqual([{ editionId: 'uk', entryId: word, known: 2, unknown: 0, saved: 0 }]);
+    expect(rows).toEqual([
+      {
+        editionId: 'uk',
+        entryId: word,
+        known: 2,
+        unknown: 0,
+        saved: 0,
+        seen: 0,
+        listened: 0,
+        shared: 0,
+        gameRight: 0,
+        gameWrong: 0,
+      },
+    ]);
     const kept = JSON.stringify(rows);
     expect(kept).not.toContain(ip);
     expect(kept).not.toContain('203.0.113');
@@ -1130,5 +1143,187 @@ describe('counters.statisticsOff', () => {
     await expect(clientFrom(newIp()).counters.statisticsOff(unit)).resolves.toBeUndefined();
     passTime(DAY / 2);
     await expect(client.counters.statisticsOff(unit)).resolves.toBeUndefined();
+  });
+});
+
+describe('the counts of use: seen, listened, shared, Game right and Game wrong', () => {
+  /** What the database keeps of the Entry's counts of use in the Edition: none, or its counts. */
+  async function usesOf({ db }: Database, entryId: string, editionId = 'uk') {
+    const rows = await db
+      .select()
+      .from(communityCounters)
+      .where(
+        and(eq(communityCounters.editionId, editionId), eq(communityCounters.entryId, entryId)),
+      );
+    return rows.map(({ seen, listened, shared, gameRight, gameWrong }) => ({
+      seen,
+      listened,
+      shared,
+      gameRight,
+      gameWrong,
+    }));
+  }
+
+  const NONE = { seen: 0, listened: 0, shared: 0, gameRight: 0, gameWrong: 0 };
+
+  it('adds an event of the five alone to the Entry’s totals, and leaves its marks', async () => {
+    const { request, database } = testApp();
+    const word = newEntryId();
+
+    for (const uses of [
+      { seen: 3, listened: 1 },
+      { seen: 2, shared: 1, gameRight: 4, gameWrong: 1 },
+    ]) {
+      const response = await request(
+        '/v1/counters/events',
+        post({ editionId: 'uk', events: [{ entryId: word, ...uses }] }),
+      );
+      expect(response.status).toBe(202);
+    }
+
+    await expect(usesOf(database, word)).resolves.toEqual([
+      { seen: 5, listened: 1, shared: 1, gameRight: 4, gameWrong: 1 },
+    ]);
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 0, saved: 0 }]);
+  });
+
+  it('reads an event without them as before, counting no use', async () => {
+    const { request, database } = testApp();
+    const word = newEntryId();
+
+    const response = await request(
+      '/v1/counters/events',
+      post({ editionId: 'uk', events: [{ entryId: word, known: 1, unknown: 0, saved: 1 }] }),
+    );
+
+    expect(response.status).toBe(202);
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 1, unknown: 0, saved: 1 }]);
+    await expect(usesOf(database, word)).resolves.toEqual([NONE]);
+  });
+
+  it('adds a mark and its uses of one event together', async () => {
+    const { client, database } = testApp();
+    const word = newEntryId();
+
+    await client.counters.send({
+      editionId: 'uk',
+      events: [{ entryId: word, unknown: 1, seen: 1, gameWrong: 1 }],
+    });
+
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 1, saved: 0 }]);
+    await expect(usesOf(database, word)).resolves.toEqual([{ ...NONE, seen: 1, gameWrong: 1 }]);
+  });
+
+  it.each([
+    ['a count below zero', { seen: -1 }],
+    ['a count that is no whole number', { listened: 1.5 }],
+    ['a count over 1000', { shared: 1001 }],
+    ['a count as text', { gameRight: '2' }],
+    ['all five at zero', { ...NONE }],
+    ['a reader id', { seen: 1, readerId: 'reader-1' }],
+  ])('refuses a request with %s as 400 and counts nothing of it', async (_, uses) => {
+    const { request, database } = testApp();
+    const word = newEntryId();
+    const other = newEntryId();
+
+    const response = await request(
+      '/v1/counters/events',
+      post({
+        editionId: 'uk',
+        events: [
+          { entryId: word, seen: 1 },
+          { entryId: other, ...uses },
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(usesOf(database, word)).resolves.toEqual([]);
+  });
+
+  it('keeps one row of totals per Entry, which names no reader', async () => {
+    const { request, database, ip } = testApp();
+    const word = newEntryId();
+
+    for (const from of ['203.0.113.7', '203.0.113.8']) {
+      await request(
+        '/v1/counters/events',
+        post(
+          { editionId: 'uk', events: [{ entryId: word, seen: 1, gameRight: 1 }] },
+          { authorization: 'Bearer a-session-token', 'x-forwarded-for': from },
+        ),
+      );
+    }
+
+    const rows = await database.db
+      .select()
+      .from(communityCounters)
+      .where(eq(communityCounters.entryId, word));
+    expect(rows).toEqual([
+      {
+        editionId: 'uk',
+        entryId: word,
+        known: 0,
+        unknown: 0,
+        saved: 0,
+        ...NONE,
+        seen: 2,
+        gameRight: 2,
+      },
+    ]);
+    const kept = JSON.stringify(rows);
+    expect(kept).not.toContain(ip);
+    expect(kept).not.toContain('203.0.113');
+    expect(kept).not.toContain('a-session-token');
+  });
+
+  it('count against the 500 events of an IP address a day, as the marks do', async () => {
+    const { client, request, database } = testApp();
+    for (let sent = 0; sent < 5; sent++) {
+      await client.counters.send({
+        editionId: 'uk',
+        events: Array.from({ length: 100 }, () => ({ entryId: newEntryId(), seen: 1 })),
+      });
+    }
+    const word = newEntryId();
+
+    const next = await request(
+      '/v1/counters/events',
+      post({ editionId: 'uk', events: [{ entryId: word, listened: 1 }] }),
+    );
+
+    expect(next.status).toBe(429);
+    expect(next.headers.get('retry-after')).not.toBeNull();
+    await expect(usesOf(database, word)).resolves.toEqual([]);
+  });
+
+  it('count nothing for an Edition with Community Counters switched off', async () => {
+    const folder = testEditions(['off'], (config) => ({
+      ...config,
+      featureSwitches: { ...config.featureSwitches, communityCounters: 'off' },
+    }));
+    const { client, database } = testApp({ editions: folder.read() });
+    const word = newEntryId();
+
+    await expect(
+      client.counters.send({ editionId: 'off', events: [{ entryId: word, seen: 1 }] }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+    await expect(usesOf(database, word, 'off')).resolves.toEqual([]);
+  });
+
+  it('are not answered by the public read of the counters', async () => {
+    const { client, request } = testApp();
+    const word = newEntryId();
+    await client.counters.send({
+      editionId: 'uk',
+      events: [{ entryId: word, known: 1, seen: 4, listened: 2, shared: 1, gameRight: 1 }],
+    });
+
+    const response = await request(`/v1/counters?edition=uk&entries=${word}`);
+
+    await expect(response.json()).resolves.toEqual({
+      counters: [{ entryId: word, known: 1, unknown: 0, saved: 0 }],
+    });
   });
 });

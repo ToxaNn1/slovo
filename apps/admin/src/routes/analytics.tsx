@@ -25,6 +25,7 @@ import { CommunityCounters, QuestionnaireAnswers } from '../components/counters'
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
+import { EntryUse } from '../components/entry-use';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
@@ -461,6 +462,7 @@ function ContentTab() {
         <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
       )}
       {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
+      {content.data !== undefined && <EntryUse content={content.data} />}
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}

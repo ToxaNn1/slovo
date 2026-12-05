@@ -334,6 +334,16 @@ export const communityCounters = pgTable(
     unknown: integer('unknown').notNull().default(0),
     /** The readers who keep the Entry in their Favorites. */
     saved: integer('saved').notNull().default(0),
+    /** The times the Entry was seen, of every reader. */
+    seen: integer('seen').notNull().default(0),
+    /** The times its Pronunciation was listened to. */
+    listened: integer('listened').notNull().default(0),
+    /** The times it was shared. */
+    shared: integer('shared').notNull().default(0),
+    /** The right answers about it in a Game. */
+    gameRight: integer('game_right').notNull().default(0),
+    /** The wrong answers about it in a Game. */
+    gameWrong: integer('game_wrong').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.entryId] })],
 );
@@ -393,6 +403,11 @@ export const communityCounterDays = pgTable(
     known: integer('known').notNull().default(0),
     unknown: integer('unknown').notNull().default(0),
     saved: integer('saved').notNull().default(0),
+    seen: integer('seen').notNull().default(0),
+    listened: integer('listened').notNull().default(0),
+    shared: integer('shared').notNull().default(0),
+    gameRight: integer('game_right').notNull().default(0),
+    gameWrong: integer('game_wrong').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.day, table.entryId] })],
 );

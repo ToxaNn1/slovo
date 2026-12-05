@@ -45,25 +45,50 @@ export type NotificationTimeBucket = z.infer<typeof NotificationTimeBucketSchema
 /** A change of one count: one taken away, none or one added. */
 const DeltaSchema = z.literal([-1, 0, 1]);
 
+/** A change of a mark an event may leave out, read as none. */
+const MarkDeltaSchema = DeltaSchema.optional().transform((delta) => delta ?? 0);
+
+/** The most of one use an event counts, so no device can inflate an Entry's totals at once. */
+export const MAX_USES_PER_EVENT = 1000;
+
+/** How many times a reader used an Entry one way since the last batch. */
+const UsesSchema = z.int().min(0).max(MAX_USES_PER_EVENT).optional();
+
 /**
  * What one Entry's counts change by, as the device counted it: a
  * mark added or removed, a move Known ↔ Unknown, a Favorite added or
- * removed. An Entry holds at most one mark, so known and unknown never change
- * the same way at once, and an event changes something.
+ * removed; and how many times it was seen, its Pronunciation listened to, it
+ * was shared, and answered right and wrong in a Game. Each count of use is
+ * optional, so an event of builds before them reads as before, and a mark
+ * left out changes nothing, so an event of uses alone is taken (ADR 0031). An
+ * Entry holds at most one mark, so known and unknown never change the same
+ * way at once, and an event changes something.
  */
 const CounterEventSchema = z
   .strictObject({
     entryId: EntryIdSchema,
-    known: DeltaSchema,
-    unknown: DeltaSchema,
-    saved: DeltaSchema,
+    known: MarkDeltaSchema,
+    unknown: MarkDeltaSchema,
+    saved: MarkDeltaSchema,
+    seen: UsesSchema,
+    listened: UsesSchema,
+    shared: UsesSchema,
+    gameRight: UsesSchema,
+    gameWrong: UsesSchema,
   })
   .refine((event) => Math.abs(event.known + event.unknown) <= 1, {
     error: 'An Entry holds at most one mark: known and unknown cannot change the same way',
   })
-  .refine((event) => event.known !== 0 || event.unknown !== 0 || event.saved !== 0, {
-    error: 'An event changes something',
-  });
+  .refine(
+    (event) =>
+      event.known !== 0 ||
+      event.unknown !== 0 ||
+      event.saved !== 0 ||
+      [event.seen, event.listened, event.shared, event.gameRight, event.gameWrong].some(
+        (uses) => uses !== undefined && uses > 0,
+      ),
+    { error: 'An event changes something' },
+  );
 
 /** What one Entry's counts change by, as one device counted it. */
 export type CounterEvent = z.output<typeof CounterEventSchema>;
@@ -99,7 +124,7 @@ export const countersContract = {
       successStatus: 202,
       summary: 'Count the changes of marks and Favorites a device made',
       description:
-        'Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1; a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.',
+        'Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1 (0 when left out), and may add how many times the Entry was seen, its Pronunciation listened to, it was shared, and answered right and wrong in a Game (`seen`, `listened`, `shared`, `gameRight`, `gameWrong`, each 0 to 1000; the read does not answer them); a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.',
       tags: ['counters'],
     })
     .errors({

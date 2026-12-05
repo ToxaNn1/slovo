@@ -388,6 +388,22 @@ const TopWordSchema = z.object({
   count: z.number().int().min(1),
 });
 
+/** An Entry of any kind among the most used one way: its id, its text as the content database keeps it, and its count. */
+const TopEntrySchema = z.object({
+  entryId: z.string(),
+  label: z.string(),
+  count: z.number().int().min(1),
+});
+
+/** A Word among the hardest in Games: its right and wrong answers, and the share right. */
+const HardWordSchema = z.object({
+  entryId: z.string(),
+  lemma: z.string(),
+  right: z.number().int().min(0),
+  wrong: z.number().int().min(0),
+  rightPercent: z.number().int().min(0).max(100),
+});
+
 /**
  * The first Kyiv day the Counters of the Editions were counted by day, or
  * `null` while none was: a period starting earlier is counted from it only.
@@ -405,6 +421,14 @@ const AnalyticsContentSchema = z.object({
     unknown: z.array(TopWordSchema),
     saved: z.array(TopWordSchema),
   }),
+  /** The Entries most seen, listened to and shared, the most first. */
+  entries: z.object({
+    seen: z.array(TopEntrySchema),
+    listened: z.array(TopEntrySchema),
+    shared: z.array(TopEntrySchema),
+  }),
+  /** The Words with the lowest share of right Game answers among those with at least 10, the hardest first. */
+  hardest: z.array(HardWordSchema),
   countedFrom: CountedFromSchema,
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
