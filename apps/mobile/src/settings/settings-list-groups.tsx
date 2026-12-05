@@ -1,0 +1,164 @@
+import type { Theme } from '@slovo/contracts';
+import { ChoiceRow, SettingsGroup, SettingsRow, space } from '@slovo/ui';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { editionStrings } from '@/edition/edition';
+import type { SettingsListBase } from '@/settings/settings-list-state';
+
+const strings = editionStrings.settings;
+const subtitles = strings.rowSubtitles;
+
+/** The Themes in the board's order, Світла · Темна · Системна; the stored values and the default stay as they are. */
+const THEME_ORDER = ['light', 'dark', 'system'] as const satisfies readonly Theme[];
+
+const themeSegments = THEME_ORDER.map((theme) => ({
+  value: theme,
+  label: strings.themes[theme],
+  testID: `settings-theme-${theme}`,
+}));
+
+/** One block of the Settings list, spaced from the one above it. */
+export function SettingsSection({ testID, children }: { testID?: string; children: ReactNode }) {
+  return (
+    <View testID={testID} style={styles.section}>
+      {children}
+    </View>
+  );
+}
+
+/** «Вигляд»: the Theme, «Менше руху» and the text size. */
+export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
+  return (
+    <SettingsSection testID="settings-group-look">
+      <SettingsGroup title={strings.groups.look}>
+        <ChoiceRow
+          icon="theme"
+          label={strings.theme}
+          subtitle={subtitles.theme}
+          segments={themeSegments}
+          selected={current.theme}
+          onSelect={(theme) => {
+            update({ theme });
+          }}
+        />
+        {edition.isFeatureEnabled('reduceMotion') && (
+          <SettingsRow
+            testID="settings-reduce-motion"
+            icon="reduceMotion"
+            label={strings.reduceMotion.title}
+            subtitle={strings.reduceMotion.explanation}
+            end={{
+              kind: 'switch',
+              value: current.reduceMotion,
+              onChange: (reduceMotion) => {
+                update({ reduceMotion });
+              },
+            }}
+          />
+        )}
+        <SettingsRow
+          testID="settings-row-text-size"
+          icon="textSize"
+          label={strings.rows.textSize}
+          subtitle={subtitles.textSize}
+          end={{
+            kind: 'chevron',
+            value: strings.textSize.sizes[current.textSize],
+            onPress: () => {
+              openScreen('/settings/text-size');
+            },
+          }}
+        />
+      </SettingsGroup>
+    </SettingsSection>
+  );
+}
+
+/** «Звук»: the sounds, the narrator's voice, the vibration, the notifications and the widgets. */
+export function SoundGroup({
+  current,
+  update,
+  edition,
+  openScreen,
+  notificationsSummary,
+}: SettingsListBase & { notificationsSummary: string }) {
+  return (
+    <SettingsSection testID="settings-group-sound">
+      <SettingsGroup title={strings.groups.sound}>
+        {edition.isFeatureEnabled('sounds') && (
+          <SettingsRow
+            testID="settings-sounds"
+            icon="sounds"
+            label={strings.sounds.sounds}
+            subtitle={subtitles.sounds}
+            end={{
+              kind: 'switch',
+              value: current.sounds,
+              onChange: (sounds) => {
+                update({ sounds });
+              },
+            }}
+          />
+        )}
+        {edition.isFeatureEnabled('narratorVoice') && (
+          <SettingsRow
+            testID="settings-row-narrator-voice"
+            icon="narratorVoice"
+            label={strings.narratorVoice.row}
+            subtitle={strings.narratorVoice.rowSub}
+            end={{
+              kind: 'chevron',
+              value: edition.narratorVoiceOf(current.narratorVoice).name,
+              onPress: () => {
+                openScreen('/settings/narrator-voice');
+              },
+            }}
+          />
+        )}
+        <SettingsRow
+          testID="settings-vibration"
+          icon="vibration"
+          label={strings.sounds.vibration}
+          subtitle={subtitles.vibration}
+          end={{
+            kind: 'switch',
+            value: current.vibration,
+            onChange: (vibration) => {
+              update({ vibration });
+            },
+          }}
+        />
+        <SettingsRow
+          testID="settings-row-notifications"
+          icon="notifications"
+          label={strings.rows.notifications}
+          subtitle={subtitles.notifications}
+          end={{
+            kind: 'chevron',
+            value: notificationsSummary,
+            onPress: () => {
+              openScreen('/settings/notifications');
+            },
+          }}
+        />
+        <SettingsRow
+          testID="settings-row-widgets"
+          icon="widgets"
+          label={strings.rows.widgets}
+          subtitle={subtitles.widgets}
+          end={{
+            kind: 'chevron',
+            onPress: () => {
+              openScreen('/settings/widgets');
+            },
+          }}
+        />
+      </SettingsGroup>
+    </SettingsSection>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { marginTop: space[4] },
+});
