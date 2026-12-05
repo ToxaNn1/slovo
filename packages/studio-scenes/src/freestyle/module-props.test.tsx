@@ -48,6 +48,19 @@ describe('the props a free-style module is given', () => {
     }
   });
 
+  it('keep at 9:16 the safe area the prompt tells the model', () => {
+    const safe = propsOf('clean')['safe'] as Record<'top' | 'right' | 'bottom' | 'left', number>;
+    const share = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(1))}%`;
+    const text = FREESTYLE_API.filter((entry) => entry.names.includes('safe'))
+      .map((entry) => entry.text(given))
+      .join('\n')
+      .replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `At 9:16 it keeps ${share(safe.top, 1920)} clear on top, ${share(safe.bottom, 1920)} at the bottom, ` +
+        `${share(safe.left, 1080)} on the left and ${share(safe.right, 1080)} on the right.`,
+    );
+  });
+
   it('give the frame, its size, the palette and the screenshots', () => {
     const props = propsOf('clean');
     expect(props).toMatchObject({

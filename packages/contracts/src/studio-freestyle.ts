@@ -381,7 +381,8 @@ ${STUDIO_SOUNDS.flatMap((sound) => (sound.kind === 'recorded' ? [`  '${sound.id}
     names: ['safe'],
     text: () => `\`safe\` — the safe area of this size, clear of the feed's buttons and
   captions: \`{ x, y, width, height, top, right, bottom, left }\` in pixels.
-  At 9:16 it keeps 12% clear on top and 20% at the bottom.`,
+  At 9:16 it keeps 12.5% clear on top, 24.5% at the bottom, 5.6% on the left
+  and 13% on the right.`,
   },
   {
     names: ['ease'],
