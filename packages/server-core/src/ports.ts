@@ -460,6 +460,12 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
+      readonly kind: 'appOpenings';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];

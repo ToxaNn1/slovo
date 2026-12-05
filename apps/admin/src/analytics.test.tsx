@@ -117,6 +117,18 @@ test('«Огляд» shows the Entries seen in one Visit, and says it is an aver
   ).toBeDefined();
 });
 
+test('«Огляд» shows the openings of the app by entry point, each with its share, the most first', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Звідки відкривають' }));
+
+  expect(card.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Іконка12060 % відкриттів',
+    'Сповіщення5025 % відкриттів',
+    'Віджет2010 % відкриттів',
+    'Посилання на добірку105 % відкриттів',
+  ]);
+});
+
 test('«Аудиторія» draws the devices, the app versions and the countries', async () => {
   const { section } = await openAnalytics('Аудиторія');
 
@@ -254,6 +266,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsAudience', () => ({
@@ -285,6 +298,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       'Час у застосунку',
       'Утримання',
       'Записи за одні відвідини',
+      'Звідки відкривають',
     ],
     Аудиторія: [
       'Пристрої',
@@ -324,6 +338,7 @@ test('the median of the Відвідини says «Немає даних» when t
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
   );

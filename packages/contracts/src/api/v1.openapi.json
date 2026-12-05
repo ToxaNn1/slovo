@@ -10187,6 +10187,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -10843,6 +10851,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -12004,6 +12013,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -12660,6 +12677,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -13745,6 +13763,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -14401,6 +14427,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -16430,6 +16457,26 @@
                         ]
                       }
                     },
+                    "openings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "count"
+                        ]
+                      }
+                    },
                     "fetchedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -16444,6 +16491,7 @@
                     "retention",
                     "entriesPerVisit",
                     "entriesPerVisitByDay",
+                    "openings",
                     "fetchedAt"
                   ]
                 }
