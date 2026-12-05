@@ -16,14 +16,5 @@ export {
 } from './mascot';
 export { SFX, SOUNDS } from './sounds';
 export { type Box, type Layout, layout } from './layout';
-export {
-  type Face,
-  type Fit,
-  type FitOptions,
-  fitRich,
-  fitText,
-  type MeasuredFace,
-  textWidth,
-  wrap,
-} from './fit';
+export { type Face, fitText, type MeasuredFace, textWidth } from './fit';
 export { cl, clamp, EASE, eBack, eOut, pop, prog } from './motion';

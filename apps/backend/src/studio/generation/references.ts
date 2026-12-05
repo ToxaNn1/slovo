@@ -8,7 +8,7 @@ import { studioReferences } from '../../database/schema';
 import type { StudioFiles } from '../studio-ports';
 
 /** Where the references sit in R2; a video's frames sit under its own key. */
-export const REFERENCES_FOLDER = 'studio/references/';
+const REFERENCES_FOLDER = 'studio/references/';
 
 /** The key of a reference video's frame `index` (from 0). */
 export const referenceFrameKey = (key: string, index: number) => `${key}/${String(index)}`;
@@ -25,7 +25,7 @@ const starts = (bytes: Uint8Array, at: number, signature: readonly number[]) =>
 const ascii = (text: string) => Array.from(new TextEncoder().encode(text));
 
 /** The image type the bytes are, of those the model reads, or undefined. */
-export function imageMimeOf(bytes: Uint8Array): string | undefined {
+function imageMimeOf(bytes: Uint8Array): string | undefined {
   if (starts(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
   if (starts(bytes, 0, [0xff, 0xd8, 0xff])) return 'image/jpeg';
   if (starts(bytes, 0, ascii('GIF8'))) return 'image/gif';
