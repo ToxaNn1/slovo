@@ -18,7 +18,9 @@ export const fontScaleCap = { number: 1.3, text: 1.5, clue: 1.3, fixed: 1, tile:
 /**
  * How a role's text follows the phone's text size: it grows up to one of the
  * caps of `fontScaleCap`, or, `still`, keeps its size at every text size (a
- * title of 36 or more, a widget's or a share card's text drawn to scale).
+ * word set as a picture, such as the Word card's hero word or a tip's title,
+ * and a widget's or a share card's text drawn to scale). Size alone does not
+ * decide it: many large titles grow up to a cap.
  */
 export type TextSizeRule = keyof typeof fontScaleCap | 'still';
 

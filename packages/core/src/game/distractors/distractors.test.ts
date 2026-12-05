@@ -179,17 +179,19 @@ describe('the items that end most like a text', () => {
 
   it('come behind every item of a lower step, an item with no text last in its step', () => {
     const items = ['x:1:ing', 'y:0:', 'z:0:ong', 'w:1:', 'v:0:ing'];
-    const order = byEnding(
-      items,
-      'sing',
-      (item) => {
-        const text = item.split(':')[2];
-        return text === '' ? undefined : text;
-      },
-      seededRandom(1),
-      (item) => Number(item.split(':')[1]),
-    );
-    expect(order).toEqual(['v:0:ing', 'z:0:ong', 'y:0:', 'x:1:ing', 'w:1:']);
+    for (const seed of SEEDS) {
+      const order = byEnding(
+        items,
+        'sing',
+        (item) => {
+          const text = item.split(':')[2];
+          return text === '' ? undefined : text;
+        },
+        seededRandom(seed),
+        (item) => Number(item.split(':')[1]),
+      );
+      expect(order).toEqual(['v:0:ing', 'z:0:ong', 'y:0:', 'x:1:ing', 'w:1:']);
+    }
   });
 
   it('come in a random order within a tier, and none is dropped', () => {

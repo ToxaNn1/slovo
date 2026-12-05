@@ -24,12 +24,12 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   crossingCrosswordLayout,
   crosswordLayout,
-  fontScaleCap,
   minTouchTarget,
   motion,
   offsetShadow,
   roleAt,
   roleSize,
+  roleTextSize,
   type TypeRole,
   typeStyle,
 } from '../tokens';
@@ -266,10 +266,10 @@ const Cell = memo(function Cell({
         {/* The number goes last, over the letter, so nothing covers it. */}
         <Text
           {...voice}
-          maxFontSizeMultiplier={fontScaleCap.fixed}
+          {...roleTextSize('crosswordCellLetter')}
           style={[
-            typeStyle('crosswordLetter', tokens),
-            roleAt('crosswordLetter', letterSize),
+            typeStyle('crosswordCellLetter', tokens),
+            roleAt('crosswordCellLetter', letterSize),
             { color: ink },
             cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
           ]}
@@ -278,7 +278,7 @@ const Cell = memo(function Cell({
         </Text>
         {cell.number !== undefined && (
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
+            {...roleTextSize('crosswordCellNumber')}
             style={[
               typeStyle('crosswordCellNumber', tokens),
               scaledRole('crosswordCellNumber', side),
@@ -456,8 +456,8 @@ function ClueBarFace({
   const chip = (
     <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
-        style={[typeStyle('crosswordClueNumber', tokens), { color: colors.onAccent }]}
+        {...roleTextSize('crosswordClueBadge')}
+        style={[typeStyle('crosswordClueBadge', tokens), { color: colors.onAccent }]}
       >
         {number}
       </Text>
@@ -478,7 +478,7 @@ function ClueBarFace({
       <View style={bar}>
         <View style={styles.clueText}>
           {chip}
-          <Text maxFontSizeMultiplier={fontScaleCap.clue} style={clueStyle}>
+          <Text {...roleTextSize('crosswordClue')} style={clueStyle}>
             {clue}
           </Text>
         </View>
@@ -499,7 +499,7 @@ function ClueBarFace({
         style={styles.clueText}
       >
         {chip}
-        <Text testID={`${testID}-clue`} maxFontSizeMultiplier={fontScaleCap.clue} style={clueStyle}>
+        <Text testID={`${testID}-clue`} {...roleTextSize('crosswordClue')} style={clueStyle}>
           {clue}
         </Text>
       </View>

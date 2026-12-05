@@ -256,7 +256,7 @@ describe('a type role’s Text size rule', () => {
     expect(roleTextSize('freezeNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.tile });
   });
 
-  it('keeps a title of 36 or more at its size at every phone text size', () => {
+  it("keeps a word set as a picture at its size at every phone text size (the hero word, a tip's title)", () => {
     expect([roleTextSize('heroWord'), roleTextSize('tipTitle')]).toEqual([
       { allowFontScaling: false },
       { allowFontScaling: false },

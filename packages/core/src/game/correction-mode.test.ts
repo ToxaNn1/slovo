@@ -714,3 +714,40 @@ describe('«Обери правильне» planned again over the same Correcti
     }
   });
 });
+
+describe("the Edition's grammar signs in a Round of «Обери правильне»", () => {
+  const signs = {
+    adverb: { words: ['досить'] },
+    preposition: { words: ['залежно', 'від'] },
+  };
+  const of = (main: string) =>
+    marked(`c_${main}`, 'anglicism', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: `Тут **${main}** було.`,
+    });
+
+  it('keep an adverb and a preposition out of the options for a noun («Мультитаскінг»)', () => {
+    const edition = testEdition({ languageTraits: { partOfSpeechSigns: signs } });
+    const answer = of('багатозадачність');
+    const pool = ['досить', 'хитрість', 'можливість', 'відступ від теми', 'залежно від'].map(of);
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const round = correctionMode.buildRound({
+        answer,
+        eligible: [answer, ...pool],
+        next: [],
+        weakNext: new Set(),
+        upTo: 1,
+        round: 1,
+        random: seededRandom(seed),
+        edition,
+        comparison: createTextComparison(edition),
+      });
+      if (round?.form !== 'pick') throw new Error('No pick Round');
+      expect(round.options.map(({ text }) => text).sort()).toEqual(
+        ['багатозадачність', 'відступ від теми', 'можливість', 'хитрість'].sort(),
+      );
+    }
+  });
+});
