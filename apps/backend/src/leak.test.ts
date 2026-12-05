@@ -363,6 +363,9 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         signInCounts: async () => {
           await client.admin.signInCounts({ period: '7d' }).catch(refused);
         },
+        anonymousReaders: async () => {
+          await client.admin.anonymousReaders({}).catch(refused);
+        },
         getAccount: async () => {
           await client.admin.getAccount({ accountId: randomUUID() }).catch(refused);
           // A Власник's answer, from a backend of the same database whose sign-in this test does not keep.

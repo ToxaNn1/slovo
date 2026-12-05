@@ -360,6 +360,20 @@ export const FIXTURES: AdminApiOutputs = {
     signupsPerDay: daysTo8Nov([0, 0, 0, 0, 2, 0, 0]),
     signInMethodCounts: { code: 2, apple: 1, google: 0 },
   },
+  anonymousReaders: {
+    readers: [
+      {
+        installId: '3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b',
+        editionIds: ['uk'],
+        firstSeenAt: '2026-10-12T07:30:00.000Z',
+        lastSeenAt: '2026-11-08T18:45:00.000Z',
+        visits: 14,
+        events: 386,
+      },
+    ],
+    total: 1,
+    fetchedAt: '2026-11-08T19:00:00.000Z',
+  },
   signInCounts: {
     codesSent: daysTo8Nov([0, 1, 0, 3, 0, 0, 2]),
     refusals: [

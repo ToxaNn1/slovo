@@ -1,5 +1,6 @@
 import {
   ACCOUNTS_PAGE_SIZE,
+  ANONYMOUS_READERS_PAGE_SIZE,
   AccessRefusalSchema,
   ACTION_PAGE_SIZE,
   type AdminApiOutputs,
@@ -33,6 +34,7 @@ import { Loading, Skeleton, SkeletonBody } from '../components/ui/skeleton';
 import { codeOf, refusalData, useSignedInAdmin } from '../session';
 import { DEFAULT_PERIOD, PERIOD_LABELS } from '../filters';
 import { formatMoment } from '../format';
+import { NO_DATA } from '../components/no-data';
 
 export const Route = createFileRoute('/security')({
   component: Security,
@@ -193,6 +195,7 @@ function OwnerSecurity({ email }: { email: string }) {
         <AgentTokens confirm={setPending} />
       </div>
       <ReaderAccounts confirm={setPending} />
+      <AnonymousReaders />
       <SignInCounts />
       <AlertThresholds confirm={setPending} />
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] gap-4 max-[1000px]:grid-cols-1">
@@ -694,6 +697,72 @@ function ReaderAccounts({ confirm }: { confirm: Confirm }) {
           )}
         </div>
       </div>
+    </Block>
+  );
+}
+
+/**
+ * The readers PostHog keeps by their Install id, newest last seen first, a
+ * page at a time: each «Читач №» with the Install id's first 8 characters and
+ * nothing that leads to an Account.
+ */
+function AnonymousReaders() {
+  const [page, setPage] = useState(1);
+  const listed = useQuery({
+    queryKey: ['anonymous-readers', page],
+    queryFn: () => adminApi.anonymousReaders(page === 1 ? {} : { page }),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  const readers = listed.data?.readers ?? [];
+  return (
+    <Block title="Анонімні читачі">
+      {listed.isError ? <p className="text-sm text-destructive">PostHog недоступний</p> : null}
+      {listed.data?.total === 0 ? <p className="text-sm text-muted-foreground">{NO_DATA}</p> : null}
+      {listed.isPending ? (
+        <Loading>
+          <SkeletonBody shape="table" rows={5} />
+        </Loading>
+      ) : null}
+      {readers.length === 0 ? null : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
+            <thead className="text-xs text-subtle">
+              <tr>
+                <th className={headClass}>Читач</th>
+                <th className={headClass}>Видання</th>
+                <th className={headClass}>Уперше</th>
+                <th className={headClass}>Востаннє</th>
+                <th className={headClass}>Відвідини</th>
+                <th className={headClass}>Події</th>
+              </tr>
+            </thead>
+            <tbody>
+              {readers.map((reader) => (
+                <tr key={reader.installId}>
+                  <td className={`${cellClass} font-medium`}>
+                    Читач №{reader.installId.slice(0, 8)}
+                  </td>
+                  <td className={cellClass}>{reader.editionIds.join(', ')}</td>
+                  <td className={cellClass}>{formatMoment(reader.firstSeenAt)}</td>
+                  <td className={cellClass}>{formatMoment(reader.lastSeenAt)}</td>
+                  <td className={cellClass}>{reader.visits}</td>
+                  <td className={cellClass}>{reader.events}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {listed.data === undefined || listed.data.total === 0 ? null : (
+        <Pager
+          label="Сторінки анонімних читачів"
+          page={page}
+          pageSize={ANONYMOUS_READERS_PAGE_SIZE}
+          total={listed.data.total}
+          onPage={setPage}
+        />
+      )}
     </Block>
   );
 }

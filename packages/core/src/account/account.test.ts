@@ -1449,6 +1449,28 @@ describe('the Account and Analytics', () => {
     ]);
   });
 
+  // Spec #2447 stories 28, 30; ADR 0225: signed in, and nothing more of the Account.
+  it('says a signed-in reader is signed in, with no email, Session or Account id in the event', async () => {
+    const seen: unknown[] = [];
+    const port: AnalyticsPort = {
+      track: (event, properties, reader) => void seen.push({ event, properties, reader }),
+      stop: () => undefined,
+    };
+    const { account, api } = await setup({ analytics: port });
+
+    await account.requestCode('anna@mail.com');
+    await account.verifyCode('100001');
+
+    expect(seen).toMatchObject([
+      { event: 'signedIn', properties: { method: 'signInCode' }, reader: { signedIn: true } },
+    ]);
+    const sent = JSON.stringify(seen);
+    expect(sent).not.toContain('anna');
+    expect(sent).not.toContain('mail.com');
+    expect(sent).not.toContain('session-1');
+    for (const id of api.account.accounts) expect(sent).not.toContain(id);
+  });
+
   it('tells nothing while the reader does not share anonymous statistics', async () => {
     const { port, events } = fakePort();
     const userStatePort = createMemoryUserStatePort();
