@@ -478,15 +478,14 @@ describe('the group post of a finished Render', () => {
   });
 
   it('shows the post as pending while it is still on its way', async () => {
+    // One promise made up front: the Render is pending before the post is
+    // asked for, so a promise made inside `postToGroup` could miss its release.
     let release: (outcome: 'sent') => void = () => undefined;
+    const onItsWay = new Promise<'sent'>((resolve) => {
+      release = resolve;
+    });
     const s = studio((fakes) => ({
-      messenger: {
-        ...fakes.messenger,
-        postToGroup: () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
-      },
+      messenger: { ...fakes.messenger, postToGroup: () => onItsWay },
     }));
     const { render } = await s.ask(await s.freestyle());
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
