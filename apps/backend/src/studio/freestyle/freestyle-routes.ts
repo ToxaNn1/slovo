@@ -68,7 +68,7 @@ const REPAIR_SPENT =
  * so a reviewed video stays under about $1.6. `guardSpend` still holds the
  * month's budget.
  */
-export const REVIEW_SKIP_ABOVE_USD = 1.2;
+const REVIEW_SKIP_ABOVE_USD = 1.2;
 
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 const Id = z.uuid();

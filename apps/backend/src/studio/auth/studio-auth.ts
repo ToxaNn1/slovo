@@ -9,9 +9,9 @@ import { studioSessions, studioSettings, studioSignInFailures } from '../../data
 import { hashStudioPassword, isStudioPassword } from '../studio-password';
 
 /** Wrong passwords from one IP address before it is locked out. */
-export const STUDIO_SIGN_IN_TRIES = 5;
+const STUDIO_SIGN_IN_TRIES = 5;
 /** How long an IP address stays locked out after its last wrong password. */
-export const STUDIO_LOCK_MS = 60 * 60 * 1000;
+const STUDIO_LOCK_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The one row of `studio_settings`. */
