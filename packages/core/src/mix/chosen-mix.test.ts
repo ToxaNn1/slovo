@@ -141,14 +141,18 @@ describe('the Categories of Words chosen on «Теми»', () => {
   it('tell the screen at each choice, before the Mix keeps it', async () => {
     const time = fakeSchedule();
     const { app } = await open({ schedule: time.schedule });
-    const shown = vi.fn();
-    app.chosenMix.subscribe(shown);
+    const before = app.chosenMix.screen;
+    const told: (typeof before)[] = [];
+    app.chosenMix.subscribe(() => told.push(app.chosenMix.screen));
 
     void app.chosenMix.chooseCategories(['mind'], false);
 
-    expect(shown).toHaveBeenCalledTimes(1);
-    const screen = app.chosenMix.screen;
-    expect(app.chosenMix.screen).toBe(screen);
+    expect(told).toHaveLength(1);
+    expect(told[0]).not.toBe(before);
+    expect(told[0]?.categories.find(({ category }) => category.id === 'mind')?.place).toBe('out');
+    // The same screen until the next change, as a store's snapshot must be.
+    expect(app.chosenMix.screen).toBe(told[0]);
+    expect(app.mix.state.categoryIds).toContain('mind');
   });
 
   it('keep quick taps on several Categories in one change of the Mix', async () => {
