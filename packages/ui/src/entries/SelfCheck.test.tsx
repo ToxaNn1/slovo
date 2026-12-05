@@ -1,8 +1,9 @@
-import type { EntryFeedCard, Haptics } from '@slovo/core';
-import { EditionProvider, EntryCard, HapticsProvider, VerticalPager } from '@slovo/ui';
+import type { EntryFeedCard } from '@slovo/core';
+import { EditionProvider, EntryCard } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Pressable, View } from 'react-native';
+import { FeedPage, type PagePhase } from '../primitives/FeedPage';
 import { testStrings } from '../test-strings';
 import { useConcealed } from './self-check';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
@@ -143,61 +144,46 @@ const idiomCard: EntryFeedCard = {
 };
 
 const CARDS = [wordCard('first'), wordCard('second')];
-const TURN_LABELS = { next: 'Next page', previous: 'Previous page' };
 /** How long a page turn's motion takes. */
 const SWIPE_MS = 300;
 
-const haptics: Haptics = {
-  selection: jest.fn(),
-  impactLight: jest.fn(),
-  impactMedium: jest.fn(),
-  success: jest.fn(),
-  warning: jest.fn(),
-};
+/** Moves the page of the card `renderFeed` drew to `phase`, as the pager's turns do. */
+let showPhase: (phase: PagePhase) => Promise<void> = () =>
+  Promise.reject(new Error('No card drawn yet.'));
 
 async function renderFeed(
   on: boolean,
   cards: readonly EntryFeedCard[] = CARDS,
   onMark: (mark: 'known' | 'unknown') => void = jest.fn(),
 ) {
-  await render(
+  const [card] = cards;
+  if (card === undefined) throw new Error('No card to show.');
+  const onPage = (phase: PagePhase) => (
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <HapticsProvider haptics={haptics}>
-        <VerticalPager
-          testID="pager"
-          items={cards}
-          initialIndex={0}
-          onIndexChange={jest.fn()}
-          renderPage={(card) => (
-            <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: on }}>
-              <EntryCard
-                card={card}
-                slots={{ corner: <CornerMarks onMark={onMark} />, swipe: undefined }}
-              />
-            </CardFeaturesProvider>
-          )}
-          turnActionLabels={TURN_LABELS}
-        />
-      </HapticsProvider>
-    </EditionProvider>,
+      <FeedPage page={{ phase, inPager: true }}>
+        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: on }}>
+          <EntryCard
+            card={card}
+            slots={{ corner: <CornerMarks onMark={onMark} />, swipe: undefined }}
+          />
+        </CardFeaturesProvider>
+      </FeedPage>
+    </EditionProvider>
   );
-  await fireEvent(screen.getByTestId('pager'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
-  });
+  await render(onPage('current'));
+  showPhase = async (phase) => {
+    await screen.rerender(onPage(phase));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(SWIPE_MS);
+    });
+  };
 }
 
-/** Turns the page with the VoiceOver action on the current card's Lemma, non-standard form or expression. */
-async function turn(from: string, actionName: 'next' | 'previous') {
-  const target =
-    from === 'take part'
-      ? screen.getByTestId('correction-non-standard')
-      : from === 'to beat the bushes'
-        ? screen.getByTestId('idiom-expression')
-        : screen.getByText(from);
-  await fireEvent(target, 'accessibilityAction', { nativeEvent: { actionName } });
-  await act(async () => {
-    await jest.advanceTimersByTimeAsync(SWIPE_MS);
-  });
+/** A turn takes the card's page away, and a turn back brings it again. */
+async function leaveAndComeBack() {
+  await showPhase('leaving');
+  await showPhase('waiting');
+  await showPhase('current');
 }
 
 describe('Self-check', () => {
@@ -222,8 +208,7 @@ describe('Self-check', () => {
     await renderFeed(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
 
-    await turn('First', 'next');
-    await turn('Second', 'previous');
+    await leaveAndComeBack();
 
     expect(screen.queryByText('What first means.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Show the meaning' })).toBeTruthy();
@@ -233,9 +218,7 @@ describe('Self-check', () => {
     await renderFeed(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
 
-    await fireEvent(screen.getByText('First'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'next' },
-    });
+    await showPhase('leaving');
 
     // The card on its way out is no longer the reader's, so VoiceOver no longer reaches it.
     expect(screen.getByText('What first means.', { includeHiddenElements: true })).toBeTruthy();
@@ -279,8 +262,7 @@ describe('Self-check', () => {
     await renderFeed(true, [correctionCard, wordCard('second')]);
     await fireEvent.press(screen.getByRole('button', { name: 'Show' }));
 
-    await turn('take part', 'next');
-    await turn('Second', 'previous');
+    await leaveAndComeBack();
 
     expect(screen.queryByText('Why join in is better.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
@@ -313,8 +295,7 @@ describe('Self-check', () => {
     await renderFeed(true, [idiomCard, wordCard('second')]);
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
 
-    await turn('to beat the bushes', 'next');
-    await turn('Second', 'previous');
+    await leaveAndComeBack();
 
     expect(screen.queryByText('To idle about.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Show the meaning' })).toBeTruthy();
