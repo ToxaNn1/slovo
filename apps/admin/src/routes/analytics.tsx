@@ -25,6 +25,7 @@ import { CommunityCounters, QuestionnaireAnswers } from '../components/counters'
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
+import { EntryUse } from '../components/entry-use';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { ReaderSnapshots } from '../components/reader-snapshots';
@@ -264,10 +265,33 @@ function OverviewTab() {
               </>
             )}
           </Panel>
+          <BarList
+            label="Звідки відкривають"
+            meta="відкриття"
+            rows={data.openings}
+            keyLabel={(key) => ENTRY_POINTS[key]}
+            detail={(key) => openingShare(data.openings, key)}
+            className={NARROW}
+          />
         </div>
       )}
     </>
   );
+}
+
+/** The name of each entry point the app is opened from, as the Власник reads it. */
+const ENTRY_POINTS: Readonly<Record<string, string>> = {
+  icon: 'Іконка',
+  widget: 'Віджет',
+  notification: 'Сповіщення',
+  collectionLink: 'Посилання на добірку',
+};
+
+/** The share of the openings from one entry point, in whole percent. */
+function openingShare(openings: AnalyticsOverview['openings'], key: string): string {
+  const total = openings.reduce((sum, { count }) => sum + count, 0);
+  const count = openings.find((row) => row.key === key)?.count ?? 0;
+  return `${String(Math.round((count / total) * 100))} % відкриттів`;
 }
 
 /** A week's Monday `YYYY-MM-DD` as `DD.MM`. */
@@ -439,6 +463,7 @@ function ContentTab() {
         <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
       )}
       {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
+      {content.data !== undefined && <EntryUse content={content.data} />}
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
@@ -620,6 +645,22 @@ function OnboardingTab() {
             className={THIRD}
           />
           <NpsScores nps={choices.data.nps} className={THIRD} />
+          <Panel label="Час сповіщень" meta="зміни" className={THIRD}>
+            {choices.data.notificationHours.length === 0 ? (
+              <NoData />
+            ) : (
+              <ul aria-label="Години" className="flex flex-col gap-1.5 text-[13px] font-medium">
+                {choices.data.notificationHours.map(({ hour, word, reminder }) => (
+                  <li key={hour} className="flex justify-between gap-2.5 tabular-nums">
+                    <span>{`${pad(hour)}:00`}</span>
+                    <span className="text-muted-foreground">
+                      {`Слово ${String(word)} · Нагадування ${String(reminder)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       )}
       {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
@@ -669,6 +710,27 @@ function quickQuestionsLine({
   const answers = ANSWERS[PLURAL.select(answered)] ?? 'відповідей';
   return `${String(answered)} ${answers} · правильних ${String(rightPercent)} %`;
 }
+
+const SOLVES: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'розв’язок',
+  few: 'розв’язки',
+};
+
+/** The middle half of the Daily Crossword's Solve times: «Половина розв’язків — від 1 хв 32 с до 4 хв 0 с · 24 розв’язки». */
+function crosswordSpreadLine({
+  solves,
+  lowerSeconds,
+  upperSeconds,
+}: {
+  solves: number;
+  lowerSeconds: number;
+  upperSeconds: number;
+}) {
+  const word = SOLVES[PLURAL.select(solves)] ?? 'розв’язків';
+  return `Половина розв’язків — від ${duration(lowerSeconds)} до ${duration(upperSeconds)} · ${String(solves)} ${word}`;
+}
+
+const pad = (hour: number) => String(hour).padStart(2, '0');
 
 /**
  * «Звички й поступ»: the Daily Goals, the Streaks, the progress, the learning
@@ -731,6 +793,18 @@ function HabitsTab() {
             className={THIRD}
           />
           {byDay('Кросворд дня розв’язано', data.dailyCrosswordsByDay)}
+          <Panel label="Час кросворда дня" meta="розв’язки" className={THIRD}>
+            {data.dailyCrosswordTime === null ? (
+              <NoData />
+            ) : (
+              <div className="flex flex-col gap-1.5 text-[13px] font-medium tabular-nums">
+                <p>{`Медіана ${duration(data.dailyCrosswordTime.medianSeconds)}`}</p>
+                <p className="text-muted-foreground">
+                  {crosswordSpreadLine(data.dailyCrosswordTime)}
+                </p>
+              </div>
+            )}
+          </Panel>
           <BarList
             label="Відповіді на повторення"
             meta="позначки"

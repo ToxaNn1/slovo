@@ -193,6 +193,8 @@ const AnalyticsOverviewSchema = z.object({
   entriesPerVisit: z.number().min(0).nullable(),
   /** The same on every day of the period; empty while no Entry was seen. */
   entriesPerVisitByDay: z.array(z.object({ key: DaySchema, average: z.number().min(0) })),
+  /** The openings of the app by entry point (`icon`, `widget`, `notification`, `collectionLink`), the most first; empty while the event never came. */
+  openings: z.array(AnalyticsCountSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
@@ -256,6 +258,18 @@ const AnalyticsHabitsSchema = z.object({
   /** The readers who earned each Badge (key: the Badge's id), the most first. */
   badgesEarned: z.array(AnalyticsCountSchema),
   dailyCrosswordsByDay: z.array(AnalyticsCountSchema),
+  /**
+   * The median Solve time of the Daily Crosswords solved with one and its
+   * spread, the middle half of the solves, in whole seconds; null while none was.
+   */
+  dailyCrosswordTime: z
+    .object({
+      solves: CountSchema,
+      medianSeconds: CountSchema,
+      lowerSeconds: CountSchema,
+      upperSeconds: CountSchema,
+    })
+    .nullable(),
   /** The Review answers of each mark (key: `known` or `unknown`). */
   reviewAnswers: z.array(AnalyticsCountSchema),
   /** The Quick Question answers and the share right, in whole percent; null without answers. */
@@ -341,6 +355,13 @@ const AnalyticsOnboardingChoicesSchema = z.object({
       score: z.number().int().min(-100).max(100),
     })
     .nullable(),
+  /**
+   * The hours, 0 to 23, the Word's and the Reminder's Notification time was
+   * changed to, with how many times each, the earliest first; empty while none was.
+   */
+  notificationHours: z.array(
+    z.object({ hour: z.number().int().min(0).max(23), word: CountSchema, reminder: CountSchema }),
+  ),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
@@ -370,6 +391,8 @@ const AnalyticsContentUseSchema = z.object({
   marksByEntryKind: z.array(MarkCountsSchema),
   /** Pronunciation plays by Entry kind, the most first. */
   pronunciations: z.array(AnalyticsCountSchema),
+  /** Pronunciation plays by the Narrator Voice's id, the most first. */
+  pronunciationsByNarratorVoice: z.array(AnalyticsCountSchema),
   /** Word history opens by Entry kind, the most first. */
   historyOpens: z.array(AnalyticsCountSchema),
   /** Favorites adds by Entry kind, the most first. */
@@ -419,6 +442,22 @@ const TopWordSchema = z.object({
   count: z.number().int().min(1),
 });
 
+/** An Entry of any kind among the most used one way: its id, its text as the content database keeps it, and its count. */
+const TopEntrySchema = z.object({
+  entryId: z.string(),
+  label: z.string(),
+  count: z.number().int().min(1),
+});
+
+/** A Word among the hardest in Games: its right and wrong answers, and the share right. */
+const HardWordSchema = z.object({
+  entryId: z.string(),
+  lemma: z.string(),
+  right: z.number().int().min(0),
+  wrong: z.number().int().min(0),
+  rightPercent: z.number().int().min(0).max(100),
+});
+
 /**
  * The first Kyiv day the Counters of the Editions were counted by day, or
  * `null` while none was: a period starting earlier is counted from it only.
@@ -436,6 +475,14 @@ const AnalyticsContentSchema = z.object({
     unknown: z.array(TopWordSchema),
     saved: z.array(TopWordSchema),
   }),
+  /** The Entries most seen, listened to and shared, the most first. */
+  entries: z.object({
+    seen: z.array(TopEntrySchema),
+    listened: z.array(TopEntrySchema),
+    shared: z.array(TopEntrySchema),
+  }),
+  /** The Words with the lowest share of right Game answers among those with at least 10, the hardest first. */
+  hardest: z.array(HardWordSchema),
   countedFrom: CountedFromSchema,
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;

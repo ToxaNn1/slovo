@@ -265,6 +265,13 @@ export async function openNotifications({
       slot === 'word' ? { ...times, word: time } : { ...times, reminder: time };
     if (reminder !== undefined && !earlier(word, reminder)) return 'order';
     await writeTimes({ kind: 'on', word, reminder });
+    // The hour alone: the minutes tell no one.
+    await analytics
+      .track('settingChanged', {
+        setting: `notificationTime.${slot}`,
+        value: Number(time.slice(0, 2)),
+      })
+      .catch(() => undefined);
     return undefined;
   }
 

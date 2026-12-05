@@ -7,18 +7,16 @@ import {
 } from './analytics/analytics';
 import type { WeeklySnapshot } from './analytics/weekly-snapshot';
 import type { Composition } from './composition-interface';
+import type { AppOpenings } from './composition-opening';
+import type { Edition } from './edition/edition';
 import type { Entries } from './entries/entries';
 import type { Clock } from './ports';
+import type { UserState } from './user-state/user-state';
+import { userStateRecords } from './user-state-schema';
 
 /** The Analytics events about an Entry that carry its kind, rarity and Category alone. */
 export type EntryEvent =
-  | 'seen'
-  | 'known'
-  | 'unknown'
-  | 'favoriteAdded'
-  | 'favoriteRemoved'
-  | 'pronunciationPlayed'
-  | 'wordHistoryOpened';
+  'seen' | 'known' | 'unknown' | 'favoriteAdded' | 'favoriteRemoved' | 'wordHistoryOpened';
 
 /** The Analytics events about an Entry, which the composition's modules emit. */
 export interface EntryEvents {
@@ -68,21 +66,39 @@ export function createEntryEvents({
  */
 export function shellAnalytics({
   analytics,
-  entryEvent,
+  entryEvents: { entryEvent, withEntryProperties },
+  edition,
+  userState,
   visit,
   clock,
   weeklySnapshot,
+  openings,
 }: {
   analytics: Analytics;
-  entryEvent: EntryEvents['entryEvent'];
+  entryEvents: EntryEvents;
+  edition: Edition;
+  userState: UserState;
   visit: Visit;
   clock: Clock;
   weeklySnapshot: WeeklySnapshot;
+  /** How the app was opened, sent once the Visit's opening is known. */
+  openings: AppOpenings;
 }): Composition['analytics'] {
   return {
-    pronunciationPlayed: (entryId) => entryEvent('pronunciationPlayed', entryId),
+    // The Narrator Voice that spoke: the chosen one, the Edition's default with `narratorVoice` off.
+    pronunciationPlayed: (entryId) =>
+      withEntryProperties(entryId, async (properties) => {
+        const chosen = edition.isFeatureEnabled('narratorVoice')
+          ? await userState.read(userStateRecords.narratorVoice)
+          : undefined;
+        await analytics.track('pronunciationPlayed', {
+          ...properties,
+          narratorVoice: edition.narratorVoiceOf(chosen).id,
+        });
+      }),
     wordHistoryOpened: (entryId) => entryEvent('wordHistoryOpened', entryId),
     async screenViewed(screen) {
+      await openings.sendOpening();
       await analytics.track('screenViewed', { screen }).catch(() => undefined);
       const feature = featureOfScreen(screen);
       if (feature !== undefined)
@@ -99,8 +115,10 @@ export function shellAnalytics({
       visit.begin(clock.now());
       await analytics.track('sessionStarted', {}).catch(() => undefined);
       await weeklySnapshot.visitBegan().catch(() => undefined);
+      await openings.sendOpening();
     },
     async sessionEnded() {
+      await openings.sendOpening('ending');
       const began = visit.end();
       if (began === undefined) return;
       const durationSeconds = Math.round((clock.now().getTime() - began.getTime()) / 1000);

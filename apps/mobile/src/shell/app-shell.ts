@@ -259,6 +259,7 @@ export function createShell(
       analytics,
       backend: sources.backend,
       consent,
+      signedIn: () => openAccount?.state.status === 'signed-in',
     }),
     remoteSwitches,
     languagePack,

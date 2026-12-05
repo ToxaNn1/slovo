@@ -32,6 +32,7 @@ const HABIT_KINDS = [
   'levelsReached',
   'badgesEarned',
   'dailyCrosswordsByDay',
+  'dailyCrosswordSeconds',
   'reviewAnswers',
   'quickQuestionAnswers',
   'moodsChosen',
@@ -144,6 +145,25 @@ describe('«Звички й поступ»', () => {
     expect(habits.moodsSkippedByDay).toEqual(periodRows({ 2: 3 }));
   });
 
+  it('answers the median Solve time of the Daily Crosswords solved and its spread, the middle half of the solves', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('dailyCrosswordSeconds', [
+      { key: 'solves', count: 24 },
+      { key: 'median', count: 151.5 },
+      { key: 'lower', count: 92.25 },
+      { key: 'upper', count: 240 },
+    ]);
+
+    const habits = await client.admin.analyticsHabits({ editionId: ids[0], ...PERIOD });
+
+    expect(habits.dailyCrosswordTime).toEqual({
+      solves: 24,
+      medianSeconds: 152,
+      lowerSeconds: 92,
+      upperSeconds: 240,
+    });
+  });
+
   it('answers no rows, never a 0, for a card whose event never came in the period', async () => {
     const { client, ids } = await analyticsBackend();
 
@@ -158,6 +178,7 @@ describe('«Звички й поступ»', () => {
       levelsReached: [],
       badgesEarned: [],
       dailyCrosswordsByDay: [],
+      dailyCrosswordTime: null,
       reviewAnswers: [],
       quickQuestions: null,
       moodsChosen: [],
@@ -216,6 +237,11 @@ describe('«Звички й поступ»', () => {
       'levelsReached',
       'badgesEarned',
       'dailyCrosswordsByDay',
+      'dailyCrosswordTime',
+      'solves',
+      'medianSeconds',
+      'lowerSeconds',
+      'upperSeconds',
       'reviewAnswers',
       'quickQuestions',
       'answered',
