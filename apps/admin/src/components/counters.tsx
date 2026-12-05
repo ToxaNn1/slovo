@@ -13,6 +13,7 @@ type EditionCard = AdminApiOutputs['editionCard'];
 const QUESTIONS: readonly { readonly id: string; readonly label: string }[] = [
   { id: 'level', label: '«Як добре ти знаєш мову?»' },
   { id: 'why', label: '«Навіщо тобі рідкісні слова?»' },
+  { id: 'source', label: '«Звідки ви дізналися про SLOVO?»' },
   { id: 'dailyGoal', label: '«Скільки слів на день?»' },
   { id: 'notificationTime', label: '«Коли нагадати?»' },
   { id: 'who', label: '«Хто ви?» (старі версії застосунку)' },
@@ -30,8 +31,8 @@ const times = (count: number) =>
 /** An answer as the reader picked it, from the Editions' own options; an id they no longer offer as it is. */
 function answerLabel(cards: readonly EditionCard[], question: string, answer: string): string {
   for (const card of cards) {
-    if (question === 'level' || question === 'why') {
-      const option = card.questionnaire[question].find(({ id }) => id === answer);
+    if (question === 'level' || question === 'why' || question === 'source') {
+      const option = card.questionnaire[question]?.find(({ id }) => id === answer);
       if (option !== undefined) return option.label;
     }
     if (
@@ -319,6 +320,7 @@ export function QuestionnaireAnswers({
               </div>
               <div className="flex min-w-0 flex-col gap-2.5">
                 <h3 className="font-display text-[15px] font-semibold">{label}</h3>
+                {answers.length === 0 && <NoData />}
                 <ul className="flex flex-col gap-2">
                   {answers.map(({ answer, count }, index) => (
                     <ShareRow
@@ -330,7 +332,9 @@ export function QuestionnaireAnswers({
                     />
                   ))}
                 </ul>
-                <p className="text-[11px] text-subtle">Відповіли {times(total)}</p>
+                {total > 0 && (
+                  <p className="text-[11px] text-subtle">Відповіли {times(total)}</p>
+                )}
               </div>
             </figure>
           );
@@ -340,9 +344,13 @@ export function QuestionnaireAnswers({
   );
 }
 
-/** The answers grouped by question, in the onboarding's order, the most picked first; an unknown question last, by its id. */
+/**
+ * The answers grouped by question, in the onboarding's order, the most picked
+ * first; an unknown question last, by its id. «Звідки?» stays, with none,
+ * while its answers have not come.
+ */
 function questionsOf(answers: readonly Answer[]) {
-  const ids = [...new Set(answers.map(({ question }) => question))];
+  const ids = [...new Set([...answers.map(({ question }) => question), 'source'])];
   const known = QUESTIONS.filter(({ id }) => ids.includes(id));
   const unknown = ids
     .filter((id) => !QUESTIONS.some((question) => question.id === id))
