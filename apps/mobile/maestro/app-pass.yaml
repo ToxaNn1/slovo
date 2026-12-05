@@ -16,7 +16,8 @@
 # with a Collection on the simulator (`--state full-saved` loads one).
 #
 # Settings (`-e`): APP_ID, SCHEME or LINK (Expo Go: `exp://127.0.0.1:8082/--/`),
-# ENTRY_ID (an Entry of the API, `w_0wr2ne` by default).
+# ENTRY_ID (an Entry of the API, `w_0wr2ne` by default), OUT (the screenshots'
+# folder, absolute; `pnpm app-pass` sets it to its --out).
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 # Home
@@ -60,15 +61,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - tapOn: 'Повідомити про помилку'
 - waitForAnimationToEnd
-- takeScreenshot: app-pass-sheet-report
+- takeScreenshot: ${OUT || '.'}/app-pass-sheet-report
 - runFlow: app-pass/close-sheet.yaml
 - tapOn: 'Додати до колекції'
 - waitForAnimationToEnd
-- takeScreenshot: app-pass-sheet-collection
+- takeScreenshot: ${OUT || '.'}/app-pass-sheet-collection
 - runFlow: app-pass/close-sheet.yaml
 - tapOn: 'Статистика: .*'
 - waitForAnimationToEnd
-- takeScreenshot: app-pass-sheet-stats
+- takeScreenshot: ${OUT || '.'}/app-pass-sheet-stats
 - runFlow: app-pass/close-sheet.yaml
 - runFlow:
     file: app-pass/open.yaml

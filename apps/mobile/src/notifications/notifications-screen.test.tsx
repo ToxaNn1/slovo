@@ -81,17 +81,12 @@ afterEach(() => {
 });
 
 describe('Settings › Сповіщення while the permission is not asked yet', () => {
-  it('offers «Увімкнути сповіщення», which asks once, and a grant takes the offer away', async () => {
-    const { composition, asks } = await render('not-asked');
+  it('offers only the switch, with no sound switch while notifications are off', async () => {
+    await render('not-asked');
 
     expect(screen.queryByTestId('notifications-denied')).toBeNull();
-    const enable = screen.getByRole('button', { name: strings.enable });
-
-    await fireEvent.press(enable);
-    await settle();
-
-    expect(asks).toHaveBeenCalledTimes(1);
-    expect(composition.notifications.state.permission).toBe('allowed');
+    expect(screen.getByRole('switch', { name: strings.title })).not.toBeChecked();
+    expect(screen.queryByRole('switch', { name: strings.sound })).toBeNull();
     expect(screen.queryByTestId('notifications-enable')).toBeNull();
   });
 
@@ -109,6 +104,7 @@ describe('Settings › Сповіщення while the permission is not asked ye
     expect(asks).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('switch', { name: strings.title })).toBeChecked();
     expect(screen.getByTestId('notifications-word')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: strings.sound })).toBeTruthy();
   });
 });
 

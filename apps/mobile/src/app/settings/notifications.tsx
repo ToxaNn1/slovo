@@ -1,7 +1,6 @@
 import {
   BackHeader,
   NavigationRow,
-  Button,
   SettingsGroup,
   SwitchRow,
   space,
@@ -17,6 +16,7 @@ import { editionStrings } from '@/edition/edition';
 import {
   openNotificationSettings,
   useNotificationsChanges,
+  useNotificationsShownOn,
   useNotificationsState,
 } from '@/notifications/notifications';
 import { NotificationTimes } from '@/notifications/notification-times';
@@ -26,15 +26,18 @@ const strings = editionStrings.notifications;
 /**
  * Settings › Сповіщення: the switch «Сповіщення» with the Word's and the
  * Reminder's times under it (ADR 0200), and the switch for the notification
- * sound. A change applies at once. While the reader hasn't been asked for
- * permission, as after «Пізніше» in the onboarding, «Увімкнути сповіщення»
- * above the times asks, and a grant plans the notifications. While iOS denies
+ * sound, shown only while notifications are on. A change applies at once.
+ * While the reader hasn't been asked for permission, as after «Пізніше» in the
+ * onboarding, switching «Сповіщення» on asks, and a grant plans the
+ * notifications (app pass 05.12: a separate «Увімкнути сповіщення» only
+ * repeated the switch). While iOS denies
  * notifications, a line above the switch says so, with a row that opens the
  * app's iOS settings. The switch shows on only while iOS allows notifications.
  */
 export default function NotificationsScreen() {
   const state = useNotificationsState();
-  const { setSound, askPermission } = useNotificationsChanges();
+  const shownOn = useNotificationsShownOn();
+  const { setSound } = useNotificationsChanges();
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
@@ -65,11 +68,6 @@ export default function NotificationsScreen() {
         testID="notifications-scroll"
         contentContainerStyle={styles.content}
       >
-        {state.permission === 'not-asked' && (
-          <View style={styles.enable}>
-            <Button testID="notifications-enable" label={strings.enable} onPress={askPermission} />
-          </View>
-        )}
         {state.permission === 'denied' && (
           <View testID="notifications-denied" style={styles.denied}>
             <Text {...voice} style={[typeStyle('hint', tokens), { color: colors.ink }]}>
@@ -85,16 +83,18 @@ export default function NotificationsScreen() {
           </View>
         )}
         <NotificationTimes />
-        <View style={styles.section}>
-          <SettingsGroup>
-            <SwitchRow
-              testID="notifications-sound"
-              label={strings.sound}
-              value={state.sound}
-              onChange={setSound}
-            />
-          </SettingsGroup>
-        </View>
+        {shownOn && (
+          <View style={styles.section}>
+            <SettingsGroup>
+              <SwitchRow
+                testID="notifications-sound"
+                label={strings.sound}
+                value={state.sound}
+                onChange={setSound}
+              />
+            </SettingsGroup>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -106,6 +106,5 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
   section: { marginTop: space[6] },
-  enable: { marginBottom: space[6] },
   denied: { gap: space[3], marginBottom: space[6] },
 });

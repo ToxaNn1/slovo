@@ -318,8 +318,11 @@ describe('the recipient sheet of a Collection Link', () => {
 
     await renderSheet();
 
+    expect(screen.getByText(strings.notFoundTitle)).toBeTruthy();
     expect(screen.getByText(strings.notFound)).toBeTruthy();
-    expect(screen.queryByTestId(/^mascot-/)).toBeNull();
+    expect(screen.getByTestId('mascot-sleeps')).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings.add })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: strings.home }));
+    expect(mockPushed).toContain('/');
   });
 });

@@ -147,6 +147,10 @@ export const CollectionsStringsSchema = z.strictObject({
     unavailable: pluralOf(),
     /** What the recipient's sheet, and the link's web page, say when the link no longer exists. */
     notFound: TextSchema,
+    /** The title over `notFound` in the recipient's sheet. */
+    notFoundTitle: TextSchema,
+    /** The recipient's button under `notFound` that goes to the Feed. */
+    home: TextSchema,
     /** The recipient's button that reads the link again after no connection, «Спробувати ще». */
     retry: TextSchema,
     /** The web page a browser gets for the link, `https://<domain>/<edition>/c/<id>`. */

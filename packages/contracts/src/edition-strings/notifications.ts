@@ -26,8 +26,6 @@ export const NotificationsStringsSchema = z.strictObject({
   cancel: TextSchema,
   /** The switch for the notification sound. */
   sound: TextSchema,
-  /** The button that asks for permission while it is not asked yet. */
-  enable: TextSchema,
   /** When iOS has denied permission. */
   denied: z.strictObject({
     /** The line above the times. */

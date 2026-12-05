@@ -3,6 +3,7 @@ import {
   BackLink,
   EntryRow,
   Button,
+  FeedError,
   ScreenTitle,
   space,
   typeStyle,
@@ -36,7 +37,8 @@ const strings = collectionStrings.link;
  * shows until the link is read.
  * Offline it says there is no connection, with «Спробувати ще», which reads
  * the link again; an unknown link, one of another Edition or one with Collection
- * Links off says the link isn't available.
+ * Links off shows the error state: the Mascot asleep, a title, why, and «На
+ * головну» (app pass 05.12).
  */
 export default function CollectionLinkScreen() {
   const linkId = useSegmentParam('linkId');
@@ -77,6 +79,7 @@ export default function CollectionLinkScreen() {
 function LinkPreview({ linkId, onRetry }: { linkId: string; onRetry: () => void }) {
   const preview = useCollectionLinkPreview(linkId);
   const { colors } = useTokens();
+  const router = useRouter();
   if (preview === undefined)
     return (
       <ActivityIndicator
@@ -89,7 +92,16 @@ function LinkPreview({ linkId, onRetry }: { linkId: string; onRetry: () => void 
   return preview.reason === 'offline' ? (
     <Failure text={strings.offline} onRetry={onRetry} />
   ) : (
-    <Failure text={strings.notFound} />
+    <FeedError
+      title={strings.notFoundTitle}
+      message={strings.notFound}
+      retry={strings.home}
+      onRetry={() => {
+        router.navigate('/');
+      }}
+      art={<MascotAs state="sleeps" />}
+      testID="collection-link-failure"
+    />
   );
 }
 
@@ -179,17 +191,14 @@ function Preview({ preview }: { preview: Extract<CollectionLinkPreview, { ok: tr
   );
 }
 
-/**
- * Why the link opens no preview; offline, under the Mascot asleep and with
- * «Спробувати ще», which reads it again.
- */
-function Failure({ text, onRetry }: { text: string; onRetry?: () => void }) {
+/** No connection, under the Mascot asleep, with «Спробувати ще», which reads the link again. */
+function Failure({ text, onRetry }: { text: string; onRetry: () => void }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   return (
     <View style={styles.failure}>
-      {onRetry !== undefined && <MascotAs state="sleeps" />}
+      <MascotAs state="sleeps" />
       <Text
         testID="collection-link-failure"
         {...voice}
@@ -197,9 +206,7 @@ function Failure({ text, onRetry }: { text: string; onRetry?: () => void }) {
       >
         {text}
       </Text>
-      {onRetry !== undefined && (
-        <Button testID="collection-link-retry" label={strings.retry} onPress={onRetry} />
-      )}
+      <Button testID="collection-link-retry" label={strings.retry} onPress={onRetry} />
     </View>
   );
 }
