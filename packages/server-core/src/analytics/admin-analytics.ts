@@ -37,6 +37,23 @@ export interface AnalyticsOverview {
 export interface AnalyticsAudience {
   readonly devices: readonly AnalyticsRow[];
   readonly appVersions: readonly AnalyticsRow[];
+  /** The readers of each language, time zone, OS version and screen size, the most first. */
+  readonly languages: readonly AnalyticsRow[];
+  readonly timeZones: readonly AnalyticsRow[];
+  readonly osVersions: readonly AnalyticsRow[];
+  readonly screenSizes: readonly AnalyticsRow[];
+  /** The readers who signed in by each Sign-in method, the most first. */
+  readonly signIns: readonly AnalyticsRow[];
+  /** Of the readers who answered the notification permission, how many allowed; none when none answered. */
+  readonly notificationPermission: NotificationPermission | null;
+  /** The notifications opened, by kind, the most first. */
+  readonly notificationsOpened: readonly AnalyticsRow[];
+}
+
+/** The readers who answered the notification permission, and those of them who allowed it. */
+export interface NotificationPermission {
+  readonly allowed: number;
+  readonly answered: number;
 }
 
 /** «Екрани» of some Editions over a period. */
@@ -233,7 +250,35 @@ export function createAdminAnalytics({
           rows({ kind: 'devices', editionIds, period }),
           rows({ kind: 'appVersions', editionIds, period }),
         ]);
-        return { devices, appVersions };
+        const over = { editionIds, period };
+        const [
+          languages,
+          timeZones,
+          osVersions,
+          screenSizes,
+          signIns,
+          permission,
+          notificationsOpened,
+        ] = await Promise.all([
+          rows({ kind: 'languages', ...over }),
+          rows({ kind: 'timeZones', ...over }),
+          rows({ kind: 'osVersions', ...over }),
+          rows({ kind: 'screenSizes', ...over }),
+          rows({ kind: 'signIns', ...over }),
+          rows({ kind: 'notificationPermission', ...over }),
+          rows({ kind: 'notificationsOpened', ...over }),
+        ]);
+        return {
+          devices,
+          appVersions,
+          languages: byCount(languages),
+          timeZones: byCount(timeZones),
+          osVersions: byCount(osVersions),
+          screenSizes: byCount(screenSizes),
+          signIns: byCount(signIns),
+          notificationPermission: notificationPermissionOf(permission),
+          notificationsOpened: byCount(notificationsOpened),
+        };
       }),
 
     games: (editionIds, period) =>
@@ -395,4 +440,16 @@ function tapsOf(rows: readonly AnalyticsRow[]): ScreenTaps[] {
     }))
     .sort((a, b) => b.count - a.count || a.screen.localeCompare(b.screen))
     .slice(0, TOP_TAPPED_SCREENS);
+}
+
+/** Readers most first, then by key. */
+const byCount = (rows: readonly AnalyticsRow[]): readonly AnalyticsRow[] =>
+  [...rows].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+/** The readers by their last answer (`true`, `false`), as who allowed of who answered. */
+function notificationPermissionOf(rows: readonly AnalyticsRow[]): NotificationPermission | null {
+  const of = (answer: string) => rows.find(({ key }) => key === answer)?.count ?? 0;
+  const allowed = of('true');
+  const answered = allowed + of('false');
+  return answered === 0 ? null : { allowed, answered };
 }

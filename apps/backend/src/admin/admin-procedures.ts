@@ -45,6 +45,7 @@ import type { ContentQueue } from '../content/content-queue';
 import type { WriteRefusal } from '../content/content-write';
 import type { ContentWrites } from '../content/content-writes';
 import { servicesProcedures } from '../services/services-procedures';
+import { countriesOf } from '../analytics/time-zone-countries';
 import type { StudioAdmin } from '../studio/admin/studio-admin';
 import { adminInviteEmail } from './admin-mail';
 import { actorOf, admission, personOf, type Caller } from './admission';
@@ -587,6 +588,14 @@ export function adminProcedures({
       return {
         devices: [...read.value.devices],
         appVersions: [...read.value.appVersions],
+        languages: [...read.value.languages],
+        timeZones: [...read.value.timeZones],
+        countries: [...countriesOf(read.value.timeZones)],
+        osVersions: [...read.value.osVersions],
+        screenSizes: [...read.value.screenSizes],
+        signIns: [...read.value.signIns],
+        notificationPermission: read.value.notificationPermission,
+        notificationsOpened: [...read.value.notificationsOpened],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

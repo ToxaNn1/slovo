@@ -68,7 +68,7 @@ describe('the Аналітика reads', () => {
       minutesPerReader: null,
       fetchedAt: new Date().toISOString(),
     });
-    expect(audience).toEqual({
+    expect(audience).toMatchObject({
       devices: [
         { key: 'ios', count: 8 },
         { key: 'android', count: 4 },
@@ -315,6 +315,13 @@ describe('the Аналітика reads', () => {
     expect(await kindsOf(() => client.admin.analyticsAudience(over))).toEqual([
       'appVersions',
       'devices',
+      'languages',
+      'notificationPermission',
+      'notificationsOpened',
+      'osVersions',
+      'screenSizes',
+      'signIns',
+      'timeZones',
     ]);
     expect(await kindsOf(() => client.admin.analyticsGames(over))).toEqual([
       'gameAbandonedSeconds',
@@ -415,6 +422,13 @@ describe('no Аналітика read', () => {
       'taps',
       'screens',
       'features',
+      'languages',
+      'timeZones',
+      'osVersions',
+      'screenSizes',
+      'signIns',
+      'notificationPermission',
+      'notificationsOpened',
     ] as const) {
       app.posthog.answer(kind, [{ key: 'k', count: 1 }]);
     }
@@ -472,10 +486,127 @@ describe('no Аналітика read', () => {
       'unregisteredAtLeast',
       'statisticsOff',
       'syncing',
+      'languages',
+      'timeZones',
+      'countries',
+      'osVersions',
+      'screenSizes',
+      'signIns',
+      'notificationPermission',
+      'allowed',
+      'answered',
+      'notificationsOpened',
     ]);
     expect(keysOf(answers).filter((key) => !allowed.has(key))).toEqual([]);
     const people = stringsOf(answers).filter((text) => /@|^[0-9a-f-]{32,}$|^ins_/i.test(text));
     expect(people).toEqual([]);
+  });
+});
+
+describe('«Аудиторія»', () => {
+  it('answers the readers by language, time zone, OS version and screen size, the most first, of the Edition and period', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('languages', [
+      { key: 'en-US', count: 2 },
+      { key: 'uk-UA', count: 9 },
+    ]);
+    app.posthog.answer('timeZones', [
+      { key: 'Europe/Kyiv', count: 9 },
+      { key: 'Europe/Warsaw', count: 3 },
+    ]);
+    app.posthog.answer('osVersions', [
+      { key: 'Android 15', count: 1 },
+      { key: 'iOS 18.1', count: 7 },
+    ]);
+    app.posthog.answer('screenSizes', [{ key: '393×852', count: 6 }]);
+
+    const audience = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(audience).toMatchObject({
+      languages: [
+        { key: 'uk-UA', count: 9 },
+        { key: 'en-US', count: 2 },
+      ],
+      timeZones: [
+        { key: 'Europe/Kyiv', count: 9 },
+        { key: 'Europe/Warsaw', count: 3 },
+      ],
+      osVersions: [
+        { key: 'iOS 18.1', count: 7 },
+        { key: 'Android 15', count: 1 },
+      ],
+      screenSizes: [{ key: '393×852', count: 6 }],
+    });
+    for (const kind of ['languages', 'timeZones', 'osVersions', 'screenSizes'] as const) {
+      expect(app.posthog.asked).toContainEqual({ kind, editionIds: [ids[0]], period: PERIOD });
+    }
+  });
+
+  it('answers the countries from the time zones, a time zone the table does not know as it came', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('timeZones', [
+      { key: 'Europe/Kyiv', count: 5 },
+      { key: 'Europe/Kiev', count: 2 },
+      { key: 'Europe/Warsaw', count: 3 },
+      { key: 'America/New_York', count: 1 },
+      { key: 'Mars/Olympus', count: 1 },
+    ]);
+
+    const { countries } = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(countries).toEqual([
+      { key: 'Україна', count: 7 },
+      { key: 'Польща', count: 3 },
+      { key: 'Mars/Olympus', count: 1 },
+      { key: 'США', count: 1 },
+    ]);
+  });
+
+  it('answers the sign-ins by Sign-in method, the share who allowed notifications among those who answered, and the opened ones by kind', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('signIns', [
+      { key: 'apple', count: 2 },
+      { key: 'email', count: 5 },
+    ]);
+    app.posthog.answer('notificationPermission', [
+      { key: 'true', count: 3 },
+      { key: 'false', count: 1 },
+    ]);
+    app.posthog.answer('notificationsOpened', [
+      { key: 'evening', count: 4 },
+      { key: 'word', count: 10 },
+    ]);
+
+    const audience = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(audience).toMatchObject({
+      signIns: [
+        { key: 'email', count: 5 },
+        { key: 'apple', count: 2 },
+      ],
+      notificationPermission: { allowed: 3, answered: 4 },
+      notificationsOpened: [
+        { key: 'word', count: 10 },
+        { key: 'evening', count: 4 },
+      ],
+    });
+  });
+
+  it('answers no rows and no permission share for the events that never came in the period', async () => {
+    const { client, ids } = await analyticsBackend();
+
+    const audience = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(audience).toMatchObject({
+      languages: [],
+      timeZones: [],
+      countries: [],
+      osVersions: [],
+      screenSizes: [],
+      signIns: [],
+      notificationPermission: null,
+      notificationsOpened: [],
+    });
   });
 });
 

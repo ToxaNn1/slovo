@@ -334,6 +334,26 @@ export type AnalyticsQuery =
       readonly limit: number;
     }
   | {
+      /**
+       * «Аудиторія» (PostHog's people counted per key): the language
+       * (`uk-UA`), the time zone (`Europe/Kyiv`), the system and its version
+       * (`iOS 18.1`), the screen size in points (`393×852`), the Sign-ins by
+       * Sign-in method; the people by their last answer to the notification
+       * permission (`true`, `false`); and the opened notifications (events,
+       * not people) by kind.
+       */
+      readonly kind:
+        | 'languages'
+        | 'timeZones'
+        | 'osVersions'
+        | 'screenSizes'
+        | 'signIns'
+        | 'notificationPermission'
+        | 'notificationsOpened';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];

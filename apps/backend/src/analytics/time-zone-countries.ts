@@ -1,0 +1,115 @@
+import type { AnalyticsRow } from '@slovo/server-core';
+
+/**
+ * The country of a time zone, by the fixed IANA names a phone reports. A
+ * time zone is no place: the countries of «Аудиторія» are an estimate.
+ */
+const COUNTRY_OF_TIME_ZONE: Readonly<Record<string, string>> = {
+  'Europe/Kyiv': 'Україна',
+  'Europe/Kiev': 'Україна',
+  'Europe/Uzhgorod': 'Україна',
+  'Europe/Zaporozhye': 'Україна',
+  'Europe/Simferopol': 'Україна',
+  'Europe/Warsaw': 'Польща',
+  'Europe/Berlin': 'Німеччина',
+  'Europe/Busingen': 'Німеччина',
+  'Europe/Prague': 'Чехія',
+  'Europe/Bratislava': 'Словаччина',
+  'Europe/Budapest': 'Угорщина',
+  'Europe/Bucharest': 'Румунія',
+  'Europe/Chisinau': 'Молдова',
+  'Europe/Vienna': 'Австрія',
+  'Europe/Zurich': 'Швейцарія',
+  'Europe/Rome': 'Італія',
+  'Europe/Madrid': 'Іспанія',
+  'Atlantic/Canary': 'Іспанія',
+  'Europe/Lisbon': 'Португалія',
+  'Europe/Paris': 'Франція',
+  'Europe/Brussels': 'Бельгія',
+  'Europe/Amsterdam': 'Нідерланди',
+  'Europe/Luxembourg': 'Люксембург',
+  'Europe/London': 'Велика Британія',
+  'Europe/Dublin': 'Ірландія',
+  'Europe/Copenhagen': 'Данія',
+  'Europe/Oslo': 'Норвегія',
+  'Europe/Stockholm': 'Швеція',
+  'Europe/Helsinki': 'Фінляндія',
+  'Europe/Tallinn': 'Естонія',
+  'Europe/Riga': 'Латвія',
+  'Europe/Vilnius': 'Литва',
+  'Europe/Sofia': 'Болгарія',
+  'Europe/Athens': 'Греція',
+  'Europe/Istanbul': 'Туреччина',
+  'Europe/Belgrade': 'Сербія',
+  'Europe/Zagreb': 'Хорватія',
+  'Europe/Ljubljana': 'Словенія',
+  'Europe/Sarajevo': 'Боснія і Герцеговина',
+  'Europe/Skopje': 'Північна Македонія',
+  'Europe/Tirane': 'Албанія',
+  'Europe/Podgorica': 'Чорногорія',
+  'Europe/Malta': 'Мальта',
+  'Asia/Nicosia': 'Кіпр',
+  'Europe/Nicosia': 'Кіпр',
+  'Atlantic/Reykjavik': 'Ісландія',
+  'Europe/Minsk': 'Білорусь',
+  'Europe/Moscow': 'Росія',
+  'Asia/Tbilisi': 'Грузія',
+  'Asia/Yerevan': 'Вірменія',
+  'Asia/Baku': 'Азербайджан',
+  'Asia/Almaty': 'Казахстан',
+  'Asia/Tashkent': 'Узбекистан',
+  'Asia/Jerusalem': 'Ізраїль',
+  'Asia/Tel_Aviv': 'Ізраїль',
+  'Asia/Dubai': 'ОАЕ',
+  'Asia/Tokyo': 'Японія',
+  'Asia/Seoul': 'Південна Корея',
+  'Asia/Shanghai': 'Китай',
+  'Asia/Hong_Kong': 'Гонконг',
+  'Asia/Singapore': 'Сінгапур',
+  'Asia/Bangkok': 'Таїланд',
+  'Asia/Kolkata': 'Індія',
+  'Asia/Calcutta': 'Індія',
+  'America/New_York': 'США',
+  'America/Chicago': 'США',
+  'America/Denver': 'США',
+  'America/Phoenix': 'США',
+  'America/Los_Angeles': 'США',
+  'America/Anchorage': 'США',
+  'America/Detroit': 'США',
+  'Pacific/Honolulu': 'США',
+  'America/Toronto': 'Канада',
+  'America/Vancouver': 'Канада',
+  'America/Edmonton': 'Канада',
+  'America/Winnipeg': 'Канада',
+  'America/Halifax': 'Канада',
+  'America/Regina': 'Канада',
+  'America/St_Johns': 'Канада',
+  'America/Mexico_City': 'Мексика',
+  'America/Sao_Paulo': 'Бразилія',
+  'America/Argentina/Buenos_Aires': 'Аргентина',
+  'Australia/Sydney': 'Австралія',
+  'Australia/Melbourne': 'Австралія',
+  'Australia/Brisbane': 'Австралія',
+  'Australia/Perth': 'Австралія',
+  'Australia/Adelaide': 'Австралія',
+  'Pacific/Auckland': 'Нова Зеландія',
+  'Africa/Cairo': 'Єгипет',
+  'Africa/Johannesburg': 'ПАР',
+};
+
+/** Readers most first, then by key. */
+const byCount = (rows: readonly AnalyticsRow[]): readonly AnalyticsRow[] =>
+  [...rows].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+/**
+ * The readers of each country, the most first, from the readers of each time
+ * zone; a time zone the table does not know stays as it came.
+ */
+export function countriesOf(timeZones: readonly AnalyticsRow[]): readonly AnalyticsRow[] {
+  const counts = new Map<string, number>();
+  for (const { key, count } of timeZones) {
+    const country = COUNTRY_OF_TIME_ZONE[key] ?? key;
+    counts.set(country, (counts.get(country) ?? 0) + count);
+  }
+  return byCount([...counts].map(([key, count]) => ({ key, count })));
+}

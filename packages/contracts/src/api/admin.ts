@@ -185,6 +185,21 @@ export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
 const AnalyticsAudienceSchema = z.object({
   devices: z.array(AnalyticsCountSchema),
   appVersions: z.array(AnalyticsCountSchema),
+  /** The readers of each language, time zone, OS version and screen size, the most first. */
+  languages: z.array(AnalyticsCountSchema),
+  timeZones: z.array(AnalyticsCountSchema),
+  /** The readers of each country, estimated from the time zones; an unknown time zone as it came. */
+  countries: z.array(AnalyticsCountSchema),
+  osVersions: z.array(AnalyticsCountSchema),
+  screenSizes: z.array(AnalyticsCountSchema),
+  /** The readers who signed in by each Sign-in method, the most first. */
+  signIns: z.array(AnalyticsCountSchema),
+  /** Of the readers who answered the notification permission, how many allowed; null when none answered. */
+  notificationPermission: z
+    .object({ allowed: z.number().int().min(0), answered: z.number().int().min(1) })
+    .nullable(),
+  /** The notifications opened, by kind, the most first. */
+  notificationsOpened: z.array(AnalyticsCountSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsAudience = z.infer<typeof AnalyticsAudienceSchema>;
