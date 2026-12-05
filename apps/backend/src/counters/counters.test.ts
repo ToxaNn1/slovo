@@ -1379,7 +1379,7 @@ describe('counters.searchNotFound', () => {
     for (const query of refused)
       await clientFrom(ip)
         .counters.searchNotFound({ editionId: 'nbad', query })
-        .catch(() => {});
+        .catch(() => undefined);
     for (let sent = 0; sent < 100; sent++)
       await clientFrom(ip).counters.searchNotFound({ editionId: 'nbad', query: 'жмут' });
   });
