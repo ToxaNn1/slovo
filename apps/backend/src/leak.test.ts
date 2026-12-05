@@ -361,6 +361,9 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         listAccounts: async () => {
           await client.admin.listAccounts({ search: 'reader' }).catch(refused);
         },
+        signInCounts: async () => {
+          await client.admin.signInCounts({ period: '7d' }).catch(refused);
+        },
         getAccount: async () => {
           await client.admin.getAccount({ accountId: randomUUID() }).catch(refused);
         },

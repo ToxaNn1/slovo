@@ -441,6 +441,22 @@ export const DayCountSchema = z.object({
 });
 export type DayCount = z.infer<typeof DayCountSchema>;
 
+/**
+ * The sign-in limits of the public API whose refusals Безпека counts, in the
+ * order a request meets them: a Sign-in code request, a check, Google, Apple.
+ */
+export const SIGN_IN_LIMITS = [
+  'codeRequestsPerIp',
+  'codesPerEmail',
+  'codesPerEmailPerDay',
+  'codeChecksPerIp',
+  'codeChecksPerEmailPerDay',
+  'googleSignInsPerIp',
+  'appleSignInsPerIp',
+] as const;
+export const SignInLimitSchema = z.enum(SIGN_IN_LIMITS);
+export type SignInLimit = z.infer<typeof SignInLimitSchema>;
+
 /** One reader Account in the Безпека list. */
 export const AccountRowSchema = z.object({
   id: z.string(),
@@ -1589,6 +1605,27 @@ export const adminContract = {
     .errors(ACCESS_WRITE_ERRORS)
     .input(z.strictObject({ email: EmailSchema, reason: ReasonSchema }))
     .output(z.object({ deleted: z.literal(true) })),
+
+  signInCounts: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/sign-in-counts',
+      summary:
+        'The Sign-in codes sent and the refusals of each sign-in limit, by Kyiv day over a period',
+      description:
+        'A Безпека procedure: a Власник only, and never logged. Totals only: no email, address, key or Account.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ period: AdminPeriodSchema }))
+    .output(
+      z.object({
+        /** The Sign-in codes sent on each Kyiv day of the period, oldest first, today last. */
+        codesSent: z.array(DayCountSchema),
+        /** Each sign-in limit, in `SIGN_IN_LIMITS` order, with its refusals on each Kyiv day of the period. */
+        refusals: z.array(z.object({ limit: SignInLimitSchema, perDay: z.array(DayCountSchema) })),
+      }),
+    ),
 
   status: procedure
     .route({

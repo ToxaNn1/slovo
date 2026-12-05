@@ -20,6 +20,7 @@ import type {
   PullRequest,
   RecentCiRun,
   Release,
+  SignInLimit,
 } from '@slovo/contracts/admin-api';
 
 /** The current time, injected so the rules that read it stay testable. */
@@ -387,6 +388,30 @@ export interface RateLimits {
   giveBack(key: string, weight: number): Promise<void>;
   /** Ends the key's window: what it held counts nothing any more. */
   clear(key: string): Promise<void>;
+}
+
+/** What the Sign-in counts count: a Sign-in code sent, or a request a sign-in limit refused. */
+export type SignInEvent =
+  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: SignInLimit };
+
+/** The count of one Sign-in event on one Kyiv day `YYYY-MM-DD`. */
+export interface SignInDayCount {
+  readonly date: string;
+  readonly event: SignInEvent;
+  readonly count: number;
+}
+
+/**
+ * The Sign-in codes sent and the refusals of the sign-in limits, totals per
+ * Kyiv day (Postgres in the backend): no email, address, key or Account is
+ * kept. Counting is a side matter of a request, so `add` never throws: a
+ * count that fails to be written is lost, never the request.
+ */
+export interface SignInCounts {
+  /** Adds one to the event on the Kyiv day `YYYY-MM-DD`. */
+  add(event: SignInEvent, day: string): Promise<void>;
+  /** Every count from the Kyiv day `from` `YYYY-MM-DD` on, in no order. */
+  since(from: string): Promise<readonly SignInDayCount[]>;
 }
 
 /**

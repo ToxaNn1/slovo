@@ -1,4 +1,7 @@
-import type { Clock, RateLimits } from '../ports';
+import type { SignInLimit } from '@slovo/contracts/admin-api';
+
+import type { Clock, RateLimits, RequestLimit, SignInCounts } from '../ports';
+import { kyivDateOf } from '../kyiv-days';
 import { countRequest, ipSubject, type TooManyRequests } from '../rate-limit';
 
 const HOUR = 60 * 60;
@@ -26,7 +29,7 @@ const SIGN_IN_LIMITS = {
   googleSignInsPerIp: { requests: 30, windowSeconds: 10 * 60 },
   /** Apple sign-ins from one IP address: each costs a check of the token against Apple's keys. */
   appleSignInsPerIp: { requests: 30, windowSeconds: 10 * 60 },
-} as const;
+} as const satisfies Record<SignInLimit, RequestLimit>;
 
 /** Counts the sign-in requests against their limits. */
 export interface SignInLimits {
@@ -42,13 +45,25 @@ export interface SignInLimits {
 
 export function createSignInLimits({
   rateLimits,
+  signInCounts,
   clock,
 }: {
   rateLimits: RateLimits;
+  signInCounts: SignInCounts;
   clock: Clock;
 }): SignInLimits {
-  const count = (limit: keyof typeof SIGN_IN_LIMITS, subject: string) =>
-    countRequest(rateLimits, `${limit}:${subject}`, SIGN_IN_LIMITS[limit], clock.now());
+  // A refusal adds one to its limit's count of the day, for Безпека.
+  const count = async (limit: SignInLimit, subject: string) => {
+    const now = clock.now();
+    const refused = await countRequest(
+      rateLimits,
+      `${limit}:${subject}`,
+      SIGN_IN_LIMITS[limit],
+      now,
+    );
+    if (refused !== undefined) await signInCounts.add({ kind: 'refused', limit }, kyivDateOf(now));
+    return refused;
+  };
 
   return {
     // A request the IP address may not make leaves the email's codes uncounted,

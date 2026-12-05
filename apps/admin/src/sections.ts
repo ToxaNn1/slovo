@@ -69,6 +69,7 @@ const SECTIONS = [
   {
     path: '/security',
     title: 'Безпека',
+    period: true,
     subtitle: () => 'Тільки Власник',
     empty: 'Тут будуть люди, токени Агентів і Action log.',
     ownerOnly: true,
