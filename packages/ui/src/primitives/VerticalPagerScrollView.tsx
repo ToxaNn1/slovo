@@ -1,0 +1,217 @@
+'use no memo';
+// Reanimated or gesture code: the React Compiler skips this module.
+/* eslint-disable react-hooks/immutability -- shared values change through `.value`; this module is off the compiler, as `VerticalPager.tsx` is in eslint.config.js */
+
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
+import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import Animated, {
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
+
+import {
+  PageIndexContext,
+  PagerContext,
+  type PageScroll,
+  type PagerContextValue,
+} from './VerticalPagerContext';
+
+const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
+
+// The pages' scrolls change on the UI thread only, where the scroll handler
+// changes them too. A change from the JS thread reaches the UI thread later,
+// so the next page to read the scrolls in the same frame would miss it and
+// write it back over: a page that grew too tall to fit, or shrank to fit, as
+// a new font size does to every page at once, would keep its old scroll and
+// stop the swipe from turning it.
+
+/** Keeps the furthest `index`'s page can scroll, after its content or viewport changed. */
+function keepMax(scrolls: SharedValue<Record<number, PageScroll>>, index: number, max: number) {
+  'worklet';
+  const y = Math.min(scrolls.value[index]?.y ?? 0, max);
+  scrolls.value = { ...scrolls.value, [index]: { y, max } };
+}
+
+/** Keeps where `index`'s page stands, `y`, once the page came to that index from another. */
+function keepAt(
+  scrolls: SharedValue<Record<number, PageScroll>>,
+  index: number,
+  y: SharedValue<number>,
+  max: number,
+) {
+  'worklet';
+  scrolls.value = { ...scrolls.value, [index]: { y: Math.min(y.value, max), max } };
+}
+
+/** Forgets the scroll of `index`'s page, once that page is no longer drawn. */
+function forget(scrolls: SharedValue<Record<number, PageScroll>>, index: number) {
+  'worklet';
+  const others = { ...scrolls.value };
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- keyed by page index
+  delete others[index];
+  scrolls.value = others;
+}
+
+/**
+ * The scrolling content of a `VerticalPager` page, for a page that may be
+ * taller than the screen. It scrolls with the same swipe that turns pages,
+ * and holds still while the swipe turns the page. One drawn inside another
+ * owns the page's scroll while it is drawn, as a Word card's tab that scrolls
+ * inside its fixed frame does. Outside a `VerticalPager`, as on the
+ * Entry screen, it is a plain scroll view.
+ */
+export function PagerScrollView(props: PagerScrollViewProps) {
+  const pager = useContext(PagerContext);
+  const { onScrolledTo } = props;
+  return pager === undefined ? (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
+      testID={props.testID}
+      onLayout={(event: LayoutChangeEvent) => {
+        onScrolledTo?.(event.nativeEvent.layout.height);
+      }}
+      onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        onScrolledTo?.(reachOf(event));
+      }}
+      onMomentumScrollEnd={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        onScrolledTo?.(reachOf(event));
+      }}
+      keyboardShouldPersistTaps="handled"
+      // Android scrolls a scroll view inside another only when it is asked to.
+      nestedScrollEnabled
+      contentContainerStyle={props.contentContainerStyle}
+    >
+      {props.children}
+    </ScrollView>
+  ) : (
+    <PageScrollView {...props} pager={pager} />
+  );
+}
+
+interface PagerScrollViewProps {
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+  testID?: string;
+  /**
+   * How far down the content the scroll reaches once laid out and each time
+   * a scroll comes to rest: the bottom of the view, in the content's points.
+   */
+  onScrolledTo?: ((depth: number) => void) | undefined;
+}
+
+/** The bottom of a scroll view's viewport, in its content's points. */
+function reachOf(event: NativeSyntheticEvent<NativeScrollEvent>): number {
+  const { contentOffset, layoutMeasurement } = event.nativeEvent;
+  return contentOffset.y + layoutMeasurement.height;
+}
+
+/**
+ * Hands the page's scroll to a `PagerScrollView` drawn inside the one that
+ * provides it; the returned function hands it back.
+ */
+const NestScrollContext = createContext<(() => () => void) | undefined>(undefined);
+
+function PageScrollView({
+  contentContainerStyle,
+  children,
+  testID,
+  onScrolledTo,
+  pager,
+}: PagerScrollViewProps & { pager: PagerContextValue }) {
+  const { pan, scrolls, turning } = pager;
+  const index = useContext(PageIndexContext);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const viewport = useRef(0);
+  const content = useRef(0);
+  /** Where the content holds while a swipe turns the page. */
+  const heldAt = useSharedValue(0);
+
+  /** How many scroll views drawn inside this one own the page's scroll. */
+  const nested = useRef(0);
+  const outer = useContext(NestScrollContext);
+
+  const measure = useCallback(() => {
+    if (nested.current > 0) return;
+    scheduleOnUI(keepMax, scrolls, index, Math.max(content.current - viewport.current, 0));
+  }, [index, scrolls]);
+
+  const nest = useCallback(() => {
+    nested.current += 1;
+    return () => {
+      nested.current -= 1;
+      measure();
+    };
+  }, [measure]);
+
+  useEffect(() => {
+    const handBack = outer?.();
+    // A page that moved to another index keeps its scroll there.
+    if (nested.current === 0 && content.current > 0)
+      scheduleOnUI(keepAt, scrolls, index, heldAt, Math.max(content.current - viewport.current, 0));
+    return () => {
+      scheduleOnUI(forget, scrolls, index);
+      handBack?.();
+    };
+  }, [index, scrolls, outer, heldAt]);
+
+  const onScroll = useAnimatedScrollHandler((event) => {
+    const y = event.contentOffset.y;
+    if (turning.value) {
+      scrollTo(scrollRef, 0, heldAt.value, false);
+      return;
+    }
+    heldAt.value = y;
+    const max = Math.max(event.contentSize.height - event.layoutMeasurement.height, 0);
+    scrolls.value = { ...scrolls.value, [index]: { y, max } };
+  });
+
+  return (
+    <NestScrollContext value={nest}>
+      <AnimatedScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        ref={scrollRef}
+        testID={testID}
+        simultaneousWith={pan}
+        // A sheet opened from the card is a child in React's tree (it is a Modal), and a
+        // scroll view that persists no taps would swallow the first tap in the sheet's
+        // name field to put the keyboard away.
+        keyboardShouldPersistTaps="handled"
+        // The page turns at the ends, so the content never bounces past them.
+        bounces={false}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        onLayout={(event: LayoutChangeEvent) => {
+          viewport.current = event.nativeEvent.layout.height;
+          measure();
+          onScrolledTo?.(viewport.current);
+        }}
+        onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          onScrolledTo?.(reachOf(event));
+        }}
+        onMomentumScrollEnd={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          onScrolledTo?.(reachOf(event));
+        }}
+        onContentSizeChange={(_width: number, height: number) => {
+          content.current = height;
+          measure();
+        }}
+        contentContainerStyle={contentContainerStyle}
+      >
+        {children}
+      </AnimatedScrollView>
+    </NestScrollContext>
+  );
+}
