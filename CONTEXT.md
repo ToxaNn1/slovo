@@ -545,7 +545,7 @@ The Word read aloud by a recorded narrator voice. Every live Word has a Recordin
 _Avoid_: Audio, TTS
 
 **Narrator Voice**:
-One of the Edition's recorded voices that read Words. The reader chooses one in Settings › «Голос диктора», behind the `narratorVoice` Feature Switch; a tap on a voice chooses it and reads the Edition's sample Word in it (UA: заплава). The Edition config declares each with a display name and a description, and one as the default (UA: Оксана), which reads while the switch is off.
+One of the Edition's recorded voices that read Words. The reader chooses one in Settings › «Голос диктора», behind the `narratorVoice` Feature Switch; a tap on a voice chooses it and reads the Edition's sample Word in it (UA: заплава). The Edition config declares each with a display name and a description, and one as the default (UA: Соломія, ADR 0224), which reads while the switch is off.
 
 **Recording**:
 A Narrator Voice reading one Word, made ahead of time and keyed by Word id, Narrator Voice and Recording Kind. Recordings live in the Media Store and are cached on the device; only the Starter Media's are bundled in the app. Corrections, Idioms and Synonym Row members have none.
