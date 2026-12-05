@@ -1,4 +1,5 @@
 import {
+  ANONYMOUS_READER_VISITS_PAGE_SIZE,
   ANONYMOUS_READERS_PAGE_SIZE,
   COLLECTION_LINKS_PAGE_SIZE,
   FAVORITES_ADDS_PER_WEEK,
@@ -21,6 +22,7 @@ import type {
 } from '../ports';
 import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
+import { anonymousReaderOf, type AnonymousReaderDetail } from './anonymous-reader';
 import { anonymousReadersOf, type AnonymousReadersPage } from './anonymous-readers';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
@@ -202,6 +204,9 @@ const TOP_CONTROLS = 5;
 /** How many screen and control pairs the taps read from PostHog. */
 const TAP_ROWS = 500;
 
+/** The most rows a card of one reader's page reads from PostHog. */
+const READER_ROWS = 10_000;
+
 /** A read from PostHog, with when its oldest part was read, or that PostHog can't answer. */
 export type PostHogRead<T> =
   { readonly ok: true; readonly value: T; readonly fetchedAt: Date } | { readonly ok: false };
@@ -302,6 +307,17 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     page: number,
   ): Promise<PostHogRead<AnonymousReadersPage>>;
+  /**
+   * One reader's page by the Install id, with the page, from 1, of its
+   * Відвідини and the Variant it is in of each A/B feature, for Безпека; none
+   * when PostHog has no event of the reader.
+   */
+  anonymousReader(
+    editionIds: readonly string[],
+    installId: string,
+    features: readonly string[],
+    visitPage: number,
+  ): Promise<PostHogRead<AnonymousReaderDetail | undefined>>;
 }
 
 /** PostHog answered that it can't answer now. */
@@ -605,6 +621,29 @@ export function createAdminAnalytics({
           ANONYMOUS_READERS_PAGE_SIZE,
         ),
       ),
+
+    anonymousReader: (editionIds, installId, features, visitPage) =>
+      guarded(async (rows) => {
+        const reader = { editionIds, installId };
+        const seen = await rows({ kind: 'readerSeen', ...reader, limit: 1 });
+        if (seen.length === 0) return undefined;
+        const [visits, screens, taps, games, eventsByDay, device, variants] = await Promise.all([
+          rows({ kind: 'readerVisits', ...reader, limit: READER_ROWS }),
+          rows({ kind: 'readerScreens', ...reader, limit: READER_ROWS }),
+          rows({ kind: 'readerTaps', ...reader, limit: READER_ROWS }),
+          rows({ kind: 'readerGames', ...reader, limit: READER_ROWS }),
+          rows({ kind: 'readerEventsByDay', ...reader, limit: READER_ROWS }),
+          rows({ kind: 'readerDevice', ...reader, limit: 1 }),
+          features.length === 0
+            ? Promise.resolve([])
+            : rows({ kind: 'readerVariants', ...reader, features: [...features].sort() }),
+        ]);
+        return anonymousReaderOf(
+          { seen, visits, screens, taps, games, eventsByDay, device, variants },
+          visitPage,
+          ANONYMOUS_READER_VISITS_PAGE_SIZE,
+        );
+      }),
 
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([

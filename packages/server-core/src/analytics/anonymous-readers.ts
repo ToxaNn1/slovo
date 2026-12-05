@@ -41,7 +41,7 @@ export const anonymousReaderKey = (reader: Omit<AnonymousReader, 'events'>): str
 const COUNT = /^\d+$/;
 
 /** The reader of a row, or none for a row whose key is not `anonymousReaderKey`'s. */
-function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefined {
+export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefined {
   const [installId = '', editions = '', first = '', last = '', visits = '', ...rest] =
     key.split(' ');
   if (installId === '' || rest.length > 0) return undefined;
