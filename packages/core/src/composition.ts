@@ -27,7 +27,7 @@ import { openOnboarding } from './onboarding/onboarding';
 import { openStreakBreak } from './progress/streak-break';
 import { moveToReplacingWords } from './replaced-words/replaced-words';
 import { createRecentQueries } from './search/recent-queries';
-import { createSearch, withNoResultEvent } from './search/search';
+import { createSearch, withNoResultEvent, withNotFoundQuery } from './search/search';
 import { openProgressShareCards } from './share/progress-share-cards';
 import { createSpotlight } from './spotlight/spotlight';
 import { createTextComparison } from './text/text-comparison';
@@ -67,6 +67,13 @@ export async function openComposition({
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const { userState, scheduling, schedule, stopped, close } = closable(ports);
+  /** Search, sending the backend each query that found nothing while there is one. */
+  const searchSendingMisses = () => {
+    const search = createSearch({ content, edition, comparison, userState });
+    return backend === undefined
+      ? search
+      : withNotFoundQuery(search, { edition, backend, userState, consent });
+  };
   /** The Edition's text comparison, built once and handed to every module that compares text. */
   const comparison = createTextComparison(edition);
   const subjects = createCompositionSubjects();
@@ -246,7 +253,7 @@ export async function openComposition({
     game,
     onboarding,
     questionnaire: later.questionnaire,
-    search: withNoResultEvent(createSearch({ content, edition, comparison, userState }), analytics),
+    search: withNoResultEvent(searchSendingMisses(), analytics),
     recentQueries: createRecentQueries({ comparison, userState }),
     rarityTest,
     rarityRange,

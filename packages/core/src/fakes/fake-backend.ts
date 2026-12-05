@@ -177,6 +177,14 @@ export interface FakeBackend {
       readonly body: { readonly editionId: string };
       readonly session: string | undefined;
     }[];
+    /**
+     * Each `counters.searchNotFound` request the backend counted, in order:
+     * its body and the Session it carried, none when it carried none.
+     */
+    readonly searchNotFound: readonly {
+      readonly body: { readonly editionId: string; readonly query: string };
+      readonly session: string | undefined;
+    }[];
     /** Sets the counts the backend keeps for an Entry; an Entry nobody counted answers zeros. */
     count(entryId: string, counts: Omit<EntryCounters, 'entryId'>): void;
     /** Answers this Community Word from now on; `undefined`, none, as when nobody added anything. */
@@ -266,6 +274,10 @@ export function createFakeBackend({
   const sent: (readonly CounterEvent[])[] = [];
   const statisticsOff: {
     readonly body: { readonly editionId: string };
+    readonly session: string | undefined;
+  }[] = [];
+  const searchNotFound: {
+    readonly body: { readonly editionId: string; readonly query: string };
     readonly session: string | undefined;
   }[] = [];
   let communityWord: CommunityWordAnswer | undefined;
@@ -560,6 +572,13 @@ export function createFakeBackend({
           session: context.headers.get('authorization')?.replace(/^Bearer /, ''),
         });
       },
+      async searchNotFound({ input, context }) {
+        await arrive('counters.searchNotFound', context);
+        searchNotFound.push({
+          body: { ...input },
+          session: context.headers.get('authorization')?.replace(/^Bearer /, ''),
+        });
+      },
       async communityWord({ context }) {
         await arrive('counters.communityWord', context);
         return { communityWord: communityWord ?? null };
@@ -647,6 +666,7 @@ export function createFakeBackend({
       sent,
       answers,
       statisticsOff,
+      searchNotFound,
       count(entryId, entryCounts) {
         counts.set(entryId, entryCounts);
       },

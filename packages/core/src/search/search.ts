@@ -1,4 +1,5 @@
 import type { Analytics } from '../analytics/analytics';
+import { answerOf } from '../backend';
 import type {
   Correction,
   Entry,
@@ -12,10 +13,12 @@ import type {
 import type { Edition } from '../edition/edition';
 import { byKind, featureOfKind, type ByKind, type MixKind } from '../entries/entry-kinds';
 import { entryOn } from '../entries/mix';
-import type { ContentReadPort } from '../ports';
+import type { Backend, ContentReadPort } from '../ports';
+import { sharesStatistics, type StatisticsConsent } from '../statistics/statistics-consent';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { TextComparison } from '../text/text-comparison';
+import { searchWordOf } from './search-word';
 
 /** The shortest query Search answers, in letters of its Comparison Key. */
 const SHORTEST_QUERY = 2;
@@ -295,6 +298,49 @@ export function withNoResultEvent(search: Search, analytics: Pick<Analytics, 'tr
         await analytics
           .track('searchNoResult', { queryLength: Array.from(query.trim()).length })
           .catch(() => undefined);
+      return results;
+    },
+  };
+}
+
+/**
+ * Search that sends the backend each query that found nothing where
+ * `searchNoResult` goes, so the Власник sees the Words readers look for and
+ * don't find (#2494): only one word of the Edition's letters (`searchWordOf`),
+ * once per word in this run, and only while the reader shares statistics.
+ * The request carries the Edition and the query alone, no Session and
+ * nothing else of the reader. Search never waits for it, and a send that
+ * fails is dropped, not retried.
+ */
+export function withNotFoundQuery(
+  search: Search,
+  {
+    edition,
+    backend,
+    userState,
+    consent,
+  }: {
+    edition: Pick<Edition, 'id' | 'locale' | 'languageTraits'>;
+    backend: Pick<Backend, 'counters'>;
+    userState: Pick<UserState, 'read'>;
+    consent: StatisticsConsent | undefined;
+  },
+): Search {
+  const sent = new Set<string>();
+  const send = async (query: string) => {
+    const word = searchWordOf(edition, query);
+    if (word === undefined || sent.has(word)) return;
+    if (!(await sharesStatistics(userState, consent)) || sent.has(word)) return;
+    sent.add(word);
+    await answerOf(backend.counters.searchNotFound({ editionId: edition.id, query: query.trim() }));
+  };
+  return {
+    answers: (query) => search.answers(query),
+    answersByMeaning: (query) => search.answersByMeaning(query),
+    async search(query) {
+      const results = await search.search(query);
+      if (search.answersByMeaning(query) && found(results) === 0)
+        void send(query).catch(() => undefined);
       return results;
     },
   };
