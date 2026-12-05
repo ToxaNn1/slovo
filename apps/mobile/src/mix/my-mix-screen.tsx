@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { MixChoices, useCategoriesAtOnce, useMixCount } from './mix-choices';
+import { useOnChosenMix } from './mix';
+import { MixChoices, useMixCount } from './mix-choices';
 
 const strings = editionStrings.mix;
 
@@ -23,8 +24,8 @@ export function MyMixScreen({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const categories = useCategoriesAtOnce();
-  const count = useMixCount(categories.chosen);
+  useOnChosenMix();
+  const count = useMixCount();
 
   return (
     <SafeAreaView
@@ -56,7 +57,7 @@ export function MyMixScreen({
         testID="mix-scroll"
         contentContainerStyle={styles.content}
       >
-        <MixChoices categories={categories} />
+        <MixChoices />
       </ScrollView>
     </SafeAreaView>
   );

@@ -281,7 +281,7 @@ describe('eligibility held while the reader changes the Mix tap by tap', () => {
     const cards = app.feed.cards.map((card) => card.entryId);
     const plan = scheduler.plan;
 
-    const release = app.holdEligibility();
+    const release = app.chosenMix.enter();
     await app.mix.takeOut('more');
 
     expect(app.mix.state.categoryIds).toEqual(['test']);
@@ -303,7 +303,7 @@ describe('eligibility held while the reader changes the Mix tap by tap', () => {
 
   it('follows the last of many changes once, and nothing when they came back to where they were', async () => {
     const { app, scheduler } = await opened();
-    const release = app.holdEligibility();
+    const release = app.chosenMix.enter();
     await app.mix.takeOut('more');
     await app.mix.putBack('more');
     await app.mix.takeOut('more');
@@ -311,15 +311,15 @@ describe('eligibility held while the reader changes the Mix tap by tap', () => {
     expect(scheduler.plan?.map(wordIdOf).filter(inMore)).toEqual([]);
 
     const plan = scheduler.plan;
-    const again = app.holdEligibility();
+    const again = app.chosenMix.enter();
     await again();
     expect(scheduler.plan).toBe(plan);
   });
 
   it('holds a hide and a Rarity Range change too, and follows each change once all holds are released', async () => {
     const { app, scheduler } = await opened();
-    const first = app.holdEligibility();
-    const second = app.holdEligibility();
+    const first = app.chosenMix.enter();
+    const second = app.chosenMix.enter();
     const ready = app.feed.cards[1]?.entryId;
     if (ready === undefined) throw new Error('No card is ready after the first');
     await app.hide({ kind: 'entry', entryId: ready });
@@ -334,9 +334,42 @@ describe('eligibility held while the reader changes the Mix tap by tap', () => {
     expect(scheduler.plan?.map(wordIdOf)).not.toContain(ready);
   });
 
+  it('follows the Categories chosen on «Теми» only once the reader leaves, after the choices still waiting are kept', async () => {
+    const runs: (() => void)[] = [];
+    const { app, scheduler } = await run({
+      pack: twoCategories,
+      categories: ['test', 'more'],
+      schedule: (each) => {
+        runs.push(each);
+        return () => undefined;
+      },
+    });
+    await app.feed.show(0);
+    await vi.waitFor(() => {
+      expect(scheduler.plan?.map(wordIdOf).some(inMore)).toBe(true);
+    });
+    const plan = scheduler.plan;
+    const leave = app.chosenMix.enter();
+
+    const settledTaps = app.chosenMix.chooseCategories(['test'], false);
+    runs.splice(0).forEach((each) => {
+      each();
+    });
+    await settledTaps;
+    expect(app.mix.state.categoryIds).toEqual(['more']);
+    expect(scheduler.plan).toBe(plan);
+
+    void app.chosenMix.chooseCategories(['more'], false);
+    void app.chosenMix.chooseCategories(['test'], true);
+    await leave();
+
+    expect(app.mix.state.categoryIds).toEqual(['test']);
+    expect(scheduler.plan?.map(wordIdOf).filter(inMore)).toEqual([]);
+  });
+
   it('follows each change at once again after release', async () => {
     const { app, scheduler } = await opened();
-    await app.holdEligibility()();
+    await app.chosenMix.enter()();
 
     await app.mix.takeOut('more');
 

@@ -53,6 +53,7 @@ import {
 import type { HiddenEntries } from './mix/hidden-entries';
 import { createHiding, type Hiding } from './mix/hiding';
 import type { Mix } from './entries/mix';
+import { openChosenMix, type ChosenMix } from './mix/chosen-mix';
 import { openEligibility } from './mix/open-eligibility';
 import type { NotificationScheduling } from './notifications/notification-plan';
 import { openNotifications, type Notifications } from './notifications/notifications';
@@ -130,12 +131,12 @@ export interface Composition extends Hiding {
   /** The Mix, whose Categories out of it are the Hidden Categories. */
   readonly mix: Mix;
   /**
-   * Holds the following of eligibility while the reader is on «Теми»: each
-   * change of the Mix, the Rarity Range or the Hidden Entries stands at once,
-   * and the Cycle, the plan, the Feed and the Game follow them all once the
-   * returned release is called (see `Eligibility.hold`).
+   * The Mix as the reader chose it now on «Теми», which the Mix keeps after;
+   * while the reader is there, each change of the Mix, the Rarity Range or
+   * the Hidden Entries stands at once and the Cycle, the plan, the Feed and
+   * the Game follow them all once the reader leaves (see `Eligibility.hold`).
    */
-  readonly holdEligibility: () => () => Promise<void>;
+  readonly chosenMix: ChosenMix;
   /** The Knowledge Marks, which an Entry card's «Знаю» and «Не знаю» change. */
   readonly knowledge: Knowledge;
   /** The Due Quiz «Перевір себе» on the «Вчу» list; no questions with `dueQuiz` off. */
@@ -836,7 +837,7 @@ export async function openComposition({
     wordOfTheDayArchive,
     hiddenEntries,
     mix,
-    holdEligibility: hold,
+    chosenMix: openChosenMix({ mix, schedule, hold }),
     knowledge,
     dueQuiz: openDueQuiz({
       edition,
