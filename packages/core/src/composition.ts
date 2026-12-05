@@ -293,7 +293,15 @@ export async function openComposition({
       opened: openings.from('widget', openedFromOutside),
     }),
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
-    analytics: shellAnalytics({ analytics, entryEvent, visit, clock, openings }),
+    analytics: shellAnalytics({
+      analytics,
+      entryEvents,
+      edition,
+      userState,
+      visit,
+      clock,
+      openings,
+    }),
     close,
   };
 }

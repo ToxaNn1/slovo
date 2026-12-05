@@ -695,6 +695,7 @@ const CONTENT_USE_CARDS = [
   'Знаю і Не знаю за категоріями',
   'Знаю і Не знаю за видами записів',
   'Вимова',
+  'Вимова за голосами',
   'Історія слова',
   'Додали в Улюблене',
   'Прибрали з Улюбленого',
@@ -730,6 +731,12 @@ test('«Вміст» shows the uses by Entry kind, the Share Cards by kind and t
   expect(await rowsOf(section, 'Пошук без результатів')).toEqual(['3 літери8', '12 літер1']);
 });
 
+test('«Вміст» shows the pronunciation plays by Narrator Voice, by the names the Edition card gives', async () => {
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await rowsOf(section, 'Вимова за голосами')).toEqual(['Тарас12', 'Соломія3']);
+});
+
 test('every card of «Вміст» from PostHog says «Немає даних» when its event never came', async () => {
   server.use(
     override('analyticsContentUse', () => ({
@@ -737,6 +744,7 @@ test('every card of «Вміст» from PostHog says «Немає даних» w
       marksByCategory: [],
       marksByEntryKind: [],
       pronunciations: [],
+      pronunciationsByNarratorVoice: [],
       historyOpens: [],
       favoritesAdded: [],
       favoritesRemoved: [],

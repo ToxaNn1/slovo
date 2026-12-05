@@ -258,6 +258,18 @@ const AnalyticsHabitsSchema = z.object({
   /** The readers who earned each Badge (key: the Badge's id), the most first. */
   badgesEarned: z.array(AnalyticsCountSchema),
   dailyCrosswordsByDay: z.array(AnalyticsCountSchema),
+  /**
+   * The median Solve time of the Daily Crosswords solved with one and its
+   * spread, the middle half of the solves, in whole seconds; null while none was.
+   */
+  dailyCrosswordTime: z
+    .object({
+      solves: CountSchema,
+      medianSeconds: CountSchema,
+      lowerSeconds: CountSchema,
+      upperSeconds: CountSchema,
+    })
+    .nullable(),
   /** The Review answers of each mark (key: `known` or `unknown`). */
   reviewAnswers: z.array(AnalyticsCountSchema),
   /** The Quick Question answers and the share right, in whole percent; null without answers. */
@@ -310,6 +322,13 @@ const AnalyticsOnboardingChoicesSchema = z.object({
       score: z.number().int().min(-100).max(100),
     })
     .nullable(),
+  /**
+   * The hours, 0 to 23, the Word's and the Reminder's Notification time was
+   * changed to, with how many times each, the earliest first; empty while none was.
+   */
+  notificationHours: z.array(
+    z.object({ hour: z.number().int().min(0).max(23), word: CountSchema, reminder: CountSchema }),
+  ),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
@@ -339,6 +358,8 @@ const AnalyticsContentUseSchema = z.object({
   marksByEntryKind: z.array(MarkCountsSchema),
   /** Pronunciation plays by Entry kind, the most first. */
   pronunciations: z.array(AnalyticsCountSchema),
+  /** Pronunciation plays by the Narrator Voice's id, the most first. */
+  pronunciationsByNarratorVoice: z.array(AnalyticsCountSchema),
   /** Word history opens by Entry kind, the most first. */
   historyOpens: z.array(AnalyticsCountSchema),
   /** Favorites adds by Entry kind, the most first. */

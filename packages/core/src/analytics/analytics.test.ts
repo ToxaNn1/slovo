@@ -24,6 +24,7 @@ import {
   seededRandom,
   settle,
   testEdition,
+  type TestEditionOverrides,
   word,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState, type UserState } from '../user-state/user-state';
@@ -58,13 +59,19 @@ function fakePort() {
 async function run({
   on = ['knowledge', 'analytics'],
   switches,
+  edition: overrides = {},
 }: {
   on?: readonly FeatureSwitch[];
+  /** The test Edition's overrides beside its switches. */
+  edition?: TestEditionOverrides;
   /** What the events say of the reader; the test device with no Rule unless given. */
   switches?: (userState: UserState) => Promise<AnalyticsSwitches>;
 } = {}) {
   const fake = fakePort();
-  const edition = testEdition({ isFeatureEnabled: (feature) => on.includes(feature) });
+  const edition = testEdition({
+    ...overrides,
+    isFeatureEnabled: (feature) => on.includes(feature),
+  });
   const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
   const time = fakeClock('2026-10-31T09:00:00.000Z');
   const app = await openComposition({
@@ -106,7 +113,7 @@ describe('Analytics', () => {
       ['unknown', { entryKind: 'correction', rarity: null, categoryId: 'calques' }],
       ['favoriteAdded', { entryKind: 'idiom', rarity: null, categoryId: null }],
       ['favoriteRemoved', { entryKind: 'idiom', rarity: null, categoryId: null }],
-      ['pronunciationPlayed', theWord],
+      ['pronunciationPlayed', { ...theWord, narratorVoice: 'anna' }],
       ['wordHistoryOpened', theWord],
     ]);
   });
@@ -125,6 +132,48 @@ describe('Analytics', () => {
       ['seen', { entryKind: 'correction', rarity: null, categoryId: 'calques' }],
       ['seen', { entryKind: 'idiom', rarity: null, categoryId: null }],
     ]).toContainEqual(events[0]);
+  });
+
+  it('sends each Pronunciation with the Narrator Voice that spoke: the chosen one, the default with narratorVoice off', async () => {
+    const anna = { id: 'anna', name: 'Anna', description: 'Female · calm' };
+    const voices = [anna, { id: 'oleh', name: 'Oleh', description: 'Male · warm' }];
+    const narratorVoices = {
+      narratorVoices: voices,
+      narratorVoiceOf: (chosen: string | undefined) =>
+        voices.find(({ id }) => id === chosen) ?? anna,
+    };
+    const chosen = await run({
+      on: ['knowledge', 'analytics', 'pronunciation', 'narratorVoice'],
+      edition: narratorVoices,
+    });
+    const unswitched = await run({ edition: narratorVoices });
+
+    for (const { app, settings } of [chosen, unswitched]) {
+      await settings.update({ narratorVoice: 'oleh' });
+      await app.analytics.pronunciationPlayed('w_one');
+    }
+
+    expect(chosen.events.filter(([event]) => event === 'pronunciationPlayed')).toEqual([
+      ['pronunciationPlayed', { ...theWord, narratorVoice: 'oleh' }],
+    ]);
+    expect(unswitched.events.filter(([event]) => event === 'pronunciationPlayed')).toEqual([
+      ['pronunciationPlayed', { ...theWord, narratorVoice: 'anna' }],
+    ]);
+  });
+
+  it('sends a changed Notification time with its hour alone, and nothing while sharing is off', async () => {
+    const { app, settings, events } = await run();
+
+    await app.notifications.keepTime('word', '07:45');
+    await app.notifications.keepTime('reminder', '21:05');
+    await app.notifications.keepTime('reminder', '21:05');
+    await settings.update({ shareCounters: false });
+    await app.notifications.keepTime('word', '08:15');
+
+    expect(events.filter(([event]) => event === 'settingChanged')).toEqual([
+      ['settingChanged', { setting: 'notificationTime.word', value: 7 }],
+      ['settingChanged', { setting: 'notificationTime.reminder', value: 21 }],
+    ]);
   });
 
   it('sends a screen viewed and a setting changed', async () => {

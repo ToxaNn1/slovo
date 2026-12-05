@@ -309,7 +309,14 @@ function crosswordOf(
           : undefined;
         await writeStaged(userState, [staged(progressOf(next)), award]);
         // Out of turn: the next play never waits for the network.
-        if (solves) void analytics?.track('dailyCrosswordSolved', { date }).catch(() => undefined);
+        // The Solve time counts the seconds on screen alone; with it off, no duration.
+        if (solves)
+          void analytics
+            ?.track('dailyCrosswordSolved', {
+              date,
+              ...(timed ? { durationSeconds: next.seconds } : {}),
+            })
+            .catch(() => undefined);
       }
       const before = state;
       state = next;
