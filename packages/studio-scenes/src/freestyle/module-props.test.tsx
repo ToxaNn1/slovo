@@ -50,8 +50,8 @@ describe('the props a free-style module is given', () => {
 
   it('keep at 9:16 the safe area the prompt tells the model', () => {
     const safe = propsOf('clean')['safe'] as Record<'top' | 'right' | 'bottom' | 'left', number>;
-    const share = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(1))}%`;
-    const text = FREESTYLE_API.filter((entry) => entry.names.includes('safe'))
+    const share = (value: number, of: number) => `${String(Number(((value / of) * 100).toFixed(1)))}%`;
+    const text = FREESTYLE_API.filter((entry) => entry.names.some((name) => name === 'safe'))
       .map((entry) => entry.text(given))
       .join('\n')
       .replace(/\s+/g, ' ');
