@@ -66,6 +66,20 @@ const duration = (seconds: number) =>
 const minutes = (value: number) =>
   new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(value);
 
+const plural = new Intl.PluralRules('uk-UA');
+const ENTRY_FORMS: Readonly<Record<string, string>> = {
+  one: 'запис',
+  few: 'записи',
+  many: 'записів',
+  other: 'запису',
+};
+
+/** An average count of Entries to a tenth, with its Ukrainian form: «4 записи», «5,8 запису». */
+const entries = (value: number) => {
+  const shown = Math.round(value * 10) / 10;
+  return `${minutes(shown)} ${ENTRY_FORMS[plural.select(shown)] ?? 'запису'}`;
+};
+
 /** The rest of a Game Mode's numbers, past how many Games were started. */
 function gameLine(game: GameModeCounts): string {
   const parts = [`завершено ${String(game.finished)}`, `не завершено ${String(game.unfinished)}`];
@@ -254,7 +268,7 @@ function OverviewTab() {
             note={
               data.entriesPerVisit === null
                 ? undefined
-                : `У середньому ${minutes(data.entriesPerVisit)} запису за одні відвідини`
+                : `У середньому ${entries(data.entriesPerVisit)} за одні відвідини`
             }
           >
             {data.entriesPerVisit === null ? (

@@ -117,6 +117,22 @@ test('«Огляд» shows the Entries seen in one Visit, and says it is an aver
   ).toBeDefined();
 });
 
+test.each([
+  [1, 'У середньому 1 запис за одні відвідини'],
+  [3, 'У середньому 3 записи за одні відвідини'],
+  [4.04, 'У середньому 4 записи за одні відвідини'],
+  [7, 'У середньому 7 записів за одні відвідини'],
+  [21, 'У середньому 21 запис за одні відвідини'],
+  [2.5, 'У середньому 2,5 запису за одні відвідини'],
+])('«Огляд» says %s Entries a Visit with the Ukrainian plural', async (entriesPerVisit, line) => {
+  server.use(
+    override('analyticsOverview', () => ({ ...FIXTURES.analyticsOverview, entriesPerVisit })),
+  );
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Записи за одні відвідини' }));
+  expect(card.getByText(line)).toBeDefined();
+});
+
 test('«Огляд» shows the openings of the app by entry point, each with its share, the most first', async () => {
   const { section } = await openAnalytics();
   const card = within(await section.findByRole('figure', { name: 'Звідки відкривають' }));
