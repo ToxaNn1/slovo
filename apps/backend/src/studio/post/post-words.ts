@@ -45,7 +45,7 @@ function exampleOf(examples: Word['examples']) {
 }
 
 /** A Word slide's texts from the Entry, as the owner starts editing them. */
-export function draftOf(wordId: string, fields: Word): PostWordDraft {
+function draftOf(wordId: string, fields: Word): PostWordDraft {
   const example = exampleOf(fields.examples);
   // A line of dialogue starts with its dash; on a slide the quote marks carry it.
   const quote = example?.text.replace(/^[–—-]\s*/, '').slice(0, EXAMPLE_CHARS);
@@ -92,7 +92,7 @@ export interface Candidate {
 }
 
 /** The most Words the writer is shown: those of the theme first, then the rest of the base. */
-export const CANDIDATES = 300;
+const CANDIDATES = 300;
 const CANDIDATE_MEANING_CHARS = 90;
 
 /**

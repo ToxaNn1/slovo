@@ -59,7 +59,7 @@ function breakWord(word: string, face: Face, size: number, width: number): strin
 }
 
 /** The lines of `text` at `size`: its own line breaks, words wrapped, an over-wide word broken (`broken`). */
-export function wrap(text: string, face: Face, size: number, width: number) {
+function wrap(text: string, face: Face, size: number, width: number) {
   const lines: string[] = [];
   let broken = false;
   for (const paragraph of text.split('\n')) {
@@ -121,7 +121,7 @@ export interface RichFit {
 }
 
 /** The blank's width, in sizes. */
-export const BLANK = 3.2;
+const BLANK = 3.2;
 const RICH_LINE = 1.32;
 
 interface Token {

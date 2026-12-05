@@ -15,9 +15,9 @@ import type { StudioAuth } from './studio-auth';
 type RequestLimit = Parameters<RateLimits['take']>[1];
 
 /** Every studio API request from one IP address. */
-export const STUDIO_API_LIMIT: RequestLimit = { requests: 300, windowSeconds: 60 };
+const STUDIO_API_LIMIT: RequestLimit = { requests: 300, windowSeconds: 60 };
 /** Sign-ins from one IP address: each runs scrypt, so far fewer. */
-export const STUDIO_SIGN_IN_LIMIT: RequestLimit = { requests: 10, windowSeconds: 60 };
+const STUDIO_SIGN_IN_LIMIT: RequestLimit = { requests: 10, windowSeconds: 60 };
 
 /** The studio's connection: its client's IP address, as the backend found it. */
 export interface StudioBindings {

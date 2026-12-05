@@ -15,7 +15,7 @@ const megabytes = (bytes: number) =>
   `${(bytes / 1024 / 1024).toLocaleString('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} МБ`;
 
 /** How long a file plays, read by the browser from its metadata. */
-export function audioSeconds(file: Blob): Promise<number> {
+function audioSeconds(file: Blob): Promise<number> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const audio = document.createElement('audio');

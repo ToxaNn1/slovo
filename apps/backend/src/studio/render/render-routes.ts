@@ -19,7 +19,7 @@ const BAD_REQUEST = { code: 'BAD_REQUEST' } as const;
 const Id = z.uuid();
 
 /** True when the header holds the shared secret. */
-export function isRenderSecret(given: string | undefined, secret: string): boolean {
+function isRenderSecret(given: string | undefined, secret: string): boolean {
   if (given === undefined) return false;
   const a = Buffer.from(given);
   const b = Buffer.from(secret);
