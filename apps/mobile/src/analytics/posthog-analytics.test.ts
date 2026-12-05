@@ -43,7 +43,7 @@ function fakeClient() {
 const seen = { entryKind: 'word', rarity: 4, categoryId: 'human-body' } as const;
 
 /** The test device, with no switch under test. */
-const reader = { distinctId: 'install-1', edition: 'uk', variants: {} };
+const reader = { distinctId: 'install-1', edition: 'uk', signedIn: false, variants: {} };
 
 describe('The PostHog adapter', () => {
   it('makes the client for the EU host with no session recording, autocapture or location', () => {
@@ -69,7 +69,7 @@ describe('The PostHog adapter', () => {
         flushAt: 1,
       }),
     );
-    expect(captured).toEqual([['seen', { ...seen, edition: 'uk' }]]);
+    expect(captured).toEqual([['seen', { ...seen, edition: 'uk', signedIn: false }]]);
   });
 
   it('makes no client until the first event, then captures it with its properties and the Edition', () => {
@@ -81,7 +81,7 @@ describe('The PostHog adapter', () => {
     analytics.track('seen', seen, reader);
 
     expect(create).toHaveBeenCalledWith('phc_test');
-    expect(captured).toEqual([['seen', { ...seen, edition: 'uk' }]]);
+    expect(captured).toEqual([['seen', { ...seen, edition: 'uk', signedIn: false }]]);
   });
 
   it('keeps each questionnaire answer as a person property of the reader', () => {
@@ -92,8 +92,14 @@ describe('The PostHog adapter', () => {
     analytics.track('questionnaireAnswered', { question: 'why', answer: 'curiosity' }, reader);
 
     expect(captured).toEqual([
-      ['questionnaireAnswered', { question: 'level', answer: 'good', edition: 'uk' }],
-      ['questionnaireAnswered', { question: 'why', answer: 'curiosity', edition: 'uk' }],
+      [
+        'questionnaireAnswered',
+        { question: 'level', answer: 'good', edition: 'uk', signedIn: false },
+      ],
+      [
+        'questionnaireAnswered',
+        { question: 'why', answer: 'curiosity', edition: 'uk', signedIn: false },
+      ],
     ]);
     expect(personProperties).toEqual([
       [{ questionnaire_level: 'good' }, undefined, false],
@@ -124,12 +130,13 @@ describe('The PostHog adapter', () => {
     expect(captured).toHaveLength(2);
   });
 
-  it('names the reader by the Install id once and sends the Variants with each event', () => {
+  it('names the reader by the Install id once and sends signedIn and the Variants with each event', () => {
     const { client, captured, identified } = fakeClient();
     const analytics = postHogAnalytics('phc_test', () => client);
     const testing = {
       distinctId: 'install-1',
       edition: 'uk',
+      signedIn: true,
       variants: { variant_gameTimed: 'b' },
     };
 
@@ -138,8 +145,8 @@ describe('The PostHog adapter', () => {
 
     expect(identified).toEqual(['install-1']);
     expect(captured).toEqual([
-      ['seen', { ...seen, edition: 'uk', variant_gameTimed: 'b' }],
-      ['screenViewed', { screen: 'feed', edition: 'uk', variant_gameTimed: 'b' }],
+      ['seen', { ...seen, edition: 'uk', signedIn: true, variant_gameTimed: 'b' }],
+      ['screenViewed', { screen: 'feed', edition: 'uk', signedIn: true, variant_gameTimed: 'b' }],
     ]);
   });
 

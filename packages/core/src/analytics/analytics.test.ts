@@ -27,6 +27,7 @@ import {
   word,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState, type UserState } from '../user-state/user-state';
+import { userStateRecords } from '../user-state-schema';
 
 const SECOND = 1000;
 
@@ -267,8 +268,18 @@ describe('Analytics distinct id and Variants', () => {
     expect(['a', 'b']).toContain(variant);
     expect(readers).toHaveLength(2);
     expect(readers).toEqual([
-      { distinctId: installId, edition: 'test', variants: { variant_gameTimed: variant } },
-      { distinctId: installId, edition: 'test', variants: { variant_gameTimed: variant } },
+      {
+        distinctId: installId,
+        edition: 'test',
+        signedIn: false,
+        variants: { variant_gameTimed: variant },
+      },
+      {
+        distinctId: installId,
+        edition: 'test',
+        signedIn: false,
+        variants: { variant_gameTimed: variant },
+      },
     ]);
   });
 
@@ -445,5 +456,82 @@ describe('Analytics for the admin', () => {
       ['sessionStarted', {}],
       ['sessionEnded', { durationSeconds: 90 }],
     ]);
+  });
+});
+
+// Spec #2447 stories 28, 30; ADR 0225: every event says whether the reader is signed in.
+describe('Analytics signed-in flag', () => {
+  /** One app run whose reader signs in and out as `account.signedIn` says. */
+  async function runSignedIn(shareCounters = true) {
+    const fake = fakePort();
+    const account = { signedIn: false };
+    const edition = testEdition({
+      isFeatureEnabled: (f) => ['knowledge', 'analytics'].includes(f),
+    });
+    const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
+    if (!shareCounters) await userState.write(userStateRecords.shareCounters.change(false));
+    const app = await openComposition({
+      content,
+      edition,
+      userState,
+      clock: fakeClock('2026-12-05T09:00:00.000Z').clock,
+      random: { next: () => 0.25 },
+      analytics: analyticsInto(fake.port),
+      signedIn: () => account.signedIn,
+    });
+    return { app, account, ...fake };
+  }
+
+  it('says signedIn on every event, following a sign-in and a sign-out at once', async () => {
+    const { app, account, events, readers } = await runSignedIn();
+
+    await app.knowledge.tap('w_one', 'known');
+    account.signedIn = true;
+    await app.analytics.screenViewed('/feed');
+    await app.knowledge.tap('c_one', 'unknown');
+    account.signedIn = false;
+    await app.analytics.screenViewed('/settings');
+    await settle();
+
+    expect(events.map(([event]) => event)).toEqual([
+      'known',
+      'screenViewed',
+      'unknown',
+      'screenViewed',
+    ]);
+    expect(readers.map((reader) => reader.signedIn)).toEqual([false, true, true, false]);
+  });
+
+  it('says signedIn beside the Edition and leaves the event properties as they are', async () => {
+    const { app, account, events, readers } = await runSignedIn();
+    account.signedIn = true;
+
+    await app.analytics.screenViewed('/feed');
+    await settle();
+
+    expect(events).toEqual([['screenViewed', { screen: '/feed' }]]);
+    expect(readers[0]).toMatchObject({ edition: 'test', signedIn: true });
+  });
+
+  it('sends nothing, signed in or not, while the reader does not share anonymous statistics', async () => {
+    const { app, account, events } = await runSignedIn(false);
+
+    await app.analytics.screenViewed('/feed');
+    account.signedIn = true;
+    await app.analytics.screenViewed('/feed');
+    await settle();
+
+    expect(events).toEqual([]);
+  });
+
+  it('says signedIn false where the app has no Account', async () => {
+    const fake = fakePort();
+    const edition = testEdition({ isFeatureEnabled: (f) => f === 'analytics' });
+    const userState = await openUserState({ port: createMemoryUserStatePort(new Map()) });
+    const analytics = createAnalytics({ edition, userState, sink: analyticsInto(fake.port) });
+
+    await analytics.track('screenViewed', { screen: '/feed' });
+
+    expect(fake.readers.map((reader) => reader.signedIn)).toEqual([false]);
   });
 });

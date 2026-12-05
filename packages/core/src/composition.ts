@@ -85,7 +85,13 @@ export async function openComposition({
     eligibility,
     reportError,
   });
-  const analytics = createAnalytics({ edition, userState, sink: analyticsSink, consent });
+  const analytics = createAnalytics({
+    edition,
+    userState,
+    sink: analyticsSink,
+    consent,
+    signedIn,
+  });
   const session = { edition, userState, clock, random, comparison, analytics, subjects };
   const { cycle, wordOfTheDay, history, recorder, xpLog, readerName, activeDays, day } =
     await openDayParts({
