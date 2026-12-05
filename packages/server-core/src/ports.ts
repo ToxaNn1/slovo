@@ -253,7 +253,8 @@ export interface AnalyticsPeriod {
 
 /**
  * One aggregate read of the Analytics events of some Editions. Every read
- * answers counts per key only, never a person or an id.
+ * answers counts per key only, never a person or an id, but
+ * `anonymousReaders`.
  */
 export type AnalyticsQuery =
   | {
@@ -455,6 +456,16 @@ export type AnalyticsQuery =
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
       readonly feature: string;
+    }
+  | {
+      /**
+       * Every reader PostHog keeps, by the Install id, over all the time it
+       * keeps: the one read that names a reader, for Безпека and never with an
+       * Account. Its key is `anonymousReaderKey` of the reader, its count the
+       * reader's events.
+       */
+      readonly kind: 'anonymousReaders';
+      readonly editionIds: readonly string[];
     };
 
 /** A count of one key of an aggregate read. */
