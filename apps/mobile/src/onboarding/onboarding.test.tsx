@@ -169,7 +169,7 @@ describe('the onboarding', () => {
     ];
     const labels = within(screen.getByTestId('onboarding-footer'))
       .getAllByRole('button')
-      .map(({ props }) => String(props.accessibilityLabel));
+      .map(({ props }) => String(props['accessibilityLabel']));
     expect(labels.filter((label) => sources.includes(label))).toEqual(sources);
     await press('onboarding-later');
     expect(composition.mix.state).toBe(weights);
