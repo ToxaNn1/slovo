@@ -225,6 +225,87 @@ const AnalyticsScreensSchema = z.object({
 });
 export type AnalyticsScreens = z.infer<typeof AnalyticsScreensSchema>;
 
+/** One onboarding step: its readers and the share of them not seen at the next step. */
+const FunnelStepSchema = z.object({
+  /** The step, as `onboardingStepViewed` names it. */
+  step: z.string(),
+  readers: CountSchema,
+  /** In whole percent; null for a side step (the Rarity test) or a step the backend doesn't know. */
+  lostPercent: z.number().int().min(0).max(100).nullable(),
+});
+
+/**
+ * «Онбординг і налаштування» of an Edition over a period, from PostHog: the
+ * onboarding funnel, the settings chosen and the NPS. A card whose event never
+ * came is null, which the admin shows as «Немає даних».
+ */
+const AnalyticsOnboardingChoicesSchema = z.object({
+  /** The readers, by PostHog's person, of each step in the order of the steps. */
+  funnel: z
+    .object({
+      steps: z.array(FunnelStepSchema),
+      /** The readers who finished, past the last step or skipped. */
+      finished: CountSchema,
+      /** The share of the readers who began that finished by skipping, in whole percent. */
+      skippedPercent: z.number().int().min(0).max(100),
+    })
+    .nullable(),
+  /**
+   * The seven settings in the order of the app's Settings, each with the
+   * values it was changed to and how many times, the most first.
+   */
+  settings: z.array(z.object({ setting: z.string(), values: z.array(AnalyticsCountSchema) })),
+  /** The readers of each score from 0 to 10 and the NPS, from -100 to 100. */
+  nps: z
+    .object({
+      scores: z.array(AnalyticsCountSchema),
+      answers: CountSchema,
+      score: z.number().int().min(-100).max(100),
+    })
+    .nullable(),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
+
+/** The Known and Unknown marks of one Rarity, Category or Entry kind. */
+const MarkCountsSchema = z.object({
+  /** The Rarity, the Category's name or the Entry kind; empty for an Entry without it. */
+  key: z.string(),
+  known: CountSchema,
+  unknown: CountSchema,
+  /** The share of the marks that are Known, in whole percent. */
+  knownPercent: z.number().int().min(0).max(100),
+});
+export type MarkCounts = z.infer<typeof MarkCountsSchema>;
+
+/**
+ * How readers mark, use and share Entries on «Вміст» over a period, from
+ * PostHog: counts of events only. A card with no event in the period has no
+ * row, which the admin shows as «Немає даних».
+ */
+const AnalyticsContentUseSchema = z.object({
+  /** By Rarity, the lowest first, an Entry without a Rarity last. */
+  marksByRarity: z.array(MarkCountsSchema),
+  /** By Category name, the most marked first. */
+  marksByCategory: z.array(MarkCountsSchema),
+  /** By Entry kind, the most marked first. */
+  marksByEntryKind: z.array(MarkCountsSchema),
+  /** Pronunciation plays by Entry kind, the most first. */
+  pronunciations: z.array(AnalyticsCountSchema),
+  /** Word history opens by Entry kind, the most first. */
+  historyOpens: z.array(AnalyticsCountSchema),
+  /** Favorites adds by Entry kind, the most first. */
+  favoritesAdded: z.array(AnalyticsCountSchema),
+  /** Favorites removes by Entry kind, the most first. */
+  favoritesRemoved: z.array(AnalyticsCountSchema),
+  /** Share Cards shared by card kind, the most first. */
+  shares: z.array(AnalyticsCountSchema),
+  /** Searches with no result by query length, the shortest first. */
+  searchesWithoutResult: z.array(AnalyticsCountSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsContentUse = z.infer<typeof AnalyticsContentUseSchema>;
+
 /** A tab of the Аналітика read from PostHog over an Edition, or `all`, and a period. */
 const postHogTab = ({
   tab,
@@ -273,6 +354,45 @@ const AnalyticsContentSchema = z.object({
   }),
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
+
+/** How many Words of each week «Вміст» names among the most added to Favorites. */
+export const FAVORITES_ADDS_PER_WEEK = 5;
+
+/**
+ * «Вміст»: the Favorites adds of each ISO week (by its Monday, UTC) that meets
+ * the period, the newest first, each with the Words most added that week.
+ */
+const AnalyticsFavoritesAddsSchema = z.object({
+  weeks: z.array(
+    z.object({
+      /** The Monday of the ISO week, `YYYY-MM-DD`. */
+      week: z.string(),
+      /** At most `FAVORITES_ADDS_PER_WEEK` Words, the most added first. */
+      words: z.array(
+        z.object({ entryId: z.string(), lemma: z.string(), adds: z.number().int().min(1) }),
+      ),
+    }),
+  ),
+});
+export type AnalyticsFavoritesAdds = z.infer<typeof AnalyticsFavoritesAddsSchema>;
+
+/** How many Collection Links «Вміст» lists on one page. */
+export const COLLECTION_LINKS_PAGE_SIZE = 50;
+
+/** «Вміст»: one page of the Collection Links, newest first: no id of the link, an Entry or a reader. */
+const CollectionLinksPageSchema = z.object({
+  links: z.array(
+    z.object({
+      name: z.string(),
+      /** How many Entries the Collection held. */
+      entries: z.number().int().min(0),
+      createdAt: z.iso.datetime(),
+    }),
+  ),
+  /** How many links the Edition filter holds, on every page. */
+  total: z.number().int().min(0),
+});
+export type CollectionLinksPage = z.infer<typeof CollectionLinksPageSchema>;
 
 /** «Онбординг і налаштування»: the questionnaire answers counted of an Edition, of all time. */
 const AnalyticsOnboardingSchema = z.object({
@@ -1820,6 +1940,21 @@ export const adminContract = {
     description:
       'The most viewed screens, the most used features and the most tapped controls: counts only, cached for 10 minutes.',
   }).output(AnalyticsScreensSchema),
+  analyticsContentUse: postHogTab({
+    tab: 'content-use',
+    summary:
+      'How readers mark, use and share Entries, on «Вміст» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Known against Unknown by Rarity, Category and Entry kind; pronunciation plays, Word history opens and Favorites by Entry kind; Share Cards by kind; searches with no result by query length. Counts only, cached for 10 minutes.',
+  }).output(AnalyticsContentUseSchema),
+
+  analyticsOnboardingChoices: postHogTab({
+    tab: 'onboarding-choices',
+    summary:
+      '«Онбординг і налаштування» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'The onboarding funnel, the settings chosen and the NPS: counts only, cached for 10 minutes.',
+  }).output(AnalyticsOnboardingChoicesSchema),
 
   variantResults: procedure
     .route({
@@ -1843,6 +1978,36 @@ export const adminContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
     .output(AnalyticsContentSchema),
+  analyticsFavoritesAdds: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/analytics/favorites-adds',
+      summary:
+        '«Вміст» of the Аналітика: the Words most added to Favorites in each week of a period, of an Edition or of `all`',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .output(AnalyticsFavoritesAddsSchema),
+  collectionLinks: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/collection-links',
+      summary:
+        '«Вміст» of the Аналітика: the Collection Links of an Edition or of `all`, newest first, a page of 50 at a time',
+      description:
+        'Each link by its name, its number of Entries and its date: no id of the link, an Entry or a reader.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(
+      z.strictObject({
+        editionId: AnalyticsEditionSchema,
+        /** The page from 1, of `COLLECTION_LINKS_PAGE_SIZE` links newest first; past the last one it lists none. */
+        page: z.coerce.number<number>().int().positive().optional(),
+      }),
+    )
+    .output(CollectionLinksPageSchema),
   analyticsOnboarding: procedure
     .route({
       method: 'GET',

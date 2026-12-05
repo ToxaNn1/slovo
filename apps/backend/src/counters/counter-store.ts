@@ -187,6 +187,56 @@ export function createCounterStore({ db }: Database): CounterStore {
       return { known, unknown, saved };
     },
 
+    async weeklyAdds(editionIds, fromWeek, toWeek, perWeek) {
+      if (editionIds.length === 0) return [];
+      const lemma = sql<string>`${contentWords.fields}->>'lemma'`;
+      const adds = sql<number>`sum(${favoritesAdds.adds})::integer`;
+      const summed = db
+        .select({
+          week: favoritesAdds.week,
+          entryId: favoritesAdds.entryId,
+          lemma: sql<string>`${lemma}`.as('lemma'),
+          adds: sql<number>`${adds}`.as('adds'),
+          // The "C" collation compares code points, whatever the database's locale.
+          place: sql<number>`row_number() over (partition by ${favoritesAdds.week}
+            order by ${adds} desc, ${favoritesAdds.entryId} collate "C")`.as('place'),
+        })
+        .from(favoritesAdds)
+        // Only a Word has a row in content_words, so an Entry of another kind drops out.
+        .innerJoin(
+          contentWords,
+          and(
+            eq(contentWords.editionId, favoritesAdds.editionId),
+            eq(contentWords.id, favoritesAdds.entryId),
+          ),
+        )
+        .where(
+          and(
+            inArray(favoritesAdds.editionId, [...editionIds]),
+            between(favoritesAdds.week, fromWeek, toWeek),
+          ),
+        )
+        .groupBy(favoritesAdds.week, favoritesAdds.entryId, lemma)
+        .as('summed');
+      const rows = await db
+        .select({
+          week: summed.week,
+          entryId: summed.entryId,
+          lemma: summed.lemma,
+          adds: summed.adds,
+        })
+        .from(summed)
+        .where(sql`${summed.place} <= ${perWeek}`)
+        .orderBy(desc(summed.week), asc(summed.place));
+      const weeks = new Map<string, { entryId: string; lemma: string; adds: number }[]>();
+      for (const { week, ...word } of rows) {
+        const words = weeks.get(week) ?? [];
+        words.push(word);
+        weeks.set(week, words);
+      }
+      return [...weeks].map(([week, words]) => ({ week, words }));
+    },
+
     async answers(editionIds) {
       if (editionIds.length === 0) return [];
       const { question, answer, count, editionId } = questionnaireCounters;
