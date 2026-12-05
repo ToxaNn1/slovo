@@ -221,6 +221,7 @@ describe('the whole Dashboard', () => {
     await press('onboarding-next');
     await press('onboarding-answer-good');
     await press('onboarding-later');
+    await press('onboarding-later');
     await press('onboarding-done');
     await press('onboarding-time-20:30');
     expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });
@@ -337,7 +338,17 @@ function FeedWithoutTheCard() {
 }
 
 /** The steps of the onboarding, which opens over the Dashboard at first launch. */
-const onboarding = ['start', 'next', 'next', 'next', 'answer-good', 'later', 'done', 'time-20:30'];
+const onboarding = [
+  'start',
+  'next',
+  'next',
+  'next',
+  'answer-good',
+  'later',
+  'later',
+  'done',
+  'time-20:30',
+];
 
 describe('a landing on the Word of the Day card', () => {
   it('opens the Feed once, so a return to the Dashboard stays there when the Feed lacks the card', async () => {

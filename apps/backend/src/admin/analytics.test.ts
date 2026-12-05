@@ -70,6 +70,7 @@ describe('the Аналітика reads', () => {
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: new Date().toISOString(),
     });
     expect(audience).toMatchObject({
@@ -183,6 +184,33 @@ describe('the Аналітика reads', () => {
     expect(overview.retention).toEqual([]);
     expect(overview.entriesPerVisit).toBeNull();
     expect(overview.entriesPerVisitByDay).toEqual([]);
+  });
+
+  it('answer the openings of the app by entry point, the most first, and none while the event never came', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const over = { editionId: ids[0], ...PERIOD };
+    const before = await client.admin.analyticsOverview(over);
+    app.posthog.answer('appOpenings', [
+      { key: 'collectionLink', count: 1 },
+      { key: 'icon', count: 30 },
+      { key: 'notification', count: 12 },
+      { key: 'widget', count: 7 },
+    ]);
+
+    const overview = await client.admin.analyticsOverview({ editionId: ids[1], ...PERIOD });
+
+    expect(before.openings).toEqual([]);
+    expect(overview.openings).toEqual([
+      { key: 'icon', count: 30 },
+      { key: 'notification', count: 12 },
+      { key: 'widget', count: 7 },
+      { key: 'collectionLink', count: 1 },
+    ]);
+    expect(app.posthog.asked).toContainEqual({
+      kind: 'appOpenings',
+      editionIds: [ids[1]],
+      period: PERIOD,
+    });
   });
 
   it('answer every day of the period on a chart by day, a day PostHog has no row for as 0, and no day while it has none', async () => {
@@ -344,8 +372,8 @@ describe('the Аналітика reads', () => {
 
     app.posthog.releaseAll();
     await read;
-    // «Огляд» reads 6 queries.
-    expect(app.posthog.asked).toHaveLength(6);
+    // «Огляд» reads 7 queries.
+    expect(app.posthog.asked).toHaveLength(7);
   });
 
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
@@ -390,6 +418,7 @@ describe('the Аналітика reads', () => {
 
     expect(await kindsOf(() => client.admin.analyticsOverview(over))).toEqual([
       'activeByDay',
+      'appOpenings',
       'retention',
       'secondsByDay',
       'seenByDay',
@@ -519,6 +548,7 @@ describe('no Аналітика read', () => {
       'notificationsOpened',
       'retention',
       'seenByDay',
+      'appOpenings',
     ] as const) {
       app.posthog.answer(kind, [{ key: 'k', count: 1 }]);
     }
@@ -606,6 +636,7 @@ describe('no Аналітика read', () => {
       'right',
       'wrong',
       'rightPercent',
+      'openings',
     ]);
     expect(keysOf(answers).filter((key) => !allowed.has(key))).toEqual([]);
     const people = stringsOf(answers).filter((text) => /@|^[0-9a-f-]{32,}$|^ins_/i.test(text));

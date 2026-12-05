@@ -173,6 +173,7 @@ const mascotState: Readonly<Record<Step['kind'], MascotState>> = {
   level: 'waits',
   rarityTest: 'waits',
   why: 'waits',
+  source: 'waits',
   dailyGoal: 'waits',
   notificationTime: 'waits',
 };

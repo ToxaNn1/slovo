@@ -117,6 +117,18 @@ test('«Огляд» shows the Entries seen in one Visit, and says it is an aver
   ).toBeDefined();
 });
 
+test('«Огляд» shows the openings of the app by entry point, each with its share, the most first', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Звідки відкривають' }));
+
+  expect(card.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Іконка12060 % відкриттів',
+    'Сповіщення5025 % відкриттів',
+    'Віджет2010 % відкриттів',
+    'Посилання на добірку105 % відкриттів',
+  ]);
+});
+
 test('«Аудиторія» draws the devices, the app versions and the countries', async () => {
   const { section } = await openAnalytics('Аудиторія');
 
@@ -254,6 +266,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsAudience', () => ({
@@ -290,6 +303,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       'Час у застосунку',
       'Утримання',
       'Записи за одні відвідини',
+      'Звідки відкривають',
     ],
     Аудиторія: [
       'Пристрої',
@@ -335,6 +349,7 @@ test('the median of the Відвідини says «Немає даних» when t
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
   );
@@ -430,6 +445,10 @@ test('the questionnaire answers come grouped per question, in Ukrainian, with co
   ]);
   expect(section.getByText('Відповіли 17 разів')).toBeDefined();
   expect(await answersOf('«Навіщо тобі рідкісні слова?»')).toEqual(['Грати зі словами5 · 100 %']);
+  expect(await answersOf('«Звідки ви дізналися про SLOVO?»')).toEqual([
+    'TikTok3 · 75 %',
+    'Від друзів1 · 25 %',
+  ]);
   expect(await answersOf('«Скільки слів на день?»')).toEqual([
     '10 слів на день6 · 75 %',
     'Без цілі (крок пропущено)2 · 25 %',
@@ -439,6 +458,38 @@ test('the questionnaire answers come grouped per question, in Ukrainian, with co
     'Без нагадувань1 · 25 %',
   ]);
   expect(await answersOf('«Хто ви?» (старі версії застосунку)')).toEqual(['student2 · 100 %']);
+});
+
+// Ticket #2495: «Звідки ви дізналися про SLOVO?» beside the two questions.
+const SOURCE = '«Звідки ви дізналися про SLOVO?»';
+
+test('«Звідки ви дізналися?» comes after the two questions', async () => {
+  const { section } = await openAnalytics('Онбординг і налаштування');
+  await section.findByRole('figure', { name: SOURCE });
+  const questions = section
+    .getAllByRole('figure')
+    .map((figure) => figure.getAttribute('aria-label') ?? '')
+    .filter((label) => label.startsWith('«'));
+  expect(questions).toEqual([
+    '«Як добре ти знаєш мову?»',
+    '«Навіщо тобі рідкісні слова?»',
+    SOURCE,
+    '«Скільки слів на день?»',
+    '«Коли нагадати?»',
+    '«Хто ви?» (старі версії застосунку)',
+  ]);
+});
+
+test('«Звідки ви дізналися?» says «Немає даних» while none of its answers came', async () => {
+  server.use(
+    override('analyticsOnboarding', () => ({
+      ...FIXTURES.analyticsOnboarding,
+      answers: FIXTURES.analyticsOnboarding.answers.filter(({ question }) => question !== 'source'),
+    })),
+  );
+  const { section } = await openAnalytics('Онбординг і налаштування');
+  const source = await section.findByRole('figure', { name: SOURCE });
+  expect(source.textContent).toContain('Немає даних');
 });
 
 test('the top Words of each mark come as the Lemma and its readers, the most first, and say so when none is marked', async () => {

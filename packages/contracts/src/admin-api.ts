@@ -85,6 +85,8 @@ export {
   ACTION_PAGE_SIZE,
   type AccountRow,
   type AccountDetail,
+  ANONYMOUS_READERS_PAGE_SIZE,
+  type AnonymousReader,
   PERIOD_DAYS,
   SIGN_IN_LIMITS,
   type SignInLimit,

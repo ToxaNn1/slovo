@@ -705,8 +705,8 @@ export const EditionIdSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, 'Expected a
  * The steps of the onboarding, in order: the one place that has
  * them, so a step that joins changes the count everywhere. The first Word
  * comes only with a Word of the Day, «ГОЛОС» only with `voiceStep`, «ГРАЙ!»
- * only with `playStep`, the two
- * questions only with the `questionnaire` Feature Switch, the Daily Goal only
+ * only with `playStep`, the questions only with the `questionnaire` Feature
+ * Switch («Звідки?» only for an Edition that asks it), the Daily Goal only
  * with `dailyGoal`, «Коли нагадати?» only with `notificationTimeStep`.
  */
 export const ONBOARDING_STEPS = [
@@ -717,6 +717,7 @@ export const ONBOARDING_STEPS = [
   'playStep',
   'level',
   'why',
+  'source',
   'dailyGoal',
   'notificationTime',
 ] as const;
@@ -724,8 +725,8 @@ export const ONBOARDING_STEPS = [
 /** A step of the onboarding. */
 export type OnboardingStepKind = (typeof ONBOARDING_STEPS)[number];
 
-/** The questions the onboarding asks: «Як добре ти знаєш мову?» and «Навіщо». */
-export const QuestionnaireQuestionSchema = z.enum(['level', 'why']);
+/** The questions the onboarding asks: «Як добре ти знаєш мову?», «Навіщо» and «Звідки ви дізналися?». */
+export const QuestionnaireQuestionSchema = z.enum(['level', 'why', 'source']);
 
 export type QuestionnaireQuestion = z.infer<typeof QuestionnaireQuestionSchema>;
 
@@ -735,8 +736,9 @@ export const QuestionnaireAnswerIdSchema = KebabCaseIdSchema;
 /**
  * The Edition's questionnaire: the options of the level
  * question, which set nothing but for the one opening the Rarity Test, of
- * «Навіщо», each setting the Mix kind weights it names (the others stay), and
- * of the self-rating. Ids are unique within a question.
+ * «Навіщо», each setting the Mix kind weights it names (the others stay), of
+ * «Звідки ви дізналися?», which set nothing and which an Edition may leave
+ * out, and of the self-rating. Ids are unique within a question.
  */
 export const QuestionnaireSchema = z.strictObject({
   level: z
@@ -766,6 +768,11 @@ export const QuestionnaireSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** The channels «Звідки ви дізналися?» offers, in order; without them the onboarding never asks it. */
+  source: z
+    .array(z.strictObject({ id: QuestionnaireAnswerIdSchema, label: TextSchema }))
+    .min(1)
+    .optional(),
   /**
    * The vocabulary self-rating, asked later through a Feed Notice: each
    * option only says whether to offer the Rarity Test.
@@ -924,7 +931,7 @@ export const EditionConfigSchema = z
       for (const question of [...QuestionnaireQuestionSchema.options, 'selfRating'] as const) {
         reportRepeats(
           context,
-          questionnaire[question].map(({ id }) => id),
+          (questionnaire[question] ?? []).map(({ id }) => id),
           (index) => ['questionnaire', question, index, 'id'],
           (id) => `Duplicate option id "${id}"`,
         );

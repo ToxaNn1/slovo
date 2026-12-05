@@ -3,6 +3,7 @@ import { countersTurnOf, openCommunityCounters } from './community-counters/coun
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
 import { closable } from './composition-closable';
 import { openCollectionLinks } from './composition-collection-links';
+import { createAppOpenings, withLinkOpening } from './composition-opening';
 import { openDashboardParts } from './composition-dashboard';
 import { openDayParts } from './composition-day';
 import { leaveUnhandled, type CompositionDependencies } from './composition-dependencies';
@@ -85,7 +86,13 @@ export async function openComposition({
     eligibility,
     reportError,
   });
-  const analytics = createAnalytics({ edition, userState, sink: analyticsSink, consent });
+  const analytics = createAnalytics({
+    edition,
+    userState,
+    sink: analyticsSink,
+    consent,
+    signedIn,
+  });
   const session = { edition, userState, clock, random, comparison, analytics, subjects };
   const { cycle, wordOfTheDay, history, recorder, xpLog, readerName, activeDays, day } =
     await openDayParts({
@@ -102,6 +109,7 @@ export async function openComposition({
     consent,
   });
   const entryEvents = createEntryEvents({ entries, analytics });
+  const openings = createAppOpenings({ analytics, visit, clock });
   const { entryEvent } = entryEvents;
   seen.subscribe((entryId) => entryEvent('seen', entryId));
   const knowledge = await openCompositionKnowledge({
@@ -216,7 +224,10 @@ export async function openComposition({
     mood,
     favorites,
     collections,
-    ...openCollectionLinks({ backend, edition, rows, collections, schedule, random, stopped }),
+    ...withLinkOpening(
+      openings,
+      openCollectionLinks({ backend, edition, rows, collections, schedule, random, stopped }),
+    ),
     history,
     dataExport: () => buildDataExport({ userState, clock, edition, rows }),
     wordOfTheDayArchive,
@@ -263,7 +274,7 @@ export async function openComposition({
     }),
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
-    openedFromNotification: openedFromOutside,
+    openedFromNotification: openings.from('notification', openedFromOutside),
     // Opened from inside the app: nothing Seen.
     openedFromSearch: entryCard,
     entryRow: (entryId) => rows.row(entryId),
@@ -279,10 +290,10 @@ export async function openComposition({
       activeDays,
       userState,
       clock,
-      opened: openedFromOutside,
+      opened: openings.from('widget', openedFromOutside),
     }),
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
-    analytics: shellAnalytics({ analytics, entryEvent, visit, clock }),
+    analytics: shellAnalytics({ analytics, entryEvent, visit, clock, openings }),
     close,
   };
 }

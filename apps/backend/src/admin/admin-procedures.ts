@@ -428,6 +428,28 @@ export function adminProcedures({
       };
     }),
 
+    // Never logged: reads are not (ADR 0088). Over every Edition served, by
+    // the Install id alone: nothing here leads to an Account.
+    anonymousReaders: os.anonymousReaders.handler(async ({ input, errors }) => {
+      const read = await analytics.anonymousReaders(
+        editionIdsOf(ALL_EDITIONS, errors),
+        input.page ?? 1,
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return {
+        readers: read.value.readers.map((reader) => ({
+          installId: reader.installId,
+          editionIds: [...reader.editionIds],
+          firstSeenAt: reader.firstSeenAt.toISOString(),
+          lastSeenAt: reader.lastSeenAt.toISOString(),
+          visits: reader.visits,
+          events: reader.events,
+        })),
+        total: read.value.total,
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     // Never logged: reads are not (ADR 0088). Totals only, no email or key.
     signInCounts: os.signInCounts.handler(async ({ input }) => {
       const { codesSent, refusals } = await accounts.signInCountsOver(PERIOD_DAYS[input.period]);
@@ -441,7 +463,7 @@ export function adminProcedures({
     getAccount: os.getAccount.handler(async ({ input }) => {
       const found = await accounts.get(input.accountId);
       if (found === undefined) return { account: null };
-      const { account, signInMethods, editions } = found;
+      const { account, signInMethods, sessions, editions } = found;
       const entries = await contentQueue.entriesOf(
         editions.flatMap(({ editionId, records }) =>
           records.flatMap((record) =>
@@ -455,6 +477,10 @@ export function adminProcedures({
           email: account.email,
           createdAt: account.createdAt.toISOString(),
           signInMethods: [...signInMethods],
+          sessions: sessions.map(({ startedAt, lastUsedAt }) => ({
+            startedAt: startedAt.toISOString(),
+            lastUsedAt: lastUsedAt.toISOString(),
+          })),
           editions: editions.map(({ editionId, records }) => {
             const named = new Set(records.flatMap((record) => entryIdsOf(record)));
             return {
@@ -581,6 +607,7 @@ export function adminProcedures({
         retention: [...read.value.retention],
         entriesPerVisit: read.value.entriesPerVisit,
         entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
+        openings: [...read.value.openings],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

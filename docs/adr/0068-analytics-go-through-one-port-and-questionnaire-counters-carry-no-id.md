@@ -1,5 +1,5 @@
 ---
-summary: Analytics go through one Core port behind the one privacy switch; questionnaire counters carry no reader id (amended by 0089: the anonymous id is the Install id; amended by 0135: one switch, one screen «Конфіденційність»; amended by 0163: switching off sends one anonymous unit; amended by 0210: a reader in the EEA is asked first).
+summary: Analytics go through one Core port behind the one privacy switch; questionnaire counters carry no reader id (amended by 0089: the anonymous id is the Install id; amended by 0135: one switch, one screen «Конфіденційність»; amended by 0163: switching off sends one anonymous unit; amended by 0210: a reader in the EEA is asked first; amended by 0225: every event says whether the reader is signed in).
 ---
 
 # Analytics go through one port; questionnaire counters carry no reader id

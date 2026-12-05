@@ -264,10 +264,33 @@ function OverviewTab() {
               </>
             )}
           </Panel>
+          <BarList
+            label="Звідки відкривають"
+            meta="відкриття"
+            rows={data.openings}
+            keyLabel={(key) => ENTRY_POINTS[key]}
+            detail={(key) => openingShare(data.openings, key)}
+            className={NARROW}
+          />
         </div>
       )}
     </>
   );
+}
+
+/** The name of each entry point the app is opened from, as the Власник reads it. */
+const ENTRY_POINTS: Readonly<Record<string, string>> = {
+  icon: 'Іконка',
+  widget: 'Віджет',
+  notification: 'Сповіщення',
+  collectionLink: 'Посилання на добірку',
+};
+
+/** The share of the openings from one entry point, in whole percent. */
+function openingShare(openings: AnalyticsOverview['openings'], key: string): string {
+  const total = openings.reduce((sum, { count }) => sum + count, 0);
+  const count = openings.find((row) => row.key === key)?.count ?? 0;
+  return `${String(Math.round((count / total) * 100))} % відкриттів`;
 }
 
 /** A week's Monday `YYYY-MM-DD` as `DD.MM`. */
