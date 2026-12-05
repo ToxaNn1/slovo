@@ -129,11 +129,16 @@ describe('a free-style video', () => {
 
     const system = writer.asks[0]?.system ?? '';
     for (const name of freestyleNames('slovo')) expect(system).toMatch(new RegExp(`\`${name}\\b`));
-    for (const tag of [...FREESTYLE_TAGS.drawing, ...FREESTYLE_TAGS.html])
+    for (const tag of [
+      ...FREESTYLE_TAGS.drawing,
+      ...FREESTYLE_TAGS.filters,
+      ...FREESTYLE_TAGS.html,
+    ])
       expect(system).toContain(`'${tag}'`);
     for (const sound of STUDIO_SOUNDS)
-      if (sound.kind === 'recorded') expect(system).toContain(`'${sound.id}' — ${sound.meaning};`);
-      else if (sound.offered) expect(system).toContain(`'${sound.id}'`);
+      expect(system).toContain(`'${sound.id}' — ${sound.meaning};`);
+    for (const id of ['knock-2', 'knock-3', 'pad']) expect(system).toContain(`'${id}' — `);
+    expect(system).toContain("`filter: 'url(#id)'`");
     expect(system).toContain(`\`fps\` — ${String(STUDIO_FPS)}`);
   });
 
