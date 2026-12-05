@@ -59,7 +59,7 @@ export interface RecordNames {
   readonly card:
     | Pick<
         AdminApiOutputs['editionCard'],
-        'badges' | 'narratorVoices' | 'levels' | 'categories' | 'correctionCategories'
+        'badges' | 'moods' | 'narratorVoices' | 'levels' | 'categories' | 'correctionCategories'
       >
     | undefined;
 }
@@ -70,8 +70,8 @@ export interface RecordNames {
  * log holds no record; no Level while the Edition card is loading), the
  * Active Days, the Words of each mark, Favorites and Collections by name,
  * the XP of the 30 days up to the latest with any, the Game answers by
- * Game Mode, the Best results, the Badges with their dates, and how often a
- * Mood was chosen or not, never which.
+ * Game Mode, the Best results, the Badges with their dates, and each Mood
+ * chosen by its name with how often, then the check-ins skipped or unpicked.
  */
 export interface EditionOverview {
   readonly streak: { readonly days: number; readonly best: number };
@@ -131,16 +131,35 @@ function xpByDayOf(byDate: ReadonlyMap<string, number>): AnalyticsCount[] {
   });
 }
 
-/** How a Mood check-in reads without its Mood, which is personal. */
-const moodKindOf = (value: unknown): string => {
+/** A Mood check-in not chosen, by how it reads; it follows the Moods chosen. */
+const MOOD_NOT_CHOSEN: Readonly<Record<string, string>> = {
+  skipped: 'Пропущено',
+  unpicked: 'Без вибору',
+};
+
+/** The choice of a Mood check-in: a Mood's id, «skipped» or «unpicked»; none that reads as no choice. */
+const moodChoiceOf = (value: unknown): string | undefined => {
   const choice =
     typeof value === 'object' && value !== null && 'choice' in value ? value.choice : undefined;
-  return choice === 'skipped'
-    ? 'Пропущено'
-    : choice === 'unpicked'
-      ? 'Без вибору'
-      : 'Обрано настрій';
+  return typeof choice === 'string' ? choice : undefined;
 };
+
+/** The Moods chosen by name, the most first, then the check-ins skipped and unpicked. */
+function moodRows(
+  counts: ReadonlyMap<string, number>,
+  named: readonly { readonly id: string; readonly name: string }[],
+): AnalyticsCount[] {
+  const names = new Map(named.map(({ id, name }) => [id, name]));
+  const chosen = [...counts]
+    .filter(([choice]) => !(choice in MOOD_NOT_CHOSEN))
+    .map(([choice, count]) => ({ key: names.get(choice) ?? choice, count }))
+    .toSorted((one, other) => other.count - one.count);
+  const notChosen = Object.entries(MOOD_NOT_CHOSEN).flatMap(([choice, key]) => {
+    const count = counts.get(choice);
+    return count === undefined ? [] : [{ key, count }];
+  });
+  return [...chosen, ...notChosen];
+}
 
 /** The kinds of record counted under «Інші записи» the admin has a name for. */
 const OTHER_KINDS: Readonly<Record<string, string>> = {
@@ -324,7 +343,9 @@ const into = (ids: string[]) => (id: string) => {
  * of the Day archive, the counts of History, Review answers, the Active Days
  * kept from before 1.0, confirmed Entries, Corrections worked through and
  * Curated Collections opened, and the Best result of each Game Mode after
- * the latest reset marker. Moods count by whether one was chosen, never which: they are personal. A record of no known kind, or one that does not read as its kind,
+ * the latest reset marker. Each Mood chosen counts by its name in the Edition card (one it
+ * no longer has keeps its id), the check-ins skipped or unpicked after them. A record of no
+ * known kind, or one that does not read as its kind,
  * is counted under «Інші записи» by the first part of its key, so nothing of
  * the Account is left unseen. A tombstone, a record deleted, is none.
  * The summary that opens the Edition reads the same fold: a count of none
@@ -403,8 +424,9 @@ export function editionRecords(
       }),
     (synced) =>
       prefixed('mood.', synced, (_, value) => {
-        const kind = moodKindOf(value);
-        moods.set(kind, (moods.get(kind) ?? 0) + 1);
+        const choice = moodChoiceOf(value);
+        if (choice === undefined) return false;
+        moods.set(choice, (moods.get(choice) ?? 0) + 1);
         return true;
       }),
     (synced) => of(readRecords(savedRecords.history, synced), into(history)),
@@ -488,13 +510,10 @@ export function editionRecords(
     freezes: true,
   });
   const level = card === undefined ? undefined : levelOf(card.levels, xp);
+  // The tiles show the XP, the Level and the Streaks; the Progress keeps what only it shows.
   const progress = [
-    `XP: ${String(xp)}`,
-    ...(level === undefined ? [] : [`Рівень: ${String(level.level)} · ${level.name}`]),
     ...(goal === undefined ? [] : [`Денна ціль: ${goal === null ? 'Без цілі' : wordsText(goal)}`]),
     ...(fold.met.size === 0 ? [] : [`Денну ціль виконано: ${String(fold.met.size)} дн.`]),
-    `Серія: ${String(streak.streak)} дн.`,
-    `Найкраща серія: ${String(streak.bestStreak)} дн.`,
     `Заморозки залишилось: ${String(streak.freezesHeld)}`,
     `Заморозки використано: ${String(fold.frozen.size)}`,
     ...[...fold.started].map(
@@ -609,7 +628,7 @@ export function editionRecords(
       name: nameIn(card?.badges)(badge),
       date,
     })),
-    moods: [...moods].map(([key, count]) => ({ key, count })),
+    moods: moodRows(moods, card?.moods ?? []),
   };
   return { overview, blocks: blocks.filter(({ lines }) => lines.length > 0) };
 }

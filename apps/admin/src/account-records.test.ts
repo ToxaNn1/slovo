@@ -24,6 +24,11 @@ const NAMES: RecordNames = {
   card: {
     badges: [],
     narratorVoices: [],
+    moods: [
+      { id: 'calm', name: 'Спокійно' },
+      { id: 'joyful', name: 'Радісно' },
+      { id: 'sad', name: 'Сумно' },
+    ],
     levels: LEVELS,
     categories: [
       { id: 'nature', displayName: 'Природа', description: 'Ліс і поле', tone: 'quiet' },
@@ -66,29 +71,25 @@ const STREAK_RECORDS = [
 ];
 
 test('the Account page shows the Level the Core derives from the XP and its name', () => {
-  const blocks = recordsBlocks([earned('x1', 1, 60), earned('x2', 2, 55)], NAMES, TODAY);
+  const { overview } = editionRecords([earned('x1', 1, 60), earned('x2', 2, 55)], NAMES, TODAY);
 
   const expected = levelOf(LEVELS, 115);
   expect(expected.level).toBe(2);
-  expect(linesOf(blocks, 'Прогрес')).toContain('Рівень: 2 · Початківець');
+  expect(overview.xp?.level).toMatchObject({ level: 2, name: 'Початківець' });
 });
 
 test('the Level waits for the Edition card, which holds the curve', () => {
-  const blocks = recordsBlocks([earned('x1', 1, 60)], { ...NAMES, card: undefined }, TODAY);
+  const { overview } = editionRecords([earned('x1', 1, 60)], { ...NAMES, card: undefined }, TODAY);
 
-  expect(linesOf(blocks, 'Прогрес')?.some((line) => line.startsWith('Рівень'))).toBe(false);
+  expect(overview.xp).toEqual({ total: 60, level: undefined });
 });
 
-test('the Account page words the progress the Core folds and derives, on today in Kyiv', () => {
+test('the Progress words only what the tiles do not show: the XP, the Level and the Streaks are left to them', () => {
   const blocks = recordsBlocks(STREAK_RECORDS, NAMES, TODAY);
 
   expect(linesOf(blocks, 'Прогрес')).toEqual([
-    'XP: 47',
-    'Рівень: 0 · Початківець',
     'Денна ціль: 10 слів',
     'Денну ціль виконано: 6 дн.',
-    'Серія: 8 дн.',
-    'Найкраща серія: 8 дн.',
     'Заморозки залишилось: 2',
     'Заморозки використано: 1',
   ]);
@@ -174,7 +175,7 @@ test('Review answers and the Word of the Day archive have lines of their own, Mo
       { key: 'wordOfTheDayArchive.2026-11-27', value: 'w_1' },
       { key: 'wordOfTheDayArchive.2026-11-28', value: 'w_2' },
       { key: 'wordOfTheDayArchive.2026-11-29', value: 'w_9' },
-      { key: 'mood.2026-11-28', value: { mood: 'calm' } },
+      { key: 'mood.2026-11-28', value: { date: '2026-11-28', choice: 'calm' } },
       { key: 'feed.position', value: 3 },
       { key: 'mystery.one', value: 1 },
     ],
@@ -237,7 +238,7 @@ test('the Quick Question off and the Daily Limit off read as off', () => {
 });
 
 test('the Streak counts only the Active Days after the latest reset marker, the ones kept from before 1.0 among them', () => {
-  const blocks = recordsBlocks(
+  const { blocks, overview } = editionRecords(
     [
       ...[24, 25, 26].map((day) => earned(`a${String(day)}`, day, 5)),
       xp('m26', 26, { kind: 'goal-met' }, 9),
@@ -250,14 +251,12 @@ test('the Streak counts only the Active Days after the latest reset marker, the 
     TODAY,
   );
 
-  const lines = linesOf(blocks, 'Прогрес');
-  expect(lines).toContain('Серія: 2 дн.');
-  expect(lines).toContain('Найкраща серія: 2 дн.');
-  expect(lines).not.toContain('Денну ціль виконано: 1 дн.');
+  expect(overview.streak).toEqual({ days: 2, best: 2 });
+  expect(linesOf(blocks, 'Прогрес')).not.toContain('Денну ціль виконано: 1 дн.');
 });
 
 test('a Break keeps the Streak and its days add nothing, cut at the day it ended early', () => {
-  const blocks = recordsBlocks(
+  const { overview } = editionRecords(
     [
       earned('a24', 24, 5),
       xp('b', 25, { kind: 'break', days: 5 }),
@@ -273,7 +272,7 @@ test('a Break keeps the Streak and its days add nothing, cut at the day it ended
     TODAY,
   );
 
-  expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
+  expect(overview.streak.days).toBe(3);
 });
 
 test('the overview opens with the facts of the blocks, from the same fold', () => {
@@ -301,8 +300,13 @@ test('the overview opens with the facts of the blocks, from the same fold', () =
         value: { mark: 'unknown', step: 1, reviewDay: '2026-11-30', learned: false },
       },
       { key: 'mood.2026-11-26', value: { date: '2026-11-26', choice: 'calm' } },
-      { key: 'mood.2026-11-27', value: { date: '2026-11-27', choice: 'tired' } },
+      { key: 'mood.2026-11-27', value: { date: '2026-11-27', choice: 'sad' } },
       { key: 'mood.2026-11-28', value: { date: '2026-11-28', choice: 'skipped' } },
+      { key: 'mood.2026-11-29', value: { date: '2026-11-29', choice: 'sad' } },
+      { key: 'mood.2026-11-25', value: { date: '2026-11-25', choice: 'gone' } },
+      { key: 'mood.2026-11-23', value: { date: '2026-11-23', choice: 'sad' } },
+      { key: 'mood.2026-11-22', value: { date: '2026-11-22', choice: 'gone' } },
+      { key: 'mood.2026-11-24', value: { date: '2026-11-24', choice: 'unpicked' } },
       { key: 'game.bestRight.stress', value: 9 },
       { key: 'settings.narratorVoice', value: 'v1' },
       { key: 'settings.theme', value: 'dark' },
@@ -323,19 +327,23 @@ test('the overview opens with the facts of the blocks, from the same fold', () =
     bests: [expect.objectContaining({ count: 9 })],
     badges: [{ name: 'Тиждень поспіль', date: '2026-11-27' }],
   });
-  // Moods are personal: how often the reader chose one, never which.
+  // Each Mood chosen by its name, the most first; one the Edition no longer has keeps its id.
   expect(overview.moods).toEqual([
-    { key: 'Обрано настрій', count: 2 },
+    { key: 'Сумно', count: 3 },
+    { key: 'gone', count: 2 },
+    { key: 'Спокійно', count: 1 },
     { key: 'Пропущено', count: 1 },
+    { key: 'Без вибору', count: 1 },
   ]);
   // The XP of each of the 30 days up to the latest with any, none where there is none.
   expect(overview.xpByDay).toHaveLength(30);
   expect(overview.xpByDay.at(0)).toEqual({ key: '2026-10-31', count: 0 });
   expect(overview.xpByDay.at(1)).toEqual({ key: '2026-11-01', count: 5 });
   expect(overview.xpByDay.at(-1)).toEqual({ key: '2026-11-29', count: 9 });
-  expect(linesOf(blocks, 'Прогрес')).toEqual(
-    expect.arrayContaining(['Серія: 8 дн.', 'Рівень: 0 · Початківець', 'XP: 47']),
-  );
+  // The tiles' facts show once: the Progress repeats none of them.
+  expect(
+    linesOf(blocks, 'Прогрес')?.filter((line) => /^(XP|Рівень|Серія|Найкраща серія):/.test(line)),
+  ).toEqual([]);
   // The Badges show as chips of the overview, no more lines of the Progress.
   expect(linesOf(blocks, 'Прогрес')?.some((line) => line.startsWith('Відзнака'))).toBe(false);
   // The words, Games and Moods show in the overview's charts, the Settings in their own block.

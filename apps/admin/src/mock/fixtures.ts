@@ -864,6 +864,11 @@ export const FIXTURES: AdminApiOutputs = {
     },
     onboardingNotificationTimes: { morning: '09:00', midday: '13:00', evening: '20:30' },
     badges: [{ id: 'streak-7', name: 'Тиждень поспіль' }],
+    moods: [
+      { id: 'calm', name: 'Спокійно' },
+      { id: 'joyful', name: 'Радісно' },
+      { id: 'sad', name: 'Сумно' },
+    ],
     stressVowels: ['а', 'е', 'є', 'и', 'і', 'ї', 'о', 'у', 'ю', 'я'],
     gameModes: [
       { id: 'pairs', name: 'Пари' },

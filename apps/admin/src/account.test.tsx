@@ -73,8 +73,6 @@ test("a Власник opens a reader's Account from the list and reads its reco
   expect(within(facts('Знаю')).getByText('обрій')).toBeDefined();
   expect(within(facts('Не знаю')).getByText('шпарка')).toBeDefined();
   const progress = within(facts('Прогрес'));
-  // 15 + 5 XP; the 7 XP before the reset marker of «Скинути прогрес» count no more.
-  expect(progress.getByText('XP: 20')).toBeDefined();
   expect(progress.getByText('Денна ціль: 25 слів')).toBeDefined();
   expect(progress.getByText('Заморозки використано: 1')).toBeDefined();
   expect(progress.getByText(/Перерва з 5 лист\. 2026 р\. · 3 дн\./)).toBeDefined();
@@ -254,13 +252,9 @@ test('the Account page folds the XP log as the Core does: only the records after
   // The Level waits for the Edition card; the Streak ended long before today.
   await waitFor(() => {
     expect(progress.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'XP: 4',
-      'Рівень: 0 · Новачок',
       // A reset leaves the Daily Goal set before it, as the Core folds it.
       'Денна ціль: 25 слів',
       'Денну ціль виконано: 1 дн.',
-      'Серія: 0 дн.',
-      'Найкраща серія: 1 дн.',
       'Заморозки залишилось: 1',
       'Заморозки використано: 1',
     ]);
@@ -301,7 +295,7 @@ const barsOf = (page: Awaited<ReturnType<typeof openFromList>>, name: string) =>
       return `${String(label?.textContent)}: ${String(count?.textContent)}`;
     });
 
-test('the Games read as bars per Game Mode, the Moods as how often one was chosen', async () => {
+test('the Games read as bars per Game Mode, the Moods as each Mood chosen by its name and count', async () => {
   backend();
   const at = (id: string, mode: string, right: boolean) =>
     xpRecord(id, {
@@ -318,11 +312,22 @@ test('the Games read as bars per Game Mode, the Moods as how often one was chose
     at('a4', 'pairs', false),
     { key: 'mood.2026-11-03', value: { date: '2026-11-03', choice: 'calm' } },
     { key: 'mood.2026-11-04', value: { date: '2026-11-04', choice: 'skipped' } },
+    { key: 'mood.2026-11-05', value: { date: '2026-11-05', choice: 'joyful' } },
+    { key: 'mood.2026-11-06', value: { date: '2026-11-06', choice: 'joyful' } },
+    { key: 'mood.2026-11-07', value: { date: '2026-11-07', choice: 'unpicked' } },
   ]);
   const page = await openFromList();
 
   expect(barsOf(page, 'Ігри')).toEqual(['Гра «Вгадай слово»: 2', 'Гра «Пари»: 0']);
-  expect(barsOf(page, 'Настрої')).toEqual(['Обрано настрій: 1', 'Пропущено: 1']);
+  await waitFor(() => {
+    expect(barsOf(page, 'Настрої')).toEqual([
+      'Радісно: 2',
+      'Спокійно: 1',
+      'Пропущено: 1',
+      'Без вибору: 1',
+    ]);
+  });
+  expect(page.queryByText('лише чи обрано, не який')).toBeNull();
 });
 
 test('the Account page names every setting and its value in Ukrainian, and one it does not know as it is kept', async () => {
@@ -447,10 +452,6 @@ test('the Account page reads the XP days the Core folds old records into, beside
 
   await waitFor(() => {
     expect(linesOf(page, 'Прогрес')).toEqual([
-      'XP: 13',
-      'Рівень: 0 · Новачок',
-      'Серія: 0 дн.',
-      'Найкраща серія: 1 дн.',
       'Заморозки залишилось: 2',
       'Заморозки використано: 1',
     ]);
