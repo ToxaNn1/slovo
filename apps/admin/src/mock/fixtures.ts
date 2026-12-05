@@ -402,6 +402,12 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-06', average: 5.5 },
       { key: '2026-11-07', average: 6.1 },
     ],
+    openings: [
+      { key: 'icon', count: 120 },
+      { key: 'notification', count: 50 },
+      { key: 'widget', count: 20 },
+      { key: 'collectionLink', count: 10 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsAudience: {
