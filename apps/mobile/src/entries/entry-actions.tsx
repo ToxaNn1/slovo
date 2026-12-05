@@ -281,7 +281,7 @@ function EntryShareSheet({
       }}
       onShare={(view, format) =>
         share(view, card.entryId, format, () => {
-          void composition.analytics.shareCardShared('entry');
+          void composition.analytics.shareCardShared('entry', card.entryId);
         })
       }
       onClose={onClose}

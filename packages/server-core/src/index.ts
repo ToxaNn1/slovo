@@ -40,6 +40,7 @@ export {
   type AnalyticsOverview,
   type AnalyticsScreens,
   type AnalyticsHabits,
+  type AnalyticsSnapshots,
   type GameModeCounts,
   type ScreenTaps,
   type PostHogRead,

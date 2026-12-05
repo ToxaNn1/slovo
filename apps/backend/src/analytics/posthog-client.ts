@@ -189,7 +189,22 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     sql: `SELECT coalesce(toString(properties.${property}), '') AS key, count() FROM events WHERE event = '${event}' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
     values,
   });
+  /** The readers, by PostHog's person, by a number of their newest weekly snapshot in the period. */
+  const newestSnapshotBy = (property: string) => ({
+    sql: `SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.${property}, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND ${IN_PERIOD} GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key`,
+    values,
+  });
   switch (query.kind) {
+    case 'snapshotStreak':
+      return newestSnapshotBy('streak');
+    case 'snapshotLevel':
+      return newestSnapshotBy('level');
+    case 'snapshotFavorites':
+      return newestSnapshotBy('favorites');
+    case 'snapshotCollections':
+      return newestSnapshotBy('collections');
+    case 'snapshotKnown':
+      return newestSnapshotBy('known');
     case 'dailyGoalsChosen':
       return eventsOrReadersBy(
         'dailyGoalChanged',
@@ -296,6 +311,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
         sql: `SELECT toString(properties.kind) AS key, count() FROM events WHERE event = 'notificationOpened' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
         values,
       };
+    case 'appOpenings':
+      return {
+        sql: `SELECT toString(properties.entryPoint) AS key, count() FROM events WHERE event = 'appOpened' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
     case 'onboardingSteps':
       return byPerson('onboardingStepViewed', 'properties.step');
     case 'onboardingFinished':
@@ -326,6 +346,27 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return eventsBy('shareCardShared', 'card');
     case 'searchesWithoutResultByLength':
       return eventsBy('searchNoResult', 'queryLength');
+    case 'pronunciationsByNarratorVoice':
+      return eventsBy('pronunciationPlayed', 'narratorVoice');
+    case 'dailyCrosswordSeconds': {
+      // One row per figure of the solves with a Solve time; none while there were none.
+      const solved = `FROM events WHERE event = 'dailyCrosswordSolved' AND ${IN_PERIOD} AND properties.durationSeconds IS NOT NULL HAVING count() > 0`;
+      const seconds = 'toFloat(properties.durationSeconds)';
+      return {
+        sql: [
+          `SELECT 'solves' AS key, count() ${solved}`,
+          `SELECT 'median' AS key, quantile(0.5)(${seconds}) ${solved}`,
+          `SELECT 'lower' AS key, quantile(0.25)(${seconds}) ${solved}`,
+          `SELECT 'upper' AS key, quantile(0.75)(${seconds}) ${solved}`,
+        ].join(' UNION ALL '),
+        values,
+      };
+    }
+    case 'notificationHours':
+      return {
+        sql: `SELECT concat(replaceOne(toString(properties.setting), 'notificationTime.', ''), ' ', toString(properties.value)) AS key, count() FROM events WHERE event = 'settingChanged' AND properties.setting IN ('notificationTime.word', 'notificationTime.reminder') AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
   }
 }
 

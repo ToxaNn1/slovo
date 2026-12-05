@@ -20,7 +20,7 @@ import type {
   PullRequest,
   RecentCiRun,
   Release,
-  SignInLimit,
+  CountedLimit,
 } from '@slovo/contracts/admin-api';
 
 /** The current time, injected so the rules that read it stay testable. */
@@ -438,6 +438,31 @@ export type AnalyticsQuery =
       readonly limit: number;
     }
   | {
+      /** The pronunciation plays by the Narrator Voice that spoke (key: its id; empty for a play sent without it). */
+      readonly kind: 'pronunciationsByNarratorVoice';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Solve time of the Daily Crosswords solved with one: how many
+       * (key: `solves`), the median seconds (key: `median`) and the lower and
+       * upper quartile (keys: `lower`, `upper`); no row while none was solved.
+       */
+      readonly kind: 'dailyCrosswordSeconds';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The changes of a Notification time by its slot and hour (key: `word`
+       * or `reminder`, one space, then the hour 0 to 23).
+       */
+      readonly kind: 'notificationHours';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
       readonly kind: 'npsScores';
       readonly editionIds: readonly string[];
@@ -456,6 +481,27 @@ export type AnalyticsQuery =
         | 'favoritesRemovedByEntryKind'
         | 'sharesByCard'
         | 'searchesWithoutResultByLength';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The readers, by PostHog's person, by each number of their newest weekly
+       * snapshot in the period (key: the number): the Streak, the Level, the
+       * Favorites, Collections and Known counts.
+       */
+      readonly kind:
+        | 'snapshotStreak'
+        | 'snapshotLevel'
+        | 'snapshotFavorites'
+        | 'snapshotCollections'
+        | 'snapshotKnown';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
+      readonly kind: 'appOpenings';
       readonly editionIds: readonly string[];
       readonly period: AnalyticsPeriod;
     }
@@ -569,7 +615,7 @@ export interface RateLimits {
 
 /** What the Sign-in counts count: a Sign-in code sent, or a request a sign-in limit refused. */
 export type SignInEvent =
-  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: SignInLimit };
+  { readonly kind: 'code-sent' } | { readonly kind: 'refused'; readonly limit: CountedLimit };
 
 /** The count of one Sign-in event on one Kyiv day `YYYY-MM-DD`. */
 export interface SignInDayCount {
@@ -770,6 +816,18 @@ export interface CounterStore {
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;
+  /** Adds one to the Edition's count of the word Search found nothing for on the day, `YYYY-MM-DD` in Kyiv. */
+  addSearchNotFound(editionId: string, word: string, day: string): Promise<void>;
+  /**
+   * The words Search found nothing for in the Editions on the Kyiv days of
+   * the period, each with its count summed, the most first and the lower word
+   * winning a tie, at most `limit`.
+   */
+  searchNotFound(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<readonly WordNotFound[]>;
   /**
    * The sums of the deltas of the Editions' Entries on the Kyiv days of the
    * period, each Entry's never below zero.
@@ -795,6 +853,27 @@ export interface CounterStore {
     period: AnalyticsPeriod,
     limit: number,
   ): Promise<TopWords>;
+  /**
+   * The Editions' Entries of any kind with the highest count of each use,
+   * the most first, at most `limit` of each, of the Kyiv days of the period,
+   * summed over the Editions; an Entry with no count of a use is not among
+   * them.
+   */
+  topEntries(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<TopEntries>;
+  /**
+   * The Editions' Words with at least `minAnswers` Game answers on the Kyiv
+   * days of the period, the lowest share right first, at most `limit`.
+   */
+  gameAnswers(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    minAnswers: number,
+    limit: number,
+  ): Promise<readonly GameAnswers[]>;
   /**
    * The Editions' Words most added to Favorites in each ISO week whose
    * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
@@ -830,10 +909,38 @@ export interface TopWord {
 }
 
 /** The Words most marked Known, Unknown and kept in Favorites. */
+/** A word Search found nothing for, with how many times it was searched. */
+export interface WordNotFound {
+  readonly word: string;
+  readonly count: number;
+}
+
 export interface TopWords {
   readonly known: readonly TopWord[];
   readonly unknown: readonly TopWord[];
   readonly saved: readonly TopWord[];
+}
+
+/** An Entry of any kind among the most used one way, named by its text as the content database keeps it. */
+export interface TopEntry {
+  readonly entryId: string;
+  readonly label: string;
+  readonly count: number;
+}
+
+/** The Entries most seen, listened to and shared. */
+export interface TopEntries {
+  readonly seen: readonly TopEntry[];
+  readonly listened: readonly TopEntry[];
+  readonly shared: readonly TopEntry[];
+}
+
+/** A Word's right and wrong Game answers. */
+export interface GameAnswers {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly right: number;
+  readonly wrong: number;
 }
 
 /** The sums of the Community Counters of some Editions. */

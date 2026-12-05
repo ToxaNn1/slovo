@@ -30,7 +30,7 @@ import type {
   Scenario,
   WordPostCarousel,
 } from '@slovo/contracts/studio';
-import { SIGN_IN_LIMITS } from '@slovo/contracts/admin-api';
+import { COUNTER_LIMITS, SIGN_IN_LIMITS } from '@slovo/contracts/admin-api';
 import type { Actor, Alert, CiJob, Json } from '@slovo/server-core';
 import { sql } from 'drizzle-orm';
 import {
@@ -203,7 +203,7 @@ export const signInCounts = pgTable(
     check(
       'sign_in_counts_counted',
       sql.raw(
-        `"counted" in (${['code-sent', ...SIGN_IN_LIMITS].map((name) => `'${name}'`).join(', ')})`,
+        `"counted" in (${['code-sent', ...SIGN_IN_LIMITS, ...COUNTER_LIMITS].map((name) => `'${name}'`).join(', ')})`,
       ),
     ),
   ],
@@ -334,6 +334,16 @@ export const communityCounters = pgTable(
     unknown: integer('unknown').notNull().default(0),
     /** The readers who keep the Entry in their Favorites. */
     saved: integer('saved').notNull().default(0),
+    /** The times the Entry was seen, of every reader. */
+    seen: integer('seen').notNull().default(0),
+    /** The times its Pronunciation was listened to. */
+    listened: integer('listened').notNull().default(0),
+    /** The times it was shared. */
+    shared: integer('shared').notNull().default(0),
+    /** The right answers about it in a Game. */
+    gameRight: integer('game_right').notNull().default(0),
+    /** The wrong answers about it in a Game. */
+    gameWrong: integer('game_wrong').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.entryId] })],
 );
@@ -366,7 +376,7 @@ export const questionnaireCounters = pgTable(
   'questionnaire_counters',
   {
     editionId: text('edition_id').notNull(),
-    /** The question answered: `level` or `why` (the rows of `who`, its name before, are kept). */
+    /** The question answered: `level`, `why` or `source` (the rows of `who`, its name before, are kept). */
     question: text('question').notNull(),
     /** The id of the option chosen. */
     answer: text('answer').notNull(),
@@ -393,6 +403,11 @@ export const communityCounterDays = pgTable(
     known: integer('known').notNull().default(0),
     unknown: integer('unknown').notNull().default(0),
     saved: integer('saved').notNull().default(0),
+    seen: integer('seen').notNull().default(0),
+    listened: integer('listened').notNull().default(0),
+    shared: integer('shared').notNull().default(0),
+    gameRight: integer('game_right').notNull().default(0),
+    gameWrong: integer('game_wrong').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.day, table.entryId] })],
 );
@@ -432,6 +447,24 @@ export const statisticsOffCounters = pgTable(
     count: integer('count').notNull(),
   },
   (table) => [primaryKey({ columns: [table.editionId, table.day] })],
+);
+
+/**
+ * The queries Search found nothing for, of each Edition, Kyiv day and word,
+ * lower-cased: counts only, with no row and no column that names a reader.
+ */
+export const searchNotFoundCounters = pgTable(
+  'search_not_found_counters',
+  {
+    editionId: text('edition_id').notNull(),
+    /** The Kyiv day the queries arrived on. */
+    day: date('day', { mode: 'string' }).notNull(),
+    /** The query, one word of the Edition's letters, lower-cased. */
+    word: text('word').notNull(),
+    /** The queries of the day. */
+    count: integer('count').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.editionId, table.day, table.word] })],
 );
 
 /**

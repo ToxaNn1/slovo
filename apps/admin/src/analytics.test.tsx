@@ -117,6 +117,18 @@ test('«Огляд» shows the Entries seen in one Visit, and says it is an aver
   ).toBeDefined();
 });
 
+test('«Огляд» shows the openings of the app by entry point, each with its share, the most first', async () => {
+  const { section } = await openAnalytics();
+  const card = within(await section.findByRole('figure', { name: 'Звідки відкривають' }));
+
+  expect(card.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Іконка12060 % відкриттів',
+    'Сповіщення5025 % відкриттів',
+    'Віджет2010 % відкриттів',
+    'Посилання на добірку105 % відкриттів',
+  ]);
+});
+
 test('«Аудиторія» draws the devices, the app versions and the countries', async () => {
   const { section } = await openAnalytics('Аудиторія');
 
@@ -254,6 +266,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsAudience', () => ({
@@ -277,6 +290,12 @@ test('every card says «Немає даних» when its read has no data', asyn
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
+    override('analyticsContent', () => ({
+      ...FIXTURES.analyticsContent,
+      entries: { seen: [], listened: [], shared: [] },
+      hardest: [],
+    })),
+    override('analyticsSearchNotFound', () => ({ words: [] })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
     Огляд: [
@@ -285,6 +304,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       'Час у застосунку',
       'Утримання',
       'Записи за одні відвідини',
+      'Звідки відкривають',
     ],
     Аудиторія: [
       'Пристрої',
@@ -301,6 +321,13 @@ test('every card says «Немає даних» when its read has no data', asyn
     Ігри: ['Ігри'],
     Екрани: ['Екрани', 'Функції', 'Дотики'],
     'Онбординг і налаштування': ['Відповіді анкети'],
+    Вміст: [
+      'Найчастіше переглядали',
+      'Найчастіше слухали',
+      'Найчастіше ділилися',
+      'Найважчі слова в іграх',
+      'Не знайдено в пошуку',
+    ],
   };
   const { user } = await openAnalytics();
   for (const [tab, names] of Object.entries(cards)) {
@@ -324,6 +351,7 @@ test('the median of the Відвідини says «Немає даних» when t
       retention: [],
       entriesPerVisit: null,
       entriesPerVisitByDay: [],
+      openings: [],
       fetchedAt: FETCHED_AT,
     })),
   );
@@ -419,6 +447,10 @@ test('the questionnaire answers come grouped per question, in Ukrainian, with co
   ]);
   expect(section.getByText('Відповіли 17 разів')).toBeDefined();
   expect(await answersOf('«Навіщо тобі рідкісні слова?»')).toEqual(['Грати зі словами5 · 100 %']);
+  expect(await answersOf('«Звідки ви дізналися про SLOVO?»')).toEqual([
+    'TikTok3 · 75 %',
+    'Від друзів1 · 25 %',
+  ]);
   expect(await answersOf('«Скільки слів на день?»')).toEqual([
     '10 слів на день6 · 75 %',
     'Без цілі (крок пропущено)2 · 25 %',
@@ -428,6 +460,38 @@ test('the questionnaire answers come grouped per question, in Ukrainian, with co
     'Без нагадувань1 · 25 %',
   ]);
   expect(await answersOf('«Хто ви?» (старі версії застосунку)')).toEqual(['student2 · 100 %']);
+});
+
+// Ticket #2495: «Звідки ви дізналися про SLOVO?» beside the two questions.
+const SOURCE = '«Звідки ви дізналися про SLOVO?»';
+
+test('«Звідки ви дізналися?» comes after the two questions', async () => {
+  const { section } = await openAnalytics('Онбординг і налаштування');
+  await section.findByRole('figure', { name: SOURCE });
+  const questions = section
+    .getAllByRole('figure')
+    .map((figure) => figure.getAttribute('aria-label') ?? '')
+    .filter((label) => label.startsWith('«'));
+  expect(questions).toEqual([
+    '«Як добре ти знаєш мову?»',
+    '«Навіщо тобі рідкісні слова?»',
+    SOURCE,
+    '«Скільки слів на день?»',
+    '«Коли нагадати?»',
+    '«Хто ви?» (старі версії застосунку)',
+  ]);
+});
+
+test('«Звідки ви дізналися?» says «Немає даних» while none of its answers came', async () => {
+  server.use(
+    override('analyticsOnboarding', () => ({
+      ...FIXTURES.analyticsOnboarding,
+      answers: FIXTURES.analyticsOnboarding.answers.filter(({ question }) => question !== 'source'),
+    })),
+  );
+  const { section } = await openAnalytics('Онбординг і налаштування');
+  const source = await section.findByRole('figure', { name: SOURCE });
+  expect(source.textContent).toContain('Немає даних');
 });
 
 test('the top Words of each mark come as the Lemma and its readers, the most first, and say so when none is marked', async () => {
@@ -443,6 +507,24 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
   expect(section.getByRole('figure', { name: 'Найчастіше в Улюбленому' }).textContent).toContain(
     'Ще ніхто не додав',
   );
+});
+
+test('«Вміст» names the Entries most seen, listened to and shared, and the hardest Words with their share right, the most first', async () => {
+  const { section } = await openAnalytics('Вміст');
+  await section.findByRole('list', { name: 'Найчастіше переглядали' });
+  const listOf = (label: string) =>
+    within(section.getByRole('list', { name: label }))
+      .getAllByRole('listitem')
+      .map(({ textContent }) => textContent);
+
+  expect(listOf('Найчастіше переглядали')).toEqual(['1обручик120', '2бити байдики80']);
+  expect(listOf('Найчастіше слухали')).toEqual(['1обручик12']);
+  expect(listOf('Найважчі слова в іграх')).toEqual([
+    '1жмут20 % правильних · 10 відповідей',
+    '2обручик75 % правильних · 40 відповідей',
+  ]);
+  const shared = within(section.getByRole('figure', { name: 'Найчастіше ділилися' }));
+  expect(shared.getByText('Немає даних')).toBeDefined();
 });
 
 test('«Ігри» shows the Games of each mode by the Edition names', async () => {
@@ -575,6 +657,8 @@ test('the Counters and the answers say «Немає даних» for a period wi
       unknown: 0,
       saved: 0,
       top: { known: [], unknown: [], saved: [] },
+      entries: { seen: [], listened: [], shared: [] },
+      hardest: [],
       countedFrom: '2026-11-01',
     })),
     override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
@@ -582,7 +666,8 @@ test('the Counters and the answers say «Немає даних» for a period wi
   const { user } = await openAnalytics();
 
   const content = await openTab(user, 'Вміст');
-  expect(await content.findByText('Немає даних')).toBeDefined();
+  const counters = within(await content.findByRole('figure', { name: 'Лічильники спільноти' }));
+  expect(counters.getByText('Немає даних')).toBeDefined();
   expect(content.queryByText(/^Рахуємо з/)).toBeNull();
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
@@ -612,6 +697,7 @@ const CONTENT_USE_CARDS = [
   'Знаю і Не знаю за категоріями',
   'Знаю і Не знаю за видами записів',
   'Вимова',
+  'Вимова за голосами',
   'Історія слова',
   'Додали в Улюблене',
   'Прибрали з Улюбленого',
@@ -647,6 +733,12 @@ test('«Вміст» shows the uses by Entry kind, the Share Cards by kind and t
   expect(await rowsOf(section, 'Пошук без результатів')).toEqual(['3 літери8', '12 літер1']);
 });
 
+test('«Вміст» shows the pronunciation plays by Narrator Voice, by the names the Edition card gives', async () => {
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await rowsOf(section, 'Вимова за голосами')).toEqual(['Тарас12', 'Соломія3']);
+});
+
 test('every card of «Вміст» from PostHog says «Немає даних» when its event never came', async () => {
   server.use(
     override('analyticsContentUse', () => ({
@@ -654,6 +746,7 @@ test('every card of «Вміст» from PostHog says «Немає даних» w
       marksByCategory: [],
       marksByEntryKind: [],
       pronunciations: [],
+      pronunciationsByNarratorVoice: [],
       historyOpens: [],
       favoritesAdded: [],
       favoritesRemoved: [],
@@ -690,6 +783,7 @@ test('«Вміст» reads its own procedures only, over the Edition and the per
       '/editions/all/analytics/content',
       '/editions/all/analytics/content-use',
       '/editions/all/analytics/favorites-adds',
+      '/editions/all/analytics/search-not-found',
     ]),
   );
   server.events.removeAllListeners();
@@ -712,4 +806,37 @@ test('«Вміст» reads PostHog over the Edition and the period chosen', asyn
     ).toBe(true);
   });
   server.events.removeAllListeners();
+});
+
+test('«Вміст» lists the Words Search did not find with how often, the most first, over the Edition and the period chosen', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?tab=content&edition=uk&period=1d');
+  const requests: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    requests.push(decodeURIComponent(request.url));
+  });
+  render(<Admin />);
+  const panel = within(await screen.findByRole('tabpanel', { name: 'Вміст' }));
+  const list = within(await panel.findByRole('list', { name: 'Не знайдено в пошуку' }));
+
+  expect(list.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    '1жмуток14',
+    '2обручик3',
+  ]);
+  const { from, to } = periodDays('1d', new Date());
+  expect(
+    requests.some((url) =>
+      url.includes(`/admin/editions/uk/analytics/search-not-found?from=${from}&to=${to}`),
+    ),
+  ).toBe(true);
+  server.events.removeAllListeners();
+});
+
+test('«Вміст» says when the Words not found are unavailable, and the Community Counters stay', async () => {
+  server.use(
+    override('analyticsSearchNotFound', () => refusal(500, { code: 'INTERNAL_SERVER_ERROR' })),
+  );
+  const { section } = await openAnalytics('Вміст');
+
+  expect(await section.findByText('Ненайдені слова недоступні')).toBeDefined();
+  expect(await section.findByRole('list', { name: 'Найчастіше переглядали' })).toBeDefined();
 });

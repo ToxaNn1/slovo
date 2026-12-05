@@ -1173,7 +1173,9 @@ describe('the UA Edition addresses the reader with «ти»', () => {
     const texts = textsOf(readJson('uk', 'strings'), '');
 
     expect(texts.length).toBeGreaterThan(100);
-    expect(texts.filter(([, text]) => vy.test(text))).toEqual([]);
+    // #2495: the Власник's own words for the source question, kept verbatim (ADR 0146).
+    const ownersWords = new Set(['onboarding.source.title']);
+    expect(texts.filter(([path, text]) => !ownersWords.has(path) && vy.test(text))).toEqual([]);
   });
 
   it('has no «ви» form in what the Mascot says', () => {

@@ -431,6 +431,7 @@ export const FIXTURES: AdminApiOutputs = {
       { limit: 'googleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
       { limit: 'appleSignInsPerIp', perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0]) },
     ],
+    counterRefusals: { searchNotFoundPerIp: daysTo8Nov([0, 0, 1, 0, 0, 2, 0]) },
   },
   getAccount: {
     account: ACCOUNT,
@@ -465,6 +466,12 @@ export const FIXTURES: AdminApiOutputs = {
     entriesPerVisitByDay: [
       { key: '2026-11-06', average: 5.5 },
       { key: '2026-11-07', average: 6.1 },
+    ],
+    openings: [
+      { key: 'icon', count: 120 },
+      { key: 'notification', count: 50 },
+      { key: 'widget', count: 20 },
+      { key: 'collectionLink', count: 10 },
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
@@ -560,6 +567,7 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-06', count: 21 },
       { key: '2026-11-07', count: 25 },
     ],
+    dailyCrosswordTime: { solves: 24, medianSeconds: 152, lowerSeconds: 92, upperSeconds: 240 },
     reviewAnswers: [
       { key: 'known', count: 230 },
       { key: 'unknown', count: 70 },
@@ -571,6 +579,47 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     moodsUnpickedByDay: [],
     moodsSkippedByDay: [],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsSnapshots: {
+    streak: [
+      { key: '0', count: 4 },
+      { key: '1', count: 10 },
+      { key: '3', count: 6 },
+      { key: '7', count: 3 },
+      { key: '14', count: 2 },
+      { key: '30', count: 1 },
+      { key: '100', count: 0 },
+    ],
+    level: [
+      { key: '0', count: 3 },
+      { key: '1', count: 8 },
+      { key: '3', count: 5 },
+      { key: '5', count: 2 },
+      { key: '10', count: 1 },
+      { key: '20', count: 0 },
+    ],
+    favorites: [
+      { key: '0', count: 0 },
+      { key: '1', count: 12 },
+      { key: '10', count: 7 },
+      { key: '50', count: 2 },
+      { key: '100', count: 1 },
+    ],
+    collections: [
+      { key: '0', count: 9 },
+      { key: '1', count: 5 },
+      { key: '2', count: 3 },
+      { key: '5', count: 2 },
+      { key: '10', count: 1 },
+    ],
+    known: [
+      { key: '0', count: 0 },
+      { key: '1', count: 14 },
+      { key: '50', count: 6 },
+      { key: '200', count: 2 },
+      { key: '500', count: 0 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsScreens: {
@@ -637,7 +686,25 @@ export const FIXTURES: AdminApiOutputs = {
       known: [{ entryId: 'w_vesna', lemma: 'весна', count: 300 }],
       saved: [],
     },
+    entries: {
+      seen: [
+        { entryId: 'w_obruchyk', label: 'обручик', count: 120 },
+        { entryId: 'i_bytybaidyky', label: 'бити байдики', count: 80 },
+      ],
+      listened: [{ entryId: 'w_obruchyk', label: 'обручик', count: 12 }],
+      shared: [],
+    },
+    hardest: [
+      { entryId: 'w_zhmut', lemma: 'жмут', right: 2, wrong: 8, rightPercent: 20 },
+      { entryId: 'w_obruchyk', lemma: 'обручик', right: 30, wrong: 10, rightPercent: 75 },
+    ],
     countedFrom: '2026-11-01',
+  },
+  analyticsSearchNotFound: {
+    words: [
+      { word: 'жмуток', count: 14 },
+      { word: 'обручик', count: 3 },
+    ],
   },
   analyticsFavoritesAdds: {
     weeks: [
@@ -707,6 +774,10 @@ export const FIXTURES: AdminApiOutputs = {
       answers: 10,
       score: 40,
     },
+    notificationHours: [
+      { hour: 7, word: 6, reminder: 1 },
+      { hour: 21, word: 0, reminder: 2 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsContentUse: {
@@ -723,6 +794,10 @@ export const FIXTURES: AdminApiOutputs = {
     pronunciations: [
       { key: 'word', count: 30 },
       { key: 'idiom', count: 2 },
+    ],
+    pronunciationsByNarratorVoice: [
+      { key: 'Тарас', count: 12 },
+      { key: 'Соломія', count: 3 },
     ],
     historyOpens: [{ key: 'word', count: 5 }],
     favoritesAdded: [{ key: 'word', count: 7 }],
@@ -746,6 +821,8 @@ export const FIXTURES: AdminApiOutputs = {
       { question: 'level', answer: 'good', count: 12 },
       { question: 'notificationTime', answer: 'morning', count: 3 },
       { question: 'notificationTime', answer: 'none', count: 1 },
+      { question: 'source', answer: 'friends', count: 1 },
+      { question: 'source', answer: 'tiktok', count: 3 },
       { question: 'who', answer: 'student', count: 2 },
       { question: 'why', answer: 'play', count: 5 },
     ],
@@ -770,6 +847,10 @@ export const FIXTURES: AdminApiOutputs = {
         { id: 'dont-know', label: 'Не знаю', rarityTest: true },
       ],
       why: [{ id: 'play', label: 'Грати зі словами', kindWeights: { idiom: 'more' } }],
+      source: [
+        { id: 'tiktok', label: 'TikTok' },
+        { id: 'friends', label: 'Від друзів' },
+      ],
       selfRating: [{ id: 'few', label: 'Знаю мало рідкісних слів', offerRarityTest: false }],
     },
     onboardingNotificationTimes: { morning: '09:00', midday: '13:00', evening: '20:30' },

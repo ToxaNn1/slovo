@@ -93,6 +93,25 @@ describe('the Sign-in counts of Безпека', () => {
     );
   });
 
+  it('count a refusal of the Words not found by Search from one IP address', async () => {
+    const backend = await ownBackend();
+    const client = backend.clientFrom(newIp());
+    // The IP address's limit takes 100 Words not found in a day.
+    for (let sent = 0; sent < 100; sent += 1)
+      await client.counters.searchNotFound({ editionId: 'uk', query: 'жмут' });
+    await expect(
+      client.counters.searchNotFound({ editionId: 'uk', query: 'жмут' }),
+    ).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+
+    const owner = await signedInAdmin(backend, 'owner');
+    const counts = await owner.client.admin.signInCounts({ period: '1d' });
+
+    expect(counts.counterRefusals).toEqual({ searchNotFoundPerIp: perDay(1, { 0: 1 }) });
+    expect(
+      counts.refusals.every(({ perDay: days }) => days.every(({ count }) => count === 0)),
+    ).toBe(true);
+  });
+
   it('leave a request standing when its count fails to be written', async () => {
     const backend = await ownBackend();
     await backend.database.db.execute(sql`drop table sign_in_counts`);

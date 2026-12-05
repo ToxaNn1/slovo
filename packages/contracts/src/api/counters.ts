@@ -42,28 +42,56 @@ export const NotificationTimeBucketSchema = z.enum([
 
 export type NotificationTimeBucket = z.infer<typeof NotificationTimeBucketSchema>;
 
+/** The most characters of a query Search found nothing for that the backend counts. */
+export const SEARCH_NOT_FOUND_MAX_LENGTH = 30;
+
 /** A change of one count: one taken away, none or one added. */
 const DeltaSchema = z.literal([-1, 0, 1]);
+
+/** A change of a mark an event may leave out, read as none. */
+const MarkDeltaSchema = DeltaSchema.optional().transform((delta) => delta ?? 0);
+
+/** The most of one use an event counts, so no device can inflate an Entry's totals at once. */
+export const MAX_USES_PER_EVENT = 1000;
+
+/** How many times a reader used an Entry one way since the last batch. */
+const UsesSchema = z.int().min(0).max(MAX_USES_PER_EVENT).optional();
 
 /**
  * What one Entry's counts change by, as the device counted it: a
  * mark added or removed, a move Known ↔ Unknown, a Favorite added or
- * removed. An Entry holds at most one mark, so known and unknown never change
- * the same way at once, and an event changes something.
+ * removed; and how many times it was seen, its Pronunciation listened to, it
+ * was shared, and answered right and wrong in a Game. Each count of use is
+ * optional, so an event of builds before them reads as before, and a mark
+ * left out changes nothing, so an event of uses alone is taken (ADR 0031). An
+ * Entry holds at most one mark, so known and unknown never change the same
+ * way at once, and an event changes something.
  */
 const CounterEventSchema = z
   .strictObject({
     entryId: EntryIdSchema,
-    known: DeltaSchema,
-    unknown: DeltaSchema,
-    saved: DeltaSchema,
+    known: MarkDeltaSchema,
+    unknown: MarkDeltaSchema,
+    saved: MarkDeltaSchema,
+    seen: UsesSchema,
+    listened: UsesSchema,
+    shared: UsesSchema,
+    gameRight: UsesSchema,
+    gameWrong: UsesSchema,
   })
   .refine((event) => Math.abs(event.known + event.unknown) <= 1, {
     error: 'An Entry holds at most one mark: known and unknown cannot change the same way',
   })
-  .refine((event) => event.known !== 0 || event.unknown !== 0 || event.saved !== 0, {
-    error: 'An event changes something',
-  });
+  .refine(
+    (event) =>
+      event.known !== 0 ||
+      event.unknown !== 0 ||
+      event.saved !== 0 ||
+      [event.seen, event.listened, event.shared, event.gameRight, event.gameWrong].some(
+        (uses) => uses !== undefined && uses > 0,
+      ),
+    { error: 'An event changes something' },
+  );
 
 /** What one Entry's counts change by, as one device counted it. */
 export type CounterEvent = z.output<typeof CounterEventSchema>;
@@ -99,7 +127,7 @@ export const countersContract = {
       successStatus: 202,
       summary: 'Count the changes of marks and Favorites a device made',
       description:
-        'Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1; a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.',
+        'Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1 (0 when left out), and may add how many times the Entry was seen, its Pronunciation listened to, it was shared, and answered right and wrong in a Game (`seen`, `listened`, `shared`, `gameRight`, `gameWrong`, each 0 to 1000; the read does not answer them); a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.',
       tags: ['counters'],
     })
     .errors({
@@ -169,7 +197,7 @@ export const countersContract = {
       successStatus: 202,
       summary: 'Count one answer of the onboarding questionnaire',
       description:
-        'Adds one to the count of the answer, an option of «Як добре ти знаєш мову?» (`level`) or «Навіщо» (`why`) of the Edition, the Daily Goal chosen (`dailyGoal`: an Edition goal or `none`), or the bucket of the Notification time chosen (`notificationTime`: `morning`, `midday`, `evening`, `other` or `none`). The backend keeps the totals per answer only: no Account, no device id, no IP address (ADR 0068).',
+        'Adds one to the count of the answer, an option of «Як добре ти знаєш мову?» (`level`) «Навіщо» (`why`) or «Звідки ви дізналися?» (`source`) of the Edition, the Daily Goal chosen (`dailyGoal`: an Edition goal or `none`), or the bucket of the Notification time chosen (`notificationTime`: `morning`, `midday`, `evening`, `other` or `none`). The backend keeps the totals per answer only: no Account, no device id, no IP address (ADR 0068).',
       tags: ['counters'],
     })
     .errors({
@@ -210,5 +238,33 @@ export const countersContract = {
       TOO_MANY_REQUESTS: { message: 'Too many requests' },
     })
     .input(z.strictObject({ editionId: EditionIdSchema }))
+    .output(z.void()),
+
+  searchNotFound: procedure
+    .route({
+      method: 'POST',
+      path: '/counters/search-not-found',
+      successStatus: 202,
+      summary: 'Count one query Search found nothing for',
+      description:
+        "Adds one to the count of the query, lower-cased, of the Edition on the current Kyiv day. The query is one word of the Edition's letters, with an apostrophe or a hyphen only inside it, 1 to 30 characters; anything else answers `BAD_REQUEST` and counts nothing. Each apostrophe is kept as the Edition's first. The backend keeps the count per Edition, day and word only: no Account, no device id, no IP address.",
+      tags: ['counters'],
+    })
+    .errors({
+      /** An Edition the backend doesn't serve. */
+      NOT_FOUND: { message: 'Not found' },
+      /**
+       * Over the limit of 100 queries from one IP address in a day;
+       * `Retry-After` says, in seconds, when to try again.
+       */
+      TOO_MANY_REQUESTS: { message: 'Too many requests' },
+    })
+    .input(
+      z.strictObject({
+        editionId: EditionIdSchema,
+        /** The query Search found nothing for, as the reader typed it. */
+        query: z.string().min(1).max(SEARCH_NOT_FOUND_MAX_LENGTH),
+      }),
+    )
     .output(z.void()),
 };

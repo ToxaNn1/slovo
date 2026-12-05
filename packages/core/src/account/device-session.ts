@@ -98,9 +98,10 @@ export function createDeviceSession({
         await signOuts.tell().catch(() => undefined);
         throw error;
       }
-      await analytics.track('signedIn', { method }).catch(() => undefined);
       token = session.token;
       checkedAt = clock.now().getTime();
+      // Told once the Session is held, so the event says the reader is signed in.
+      await analytics.track('signedIn', { method }).catch(() => undefined);
       return signedIn(session.email);
     },
   };

@@ -5,6 +5,8 @@ import {
   ACTION_PAGE_SIZE,
   type AdminApiOutputs,
   type AlertThresholdKey,
+  COUNTER_LIMITS,
+  type CounterLimit,
   type SignInLimit,
 } from '@slovo/contracts/admin-api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -813,6 +815,11 @@ const SIGN_IN_LIMIT_LABELS: Readonly<Record<SignInLimit, string>> = {
   appleSignInsPerIp: 'Входи через Apple з однієї IP-адреси',
 };
 
+/** Each other limit of the public API whose refusals Безпека counts, by its name. */
+const COUNTER_LIMIT_LABELS: Readonly<Record<CounterLimit, string>> = {
+  searchNotFoundPerIp: 'Ненайдені слова пошуку з однієї IP-адреси',
+};
+
 const total = (days: readonly DayCount[]) => days.reduce((sum, { count }) => sum + count, 0);
 
 /** The Sign-in codes sent by day and the refusals of each sign-in limit over the period: totals only. */
@@ -824,10 +831,21 @@ function SignInCounts() {
     queryFn: () => adminApi.signInCounts({ period }),
     retry: false,
   });
-  const refusals = counts.data?.refusals.map(({ limit, perDay }) => ({
-    limit,
-    count: total(perDay),
-  }));
+  const refusals =
+    counts.data === undefined
+      ? undefined
+      : [
+          ...counts.data.refusals.map(({ limit, perDay }) => ({
+            limit,
+            label: SIGN_IN_LIMIT_LABELS[limit],
+            count: total(perDay),
+          })),
+          ...COUNTER_LIMITS.map((limit) => ({
+            limit,
+            label: COUNTER_LIMIT_LABELS[limit],
+            count: total(counts.data.counterRefusals[limit]),
+          })),
+        ];
   const empty =
     counts.data !== undefined &&
     total(counts.data.codesSent) === 0 &&
@@ -848,9 +866,9 @@ function SignInCounts() {
           <table className="w-full border-separate border-spacing-y-1.5 text-left text-[13px]">
             <caption className="text-left text-xs text-subtle">Відмови за лімітами</caption>
             <tbody>
-              {refusals?.map(({ limit, count }) => (
+              {refusals?.map(({ limit, label, count }) => (
                 <tr key={limit}>
-                  <td className={cellClass}>{SIGN_IN_LIMIT_LABELS[limit]}</td>
+                  <td className={cellClass}>{label}</td>
                   <td className={`${cellClass} text-right font-mono`}>{count}</td>
                 </tr>
               ))}

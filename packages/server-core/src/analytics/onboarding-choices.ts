@@ -10,6 +10,31 @@ export interface OnboardingChoices {
   readonly settings: readonly SettingChoices[];
   /** None while no NPS was answered in the period. */
   readonly nps: NpsScores | null;
+  /** The hours a Notification time was changed to, the earliest first; none while none was. */
+  readonly notificationHours: readonly NotificationHour[];
+}
+
+/** How many times the Word's and the Reminder's Notification time was changed to an hour. */
+export interface NotificationHour {
+  /** 0 to 23. */
+  readonly hour: number;
+  readonly word: number;
+  readonly reminder: number;
+}
+
+/** The hours of the rows of slot and hour pairs, the earliest first; a row of another slot is dropped. */
+export function notificationHoursOf(rows: readonly AnalyticsRow[]): NotificationHour[] {
+  const hours = new Map<number, { word: number; reminder: number }>();
+  for (const { key, count } of rows) {
+    const [slot, hour] = key.split(' ');
+    const at = Number(hour);
+    if ((slot !== 'word' && slot !== 'reminder') || !Number.isInteger(at) || at < 0 || at > 23)
+      continue;
+    const counts = hours.get(at) ?? { word: 0, reminder: 0 };
+    counts[slot] += count;
+    hours.set(at, counts);
+  }
+  return [...hours].sort(([a], [b]) => a - b).map(([hour, counts]) => ({ hour, ...counts }));
 }
 
 /** The readers of each onboarding step, in the order of the steps. */

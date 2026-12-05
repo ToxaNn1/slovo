@@ -23,13 +23,13 @@ export const questionnaireRecords = {
   ),
   /**
    * The last answer the reader gave each question answered with an option
-   * («Рівень», «Навіщо», the self-rating), in the onboarding or on the
+   * («Рівень», «Навіщо», «Звідки?», the self-rating), in the onboarding or on the
    * retake, by option id, so the retake starts from it. It stays on
    * the device, like the later questions.
    */
   questionnaireAnswers: declareRecord(
     'questionnaire.answers',
-    z.partialRecord(z.enum(['level', 'why', 'selfRating']), z.string()),
+    z.partialRecord(z.enum(['level', 'why', 'source', 'selfRating']), z.string()),
     { sync: 'device-only' },
   ),
 };

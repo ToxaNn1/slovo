@@ -5,7 +5,9 @@ import { answerOf } from '../backend';
 import type {
   Backend,
   Clock,
+  CounterDelta,
   CounterEvent,
+  CounterUse,
   Random,
   RequestFailure,
   Schedule,
@@ -15,7 +17,25 @@ import { withRetries } from '../retry';
 import { sharesStatistics, type StatisticsConsent } from '../statistics/statistics-consent';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
-import { countersTurnOf, forgetUnsentCounters, unsentAfterSending } from './counter-deltas';
+import {
+  counterUses,
+  countersTurnOf,
+  forgetUnsentCounters,
+  unsentAfterSending,
+} from './counter-deltas';
+
+/** The most of one use an event counts (the contract's `MAX_USES_PER_EVENT`); the rest waits for the next batch. */
+const MAX_USES_PER_EVENT = 1000;
+
+/** The delta with each of its uses at most `MAX_USES_PER_EVENT`. */
+function atMostPerEvent({ known, unknown, saved, ...uses }: CounterDelta): CounterDelta {
+  const capped: Partial<Record<CounterUse, number>> = {};
+  for (const use of counterUses) {
+    const times = uses[use];
+    if (times !== undefined) capped[use] = Math.min(times, MAX_USES_PER_EVENT);
+  }
+  return { known, unknown, saved, ...capped };
+}
 
 /** How long the app waits, while it is in the foreground, between two sends of the unsent changes, in milliseconds. */
 const SEND_EVERY = 5 * 60_000;
@@ -123,7 +143,7 @@ export function openCounterSending({
     if (!(await sharesStatistics(userState, consent))) return false;
     const events: CounterEvent[] = [...(await userState.list(countersUnsent))]
       .slice(0, COUNTERS_BATCH_SIZE)
-      .map(([entryId, delta]) => ({ entryId, ...delta }));
+      .map(([entryId, delta]) => ({ entryId, ...atMostPerEvent(delta) }));
     if (events.length === 0) return false;
     const answer = await withRetries(() => send(events), { schedule, random });
     if (answer.ok) heldUntil = undefined;

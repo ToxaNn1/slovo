@@ -1,0 +1,91 @@
+import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
+
+import { cssGradient, type Gradient } from './charts';
+import { NoData } from './no-data';
+import { Panel } from './panel';
+
+type Content = AdminApiOutputs['analyticsContent'];
+
+/** One numbered row of a list: its place, its text and what is counted of it. */
+interface Row {
+  readonly entryId: string;
+  readonly text: string;
+  readonly count: string;
+}
+
+/** A card of Entries, numbered, the most first; «Немає даних» when none is counted. */
+export function EntryList({
+  label,
+  rows,
+  gradient,
+}: {
+  readonly label: string;
+  readonly rows: readonly Row[];
+  readonly gradient: Gradient;
+}) {
+  return (
+    <Panel label={label} meta="за період">
+      {rows.length === 0 ? (
+        <NoData />
+      ) : (
+        <ol aria-label={label} className="flex flex-col gap-3">
+          {rows.map(({ entryId, text, count }, at) => (
+            <li
+              key={entryId}
+              className="grid grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5"
+            >
+              <span
+                className="grid size-[26px] place-items-center rounded-[9px] font-mono text-[11px] font-semibold text-white"
+                style={{ background: cssGradient(gradient, 135) }}
+              >
+                {at + 1}
+              </span>
+              <span className="truncate text-sm font-medium">{text}</span>
+              <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * How readers use the Entries over the period: the most seen, listened to
+ * and shared, of any kind, and the Words hardest in Games. Anonymous totals
+ * per Entry, never shown in the app.
+ */
+export function EntryUse({ content }: { readonly content: Content }) {
+  const counted = (entries: Content['entries']['seen']): readonly Row[] =>
+    entries.map(({ entryId, label, count }) => ({ entryId, text: label, count: String(count) }));
+  const hardest = content.hardest.map(({ entryId, lemma, right, wrong, rightPercent }) => ({
+    entryId,
+    text: lemma,
+    count: `${String(rightPercent)} % правильних · ${String(right + wrong)} відповідей`,
+  }));
+  return (
+    <section
+      aria-label="Що читають"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-[18px]"
+    >
+      <EntryList
+        label="Найчастіше переглядали"
+        rows={counted(content.entries.seen)}
+        gradient="mint"
+      />
+      <EntryList
+        label="Найчастіше слухали"
+        rows={counted(content.entries.listened)}
+        gradient="violet"
+      />
+      <EntryList
+        label="Найчастіше ділилися"
+        rows={counted(content.entries.shared)}
+        gradient="peach"
+      />
+      <EntryList label="Найважчі слова в іграх" rows={hardest} gradient="peach" />
+    </section>
+  );
+}
