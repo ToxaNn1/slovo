@@ -60,7 +60,7 @@ Parts marked as placeholders are reserved and filled by later versions.
 
 ## Run the UA Edition on the simulator
 
-The native app is a development build made in EAS cloud ([ADR 0004](docs/adr/0004-native-builds-in-eas-cloud.md)). The JavaScript runs locally against it, served by Metro with fast refresh, so day-to-day work never waits for a cloud build.
+The native app is a development build made locally for the iOS Simulator; EAS Build makes the device, TestFlight and App Store builds ([ADR 0226](docs/adr/0226-native-builds-run-locally-eas-ships-to-devices-and-stores.md)). The JavaScript runs locally against it, served by Metro with fast refresh, so day-to-day work never waits for a cloud build.
 
 Every build is the one app (ADR 0065) and bundles the AppConfig's default Edition (`defaultEdition` in `app/app.json`); no command names an Edition. The app name, bundle id, icon and splash come from the AppConfig, and the locale, fonts and notification sound from `editions/<edition>/`: the fonts are every file in the Edition's `assets/fonts/`; the Core brings none (ADR 0006), and the native splash is a plain colour per Theme from `decor/splash.json`. An Edition without a splash gets the Core's plain one. Once the JavaScript runs, the app's splash takes over from the native one with the Edition's wordmark and tagline.
 

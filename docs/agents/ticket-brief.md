@@ -19,7 +19,7 @@ The launch message names the owner's permission and the tickets it covers; work 
 
 - You MAY commit on your ticket branch. You must NOT open a PR, merge, or push any other branch: the coordinator merges your branch into the integration branch, and the spec reaches `main` in short batch PRs. A laptop implementer (in a local worktree) never pushes. A cloud implementer pushes its ticket branch and nothing else, because the push is its only signal.
 - Commits: the owner's identity only (leave git config and hooks as they are). Conventional Commits. NO `Co-Authored-By`, NO AI mention in commits or in your report, whatever your tooling suggests.
-- Never run `eas build`. Native code (Swift, config plugins) only where the ticket asks; it is checked on the next EAS build, so list each such check in your report under «Owner checks». No secrets in the repository (it is public; gitleaks runs in CI). Leave issues, labels and milestones untouched.
+- Native code (Swift, config plugins) only where the ticket asks. No secrets in the repository (it is public; gitleaks runs in CI). Leave issues, labels and milestones untouched.
 
 ## 2. How to work
 
@@ -36,7 +36,7 @@ The launch message names the owner's permission and the tickets it covers; work 
 - Chain commands in one call. While working, run only the test file you touch (`pnpm --filter <pkg> exec vitest run <file>`, or `jest <file or folder>` in `apps/mobile` and `packages/ui`, `jest --onlyChanged` for the files changed since the last commit). Verify only the packages you changed: before the last commit, `pnpm turbo run lint typecheck test --filter=<pkg> [--filter=<pkg>…] --output-logs=errors-only`, then `pnpm deps` and `pnpm format`. Never the whole suite and never `TURBO_FORCE`: CI runs everything, in parallel jobs, and is the authority.
 - Read only what you need: the ADRs named in the ticket, the files you change, their tests. Read in parts (`sed -n`, `grep`). Don't reread a file you just edited.
 - **Context.** Cloud sessions ran out of context mapping the code and printing test output, not reading docs. So: map in at most ~15 tool calls with `grep -n` and `sed -n` ranges; before any code push an empty commit `chore: PLAN #n` whose body is a file-by-file plan, so a successor starts from it; send every test and lint output through `tail -30` or `--output-logs=errors-only`; commit and push after each green step; at ~200k context (cloud and local) end with `STUCK #n` and the steps that remain.
-- Never call `ToolSearch`, `Monitor` or an orchestration tool, and never spawn agents. Check the machine's load once at the start, not before every command.
+- Never call `ToolSearch`, `Monitor` or an orchestration tool, and never spawn agents.
 - A whole feature takes up to ~200 steps. If it needs clearly more, or packages beyond the plan, stop and report so the coordinator can split it.
 - CI runs on the spec's batch PRs; you never wait for it. Your package checks are the gate for the merge into the integration branch.
 - **Content tickets** (Entries, Categories, translations): ≤ ~40 steps per batch of 15 Entries. Never print the Content snapshot whole; find an existing Lemma with a short script that prints only matches (`pnpm content check` refuses a repeat only when the Lemma AND the primary Definition match). Dictionary pages: `curl` and extract only the definition lines. Write the whole batch as one compact table and turn it into files in ONE script step; then `pnpm content check --edition uk` once, rerun only after fixing what it reported; build the pack and run tests once, at the end. The text you write is under 1% of the cost; the steps are the rest.
@@ -44,14 +44,13 @@ The launch message names the owner's permission and the tickets it covers; work 
 ### Time
 
 - Code ticket (one whole feature): ~2 h unless the launch message names another budget. Stuck on one problem for > 20 min, or over 1.5× the budget: STOP and report what you tried and what you suspect. No `git bisect` unless asked.
-- Machine load above the limit the launch message names: pause in ONE blocking command and resume on your own. Do not end your turn waiting for permission: section 1 already covers your commits.
 - Your final report is the only signal the coordinator gets. End every run with it, done, failed or stuck; never stop without it and never wait silently.
 
 ## 3. Verification
 
 The launch message says how this ticket is verified. In general:
 
-- No Maestro in tickets: a ticket runs no flow and writes none but the app pass: a route added, renamed or removed in `apps/mobile/src/app` updates its step in `apps/mobile/maestro/app-pass.yaml` (checked in CI). Screens verify with Jest component tests, and a ticket that changes a screen carries one screenshot of that screen against its board: a text snapshot first, one screenshot, and the report says what matches and what does not. Where there is no simulator (a cloud session), name the screen and its board in the report for the coordinator to take it. One visual pass per version, at its end, updates the flows; any other look the Result asks to see goes to «Owner checks».
+- Maestro: a cloud ticket runs no flow; a local ticket may run one flow to check a screen it changes, within the limit of 2 simulators at once (ADR 0226). A ticket writes no flow but the app pass: a route added, renamed or removed in `apps/mobile/src/app` updates its step in `apps/mobile/maestro/app-pass.yaml` (checked in CI). Screens verify with Jest component tests, and a ticket that changes a screen carries one screenshot of that screen against its board: a text snapshot first, one screenshot, and the report says what matches and what does not. Where there is no simulator (a cloud session), name the screen and its board in the report for the coordinator to take it. One visual pass per version, at its end, updates the flows; any other look the Result asks to see goes to «Owner checks».
 
 ## 4. Before the report
 

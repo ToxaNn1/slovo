@@ -80,7 +80,7 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 - Parse outside data once, where it enters (Edition content, storage, network). Inside the Core, trust the types.
 - Make illegal states unrepresentable: prefer discriminated unions over optional flags. Don't silence the compiler with `as`, `!` or `@ts-expect-error` to get past an error.
 - Remove complexity before adding code. Before bolting a feature onto the old design, ask what you'd build if the requirement had been there from the start.
-- Native iOS builds run in EAS cloud only (ADR 0004). Batch native changes.
+- Native iOS builds for the simulator run locally; EAS Build only for device builds, TestFlight and the App Store, on the owner's word (ADR 0226).
 - Before writing or reviewing a screen, component or hook in `apps/mobile` or `packages/ui`, read `docs/react-native.md`.
 - When a package is blocked as too recently published, choose an older version that passes. The check stays on.
 - Read lint, typecheck and test commands from the root `package.json`. Run all three before you finish.
