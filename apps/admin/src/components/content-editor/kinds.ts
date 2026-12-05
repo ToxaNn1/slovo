@@ -148,7 +148,7 @@ const CORRECTION_TYPE: Readonly<Record<CorrectionType, string>> = {
 };
 
 /** What each rarity of a Word means to a reader, from 1 to 5. */
-export const RARITY_LINES: Readonly<Record<Rarity, string>> = {
+const RARITY_LINES: Readonly<Record<Rarity, string>> = {
   1: 'чув, але не вживаю',
   2: 'знаю, але чую рідко',
   3: 'знає не кожен',

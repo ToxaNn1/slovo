@@ -7,12 +7,8 @@ import type { GenerationApi } from '../generation/generation-api';
 export const SPEND_KEY = ['studio', 'spend'] as const;
 
 /** Dollars as the boards write them: «$4,20». */
-export const usd = (value: number) => `$${value.toFixed(2).replace('.', ',')}`;
+const usd = (value: number) => `$${value.toFixed(2).replace('.', ',')}`;
 const usdWhole = (value: number) => `$${value.toFixed(2).replace(/\.00$/, '').replace('.', ',')}`;
-
-/** The month's spend in the owner's words. */
-export const spendText = (spend: Spend) =>
-  `Витрачено цього місяця: ${usd(spend.monthUsd)} з ${usdWhole(spend.monthCapUsd)}`;
 
 /** The month's spend and today's Generations, or null before they load. */
 export function useSpend(api: Pick<GenerationApi, 'spend'>): Spend | null {

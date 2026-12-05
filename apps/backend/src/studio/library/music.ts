@@ -9,7 +9,7 @@ import type { StudioFiles } from '../studio-ports';
 type MusicMime = (typeof MUSIC_MIMES)[number];
 
 /** The R2 folder of the music library. */
-export const MUSIC_FOLDER = 'studio/music/';
+const MUSIC_FOLDER = 'studio/music/';
 
 /** The other names browsers give our types. */
 const ALIASES: Readonly<Record<string, MusicMime>> = {
@@ -55,7 +55,7 @@ function bytesAre(mime: MusicMime, bytes: Uint8Array): boolean {
 }
 
 /** The library's type of an uploaded file, or undefined when it is none of ours. */
-export function musicMimeOf(file: { type: string; name: string }, bytes: Uint8Array) {
+function musicMimeOf(file: { type: string; name: string }, bytes: Uint8Array) {
   const declared = file.type.toLowerCase();
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   const mime: string | undefined =

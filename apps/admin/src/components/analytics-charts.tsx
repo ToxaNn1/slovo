@@ -3,7 +3,7 @@ import type { AnalyticsCount } from '@slovo/contracts/admin-api';
 import { Columns, cssGradient, Donut, GRADIENTS, SilkArea, type Gradient } from './charts';
 
 /** A day `YYYY-MM-DD` as `DD.MM`. */
-export const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
 
 const None = () => (
   <p data-empty className="text-[13px] text-subtle">
