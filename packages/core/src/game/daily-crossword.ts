@@ -20,6 +20,9 @@ import { seededRandomOf } from './seeded-random';
 
 const { crossingCrosswordProgress } = userStateRecords;
 
+/** The progress of the crossing Daily Crossword as this device kept it. */
+type KeptProgress = NonNullable<ReturnType<typeof crossingCrosswordProgress.decode>>;
+
 /**
  * How far the reader is with today's Daily Crossword, for its card: nothing
  * entered («Почати»), something entered («Продовжити»), or solved.
@@ -105,7 +108,7 @@ export interface DailyCrossword {
    * turns; none on a day no pattern fills or while it is off. While the
    * reader has not begun it, it follows the Words within the Rarity Range
    * when they fill another; once begun (started or solved) it stays the
-   * day's. An opening that fails is tried again on the next call.
+   * day's, after a restart of the app too. An opening that fails is tried again on the next call.
    */
   open(): Promise<CrossingCrosswordOpening>;
   /**
@@ -145,8 +148,9 @@ type DailyCrosswordPorts = CrosswordPorts<'languageTraits'> & {
  * the Rarity Range, so every reader with the same Ceiling and Edition content
  * gets the same puzzle on a date. A crossword the reader has begun is never
  * swapped for another as the eligible Words change: it stays until the local
- * day turns. The progress is kept with the puzzle's fingerprint: a new local
- * date, or another puzzle the same day, starts empty; the trace is never
+ * day turns, across a restart of the app, because the progress is kept with
+ * the puzzle itself and its fingerprint. A new local date starts empty, and
+ * an untouched crossword follows the eligible Words; the trace is never
  * kept. It is not a Game and never touches Seen or Knowledge Marks; its
  * progress stays on this device with no Sync. The Word
  * that solves the day appends its XP in the same write, which the XP log
@@ -180,6 +184,16 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
   ): Promise<CrossingCrosswordOpening> {
     // A crossword the reader has begun stays today's whatever Words are eligible.
     if (kept?.kind === 'open' && kept.crossword.progress !== 'untouched') return kept;
+    const read = await ports.userState.read(crossingCrosswordProgress);
+    const progress = read?.date === date ? read : undefined;
+    // So does the one begun before the app restarted, from the puzzle kept with it.
+    const board = progress?.board;
+    if (
+      board !== undefined &&
+      Object.keys(progress?.filled ?? {}).length > 0 &&
+      fingerprintOf(board) === progress?.puzzle
+    )
+      return { kind: 'open', crossword: crosswordOf(date, board, progress, ports) };
     const generation = generateCrossingCrossword({
       date,
       words: await entries.wordsInRarityRange(),
@@ -193,7 +207,7 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
       fingerprintOf(kept.crossword.puzzle) === fingerprintOf(generation.puzzle)
     )
       return kept;
-    return { kind: 'open', crossword: await crosswordOf(date, generation.puzzle, ports) };
+    return { kind: 'open', crossword: crosswordOf(date, generation.puzzle, progress, ports) };
   }
 
   dayTurned?.subscribe(() => {
@@ -234,18 +248,17 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
   };
 }
 
-/** Today's crossing crossword of the date's puzzle, with the progress this device kept in it. */
-async function crosswordOf(
+/** Today's crossing crossword of the date's puzzle, with the progress this device kept of today when it is of this puzzle. */
+function crosswordOf(
   date: string,
   puzzle: CrossingPuzzle,
+  kept: KeptProgress | undefined,
   { userState, clock, edition, schedule, xp = noXp, analytics }: DailyCrosswordPorts,
-): Promise<CrossingCrossword> {
+): CrossingCrossword {
   const timed = edition.isFeatureEnabled('crosswordSolveTime');
   const hint = edition.isFeatureEnabled('crosswordHint');
   const fingerprint = fingerprintOf(puzzle);
-  const kept = await userState.read(crossingCrosswordProgress);
-  const same = kept?.date === date && kept.puzzle === fingerprint;
-  let state = startCrossingPlay(puzzle, same ? kept : undefined);
+  let state = startCrossingPlay(puzzle, kept?.puzzle === fingerprint ? kept : undefined);
   let miss: CrossingMiss | undefined;
   let misses = 0;
   let touched = false;
@@ -262,6 +275,7 @@ async function crosswordOf(
       solved: solvedIds(puzzle, play),
       hinted: play.hinted,
       seconds: play.seconds,
+      board: puzzle,
     });
 
   const solveNow = (): CrosswordSolve | undefined =>

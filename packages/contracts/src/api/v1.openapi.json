@@ -7767,7 +7767,7 @@
       "get": {
         "operationId": "admin.getAccount",
         "summary": "One reader's Account with its Sync records in every Edition, read only",
-        "description": "A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.",
+        "description": "A Безпека procedure: a Власник only, and never logged. Answers the email, the date, the Google and Apple sign-in methods, when each Session began and was last used and, per Edition, the records Sync keeps, without tombstones; `null` for an id with no Account.",
         "tags": [
           "admin"
         ],
@@ -7812,6 +7812,24 @@
                                   "apple"
                                 ],
                                 "type": "string"
+                              }
+                            },
+                            "sessions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "startedAt": {
+                                    "type": "string"
+                                  },
+                                  "lastUsedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "startedAt",
+                                  "lastUsedAt"
+                                ]
                               }
                             },
                             "editions": {
@@ -7988,6 +8006,7 @@
                             "email",
                             "createdAt",
                             "signInMethods",
+                            "sessions",
                             "editions"
                           ]
                         },

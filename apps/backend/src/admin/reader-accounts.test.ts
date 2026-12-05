@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { ACCOUNTS_PAGE_SIZE } from '@slovo/contracts/admin-api';
 
 import { createDatabase, type Database } from '../database/database';
+import { sessions } from '../database/schema';
 import {
   adminHeaders,
   importedDatabases,
@@ -221,6 +222,11 @@ describe('a reader Account in Безпека', () => {
         email,
         createdAt: account?.createdAt.toISOString(),
         signInMethods: ['google'],
+        // The Sign-in code's Session and Google's.
+        sessions: [
+          { startedAt: expect.any(String) as unknown, lastUsedAt: expect.any(String) as unknown },
+          { startedAt: expect.any(String) as unknown, lastUsedAt: expect.any(String) as unknown },
+        ],
         editions: [
           {
             editionId: 'uk',
@@ -311,6 +317,52 @@ describe('a reader Account in Безпека', () => {
       backend.owner.client.admin.getAccount({ accountId: randomUUID() }),
     ).resolves.toEqual({ account: null });
     expect((await backend.owner.client.admin.actions({})).actions).toEqual(before);
+  });
+
+  it("opens an Account with its Sessions, newest first, each with when it began and was last used, and none's token or id", async () => {
+    const backend = await ownerOn();
+    const email = newEmail();
+    const phone = await backend.signInDevice(email);
+    const phoneStarted = new Date().toISOString();
+    passTime(60_000);
+    await backend.signInDevice(email);
+    const tabletStarted = new Date().toISOString();
+    // A Session is moved when it is used a day or more after it was last moved.
+    passTime(2 * 24 * 60 * 60 * 1000);
+    await phone.account.me();
+    const phoneUsed = new Date().toISOString();
+    // The Власник's own session has run out over those days.
+    const owner = await signedInAdmin(backend, 'owner');
+
+    const accountId = await backend.idOf(email);
+    const opened = await owner.client.admin.getAccount({ accountId });
+
+    expect(opened.account?.sessions).toEqual([
+      { startedAt: tabletStarted, lastUsedAt: tabletStarted },
+      { startedAt: phoneStarted, lastUsedAt: phoneUsed },
+    ]);
+    const answer = JSON.stringify(opened);
+    const kept = await backend.database.db
+      .select({ id: sessions.id, token: sessions.token })
+      .from(sessions)
+      .where(eq(sessions.accountId, accountId));
+    expect(kept).toHaveLength(2);
+    for (const { id, token } of kept) {
+      expect(answer).not.toContain(id);
+      expect(answer).not.toContain(token);
+    }
+  });
+
+  it('opens an Account with no Session with none', async () => {
+    const backend = await ownerOn();
+    const email = newEmail();
+    const reader = await backend.signInReader(email);
+    const accountId = await backend.idOf(email);
+    await reader.signOut();
+
+    const opened = await backend.owner.client.admin.getAccount({ accountId });
+
+    expect(opened.account?.sessions).toEqual([]);
   });
 
   it('lets the deleted email sign in to a new, empty Account', async () => {
