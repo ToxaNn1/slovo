@@ -1,15 +1,12 @@
 # Settings › Сповіщення on a fresh install, the permission not asked yet: the
-# onboarding asks for nothing, so after it the Settings row reads
-# «Вимкнено», and the screen shows the Edition's default times with
-# «Увімкнути сповіщення» above them, which asks once; a grant makes the row
-# count what a day brings: «2 на день» from 3 times, the Word of the Day at the
-# earliest and the evening one at the latest (story 57). On the dev client
-# built before the 0.4 native batch (no notifications module) «Увімкнути
-# сповіщення» asks nothing, so the row stays «Вимкнено»; the permission prompt
-# is checked after the native build. A subflow of `smoke.yaml`; run it from
-# there. It starts from a fresh install, whatever the simulator holds, so it
-# clears the app's state: put it last in the smoke flow, as it takes the
-# Favorites and the other choices with it.
+# onboarding asks for nothing, so after it the Settings row reads «Вимкнено»,
+# and the screen shows the switch «Сповіщення» off, no times and no sound
+# switch. Switching it on asks once; a grant shows the Word's and the
+# Reminder's times and makes the row read them (ADR 0200). On a dev client
+# without the notifications module nothing asks, so the row stays «Вимкнено».
+# A subflow of `smoke.yaml`; run it from there. It starts from a fresh install,
+# whatever the simulator holds, so it clears the app's state: put it last in
+# the smoke flow, as it takes the Favorites and the other choices with it.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 # A fresh install shows the welcome; «Пропустити» goes on to the first Word and
@@ -34,25 +31,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: settings-row-notifications
 - assertVisible:
     id: notifications
-# The Edition's default times, and the offer to turn notifications on.
+# The switch off, nothing under it, and no separate offer (app pass 05.12).
 - assertVisible:
-    id: notifications-time-09:00-content
-- assertVisible:
-    id: notifications-time-13:00-content
-- assertVisible:
-    id: notifications-time-19:00-content
-- assertVisible:
-    id: notifications-add-time
-- assertVisible:
-    id: notifications-enable
-    text: Увімкнути сповіщення
+    id: notifications-on
+- assertNotVisible:
+    id: notifications-word
+- assertNotVisible:
+    id: notifications-sound
 - assertNotVisible:
     id: notifications-denied
 - takeScreenshot: notifications-enable
 - tapOn:
-    id: notifications-enable
-# The iOS prompt, on a binary with the notifications module; its wording is
-# checked after the native build.
+    id: notifications-on
+# The iOS prompt, on a binary with the notifications module.
 - waitForAnimationToEnd
 - runFlow:
     when:
@@ -61,28 +52,25 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - tapOn: Allow
       - waitForAnimationToEnd
 - evalScript: ${output.allowed = false}
-# Allowed: the offer is gone, and the row counts the Word of the Day and the
-# evening one, whatever the number of times.
+# Allowed: the times and the sound switch show, and the row reads the times.
 - runFlow:
     when:
-      notVisible:
-        id: notifications-enable
+      visible:
+        id: notifications-word
     commands:
       - evalScript: ${output.allowed = true}
       - assertVisible:
-          id: notifications-time-13:00-content
+          id: notifications-sound
       - tapOn:
           id: notifications-back
-      - assertVisible:
+      - assertNotVisible:
           id: settings-row-notifications
-          text: Сповіщення, 2 на день
+          text: Сповіщення, Вимкнено
 # Without the module nothing asks, and nothing changes.
 - runFlow:
     when:
       true: ${!output.allowed}
     commands:
-      - assertVisible:
-          id: notifications-enable
       - tapOn:
           id: notifications-back
       - assertVisible:

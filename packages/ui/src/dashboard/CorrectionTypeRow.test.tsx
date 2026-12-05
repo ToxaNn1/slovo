@@ -107,19 +107,19 @@ describe('CorrectionTypeRow', () => {
     expect(onReveal).toHaveBeenCalledTimes(1);
   });
 
-  it('strikes each line of the form where the board does, two thirds of the way down the letters', async () => {
+  it('strikes each line of the form through the middle of its lowercase letters', async () => {
     await renderRow(false);
 
     await fireEvent(screen.getByLabelText('shoby'), 'textLayout', {
-      nativeEvent: { lines: [{ x: 0, y: 0, width: 120, height: 23.4, text: 'shóby' }] },
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 120, height: 24.7, text: 'shóby' }] },
     });
 
-    // The board's line-through on Onest 600 18/23.4, measured in Chrome:
-    // 3 points thick, its middle 11.9 points below the line's top.
+    // 3 points thick, its middle 13.45 points below the top of the 24.7 line,
+    // where the lowercase letters have their middle.
     const strike = screen.getByTestId('correction-type-strike');
     expect(strike).toHaveStyle({ left: 0, width: 120, height: 3 });
     const { top } = StyleSheet.flatten(strike.props['style']) as ViewStyle;
-    expect(Number(top) + 1.5).toBeCloseTo(11.9, 1);
+    expect(Number(top) + 1.5).toBeCloseTo(13.45, 1);
   });
 
   it('worked through, shows the main standard form, the others and the explanation, and no button', async () => {

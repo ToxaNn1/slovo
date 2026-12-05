@@ -104,6 +104,19 @@ describe('CollectionSheet', () => {
     expect(screen.getByRole('button', { name: '+ New collection' })).toBeOnTheScreen();
   });
 
+  it('keeps «Create» disabled until the name has a letter', async () => {
+    const onCreate = jest.fn<Create>().mockResolvedValue(undefined);
+    await render(sheet({ collections: [], onCreate }));
+
+    const create = screen.getByRole('button', { name: 'Create' });
+    expect(create).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Collection name'), '   ');
+    await fireEvent.press(create);
+    expect(onCreate).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Collection name'), 'Poems');
+    expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
+  });
+
   it('opens the name field at once with no Collections, and keeps the name a refusal answers', async () => {
     const onCreate = jest.fn<Create>().mockResolvedValue('That name is taken.');
     await render(sheet({ collections: [], onCreate }));

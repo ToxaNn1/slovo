@@ -1093,11 +1093,12 @@ export const railScreen = {
   chip: { paddingHorizontal: 9, paddingVertical: 5, radius: 8 },
   /**
    * The struck form's red line: `at` is where its middle falls, as a share of
-   * the line's height. The board's CSS line-through sits two thirds of the
-   * font's ascent below the text's top: on Onest 600 18/23.4 that is
-   * (23.4 − 22.95) / 2 + ⅔ · 17.46 ≈ 11.9 points, a share of 0.508.
+   * the line's height. It crosses the middle of the lowercase letters, as the
+   * board's line-through does: on the app's 19/24.7 line that middle sits
+   * 13.45 points below the line's top, a share of 0.545. Higher, the bar
+   * covers the letters' tops and the word reads as cut off.
    */
-  strike: { thickness: 3, at: 0.508 },
+  strike: { thickness: 3, at: 0.545 },
   /** The card's own ink button, 52 as its board draws it on the card, not the shared Button's height. */
   button: { height: 52, radius: 14, paddingHorizontal: 18 },
   /** The revealed block: red, its top falling 8 points to the left, a little wider than the card. */

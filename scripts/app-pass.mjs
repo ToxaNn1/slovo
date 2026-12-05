@@ -61,6 +61,9 @@ mkdirSync(out, { recursive: true });
 const settings = values['expo-go']
   ? ['APP_ID=host.exp.Exponent', `LINK=exp://127.0.0.1:${values.metro}/--/`]
   : [];
+// Maestro 2.13 resolves a relative `takeScreenshot` path in a folder of its
+// own, not the run's: the flow writes each screenshot under this absolute one.
+settings.push(`OUT=${out}`);
 if (values.entry !== undefined) settings.push(`ENTRY_ID=${values.entry}`);
 // `full-saved` keeps Collections, so the pass requires its Collection steps.
 if (values.state === 'full-saved') settings.push('COLLECTION=1');
@@ -124,7 +127,6 @@ try {
     join(mobile, 'maestro', 'app-pass.yaml'),
     ...settings.flatMap((setting) => ['-e', setting]),
   ];
-  // `takeScreenshot` writes into the folder the run starts in.
   const { code, output } = await run('maestro', args, { cwd: out, env });
   writeFileSync(join(out, 'app-pass.log'), output);
   console.log(`\n${code === 0 ? 'App pass: every step passed.' : 'App pass FAILED.'}`);

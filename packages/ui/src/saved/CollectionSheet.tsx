@@ -88,7 +88,11 @@ function SheetContent({
     'Could not make the Collection',
   );
 
+  // A name with no letter yet makes nothing, so «Створити» waits dimmed.
+  const blank = name.trim() === '';
+
   async function create() {
+    if (blank) return;
     if (await submit(name)) {
       setName('');
       setCreating(false);
@@ -222,15 +226,24 @@ function SheetContent({
                 testID="collection-create"
                 accessibilityRole="button"
                 {...voice}
+                disabled={blank}
+                accessibilityState={{ disabled: blank }}
                 onPress={() => void create()}
                 style={[
                   styles.create,
-                  { backgroundColor: colors.accent, borderRadius: radii.button },
+                  {
+                    backgroundColor: blank ? colors.tile : colors.accent,
+                    borderRadius: radii.button,
+                  },
+                  blank && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
                 ]}
               >
                 <Text
                   {...roleTextSize('textButton')}
-                  style={[typeStyle('textButton', tokens), { color: colors.background }]}
+                  style={[
+                    typeStyle('textButton', tokens),
+                    { color: blank ? colors.muted : colors.background },
+                  ]}
                 >
                   {sheet.create}
                 </Text>

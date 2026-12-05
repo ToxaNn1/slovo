@@ -11,4 +11,4 @@ appId: ${APP_ID || 'app.slovo.uk'}
     timeout: 15000
 - assertNotVisible: Unmatched Route
 - waitForAnimationToEnd
-- takeScreenshot: ${'app-pass' + ROUTE.split('/').join('-').split('[').join('').split(']').join('')}
+- takeScreenshot: ${(OUT || '.') + '/app-pass' + ROUTE.split('/').join('-').split('[').join('').split(']').join('')}
