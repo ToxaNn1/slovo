@@ -441,7 +441,7 @@ export function adminProcedures({
     getAccount: os.getAccount.handler(async ({ input }) => {
       const found = await accounts.get(input.accountId);
       if (found === undefined) return { account: null };
-      const { account, signInMethods, editions } = found;
+      const { account, signInMethods, sessions, editions } = found;
       const entries = await contentQueue.entriesOf(
         editions.flatMap(({ editionId, records }) =>
           records.flatMap((record) =>
@@ -455,6 +455,10 @@ export function adminProcedures({
           email: account.email,
           createdAt: account.createdAt.toISOString(),
           signInMethods: [...signInMethods],
+          sessions: sessions.map(({ startedAt, lastUsedAt }) => ({
+            startedAt: startedAt.toISOString(),
+            lastUsedAt: lastUsedAt.toISOString(),
+          })),
           editions: editions.map(({ editionId, records }) => {
             const named = new Set(records.flatMap((record) => entryIdsOf(record)));
             return {
