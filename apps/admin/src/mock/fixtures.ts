@@ -573,6 +573,18 @@ export const FIXTURES: AdminApiOutputs = {
       known: [{ entryId: 'w_vesna', lemma: 'весна', count: 300 }],
       saved: [],
     },
+    entries: {
+      seen: [
+        { entryId: 'w_obruchyk', label: 'обручик', count: 120 },
+        { entryId: 'i_bytybaidyky', label: 'бити байдики', count: 80 },
+      ],
+      listened: [{ entryId: 'w_obruchyk', label: 'обручик', count: 12 }],
+      shared: [],
+    },
+    hardest: [
+      { entryId: 'w_zhmut', lemma: 'жмут', right: 2, wrong: 8, rightPercent: 20 },
+      { entryId: 'w_obruchyk', lemma: 'обручик', right: 30, wrong: 10, rightPercent: 75 },
+    ],
     countedFrom: '2026-11-01',
   },
   analyticsFavoritesAdds: {

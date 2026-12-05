@@ -277,6 +277,11 @@ test('every card says «Немає даних» when its read has no data', asyn
       fetchedAt: FETCHED_AT,
     })),
     override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
+    override('analyticsContent', () => ({
+      ...FIXTURES.analyticsContent,
+      entries: { seen: [], listened: [], shared: [] },
+      hardest: [],
+    })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
     Огляд: [
@@ -301,6 +306,12 @@ test('every card says «Немає даних» when its read has no data', asyn
     Ігри: ['Ігри'],
     Екрани: ['Екрани', 'Функції', 'Дотики'],
     'Онбординг і налаштування': ['Відповіді анкети'],
+    Вміст: [
+      'Найчастіше переглядали',
+      'Найчастіше слухали',
+      'Найчастіше ділилися',
+      'Найважчі слова в іграх',
+    ],
   };
   const { user } = await openAnalytics();
   for (const [tab, names] of Object.entries(cards)) {
@@ -445,6 +456,24 @@ test('the top Words of each mark come as the Lemma and its readers, the most fir
   );
 });
 
+test('«Вміст» names the Entries most seen, listened to and shared, and the hardest Words with their share right, the most first', async () => {
+  const { section } = await openAnalytics('Вміст');
+  await section.findByRole('list', { name: 'Найчастіше переглядали' });
+  const listOf = (label: string) =>
+    within(section.getByRole('list', { name: label }))
+      .getAllByRole('listitem')
+      .map(({ textContent }) => textContent);
+
+  expect(listOf('Найчастіше переглядали')).toEqual(['1обручик120', '2бити байдики80']);
+  expect(listOf('Найчастіше слухали')).toEqual(['1обручик12']);
+  expect(listOf('Найважчі слова в іграх')).toEqual([
+    '1жмут20 % правильних · 10 відповідей',
+    '2обручик75 % правильних · 40 відповідей',
+  ]);
+  const shared = within(section.getByRole('figure', { name: 'Найчастіше ділилися' }));
+  expect(shared.getByText('Немає даних')).toBeDefined();
+});
+
 test('«Ігри» shows the Games of each mode by the Edition names', async () => {
   const { section } = await openAnalytics('Ігри');
   const games = within(await section.findByRole('figure', { name: 'Ігри' }));
@@ -575,6 +604,8 @@ test('the Counters and the answers say «Немає даних» for a period wi
       unknown: 0,
       saved: 0,
       top: { known: [], unknown: [], saved: [] },
+      entries: { seen: [], listened: [], shared: [] },
+      hardest: [],
       countedFrom: '2026-11-01',
     })),
     override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
@@ -582,7 +613,8 @@ test('the Counters and the answers say «Немає даних» for a period wi
   const { user } = await openAnalytics();
 
   const content = await openTab(user, 'Вміст');
-  expect(await content.findByText('Немає даних')).toBeDefined();
+  const counters = within(await content.findByRole('figure', { name: 'Лічильники спільноти' }));
+  expect(counters.getByText('Немає даних')).toBeDefined();
   expect(content.queryByText(/^Рахуємо з/)).toBeNull();
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
