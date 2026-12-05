@@ -492,6 +492,7 @@ export const FIXTURES: AdminApiOutputs = {
       known: [{ entryId: 'w_vesna', lemma: 'весна', count: 300 }],
       saved: [],
     },
+    countedFrom: '2026-11-01',
   },
   analyticsOnboarding: {
     answers: [
@@ -505,6 +506,7 @@ export const FIXTURES: AdminApiOutputs = {
       { question: 'who', answer: 'student', count: 2 },
       { question: 'why', answer: 'play', count: 5 },
     ],
+    countedFrom: '2026-11-01',
   },
   editionCard: {
     id: 'uk',

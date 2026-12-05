@@ -166,16 +166,38 @@ function TopWords({
   );
 }
 
-/** What the Counters and the answers say of the period filter: they count all time. */
-const ALL_TIME = 'За весь час, фільтр періоду не діє.';
+/**
+ * What the Counters and the answers say of the period: from which day they
+ * are counted, when the period starts before it; nothing otherwise.
+ */
+function countingNote(countedFrom: string | null, from: string): string | undefined {
+  if (countedFrom === null || countedFrom <= from) return undefined;
+  return `Рахуємо з ${countedFrom.split('-').reverse().join('.')}, раніших днів немає.`;
+}
 
 /**
  * Community Counters as the Власник reads them: the marks readers set now and
  * the Favorites, with what each means, and the Words most counted for each.
  * All anonymous totals: no reader is named (ADR 0068).
  */
-export function CommunityCounters({ counters }: { readonly counters: Counters }) {
+export function CommunityCounters({
+  counters,
+  from,
+}: {
+  readonly counters: Counters;
+  /** The first day of the period. */
+  readonly from: string;
+}) {
   const marks = counters.known + counters.unknown;
+  const note = countingNote(counters.countedFrom, from);
+  const { top } = counters;
+  if (marks + counters.saved + top.known.length + top.unknown.length + top.saved.length === 0) {
+    return (
+      <Panel label="Лічильники спільноти" meta="за період" note={note}>
+        <NoData />
+      </Panel>
+    );
+  }
   return (
     <section aria-label="Лічильники спільноти" className="flex flex-col gap-[18px]">
       <div className="silk-card silk-rise grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-6 rounded-[32px] p-6 max-[760px]:grid-cols-1 max-[760px]:rounded-[22px] max-[760px]:p-4">
@@ -186,7 +208,7 @@ export function CommunityCounters({ counters }: { readonly counters: Counters })
             облікових записів і без id читача. Знята позначка віднімається, тож це те, що стоїть
             зараз.
           </p>
-          <p className="text-xs text-subtle">{ALL_TIME}</p>
+          {note !== undefined && <p className="text-xs text-subtle">{note}</p>}
         </div>
         <div className="flex flex-col gap-3.5">
           <span className="text-sm font-semibold">Позначки читачів</span>
@@ -249,14 +271,21 @@ export function CommunityCounters({ counters }: { readonly counters: Counters })
  */
 export function QuestionnaireAnswers({
   answers,
+  countedFrom,
+  from,
   cards,
 }: {
   readonly answers: readonly Answer[];
+  /** The first day the answers were counted by day, or `null` before any was. */
+  readonly countedFrom: string | null;
+  /** The first day of the period. */
+  readonly from: string;
   readonly cards: readonly EditionCard[];
 }) {
+  const note = countingNote(countedFrom, from);
   if (answers.length === 0) {
     return (
-      <Panel label="Відповіді анкети" meta="онбординг" note={ALL_TIME}>
+      <Panel label="Відповіді анкети" meta="онбординг" note={note}>
         <NoData />
       </Panel>
     );
@@ -265,7 +294,7 @@ export function QuestionnaireAnswers({
     <section aria-label="Відповіді анкети" className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold">Відповіді анкети</h2>
-        <p className="text-xs text-subtle">{ALL_TIME}</p>
+        {note !== undefined && <p className="text-xs text-subtle">{note}</p>}
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
         {questionsOf(answers).map(({ id, label, answers }) => {

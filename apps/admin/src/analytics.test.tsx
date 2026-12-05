@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 
 import { periodDays } from './filters';
+import { FIXTURES } from './mock/fixtures';
 import { override, refusal } from './mock/handlers';
 import { pick } from './mock/pick';
 import { server } from './mock/server';
@@ -192,7 +193,7 @@ test('every card says «Немає даних» when its read has no data', asyn
       taps: [],
       fetchedAt: FETCHED_AT,
     })),
-    override('analyticsOnboarding', () => ({ answers: [] })),
+    override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
   );
   const cards: Readonly<Record<string, readonly string[]>> = {
     Огляд: ['Активні за днями', 'Відвідини', 'Час у застосунку'],
@@ -408,17 +409,65 @@ test('«Лендинг» says Cloudflare is down', async () => {
   expect(await landing.findByText('Cloudflare недоступний')).toBeDefined();
 });
 
-test('the Variants, the Counters and the answers say they count all time, the period filter aside', async () => {
-  const { user, section } = await openAnalytics('Екрани');
+test('the Variants say they count all time, the period filter aside', async () => {
+  const { section } = await openAnalytics('Екрани');
   const variants = within(await section.findByRole('figure', { name: 'Варіанти gameTimed' }));
   expect(variants.getByText(/^За весь час, фільтр періоду не діє/)).toBeDefined();
+});
+
+/** `YYYY-MM-DD` as the cards write a day. */
+const dayOf = (iso: string) => iso.split('-').reverse().join('.');
+
+test('the Counters and the answers read the period, from the day their counting starts', async () => {
+  const periods: string[] = [];
+  const counted = (url: string) => {
+    const search = new URL(url).searchParams;
+    periods.push(`${search.get('from') ?? ''}..${search.get('to') ?? ''}`);
+    // Counted from the last day of the period, so the days before it have no counts.
+    return search.get('to') ?? '';
+  };
+  server.use(
+    override('analyticsContent', ({ request }) => ({
+      ...FIXTURES.analyticsContent,
+      countedFrom: counted(request.url),
+    })),
+    override('analyticsOnboarding', ({ request }) => ({
+      ...FIXTURES.analyticsOnboarding,
+      countedFrom: counted(request.url),
+    })),
+  );
+  const { user } = await openAnalytics();
+  const { from, to } = periodDays('7d', new Date());
+  const startsOn = `Рахуємо з ${dayOf(to)}, раніших днів немає.`;
 
   const content = await openTab(user, 'Вміст');
   const counters = within(await content.findByRole('region', { name: 'Лічильники спільноти' }));
-  expect(counters.getByText('За весь час, фільтр періоду не діє.')).toBeDefined();
+  expect(counters.getByText(startsOn)).toBeDefined();
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
-  expect(await onboarding.findByText('За весь час, фільтр періоду не діє.')).toBeDefined();
+  expect(await onboarding.findByText(startsOn)).toBeDefined();
+  expect(periods).toEqual([`${from}..${to}`, `${from}..${to}`]);
+});
+
+test('the Counters and the answers say «Немає даних» for a period with nothing counted', async () => {
+  server.use(
+    override('analyticsContent', () => ({
+      known: 0,
+      unknown: 0,
+      saved: 0,
+      top: { known: [], unknown: [], saved: [] },
+      countedFrom: '2026-11-01',
+    })),
+    override('analyticsOnboarding', () => ({ answers: [], countedFrom: null })),
+  );
+  const { user } = await openAnalytics();
+
+  const content = await openTab(user, 'Вміст');
+  expect(await content.findByText('Немає даних')).toBeDefined();
+  expect(content.queryByText(/^Рахуємо з/)).toBeNull();
+
+  const onboarding = await openTab(user, 'Онбординг і налаштування');
+  expect(await onboarding.findByText('Немає даних')).toBeDefined();
 });
 
 test('the Variants and «Лендинг» name when their data was read, with the day when not today', async () => {
