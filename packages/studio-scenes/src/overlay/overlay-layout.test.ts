@@ -1,8 +1,7 @@
 import { CORNERS, DEFAULT_OVERLAY, type Overlay, SIZES, type Size } from '@slovo/contracts/studio';
 import { describe, expect, it } from 'vitest';
 
-import { layout } from '../layout';
-import type { Box } from '../layout';
+import { type Box, layout } from '../edition';
 import { FPS, FRAME_SIZES } from '../timeline';
 import { LOGO_ASPECT, overlayDurationInFrames, overlayLayout } from './overlay-layout';
 

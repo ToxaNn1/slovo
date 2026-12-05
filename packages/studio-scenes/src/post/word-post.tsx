@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AbsoluteFill } from 'remotion';
 
-import { FAMILIES, Fonts, PALETTES } from '../look';
+import { FAMILIES, Fonts, PALETTES } from '../edition';
 import type { WordPostProps } from './post-slides';
 
 const P = PALETTES.light;

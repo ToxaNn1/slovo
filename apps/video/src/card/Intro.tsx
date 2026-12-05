@@ -1,33 +1,31 @@
 import { AbsoluteFill, Img, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 
 import { EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { useSafe } from '../safe';
-import { clamp, pop } from '../shared/motion';
-import { Bed, Sfx, sfx } from '../sound';
+import { Bed, Sfx } from '../sound';
 import { Tile } from '../Tile';
 import shotDay from './shots/02.png';
 import shotStress from './shots/04.png';
 import shotSets from './shots/06.png';
 
-const brandRed = light.accent;
-const ink = light.ink;
+const brandRed = THEMES.light.accent;
+const ink = THEMES.light.ink;
 
 const big = {
-  fontFamily: wordFont,
+  fontFamily: FAMILIES.word,
   fontWeight: 900,
   letterSpacing: '-0.02em',
   color: ink,
   lineHeight: 1.08,
 } as const;
-const body = { fontFamily: uiFont, fontWeight: 600, color: ink, lineHeight: 1.25 } as const;
+const body = { fontFamily: FAMILIES.ui, fontWeight: 600, color: ink, lineHeight: 1.25 } as const;
 
 function Brand() {
   return (
     <div
       style={{
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: 40,
         letterSpacing: '0.12em',
@@ -70,7 +68,7 @@ export function IntroSlide({ slide }: { slide: number }) {
   return (
     <AbsoluteFill
       style={{
-        background: red ? brandRed : light.background,
+        background: red ? brandRed : THEMES.light.background,
         padding: '70px 80px',
         boxSizing: 'border-box',
       }}
@@ -85,7 +83,7 @@ export function IntroSlide({ slide }: { slide: number }) {
           </div>
           <div style={{ ...body, fontSize: 46, marginTop: 50 }}>Гортай: розкажемо, хто ми.</div>
           <div style={{ position: 'absolute', right: 70, bottom: 110 }}>
-            <Rupor state="happy" width={340} />
+            <Rupor mood="happy" width={340} />
           </div>
         </>
       )}
@@ -98,7 +96,7 @@ export function IntroSlide({ slide }: { slide: number }) {
             <br />
             <span style={{ color: brandRed }}>яких не вчили в школі.</span>
           </div>
-          <div style={{ ...body, fontSize: 44, marginTop: 56, color: light.muted }}>
+          <div style={{ ...body, fontSize: 44, marginTop: 56, color: THEMES.light.muted }}>
             Українська, якою ти ще не говорив(-ла).
           </div>
         </>
@@ -118,11 +116,11 @@ export function IntroSlide({ slide }: { slide: number }) {
                   ...big,
                   fontSize: 64,
                   background: i === 1 ? ink : brandRed,
-                  color: light.background,
+                  color: THEMES.light.background,
                   borderRadius: 24,
                   padding: '22px 44px',
                   alignSelf: 'flex-start',
-                  boxShadow: `0 8px 0 ${i === 1 ? '#1a0f0c' : light.accentEdge}`,
+                  boxShadow: `0 8px 0 ${i === 1 ? '#1a0f0c' : THEMES.light.accentEdge}`,
                 }}
               >
                 {t}
@@ -144,8 +142,8 @@ export function IntroSlide({ slide }: { slide: number }) {
                 letter={l}
                 size={100}
                 face={i === 1 ? ink : brandRed}
-                edge={i === 1 ? '#1a0f0c' : light.accentEdge}
-                ink={light.background}
+                edge={i === 1 ? '#1a0f0c' : THEMES.light.accentEdge}
+                ink={THEMES.light.background}
               />
             ))}
           </div>
@@ -153,7 +151,7 @@ export function IntroSlide({ slide }: { slide: number }) {
             {rubrics.map(([name, line]) => (
               <div key={name}>
                 <div style={{ ...big, fontSize: 56 }}>{name}</div>
-                <div style={{ ...body, fontSize: 36, color: light.muted, marginTop: 6 }}>
+                <div style={{ ...body, fontSize: 36, color: THEMES.light.muted, marginTop: 6 }}>
                   {line}
                 </div>
               </div>
@@ -186,7 +184,7 @@ export function IntroSlide({ slide }: { slide: number }) {
         <>
           <div
             style={{
-              fontFamily: wordFont,
+              fontFamily: FAMILIES.word,
               fontWeight: 900,
               fontSize: 40,
               letterSpacing: '0.12em',
@@ -195,14 +193,14 @@ export function IntroSlide({ slide }: { slide: number }) {
           >
             SLOVO
           </div>
-          <div style={{ ...big, fontSize: 130, marginTop: 140, color: light.background }}>
+          <div style={{ ...big, fontSize: 130, marginTop: 140, color: THEMES.light.background }}>
             Підпишись.
           </div>
           <div style={{ ...big, fontSize: 70, marginTop: 40 }}>Перше слово завтра.</div>
           <div style={{ ...body, fontSize: 52, marginTop: 50 }}>slovoapp.org</div>
           <div style={{ ...body, fontSize: 52, marginTop: 14 }}>Тримай слово.</div>
           <div style={{ position: 'absolute', right: 70, bottom: 90 }}>
-            <Rupor state="happy" width={300} ground="red" />
+            <Rupor mood="happy" width={300} ground="red" />
           </div>
         </>
       )}
@@ -229,7 +227,7 @@ export function IntroStory() {
     textAlign: 'center',
   } as const;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={storyBeats.end}>
         <div
           style={{
@@ -277,9 +275,9 @@ export function IntroStory() {
       </Sequence>
       <EndCardAt from={storyBeats.end} line="Перше слово завтра." />
       <Bed beatFrom={storyBeats.hello} />
-      <Sfx src={sfx.pop} at={storyBeats.hello} volume={0.5} />
-      <Sfx src={sfx.pop} at={storyBeats.who} volume={0.5} />
-      <Sfx src={sfx.pop} at={storyBeats.what} volume={0.5} />
+      <Sfx src={SFX.pop} at={storyBeats.hello} volume={0.5} />
+      <Sfx src={SFX.pop} at={storyBeats.who} volume={0.5} />
+      <Sfx src={SFX.pop} at={storyBeats.what} volume={0.5} />
     </AbsoluteFill>
   );
 }

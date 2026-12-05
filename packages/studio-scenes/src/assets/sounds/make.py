@@ -1,7 +1,7 @@
 """Synthesise every sound of the landing videos (SOUNDS.md).
 
 Standard library only, seeded, so a run always writes the same files:
-    python3 -I apps/video/sounds/make.py
+    python3 -I packages/studio-scenes/src/assets/sounds/make.py
 """
 
 import math

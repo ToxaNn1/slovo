@@ -1,11 +1,9 @@
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 
-import { light, uiFont, wordFont } from './look';
-import { Rupor } from './Rupor';
 import { safeFor } from './safe';
-import { levels, Sfx, sfx } from './sound';
+import { levels, Sfx } from './sound';
 import { appReleased, comingSoon, type Store, StoreBadge } from './StoreBadge';
-import { clamp, pop } from './shared/motion';
 
 /** The brand's one slogan and its descriptor: the same on every video's end card. */
 export const slogan = 'Тримай слово.';
@@ -105,12 +103,12 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
         display: 'flex',
         alignItems: 'center',
         whiteSpace: 'pre-line',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 800,
         fontSize: size.badge * 0.5 * s,
         lineHeight: 1.08,
         letterSpacing: '-0.01em',
-        color: light.ink,
+        color: THEMES.light.ink,
       }}
     >
       {/* Portrait: two lines, to stay clear of Рупор on the same row. */}
@@ -119,7 +117,7 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
   );
 
   return (
-    <AbsoluteFill style={{ background: light.accent }}>
+    <AbsoluteFill style={{ background: THEMES.light.accent }}>
       <div
         style={{
           position: 'absolute',
@@ -137,12 +135,12 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
             height: size.line * 1.18 * 2 * s,
             display: 'flex',
             alignItems: 'flex-end',
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 800,
             fontSize: size.line * s,
             lineHeight: 1.18,
             letterSpacing: '-0.01em',
-            color: light.ink,
+            color: THEMES.light.ink,
             scale: String(at(endCardBeats.line)),
             transformOrigin: 'left bottom',
           }}
@@ -154,12 +152,12 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
             marginTop: 44 * s,
             // The tilt swings the first letter left: keep it inside the safe zone.
             marginLeft: 14 * s,
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: size.slogan * s,
             lineHeight: 1.05,
             letterSpacing: '-0.02em',
-            color: light.background,
+            color: THEMES.light.background,
             rotate: '-3deg',
             scale: String(at(endCardBeats.slogan)),
             transformOrigin: 'left center',
@@ -172,12 +170,12 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
         <div
           style={{
             marginTop: (portrait ? 56 : 44) * s,
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: size.brand * s,
             lineHeight: 1,
             letterSpacing: '0.16em',
-            color: light.ink,
+            color: THEMES.light.ink,
             opacity: fade(endCardBeats.brand),
             translate: rise(at(endCardBeats.brand)),
           }}
@@ -188,11 +186,11 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
           style={{
             marginTop: 22 * s,
             whiteSpace: 'pre-line',
-            fontFamily: uiFont,
+            fontFamily: FAMILIES.ui,
             fontWeight: 600,
             fontSize: size.descriptor * s,
             lineHeight: 1.22,
-            color: light.ink,
+            color: THEMES.light.ink,
             opacity: fade(endCardBeats.descriptor),
             translate: rise(at(endCardBeats.descriptor)),
           }}
@@ -235,7 +233,7 @@ export function EndCard({ line, orientation, qrUrl, store = 'appStore' }: EndCar
           rotate: `${Math.sin(frame / 8) * 3}deg`,
         }}
       >
-        <Rupor state="happy" width={size.rupor * s} ground="red" />
+        <Rupor mood="happy" width={size.rupor * s} ground="red" />
       </div>
     </AbsoluteFill>
   );
@@ -255,9 +253,9 @@ function Qr(_props: { url: string; size: number }) {
 export function EndCardSound({ at }: { at: number }) {
   return (
     <>
-      <Sfx src={sfx.swish} at={at - 2} volume={levels.endSwish} />
-      <Sfx src={sfx.chime} at={at + endCardBeats.slogan + 4} volume={levels.endChime} />
-      <Sfx src={sfx.pop} at={at + endCardBeats.badge} volume={levels.endPop} />
+      <Sfx src={SFX.swish} at={at - 2} volume={levels.endSwish} />
+      <Sfx src={SFX.chime} at={at + endCardBeats.slogan + 4} volume={levels.endChime} />
+      <Sfx src={SFX.pop} at={at + endCardBeats.badge} volume={levels.endPop} />
     </>
   );
 }

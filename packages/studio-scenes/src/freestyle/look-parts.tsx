@@ -1,7 +1,6 @@
 import { type FreestyleLook, MASCOT_MOODS } from '@slovo/contracts/studio';
 
-import { FAMILIES } from '../look';
-import { type Mood, Rupor } from '../rupor';
+import { FAMILIES, type Mood, Rupor } from '../edition';
 
 const MOODS = MASCOT_MOODS.filter((mood): mood is Mood => mood !== '');
 

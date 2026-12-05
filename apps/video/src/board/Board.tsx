@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { clamp, FAMILIES, pop, SFX, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -10,10 +11,8 @@ import {
 } from 'remotion';
 
 import { EndCardAt } from '../EndCard';
-import { dark, light, uiFont, wordFont } from '../look';
 import { useSafe } from '../safe';
-import { Bed, Knock, levels, Sfx, sfx, Voice } from '../sound';
-import { clamp, pop } from '../shared/motion';
+import { Bed, Knock, levels, Sfx, Voice } from '../sound';
 import { word as snapshotWord } from '../words';
 
 const word = snapshotWord('w_00g2ap');
@@ -172,18 +171,18 @@ const letterAt = (i: number, n: number) => {
 export function Board() {
   const typed = definition.landscape.length;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={beats.end} name="Board">
         <Scene />
       </Sequence>
       <EndCardAt from={beats.end} line="Мова багатша, ніж ти думаєш." />
       <Bed beatFrom={beats.settle} />
-      <Sfx src={sfx.pop} at={beats.caption} volume={0.5} />
+      <Sfx src={SFX.pop} at={beats.caption} volume={0.5} />
       {flips.map(({ at, stop }, n) => (
         // No two flaps alike in level, so a fast run doesn't drone; a stop lands a little harder.
         <Sfx
           key={at}
-          src={sfx.flap}
+          src={SFX.flap}
           at={at}
           volume={stop === undefined ? 0.25 + random(`flap-${n}`) * 0.15 : 0.5}
         />
@@ -193,11 +192,11 @@ export function Board() {
       ))}
       {/* «Рупор вимовляє слово»: the word of the day said aloud as the board settles. Nothing is recorded yet (SOUNDS.md). */}
       <Voice at={settleAt(cells - 1) + 2} />
-      <Sfx src={sfx.pluck} at={stressLands} volume={levels.stress} />
-      <Sfx src={sfx.stamp} at={beats.stamp} volume={1} />
+      <Sfx src={SFX.pluck} at={stressLands} volume={levels.stress} />
+      <Sfx src={SFX.stamp} at={beats.stamp} volume={1} />
       {/* Quiet ticks under the definition typing in. */}
       {Array.from({ length: Math.ceil(typed / 8) }, (_, k) => (
-        <Sfx key={k} src={sfx.flap} at={beats.define + k * 4} volume={0.16} />
+        <Sfx key={k} src={SFX.flap} at={beats.define + k * 4} volume={0.16} />
       ))}
     </AbsoluteFill>
   );
@@ -238,12 +237,12 @@ function Scene() {
           top: portrait ? safe.top + 110 * s : height * 0.08,
           textAlign: 'center',
           whiteSpace: 'pre-line',
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: (portrait ? 76 : 84) * s,
           lineHeight: 1.12,
           letterSpacing: '-0.02em',
-          color: light.ink,
+          color: THEMES.light.ink,
           rotate: '-2deg',
           scale: String(caption),
         }}
@@ -263,7 +262,7 @@ function Scene() {
           background: interpolateColors(
             frame,
             [settleAt(stressed), settleAt(stressed) + 8],
-            [light.ink, light.background],
+            [THEMES.light.ink, THEMES.light.background],
           ),
           display: 'flex',
           gap: size * gap,
@@ -279,16 +278,16 @@ function Scene() {
             left: portrait ? size * 0.12 : -size * 0.3,
             top: -size * (portrait ? 1.08 : 0.92),
             padding: `${size * 0.1}px ${size * 0.24}px`,
-            border: `${size * 0.06}px solid ${light.ink}`,
+            border: `${size * 0.06}px solid ${THEMES.light.ink}`,
             borderRadius: size * 0.1,
-            background: light.background,
-            fontFamily: wordFont,
+            background: THEMES.light.background,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: size * (portrait ? 0.4 : 0.34),
             lineHeight: 1.2,
             letterSpacing: '0.06em',
             whiteSpace: 'nowrap',
-            color: light.ink,
+            color: THEMES.light.ink,
             rotate: '-9deg',
             scale: String(2.4 - stamp * 1.4),
             transformOrigin: portrait ? '30% 50%' : '50% 50%',
@@ -305,11 +304,11 @@ function Scene() {
           width: portrait ? safe.width : width * 0.8,
           top: boardTop + boardHeight + 70 * s,
           whiteSpace: 'pre-line',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: (portrait ? 62 : 58) * s,
           lineHeight: 1.25,
-          color: light.ink,
+          color: THEMES.light.ink,
           textAlign: 'center',
         }}
       >
@@ -344,9 +343,9 @@ function Cell({
   const p = n < 0 || now === before ? 1 : interpolate(frame, [at, at + span], [0, 1], clamp);
   const settled = frame >= settleAt(index);
   const isStressed = settled && index === stressed;
-  const face = isStressed ? light.ink : settled ? light.accent : dark.tile;
-  const edge = isStressed ? dark.background : settled ? light.accentEdge : dark.tileEdge;
-  const ink = settled ? light.background : dark.ink;
+  const face = isStressed ? THEMES.light.ink : settled ? THEMES.light.accent : THEMES.dark.tile;
+  const edge = isStressed ? THEMES.dark.background : settled ? THEMES.light.accentEdge : THEMES.dark.tileEdge;
+  const ink = settled ? THEMES.light.background : THEMES.dark.ink;
   const half = (letter: string, part: 'top' | 'bottom', style?: CSSProperties) => (
     <div
       style={{
@@ -372,7 +371,7 @@ function Cell({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: width * 0.62,
           lineHeight: 1,
@@ -413,7 +412,7 @@ function Cell({
           right: 0,
           top: height / 2 - width * 0.012,
           height: width * 0.024,
-          background: light.ink,
+          background: THEMES.light.ink,
           opacity: 0.6,
         }}
       />
@@ -443,7 +442,7 @@ function Acute({ size, frame }: { size: number; frame: number }) {
         width: size * 0.19,
         height: size * 0.56,
         borderRadius: size * 0.095,
-        background: light.accent,
+        background: THEMES.light.accent,
         rotate: '35deg',
         translate: `0px ${(1 - t) * -size * 1.4}px`,
         scale: `1 ${squash}`,

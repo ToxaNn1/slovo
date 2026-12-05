@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { SIZES } from '@slovo/contracts/studio';
+
+import { layout } from '../edition/layout';
 import { EASE, fitText, safeArea } from './freestyle-craft';
 
 /* The layout and motion helpers a free-style module is given (`props.fitText`, `safe`, `ease`). */
@@ -36,6 +39,24 @@ describe('fitText', () => {
 });
 
 describe('safeArea', () => {
+  it.each(SIZES)('is the safe zone every video of %s keeps', (size) => {
+    const { width, height, safe } = layout(size);
+    expect(safeArea(width, height)).toEqual({
+      top: safe.top,
+      right: width - safe.right,
+      bottom: height - safe.bottom,
+      left: safe.left,
+      x: safe.left,
+      y: safe.top,
+      width: safe.right - safe.left,
+      height: safe.bottom - safe.top,
+    });
+  });
+
+  it('scales the safe zone to a frame drawn smaller', () => {
+    expect(safeArea(540, 960)).toMatchObject({ x: 30, y: 120, width: 440, height: 605 });
+  });
+
   it('keeps clear of the feed UI at 9:16: more at the bottom than the top, both more than the sides', () => {
     const safe = safeArea(1080, 1920);
     expect(safe.bottom).toBeGreaterThan(safe.top);

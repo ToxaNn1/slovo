@@ -1,11 +1,7 @@
 import type { Overlay, Size, Source } from '@slovo/contracts/studio';
 import { AbsoluteFill, OffthreadVideo, Sequence, useCurrentFrame } from 'remotion';
 
-import type { Box } from '../layout';
-import { fitText } from '../fit';
-import { FAMILIES, Fonts, RED } from '../look';
-import { cl, eBack, eOut, prog } from '../motion';
-import { Rupor } from '../rupor';
+import { type Box, cl, eBack, eOut, FAMILIES, fitText, Fonts, prog, RED, Rupor } from '../edition';
 import { FPS } from '../timeline';
 import { overlayLayout } from './overlay-layout';
 
