@@ -136,8 +136,9 @@ describe('a free-style video', () => {
     ])
       expect(system).toContain(`'${tag}'`);
     for (const sound of STUDIO_SOUNDS)
-      expect(system).toContain(`'${sound.id}' — ${sound.meaning};`);
-    for (const id of ['knock-2', 'knock-3', 'pad']) expect(system).toContain(`'${id}' — `);
+      if (sound.kind !== 'bed') expect(system).toContain(`'${sound.id}' — ${sound.meaning};`);
+    for (const id of ['knock-2', 'knock-3']) expect(system).toContain(`'${id}' — `);
+    expect(system).not.toContain("'pad'");
     expect(system).toContain("`filter: 'url(#id)'`");
     expect(system).toContain(`\`fps\` — ${String(STUDIO_FPS)}`);
   });

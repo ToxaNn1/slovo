@@ -39,13 +39,20 @@ describe('the studio sounds', () => {
     for (const sound of STUDIO_SOUNDS) expect(sound.meaning.trim()).not.toBe('');
   });
 
-  it('offers a module only sounds it has, and every one with its meaning', () => {
+  it('offers a module only sounds it has, and every one but the bed with its meaning', () => {
     const text = FREESTYLE_API.map((entry) => entry.text(given)).join('\n');
     const ids = new Set<string>(STUDIO_SOUNDS.map((sound) => sound.id));
     const sound = text.slice(text.indexOf('`Sound`'), text.indexOf('`interpolate('));
     for (const [, id] of sound.matchAll(/'([a-z0-9-]+)'/g)) expect(ids).toContain(id);
     for (const offered of STUDIO_SOUNDS)
-      expect(sound).toContain(`'${offered.id}' — ${offered.meaning};`);
+      if (offered.kind !== 'bed') expect(sound).toContain(`'${offered.id}' — ${offered.meaning};`);
+  });
+
+  it('never offers the music bed as a cue: it already plays under the video', () => {
+    const text = FREESTYLE_API.map((entry) => entry.text(given)).join('\n');
+    const beds = STUDIO_SOUNDS.filter((sound) => sound.kind === 'bed').map((sound) => sound.id);
+    expect(beds).toEqual(['pad']);
+    expect(text).not.toContain("'pad'");
   });
 });
 

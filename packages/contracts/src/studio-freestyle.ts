@@ -197,7 +197,8 @@ export const STUDIO_FPS = 30;
  * `packages/studio-scenes`. Each is offered to a module in the prompt with
  * what it is: a synthesised one is made by the sounds' `make.py`, a
  * recorded one is CC0, at most 2.8 s, its source in the sounds' `SOUNDS.md`.
- * In the prompt's order.
+ * The bed is synthesised too and is never offered: it already plays under
+ * a free-style video, and a cue of it would double it. In the prompt's order.
  */
 export const STUDIO_SOUNDS = [
   { id: 'whoosh', kind: 'synthesised', meaning: 'air swept past, rising and falling' },
@@ -227,9 +228,8 @@ export const STUDIO_SOUNDS = [
   },
   {
     id: 'pad',
-    kind: 'synthesised',
-    meaning:
-      'a slow, dark D minor chord that breathes for 30 s, fading in over 0.5 s; it is our music bed itself, so a cue of it doubles the bed',
+    kind: 'bed',
+    meaning: 'a slow, dark D minor chord that breathes for 30 s, fading in over 0.5 s',
   },
   { id: 'goose', kind: 'recorded', meaning: 'geese honking' },
   { id: 'duck', kind: 'recorded', meaning: 'one duck quack' },
@@ -273,7 +273,7 @@ export const STUDIO_SOUNDS = [
   { id: 'heartbeat', kind: 'recorded', meaning: 'a heart beating' },
 ] as const satisfies readonly {
   readonly id: string;
-  readonly kind: 'synthesised' | 'recorded';
+  readonly kind: 'synthesised' | 'recorded' | 'bed';
   readonly meaning: string;
 }[];
 export type StudioSoundId = (typeof STUDIO_SOUNDS)[number]['id'];
@@ -380,7 +380,7 @@ ${sounds('synthesised')}
   'whoosh' or 'stamp' when the word lands, 'pluck' on its definition or
   example, 'pop' on small items (chips, badges), 'swish' on fast motion;
   'knock-1', 'knock-2' and 'knock-3' in turn when letters or tiles land one
-  after another; 'pad' only under a held, calm moment, at volume 0.3 or less.
+  after another.
   Story sounds, real recordings, each at most 2.8 s:
 ${sounds('recorded')}
   When the story shows an action or a creature with one of these sounds, play
