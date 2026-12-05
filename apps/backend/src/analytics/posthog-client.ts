@@ -15,6 +15,19 @@ const IN_PERIOD = `properties.edition IN {editions} AND ${DAY} >= {from} AND ${D
 /** A Feature Switch's name, so it is safe inside a property's name. */
 const FEATURE = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
+/** An event's Kyiv day, as a date. */
+const KYIV_DATE = "toDate(toTimeZone(timestamp, 'Europe/Kyiv'))";
+/**
+ * The people of each first-Visit week of the period, and of them those active
+ * 1, 7 and 30 days after their first Відвідини, counted by PostHog's person.
+ */
+const RETENTION = `SELECT concat(toString(toStartOfWeek(first, 1)), ' ', toString(after)) AS key, count(DISTINCT person) FROM (
+  SELECT f.person AS person, f.first AS first, dateDiff('day', f.first, a.day) AS after
+  FROM (SELECT person_id AS person, min(${KYIV_DATE}) AS first FROM events WHERE event = 'sessionStarted' AND properties.edition IN {editions} GROUP BY person) AS f
+  INNER JOIN (SELECT DISTINCT person_id AS person, ${KYIV_DATE} AS day FROM events WHERE properties.edition IN {editions}) AS a ON a.person = f.person
+  WHERE f.first >= toDate({from}) AND f.first <= toDate({to}) AND after IN (0, 1, 7, 30)
+) GROUP BY key ORDER BY key`;
+
 /**
  * The HogQL of a query and its values. Each answers a key and a count per
  * row: people are only ever counted, never selected.
@@ -81,6 +94,13 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
         sql: `SELECT ${DAY} AS key, sum(toFloat(properties.durationSeconds)) FROM events WHERE event = 'sessionEnded' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
         values,
       };
+    case 'seenByDay':
+      return {
+        sql: `SELECT ${DAY} AS key, count() FROM events WHERE event = 'seen' AND ${IN_PERIOD} GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'retention':
+      return { sql: RETENTION, values };
     case 'gamesStarted':
       return byMode('gameStarted', 'count()');
     case 'gamesFinished':

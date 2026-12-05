@@ -335,11 +335,27 @@ export type AnalyticsQuery =
     }
   | {
       /**
+       * The people whose first Відвідини was on a day of the period, by the
+       * Kyiv week of that day and the days after it they were active on (key:
+       * the week's Monday and 0, 1, 7 or 30, one space between; 0 is everyone).
+       */
+      readonly kind: 'retention';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
        * The readers, by PostHog's person, who saw each onboarding step (key:
        * the step) and who finished the onboarding (key: `true` when they
        * skipped it, `false` past its last step).
        */
       readonly kind: 'onboardingSteps' | 'onboardingFinished';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The Entries seen on each day (key: the day). */
+      readonly kind: 'seenByDay';
       readonly editionIds: readonly string[];
       readonly period: AnalyticsPeriod;
     }

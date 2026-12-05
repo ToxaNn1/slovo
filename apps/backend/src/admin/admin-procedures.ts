@@ -577,6 +577,9 @@ export function adminProcedures({
         medianVisitSeconds,
         minutesByDay: [...minutesByDay],
         minutesPerReader,
+        retention: [...read.value.retention],
+        entriesPerVisit: read.value.entriesPerVisit,
+        entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),

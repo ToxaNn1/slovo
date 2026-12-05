@@ -393,6 +393,15 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-07', count: 610 },
     ],
     minutesPerReader: 4.3,
+    retention: [
+      { week: '2026-10-26', readers: 20, day1: 50, day7: 25, day30: 0 },
+      { week: '2026-11-02', readers: 8, day1: 38, day7: null, day30: null },
+    ],
+    entriesPerVisit: 5.8,
+    entriesPerVisitByDay: [
+      { key: '2026-11-06', average: 5.5 },
+      { key: '2026-11-07', average: 6.1 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsAudience: {
