@@ -9773,6 +9773,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -10429,6 +10437,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -11590,6 +11599,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -12246,6 +12263,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",
@@ -13331,6 +13349,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsAppOpened": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "calligraphy": {
                           "enum": [
                             "on",
@@ -13987,6 +14013,7 @@
                         "analyticsNps",
                         "analyticsGames",
                         "analyticsTaps",
+                        "analyticsAppOpened",
                         "calligraphy",
                         "spotlight",
                         "appIntents",

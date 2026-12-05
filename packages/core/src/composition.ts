@@ -78,6 +78,7 @@ import { createSubject, type Subject } from './subject';
 import {
   createAnalytics,
   createVisit,
+  type OutsideEntryPoint,
   type Visit,
   type AnalyticsSink,
   type EntryEventProperties,
@@ -807,6 +808,29 @@ export async function openComposition({
     await day.opened(entryId);
     return entryCard(entryId);
   }
+  /**
+   * Sends the Visit's opening once it is known (ticket #2489): one per Visit,
+   * with its entry point only. Never fails.
+   */
+  async function sendOpening(ending?: 'ending'): Promise<void> {
+    const entryPoint = visit.opening(clock.now(), ending);
+    if (entryPoint !== undefined)
+      await analytics.track('appOpened', { entryPoint }).catch(() => undefined);
+  }
+  /** The app opened on something of its own from outside: it may name the Visit's opening. */
+  async function openedFrom(entryPoint: OutsideEntryPoint): Promise<void> {
+    visit.openedFrom(entryPoint, clock.now());
+    await sendOpening();
+  }
+  const collectionLinkCopy = createCollectionLinkCopy({
+    backend,
+    edition,
+    rows,
+    collections,
+    schedule,
+    random,
+    stopped,
+  });
   return {
     feed,
     dashboard,
@@ -815,15 +839,12 @@ export async function openComposition({
     mood,
     favorites,
     collections,
-    collectionLinkCopy: createCollectionLinkCopy({
-      backend,
-      edition,
-      rows,
-      collections,
-      schedule,
-      random,
-      stopped,
-    }),
+    collectionLinkCopy: {
+      async preview(linkId) {
+        await openedFrom('collectionLink');
+        return collectionLinkCopy.preview(linkId);
+      },
+    },
     collectionSharing: openCollectionSharing({
       backend,
       edition,
@@ -878,7 +899,10 @@ export async function openComposition({
     }),
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
-    openedFromNotification: openedFromOutside,
+    async openedFromNotification(entryId) {
+      await openedFrom('notification');
+      return openedFromOutside(entryId);
+    },
     // Opened from inside the app: nothing Seen.
     openedFromSearch: entryCard,
     entryRow: (entryId) => rows.row(entryId),
@@ -894,7 +918,10 @@ export async function openComposition({
       activeDays,
       userState,
       clock,
-      opened: openedFromOutside,
+      async opened(entryId) {
+        await openedFrom('widget');
+        return openedFromOutside(entryId);
+      },
     }),
     spotlight: createSpotlight({
       edition,
@@ -907,6 +934,7 @@ export async function openComposition({
       pronunciationPlayed: (entryId) => entryEvent('pronunciationPlayed', entryId),
       wordHistoryOpened: (entryId) => entryEvent('wordHistoryOpened', entryId),
       async screenViewed(screen) {
+        await sendOpening();
         await analytics.track('screenViewed', { screen }).catch(() => undefined);
         const feature = featureOfScreen(screen);
         if (feature !== undefined)
@@ -923,8 +951,10 @@ export async function openComposition({
       async sessionStarted() {
         visit.begin(clock.now());
         await analytics.track('sessionStarted', {}).catch(() => undefined);
+        await sendOpening();
       },
       async sessionEnded() {
+        await sendOpening('ending');
         const began = visit.end();
         if (began === undefined) return;
         const durationSeconds = Math.round((clock.now().getTime() - began.getTime()) / 1000);

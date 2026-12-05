@@ -138,7 +138,22 @@ export interface AnalyticsEvents {
   readonly notificationPermissionAnswered: { readonly granted: boolean };
   /** The reader answered «Наскільки ймовірно, що ти порадиш застосунок?» from 0 to 10. */
   readonly npsAnswered: { readonly score: number };
+  /** The app was opened, once per Visit: where from, never what it opened. */
+  readonly appOpened: { readonly entryPoint: AppEntryPoint };
 }
+
+/** Where the app was opened from: its icon, the widget, a notification or a Collection Link. */
+export type AppEntryPoint = 'icon' | OutsideEntryPoint;
+
+/** An entry point that opens the app on something of its own, not from its icon. */
+export type OutsideEntryPoint = 'widget' | 'notification' | 'collectionLink';
+
+/**
+ * How near the Visit's beginning, before or after it, an opening from outside
+ * names the Visit's opening: the system hands the app its widget, notification
+ * or link at about the time it comes to the foreground, in either order.
+ */
+export const OPENING_WINDOW_MS = 10_000;
 
 /**
  * The Feature Switch each event of the admin's Аналітика goes behind, beside
@@ -156,6 +171,7 @@ const EVENT_SWITCHES: Partial<Record<AnalyticsEvent, FeatureSwitch>> = {
   gameFinished: 'analyticsGames',
   gameAbandoned: 'analyticsGames',
   controlTapped: 'analyticsTaps',
+  appOpened: 'analyticsAppOpened',
 };
 
 /**
@@ -246,13 +262,39 @@ export interface Visit {
   begin(at: Date): void;
   /** Ends the Visit under way and gives when it began; none while no Visit is under way. */
   end(): Date | undefined;
+  /** The app opened on something of its own from outside at `at`, in a Visit or just before one. */
+  openedFrom(entryPoint: OutsideEntryPoint, at: Date): void;
+  /**
+   * The Visit's opening, once it is known by `at` and only once per Visit: the
+   * entry point of an opening from outside within {@link OPENING_WINDOW_MS} of
+   * the Visit's beginning, or `icon` once the window passed with none; with
+   * `ending`, `icon` at once. None while no Visit is under way.
+   */
+  opening(at: Date, ending?: 'ending'): AppEntryPoint | undefined;
 }
 
 export function createVisit(): Visit {
   let started: Date | undefined;
+  let openingSent = false;
+  let outside: { readonly entryPoint: OutsideEntryPoint; readonly at: Date } | undefined;
   return {
     begin: (at) => {
       started = at;
+      openingSent = false;
+    },
+    openedFrom: (entryPoint, at) => {
+      outside = { entryPoint, at };
+    },
+    opening: (at, ending) => {
+      if (started === undefined || openingSent) return undefined;
+      const began = started.getTime();
+      if (outside !== undefined && Math.abs(outside.at.getTime() - began) <= OPENING_WINDOW_MS) {
+        openingSent = true;
+        return outside.entryPoint;
+      }
+      if (ending === undefined && at.getTime() - began < OPENING_WINDOW_MS) return undefined;
+      openingSent = true;
+      return 'icon';
     },
     end: () => {
       const began = started;

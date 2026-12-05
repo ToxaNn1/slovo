@@ -450,6 +450,13 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'analytics',
     dependsOn: ['analytics'],
   },
+  /** How the app was opened, once per Visit: from the icon, the widget, a notification or a Collection Link, never the link itself; off while `analytics` is. */
+  analyticsAppOpened: {
+    name: 'Аналітика: відкриття застосунку',
+    line: 'Рахується, звідки відкрили застосунок: з іконки, віджета, сповіщення чи посилання на добірку, без самого посилання.',
+    group: 'analytics',
+    dependsOn: ['analytics'],
+  },
   /** The calligraphic Lemma: the Lemma on the Word of the Day card in the Feed set in the Edition's calligraphic font. */
   calligraphy: {
     name: 'Каліграфічне слово',
