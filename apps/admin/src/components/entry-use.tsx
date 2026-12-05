@@ -1,4 +1,5 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
+import type { ReactNode } from 'react';
 
 import { cssGradient, type Gradient } from './charts';
 import { NoData } from './no-data';
@@ -59,7 +60,17 @@ export function EntryList({
  * and shared, of any kind, and the Words hardest in Games. Anonymous totals
  * per Entry, never shown in the app.
  */
-export function EntryUse({ content }: { readonly content: Content }) {
+export function EntryUse({
+  content,
+  lead,
+  children,
+}: {
+  readonly content: Content;
+  /** A card before the lists, in their grid. */
+  readonly lead?: ReactNode;
+  /** Cards after the lists, in their grid. */
+  readonly children?: ReactNode;
+}) {
   const counted = (entries: Content['entries']['seen']): readonly Row[] =>
     entries.map(({ entryId, label, count }) => ({ entryId, text: label, count: String(count) }));
   const hardest = content.hardest.map(({ entryId, lemma, right, wrong, rightPercent }) => ({
@@ -72,6 +83,7 @@ export function EntryUse({ content }: { readonly content: Content }) {
       aria-label="Що читають"
       className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-[18px]"
     >
+      {lead}
       <EntryList
         label="Найчастіше переглядали"
         rows={counted(content.entries.seen)}
@@ -88,6 +100,7 @@ export function EntryUse({ content }: { readonly content: Content }) {
         gradient="peach"
       />
       <EntryList label="Найважчі слова в іграх" rows={hardest} gradient="peach" />
+      {children}
     </section>
   );
 }

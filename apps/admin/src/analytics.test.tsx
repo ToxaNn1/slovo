@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { periodDays } from './filters';
 import { FIXTURES } from './mock/fixtures';
@@ -389,7 +389,7 @@ test('«Огляд» counts the readers, each number with the one line saying wh
 
   expect(readers.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'Зареєстровані312Читачі з SLOVO ID. Фільтр видання на це число не діє: тут усі SLOVO ID.',
-    'Без реєстрації, щонайменше≥ 845Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
+    'Без реєстрації≥ 845Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
     'Вимкнули статистику27Скільки разів «Ділитися анонімною статистикою» вимкнули за період. Кожне вимкнення окремо, а не скільки читачів мають її вимкненою зараз.',
     'Із синхронізацією198SLOVO ID із записами синхронізації у вибраних виданнях: це число йде за фільтром видання.',
   ]);
@@ -666,13 +666,21 @@ test('the Counters and the answers say «Немає даних» for a period wi
   const { user } = await openAnalytics();
 
   const content = await openTab(user, 'Вміст');
-  const counters = within(await content.findByRole('figure', { name: 'Лічильники спільноти' }));
-  expect(counters.getByText('Немає даних')).toBeDefined();
+  const counters = await content.findByRole('figure', { name: 'Лічильники спільноти' });
+  expect(within(counters).getByText('Немає даних')).toBeDefined();
   expect(content.queryByText(/^Рахуємо з/)).toBeNull();
+  // An empty card takes a place in the grid of its siblings, not the whole row.
+  const read = content.getByRole('region', { name: 'Що читають' });
+  expect(read.contains(counters)).toBe(true);
+  expect(read.contains(await content.findByRole('figure', { name: 'Не знайдено в пошуку' }))).toBe(
+    true,
+  );
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
-  const answers = within(await onboarding.findByRole('figure', { name: 'Відповіді анкети' }));
-  expect(answers.getByText('Немає даних')).toBeDefined();
+  const answers = await onboarding.findByRole('figure', { name: 'Відповіді анкети' });
+  expect(within(answers).getByText('Немає даних')).toBeDefined();
+  expect(answers.parentElement?.className).toContain('grid-cols-12');
+  expect(answers.className).toContain('col-span-12');
 });
 
 test('the Variants and «Лендинг» name when their data was read, with the day when not today', async () => {
@@ -954,4 +962,19 @@ test('«Лендинг» counts the site’s visitors, so it carries no readers 
   const landing = within(await audience.findByRole('region', { name: 'Лендинг' }));
   await landing.findByRole('list', { name: 'Лендинг за період' });
   expect(landing.queryByText(READERS_OFF)).toBeNull();
+});
+
+test('the tab chosen scrolls into view in the tab row, which scrolls on a phone', async () => {
+  const scrolled: Element[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled.push(this);
+  };
+  onTestFinished(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+  window.history.replaceState(null, '', '/admin/analytics?tab=onboarding');
+  render(<Admin />);
+  const tab = await screen.findByRole('tab', { name: 'Онбординг і налаштування' });
+
+  expect(scrolled).toContain(tab);
 });

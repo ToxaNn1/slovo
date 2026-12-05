@@ -99,9 +99,10 @@ describe('«Звички й поступ»', () => {
       { key: '2', count: 8 },
       { key: '10', count: 1 },
     ]);
+    // A Badge by the name the Edition gives it; one it no longer has keeps its id.
     expect(habits.badgesEarned).toEqual([
       { key: 'first-win', count: 9 },
-      { key: 'streak-7', count: 3 },
+      { key: 'Тиждень поспіль', count: 3 },
     ]);
     expect(habits.dailyCrosswordsByDay).toEqual(periodRows({ 4: 5 }));
   });
@@ -137,9 +138,10 @@ describe('«Звички й поступ»', () => {
 
     const habits = await client.admin.analyticsHabits({ editionId: ids[0], ...PERIOD });
 
+    // A Mood by the name the Edition gives it; one it no longer has keeps its id.
     expect(habits.moodsChosen).toEqual([
       { key: 'bold', count: 11 },
-      { key: 'calm', count: 4 },
+      { key: 'Спокійно', count: 4 },
     ]);
     expect(habits.moodsUnpickedByDay).toEqual(periodRows({ 6: 2 }));
     expect(habits.moodsSkippedByDay).toEqual(periodRows({ 2: 3 }));

@@ -41,3 +41,6 @@ if (!('PointerEvent' in window)) {
   }
   Object.defineProperty(window, 'PointerEvent', { configurable: true, value: PointerEvent });
 }
+
+// jsdom lays nothing out, so it has no scrolling into view: a test that needs it records it.
+Element.prototype.scrollIntoView = () => undefined;

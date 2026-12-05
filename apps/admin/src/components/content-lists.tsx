@@ -109,7 +109,7 @@ function CollectionLinksList({
               <tbody>
                 {links.links.map(({ name, entries, createdAt }, at) => (
                   <tr key={`${createdAt}-${String(at)}`}>
-                    <td className={`${cellClass} max-w-0 truncate font-medium`}>{name}</td>
+                    <td className={`${cellClass} min-w-[8rem] font-medium break-words`}>{name}</td>
                     <td className={`${cellClass} text-right font-mono tabular-nums`}>{entries}</td>
                     <td
                       className={`${cellClass} text-right font-mono whitespace-nowrap tabular-nums`}

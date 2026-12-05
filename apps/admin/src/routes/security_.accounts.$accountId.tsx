@@ -165,9 +165,10 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
     queryFn: () => adminApi.editionCard({ editionId }),
   });
   const { summary, blocks } = editionRecords(records, { entries, card: card.data }, kyivToday());
+  const title = `Видання ${card.data?.displayName ?? editionId}`;
   return (
-    <section aria-label={`Видання ${editionId}`} className={CARD}>
-      <h3 className="font-display text-base font-semibold">Видання {editionId}</h3>
+    <section aria-label={title} className={CARD}>
+      <h3 className="font-display text-base font-semibold">{title}</h3>
       <section aria-label="Підсумок" className="rounded-[22px] bg-row p-[18px]">
         <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
           {summary.map(({ label, value }) => (

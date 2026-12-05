@@ -860,7 +860,7 @@ test('a stale answer whose re-read fails says the save did not go through', asyn
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'matchMedia');
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  Element.prototype.scrollIntoView = () => undefined;
 });
 
 test('on a narrow screen the open record sits under the list, and opening one scrolls to it', async () => {

@@ -7,7 +7,7 @@ import {
   type ScreenTaps,
 } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 
 import { controlName, featureName, screenName } from '../analytics-names';
@@ -22,7 +22,7 @@ import { Panel } from '../components/panel';
 import { NO_DATA, NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
-import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
+import { CommunityCounters, countersCounted, QuestionnaireAnswers } from '../components/counters';
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
@@ -472,9 +472,24 @@ function ContentTab() {
       {content.isPending && (
         <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
       )}
-      {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
-      {content.data !== undefined && <EntryUse content={content.data} />}
-      <WordsNotFound editionId={editionId} days={days} />
+      {content.data !== undefined && countersCounted(content.data) && (
+        <CommunityCounters counters={content.data} from={days.from} />
+      )}
+      {/* An empty Counters card and the Words not found sit in the grid of the lists. */}
+      {content.data === undefined ? (
+        <WordsNotFound editionId={editionId} days={days} />
+      ) : (
+        <EntryUse
+          content={content.data}
+          lead={
+            countersCounted(content.data) ? undefined : (
+              <CommunityCounters counters={content.data} from={days.from} />
+            )
+          }
+        >
+          <WordsNotFound editionId={editionId} days={days} />
+        </EntryUse>
+      )}
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
@@ -870,9 +885,17 @@ const TAB_BODIES: Readonly<Record<AnalyticsTab, () => React.JSX.Element>> = {
 function Analytics() {
   const tab = Route.useSearch().tab ?? FIRST_TAB;
   const Body = TAB_BODIES[tab];
+  const tabs = useRef<HTMLDivElement>(null);
+  // On a phone the tab row scrolls sideways: the tab chosen, say from a link, comes into view.
+  useEffect(() => {
+    tabs.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
   return (
     <section aria-label="Аналітика" className="flex flex-col gap-5">
       <div
+        ref={tabs}
         role="tablist"
         aria-label="Вкладки аналітики"
         className="flex flex-wrap gap-1 self-start rounded-[18px] border border-surface-line bg-surface p-[5px] text-[13px] font-medium backdrop-blur-[18px] max-[760px]:max-w-full max-[760px]:flex-nowrap max-[760px]:overflow-x-auto"

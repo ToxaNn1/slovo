@@ -1305,6 +1305,7 @@ describe('the «Вміст» use read', () => {
       { key: 'unknown emotions-character', count: 4 },
       { key: 'known emotions-character', count: 4 },
       { key: 'unknown gone-category', count: 1 },
+      { key: 'known shop', count: 3 },
     ]);
     app.posthog.answer('marksByEntryKind', [
       { key: 'known word', count: 12 },
@@ -1321,6 +1322,8 @@ describe('the «Вміст» use read', () => {
     ]);
     expect(use.marksByCategory).toEqual([
       { key: 'Емоції та характер', known: 4, unknown: 4, knownPercent: 50 },
+      // A Correction Category by its name too.
+      { key: 'У магазині', known: 3, unknown: 0, knownPercent: 100 },
       { key: 'Людина і тіло', known: 2, unknown: 0, knownPercent: 100 },
       // A Category the Edition no longer has keeps its id.
       { key: 'gone-category', known: 0, unknown: 1, knownPercent: 0 },

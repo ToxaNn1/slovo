@@ -6,12 +6,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 
-import { controlName, featureName, screenName } from '../analytics-names';
+import { controlName, eventName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { NO_DATA } from '../components/no-data';
 import { Pager } from '../components/pager';
 import { Loading, SkeletonCard } from '../components/ui/skeleton';
-import { formatMoment } from '../format';
+import { formatDay, formatMoment } from '../format';
 import { useSignedInAdmin } from '../session';
 
 export const Route = createFileRoute('/security_/readers/$installId')({
@@ -109,15 +109,22 @@ function Reader({
   const modeNames = new Map(
     (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
   );
+  // A control tapped on a Category keeps the Category's name, so its rows tell apart.
+  const categoryNames = new Map(
+    (cards.data ?? []).flatMap(({ categories, correctionCategories }) =>
+      [...categories, ...correctionCategories].map(({ id, displayName }) => [id, displayName]),
+    ),
+  );
+  const editionNames = reader.editionIds.map(
+    (editionId) => cards.data?.find(({ id }) => id === editionId)?.displayName ?? editionId,
+  );
   return (
     <section aria-label="Анонімний читач" className="flex flex-col gap-4">
       <div className={CARD}>
         <h2 className="font-display text-lg font-semibold">
           Читач №{reader.installId.slice(0, 8)}
         </h2>
-        <p className="text-[13px] text-muted-foreground">
-          {`Видання: ${reader.editionIds.join(', ')}`}
-        </p>
+        <p className="text-[13px] text-muted-foreground">{`Видання: ${editionNames.join(', ')}`}</p>
         <p className="text-[13px] text-muted-foreground">
           {`Уперше ${formatMoment(reader.firstSeenAt)}`}
         </p>
@@ -155,7 +162,7 @@ function Reader({
           <Counts
             rows={reader.taps.map(({ screen, control, count }) => {
               const screenLabel = screenName(screen);
-              const controlLabel = controlName(control);
+              const controlLabel = controlName(control, categoryNames);
               return {
                 key: `${screen} ${control}`,
                 name:
@@ -190,7 +197,7 @@ function Reader({
             head={['День', 'Подія', 'Скільки']}
             rows={reader.eventsByDay.map(({ day, event, count }) => ({
               key: `${day} ${event}`,
-              cells: [day, <Unknown key="event">{event}</Unknown>, String(count)],
+              cells: [formatDay(day), named(eventName(event), event), String(count)],
             }))}
           />
         </Card>
