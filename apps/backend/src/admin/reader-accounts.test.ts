@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { ACCOUNTS_PAGE_SIZE } from '@slovo/contracts/admin-api';
 
 import { createDatabase, type Database } from '../database/database';
+import { sessions } from '../database/schema';
 import {
   adminHeaders,
   importedDatabases,
@@ -333,16 +334,20 @@ describe('a reader Account in Безпека', () => {
     // The Власник's own session has run out over those days.
     const owner = await signedInAdmin(backend, 'owner');
 
-    const opened = await owner.client.admin.getAccount({
-      accountId: await backend.idOf(email),
-    });
+    const accountId = await backend.idOf(email);
+    const opened = await owner.client.admin.getAccount({ accountId });
 
     expect(opened.account?.sessions).toEqual([
       { startedAt: tabletStarted, lastUsedAt: tabletStarted },
       { startedAt: phoneStarted, lastUsedAt: phoneUsed },
     ]);
     const answer = JSON.stringify(opened);
-    for (const { id, token } of (await backend.rowsOf(email)).sessions) {
+    const kept = await backend.database.db
+      .select({ id: sessions.id, token: sessions.token })
+      .from(sessions)
+      .where(eq(sessions.accountId, accountId));
+    expect(kept).toHaveLength(2);
+    for (const { id, token } of kept) {
       expect(answer).not.toContain(id);
       expect(answer).not.toContain(token);
     }
