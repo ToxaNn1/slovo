@@ -193,6 +193,8 @@ const AnalyticsOverviewSchema = z.object({
   entriesPerVisit: z.number().min(0).nullable(),
   /** The same on every day of the period; empty while no Entry was seen. */
   entriesPerVisitByDay: z.array(z.object({ key: DaySchema, average: z.number().min(0) })),
+  /** The openings of the app by entry point (`icon`, `widget`, `notification`, `collectionLink`), the most first; empty while the event never came. */
+  openings: z.array(AnalyticsCountSchema),
   fetchedAt: FetchedAtSchema,
 });
 export type AnalyticsOverview = z.infer<typeof AnalyticsOverviewSchema>;
