@@ -115,7 +115,7 @@ function runScript(
  * lease (`RECORDING_LEASE_MS`), so a hung script never outlives its lease.
  * A run it stops keeps the Recordings the script listed by then.
  */
-const GENERATOR_TIMEOUT_MS = 25 * 60 * 1000;
+export const GENERATOR_TIMEOUT_MS = 25 * 60 * 1000;
 
 /**
  * The generator `recordings/generate.py` in its `--out-dir`
@@ -180,6 +180,48 @@ export function scriptGenerator({
       } finally {
         await rm(work, { recursive: true, force: true });
       }
+    },
+  };
+}
+
+/** An engine of the generator and the Narrator Voices it reads. */
+interface RecordingEngine {
+  readonly voices: readonly string[];
+  readonly generator: RecordingGenerator;
+}
+
+/**
+ * One generator over several engines: each request goes to the engine that
+ * reads its Narrator Voice, and the outcomes come back in request order. The
+ * engines read one after another, since they share the service's two vCPU,
+ * so their time limits together must stay under the lease. An engine that
+ * fails, and a voice no engine reads, fail their own requests only.
+ */
+export function engineGenerator(engines: readonly RecordingEngine[]): RecordingGenerator {
+  return {
+    async record(requests) {
+      const outcomes = requests.map((): RecordingOutcome => ({ ok: false }));
+      let timedOut = false;
+      for (const { voices, generator } of engines) {
+        const own = requests.flatMap((request, index) =>
+          voices.includes(request.voice) ? [{ request, index }] : [],
+        );
+        if (own.length === 0) continue;
+        const batch = await generator
+          .record(own.map(({ request }) => request))
+          .catch((error: unknown) => {
+            console.error(
+              `recordings: the engine of ${voices.join(', ')} failed: ${error instanceof Error ? error.message : String(error)}`,
+            );
+            return undefined;
+          });
+        if (batch === undefined) continue;
+        timedOut ||= batch.timedOut;
+        own.forEach(({ index }, position) => {
+          outcomes[index] = batch.outcomes[position] ?? { ok: false };
+        });
+      }
+      return { outcomes, timedOut };
     },
   };
 }
