@@ -46,6 +46,7 @@ export function settingsOpening({
   analytics,
   backend,
   consent,
+  signedIn,
 }: {
   userState: Opening<TrackedUserState>;
   /**
@@ -59,6 +60,8 @@ export function settingsOpening({
   backend: Pick<Backend, 'counters'>;
   /** The Statistics consent of this phone: the switch is off for a reader to ask until they choose (ADR 0210). */
   consent: StatisticsConsent;
+  /** Whether the reader is signed in now, which a changed setting's event says (ADR 0225). */
+  signedIn?: () => boolean;
 }): Opening<OpenedSettings> {
   async function settingsOverUserState(): Promise<Settings> {
     const opened = await userState.opened();
@@ -66,7 +69,7 @@ export function settingsOpening({
     return createSettings({
       userState: opened,
       defaults,
-      analytics: createAnalytics({ edition: inEffect, userState: opened, sink, consent }),
+      analytics: createAnalytics({ edition: inEffect, userState: opened, sink, consent, signedIn }),
       statisticsOff: { edition: inEffect, backend },
       consent,
     });
