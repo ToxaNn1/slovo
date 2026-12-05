@@ -42,6 +42,13 @@ export { EntryKicker } from './entries/EntryKicker';
 export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
+export { FeedPage, useFeedPage, type FeedPageState, type PagePhase } from './primitives/FeedPage';
+export {
+  FEED_LOGO_ROW,
+  FeedPageFrame,
+  type FeedHeaderRows,
+  type FeedPageLayout,
+} from './primitives/FeedPageFrame';
 export { DigitText, digitRuns, type TextRun } from './primitives/DigitText';
 export { EntryRow, type EntryRowAction } from './entries/EntryRow';
 export { FavoriteButton } from './saved/FavoriteButton';
@@ -151,6 +158,7 @@ export { SearchSuggestions } from './search/SearchSuggestions';
 export { StatsPill } from './progress/StatsPill';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
+export { FeedHeaderBar } from './feed/FeedHeaderBar';
 export { HeaderFade } from './feed/HeaderFade';
 export { ActiveDaysCalendar } from './progress/ActiveDaysCalendar';
 export { BreakCard } from './progress/BreakCard';
@@ -233,9 +241,7 @@ export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';
 export {
   ClearOfToasts,
-  OverCardToasts,
   UndoToastProvider,
-  useCloseUndoToast,
   useOverCardContentRef,
   useOverCardFrameRef,
   useUndoToast,
@@ -245,8 +251,6 @@ export {
 } from './primitives/UndoToast';
 export {
   PagerScrollView,
-  usePageTurnActions,
-  useTurnToNextPage,
   VerticalPager,
   type VerticalPagerHandle,
 } from './primitives/VerticalPager';

@@ -5,8 +5,8 @@ import {
   HapticsProvider,
   SwipeDemoStage,
   UndoToastProvider,
+  useFeedPage,
   useGesturesDemo,
-  usePageTurnActions,
   VerticalPager,
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -449,7 +449,7 @@ function PagedCard({
 }
 
 function Actions() {
-  const { accessibilityActions = [] } = usePageTurnActions();
+  const { accessibilityActions = [] } = useFeedPage().turnActions;
   return (
     <Text testID="actions">{accessibilityActions.map((action) => action.name).join(',')}</Text>
   );

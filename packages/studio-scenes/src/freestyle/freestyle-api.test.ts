@@ -1,6 +1,8 @@
 import { isValidElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { FREESTYLE_TAGS } from '@slovo/contracts/studio';
+
 import {
   endCardFrom,
   freestyleDurationInFrames,
@@ -54,6 +56,13 @@ describe('the element maker a module draws with', () => {
     const made = guardedElement('circle', { cx: 4, cy: 4, r: 2, fill: 'url(#glow)' });
     expect(isValidElement(made)).toBe(true);
     expect(made.props).toMatchObject({ cx: 4, fill: 'url(#glow)' });
+  });
+
+  it('draws the offered SVG filters, applied with a filter prop', () => {
+    for (const tag of FREESTYLE_TAGS.filters)
+      expect(isValidElement(guardedElement(tag, { id: 'glow' }))).toBe(true);
+    const blurred = guardedElement('rect', { width: 4, height: 4, filter: 'url(#glow)' });
+    expect(blurred.props).toMatchObject({ filter: 'url(#glow)' });
   });
 
   it('refuses tags that load or run something', () => {

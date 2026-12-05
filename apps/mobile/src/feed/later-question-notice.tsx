@@ -7,7 +7,7 @@ import {
   Button,
   SegmentedControl,
   space,
-  useTurnToNextPage,
+  useFeedPage,
 } from '@slovo/ui';
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -31,7 +31,7 @@ const strings = editionStrings.feedNotices.laterQuestions;
  */
 export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
   const { questionnaire } = useComposition();
-  const turnToNext = useTurnToNextPage();
+  const turnToNext = useFeedPage().turnToNext;
   const openScreen = useOpenScreen();
   // «Мої Теми» lives on its tab while the tab is shown, never as a copy in Settings (ADR 0201).
   const myMix = useEditionInEffect().isFeatureEnabled('mixTab') ? '/mix' : '/settings/mix';

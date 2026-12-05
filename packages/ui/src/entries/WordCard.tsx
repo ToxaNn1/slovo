@@ -9,7 +9,7 @@ import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
 import { SectionLabel } from '../primitives/headings';
 import { illustrationHeight, space, typeStyle, wordCardControls, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
-import { usePageTurnActions } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 import { capitalised } from './capitalised';
 import { useSeenOnce } from './seen-depth';
 
@@ -23,7 +23,7 @@ export function WordIllustration({ card }: { card: WordCardModel }) {
   const { voice } = edition;
   const strings = edition.strings.wordCard;
   // In the Feed, VoiceOver turns to the next or previous card from the Lemma and the Definition.
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   const illustration = edition.useIllustration(card.wordId);
   if (illustration === undefined) return null;
   return (
@@ -47,7 +47,7 @@ export function WordDefinition({ card }: { card: WordCardModel }) {
   const { colors } = tokens;
   const sizes = useWordTextSizes();
   const { voice } = useEdition();
-  const turnActions = usePageTurnActions();
+  const turnActions = useFeedPage().turnActions;
   return (
     <WholeLinesText
       {...roleTextSize('definition')}

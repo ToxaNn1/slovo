@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 
-import { useIsPageOnScreen } from '../primitives/VerticalPager';
+import { useFeedPage } from '../primitives/FeedPage';
 
 /** Self-check on one Entry card: whether it conceals its meaning, and how to reveal it. */
 interface SelfCheck {
@@ -15,7 +15,7 @@ interface SelfCheck {
  * screen and resets once a turn to another page has taken it off screen.
  */
 export function useSelfCheck(applies: boolean): SelfCheck {
-  const onScreen = useIsPageOnScreen();
+  const onScreen = useFeedPage().phase !== 'waiting';
   const [revealed, setRevealed] = useState(false);
   // The card left the screen: it is concealed again when the reader comes back.
   if (revealed && !onScreen) setRevealed(false);
