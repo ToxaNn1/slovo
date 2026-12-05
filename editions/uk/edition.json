@@ -108,6 +108,7 @@
     "analyticsNps": "off",
     "analyticsGames": "on",
     "analyticsTaps": "on",
+    "analyticsWeeklySnapshot": "on",
     "calligraphy": "off",
     "spotlight": "on",
     "appIntents": "on",

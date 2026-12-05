@@ -450,6 +450,13 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'analytics',
     dependsOn: ['analytics'],
   },
+  /** The weekly snapshot: once per ISO week, the Streak's length, the Level and the Favorites, Collections and Known counts, numbers only; off while `analytics` is. */
+  analyticsWeeklySnapshot: {
+    name: 'Аналітика: тижневий знімок',
+    line: 'Раз на тиждень рахується довжина серії, рівень і скільки слів в обраному, добірок і знайомих слів: лише числа, без слів і назв добірок.',
+    group: 'analytics',
+    dependsOn: ['analytics'],
+  },
   /** The calligraphic Lemma: the Lemma on the Word of the Day card in the Feed set in the Edition's calligraphic font. */
   calligraphy: {
     name: 'Каліграфічне слово',

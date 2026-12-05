@@ -85,6 +85,7 @@ import {
   featureOfScreen,
   isControlId,
 } from './analytics/analytics';
+import { createWeeklySnapshot } from './analytics/weekly-snapshot';
 import { openProgressShareCards, type ProgressShareCards } from './share/progress-share-cards';
 import { createWidget, type Widget } from './widget/widget';
 import { openWordOfTheDay } from './feed/word-of-the-day';
@@ -730,6 +731,21 @@ export async function openComposition({
     game,
     knowledge,
   });
+  const weeklySnapshot = createWeeklySnapshot({
+    userState,
+    clock,
+    analytics,
+    numbers: () => {
+      const { streak, favorites: favoriteCount, known } = progress.state;
+      return {
+        streak,
+        level: xpLog.state.level?.level ?? null,
+        favorites: favoriteCount,
+        collections: collections.list.length,
+        known: Object.values(known).reduce((sum, count) => sum + count, 0),
+      };
+    },
+  });
   const weeklyRecap = createWeeklyRecap({
     edition,
     userState,
@@ -923,6 +939,7 @@ export async function openComposition({
       async sessionStarted() {
         visit.begin(clock.now());
         await analytics.track('sessionStarted', {}).catch(() => undefined);
+        await weeklySnapshot.visitBegan().catch(() => undefined);
       },
       async sessionEnded() {
         const began = visit.end();
