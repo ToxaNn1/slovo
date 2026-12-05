@@ -1,0 +1,258 @@
+'use no memo';
+// Reanimated code: the React Compiler skips this module.
+
+import type { ReactNode, RefObject } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type HostInstance,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+
+import { fill, useEdition } from '../providers/EditionProvider';
+import { useMascotShown } from '../decor/MascotShown';
+import { WholeWordsText } from '../primitives/WholeWordsText';
+import { minTouchTarget, onboardingLayout, roleTextSize, space, typeStyle } from '../tokens';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import type { OnboardingStepArtPlace } from './OnboardingStepLayout';
+
+const { shout: shoutAt, dot, side } = onboardingLayout;
+
+type AnimatedViewStyle = StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
+
+/** The design's black on red is the light Theme's ink in both Themes. */
+function useInkOnRed() {
+  return useSchemeColors('light').ink;
+}
+
+/**
+ * The step's dots over its content, which say its number to VoiceOver; an
+ * intro's content comes out with `reveal`.
+ */
+export function OnboardingStepBody({
+  step,
+  total,
+  dots,
+  reveal,
+  children,
+}: {
+  step: number;
+  total: number;
+  dots: RefObject<HostInstance | null>;
+  /** The intro's heading and card, shown as its red gives way; absent on other steps. */
+  reveal: AnimatedViewStyle | undefined;
+  children: ReactNode;
+}) {
+  const { colors } = useTokens();
+  const { voice, strings } = useEdition();
+  return (
+    <>
+      <View
+        ref={dots}
+        testID="onboarding-progress"
+        accessible
+        accessibilityLabel={fill(strings.onboarding.stepLabel, {
+          step: String(step),
+          total: String(total),
+        })}
+        {...voice}
+        style={styles.dots}
+      >
+        {Array.from({ length: total }, (_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.dot,
+              {
+                width: index + 1 === step ? dot.currentWidth : dot.width,
+                backgroundColor: index < step ? colors.accent : colors.silhouette,
+              },
+            ]}
+          />
+        ))}
+      </View>
+      {reveal === undefined ? (
+        children
+      ) : (
+        <Animated.View style={[styles.revealed, reveal]}>{children}</Animated.View>
+      )}
+    </>
+  );
+}
+
+/** The red top's art at `at`: the shout word flying in with `flyIn` and the on-red Mascot. */
+export function OnboardingStepArt({
+  at,
+  shout,
+  mascot,
+  flyIn,
+  onShoutHeight,
+}: {
+  at: OnboardingStepArtPlace;
+  shout: string;
+  mascot: ReactNode;
+  flyIn: AnimatedViewStyle;
+  onShoutHeight: (height: number) => void;
+}) {
+  const { fontFamilies } = useTokens();
+  const inkOnRed = useInkOnRed();
+  const mascotShown = useMascotShown();
+  return (
+    <View
+      testID="onboarding-art"
+      style={[
+        styles.art,
+        { width: at.artWidth, top: at.top ?? 0, transform: [{ scale: at.scale }] },
+      ]}
+    >
+      <Animated.View
+        testID="onboarding-shout"
+        onLayout={({ nativeEvent }) => {
+          if (nativeEvent.layout.height > 0) onShoutHeight(nativeEvent.layout.height);
+        }}
+        style={[styles.shout, { top: at.shoutTop }, flyIn]}
+      >
+        {/* Scaled down until the whole word fits across the top, never cut. */}
+        <WholeWordsText
+          {...roleTextSize('stepShout')}
+          text={shout}
+          typeRole="stepShout"
+          testID="onboarding-shout-word"
+          accessible={false}
+          style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
+        />
+      </Animated.View>
+      {mascotShown && mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
+    </View>
+  );
+}
+
+/** «Пропустити» at the right end of the top, and «До слів» at its left when there is `onExit`. */
+export function OnboardingStepSkipRow({
+  top,
+  onSkip,
+  onExit,
+}: {
+  top: number;
+  onSkip: () => void;
+  onExit: (() => void) | undefined;
+}) {
+  const { fontFamilies } = useTokens();
+  const inkOnRed = useInkOnRed();
+  const { voice, strings } = useEdition();
+  const { onboarding } = strings;
+  return (
+    <View style={[styles.topRow, { paddingTop: top }]}>
+      {onExit !== undefined && (
+        <Pressable
+          testID="onboarding-exit"
+          accessibilityRole="button"
+          accessibilityLabel={onboarding.exit}
+          {...voice}
+          onPress={onExit}
+          hitSlop={space[2]}
+          style={styles.skip}
+        >
+          {/* Lighter than «Пропустити»: it leaves every step after it. */}
+          <Text
+            {...roleTextSize('onboardingMeta')}
+            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: inkOnRed }]}
+          >
+            {onboarding.exit}
+          </Text>
+        </Pressable>
+      )}
+      <Pressable
+        testID="onboarding-skip"
+        accessibilityRole="button"
+        accessibilityLabel={onboarding.skip}
+        {...voice}
+        onPress={onSkip}
+        hitSlop={space[2]}
+        style={[styles.skip, styles.skipEnd]}
+      >
+        <Text
+          {...roleTextSize('quietAction')}
+          style={[typeStyle('quietAction', { fontFamilies }), { color: inkOnRed }]}
+        >
+          {onboarding.skip}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * The step's buttons, opaque so content scrolled under them never shows
+ * through; `buttons` brings an intro's in last.
+ */
+export function OnboardingStepFooter({
+  bottom,
+  underCover,
+  buttons,
+  onHeight,
+  children,
+}: {
+  bottom: number;
+  underCover: Pick<ViewProps, 'accessibilityElementsHidden' | 'importantForAccessibility'>;
+  buttons: AnimatedViewStyle | false;
+  onHeight: (height: number) => void;
+  children: ReactNode;
+}) {
+  const { colors } = useTokens();
+  return (
+    <Animated.View
+      testID="onboarding-footer"
+      {...underCover}
+      onLayout={({ nativeEvent }) => {
+        onHeight(nativeEvent.layout.height);
+      }}
+      style={[
+        styles.footer,
+        // The board's room under the buttons, which holds the home indicator.
+        {
+          backgroundColor: colors.background,
+          paddingBottom: Math.max(bottom, onboardingLayout.bottom),
+        },
+        buttons,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The intro's heading and card, as the framed content lays them out.
+  revealed: { flex: 1, gap: onboardingLayout.gap },
+  // The art is laid out at the board's size and scaled from its top left corner.
+  art: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    height: onboardingLayout.heroHeight,
+    transformOrigin: 'top left',
+  },
+  shout: { position: 'absolute', left: shoutAt.left, right: side },
+  mascot: {
+    position: 'absolute',
+    right: onboardingLayout.mascot.right,
+    top: onboardingLayout.mascot.top,
+  },
+  // «До слів», when shown, at the left end; «Пропустити» always at the right.
+  topRow: { paddingHorizontal: side, flexDirection: 'row' },
+  skipEnd: { marginLeft: 'auto' },
+  skip: { minHeight: minTouchTarget, minWidth: minTouchTarget, justifyContent: 'center' },
+  footer: {
+    paddingHorizontal: side,
+    paddingTop: space[3],
+    gap: space[3],
+  },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: dot.gap },
+  dot: { height: dot.height, transform: [{ skewX: dot.skew }] },
+});
