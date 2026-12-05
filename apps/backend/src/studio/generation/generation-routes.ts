@@ -10,7 +10,6 @@ import {
   type Reading,
   type Scenario,
 } from '@slovo/contracts/studio';
-import type { Clock } from '@slovo/server-core';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
@@ -26,6 +25,7 @@ import {
   type StepModel,
 } from '../model-step';
 import { bodyOf } from '../request-body';
+import type { StudioLimits } from '../limits/studio-limits';
 import type { ScenarioAsk, StudioPorts } from '../studio-ports';
 import {
   ANSWERS,
@@ -40,13 +40,12 @@ import {
 import { generationOf, type GenerationRow } from './generation-row';
 import { referenceFrameKey } from './references';
 import { entryOf } from './scenario-video';
-import { readSpend } from './spend';
 
 export interface GenerationDependencies {
   readonly database: Database;
-  readonly clock: Clock;
   readonly ports: Pick<StudioPorts, 'files'>;
   readonly steps: Pick<ModelSteps, 'inRequest'>;
+  readonly limits: Pick<StudioLimits, 'spend'>;
 }
 
 export { referenceFrameKey } from './references';
@@ -98,7 +97,7 @@ const failureOf = (answer: Answer<unknown>) =>
  * day's Generations and the month's dollars; past either the call is refused
  * and the owner told once. Mounted behind the studio's sign-in.
  */
-export function generationRoutes({ database, clock, ports, steps }: GenerationDependencies) {
+export function generationRoutes({ database, ports, steps, limits }: GenerationDependencies) {
   const { db } = database;
 
   async function lessons(): Promise<RatingLesson[]> {
@@ -190,7 +189,7 @@ export function generationRoutes({ database, clock, ports, steps }: GenerationDe
 
   return (
     new Hono()
-      .get('/spend', async (c) => c.json(await readSpend(database, clock.now())))
+      .get('/spend', async (c) => c.json(await limits.spend()))
 
       .post('/generations', async (c) => {
         const parsed = await bodyOf(c.req.raw, GenerationRequestSchema);

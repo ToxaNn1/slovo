@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../../database/database';
 import { studioFreestyles, studioModelCalls } from '../../database/schema';
 import { NO_USAGE, costUsd, paidUsage } from '../generation/pricing';
-import { readSpend } from '../generation/spend';
+import type { StudioLimits } from '../limits/studio-limits';
 import type { ScenarioAsk, ScenarioWriter, TokenUsage } from '../studio-ports';
 
 /**
@@ -138,6 +138,8 @@ export interface CaptionDependencies {
   readonly database: Database;
   readonly writer: ScenarioWriter;
   readonly now: () => Date;
+  /** The month's budget: with it spent, nothing is asked. */
+  readonly limits: Pick<StudioLimits, 'spend'>;
 }
 
 /**
@@ -148,11 +150,11 @@ export interface CaptionDependencies {
  * the post goes as before: a caption never holds a video back.
  */
 export async function freestyleCaption(
-  { database, writer, now }: CaptionDependencies,
+  { database, writer, now, limits }: CaptionDependencies,
   freestyle: { readonly id: string; readonly prompt: string; readonly caption: string | null },
 ): Promise<string | undefined> {
   if (freestyle.caption !== null) return freestyle.caption;
-  const spend = await readSpend(database, now());
+  const spend = await limits.spend();
   if (spend.monthUsd >= spend.monthCapUsd) return undefined;
 
   const log = async (usage: TokenUsage) => {

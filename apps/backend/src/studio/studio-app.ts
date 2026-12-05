@@ -19,10 +19,10 @@ import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
 import { postRoutes } from './post/post-routes';
+import { createStudioLimits } from './limits/studio-limits';
 import { createRenderQueue } from './render/render-queue';
 import { renderCallbackRoute, renderRoutes } from './render/render-routes';
 import type { StudioPorts } from './studio-ports';
-import { createStudioOwnerAlerts } from './telegram/owner-alerts';
 
 /** What the studio is built of; given only while its variables are set. */
 export interface StudioDependencies {
@@ -99,15 +99,12 @@ export function studioApp({
       ? readFileSync(join(dist, 'index.html'), 'utf8')
       : undefined;
 
+  const limits = createStudioLimits({ database, clock, messenger: ports.messenger });
   const queue = createRenderQueue({
     database,
     clock,
     ports,
-    alerts: createStudioOwnerAlerts({
-      database,
-      messenger: ports.messenger,
-      now: () => clock.now(),
-    }),
+    limits,
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
     studioUrl: (path) => `https://${host}${path}`,
     freestyleRuntime,
@@ -117,7 +114,7 @@ export function studioApp({
     database,
     clock,
     writer: ports.writer,
-    messenger: ports.messenger,
+    limits,
   });
   // The steps a stopped process cut off are settled before the studio first
   // answers, so before any step of this process begins. Renders need nothing:
@@ -139,7 +136,7 @@ export function studioApp({
   // Every route after the door needs a signed-in device.
   api
     .route('/', studioAuthRoutes({ auth, rateLimits, clock }))
-    .route('/', generationRoutes({ database, clock, ports, steps }))
+    .route('/', generationRoutes({ database, ports, steps, limits }))
     .route('/', referenceRoutes({ database, clock, files: ports.files }))
     .route('/', studioLibraryApi({ database, clock, files: ports.files, renders: queue.renders }))
     .route('/', renderRoutes(queue))

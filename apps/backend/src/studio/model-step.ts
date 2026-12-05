@@ -4,7 +4,7 @@ import { and, eq, gt } from 'drizzle-orm';
 import type { Database } from '../database/database';
 import { studioFreestyles, studioGenerations, studioModelCalls } from '../database/schema';
 import { NO_USAGE, addUsage, costUsd, paidUsage } from './generation/pricing';
-import { guardSpend, type SpendRefusal } from './generation/spend';
+import type { SpendRefusal, StudioLimits } from './limits/studio-limits';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from './studio-ports';
 
 /** The owner's words for a model call that did not answer. */
@@ -88,20 +88,21 @@ export interface ModelStepDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly writer: StudioPorts['writer'];
-  readonly messenger: StudioPorts['messenger'];
+  /** The caps a step begins inside. */
+  readonly limits: Pick<StudioLimits, 'admitModelCall'>;
 }
 
 const reasonOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 /** The studio's paid model steps; every model call of the studio's routes runs in one. */
-export function createModelSteps({ database, clock, writer, messenger }: ModelStepDependencies) {
+export function createModelSteps({ database, clock, writer, limits }: ModelStepDependencies) {
   const running = new Set<Promise<void>>();
 
   async function begin<Owner>(
     step: Pick<PaidStep<Owner, never, never>, 'begin'>,
   ): Promise<NotBegun | { readonly kind: 'begun'; readonly owner: Owner; readonly now: Date }> {
+    const refused = await limits.admitModelCall();
     const now = clock.now();
-    const { refused } = await guardSpend(database, messenger, now);
     if (refused !== undefined) {
       return { kind: 'refused', refusal: { code: refused, message: REFUSALS[refused] } };
     }

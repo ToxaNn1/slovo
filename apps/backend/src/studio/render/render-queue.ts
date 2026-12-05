@@ -1,5 +1,4 @@
 import {
-  MONTHLY_SERVER_MINUTES,
   RENDER_MAX_SECONDS,
   type RenderCallback,
   type RenderState,
@@ -7,13 +6,13 @@ import {
   type Size,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
-import { studioRenders, studioSettings } from '../../database/schema';
+import { studioRenders } from '../../database/schema';
+import type { StudioLimits, StudioProblem } from '../limits/studio-limits';
 import type { GroupPostOutcome, StudioPorts } from '../studio-ports';
 import { groupPost } from '../telegram/group-post';
-import type { StudioOwnerAlerts, StudioProblem } from '../telegram/owner-alerts';
 import {
   type RenderableSubject,
   type RenderBase,
@@ -29,9 +28,6 @@ export const RENDERS_FOLDER = 'studio/renders/';
 
 /** A server render is tried this many times before the browser renders. */
 export const RENDER_ATTEMPTS = 2;
-
-/** This many failed Renders in a row turn the server render off until the owner turns it on. */
-export const FAILURES_TO_LOCK = 3;
 
 /** The ETA of one render before any was logged. */
 export const DEFAULT_RENDER_SECONDS = 90;
@@ -51,8 +47,8 @@ export interface RenderQueueDependencies {
   readonly clock: Clock;
   /** The writer writes a free-style video's caption for its group post. */
   readonly ports: Pick<StudioPorts, 'files' | 'renderer' | 'messenger' | 'writer'>;
-  /** The owner hears of a failed render, the lock and the month's minutes, once a Kyiv day each. */
-  readonly alerts: StudioOwnerAlerts;
+  /** The server-render lock and the month's minutes; the owner hears of a failed render through them. */
+  readonly limits: StudioLimits;
   /** The URL `studio-render` reports progress and the outcome to. */
   readonly callbackUrl: string;
   /** A page of the studio by its path, `/generations/<id>` say, for the group post's link. */
@@ -76,11 +72,6 @@ interface Reported {
 
 const videoKey = (renderId: string) => `${RENDERS_FOLDER}${renderId}.mp4`;
 
-/** The first moment of the clock's month, in UTC. */
-function monthStart(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-}
-
 /**
  * The render queue of Студія Рупора (spec #2242, decision 10) over
  * `studio_renders`: one server render at a time, inside every guard. The
@@ -92,52 +83,42 @@ export function createRenderQueue({
   database,
   clock,
   ports,
-  alerts,
+  limits,
   callbackUrl,
   studioUrl,
   freestyleRuntime,
 }: RenderQueueDependencies) {
   const { db } = database;
-  const subjects = renderSubjects({ database, clock, ports, studioUrl, freestyleRuntime });
+  const subjects = renderSubjects({
+    database,
+    clock,
+    ports,
+    limits,
+    studioUrl,
+    freestyleRuntime,
+  });
   /** The kinds the queue still renders; a Scenario's Render is only shown and posted again. */
   const renderable = [subjects.overlay, subjects.freestyle] as const;
   const subjectOf = (row: Row) =>
     [...renderable, subjects.scenario].find((subject) => subject.idOf(row) !== null);
 
-  /** Every write of the queue runs one at a time, with the settings row there. */
+  /** Every write of the queue runs one at a time. */
   async function locked<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     return db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('studio_renders'))`);
-      await tx.insert(studioSettings).values({ id: 1 }).onConflictDoNothing();
       return work(tx);
     });
   }
 
-  async function settingsOf(tx: Tx) {
-    const [settings] = await tx.select().from(studioSettings).where(eq(studioSettings.id, 1));
-    if (settings === undefined) throw new Error('the studio settings row is missing');
-    return settings;
-  }
-
-  /** The server milliseconds the renders of the clock's month took. */
-  async function monthMs(tx: Tx | Database['db'], now: Date): Promise<number> {
-    const [row] = await tx
-      .select({ ms: sql<string | null>`sum(${studioRenders.durationMs})` })
-      .from(studioRenders)
-      .where(gte(studioRenders.createdAt, monthStart(now)));
-    return Number(row?.ms ?? 0);
-  }
-
   /** Why no server render may start now, or undefined when one may. */
-  async function closedBecause(tx: Tx, now: Date): Promise<string | undefined> {
-    const settings = await settingsOf(tx);
-    if (ports.renderer === undefined || !settings.serverRender) return RENDER_ERRORS.off;
-    if ((await monthMs(tx, now)) >= MONTHLY_SERVER_MINUTES * 60_000) return RENDER_ERRORS.cap;
-    return undefined;
+  async function closedBecause(tx: Tx): Promise<string | undefined> {
+    if (ports.renderer === undefined) return RENDER_ERRORS.off;
+    const closed = await limits.serverRender(tx).closed();
+    return closed === undefined ? undefined : RENDER_ERRORS[closed];
   }
 
   const tell = async (problems: readonly StudioProblem[]) => {
-    for (const problem of problems) await alerts.report(problem);
+    for (const problem of problems) await limits.tell(problem);
   };
 
   /** Ends the current attempt of a rendering row with its server time logged. */
@@ -161,19 +142,11 @@ export function createRenderQueue({
       .update(studioRenders)
       .set({ status: 'failed', finishedAt: now, durationMs, error: failure })
       .where(eq(studioRenders.id, row.id));
-    const settings = await settingsOf(tx);
-    const inRow = settings.renderFailuresInRow + 1;
-    const lock = inRow >= FAILURES_TO_LOCK && settings.serverRender;
-    await tx
-      .update(studioSettings)
-      .set({ renderFailuresInRow: inRow, ...(lock ? { serverRender: false } : {}) })
-      .where(eq(studioSettings.id, 1));
-    const problems: StudioProblem[] = [
+    return [
       // No Render of a Generation renders any more: the owner reads the error alone.
       { kind: 'render-failed', word: '', error },
+      ...(await limits.serverRender(tx).failed()),
     ];
-    if (lock) problems.push({ kind: 'server-render-locked', failuresInRow: inRow });
-    return problems;
   }
 
   /** Fails, or retries, every render that ran past its time. */
@@ -209,7 +182,7 @@ export function createRenderQueue({
           .where(eq(studioRenders.status, 'rendering'))
           .limit(1);
         if (busy !== undefined) return { messages, started: undefined };
-        const closed = await closedBecause(tx, now);
+        const closed = await closedBecause(tx);
         if (closed !== undefined) {
           await tx
             .update(studioRenders)
@@ -563,7 +536,7 @@ export function createRenderQueue({
           case 'failed':
             return { problems: await failAttempt(tx, row, outcome.error, now), finished: false };
           case 'done': {
-            const before = await monthMs(tx, now);
+            const durationMs = spent(row, now);
             await tx
               .update(studioRenders)
               .set({
@@ -572,29 +545,14 @@ export function createRenderQueue({
                 progress: 1,
                 finishedAt: now,
                 groupPost: 'pending',
-                durationMs: spent(row, now),
+                durationMs,
                 videoKey: videoKey(row.id),
                 videoBytes: outcome.bytes,
                 videoSeconds: outcome.seconds,
                 error: null,
               })
               .where(eq(studioRenders.id, renderId));
-            await tx
-              .update(studioSettings)
-              .set({ renderFailuresInRow: 0 })
-              .where(eq(studioSettings.id, 1));
-            const cap = MONTHLY_SERVER_MINUTES * 60_000;
-            const after = before + spent(row, now) - (row.durationMs ?? 0);
-            const problems: StudioProblem[] =
-              before < cap && after >= cap
-                ? [
-                    {
-                      kind: 'server-minutes-cap',
-                      minutes: Math.round(after / 60_000),
-                      capMinutes: MONTHLY_SERVER_MINUTES,
-                    },
-                  ]
-                : [];
+            const problems = await limits.serverRender(tx).done(durationMs);
             return { problems, finished: true };
           }
         }
@@ -619,29 +577,6 @@ export function createRenderQueue({
         .set({ groupPost: 'pending' })
         .where(eq(studioRenders.id, row.id));
       return { ok: true, outcome: await postToGroup(row) };
-    },
-
-    /** The admin's «Студія» block (#2244): whether the server renders, and the failures in a row. */
-    async serverRender(): Promise<{ serverRender: boolean; failuresInRow: number }> {
-      return locked(async (tx) => {
-        const settings = await settingsOf(tx);
-        return { serverRender: settings.serverRender, failuresInRow: settings.renderFailuresInRow };
-      });
-    },
-
-    /** The admin's button (#2244): the server renders again, the failures counted from 0. */
-    async enableServerRender(): Promise<void> {
-      await locked((tx) =>
-        tx
-          .update(studioSettings)
-          .set({ serverRender: true, renderFailuresInRow: 0 })
-          .where(eq(studioSettings.id, 1)),
-      );
-    },
-
-    /** The server minutes of the clock's month, for «Витрачено». */
-    async serverMinutesMonth(): Promise<number> {
-      return (await monthMs(db, clock.now())) / 60_000;
     },
   };
 }
