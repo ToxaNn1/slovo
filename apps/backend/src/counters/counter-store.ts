@@ -18,6 +18,7 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { Logger } from 'pino';
 
 import { ENTRY_KINDS, TABLES } from '../content/content-records';
+import { labelOf } from '../content/content-write';
 import type { Database } from '../database/database';
 import {
   communityCounterDays,
@@ -32,12 +33,12 @@ import {
 /** The counts of use an event may add to, each never taken away. */
 const USES = ['seen', 'listened', 'shared', 'gameRight', 'gameWrong'] as const;
 
-/** The event with each count of use it left out as zero. */
+/** The event with each mark and count of use it left out as zero. */
 const usesOf = ({
   entryId,
-  known,
-  unknown,
-  saved,
+  known = 0,
+  unknown = 0,
+  saved = 0,
   seen = 0,
   listened = 0,
   shared = 0,
@@ -104,6 +105,26 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
     return new Set(rows.rows.map(({ id }) => id));
   }
 
+  /**
+   * The text the content database keeps each Entry by, of any kind, in the
+   * first of the Editions that holds it; an Entry none holds is not among them.
+   */
+  async function labelsOf(editionIds: readonly string[], entryIds: readonly string[]) {
+    const labels = new Map<string, string>();
+    if (entryIds.length === 0) return labels;
+    for (const kind of ENTRY_KINDS) {
+      const table = TABLES[kind];
+      const rows = await db
+        .select({ id: table.id, fields: table.fields })
+        .from(table)
+        .where(and(inArray(table.editionId, [...editionIds]), inArray(table.id, [...entryIds])));
+      for (const { id, fields } of rows) {
+        if (!labels.has(id)) labels.set(id, labelOf(kind, fields));
+      }
+    }
+    return labels;
+  }
+
   /** The rows of the Editions on the Kyiv days of the period. */
   const inPeriod = (editionIds: readonly string[], { from, to }: AnalyticsPeriod) =>
     and(
@@ -124,8 +145,8 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
       // Every batch writes its Entries in the order of their ids, so two
       // batches with the same Entries never wait on each other in a circle.
       const sorted = [...events].sort((a, b) => (a.entryId < b.entryId ? -1 : 1));
-      const entryIds = sorted.map(({ entryId }) => entryId);
       const counted = sorted.map(usesOf);
+      const entryIds = sorted.map(({ entryId }) => entryId);
       const deltas = sql.join(
         counted.map(
           ({ entryId, known, unknown, saved, seen, listened, shared, gameRight, gameWrong }) =>
@@ -145,7 +166,7 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         sql`, `,
       );
       // An Entry is named once in a batch, so each saved +1 is one add.
-      const added = sorted.filter(({ saved }) => saved === 1);
+      const added = counted.filter(({ saved }) => saved === 1);
       // One transaction, so a batch is counted whole or not at all: a row of
       // zeros for each Entry not counted yet, its rows locked in order, then
       // each delta added, no count going below zero, then the week's adds.
@@ -289,6 +310,66 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         topOf('saved'),
       ]);
       return { known, unknown, saved };
+    },
+
+    async topEntries(editionIds, period, limit) {
+      if (editionIds.length === 0) return { seen: [], listened: [], shared: [] };
+      const days = communityCounterDays;
+      const topOf = async (use: 'seen' | 'listened' | 'shared') => {
+        const count = sql<number>`sum(${days[use]})::integer`;
+        const rows = await db
+          .select({ entryId: days.entryId, count })
+          .from(days)
+          .where(inPeriod(editionIds, period))
+          .groupBy(days.entryId)
+          .having(gt(count, 0))
+          // The "C" collation compares code points, whatever the database's locale.
+          .orderBy(desc(count), asc(sql`${days.entryId} collate "C"`))
+          .limit(limit);
+        const labels = await labelsOf(
+          editionIds,
+          rows.map(({ entryId }) => entryId),
+        );
+        return rows.map(({ entryId, count }) => ({
+          entryId,
+          label: labels.get(entryId) ?? entryId,
+          count,
+        }));
+      };
+      const [seen, listened, shared] = await Promise.all([
+        topOf('seen'),
+        topOf('listened'),
+        topOf('shared'),
+      ]);
+      return { seen, listened, shared };
+    },
+
+    async gameAnswers(editionIds, period, minAnswers, limit) {
+      if (editionIds.length === 0) return [];
+      const lemma = sql<string>`${contentWords.fields}->>'lemma'`;
+      const days = communityCounterDays;
+      const right = sql<number>`sum(${days.gameRight})::integer`;
+      const wrong = sql<number>`sum(${days.gameWrong})::integer`;
+      return (
+        db
+          .select({ entryId: days.entryId, lemma, right, wrong })
+          .from(days)
+          // Only a Word has a row in content_words, so an Entry of another kind drops out.
+          .innerJoin(
+            contentWords,
+            and(eq(contentWords.editionId, days.editionId), eq(contentWords.id, days.entryId)),
+          )
+          .where(inPeriod(editionIds, period))
+          .groupBy(days.entryId, lemma)
+          .having(sql`${right} + ${wrong} >= ${minAnswers}`)
+          // The "C" collation compares code points, whatever the database's locale.
+          .orderBy(
+            asc(sql`${right}::float / (${right} + ${wrong})`),
+            desc(sql`${right} + ${wrong}`),
+            asc(sql`${days.entryId} collate "C"`),
+          )
+          .limit(limit)
+      );
     },
 
     async weeklyAdds(editionIds, fromWeek, toWeek, perWeek) {

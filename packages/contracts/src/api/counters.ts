@@ -56,31 +56,31 @@ const UsesSchema = z.int().min(0).max(MAX_USES_PER_EVENT).optional();
  * mark added or removed, a move Known ↔ Unknown, a Favorite added or
  * removed; and how many times it was seen, its Pronunciation listened to, it
  * was shared, and answered right and wrong in a Game. Each count of use is
- * optional, so an event of builds before them reads as before, and the marks
- * default to no change, so an event of uses alone is taken (ADR 0031). An
+ * optional, so an event of builds before them reads as before, and a mark
+ * left out changes nothing, so an event of uses alone is taken (ADR 0031). An
  * Entry holds at most one mark, so known and unknown never change the same
  * way at once, and an event changes something.
  */
 const CounterEventSchema = z
   .strictObject({
     entryId: EntryIdSchema,
-    known: DeltaSchema.default(0),
-    unknown: DeltaSchema.default(0),
-    saved: DeltaSchema.default(0),
+    known: DeltaSchema.optional(),
+    unknown: DeltaSchema.optional(),
+    saved: DeltaSchema.optional(),
     seen: UsesSchema,
     listened: UsesSchema,
     shared: UsesSchema,
     gameRight: UsesSchema,
     gameWrong: UsesSchema,
   })
-  .refine((event) => Math.abs(event.known + event.unknown) <= 1, {
+  .refine((event) => Math.abs((event.known ?? 0) + (event.unknown ?? 0)) <= 1, {
     error: 'An Entry holds at most one mark: known and unknown cannot change the same way',
   })
   .refine(
     (event) =>
-      event.known !== 0 ||
-      event.unknown !== 0 ||
-      event.saved !== 0 ||
+      [event.known, event.unknown, event.saved].some(
+        (delta) => delta !== undefined && delta !== 0,
+      ) ||
       [event.seen, event.listened, event.shared, event.gameRight, event.gameWrong].some(
         (uses) => uses !== undefined && uses > 0,
       ),

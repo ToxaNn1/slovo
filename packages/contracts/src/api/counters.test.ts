@@ -81,6 +81,18 @@ describe('POST /v1/counters/events', () => {
     expect(received).toEqual([{ editionId: 'uk', events }]);
   });
 
+  it('takes an event of counts of use alone, and one with a mark and no saved field', async () => {
+    const { api, received } = backend();
+    const events = [
+      { entryId: 'w_a1', seen: 3, listened: 1, shared: 1, gameRight: 2, gameWrong: 1 },
+      { entryId: 'w_a2', known: 1 as const, unknown: 0 as const },
+    ];
+
+    await api.counters.send({ editionId: 'uk', events });
+
+    expect(received).toEqual([{ editionId: 'uk', events }]);
+  });
+
   it('takes 100 events', async () => {
     const { api, received } = backend();
     const events = Array.from({ length: 100 }, (_, index) => ({
@@ -113,7 +125,9 @@ describe('POST /v1/counters/events', () => {
     ['a change that is no whole number', { events: [{ ...event, known: 0.5 }] }],
     ['both marks added at once', { events: [{ ...event, unknown: 1 }] }],
     ['both marks removed at once', { events: [{ ...event, known: -1, unknown: -1 }] }],
-    ['an event with no saved field', { events: [{ entryId: 'w_a1', known: 1, unknown: 0 }] }],
+    ['a count of use below zero', { events: [{ entryId: 'w_a1', seen: -1 }] }],
+    ['a count of use over 1000', { events: [{ entryId: 'w_a1', listened: 1001 }] }],
+    ['counts of use that are all zero', { events: [{ entryId: 'w_a1', shared: 0, gameRight: 0 }] }],
     ['an id that names no Entry', { events: [{ ...event, entryId: 'x_a1' }] }],
     ['an Edition id that is no id', { editionId: 'UK' }],
     ['a device id', { deviceId: 'd_1' }],
