@@ -248,4 +248,3 @@ test('a Break keeps the Streak and its days add nothing, cut at the day it ended
 
   expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
 });
-
