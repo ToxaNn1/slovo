@@ -61,16 +61,26 @@ test('the page shows each card of the reader, names as Аналітика reads 
   const taps = card(page, 'Натискання');
   expect(taps.getByText('Головна · Вкладка «Ігри»')).toBeDefined();
   expect(taps.getByText('12')).toBeDefined();
-  expect(taps.getByText('mystery-knob').className).toContain('text-muted-foreground');
+  expect(taps.getByText('Головна · mystery-knob').className).toContain('text-muted-foreground');
   // A Category tapped in Теми keeps its name, or its id when the Edition has none.
   expect(await taps.findByText('Теми · Тема в Теми «Природа і погода»')).toBeDefined();
   expect(taps.getByText('Теми · Тема в Теми «dialects»')).toBeDefined();
 
+  // A bar per Game Mode: the Games started, then how many were finished and won.
   const games = card(page, 'Ігри');
-  expect(await games.findByRole('row', { name: 'Пари 5 4 3' })).toBeDefined();
+  expect(await games.findByText('Пари')).toBeDefined();
+  expect(games.getByText('5')).toBeDefined();
+  expect(games.getByText('завершено 4 · виграно 3')).toBeDefined();
   expect(games.getByText('riddles').className).toContain('text-muted-foreground');
+  expect(games.queryByRole('table')).toBeNull();
 
   const events = card(page, 'Події за днями');
+  // The events of each day as columns, oldest first, for screen readers as text.
+  expect(
+    within(events.getByRole('list'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual(['07.11 1', '08.11 20']);
   expect(events.getByRole('row', { name: '8 лист. 2026 р. Перегляд екрана 20' })).toBeDefined();
   expect(events.getByRole('row', { name: '7 лист. 2026 р. Початок сесії 1' })).toBeDefined();
 
@@ -82,6 +92,23 @@ test('the page shows each card of the reader, names as Аналітика reads 
   const variants = card(page, 'Варіанти');
   expect(variants.getByRole('row', { name: 'Ігри b' })).toBeDefined();
   expect(variants.getByText('oldTest').className).toContain('text-muted-foreground');
+});
+
+test('the reader opens with tiles of their numbers', async () => {
+  const page = await readerPage();
+
+  const tiles = within(within(page).getByRole('region', { name: 'Підсумок' }));
+  const value = (name: string) =>
+    within(tiles.getByRole('group', { name })).getByText(/^\d+$/).textContent;
+  expect(tiles.getAllByRole('group').map((tile) => tile.getAttribute('aria-label'))).toEqual([
+    'Відвідини',
+    'Перегляди екранів',
+    'Натискання',
+    'Ігор почато',
+  ]);
+  expect(value('Перегляди екранів')).toBe('33');
+  expect(value('Натискання')).toBe('18');
+  expect(value('Ігор почато')).toBe('6');
 });
 
 test('the Visits come a page at a time', async () => {
