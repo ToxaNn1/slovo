@@ -7,7 +7,7 @@ import {
   type ScreenTaps,
 } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 
 import { controlName, featureName, screenName } from '../analytics-names';
@@ -885,9 +885,17 @@ const TAB_BODIES: Readonly<Record<AnalyticsTab, () => React.JSX.Element>> = {
 function Analytics() {
   const tab = Route.useSearch().tab ?? FIRST_TAB;
   const Body = TAB_BODIES[tab];
+  const tabs = useRef<HTMLDivElement>(null);
+  // On a phone the tab row scrolls sideways: the tab chosen, say from a link, comes into view.
+  useEffect(() => {
+    tabs.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
   return (
     <section aria-label="Аналітика" className="flex flex-col gap-5">
       <div
+        ref={tabs}
         role="tablist"
         aria-label="Вкладки аналітики"
         className="flex flex-wrap gap-1 self-start rounded-[18px] border border-surface-line bg-surface p-[5px] text-[13px] font-medium backdrop-blur-[18px] max-[760px]:max-w-full max-[760px]:flex-nowrap max-[760px]:overflow-x-auto"

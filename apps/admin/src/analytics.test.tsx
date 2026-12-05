@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { periodDays } from './filters';
 import { FIXTURES } from './mock/fixtures';
@@ -962,4 +962,19 @@ test('«Лендинг» counts the site’s visitors, so it carries no readers 
   const landing = within(await audience.findByRole('region', { name: 'Лендинг' }));
   await landing.findByRole('list', { name: 'Лендинг за період' });
   expect(landing.queryByText(READERS_OFF)).toBeNull();
+});
+
+test('the tab chosen scrolls into view in the tab row, which scrolls on a phone', async () => {
+  const scrolled: Element[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled.push(this);
+  };
+  onTestFinished(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+  window.history.replaceState(null, '', '/admin/analytics?tab=onboarding');
+  render(<Admin />);
+  const tab = await screen.findByRole('tab', { name: 'Онбординг і налаштування' });
+
+  expect(scrolled).toContain(tab);
 });
