@@ -1,3 +1,4 @@
+import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
 import { queryOptions } from '@tanstack/react-query';
 
 import { adminApi } from './api';
@@ -14,11 +15,29 @@ export const editionsQuery = queryOptions({
   retry: false,
 });
 
-/** «Огляд» of the Аналітика of one Edition, or of all of them, over the given days. */
-export const analyticsOverviewQuery = (editionId: string, days: { from: string; to: string }) =>
+/**
+ * The input of a PostHog read of Аналітика: one Edition or all of them, the
+ * days, and the readers, none named for «Усі» as before the filter.
+ */
+export interface PostHogScope {
+  readonly editionId: string;
+  readonly from: string;
+  readonly to: string;
+  readonly readers?: Exclude<AnalyticsReaders, 'all'>;
+}
+
+/** The scope of a PostHog read over an Edition, the days and the readers chosen. */
+export const postHogScopeOf = (
+  editionId: string,
+  days: { from: string; to: string },
+  readers: AnalyticsReaders,
+): PostHogScope => ({ editionId, ...days, ...(readers === 'all' ? {} : { readers }) });
+
+/** «Огляд» of the Аналітика over a scope. */
+export const analyticsOverviewQuery = (scope: PostHogScope) =>
   queryOptions({
-    queryKey: ['analyticsOverview', editionId, days],
-    queryFn: () => adminApi.analyticsOverview({ editionId, ...days }),
+    queryKey: ['analyticsOverview', scope],
+    queryFn: () => adminApi.analyticsOverview(scope),
     retry: false,
   });
 

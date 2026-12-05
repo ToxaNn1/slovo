@@ -66,3 +66,60 @@ test('a link with the filters opens with them chosen', async () => {
   await screen.findByRole('group', { name: 'Період' });
   expect(pressedPeriod()).toBe('Сьогодні');
 });
+
+/** The label of the readers value the Аналітика's readers filter has pressed. */
+const pressedReaders = () =>
+  within(screen.getByRole('group', { name: 'Читачі' }))
+    .getAllByRole('button')
+    .find((button) => button.getAttribute('aria-pressed') === 'true')?.textContent;
+
+test('Аналітика filters its readers «Усі / Увійшли / Не увійшли», «Усі» first, kept in the URL through the other filters and the tabs', async () => {
+  window.history.replaceState(null, '', '/admin/analytics');
+  const user = userEvent.setup();
+  render(<Admin />);
+  const readers = await screen.findByRole('group', { name: 'Читачі' });
+  expect(
+    within(readers)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['Усі', 'Увійшли', 'Не увійшли']);
+  expect(pressedReaders()).toBe('Усі');
+  expect(new URLSearchParams(window.location.search).has('readers')).toBe(false);
+
+  await user.click(within(readers).getByRole('button', { name: 'Увійшли' }));
+  expect(new URLSearchParams(window.location.search).get('readers')).toBe('signedIn');
+
+  await pick(user, screen.getByRole('combobox', { name: 'Edition' }), 'Рідкісні слова');
+  await user.click(
+    within(screen.getByRole('group', { name: 'Період' })).getByRole('button', { name: '30 днів' }),
+  );
+  await user.click(screen.getByRole('tab', { name: 'Ігри' }));
+  await screen.findByRole('tabpanel', { name: 'Ігри' });
+  expect(new URLSearchParams(window.location.search).get('readers')).toBe('signedIn');
+  expect(pressedReaders()).toBe('Увійшли');
+
+  await user.click(
+    within(screen.getByRole('group', { name: 'Читачі' })).getByRole('button', { name: 'Усі' }),
+  );
+  expect(new URLSearchParams(window.location.search).has('readers')).toBe(false);
+});
+
+test('a link with the readers filter opens Аналітика with it chosen, and a value it does not know as «Усі»', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedOut');
+  const { unmount } = render(<Admin />);
+  await screen.findByRole('group', { name: 'Читачі' });
+  expect(pressedReaders()).toBe('Не увійшли');
+  unmount();
+
+  window.history.replaceState(null, '', '/admin/analytics?readers=staff');
+  render(<Admin />);
+  await screen.findByRole('group', { name: 'Читачі' });
+  expect(pressedReaders()).toBe('Усі');
+});
+
+test('the readers filter is only on Аналітика', async () => {
+  window.history.replaceState(null, '', '/admin/quality?readers=signedIn');
+  render(<Admin />);
+  await screen.findByRole('region', { name: 'Якість' });
+  expect(screen.queryByRole('group', { name: 'Читачі' })).toBeNull();
+});
