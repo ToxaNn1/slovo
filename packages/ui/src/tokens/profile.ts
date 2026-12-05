@@ -1,4 +1,5 @@
 import type { Wedge } from './base';
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Profile and Saved: Level, Badges, the calendar and Collections. */
 
@@ -523,3 +524,148 @@ export const statsSheetLayout = {
   /** The card of the knowledge and Mood lines. */
   linesCard: { radius: 20, padding: 16, gap: 8 },
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const profileTypeRoles = {
+  /** The Due Quiz card's big count behind its text (board 09, screen 73). */
+  dueQuizCount: withTextSize('number', role('word', '900', 140, 140)),
+  /** The Due Quiz card's title, «Перевір себе» (board 09). */
+  dueQuizTitle: role('word', '900', 19, 20.9),
+  /** The Due Quiz card's line, «2 слова на сьогодні» (board 09). */
+  dueQuizLine: role('ui', '600', 15, 15),
+  /** The Due Quiz sheet's place, «1 з 2» (board 09). */
+  dueQuizProgress: role('word', '700', 12, 12, 1.5, 'uppercase'),
+  /** The Lemma on the Due Quiz sheet (board 09). */
+  dueQuizLemma: withTextSize('number', role('word', '900', 26, 26, -0.5)),
+  /** «Що це означає?» on the Due Quiz sheet (board 09). */
+  dueQuizQuestion: role('ui', '500', 15, 19.5),
+  /** The XP earned in all, in its pill beside the Games screen's title. */
+  xpPill: withTextSize('number', role('word', '800', 15, 15)),
+  /** The count beside a Collection's title. */
+  collectionCount: role('word', '500', 19, 19),
+  /** The text button that clears the history of the Saved screen, smaller than a title (board 09). */
+  historyClear: role('ui', '600', 15, 18.2),
+  /** A Collection's name on its card of the Collections screen. */
+  collectionCardName: role('word', '800', 15, 18.2),
+  /** A Collection's name over its rows, and its count of Words under it (board 09). */
+  collectionTitle: withTextSize('number', role('word', '900', 26, 26, -1)),
+  collectionWordCount: role('ui', '500', 15, 18.2),
+  /** The line under the plate of a Collection's delete sheet (board 09). */
+  collectionSheetMessage: role('ui', '500', 15, 21.6),
+  /** The muted line of a Collection's share sheet (board 09). */
+  collectionSheetNote: role('ui', '500', 15, 22),
+  /** The Collection Link in its box on the share sheet (board 09). */
+  collectionLink: role('ui', '600', 15, 15),
+  /** The «soon» tag of a Settings row that a later version brings. */
+  soonTag: withTextSize('number', role('ui', '700', 12, 14.2, 1.5, 'uppercase')),
+  /** A Badge's symbol on its mark, at a 156-wide mark; the mark scales it to a third of its side. */
+  badgeSymbol: role('word', '900', 52, 62),
+  /** The «НОВА» tag on an earned Badge the reader has not opened. */
+  badgeNewTag: withTextSize('fixed', role('word', '900', 12, 12, 1, 'uppercase')),
+  /** The big Streak at the top of the stats sheet. */
+  statsStreak: role('word', '900', 64, 64),
+  /** The words beside the big Streak of the stats sheet. */
+  statsStreakLabel: withTextSize('number', role('word', '900', 19, 20.9)),
+  /** A count's number on the stats sheet's grid. */
+  statsCount: role('word', '900', 26, 26),
+  /** The «ЗНАЮ» over the stats sheet's Known counts. */
+  statsKicker: role('word', '800', 15, 15, 1.5),
+  /** A Known count of the stats sheet, over the name of its kind of Entry. */
+  statsKnownCount: role('word', '900', 26, 26),
+  /** The words under a count of the stats sheet, on its card. */
+  statsCountLabel: role('ui', '500', 15, 18.5),
+  /** The words under a count of the stats sheet, and the Best Streak. */
+  statsNote: role('ui', '400', 15, 19.3),
+  /** A line of the stats sheet's Known and due counts. */
+  statsLine: role('ui', '700', 19, 26.8),
+  /** A Badge's name under its title on the stamp of a newly earned Badge. */
+  stampName: role('ui', '500', 15, 19.7),
+  /** The ink ribbon of a Badge's stamp, «ТЕПЕР ТВОЯ». */
+  stampRibbon: role('word', '900', 12, 12, 1, 'uppercase'),
+  /** The name of a Badge on its toast, as written. */
+  badgeToastName: role('word', '900', 15, 16.2),
+  /** The line of a Badge's toast. */
+  badgeToastLine: role('ui', '500', 15, 19.6),
+  /** A Badge family's name over its cards on the Badges screen. */
+  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 19)),
+  /** A Badge's name on its card of the Badges screen. */
+  badgeCardName: withTextSize('number', role('word', '800', 15, 18.5)),
+  /** A Badge's condition on its card of the Badges screen. */
+  badgeCardCondition: withTextSize('number', role('ui', '500', 12, 16)),
+  /** A Badge's status on its card, «Отримано» or «Ще ні · 77%». */
+  badgeCardStatus: withTextSize('number', role('ui', '600', 12, 14)),
+  /** A Badge family's name on its card of the families overview. */
+  badgeFamilyName: withTextSize('number', role('word', '900', 19, 21.1)),
+  /** A Badge family's description on its card of the families overview. */
+  badgeFamilyText: role('ui', '500', 15, 21.4),
+  /** The «ФОРМА» label before a Badge family's shape in the families overview. */
+  badgeFamilyLabel: withTextSize('number', role('word', '700', 12, 12, 1.5)),
+  /** A Badge's name under its mark in the Badge sheet (`XSaved` p3/p4). */
+  badgeSheetName: withTextSize('number', role('word', '900', 26, 28.6)),
+  /** The name and the count over a Badge family's row of marks on the Profile (`SlovoApp` profile). */
+  badgeFamily: withTextSize('number', role('ui', '600', 12, 12)),
+  /** The first letter of the reader's name in the Profile header's avatar. */
+  profileAvatarLetter: withTextSize('fixed', role('word', '900', 26, 26)),
+  /** The reader's name, or the invitation to add one, in the Profile header. */
+  profileName: role('word', '800', 19, 23.2),
+  /** «Рівень N — назва» under the name in the Profile header. */
+  profileHeaderLevel: role('ui', '500', 15, 18.5),
+  /** A line of the Profile with no card of its own, such as all XP while the Levels are off. */
+  profileText: role('ui', '400', 15, 22),
+  /** The turned cream word in the corner of the new Level screen, «РІВЕНЬ» (board 10). */
+  newLevelKicker: withTextSize('number', role('word', '900', 44, 40, -1.5)),
+  /** The stamped number of the new Level screen (board 10). */
+  newLevelNumber: withTextSize('fixed', role('word', '900', 220, 198, -10)),
+  /** «Рівень N — назва» under the stamped number of the new Level screen. */
+  newLevelTitle: withTextSize('number', role('word', '900', 26, 28.6)),
+  /** The line under the title of the new Level screen. */
+  newLevelLine: role('ui', '600', 15, 21),
+  /** The Level's number in the ring of the Profile's Level card. */
+  levelNumber: withTextSize('fixed', role('word', '900', 44, 44)),
+  /** The word under the Level's number in its ring. */
+  levelLabel: withTextSize('fixed', role('word', '700', 12, 12, 1.5, 'uppercase')),
+  /** The Level's name on the Profile's Level card. */
+  levelName: withTextSize('number', role('word', '900', 19, 20.8)),
+  /** The XP towards the next Level on the Profile's Level card. */
+  levelXp: role('ui', '600', 15, 19.3),
+  /** The first Level of a range in the wedge of a card in the Profile's Levels row. */
+  ladderNumber: withTextSize('fixed', role('word', '900', 26, 26)),
+  /** A Level name on a card in the Profile's Levels row. */
+  ladderName: withTextSize('number', role('word', '900', 15, 17.1)),
+  /** A range of Levels on a card in the Profile's Levels row, such as «Рівні 5–9». */
+  ladderCaption: withTextSize('number', role('ui', '600', 12, 14)),
+  /** The Profile's giant red Streak, set solid as on `SlovoApp` profile (60/.9). */
+  profileStreak: withTextSize('fixed', role('word', '900', 60, 54, -2)),
+  /** «Відзнаки» over the Profile's Badges (`SlovoApp` profile). */
+  profileBadgesHeading: role('word', '800', 15, 15),
+  /** The words beside the Profile's giant Streak. */
+  profileStreakLabel: withTextSize('number', role('word', '800', 15, 16.9)),
+  /** The paused Streak's ghost number in the corner of the Profile's Break card (p1). */
+  breakGhost: withTextSize('fixed', role('word', '900', 170, 170)),
+  /** «ПЕРЕРВА» on the Break card. */
+  breakKicker: role('word', '800', 15, 15, 1.5),
+  /** «Серія N на паузі» on the Break card. */
+  breakPaused: withTextSize('number', role('word', '900', 26, 27)),
+  /** The Break's last day on the Break card. */
+  breakUntil: role('ui', '500', 15, 21),
+  /** The next Break's date under the Break card's strip. */
+  breakNext: role('ui', '500', 15, 20.8),
+  /** «Заморозка серії» over the Streak freeze card (p2). */
+  freezeTitle: role('word', '900', 19, 20.9),
+  /** The cream chip of the freezes held on the Streak freeze card. */
+  freezeChip: withTextSize('number', role('word', '800', 12, 12)),
+  /** What a freeze does, on the Streak freeze card. */
+  freezeText: role('ui', '400', 15, 22),
+  /** The number of a day in the Streak freeze card's strip. */
+  freezeDay: withTextSize('number', role('ui', '700', 15, 18.5)),
+  /** The big number of a tile under the Streak freeze card. */
+  freezeNumber: withTextSize('tile', role('word', '900', 26, 26)),
+  /** The caption under a tile's big number, declined by it. */
+  freezeCaption: role('ui', '500', 15, 18.5),
+  /** A text button of a sheet: «+ Нова колекція», a field's «Створити». */
+  textButton: role('ui', '700', 19, 22.4),
+  /** A weekday's letters over a column of the Active Days calendar. */
+  calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
+  /** A day's number on its tile of the Active Days calendar. */
+  calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
+} as const satisfies Record<string, TypeRoleSpec>;

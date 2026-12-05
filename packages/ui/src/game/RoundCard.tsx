@@ -16,6 +16,7 @@ import {
   space,
   typeStyle,
   type TypeRole,
+  roleTextSize,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
@@ -166,8 +167,8 @@ export function RoundCard({
       {asks && <RoundAsk ask={label} heading={false} />}
       {face?.look === 'instead' && (
         <Text
+          {...roleTextSize('roundInstead')}
           testID="game-instead"
-          maxFontSizeMultiplier={roundLayout.textMaxFontScale}
           {...voice}
           style={[typeStyle('roundInstead', tokens), { color: colors.muted }]}
         >
@@ -185,9 +186,7 @@ export function RoundCard({
             // scale; on the ground the text face already sets a long one.
             lines={promptRole === 'roundPrompt' ? undefined : roundLayout.promptLines}
             stepped={promptRole !== 'roundPrompt'}
-            maxFontSizeMultiplier={
-              promptRole === 'roundPrompt' ? undefined : roundLayout.textMaxFontScale
-            }
+            {...roleTextSize(promptRole)}
             style={[
               typeStyle(promptRole, tokens),
               { color: face?.look === 'heading' ? colors.muted : colors.ink },
@@ -211,8 +210,8 @@ export function RoundCard({
         ))}
       {quickQuestion?.instead !== undefined && (
         <Text
+          {...roleTextSize('quickQuestionInstead')}
           testID="game-instead"
-          maxFontSizeMultiplier={roundLayout.textMaxFontScale}
           {...voice}
           style={[typeStyle('quickQuestionInstead', tokens), { color: colors.muted }]}
         >
@@ -221,8 +220,8 @@ export function RoundCard({
       )}
       {definition !== undefined && !bare && (
         <Text
+          {...roleTextSize('roundExplanation')}
           testID="game-definition"
-          maxFontSizeMultiplier={roundLayout.textMaxFontScale}
           {...voice}
           style={[typeStyle('roundExplanation', tokens), { color: colors.ink }]}
         >
@@ -260,8 +259,8 @@ export function RoundAsk({ ask, heading }: { ask: string; heading: boolean }) {
   const { voice } = useEdition();
   return (
     <Text
+      {...roleTextSize('roundAsk')}
       testID="game-ask"
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
       {...(heading ? { accessibilityRole: 'header' as const } : {})}
       {...voice}
       style={[typeStyle('roundAsk', tokens), { color: tokens.colors.ink }]}
@@ -281,9 +280,9 @@ export function RoundKicker({ kicker }: { kicker: string }) {
   const { voice } = useEdition();
   return (
     <DigitText
+      {...roleTextSize('roundKicker')}
       testID="game-kicker"
       accessibilityRole="header"
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
       {...voice}
       style={[typeStyle('roundKicker', tokens), styles.kicker, { color: tokens.colors.muted }]}
     >
@@ -312,7 +311,7 @@ function WordTile({ word, whole }: { word: string; whole: boolean }) {
       ]}
     >
       <Text
-        maxFontSizeMultiplier={roundLayout.textMaxFontScale}
+        {...roleTextSize(whole ? 'roundOriginWord' : 'roundAsk')}
         {...voice}
         // One Word: it shrinks to the line rather than break inside itself.
         numberOfLines={1}

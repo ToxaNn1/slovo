@@ -21,6 +21,7 @@ import {
   typeStyle,
   voiceMessage,
   withAlpha,
+  roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useOnAccent } from './on-accent';
@@ -126,7 +127,12 @@ export function PronunciationButton({
             },
           ]}
         >
-          <Text style={[typeStyle('toast', tokens), { color: colors.surface }]}>{text}</Text>
+          <Text
+            {...roleTextSize('pronunciationToast')}
+            style={[typeStyle('pronunciationToast', tokens), { color: colors.surface }]}
+          >
+            {text}
+          </Text>
         </Pressable>
       ) : null}
     </View>

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, typeRoles, typeStyle } from '../tokens';
+import { typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from './WholeWordsText';
 
@@ -19,9 +19,9 @@ export function ScreenTitle({ children }: { children: string }) {
   return (
     <View style={styles.room}>
       <WholeWordsText
+        {...roleTextSize('screenTitle')}
         accessibilityRole="header"
         {...voice}
-        maxFontSizeMultiplier={fontScaleCap.number}
         text={children}
         typeRole="screenTitle"
         tracking={TITLE_TRACKING}
@@ -47,10 +47,10 @@ export function SectionLabel({
   // Capped so a long word, «Походження», fits its line whole at the largest text sizes.
   return (
     <Text
+      {...roleTextSize('sectionLabel')}
       accessibilityRole="header"
       {...voice}
       {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : {})}
-      maxFontSizeMultiplier={fontScaleCap.text}
       style={[typeStyle('sectionLabel', tokens), { color: tokens.colors.muted }, style]}
     >
       {children}

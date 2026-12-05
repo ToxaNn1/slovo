@@ -3,12 +3,12 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import {
-  fontScaleCap,
   minTouchTarget,
   roundLayout,
   space,
   typedAnswerLayout,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
@@ -82,6 +82,7 @@ export function TypedAnswer({
         ]}
       >
         <TextInput
+          {...roleTextSize('typedAnswer')}
           testID={testID}
           accessibilityLabel={texts.label}
           placeholder={texts.label}
@@ -138,10 +139,10 @@ function Blanks({
         if ('mark' in blank)
           return (
             <Text
+              {...roleTextSize('blankLetter')}
               key={index}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              maxFontSizeMultiplier={fontScaleCap.text}
               style={letterStyle}
             >
               {blank.mark}
@@ -156,7 +157,7 @@ function Blanks({
             {...voice}
             style={[styles.blank, { borderBottomColor: colors.ink }]}
           >
-            <Text maxFontSizeMultiplier={fontScaleCap.text} style={letterStyle}>
+            <Text {...roleTextSize('blankLetter')} style={letterStyle}>
               {blank.letter ?? ' '}
             </Text>
           </View>

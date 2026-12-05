@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { fontScaleCap, typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 
 /**
  * A block's title on the Dashboard, from the board: the title in ink at the
@@ -27,9 +27,9 @@ export function BlockTitle({
     <View testID={testID} style={styles.row}>
       <View style={styles.title}>
         <WholeWordsText
+          {...roleTextSize('blockTitle')}
           {...voice}
           accessibilityRole="header"
-          maxFontSizeMultiplier={fontScaleCap.number}
           text={title}
           typeRole="blockTitle"
           style={[typeStyle('blockTitle', tokens), { color: colors.ink }]}
@@ -37,9 +37,9 @@ export function BlockTitle({
       </View>
       {note !== undefined && (
         <Text
+          {...roleTextSize('blockNote')}
           {...voice}
           numberOfLines={1}
-          maxFontSizeMultiplier={fontScaleCap.number}
           style={[typeStyle('blockNote', tokens), { color: colors.muted }]}
         >
           {note}

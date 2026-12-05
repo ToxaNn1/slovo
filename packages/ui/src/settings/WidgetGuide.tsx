@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, guideStep, space, typeStyle, widgetDrawing, withAlpha } from '../tokens';
+import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 
@@ -45,7 +45,7 @@ function GuideStep({
     >
       <View style={[styles.badge, { backgroundColor: colors.accent }]}>
         <Text
-          allowFontScaling={false}
+          {...roleTextSize('guideNumber')}
           style={[typeStyle('guideNumber', tokens), { color: colors.background }]}
         >
           {number}
@@ -53,14 +53,14 @@ function GuideStep({
       </View>
       <View style={styles.stepText}>
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('guideTitle')}
           style={[typeStyle('guideTitle', tokens), { color: colors.ink }]}
         >
           {title}
         </Text>
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
-          style={[typeStyle('sub', tokens), { color: colors.muted }]}
+          {...roleTextSize('widgetGuideSub')}
+          style={[typeStyle('widgetGuideSub', tokens), { color: colors.muted }]}
         >
           {hint}
         </Text>
@@ -100,7 +100,7 @@ export function SampleWidget({
       style={[styles.widget, sizeStyles[size], { backgroundColor: colors.background }, style]}
     >
       <Text
-        allowFontScaling={false}
+        {...roleTextSize('widgetMode')}
         numberOfLines={1}
         style={[typeStyle('widgetMode', tokens), { color: colors.decor }]}
       >
@@ -108,7 +108,7 @@ export function SampleWidget({
       </Text>
       <View style={styles.widgetWord}>
         <Text
-          allowFontScaling={false}
+          {...roleTextSize(size === 'medium' ? 'widgetLemma' : 'widgetSmallLemma')}
           // As the widget draws it: a single Word shrinks on one line, words wrap between them, none is cut.
           numberOfLines={lemma.includes(' ') ? 3 : 1}
           adjustsFontSizeToFit
@@ -122,7 +122,7 @@ export function SampleWidget({
         </Text>
         {size === 'medium' && (
           <Text
-            allowFontScaling={false}
+            {...roleTextSize('widgetLine')}
             numberOfLines={1}
             style={[typeStyle('widgetLine', tokens), { color: colors.ink }]}
           >
@@ -181,9 +181,9 @@ function WidgetDrawing({
         <SampleWidget size="medium" mode={mode} lemma={lemma} definition={definition} />
       </InvertedTokens>
       <Text
-        allowFontScaling={false}
+        {...roleTextSize('widgetSub')}
         style={[
-          typeStyle('sub', tokens),
+          typeStyle('widgetSub', tokens),
           styles.caption,
           { color: withAlpha(widgetDrawing.white, widgetDrawing.captionOpacity) },
         ]}

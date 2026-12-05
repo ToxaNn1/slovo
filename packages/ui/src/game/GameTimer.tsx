@@ -12,7 +12,7 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { fontScaleCap, gameTimerLayout, roundLayout, roundProgress, typeStyle } from '../tokens';
+import { gameTimerLayout, roundLayout, roundProgress, typeStyle, roleTextSize } from '../tokens';
 
 /** VoiceOver reads the time left each time this many seconds pass. */
 const ANNOUNCE_EVERY = 10;
@@ -99,7 +99,7 @@ export function GameTimer({
         />
       </View>
       <Text
-        maxFontSizeMultiplier={fontScaleCap.text}
+        {...roleTextSize('timerSeconds')}
         style={[typeStyle('timerSeconds', tokens), styles.seconds, { color: colors.ink }]}
       >
         {shown(seconds)}

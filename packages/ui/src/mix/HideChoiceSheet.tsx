@@ -5,7 +5,7 @@ import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, typeStyle } from '../tokens';
+import { space, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The hide choice a card's hide button opens: a bottom sheet with a row per
@@ -57,6 +57,7 @@ export function HideChoiceSheet({
             />
             {disabledHint !== undefined && (
               <Text
+                {...roleTextSize('sub')}
                 testID={`${testID}-${key}-hint`}
                 // VoiceOver reads it as the hint of the disabled row instead.
                 accessibilityElementsHidden

@@ -1,3 +1,5 @@
+import { role, withTextSize, type TypeRoleSpec } from './type-role';
+
 /** The tokens of the Share Card. */
 
 /** The format of a Share Card's image: Story (9:16) or Square (1:1). */
@@ -87,3 +89,27 @@ export const shareCardDrawing = {
   /** The Mascot's whole width with its own padding, which the card scales to its size. */
   mascotBox: 162,
 } as const;
+
+/** The type roles only this area's screens set text in (`typeRoles` joins them). */
+export const shareTypeRoles = {
+  /*
+   * The Share Card's roles at the Story's scale; the card scales each by its
+   * width, keeping the role's line height as a share of its size.
+   */
+  /** The giant glyph behind a Share Card's text. */
+  shareGiant: withTextSize('still', role('word', '900', 320, 320, -8)),
+  /** The kicker over a Share Card's headline. */
+  shareKicker: withTextSize('still', role('word', '800', 12, 15.6, 1.5, 'uppercase')),
+  /** A Share Card's headline, with room above its glyphs for a Stress mark over a tall vowel. */
+  shareHeadline: withTextSize('still', role('word', '900', 44, 48.4, -1)),
+  /** A Share Card's reading text. */
+  shareSub: withTextSize('still', role('ui', '500', 12, 16.8)),
+  /** A label of a Share Card: over a form, under a stat. */
+  shareLabel: withTextSize('still', role('ui', '600', 12, 16.8)),
+  /** A form on a Share Card under its label, such as the non-standard form. */
+  shareForm: withTextSize('still', role('word', '500', 19, 26.6)),
+  /** A number of the Weekly Recap on its Share Card. */
+  shareStat: withTextSize('still', role('word', '900', 19, 23.2)),
+  /** The watermark at the foot of a Share Card. */
+  shareWatermark: withTextSize('still', role('ui', '600', 12, 14.4)),
+} as const satisfies Record<string, TypeRoleSpec>;

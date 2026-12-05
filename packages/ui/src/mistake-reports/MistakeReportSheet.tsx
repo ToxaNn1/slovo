@@ -26,6 +26,7 @@ import {
   space,
   typeRoles,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 
@@ -134,6 +135,7 @@ export function MistakeReportSheet({
                     rather than break inside it (#2257). */}
                 <View style={styles.type}>
                   <WholeWordsText
+                    {...roleTextSize('rowLabel')}
                     {...voice}
                     text={sheet.types[key]}
                     typeRole="rowLabel"
@@ -148,6 +150,7 @@ export function MistakeReportSheet({
           <View style={styles.commentHeader}>
             {/* The field below says the same name to VoiceOver, so this line is not read twice. */}
             <Text
+              {...roleTextSize('fieldLabel')}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
@@ -155,6 +158,7 @@ export function MistakeReportSheet({
               {sheet.comment}
             </Text>
             <Text
+              {...roleTextSize('fieldLabel')}
               testID={`${testID}-count`}
               accessibilityLabel={fill(sheet.commentCount, {
                 count: String(comment.length),
@@ -167,6 +171,7 @@ export function MistakeReportSheet({
             </Text>
           </View>
           <TextInput
+            {...roleTextSize('fieldText')}
             testID={`${testID}-comment`}
             accessibilityLabel={sheet.comment}
             {...voice}
@@ -180,7 +185,6 @@ export function MistakeReportSheet({
             submitBehavior="blurAndSubmit"
             autoCapitalize="sentences"
             selectionColor={colors.accent}
-            maxFontSizeMultiplier={mistakeReportField.maxFontScale}
             style={[
               // At a large text size the field takes its four lines at once: a multiline field
               // that grew to its text after the sheet's first layout grew the sheet a second

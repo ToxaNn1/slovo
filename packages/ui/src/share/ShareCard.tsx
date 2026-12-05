@@ -22,6 +22,7 @@ import {
   type ShareCardFormat,
   type TypeRole,
   type Wedge,
+  roleTextSize,
 } from '../tokens';
 
 /**
@@ -146,7 +147,7 @@ function FittedCard({
   const headlineSize = isEntry(body) ? layout.type.entryHeadline : layout.type.headline;
   const headline = (value: string) => (
     <Text
-      allowFontScaling={false}
+      {...roleTextSize('shareHeadline')}
       onTextLayout={({ nativeEvent }) => {
         reportHeadline(headlineScale, nativeEvent.lines.length <= 1);
       }}
@@ -185,8 +186,8 @@ function FittedCard({
       <Raster color={paint.dot} unit={unit} />
       {glyph !== undefined && (
         <Text
+          {...roleTextSize('shareGiant')}
           testID="share-card-giant"
-          allowFontScaling={false}
           numberOfLines={1}
           style={[
             typeStyle('shareGiant', tokens),
@@ -225,7 +226,7 @@ function FittedCard({
         >
           {overline !== undefined && (
             <Text
-              allowFontScaling={false}
+              {...roleTextSize('shareKicker')}
               style={[
                 typeStyle('shareKicker', tokens),
                 {
@@ -283,7 +284,7 @@ function FittedCard({
           </View>
         )}
         <Text
-          allowFontScaling={false}
+          {...roleTextSize('shareWatermark')}
           style={[
             typeStyle('shareWatermark', tokens),
             {
@@ -468,7 +469,7 @@ function Sub({
   const role: TypeRole = size !== undefined ? 'shareForm' : label ? 'shareLabel' : 'shareSub';
   return (
     <Text
-      allowFontScaling={false}
+      {...roleTextSize(role)}
       style={[
         typeStyle(role, tokens),
         strike && styles.strike,
@@ -550,7 +551,7 @@ function WeeklyRecapBlocks({ card, ...props }: BlockProps & { card: BodyOf<'week
             }}
           >
             <Text
-              allowFontScaling={false}
+              {...roleTextSize('shareStat')}
               style={[
                 typeStyle('shareStat', tokens),
                 {

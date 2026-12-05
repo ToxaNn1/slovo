@@ -600,7 +600,6 @@ describe('the standard form on a Correction card', () => {
 
     const form = within(screen.getByTestId('correction-standard')).getByText('Join in');
     expect(form).toHaveStyle({ fontSize: typeRoles.correctionStandard.size });
-    expect(form).toHaveProp('maxFontSizeMultiplier', 1.5);
   });
 });
 

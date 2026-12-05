@@ -24,7 +24,13 @@ import { useHaptics } from '../providers/HapticsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { rarityRangeLabel } from './rarity-range-label';
-import { motion, rarityRangeDrawing as drawing, settingsRowDrawing, typeStyle } from '../tokens';
+import {
+  motion,
+  rarityRangeDrawing as drawing,
+  settingsRowDrawing,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 
 /** Both ends of a Rarity Range, the lowest rarity first; they may be the same. */
 export interface RarityRangeValue {
@@ -183,10 +189,15 @@ export function RarityRangePicker({
   return (
     <View testID={testID} style={styles.picker}>
       <View style={styles.header}>
-        <Text {...voice} style={[typeStyle('rangeTitle', tokens), { color: colors.ink }]}>
+        <Text
+          {...roleTextSize('rangeTitle')}
+          {...voice}
+          style={[typeStyle('rangeTitle', tokens), { color: colors.ink }]}
+        >
           {texts.title}
         </Text>
         <Text
+          {...roleTextSize('rangeValue')}
           {...voice}
           testID={`${testID}-value`}
           style={[typeStyle('rangeValue', tokens), { color: colors.ink }]}
@@ -213,6 +224,7 @@ export function RarityRangePicker({
         </View>
       </GestureDetector>
       <Text
+        {...roleTextSize('hint')}
         {...voice}
         testID={`${testID}-hint`}
         style={[typeStyle('hint', tokens), styles.hint, { color: colors.muted }]}
@@ -288,7 +300,10 @@ function Bar({
       style={[styles.slot, { height: tallest }]}
     >
       <Animated.View style={[styles.face, { height }, faceStyle]}>
-        <Animated.Text style={[typeStyle('rangeNumber', tokens), numberStyle]}>
+        <Animated.Text
+          {...roleTextSize('rangeNumber')}
+          style={[typeStyle('rangeNumber', tokens), numberStyle]}
+        >
           {String(rarity)}
         </Animated.Text>
       </Animated.View>

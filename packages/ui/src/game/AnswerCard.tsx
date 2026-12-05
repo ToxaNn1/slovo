@@ -2,7 +2,14 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
-import { capitalMarkRoom, roundLayout, space, type TypeRole, typeStyle } from '../tokens';
+import {
+  capitalMarkRoom,
+  roundLayout,
+  space,
+  type TypeRole,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -37,8 +44,8 @@ export function AnswerCard({
       <VerdictTitle testID="game-answer-card-title" typeRole="answerVerdict" text={verdict} />
       {line === undefined ? null : (
         <Text
+          {...roleTextSize('roundExplanation')}
           testID="game-answer-card-line"
-          maxFontSizeMultiplier={roundLayout.textMaxFontScale}
           {...voice}
           style={[typeStyle('roundExplanation', tokens), { color: colors.ink }]}
         >
@@ -66,7 +73,7 @@ export function VerdictTitle({
     <Text
       testID={testID}
       accessibilityRole="header"
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
+      {...roleTextSize(typeRole)}
       {...voice}
       style={[
         typeStyle(typeRole, tokens),

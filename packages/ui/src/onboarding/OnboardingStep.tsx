@@ -30,7 +30,6 @@ import { HalftoneGround } from '../primitives/HalftoneGround';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import {
   capitalMarkRoom,
-  fontScaleCap,
   minTouchTarget,
   motion,
   onboardingLayout,
@@ -38,6 +37,7 @@ import {
   space,
   typeStyle,
   wedges,
+  roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
@@ -386,11 +386,11 @@ export function OnboardingStep({
       >
         {/* Scaled down until the whole word fits across the top, never cut. */}
         <WholeWordsText
+          {...roleTextSize('stepShout')}
           text={shout}
           typeRole="stepShout"
           testID="onboarding-shout-word"
           accessible={false}
-          maxFontSizeMultiplier={1}
           style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
         />
       </Animated.View>
@@ -412,8 +412,8 @@ export function OnboardingStep({
         >
           {/* Lighter than «Пропустити»: it leaves every step after it. */}
           <Text
-            maxFontSizeMultiplier={fontScaleCap.number}
-            style={[typeStyle('meta', { fontFamilies }), { color: inkOnRed }]}
+            {...roleTextSize('onboardingMeta')}
+            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: inkOnRed }]}
           >
             {onboarding.exit}
           </Text>
@@ -429,7 +429,7 @@ export function OnboardingStep({
         style={[styles.skip, styles.skipEnd]}
       >
         <Text
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('quietAction')}
           style={[typeStyle('quietAction', { fontFamilies }), { color: inkOnRed }]}
         >
           {onboarding.skip}
@@ -563,7 +563,7 @@ export function LaterButton({ testID, onPress }: { testID: string; onPress: () =
       style={styles.later}
     >
       <Text
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('quietAction')}
         style={[typeStyle('quietAction', tokens), { color: colors.muted }]}
       >
         {strings.onboarding.later}

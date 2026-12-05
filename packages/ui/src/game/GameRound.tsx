@@ -19,11 +19,11 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   entryCardFrame,
   quickQuestionCard,
-  roundLayout,
   roundMascotWidth,
   space,
   swipeStampLayout,
   typeStyle,
+  roleTextSize,
 } from '../tokens';
 import { AnswerBanner } from './AnswerBanner';
 import { AnswerSheet, cardLine } from './AnswerSheet';
@@ -365,7 +365,7 @@ export function QuickQuestionRound({
             style={[styles.quickQuestionTag, { backgroundColor: colors.ink }]}
           >
             <Text
-              maxFontSizeMultiplier={roundLayout.textMaxFontScale}
+              {...roleTextSize('quickQuestionTag')}
               {...voice}
               style={[typeStyle('quickQuestionTag', tokens), { color: colors.background }]}
             >

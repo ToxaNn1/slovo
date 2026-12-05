@@ -52,7 +52,6 @@ describe("Entry details' panel headline", () => {
         adjustsFontSizeToFit: true,
         minimumFontScale: 0.7,
         ellipsizeMode: 'tail',
-        maxFontSizeMultiplier: 1.5,
       });
     },
   );

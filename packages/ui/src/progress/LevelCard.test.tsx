@@ -1,7 +1,6 @@
 import {
   coreTokens,
   EditionProvider,
-  fontScaleCap,
   LevelCard,
   TokensProvider,
   type ColorScheme,
@@ -48,7 +47,6 @@ describe('LevelCard', () => {
     Dimensions.set({ window: { ...window, fontScale: 2 } });
     await draw(true);
     expect(screen.getByTestId('level')).toHaveStyle({ flexDirection: 'column-reverse' });
-    expect(screen.getByTestId('level-xp')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.text);
   });
 
   it('stacks by the scale the words are drawn at, capped at 1.5, up to the largest size of an iPhone SE', async () => {

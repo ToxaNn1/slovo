@@ -9,11 +9,11 @@ import { useTitleSize, useWordTextSizes, type TextSize } from '../providers/Font
 import {
   correctionStrike,
   entryCardFrame,
-  fontScaleCap,
   space,
   titleSize,
   typeStyle,
   withAlpha,
+  roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useOnAccent } from './on-accent';
@@ -82,6 +82,7 @@ export function CorrectionCardBody({
       )}
       {concealed && (
         <Text
+          {...roleTextSize('formLabel')}
           testID="correction-how-to-say"
           {...voice}
           style={[typeStyle('formLabel', tokens), { color: colors.accentText }]}
@@ -173,6 +174,7 @@ function CorrectionBlock({
           />
           {card.otherEquivalents.length === 0 ? null : (
             <WholeLinesText
+              {...roleTextSize('sub')}
               testID="correction-other-equivalents"
               accessibilityLabel={withoutStress(
                 fill(strings.otherEquivalents, { equivalents: card.otherEquivalents.join(', ') }),
@@ -191,6 +193,7 @@ function CorrectionBlock({
     case 'explanation':
       return (
         <WholeLinesText
+          {...roleTextSize('correctionWhy')}
           testID="correction-explanation"
           accessibilityLabel={withoutStress(card.explanation)}
           {...voice}
@@ -203,6 +206,7 @@ function CorrectionBlock({
       return (
         <View testID="correction-example-pair" style={styles.examplePair}>
           <WholeLinesText
+            {...roleTextSize('correctionExample')}
             accessibilityLabel={fill(strings.exampleNonStandard, {
               text: withoutStress(card.examplePair.nonStandard),
             })}
@@ -212,6 +216,7 @@ function CorrectionBlock({
             {capitalised(card.examplePair.nonStandard, voice.accessibilityLanguage)}
           </WholeLinesText>
           <WholeLinesText
+            {...roleTextSize('correctionExample')}
             testID="correction-example-standard"
             accessibilityLabel={fill(strings.exampleStandard, {
               text: withoutStress(card.examplePair.standard),
@@ -224,7 +229,11 @@ function CorrectionBlock({
               const text =
                 index === 0 ? capitalised(segment.text, voice.accessibilityLanguage) : segment.text;
               return segment.kind === 'standardForm' ? (
-                <Text key={index} style={typeStyle('correctionExampleStrong', tokens)}>
+                <Text
+                  {...roleTextSize('correctionExampleStrong')}
+                  key={index}
+                  style={typeStyle('correctionExampleStrong', tokens)}
+                >
                   {text}
                 </Text>
               ) : (
@@ -287,15 +296,18 @@ export function NonStandardForm({
       {...turnActions}
       style={styles.form}
     >
-      <WholeLinesText style={[typeStyle('formLabel', tokens), { color: colors.muted }]}>
+      <WholeLinesText
+        {...roleTextSize('formLabel')}
+        style={[typeStyle('formLabel', tokens), { color: colors.muted }]}
+      >
         {strings.correctionCard.nonStandard}
       </WholeLinesText>
       <WholeWordsText
+        {...roleTextSize('nonStandardForm')}
         text={capitalised(form, voice.accessibilityLanguage)}
         typeRole="nonStandardForm"
         size={formSize}
         stepped
-        maxFontSizeMultiplier={fontScaleCap.text}
         lines={3}
         style={[
           typeStyle('nonStandardForm', tokens),
@@ -378,7 +390,10 @@ function StruckForm({
       {...turnActions}
       style={styles.struckForm}
     >
-      <WholeLinesText style={[typeStyle('correctionFormLabel', tokens), { color: colors.muted }]}>
+      <WholeLinesText
+        {...roleTextSize('correctionFormLabel')}
+        style={[typeStyle('correctionFormLabel', tokens), { color: colors.muted }]}
+      >
         {nonStandard}
         {correctionType === undefined ? null : (
           <>
@@ -396,11 +411,11 @@ function StruckForm({
       and a box shrunk to it left it no more than its own width, so it clipped (app pass 29.11). */}
       <View>
         <WholeWordsText
+          {...roleTextSize('correctionStruck')}
           text={capitalised(form, voice.accessibilityLanguage)}
           typeRole="correctionStruck"
           size={struckSize}
           stepped
-          maxFontSizeMultiplier={fontScaleCap.text}
           lines={3}
           style={[typeStyle('correctionStruck', tokens), { color: colors.muted }]}
           onTextLayout={(event) => {
@@ -472,6 +487,7 @@ function CorrectionStandard({
     >
       <View testID="correction-standard-label-row" style={styles.labelRow}>
         <WholeLinesText
+          {...roleTextSize('correctionFormLabel')}
           style={[
             typeStyle('correctionFormLabel', tokens),
             styles.label,
@@ -485,11 +501,11 @@ function CorrectionStandard({
         )}
       </View>
       <WholeWordsText
+        {...roleTextSize('correctionStandard')}
         text={capitalised(form, voice.accessibilityLanguage)}
         typeRole="correctionStandard"
         size={titleSize('correctionStandard', size)}
         stepped
-        maxFontSizeMultiplier={fontScaleCap.text}
         lines={3}
         style={[typeStyle('correctionStandard', tokens), { color: colors.ink }]}
       />

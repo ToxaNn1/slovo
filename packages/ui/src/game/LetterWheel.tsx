@@ -18,7 +18,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { crossingCrosswordLayout, fontScaleCap, roleSize, typeStyle } from '../tokens';
+import { crossingCrosswordLayout, roleSize, typeStyle, roleTextSize } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { ease } from './round-motion';
 import { useTraceDrag, type TraceHit } from './useTraceDrag';
@@ -207,8 +207,8 @@ export function LetterWheel({
               ]}
             >
               <Text
+                {...roleTextSize('crosswordPathLetter')}
                 {...voice}
-                maxFontSizeMultiplier={fontScaleCap.number}
                 style={[
                   typeStyle('crosswordPathLetter', tokens),
                   { color: missed ? colors.background : colors.onAccent },
@@ -227,7 +227,7 @@ export function LetterWheel({
               numberOfLines={HELP_LINES}
               adjustsFontSizeToFit
               minimumFontScale={HELP_SHRINK}
-              maxFontSizeMultiplier={fontScaleCap.text}
+              {...roleTextSize('hint')}
               style={[
                 typeStyle('hint', tokens),
                 styles.helpText,
@@ -304,8 +304,8 @@ export function LetterWheel({
                       faceStyle={styles.tileFace}
                     >
                       <Text
+                        {...roleTextSize('crosswordLetter')}
                         {...voice}
-                        maxFontSizeMultiplier={fontScaleCap.number}
                         style={[
                           typeStyle('crosswordLetter', tokens),
                           { color: traced ? colors.onAccent : colors.ink },

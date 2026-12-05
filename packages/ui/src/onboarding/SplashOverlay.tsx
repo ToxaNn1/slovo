@@ -23,13 +23,13 @@ import { Mascot } from '../primitives/Mascot';
 import { bezierFn } from '../primitives/timing';
 import {
   capitalMarkRoom,
-  fontScaleCap,
   roleAt,
   space,
   splashMotion,
   typeRoles,
   typeStyle,
   type SplashStop,
+  roleTextSize,
 } from '../tokens';
 
 export interface SplashOverlayProps {
@@ -192,9 +192,8 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
         <LetterRow chars={letterChars} progress={progress} fit={fit} />
         <Animated.View style={[styles.row, { top: fit.y(taglineMotion.top) }, taglineStyle]}>
           <Text
+            {...roleTextSize('splashTagline')}
             {...voice}
-            // One line at every text size: sized to the frame like the wordmark, so it never grows past the screen.
-            maxFontSizeMultiplier={fontScaleCap.fixed}
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[
@@ -345,8 +344,7 @@ function Letter({
   });
   return (
     <Animated.Text
-      // Sized to the frame, as the cut: the reader's text size would push it past the screen's edges.
-      maxFontSizeMultiplier={fontScaleCap.fixed}
+      {...roleTextSize('splashLetter')}
       accessible={false}
       style={[
         typeStyle('splashLetter', tokens),

@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeToast, typeStyle } from '../tokens';
+import { badgeToast, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { REDUCED_FADE } from '../primitives/timing';
 
@@ -73,12 +73,14 @@ export function BadgeToast({
       />
       <View style={styles.texts}>
         <Text
+          {...roleTextSize('badgeToastName')}
           {...voice}
           style={[typeStyle('badgeToastName', tokens), { color: colors.background }]}
         >
           {name}
         </Text>
         <Text
+          {...roleTextSize('badgeToastLine')}
           {...voice}
           style={[typeStyle('badgeToastLine', tokens), styles.line, { color: colors.background }]}
         >

@@ -4,7 +4,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { typeStyle } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The question before a Collection is deleted (board 09): the bottom sheet
@@ -51,6 +51,7 @@ export function DeleteCollectionSheet({
       {name !== undefined && (
         <>
           <Text
+            {...roleTextSize('collectionSheetMessage')}
             {...voice}
             style={[typeStyle('collectionSheetMessage', tokens), { color: tokens.colors.ink }]}
           >

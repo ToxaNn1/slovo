@@ -5,7 +5,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useTitleFactor } from '../providers/FontSizeProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { fontScaleCap, panelHeadline, space, typeStyle, wordLineHeight } from '../tokens';
+import { panelHeadline, space, typeStyle, wordLineHeight, roleTextSize } from '../tokens';
 import { capitalised } from './capitalised';
 import { CorrectionStruckForm } from './CorrectionCard';
 
@@ -58,21 +58,22 @@ export function EntryPanelHeadline({ card }: { card: OtherKindCard }) {
         <CorrectionStruckForm card={card.model} concealed={false} />
       ) : (
         <WholeWordsText
+          {...roleTextSize('panelHeroWord')}
           text={capitalised(text, voice.accessibilityLanguage)}
           size={{ fontSize, lineHeight: fontSize * wordLineHeight.lemma }}
           typeRole="heroWord"
           testID="entry-panel-title"
-          maxFontSizeMultiplier={fontScaleCap.text}
           lines={panelHeadline.lines}
           stepped
           ellipsis
           accessibilityRole="header"
           accessibilityLabel={heading}
           {...voice}
-          style={[typeStyle('heroWord', tokens), { color: keyInk }]}
+          style={[typeStyle('panelHeroWord', tokens), { color: keyInk }]}
         />
       )}
       <Text
+        {...roleTextSize('partOfSpeech')}
         testID="entry-panel-kind"
         // The headline names the kind to VoiceOver already.
         accessibilityElementsHidden={card.kind !== 'correction'}

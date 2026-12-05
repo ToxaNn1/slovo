@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { WholeLinesText } from '../primitives/WholeLines';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { typeRoles, typeStyle } from '../tokens';
+import { typeRoles, typeStyle, roleTextSize } from '../tokens';
 
 const role = typeRoles.exampleMark;
 
@@ -45,8 +45,8 @@ export function ExampleMark({ testID, edge }: { testID: string; edge: 'open' | '
       importantForAccessibility="no-hide-descendants"
     >
       <WholeLinesText
+        {...roleTextSize('exampleMark')}
         testID={testID}
-        allowFontScaling={false}
         style={[
           typeStyle('exampleMark', tokens),
           styles.mark,

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { fontScaleCap, minTouchTarget, streakPill, typeStyle, wedges } from '../tokens';
+import { minTouchTarget, streakPill, typeStyle, wedges, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
 
@@ -52,7 +52,7 @@ export function StatsPill({
       />
       {!hideStreak && (
         <DigitText
-          maxFontSizeMultiplier={fontScaleCap.number}
+          {...roleTextSize('streak')}
           style={[typeStyle('streak', tokens), { color: colors.background }]}
         >
           {streak}

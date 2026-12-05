@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { roundLayout, typeStyle, vowelButtonsLayout } from '../tokens';
+import { roleTextSize, typeStyle, vowelButtonsLayout } from '../tokens';
 import { letterLabel } from './letter-label';
 import { useRoundLook } from './round-look';
 import { RoundAsk, RoundCard, RoundKicker } from './RoundCard';
@@ -40,7 +40,7 @@ export function VowelRound({
   const hint = (
     <Text
       testID="game-stress-hint"
-      maxFontSizeMultiplier={roundLayout.textMaxFontScale}
+      {...roleTextSize(inkHeaded ? 'roundHint' : 'roundExplanation')}
       {...voice}
       style={[
         typeStyle(inkHeaded ? 'roundHint' : 'roundExplanation', tokens),
