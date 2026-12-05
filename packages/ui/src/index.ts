@@ -43,6 +43,12 @@ export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
 export { FeedPage, useFeedPage, type FeedPageState, type PagePhase } from './primitives/FeedPage';
+export {
+  FEED_LOGO_ROW,
+  FeedPageFrame,
+  type FeedHeaderRows,
+  type FeedPageLayout,
+} from './primitives/FeedPageFrame';
 export { DigitText, digitRuns, type TextRun } from './primitives/DigitText';
 export { EntryRow, type EntryRowAction } from './entries/EntryRow';
 export { FavoriteButton } from './saved/FavoriteButton';
@@ -152,6 +158,7 @@ export { SearchSuggestions } from './search/SearchSuggestions';
 export { StatsPill } from './progress/StatsPill';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
+export { FeedHeaderBar } from './feed/FeedHeaderBar';
 export { HeaderFade } from './feed/HeaderFade';
 export { ActiveDaysCalendar } from './progress/ActiveDaysCalendar';
 export { BreakCard } from './progress/BreakCard';
