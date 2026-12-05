@@ -6,9 +6,9 @@ import type {
   SynonymRowCardModel,
   TipCardModel,
 } from '@slovo/core';
-import { EditionProvider } from '@slovo/ui';
+import { EditionProvider, ReduceMotionProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { FontSizeProvider, useLemmaSize, type TextSizeStep } from '../providers/
 import { testStrings } from '../test-strings';
 import { tightLineDrop, titleScale, typeRoles } from '../tokens';
 import { EntryCardHead } from './EntryCardHead';
+import { EntryReveal } from './reveal';
 
 const strings = testStrings({
   wordCard: {
@@ -303,6 +304,61 @@ describe('the head of an Entry card', () => {
     expect(screen.getByTestId('word-lemma')).toHaveTextContent('Lemma');
     expect(screen.getByRole('header')).toBe(screen.getByTestId('word-lemma'));
     expect(screen.getByTestId('word-rule')).toBeTruthy();
+  });
+});
+
+describe("the headline of an Entry card's head as the card opens", () => {
+  async function renderRevealing(card: AnyEntryCard, reduceMotion: boolean) {
+    await render(
+      inEdition(
+        <ReduceMotionProvider reduceMotion={reduceMotion}>
+          <EntryReveal>
+            <CardHead card={card} />
+          </EntryReveal>
+        </ReduceMotionProvider>,
+      ),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+
+  const flying = (title: string) =>
+    screen.queryAllByTestId(`${title}-flying`, { includeHiddenElements: true });
+
+  it.each([
+    ['idiom', cards.idiom, 'idiom-expression'],
+    ['synonymRow', cards.synonymRow, 'synonym-row-dominant'],
+    ['tip', cards.tip, 'tip-title'],
+  ] as const)('flies the headline of the %s card in as one', async (_kind, card, title) => {
+    await renderRevealing(card, false);
+    expect(flying(title)).toHaveLength(1);
+  });
+
+  it.each([
+    ['idiom', cards.idiom, 'idiom-expression'],
+    ['synonymRow', cards.synonymRow, 'synonym-row-dominant'],
+    ['tip', cards.tip, 'tip-title'],
+  ] as const)(
+    'keeps the headline of the %s card still under Reduce Motion',
+    async (_kind, card, title) => {
+      await renderRevealing(card, true);
+      expect(flying(title)).toHaveLength(0);
+      expect(screen.getByTestId(title)).toBeTruthy();
+    },
+  );
+
+  it('flies a long Tip headline in as one, in three lines at most, as a long Idiom does', async () => {
+    const long = 'Interregional, intercontinental and international meetings';
+    const heads = [
+      [{ ...cards.tip, model: { ...tip, title: long } }, 'tip-title'],
+      [{ ...cards.idiom, model: { ...idiom, expression: long } }, 'idiom-expression'],
+    ] as const;
+    for (const [card, title] of heads) {
+      await renderRevealing(card, false);
+      expect(flying(title)).toHaveLength(1);
+      expect(screen.getByTestId(title).props).toMatchObject({ numberOfLines: 3 });
+    }
   });
 });
 

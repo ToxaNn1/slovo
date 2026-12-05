@@ -124,8 +124,6 @@ interface Title {
   ids: { title: string; rule: string };
   /** The dominant stays on one line with its Stress mark and shrinks rather than wrap (board e8). */
   dominant: boolean;
-  /** Its letters fly in as the card reveals. */
-  flies: boolean;
 }
 
 function titleOf(card: TitledCard, strings: EditionStrings, concealed: boolean): Title {
@@ -140,7 +138,6 @@ function titleOf(card: TitledCard, strings: EditionStrings, concealed: boolean):
         role: 'idiomExpression',
         ids: { title: 'idiom-expression', rule: 'idiom-rule' },
         dominant: false,
-        flies: true,
       };
     }
     case 'synonymRow':
@@ -154,7 +151,6 @@ function titleOf(card: TitledCard, strings: EditionStrings, concealed: boolean):
         role: 'synonymDominant',
         ids: { title: 'synonym-row-dominant', rule: 'synonym-row-rule' },
         dominant: true,
-        flies: true,
       };
     case 'tip':
       return {
@@ -162,7 +158,6 @@ function titleOf(card: TitledCard, strings: EditionStrings, concealed: boolean):
         role: 'tipTitle',
         ids: { title: 'tip-title', rule: 'tip-rule' },
         dominant: false,
-        flies: false,
       };
   }
 }
@@ -249,7 +244,7 @@ function CardTitle({
     >
       <WholeWordsText
         {...roleTextSize(role)}
-        flying={title.flies ? flying : undefined}
+        flying={flying}
         text={capitalised(headlineOf(card), voice.accessibilityLanguage)}
         size={titleSize(role, lemmaSize)}
         typeRole={role}
