@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 
 import { POSTHOG_FRESH_FOR_MS } from '@slovo/server-core';
+import { sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createDatabase } from '../database/database';
@@ -329,10 +330,12 @@ describe('the Аналітика reads', () => {
       'screens',
       'taps',
     ]);
-    expect(await kindsOf(() => client.admin.analyticsContent({ editionId: ids[0] }))).toEqual([]);
-    expect(await kindsOf(() => client.admin.analyticsOnboarding({ editionId: ids[0] }))).toEqual(
-      [],
-    );
+    expect(
+      await kindsOf(() => client.admin.analyticsContent({ editionId: ids[0], ...PERIOD })),
+    ).toEqual([]);
+    expect(
+      await kindsOf(() => client.admin.analyticsOnboarding({ editionId: ids[0], ...PERIOD })),
+    ).toEqual([]);
   });
 
   it('answer the people of each Variant of an A/B switch', async () => {
@@ -362,7 +365,9 @@ describe('the Аналітика reads', () => {
       });
     }
     for (const read of [client.admin.analyticsContent, client.admin.analyticsOnboarding]) {
-      await expect(read({ editionId: 'nowhere' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await expect(read({ editionId: 'nowhere', ...PERIOD })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
     }
   });
 });
@@ -429,8 +434,8 @@ describe('no Аналітика read', () => {
       await client.admin.analyticsGames({ editionId: 'all', ...PERIOD }),
       await client.admin.analyticsScreens({ editionId: 'all', ...PERIOD }),
       await client.admin.variantResults({ editionId: 'all', feature: 'dailyGoal' }),
-      await client.admin.analyticsContent({ editionId: 'all' }),
-      await client.admin.analyticsOnboarding({ editionId: 'all' }),
+      await client.admin.analyticsContent({ editionId: 'all', ...PERIOD }),
+      await client.admin.analyticsOnboarding({ editionId: 'all', ...PERIOD }),
       await client.admin.readerCounts({ editionId: 'all', ...PERIOD }),
     ];
     const allowed = new Set([
@@ -468,6 +473,7 @@ describe('no Аналітика read', () => {
       'top',
       'entryId',
       'lemma',
+      'countedFrom',
       'registered',
       'unregisteredAtLeast',
       'statisticsOff',
@@ -634,6 +640,7 @@ describe('the reader counts', () => {
 
 describe('the Counters read', () => {
   it('sums the Community Counters on «Вміст» and the questionnaire answers on «Онбординг і налаштування», per Edition and for all', async () => {
+    vi.setSystemTime(new Date('2026-11-03T12:00:00Z'));
     const { app, client, ids } = await analyticsBackend();
     // A Community Counter counts only live Entries of its Edition.
     await contentWordsOf(app.database, ids[0], ['w_a', 'w_b']);
@@ -657,27 +664,130 @@ describe('the Counters read', () => {
       answer: 'only-starting',
     });
 
-    expect(await client.admin.analyticsContent({ editionId: ids[0] })).toEqual({
+    expect(await client.admin.analyticsContent({ editionId: ids[0], ...PERIOD })).toEqual({
       known: 2,
       unknown: 1,
       saved: 1,
+      countedFrom: '2026-11-03',
       top: {
         known: [{ entryId: 'w_a', lemma: 'w_a', count: 2 }],
         unknown: [{ entryId: 'w_b', lemma: 'w_b', count: 1 }],
         saved: [{ entryId: 'w_a', lemma: 'w_a', count: 1 }],
       },
     });
-    expect(await client.admin.analyticsOnboarding({ editionId: ids[0] })).toEqual({
+    expect(await client.admin.analyticsOnboarding({ editionId: ids[0], ...PERIOD })).toEqual({
       answers: [{ question: 'level', answer: 'only-starting', count: 1 }],
+      countedFrom: '2026-11-03',
     });
-    expect(await client.admin.analyticsContent({ editionId: 'all' })).toMatchObject({
+    expect(await client.admin.analyticsContent({ editionId: 'all', ...PERIOD })).toMatchObject({
       known: 2,
       unknown: 1,
       saved: 2,
     });
-    expect(await client.admin.analyticsOnboarding({ editionId: 'all' })).toEqual({
+    expect(await client.admin.analyticsOnboarding({ editionId: 'all', ...PERIOD })).toMatchObject({
       answers: [{ question: 'level', answer: 'only-starting', count: 2 }],
     });
+  });
+
+  it('count each delta and answer on its Kyiv day, the first and the last day of the period in', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    await contentWordsOf(app.database, ids[0], ['w_a', 'w_b']);
+    const at = async (time: string, send: () => Promise<unknown>) => {
+      vi.setSystemTime(new Date(time));
+      await send();
+    };
+    const known = (entryId: string, delta: 1 | -1) => () =>
+      client.counters.send({
+        editionId: ids[0],
+        events: [{ entryId, known: delta, unknown: 0, saved: 0 }],
+      });
+    const answer = (answer: string) => () =>
+      client.counters.questionnaire({ editionId: ids[0], question: 'level', answer });
+    // 31.10 in Kyiv, the day before the period.
+    await at('2026-10-31T12:00:00Z', known('w_b', 1));
+    await at('2026-10-31T12:00:00Z', answer('only-starting'));
+    // 01.11 at 01:30 in Kyiv, still 31.10 in UTC: the first day of the period.
+    await at('2026-10-31T23:30:00Z', known('w_a', 1));
+    await at('2026-10-31T23:30:00Z', answer('only-starting'));
+    await at('2026-11-04T12:00:00Z', known('w_a', 1));
+    // 07.11 at 23:30 in Kyiv: the last day of the period.
+    await at('2026-11-07T21:30:00Z', answer('only-starting'));
+    // 08.11 at 00:30 in Kyiv, still 07.11 in UTC: after the period.
+    await at('2026-11-07T22:30:00Z', known('w_b', 1));
+    await at('2026-11-07T22:30:00Z', answer('only-starting'));
+    // A mark taken off in the period takes its count off the period.
+    await at('2026-11-05T12:00:00Z', known('w_b', -1));
+
+    const content = await client.admin.analyticsContent({ editionId: ids[0], ...PERIOD });
+    expect(content).toMatchObject({ known: 2, unknown: 0, saved: 0, countedFrom: '2026-10-31' });
+    expect(content.top.known).toEqual([{ entryId: 'w_a', lemma: 'w_a', count: 2 }]);
+    expect(await client.admin.analyticsOnboarding({ editionId: ids[0], ...PERIOD })).toEqual({
+      answers: [{ question: 'level', answer: 'only-starting', count: 2 }],
+      countedFrom: '2026-10-31',
+    });
+    // The Community Counters the app reads stay the totals of all time.
+    expect((await client.counters.read({ edition: ids[0], entries: 'w_a,w_b' })).counters).toEqual([
+      { entryId: 'w_a', known: 2, unknown: 0, saved: 0 },
+      { entryId: 'w_b', known: 1, unknown: 0, saved: 0 },
+    ]);
+  });
+
+  it('answer nothing counted for a period with no count, and no first day before any count', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const empty = { known: 0, unknown: 0, saved: 0, top: { known: [], unknown: [], saved: [] } };
+    expect(await client.admin.analyticsContent({ editionId: ids[0], ...PERIOD })).toEqual({
+      ...empty,
+      countedFrom: null,
+    });
+    expect(await client.admin.analyticsOnboarding({ editionId: ids[0], ...PERIOD })).toEqual({
+      answers: [],
+      countedFrom: null,
+    });
+
+    await contentWordsOf(app.database, ids[0], ['w_a']);
+    vi.setSystemTime(new Date('2026-11-10T12:00:00Z'));
+    await client.counters.send({
+      editionId: ids[0],
+      events: [{ entryId: 'w_a', known: 1, unknown: 0, saved: 0 }],
+    });
+    await client.counters.questionnaire({
+      editionId: ids[0],
+      question: 'level',
+      answer: 'only-starting',
+    });
+    expect(await client.admin.analyticsContent({ editionId: ids[0], ...PERIOD })).toEqual({
+      ...empty,
+      countedFrom: '2026-11-10',
+    });
+    expect(await client.admin.analyticsOnboarding({ editionId: ids[0], ...PERIOD })).toEqual({
+      answers: [],
+      countedFrom: '2026-11-10',
+    });
+  });
+
+  it('leave a delta and an answer counted for the app when their day fails to be written', async () => {
+    const own = await createTestDatabase(testDatabaseUrl());
+    onTestFinished(() => own.drop());
+    const database = createDatabase(own.url, silentLogger);
+    onTestFinished(() => database.close());
+    const [editionId] = [newEditionId()];
+    const app = testApp({ database, editions: testEditions([editionId]).read() });
+    await contentWordsOf(app.database, editionId, ['w_a']);
+    await database.db.execute(sql`drop table community_counter_days`);
+    await database.db.execute(sql`drop table questionnaire_answer_days`);
+
+    await expect(
+      app.client.counters.send({
+        editionId,
+        events: [{ entryId: 'w_a', known: 1, unknown: 0, saved: 0 }],
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      app.client.counters.questionnaire({ editionId, question: 'level', answer: 'only-starting' }),
+    ).resolves.toBeUndefined();
+    expect(
+      (await app.client.counters.read({ edition: editionId, entries: 'w_a' })).counters,
+    ).toEqual([{ entryId: 'w_a', known: 1, unknown: 0, saved: 0 }]);
   });
 });
 
@@ -708,7 +818,9 @@ describe('the top Words of the Counters', () => {
       await app.client.counters.send({ editionId: 'uk', events });
     }
 
-    const { top } = await admin.admin.analyticsContent({ editionId: 'uk' });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+    const period = { from: today, to: today };
+    const { top } = await admin.admin.analyticsContent({ editionId: 'uk', ...period });
 
     expect(top).toEqual({
       unknown: [
@@ -718,6 +830,6 @@ describe('the top Words of the Counters', () => {
       known: [{ entryId: three.id, lemma: three.lemma, count: 1 }],
       saved: [{ entryId: two.id, lemma: two.lemma, count: 1 }],
     });
-    expect((await admin.admin.analyticsContent({ editionId: 'all' })).top).toEqual(top);
+    expect((await admin.admin.analyticsContent({ editionId: 'all', ...period })).top).toEqual(top);
   });
 });

@@ -1,13 +1,29 @@
-import type { CounterStore } from '@slovo/server-core';
-import { and, asc, between, desc, eq, exists, gt, inArray, or, sql, type SQL } from 'drizzle-orm';
+import type { AnalyticsPeriod, CounterStore } from '@slovo/server-core';
+import {
+  and,
+  asc,
+  between,
+  desc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  min,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import type { Logger } from 'pino';
 
 import { ENTRY_KINDS, TABLES } from '../content/content-records';
 import type { Database } from '../database/database';
 import {
+  communityCounterDays,
   communityCounters,
   contentWords,
   favoritesAdds,
+  questionnaireAnswerDays,
   questionnaireCounters,
   statisticsOffCounters,
 } from '../database/schema';
@@ -16,10 +32,22 @@ import {
  * The Community Counters of every Edition and Entry, kept in the
  * `community_counters` table, and their Favorites adds of each ISO week, in
  * `favorites_adds`, and the count of each questionnaire answer, in
- * `questionnaire_counters`. The top Words read their Lemma from
+ * `questionnaire_counters`; the deltas and the answers of each Kyiv day too,
+ * in `community_counter_days` and `questionnaire_answer_days`, which Аналітика
+ * reads over a period. A day that fails to be written is logged and lost: it
+ * never fails the request it counts. The top Words read their Lemma from
  * `content_words`.
  */
-export function createCounterStore({ db }: Database): CounterStore {
+export function createCounterStore({ db }: Database, logger: Logger): CounterStore {
+  /** Runs a write of a day's counts, logging and swallowing its failure. */
+  async function daily(write: () => Promise<unknown>) {
+    try {
+      await write();
+    } catch (error) {
+      logger.warn({ err: error }, 'a day of the Counters was not written');
+    }
+  }
+
   /** Whether the id the column holds is a live Entry of the Edition, of any kind. */
   const liveEntry = (editionId: string, entryId: PgColumn | SQL): SQL =>
     or(
@@ -49,8 +77,15 @@ export function createCounterStore({ db }: Database): CounterStore {
     return new Set(rows.rows.map(({ id }) => id));
   }
 
+  /** The rows of the Editions on the Kyiv days of the period. */
+  const inPeriod = (editionIds: readonly string[], { from, to }: AnalyticsPeriod) =>
+    and(
+      inArray(communityCounterDays.editionId, [...editionIds]),
+      between(communityCounterDays.day, from, to),
+    );
+
   return {
-    async add(editionId, given, week) {
+    async add(editionId, given, { week, day }) {
       // An id that is no live Entry of the Edition counts nothing, so no one
       // can fill the tables or steer the Community Word with made-up ids.
       const live = await liveIds(
@@ -112,6 +147,30 @@ export function createCounterStore({ db }: Database): CounterStore {
             set: { adds: sql`${favoritesAdds.adds} + 1` },
           });
       });
+      // In the order of the ids, as above, so two batches never wait in a circle.
+      const days = communityCounterDays;
+      await daily(() =>
+        db
+          .insert(days)
+          .values(
+            sorted.map(({ entryId, known, unknown, saved }) => ({
+              editionId,
+              day,
+              entryId,
+              known,
+              unknown,
+              saved,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [days.editionId, days.day, days.entryId],
+            set: {
+              known: sql`${days.known} + excluded.known`,
+              unknown: sql`${days.unknown} + excluded.unknown`,
+              saved: sql`${days.saved} + excluded.saved`,
+            },
+          }),
+      );
     },
 
     async read(editionId, entryIds) {
@@ -140,42 +199,49 @@ export function createCounterStore({ db }: Database): CounterStore {
       return mostAdded;
     },
 
-    async totals(editionIds) {
+    async totals(editionIds, period) {
       if (editionIds.length === 0) return { known: 0, unknown: 0, saved: 0 };
-      const { known, unknown, saved, editionId } = communityCounters;
+      // Each Entry's sum of the period, never below zero, then summed.
+      const perEntry = db
+        .select({
+          known: sql<number>`greatest(0, sum(${communityCounterDays.known}))`.as('known'),
+          unknown: sql<number>`greatest(0, sum(${communityCounterDays.unknown}))`.as('unknown'),
+          saved: sql<number>`greatest(0, sum(${communityCounterDays.saved}))`.as('saved'),
+        })
+        .from(communityCounterDays)
+        .where(inPeriod(editionIds, period))
+        .groupBy(communityCounterDays.editionId, communityCounterDays.entryId)
+        .as('per_entry');
       const [row] = await db
         .select({
-          known: sql<number>`coalesce(sum(${known}), 0)::integer`,
-          unknown: sql<number>`coalesce(sum(${unknown}), 0)::integer`,
-          saved: sql<number>`coalesce(sum(${saved}), 0)::integer`,
+          known: sql<number>`coalesce(sum(${perEntry.known}), 0)::integer`,
+          unknown: sql<number>`coalesce(sum(${perEntry.unknown}), 0)::integer`,
+          saved: sql<number>`coalesce(sum(${perEntry.saved}), 0)::integer`,
         })
-        .from(communityCounters)
-        .where(inArray(editionId, [...editionIds]));
+        .from(perEntry);
       return row ?? { known: 0, unknown: 0, saved: 0 };
     },
 
-    async topWords(editionIds, limit) {
+    async topWords(editionIds, period, limit) {
       if (editionIds.length === 0) return { known: [], unknown: [], saved: [] };
       const lemma = sql<string>`${contentWords.fields}->>'lemma'`;
+      const days = communityCounterDays;
       const topOf = async (mark: 'known' | 'unknown' | 'saved') => {
-        const counted = communityCounters[mark];
-        const count = sql<number>`sum(${counted})::integer`;
+        const count = sql<number>`sum(${days[mark]})::integer`;
         return (
           db
-            .select({ entryId: communityCounters.entryId, lemma, count })
-            .from(communityCounters)
+            .select({ entryId: days.entryId, lemma, count })
+            .from(days)
             // Only a Word has a row in content_words, so an Entry of another kind drops out.
             .innerJoin(
               contentWords,
-              and(
-                eq(contentWords.editionId, communityCounters.editionId),
-                eq(contentWords.id, communityCounters.entryId),
-              ),
+              and(eq(contentWords.editionId, days.editionId), eq(contentWords.id, days.entryId)),
             )
-            .where(and(inArray(communityCounters.editionId, [...editionIds]), gt(counted, 0)))
-            .groupBy(communityCounters.entryId, lemma)
+            .where(inPeriod(editionIds, period))
+            .groupBy(days.entryId, lemma)
+            .having(gt(count, 0))
             // The "C" collation compares code points, whatever the database's locale.
-            .orderBy(desc(count), asc(sql`${communityCounters.entryId} collate "C"`))
+            .orderBy(desc(count), asc(sql`${days.entryId} collate "C"`))
             .limit(limit)
         );
       };
@@ -187,18 +253,28 @@ export function createCounterStore({ db }: Database): CounterStore {
       return { known, unknown, saved };
     },
 
-    async answers(editionIds) {
+    async answers(editionIds, { from, to }) {
       if (editionIds.length === 0) return [];
-      const { question, answer, count, editionId } = questionnaireCounters;
+      const { question, answer, count, editionId, day } = questionnaireAnswerDays;
       return db
         .select({ question, answer, count: sql<number>`sum(${count})::integer` })
-        .from(questionnaireCounters)
-        .where(inArray(editionId, [...editionIds]))
+        .from(questionnaireAnswerDays)
+        .where(and(inArray(editionId, [...editionIds]), between(day, from, to)))
         .groupBy(question, answer)
         .orderBy(asc(question), asc(answer));
     },
 
-    async addAnswer(editionId, question, answer) {
+    async countedFrom(editionIds, counted) {
+      if (editionIds.length === 0) return undefined;
+      const table = counted === 'counters' ? communityCounterDays : questionnaireAnswerDays;
+      const [row] = await db
+        .select({ first: min(table.day) })
+        .from(table)
+        .where(inArray(table.editionId, [...editionIds]));
+      return row?.first ?? undefined;
+    },
+
+    async addAnswer(editionId, question, answer, day) {
       await db
         .insert(questionnaireCounters)
         .values({ editionId, question, answer, count: 1 })
@@ -210,6 +286,16 @@ export function createCounterStore({ db }: Database): CounterStore {
           ],
           set: { count: sql`${questionnaireCounters.count} + 1` },
         });
+      const days = questionnaireAnswerDays;
+      await daily(() =>
+        db
+          .insert(days)
+          .values({ editionId, day, question, answer, count: 1 })
+          .onConflictDoUpdate({
+            target: [days.editionId, days.day, days.question, days.answer],
+            set: { count: sql`${days.count} + 1` },
+          }),
+      );
     },
 
     async addStatisticsOff(editionId, day) {

@@ -620,16 +620,24 @@ export function adminProcedures({
     }),
 
     analyticsContent: os.analyticsContent.handler(async ({ input, errors }) => {
-      const { totals, top } = await analytics.content(editionIdsOf(input.editionId, errors));
+      const { totals, top, countedFrom } = await analytics.content(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
       return {
         ...totals,
         top: { known: [...top.known], unknown: [...top.unknown], saved: [...top.saved] },
+        countedFrom: countedFrom ?? null,
       };
     }),
 
-    analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => ({
-      answers: [...(await analytics.onboarding(editionIdsOf(input.editionId, errors)))],
-    })),
+    analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => {
+      const { answers, countedFrom } = await analytics.onboarding(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { answers: [...answers], countedFrom: countedFrom ?? null };
+    }),
 
     readerCounts: os.readerCounts.handler(async ({ input, errors }) => {
       return analytics.readers(editionIdsOf(input.editionId, errors), periodOf(input));

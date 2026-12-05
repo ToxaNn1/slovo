@@ -17909,6 +17909,7 @@
       "get": {
         "operationId": "admin.analyticsContent",
         "summary": "«Вміст» of the Аналітика: the Community Counters sums and the top Words of an Edition, or of `all`",
+        "description": "The deltas of the Kyiv days of the period, totals only; days before `countedFrom` were not counted by day.",
         "tags": [
           "admin"
         ],
@@ -17921,6 +17922,28 @@
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*$"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -18027,13 +18050,25 @@
                         "unknown",
                         "saved"
                       ]
+                    },
+                    "countedFrom": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "known",
                     "unknown",
                     "saved",
-                    "top"
+                    "top",
+                    "countedFrom"
                   ]
                 }
               }
@@ -18286,6 +18321,7 @@
       "get": {
         "operationId": "admin.analyticsOnboarding",
         "summary": "«Онбординг і налаштування» of the Аналітика: the questionnaire answers of an Edition, or of `all`",
+        "description": "The answers of the Kyiv days of the period, totals only; days before `countedFrom` were not counted by day.",
         "tags": [
           "admin"
         ],
@@ -18298,6 +18334,28 @@
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*$"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -18331,10 +18389,22 @@
                           "count"
                         ]
                       }
+                    },
+                    "countedFrom": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
-                    "answers"
+                    "answers",
+                    "countedFrom"
                   ]
                 }
               }

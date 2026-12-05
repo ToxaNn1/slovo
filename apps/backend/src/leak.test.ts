@@ -406,10 +406,14 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
           await client.admin.variantResults({ editionId: EDITION, feature: 'game' }).catch(refused);
         },
         analyticsContent: async () => {
-          await client.admin.analyticsContent({ editionId: EDITION }).catch(refused);
+          await client.admin
+            .analyticsContent({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
         },
         analyticsOnboarding: async () => {
-          await client.admin.analyticsOnboarding({ editionId: EDITION }).catch(refused);
+          await client.admin
+            .analyticsOnboarding({ editionId: EDITION, from: '2026-11-01', to: '2026-11-07' })
+            .catch(refused);
         },
         readerCounts: async () => {
           await client.admin

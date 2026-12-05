@@ -33,6 +33,7 @@ export {
   type AdminAnalytics,
   type AnalyticsAudience,
   type AnalyticsContent,
+  type AnalyticsOnboarding,
   type AnalyticsOverview,
   type AnalyticsScreens,
   type GameModeCounts,

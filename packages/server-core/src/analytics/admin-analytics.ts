@@ -91,10 +91,19 @@ export type PostHogRead<T> =
 /** How many Words of each mark the Лічильники name. */
 const TOP_WORDS = 10;
 
-/** «Вміст»: the Community Counters sums and top Words of some Editions. */
+/** «Вміст»: the Community Counters sums and top Words of some Editions, over a period. */
 export interface AnalyticsContent {
   readonly totals: CounterTotals;
   readonly top: TopWords;
+  /** The first Kyiv day counted by day; none before any was. */
+  readonly countedFrom: string | undefined;
+}
+
+/** «Онбординг і налаштування»: the questionnaire answers of some Editions, over a period. */
+export interface AnalyticsOnboarding {
+  readonly answers: readonly AnswerCount[];
+  /** The first Kyiv day counted by day; none before any was. */
+  readonly countedFrom: string | undefined;
 }
 
 /**
@@ -139,9 +148,9 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     feature: string,
   ): Promise<PostHogRead<readonly AnalyticsRow[]>>;
-  content(editionIds: readonly string[]): Promise<AnalyticsContent>;
+  content(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsContent>;
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
-  onboarding(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
+  onboarding(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsOnboarding>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
 }
 
@@ -264,15 +273,22 @@ export function createAdminAnalytics({
     variants: (editionIds, feature) =>
       guarded((rows) => rows({ kind: 'variants', editionIds, feature })),
 
-    async content(editionIds) {
-      const [totals, top] = await Promise.all([
-        counters.totals(editionIds),
-        counters.topWords(editionIds, TOP_WORDS),
+    async content(editionIds, period) {
+      const [totals, top, countedFrom] = await Promise.all([
+        counters.totals(editionIds, period),
+        counters.topWords(editionIds, period, TOP_WORDS),
+        counters.countedFrom(editionIds, 'counters'),
       ]);
-      return { totals, top };
+      return { totals, top, countedFrom };
     },
 
-    onboarding: (editionIds) => counters.answers(editionIds),
+    async onboarding(editionIds, period) {
+      const [answers, countedFrom] = await Promise.all([
+        counters.answers(editionIds, period),
+        counters.countedFrom(editionIds, 'answers'),
+      ]);
+      return { answers, countedFrom };
+    },
 
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([
