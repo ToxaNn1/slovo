@@ -1,0 +1,179 @@
+import type { Knowledge } from '../knowledge/knowledge';
+import type { GivenAnswer } from './answer-forms';
+import { markAnswer } from './answer-mark';
+import type { GameAnalytics } from './game-analytics';
+import type { GameAwards } from './game-awards';
+import type { FinishGame } from './game-finish';
+import type { PlayTime } from './game-play-time';
+import type { GameSession, InTurn } from './game-session';
+import { inPlay } from './game-state';
+import { TIME_UP } from './game-time';
+import type { MoveOn } from './move-on';
+import {
+  answerRound,
+  nextRound,
+  openRoundLetter,
+  type GameTime,
+  type PlayingGame,
+  type RoundMove,
+} from './round-machine';
+
+/** The moves of the Game in play: an answer, «Далі», the time up, a letter opened, leaving. */
+export interface GameMoves {
+  /** Answers the current Round in its form; see `Game.answer`. */
+  answer(given: GivenAnswer): Promise<void>;
+  /** «Далі» after an answer; see `Game.next`. Call it in turn. */
+  next(): Promise<void>;
+  /**
+   * Ends the Game in play once the clock that `ran` started has run out,
+   * unless the Game paused or ended since. Call it in turn.
+   */
+  timeUp(ran: GameTime): Promise<void>;
+  /**
+   * The move on from an answered Round by itself, unless the Game moved on,
+   * ended or was left since. A move on that fails to write takes the banner
+   * down, so the sheet's «Далі» tries again. Call it in turn.
+   */
+  moveOn(shown: PlayingGame): Promise<void>;
+  /** «Відкрити літеру»; see `Game.openLetter`. */
+  openLetter(): void;
+  /** Drops the Game in play or just over; see `Game.leave`. */
+  leave(): void;
+}
+
+export function createGameMoves({
+  knowledge,
+  awards,
+  analytics,
+  time,
+  moveOn,
+  finish,
+  session,
+  inTurn,
+}: {
+  knowledge: Pick<Knowledge, 'answer' | 'confirm'>;
+  awards: Pick<GameAwards, 'round' | 'writeRound' | 'earned'>;
+  analytics: Pick<GameAnalytics, 'abandoned'>;
+  time: Pick<PlayTime, 'stop' | 'isOut' | 'clocked'>;
+  moveOn: Pick<MoveOn, 'later' | 'stop'>;
+  finish: FinishGame;
+  session: GameSession;
+  inTurn: InTurn;
+}): GameMoves {
+  /** The Games an answer or the time up is ending, which stay in play until their awards are written. */
+  const ending = new WeakSet<PlayingGame>();
+
+  async function timeUp(ran: GameTime): Promise<void> {
+    const game = session.state.current;
+    if (game?.time !== ran || !inPlay(game)) return;
+    time.stop();
+    // A letter opened meanwhile is no move; after a failed write the Game ends on its next answer.
+    ending.add(game);
+    try {
+      await finish(game, { ...game, time: TIME_UP, status: 'time-up' });
+    } catch (error) {
+      ending.delete(game);
+      throw error;
+    }
+  }
+
+  /** The move of the Round machine kept: the Rounds planned after it; the Game it made is for the caller to show. */
+  function moved(move: RoundMove | undefined): RoundMove['game'] | undefined {
+    const { played } = session;
+    if (played !== undefined && move !== undefined) session.played = { ...played, plan: move.plan };
+    return move?.game;
+  }
+
+  async function answer(given: GivenAnswer): Promise<void> {
+    const game = session.state.current;
+    if (game === undefined || !inPlay(game) || ending.has(game)) return;
+    const ran = game.time;
+    if (ran !== undefined && time.isOut(ran)) {
+      await inTurn(() => timeUp(ran));
+      return;
+    }
+    const { played } = session;
+    const answered = moved(played && answerRound(played.rules, played.plan, game, given));
+    if (answered === undefined) return;
+    const round = answered.played.at(-1);
+    const award = round && awards.round(game.modeId, round);
+    if (inPlay(answered)) {
+      const xpShown = award !== undefined && award.amount > 0 ? award.amount : undefined;
+      const shown = time.clocked(
+        answered.status === 'answered' && answered.answered.kind === 'right'
+          ? { ...answered, answered: { kind: 'right', xp: xpShown } }
+          : answered,
+      );
+      session.changeCurrent(shown);
+      moveOn.later(shown);
+      try {
+        if (award !== undefined) {
+          if (award.piece.changes.size > 0) await inTurn(() => awards.writeRound(award));
+          awards.earned(award);
+        }
+      } catch (error) {
+        // The answer is given and its Life taken: its Knowledge Mark is written all the same.
+        if (round !== undefined)
+          await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+        throw error;
+      }
+    } else {
+      // A second answer on its way meanwhile is no move; after a failed write the Round is answered again.
+      ending.add(game);
+      try {
+        await inTurn(() => finish(game, answered, award));
+      } catch (error) {
+        ending.delete(game);
+        throw error;
+      }
+    }
+    if (round === undefined) return;
+    // The Knowledge Mark of the answer, written in the background of the Game going on.
+    await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+  }
+
+  async function next(): Promise<void> {
+    const game = session.state.current;
+    if (game === undefined || !inPlay(game)) return;
+    const { played } = session;
+    const after = moved(played && nextRound(played.rules, played.plan, game));
+    if (after === undefined) return;
+    if (inPlay(after)) session.changeCurrent(time.clocked(after));
+    else await finish(game, after);
+  }
+
+  return {
+    answer,
+    next,
+    timeUp,
+    async moveOn(shown) {
+      const game = session.state.current;
+      if (game?.status !== 'answered' || game.round !== shown.round) return;
+      try {
+        await next();
+      } catch {
+        // The write failed and the Round stays answered: «Далі» tries again,
+        // unless the Game was left meanwhile.
+        if (session.state.current === game) session.changeCurrent({ ...game, banner: false });
+      }
+    },
+    openLetter() {
+      const game = session.state.current;
+      const { played } = session;
+      const opened =
+        played && game && inPlay(game) && !ending.has(game)
+          ? openRoundLetter(played.plan, game)
+          : undefined;
+      if (opened !== undefined) session.changeCurrent(opened);
+    },
+    leave() {
+      const game = session.state.current;
+      // A Game an answer or the time up is ending sends its finish instead.
+      if (game !== undefined && inPlay(game) && !ending.has(game)) analytics.abandoned(game);
+      session.played = undefined;
+      time.stop();
+      moveOn.stop();
+      if (session.state.current !== undefined) session.changeCurrent(undefined);
+    },
+  };
+}
