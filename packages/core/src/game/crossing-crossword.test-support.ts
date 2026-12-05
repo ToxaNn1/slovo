@@ -12,6 +12,9 @@ import { word } from '../test-support';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
+/** A noun of the vocabulary: a whole Word, which the kept puzzle parses back. */
+const noun = (id: string) => word(id, { gender: 'masculine' });
+
 /** Words of 3–5 letters that can fill a grid, and five that cannot: a phrase, a capital, an apostrophe, two letters, seven. */
 export const vocabulary = [
   ...(
@@ -21,12 +24,12 @@ export const vocabulary = [
     'oak elm ash fir yew pine rose lily iris reed moss fern kelp maple birch cedar aspen holly olive lotus poppy tulip daisy'
   )
     .split(' ')
-    .map((lemma) => word(`w_${lemma}`)),
-  word('w_wide field'),
-  word('w_Kyiv'),
-  word("w_o'clock"),
-  word('w_ar'),
-  word('w_rainbow'),
+    .map((lemma) => noun(`w_${lemma}`)),
+  noun('w_wide field'),
+  noun('w_Kyiv'),
+  noun("w_o'clock"),
+  noun('w_ar'),
+  noun('w_rainbow'),
 ];
 
 export const ineligible = new Set(['wide field', 'Kyiv', "o'clock", 'ar', 'rainbow']);

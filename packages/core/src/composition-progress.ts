@@ -1,0 +1,94 @@
+import type { CompositionSession } from './composition-parts';
+import type { CommunityCounters } from './community-counters/counter-deltas';
+import type { EntryEvents } from './composition-analytics';
+import type { EntryRows } from './entries/entry-row';
+import { createWeeklyRecap, type WeeklyRecap } from './feed/weekly-recap';
+import type { Game } from './game/game';
+import type { Knowledge } from './knowledge/knowledge';
+import type { ActiveDays } from './progress/active-days';
+import { openBadges, type Badges } from './progress/badges';
+import { openProgress, type Progress } from './progress/progress';
+import type { XpLog } from './progress/xp-log';
+import { openCollections, type Collections } from './saved/collections';
+import { openFavorites, type Favorites } from './saved/favorites';
+import type { History } from './saved/history';
+
+/** What the reader kept and how far they came: Favorites, Collections, the Badges, Progress and the Weekly Recap. */
+export interface ProgressParts {
+  readonly favorites: Favorites;
+  readonly collections: Collections;
+  readonly badges: Badges;
+  readonly progress: Progress;
+  readonly weeklyRecap: WeeklyRecap;
+}
+
+/**
+ * Opens Favorites and Collections side by side, a heart counted for the
+ * Community Counters and sent as an Analytics event, then the Badges, then
+ * Progress and the Weekly Recap, which read them.
+ */
+export async function openProgressParts({
+  session: { edition, userState, clock, random, comparison, analytics },
+  rows,
+  history,
+  game,
+  knowledge,
+  xpLog,
+  activeDays,
+  communityCounters,
+  entryEvent,
+}: {
+  session: CompositionSession;
+  rows: EntryRows;
+  history: History;
+  game: Game;
+  knowledge: Knowledge;
+  xpLog: XpLog;
+  activeDays: ActiveDays;
+  communityCounters: Pick<CommunityCounters, 'countSaved'>;
+  entryEvent: EntryEvents['entryEvent'];
+}): Promise<ProgressParts> {
+  const [favorites, collections] = await Promise.all([
+    openFavorites({
+      rows,
+      userState,
+      clock,
+      communityCounters: {
+        countSaved: async (entryId, saved, write) => {
+          void entryEvent(saved ? 'favoriteAdded' : 'favoriteRemoved', entryId);
+          return communityCounters.countSaved(entryId, saved, write);
+        },
+      },
+    }),
+    openCollections({ rows, userState, clock, random, comparison }),
+  ]);
+  const badges = await openBadges({
+    edition,
+    userState,
+    xpLog,
+    knowledge,
+    activeDays,
+    analytics,
+  });
+  const progress = openProgress({
+    edition,
+    clock,
+    activeDays,
+    history,
+    favorites,
+    collections,
+    game,
+    knowledge,
+  });
+  const weeklyRecap = createWeeklyRecap({
+    edition,
+    userState,
+    clock,
+    history,
+    favorites,
+    progress,
+    activeDays,
+    xpLog,
+  });
+  return { favorites, collections, badges, progress, weeklyRecap };
+}

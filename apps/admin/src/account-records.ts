@@ -58,6 +58,21 @@ export interface RecordNames {
     | undefined;
 }
 
+/** One fact of the summary that opens an Edition on the Account page. */
+export interface SummaryFact {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** An Edition's records on the Account page: the summary that opens it and its blocks. */
+export interface EditionRecords {
+  readonly summary: readonly SummaryFact[];
+  readonly blocks: readonly RecordsBlock[];
+}
+
+/** What the summary reads for a fact the records do not hold. */
+const NO_DATA = 'Немає даних';
+
 /** One block of an Edition's records on the Account page, each line a fact. */
 export interface RecordsBlock {
   readonly title: string;
@@ -237,17 +252,20 @@ const into = (ids: string[]) => (id: string) => {
  * the latest reset marker. Moods stay a bare count: they are personal. A record of no known kind, or one that does not read as its kind,
  * is counted under «Інші записи» by the first part of its key, so nothing of
  * the Account is left unseen. A tombstone, a record deleted, is none.
+ * The summary that opens the Edition reads the same fold: a count of none
+ * is 0, a fact the records do not hold is «Немає даних».
  */
-export function recordsBlocks(
+export function editionRecords(
   records: readonly SyncedRecord[],
   { entries, card }: RecordNames,
   today: string,
-): readonly RecordsBlock[] {
+): EditionRecords {
   const titles = new Map(entries.map(({ id, kind, fields }) => [id, titleOf(kind, fields) ?? id]));
   const entryName = (id: string) => titles.get(id) ?? `${id} (немає в базі)`;
   const nameIn = (named: readonly { id: string; name: string }[] | undefined) => (id: string) =>
     named?.find((each) => each.id === id)?.name ?? id;
   const settingText = settingsOf(nameIn(card?.narratorVoices));
+  let narratorVoice: string | undefined;
 
   const favorites: string[] = [];
   const collections = new Map<string, { name: string; entries: string[] }>();
@@ -305,6 +323,9 @@ export function recordsBlocks(
     (synced) => of(readRecords(progressRecords.xpDays, synced), () => true),
     (synced) =>
       prefixed('settings.', synced, (id, value) => {
+        if (id === 'narratorVoice' && typeof value === 'string') {
+          narratorVoice = nameIn(card?.narratorVoices)(value);
+        }
         settings.push(settingText(id, value));
         return true;
       }),
@@ -374,13 +395,15 @@ export function recordsBlocks(
     else collection.entries.push(entryId);
   }
 
-  const fold = foldXpLog(xpLogOfSynced(records), XP_LOG_RULES);
+  const xpLog = xpLogOfSynced(records);
+  const fold = foldXpLog(xpLog, XP_LOG_RULES);
+  const active = activeDaysOf(activeDays, fold);
   const xp = fold.total;
   const goal = fold.goalSetOn(today);
   const markerId = fold.marker?.id;
   // The app derives the Streak with Streak freezes on, as the UA Edition ships (ADR 0218).
   const streak = deriveStreak({
-    activeDays: activeDaysOf(activeDays, fold),
+    activeDays: active,
     frozen: fold.frozen,
     breaks: fold.breaks,
     today,
@@ -479,5 +502,27 @@ export function recordsBlocks(
       lines: [...others].map(([kind, count]) => `${kind}: ${String(count)}`),
     },
   ];
-  return blocks.filter(({ lines }) => lines.length > 0);
+  /** The lines of a block as one value, «Немає даних» when there are none. */
+  const joined = (lines: readonly string[]) => (lines.length === 0 ? NO_DATA : lines.join(' · '));
+  const summary: SummaryFact[] = [
+    { label: 'Серія', value: `${String(streak.streak)} дн.` },
+    {
+      label: 'Рівень',
+      value:
+        xpLog.size === 0 || level === undefined
+          ? NO_DATA
+          : `${String(level.level)} · ${level.name}`,
+    },
+    { label: 'XP', value: xpLog.size === 0 ? NO_DATA : String(xp) },
+    { label: 'Активні дні', value: String(active.size) },
+    { label: 'Знаю', value: String(known.length) },
+    { label: 'Не знаю', value: String(unknown.length) },
+    { label: 'Обране', value: String(favorites.length) },
+    { label: 'Добірки', value: String(collections.size) },
+    { label: 'Настрої', value: String(others.get('mood') ?? 0) },
+    { label: 'Найкраще в грі', value: joined(bestLines) },
+    { label: 'Голос диктора', value: narratorVoice ?? NO_DATA },
+    { label: 'Налаштування', value: joined(settings) },
+  ];
+  return { summary, blocks: blocks.filter(({ lines }) => lines.length > 0) };
 }
