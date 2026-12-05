@@ -328,7 +328,7 @@ export function createApp({
     rateLimits,
     clock,
   });
-  const counterStore = createCounterStore(database);
+  const counterStore = createCounterStore(database, logger);
   const communityCounters = createCommunityCounters({
     editions: editionRegistry,
     store: counterStore,
@@ -364,6 +364,7 @@ export function createApp({
   const adminAnalytics = createAdminAnalytics({
     posthog,
     counters: counterStore,
+    links: createCollectionLinkStore(database),
     accounts: authenticator,
     records: userRecords,
     clock,

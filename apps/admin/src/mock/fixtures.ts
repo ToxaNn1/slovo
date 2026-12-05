@@ -393,6 +393,15 @@ export const FIXTURES: AdminApiOutputs = {
       { key: '2026-11-07', count: 610 },
     ],
     minutesPerReader: 4.3,
+    retention: [
+      { week: '2026-10-26', readers: 20, day1: 50, day7: 25, day30: 0 },
+      { week: '2026-11-02', readers: 8, day1: 38, day7: null, day30: null },
+    ],
+    entriesPerVisit: 5.8,
+    entriesPerVisitByDay: [
+      { key: '2026-11-06', average: 5.5 },
+      { key: '2026-11-07', average: 6.1 },
+    ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsAudience: {
@@ -455,6 +464,49 @@ export const FIXTURES: AdminApiOutputs = {
         abandonedSeconds: 410,
       },
     ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsHabits: {
+    dailyGoalsChosen: [
+      { key: 'none', count: 14 },
+      { key: '10', count: 62 },
+      { key: '25', count: 31 },
+      { key: '50', count: 9 },
+    ],
+    dailyGoalsMetByDay: [
+      { key: '2026-11-06', count: 48 },
+      { key: '2026-11-07', count: 53 },
+    ],
+    streaksBrokenByDay: [
+      { key: '2026-11-06', count: 6 },
+      { key: '2026-11-07', count: 4 },
+    ],
+    freezesUsedByDay: [],
+    breaksStartedByDay: [],
+    levelsReached: [
+      { key: '1', count: 40 },
+      { key: '2', count: 22 },
+      { key: '5', count: 3 },
+    ],
+    badgesEarned: [
+      { key: 'streak-3', count: 18 },
+      { key: 'first-win-words', count: 11 },
+    ],
+    dailyCrosswordsByDay: [
+      { key: '2026-11-06', count: 21 },
+      { key: '2026-11-07', count: 25 },
+    ],
+    reviewAnswers: [
+      { key: 'known', count: 230 },
+      { key: 'unknown', count: 70 },
+    ],
+    quickQuestions: { answered: 180, rightPercent: 72 },
+    moodsChosen: [
+      { key: 'curious', count: 44 },
+      { key: 'calm', count: 30 },
+    ],
+    moodsUnpickedByDay: [],
+    moodsSkippedByDay: [],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsScreens: {
@@ -521,6 +573,105 @@ export const FIXTURES: AdminApiOutputs = {
       known: [{ entryId: 'w_vesna', lemma: 'весна', count: 300 }],
       saved: [],
     },
+    countedFrom: '2026-11-01',
+  },
+  analyticsFavoritesAdds: {
+    weeks: [
+      { week: '2026-11-02', words: [{ entryId: 'w_obruchyk', lemma: 'обручик', adds: 4 }] },
+      {
+        week: '2026-10-26',
+        words: [
+          { entryId: 'w_zhmut', lemma: 'жмут', adds: 5 },
+          { entryId: 'w_vesna', lemma: 'весна', adds: 2 },
+        ],
+      },
+    ],
+  },
+  collectionLinks: {
+    links: [
+      { name: 'Море', entries: 1, createdAt: '2026-11-03T10:00:00.000Z' },
+      { name: 'Осінь', entries: 3, createdAt: '2026-11-01T10:00:00.000Z' },
+    ],
+    total: 51,
+  },
+  analyticsOnboardingChoices: {
+    funnel: {
+      steps: [
+        { step: 'welcome', readers: 100, lostPercent: 20 },
+        { step: 'statisticsConsent', readers: 80, lostPercent: 25 },
+        { step: 'level', readers: 60, lostPercent: 17 },
+        { step: 'rarityTest', readers: 20, lostPercent: null },
+        { step: 'why', readers: 50, lostPercent: 20 },
+        { step: 'newStep', readers: 5, lostPercent: null },
+      ],
+      finished: 40,
+      skippedPercent: 10,
+    },
+    settings: [
+      {
+        setting: 'theme',
+        values: [
+          { key: 'dark', count: 7 },
+          { key: 'system', count: 2 },
+        ],
+      },
+      { setting: 'textSize', values: [{ key: 'larger', count: 3 }] },
+      {
+        setting: 'narratorVoice',
+        values: [
+          { key: 'taras', count: 3 },
+          { key: 'marta', count: 1 },
+          { key: 'oksana', count: 1 },
+        ],
+      },
+      { setting: 'noCounters', values: [{ key: 'true', count: 4 }] },
+      { setting: 'selfCheck', values: [{ key: 'false', count: 1 }] },
+      { setting: 'vibration', values: [] },
+      {
+        setting: 'sounds',
+        values: [
+          { key: 'false', count: 2 },
+          { key: 'loud', count: 1 },
+        ],
+      },
+    ],
+    nps: {
+      scores: [0, 0, 0, 2, 0, 0, 0, 2, 0, 1, 5].map((count, score) => ({
+        key: String(score),
+        count,
+      })),
+      answers: 10,
+      score: 40,
+    },
+    fetchedAt: ANALYTICS_FETCHED_AT,
+  },
+  analyticsContentUse: {
+    marksByRarity: [
+      { key: '1', known: 90, unknown: 10, knownPercent: 90 },
+      { key: '4', known: 10, unknown: 30, knownPercent: 25 },
+      { key: '', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    marksByCategory: [{ key: 'Емоції та характер', known: 40, unknown: 40, knownPercent: 50 }],
+    marksByEntryKind: [
+      { key: 'word', known: 100, unknown: 40, knownPercent: 71 },
+      { key: 'idiom', known: 3, unknown: 0, knownPercent: 100 },
+    ],
+    pronunciations: [
+      { key: 'word', count: 30 },
+      { key: 'idiom', count: 2 },
+    ],
+    historyOpens: [{ key: 'word', count: 5 }],
+    favoritesAdded: [{ key: 'word', count: 7 }],
+    favoritesRemoved: [{ key: 'word', count: 1 }],
+    shares: [
+      { key: 'entry', count: 6 },
+      { key: 'streak', count: 1 },
+    ],
+    searchesWithoutResult: [
+      { key: '3', count: 8 },
+      { key: '12', count: 1 },
+    ],
+    fetchedAt: ANALYTICS_FETCHED_AT,
   },
   analyticsOnboarding: {
     answers: [
@@ -534,6 +685,7 @@ export const FIXTURES: AdminApiOutputs = {
       { question: 'who', answer: 'student', count: 2 },
       { question: 'why', answer: 'play', count: 5 },
     ],
+    countedFrom: '2026-11-01',
   },
   editionCard: {
     id: 'uk',

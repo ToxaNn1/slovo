@@ -354,6 +354,103 @@ export type AnalyticsQuery =
       readonly period: AnalyticsPeriod;
     }
   | {
+      /**
+       * The habits and the progress of «Звички й поступ», one kind per card.
+       * By day (key: the day): the Daily Goals met, the Streaks broken, the
+       * Streak freezes used, the Breaks started, the Daily Crosswords solved,
+       * the Moods unpicked and skipped. Readers by PostHog's person: the Daily
+       * Goal chosen (key: the goal, `none` for no goal), the Level reached (key:
+       * the Level), the Badge earned (key: the Badge). Times: the Review answers
+       * (key: the mark), the Quick Question answers (key: `true` when right,
+       * `false`), the Moods chosen (key: the Mood).
+       */
+      readonly kind:
+        | 'dailyGoalsChosen'
+        | 'dailyGoalsMetByDay'
+        | 'streaksBrokenByDay'
+        | 'freezesUsedByDay'
+        | 'breaksStartedByDay'
+        | 'levelsReached'
+        | 'badgesEarned'
+        | 'dailyCrosswordsByDay'
+        | 'reviewAnswers'
+        | 'quickQuestionAnswers'
+        | 'moodsChosen'
+        | 'moodsUnpickedByDay'
+        | 'moodsSkippedByDay';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The people whose first Відвідини was on a day of the period, by the
+       * Kyiv week of that day and the days after it they were active on (key:
+       * the week's Monday and 0, 1, 7 or 30, one space between; 0 is everyone).
+       */
+      readonly kind: 'retention';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The readers, by PostHog's person, who saw each onboarding step (key:
+       * the step) and who finished the onboarding (key: `true` when they
+       * skipped it, `false` past its last step).
+       */
+      readonly kind: 'onboardingSteps' | 'onboardingFinished';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /** The Entries seen on each day (key: the day). */
+      readonly kind: 'seenByDay';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The Known and Unknown marks of Entries (key: the mark, `known` or
+       * `unknown`, one space, then the Entry's Rarity, Category id or Entry
+       * kind; empty for an Entry without it).
+       */
+      readonly kind: 'marksByRarity' | 'marksByCategory' | 'marksByEntryKind';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * How many times each setting took each value, the most first, at most
+       * `limit` (key: the setting and its value, one space between: a setting
+       * holds no space).
+       */
+      readonly kind: 'settingChoices';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+      readonly limit: number;
+    }
+  | {
+      /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
+      readonly kind: 'npsScores';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
+      /**
+       * The pronunciation plays, Word history opens, Favorites adds and
+       * Favorites removes (key: the Entry kind), the Share Cards shared (key:
+       * the card kind) and the searches with no result (key: the query length).
+       */
+      readonly kind:
+        | 'pronunciationsByEntryKind'
+        | 'historyOpensByEntryKind'
+        | 'favoritesAddedByEntryKind'
+        | 'favoritesRemovedByEntryKind'
+        | 'sharesByCard'
+        | 'searchesWithoutResultByLength';
+      readonly editionIds: readonly string[];
+      readonly period: AnalyticsPeriod;
+    }
+  | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
@@ -481,6 +578,13 @@ export interface KeptCollectionLink extends CollectionLink {
   readonly createdAt: Date;
 }
 
+/** A Collection Link as the admin lists it: no id of the link, an Entry or a reader. */
+export interface CollectionLinkRow {
+  readonly name: string;
+  readonly entries: number;
+  readonly createdAt: Date;
+}
+
 /**
  * The Collection Links of every Edition (Postgres in the backend), each under
  * its id. A link is never changed; it keeps no IP address, no device id and
@@ -491,6 +595,16 @@ export interface CollectionLinkStore {
   keep(id: string, link: KeptCollectionLink): Promise<boolean>;
   /** The link kept under the id, if any. */
   find(id: string): Promise<KeptCollectionLink | undefined>;
+  /**
+   * The Editions' links, newest first: `limit` of them after the first
+   * `offset`, each by its name, its number of Entries and when it was kept,
+   * with how many there are in all.
+   */
+  page(
+    editionIds: readonly string[],
+    offset: number,
+    limit: number,
+  ): Promise<{ readonly links: readonly CollectionLinkRow[]; readonly total: number }>;
 }
 
 /** A JSON value, as a record of the user state holds it. */
@@ -564,9 +678,15 @@ export interface CounterStore {
    * Adds the events' deltas to their Entries' counts, and each saved +1 to
    * the Entry's adds of the week, all of them or none. The week is its Monday
    * (UTC) as `YYYY-MM-DD`. An event whose id is no live Entry of the Edition
-   * (unknown, retired, or another Edition's) counts nothing.
+   * (unknown, retired, or another Edition's) counts nothing. The deltas are
+   * also added to the day's, `YYYY-MM-DD` in Kyiv: a day that fails to be
+   * written is lost, and never fails the counts of all time.
    */
-  add(editionId: string, events: readonly CounterEvent[], week: string): Promise<void>;
+  add(
+    editionId: string,
+    events: readonly CounterEvent[],
+    when: { readonly week: string; readonly day: string },
+  ): Promise<void>;
   /** The counts kept of those of the Entries ever counted, in any order. */
   read(editionId: string, entryIds: readonly string[]): Promise<readonly EntryCounts[]>;
   /**
@@ -575,21 +695,71 @@ export interface CounterStore {
    * among the Entries live now; none when nobody added one that week.
    */
   mostAdded(editionId: string, week: string): Promise<CommunityWord | undefined>;
-  /** Adds one to the count of the answer to the Edition's counted question (ADR 0068). */
-  addAnswer(editionId: string, question: CountedQuestion, answer: string): Promise<void>;
+  /**
+   * Adds one to the count of the answer to the Edition's counted question
+   * (ADR 0068), and to its count of the day, `YYYY-MM-DD` in Kyiv: a day that
+   * fails to be written is lost, and never fails the count of all time.
+   */
+  addAnswer(
+    editionId: string,
+    question: CountedQuestion,
+    answer: string,
+    day: string,
+  ): Promise<void>;
   /** Adds one to the Edition's switch-offs of anonymous statistics on the day, `YYYY-MM-DD` in Kyiv (ADR 0163). */
   addStatisticsOff(editionId: string, day: string): Promise<void>;
   /** The Editions' switch-offs of anonymous statistics on the days of the period, summed (ADR 0163). */
   statisticsOffs(editionIds: readonly string[], period: AnalyticsPeriod): Promise<number>;
-  /** The sums of the Community Counters of the Editions' Entries. */
-  totals(editionIds: readonly string[]): Promise<CounterTotals>;
-  /** The count of each questionnaire answer of the Editions, summed over them, in any order. */
-  answers(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
+  /**
+   * The sums of the deltas of the Editions' Entries on the Kyiv days of the
+   * period, each Entry's never below zero.
+   */
+  totals(editionIds: readonly string[], period: AnalyticsPeriod): Promise<CounterTotals>;
+  /** The count of each questionnaire answer of the Editions on the days of the period, summed over them, in any order. */
+  answers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<readonly AnswerCount[]>;
+  /**
+   * The first Kyiv day the Editions' Community Counters deltas, or their
+   * questionnaire answers, were counted by day; none before the first.
+   */
+  countedFrom(
+    editionIds: readonly string[],
+    counted: 'counters' | 'answers',
+  ): Promise<string | undefined>;
   /**
    * The Editions' Words with the highest count of each mark, the most first,
-   * at most `limit` of each; a Word not counted for a mark is not among them.
+   * at most `limit` of each, of the deltas on the Kyiv days of the period; a
+   * Word with no count above zero for a mark is not among them.
    */
-  topWords(editionIds: readonly string[], limit: number): Promise<TopWords>;
+  topWords(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+    limit: number,
+  ): Promise<TopWords>;
+  /**
+   * The Editions' Words most added to Favorites in each ISO week whose
+   * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
+   * Editions: the newest week first, at most `perWeek` Words of each, the most
+   * added first; a week nobody added a Word in is not among them.
+   */
+  weeklyAdds(
+    editionIds: readonly string[],
+    fromWeek: string,
+    toWeek: string,
+    perWeek: number,
+  ): Promise<readonly WeekAdds[]>;
+}
+
+/** A Word among the most added to Favorites in a week. */
+export interface AddedWord {
+  readonly entryId: string;
+  readonly lemma: string;
+  readonly adds: number;
+}
+
+/** The Words most added to Favorites in an ISO week, by its Monday `YYYY-MM-DD`. */
+export interface WeekAdds {
+  readonly week: string;
+  readonly words: readonly AddedWord[];
 }
 
 /** A Word among the most counted of a mark. */
