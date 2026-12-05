@@ -99,18 +99,14 @@ test('a Break and a Badge read by their start and name', () => {
     NAMES.card === undefined
       ? undefined
       : { ...NAMES.card, badges: [{ id: 'first', name: 'Перший крок' }] };
-  const blocks = recordsBlocks(
+  const { blocks, overview } = editionRecords(
     [xp('k', 25, { kind: 'break', days: 5 }), xp('b', 26, { kind: 'badge', badge: 'first' })],
     { ...NAMES, card },
     TODAY,
   );
 
-  expect(linesOf(blocks, 'Прогрес')).toEqual(
-    expect.arrayContaining([
-      'Перерва з 25 лист. 2026 р. · 5 дн.',
-      'Відзнака «Перший крок» · 26 лист. 2026 р.',
-    ]),
-  );
+  expect(linesOf(blocks, 'Прогрес')).toContain('Перерва з 25 лист. 2026 р. · 5 дн.');
+  expect(overview.badges).toEqual([{ name: 'Перший крок', date: '2026-11-26' }]);
 });
 
 test('the Daily Crossword shows the solves, the best and the average Solve time', () => {
@@ -146,10 +142,31 @@ test('the Games show the Games finished and the right answers', () => {
     TODAY,
   );
 
-  expect(linesOf(blocks, 'Ігри')).toEqual(['Завершено ігор: 2', 'Правильні відповіді: 3']);
+  const { overview, blocks: textBlocks } = editionRecords(
+    [
+      game('f1', 3, 'game-finished'),
+      game('f2', 4, 'game-finished'),
+      game('g1', 3, 'game-round'),
+      game('g2', 3, 'game-round'),
+      game('g3', 4, 'game-round'),
+      xp('w1', 4, { kind: 'wrong-answer', mode: 'guess-word' }),
+      xp('w2', 4, { kind: 'wrong-answer', mode: 'no-such-mode' }),
+    ],
+    NAMES,
+    TODAY,
+  );
+
+  expect(overview.finished).toBe(2);
+  // Each Game Mode by its name, the most right answers first; a mode no switch names keeps its id.
+  expect(overview.games).toEqual([
+    { mode: 'Гра «Вгадай слово»', right: 3, answered: 4 },
+    { mode: 'no-such-mode', right: 0, answered: 1 },
+  ]);
+  expect(linesOf(textBlocks, 'Ігри')).toBeUndefined();
+  expect(blocks.length).toBeGreaterThan(0);
 });
 
-test('Review answers and the Word of the Day archive have lines of their own, Moods stay a bare count', () => {
+test('Review answers and the Word of the Day archive have lines of their own, Moods count apart', () => {
   const blocks = recordsBlocks(
     [
       { key: 'reviewAnswered.w_1', value: '2026-11-20' },
@@ -173,7 +190,7 @@ test('Review answers and the Word of the Day archive have lines of their own, Mo
     '27 лист. 2026 р. · бештат',
   ]);
   // A kind of record the admin names reads by its name, any other by its key.
-  expect(linesOf(blocks, 'Інші записи')).toEqual(['Настрої: 1', 'Стрічка: 1', 'mystery: 1']);
+  expect(linesOf(blocks, 'Інші записи')).toEqual(['Стрічка: 1', 'mystery: 1']);
 });
 
 test('the Mix settings and the Daily Limit of 0.9 read in words', () => {
@@ -259,16 +276,22 @@ test('a Break keeps the Streak and its days add nothing, cut at the day it ended
   expect(linesOf(blocks, 'Прогрес')).toContain('Серія: 3 дн.');
 });
 
-test('the summary opens with the facts of the blocks, from the same fold', () => {
+test('the overview opens with the facts of the blocks, from the same fold', () => {
   const card =
     NAMES.card === undefined
       ? undefined
-      : { ...NAMES.card, narratorVoices: [{ id: 'v1', name: 'Оксана' }] };
-  const { summary, blocks } = editionRecords(
+      : {
+          ...NAMES.card,
+          narratorVoices: [{ id: 'v1', name: 'Оксана' }],
+          badges: [{ id: 'streak-7', name: 'Тиждень поспіль' }],
+        };
+  const { overview, blocks } = editionRecords(
     [
       ...STREAK_RECORDS,
+      xp('bd', 27, { kind: 'badge', badge: 'streak-7' }),
       { key: 'favorites.w_1', value: '2026-11-01T10:00:00.000Z' },
       { key: 'collections.c1', value: { name: 'Ліс', createdAt: '2026-11-01T10:00:00.000Z' } },
+      { key: 'collectionEntries.c1.w_2', value: '2026-11-01T10:01:00.000Z' },
       {
         key: 'knowledge.w_1',
         value: { mark: 'known', step: null, reviewDay: null, learned: false },
@@ -277,8 +300,9 @@ test('the summary opens with the facts of the blocks, from the same fold', () =>
         key: 'knowledge.w_2',
         value: { mark: 'unknown', step: 1, reviewDay: '2026-11-30', learned: false },
       },
-      { key: 'mood.2026-11-27', value: { mood: 'calm' } },
-      { key: 'mood.2026-11-28', value: { mood: 'tired' } },
+      { key: 'mood.2026-11-26', value: { date: '2026-11-26', choice: 'calm' } },
+      { key: 'mood.2026-11-27', value: { date: '2026-11-27', choice: 'tired' } },
+      { key: 'mood.2026-11-28', value: { date: '2026-11-28', choice: 'skipped' } },
       { key: 'game.bestRight.stress', value: 9 },
       { key: 'settings.narratorVoice', value: 'v1' },
       { key: 'settings.theme', value: 'dark' },
@@ -287,39 +311,55 @@ test('the summary opens with the facts of the blocks, from the same fold', () =>
     TODAY,
   );
 
-  expect(summary).toEqual([
-    { label: 'Серія', value: '8 дн.' },
-    { label: 'Рівень', value: '0 · Початківець' },
-    { label: 'XP', value: '47' },
+  expect(overview).toMatchObject({
+    streak: { days: 8, best: 8 },
+    xp: { total: 47, level: { level: 0, name: 'Початківець', progress: 47, toNext: 50 } },
     // 1–5, 20–21 and 23–28 November; the 10th's 3 XP make no Active Day.
-    { label: 'Активні дні', value: '13' },
-    { label: 'Знаю', value: '1' },
-    { label: 'Не знаю', value: '1' },
-    { label: 'Обране', value: '1' },
-    { label: 'Добірки', value: '1' },
-    { label: 'Настрої', value: '2' },
+    activeDays: 13,
+    known: ['бештат'],
+    unknown: ['опрічний'],
+    favorites: ['бештат'],
+    collections: [{ name: 'Ліс', words: ['опрічний'] }],
+    bests: [expect.objectContaining({ count: 9 })],
+    badges: [{ name: 'Тиждень поспіль', date: '2026-11-27' }],
+  });
+  // Moods are personal: how often the reader chose one, never which.
+  expect(overview.moods).toEqual([
+    { key: 'Обрано настрій', count: 2 },
+    { key: 'Пропущено', count: 1 },
   ]);
+  // The XP of each of the 30 days up to the latest with any, none where there is none.
+  expect(overview.xpByDay).toHaveLength(30);
+  expect(overview.xpByDay.at(0)).toEqual({ key: '2026-10-31', count: 0 });
+  expect(overview.xpByDay.at(1)).toEqual({ key: '2026-11-01', count: 5 });
+  expect(overview.xpByDay.at(-1)).toEqual({ key: '2026-11-29', count: 9 });
   expect(linesOf(blocks, 'Прогрес')).toEqual(
     expect.arrayContaining(['Серія: 8 дн.', 'Рівень: 0 · Початківець', 'XP: 47']),
   );
-  // The Best results and the Settings show once, in their own blocks below.
-  expect(linesOf(blocks, 'Найкраще в грі')?.at(0)).toMatch(/: 9$/);
+  // The Badges show as chips of the overview, no more lines of the Progress.
+  expect(linesOf(blocks, 'Прогрес')?.some((line) => line.startsWith('Відзнака'))).toBe(false);
+  // The words, Games and Moods show in the overview's charts, the Settings in their own block.
+  expect(blocks.map(({ title }) => title)).toEqual(['Прогрес', 'Налаштування']);
   expect(linesOf(blocks, 'Налаштування')).toEqual(['Голос диктора: Оксана', 'Тема: Темна']);
 });
 
-test('a summary of no records reads 0 for a count and «Немає даних» for a fact not kept', () => {
-  const { summary, blocks } = editionRecords([], NAMES, TODAY);
+test('an overview of no records reads 0 for a count and no XP for a log not kept', () => {
+  const { overview, blocks } = editionRecords([], NAMES, TODAY);
 
-  expect(summary).toEqual([
-    { label: 'Серія', value: '0 дн.' },
-    { label: 'Рівень', value: 'Немає даних' },
-    { label: 'XP', value: 'Немає даних' },
-    { label: 'Активні дні', value: '0' },
-    { label: 'Знаю', value: '0' },
-    { label: 'Не знаю', value: '0' },
-    { label: 'Обране', value: '0' },
-    { label: 'Добірки', value: '0' },
-    { label: 'Настрої', value: '0' },
-  ]);
+  expect(overview).toEqual({
+    streak: { days: 0, best: 0 },
+    xp: undefined,
+    activeDays: 0,
+    known: [],
+    unknown: [],
+    favorites: [],
+    collections: [],
+    xpByDay: [],
+    games: [],
+    finished: 0,
+    bests: [],
+    badges: [],
+    moods: [],
+  });
   expect(blocks).toEqual([expect.objectContaining({ title: 'Прогрес' })]);
 });

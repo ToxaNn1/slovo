@@ -6,7 +6,12 @@ import {
   type TextSize,
   type Theme,
 } from '@slovo/contracts';
-import type { AccountDetail, AccountRow, AdminApiOutputs } from '@slovo/contracts/admin-api';
+import type {
+  AccountDetail,
+  AccountRow,
+  AdminApiOutputs,
+  AnalyticsCount,
+} from '@slovo/contracts/admin-api';
 import {
   activeDaysOf,
   deriveStreak,
@@ -59,24 +64,86 @@ export interface RecordNames {
     | undefined;
 }
 
-/** One fact of the summary that opens an Edition on the Account page. */
-export interface SummaryFact {
-  readonly label: string;
-  readonly value: string;
+/**
+ * What opens an Edition on the Account page, as tiles and charts: the
+ * Streak, the XP and the Level reached with the XP into it (no XP while the
+ * log holds no record; no Level while the Edition card is loading), the
+ * Active Days, the Words of each mark, Favorites and Collections by name,
+ * the XP of the 30 days up to the latest with any, the Game answers by
+ * Game Mode, the Best results, the Badges with their dates, and how often a
+ * Mood was chosen or not, never which.
+ */
+export interface EditionOverview {
+  readonly streak: { readonly days: number; readonly best: number };
+  readonly xp:
+    | {
+        readonly total: number;
+        readonly level:
+          | {
+              readonly level: number;
+              readonly name: string;
+              readonly progress: number;
+              readonly toNext: number;
+            }
+          | undefined;
+      }
+    | undefined;
+  readonly activeDays: number;
+  readonly known: readonly string[];
+  readonly unknown: readonly string[];
+  readonly favorites: readonly string[];
+  readonly collections: readonly { readonly name: string; readonly words: readonly string[] }[];
+  readonly xpByDay: readonly AnalyticsCount[];
+  readonly games: readonly {
+    readonly mode: string;
+    readonly right: number;
+    readonly answered: number;
+  }[];
+  readonly finished: number;
+  readonly bests: readonly AnalyticsCount[];
+  readonly badges: readonly { readonly name: string; readonly date: string }[];
+  readonly moods: readonly AnalyticsCount[];
 }
 
-/** An Edition's records on the Account page: the summary that opens it and its blocks. */
+/** An Edition's records on the Account page: the overview that opens it and its blocks of text. */
 export interface EditionRecords {
-  readonly summary: readonly SummaryFact[];
+  readonly overview: EditionOverview;
   readonly blocks: readonly RecordsBlock[];
 }
 
-/** What the summary reads for a fact the records do not hold. */
-const NO_DATA = 'Немає даних';
+/** The days the chart of XP by day covers. */
+const XP_DAYS = 30;
+
+/** The local date `days` before `date`, both `YYYY-MM-DD`. */
+function daysBefore(date: string, days: number): string {
+  const day = new Date(`${date}T00:00:00.000Z`);
+  day.setUTCDate(day.getUTCDate() - days);
+  return day.toISOString().slice(0, 10);
+}
+
+/** The XP of each of the 30 days up to the latest with any, 0 where none; none without XP. */
+function xpByDayOf(byDate: ReadonlyMap<string, number>): AnalyticsCount[] {
+  const latest = [...byDate.keys()].toSorted().at(-1);
+  if (latest === undefined) return [];
+  return Array.from({ length: XP_DAYS }, (_, index) => {
+    const key = daysBefore(latest, XP_DAYS - 1 - index);
+    return { key, count: byDate.get(key) ?? 0 };
+  });
+}
+
+/** How a Mood check-in reads without its Mood, which is personal. */
+const moodKindOf = (value: unknown): string => {
+  const choice =
+    typeof value === 'object' && value !== null && 'choice' in value ? value.choice : undefined;
+  return choice === 'skipped'
+    ? 'Пропущено'
+    : choice === 'unpicked'
+      ? 'Без вибору'
+      : 'Обрано настрій';
+};
 
 /** The kinds of record counted under «Інші записи» the admin has a name for. */
 const OTHER_KINDS: Readonly<Record<string, string>> = {
-  mood: 'Настрої',
   feed: 'Стрічка',
   game: 'Ігри',
 };
@@ -90,7 +157,7 @@ export interface RecordsBlock {
 const plural = new Intl.PluralRules('uk');
 
 /** «N слово / слова / слів» in Ukrainian. */
-function words(count: number): string {
+export function wordsText(count: number): string {
   const form = plural.select(count);
   return `${String(count)} ${form === 'one' ? 'слово' : form === 'few' ? 'слова' : 'слів'}`;
 }
@@ -176,7 +243,7 @@ function settingsOf(voiceName: (id: string) => string) {
         value === 'off'
           ? 'вимкнено'
           : value === 10 || value === 20 || value === 30
-            ? words(value)
+            ? wordsText(value)
             : undefined,
     ],
   };
@@ -257,7 +324,7 @@ const into = (ids: string[]) => (id: string) => {
  * of the Day archive, the counts of History, Review answers, the Active Days
  * kept from before 1.0, confirmed Entries, Corrections worked through and
  * Curated Collections opened, and the Best result of each Game Mode after
- * the latest reset marker. Moods stay a bare count: they are personal. A record of no known kind, or one that does not read as its kind,
+ * the latest reset marker. Moods count by whether one was chosen, never which: they are personal. A record of no known kind, or one that does not read as its kind,
  * is counted under «Інші записи» by the first part of its key, so nothing of
  * the Account is left unseen. A tombstone, a record deleted, is none.
  * The summary that opens the Edition reads the same fold: a count of none
@@ -291,6 +358,7 @@ export function editionRecords(
   const reviewAnswered: string[] = [];
   const archive: { date: string; entryId: string }[] = [];
   const mix: string[] = [];
+  const moods = new Map<string, number>();
   const categoryName =
     (named: readonly { id: string; displayName: string }[] | undefined) => (id: string) =>
       named?.find((each) => each.id === id)?.displayName ?? id;
@@ -331,6 +399,12 @@ export function editionRecords(
     (synced) =>
       prefixed('settings.', synced, (id, value) => {
         settings.push(settingText(id, value));
+        return true;
+      }),
+    (synced) =>
+      prefixed('mood.', synced, (_, value) => {
+        const kind = moodKindOf(value);
+        moods.set(kind, (moods.get(kind) ?? 0) + 1);
         return true;
       }),
     (synced) => of(readRecords(savedRecords.history, synced), into(history)),
@@ -417,7 +491,7 @@ export function editionRecords(
   const progress = [
     `XP: ${String(xp)}`,
     ...(level === undefined ? [] : [`Рівень: ${String(level.level)} · ${level.name}`]),
-    ...(goal === undefined ? [] : [`Денна ціль: ${goal === null ? 'Без цілі' : words(goal)}`]),
+    ...(goal === undefined ? [] : [`Денна ціль: ${goal === null ? 'Без цілі' : wordsText(goal)}`]),
     ...(fold.met.size === 0 ? [] : [`Денну ціль виконано: ${String(fold.met.size)} дн.`]),
     `Серія: ${String(streak.streak)} дн.`,
     `Найкраща серія: ${String(streak.bestStreak)} дн.`,
@@ -425,9 +499,6 @@ export function editionRecords(
     `Заморозки використано: ${String(fold.frozen.size)}`,
     ...[...fold.started].map(
       ([date, { days }]) => `Перерва з ${formatDay(date)} · ${String(days)} дн.`,
-    ),
-    ...[...fold.milestones.badges].map(
-      ([badge, date]) => `Відзнака «${nameIn(card?.badges)(badge)}» · ${formatDay(date)}`,
     ),
   ];
   const solveTimes = [...fold.solves.values()].filter(
@@ -445,20 +516,27 @@ export function editionRecords(
                 `Середній час: ${minutes(solveTimes.reduce((sum, each) => sum + each, 0) / solveTimes.length)}`,
               ]),
         ];
-  const games =
-    fold.finished === 0 && fold.right === 0
-      ? []
-      : [`Завершено ігор: ${String(fold.finished)}`, `Правильні відповіді: ${String(fold.right)}`];
+  const answersByMode = new Map<string, { right: number; answered: number }>();
+  for (const { mode, right } of fold.milestones.answers) {
+    const counted = answersByMode.get(mode) ?? { right: 0, answered: 0 };
+    answersByMode.set(mode, {
+      right: counted.right + (right ? 1 : 0),
+      answered: counted.answered + 1,
+    });
+  }
+  const games = [...answersByMode]
+    .map(([mode, counted]) => ({ mode: gameModeName(mode), ...counted }))
+    .toSorted((one, other) => other.right - one.right || other.answered - one.answered);
   const lastDay = activeDays.toSorted().at(-1);
   const activity = [
-    ...(history.length === 0 ? [] : [`Переглянуті: ${words(history.length)}`]),
+    ...(history.length === 0 ? [] : [`Переглянуті: ${wordsText(history.length)}`]),
     ...(reviewAnswered.length === 0
       ? []
       : [`Відповіді в Повторенні: ${String(reviewAnswered.length)}`]),
     ...(lastDay === undefined
       ? []
       : [`Активні дні до 1.0: ${String(activeDays.length)}, останній ${formatDay(lastDay)}`]),
-    ...(confirmed.length === 0 ? [] : [`Підтверджені: ${words(confirmed.length)}`]),
+    ...(confirmed.length === 0 ? [] : [`Підтверджені: ${wordsText(confirmed.length)}`]),
     ...(workedThrough.length === 0
       ? []
       : [`Розібрані виправлення: ${String(workedThrough.length)}`]),
@@ -467,27 +545,17 @@ export function editionRecords(
       : [`Відкриті добірки редакції: ${String(curatedOpened.length)}`]),
   ];
   // A Best result counts when it carries the latest reset marker: one from before it is no more.
-  const bestLines = bests.flatMap(({ id, result }) => {
-    const [modeId = id, after] = id.split('~');
-    return after === markerId ? [`${gameModeName(modeId)}: ${String(result)}`] : [];
-  });
+  const bestRows = bests
+    .flatMap(({ id, result }) => {
+      const [modeId = id, after] = id.split('~');
+      return after === markerId ? [{ key: gameModeName(modeId), count: result }] : [];
+    })
+    .toSorted((one, other) => other.count - one.count);
   const named = (ids: readonly string[]) => ids.map(entryName);
   const blocks: RecordsBlock[] = [
-    { title: 'Обране', lines: named(favorites) },
-    {
-      title: 'Добірки',
-      lines: [...collections.values()].map(
-        ({ name, entries: inIt }) =>
-          `${name} · ${words(inIt.length)}${inIt.length === 0 ? '' : `: ${named(inIt).join(', ')}`}`,
-      ),
-    },
-    { title: 'Приховані', lines: named(hidden) },
-    { title: 'Знаю', lines: named(known) },
-    { title: 'Не знаю', lines: named(unknown) },
     { title: 'Прогрес', lines: progress },
+    { title: 'Приховані', lines: named(hidden) },
     { title: 'Кросворд дня', lines: crossword },
-    { title: 'Ігри', lines: games },
-    { title: 'Найкраще в грі', lines: bestLines },
     { title: 'Активність', lines: activity },
     {
       title: 'Архів слова дня',
@@ -495,7 +563,7 @@ export function editionRecords(
         archive.length === 0
           ? []
           : [
-              `Усього: ${words(archive.length)}`,
+              `Усього: ${wordsText(archive.length)}`,
               ...archive
                 .toSorted((one, other) => (one.date < other.date ? 1 : -1))
                 .map(({ date, entryId }) => `${formatDay(date)} · ${entryName(entryId)}`),
@@ -508,22 +576,40 @@ export function editionRecords(
       lines: [...others].map(([kind, count]) => `${OTHER_KINDS[kind] ?? kind}: ${String(count)}`),
     },
   ];
-  const summary: SummaryFact[] = [
-    { label: 'Серія', value: `${String(streak.streak)} дн.` },
-    {
-      label: 'Рівень',
-      value:
-        xpLog.size === 0 || level === undefined
-          ? NO_DATA
-          : `${String(level.level)} · ${level.name}`,
-    },
-    { label: 'XP', value: xpLog.size === 0 ? NO_DATA : String(xp) },
-    { label: 'Активні дні', value: String(active.size) },
-    { label: 'Знаю', value: String(known.length) },
-    { label: 'Не знаю', value: String(unknown.length) },
-    { label: 'Обране', value: String(favorites.length) },
-    { label: 'Добірки', value: String(collections.size) },
-    { label: 'Настрої', value: String(others.get('mood') ?? 0) },
-  ];
-  return { summary, blocks: blocks.filter(({ lines }) => lines.length > 0) };
+  const overview: EditionOverview = {
+    streak: { days: streak.streak, best: streak.bestStreak },
+    xp:
+      xpLog.size === 0
+        ? undefined
+        : {
+            total: xp,
+            level:
+              level === undefined
+                ? undefined
+                : {
+                    level: level.level,
+                    name: level.name,
+                    progress: level.progress,
+                    toNext: level.toNext,
+                  },
+          },
+    activeDays: active.size,
+    known: named(known),
+    unknown: named(unknown),
+    favorites: named(favorites),
+    collections: [...collections.values()].map(({ name, entries: inIt }) => ({
+      name,
+      words: named(inIt),
+    })),
+    xpByDay: xpByDayOf(fold.byDate),
+    games,
+    finished: fold.finished,
+    bests: bestRows,
+    badges: [...fold.milestones.badges].map(([badge, date]) => ({
+      name: nameIn(card?.badges)(badge),
+      date,
+    })),
+    moods: [...moods].map(([key, count]) => ({ key, count })),
+  };
+  return { overview, blocks: blocks.filter(({ lines }) => lines.length > 0) };
 }

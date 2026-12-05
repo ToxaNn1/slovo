@@ -8,7 +8,10 @@ import { useState, type ReactNode } from 'react';
 
 import { controlName, eventName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
+import { DayColumns } from '../components/analytics-charts';
+import { Bars } from '../components/bar-list';
 import { NO_DATA } from '../components/no-data';
+import { StatTile } from '../components/reader-tiles';
 import { Pager } from '../components/pager';
 import { Loading, SkeletonCard } from '../components/ui/skeleton';
 import { formatDay, formatMoment } from '../format';
@@ -115,6 +118,17 @@ function Reader({
       [...categories, ...correctionCategories].map(({ id, displayName }) => [id, displayName]),
     ),
   );
+  // A tap with a screen or a control Аналітика has no name of reads as it came, muted.
+  const taps = reader.taps.map(({ screen, control, count }) => {
+    const screenLabel = screenName(screen);
+    const controlLabel = controlName(control, categoryNames);
+    return {
+      key: `${screenLabel ?? screen} · ${controlLabel ?? control}`,
+      count,
+      isNamed: screenLabel !== undefined && controlLabel !== undefined,
+    };
+  });
+  const unknownTaps = new Set(taps.filter(({ isNamed }) => !isNamed).map(({ key }) => key));
   const editionNames = reader.editionIds.map(
     (editionId) => cards.data?.find(({ id }) => id === editionId)?.displayName ?? editionId,
   );
@@ -131,6 +145,16 @@ function Reader({
         <p className="text-[13px] text-muted-foreground">
           {`Востаннє ${formatMoment(reader.lastSeenAt)}`}
         </p>
+      </div>
+      <div role="region" aria-label="Підсумок" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Відвідини" value={String(reader.visitPage.total)} gradient="violet" />
+        <StatTile label="Перегляди екранів" value={String(sum(reader.screens))} gradient="sky" />
+        <StatTile label="Натискання" value={String(sum(reader.taps))} gradient="peach" />
+        <StatTile
+          label="Ігор почато"
+          value={String(reader.games.reduce((total, { started }) => total + started, 0))}
+          gradient="mint"
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title="Відвідини" empty={reader.visitPage.total === 0}>
@@ -150,49 +174,34 @@ function Reader({
           />
         </Card>
         <Card title="Екрани" empty={reader.screens.length === 0}>
-          <Counts
-            rows={reader.screens.map(({ screen, count }) => ({
-              key: screen,
-              name: named(screenName(screen), screen),
-              count,
-            }))}
+          <Bars
+            rows={reader.screens.map(({ screen, count }) => ({ key: screen, count }))}
+            keyLabel={screenName}
+            gradient="sky"
           />
         </Card>
         <Card title="Натискання" empty={reader.taps.length === 0}>
-          <Counts
-            rows={reader.taps.map(({ screen, control, count }) => {
-              const screenLabel = screenName(screen);
-              const controlLabel = controlName(control, categoryNames);
-              return {
-                key: `${screen} ${control}`,
-                name:
-                  screenLabel !== undefined && controlLabel !== undefined ? (
-                    `${screenLabel} · ${controlLabel}`
-                  ) : (
-                    <>
-                      {named(screenLabel, screen)} · {named(controlLabel, control)}
-                    </>
-                  ),
-                count,
-              };
-            })}
+          <Bars
+            rows={taps}
+            keyLabel={(key) => (unknownTaps.has(key) ? undefined : key)}
+            gradient="peach"
           />
         </Card>
         <Card title="Ігри" empty={reader.games.length === 0}>
-          <Table
-            head={['Режим', 'Почато', 'Завершено', 'Виграно']}
-            rows={reader.games.map(({ mode, started, finished, won }) => ({
-              key: mode,
-              cells: [
-                named(modeNames.get(mode), mode),
-                String(started),
-                String(finished),
-                String(won),
-              ],
-            }))}
+          <Bars
+            rows={reader.games.map(({ mode, started }) => ({ key: mode, count: started }))}
+            keyLabel={(mode) => modeNames.get(mode)}
+            detail={(mode) => {
+              const game = reader.games.find((each) => each.mode === mode);
+              return game === undefined
+                ? null
+                : `завершено ${String(game.finished)} · виграно ${String(game.won)}`;
+            }}
+            gradient="mint"
           />
         </Card>
         <Card title="Події за днями" empty={reader.eventsByDay.length === 0}>
+          <DayColumns rows={eventsByDay(reader.eventsByDay)} />
           <Table
             head={['День', 'Подія', 'Скільки']}
             rows={reader.eventsByDay.map(({ day, event, count }) => ({
@@ -228,18 +237,17 @@ function Card({ title, empty, children }: { title: string; empty: boolean; child
   );
 }
 
-/** Names, each with its count. */
-function Counts({ rows }: { rows: { key: string; name: ReactNode; count: number }[] }) {
-  return (
-    <ul className="flex flex-col gap-0.5 text-[13px]">
-      {rows.map(({ key, name, count }) => (
-        <li key={key} className="flex min-w-0 justify-between gap-3">
-          <span className="min-w-0 break-words">{name}</span>
-          <span className="font-semibold">{count}</span>
-        </li>
-      ))}
-    </ul>
-  );
+/** The sum of the counts of rows. */
+const sum = (rows: readonly { count: number }[]) =>
+  rows.reduce((total, { count }) => total + count, 0);
+
+/** The events of each day summed, oldest first. */
+function eventsByDay(rows: AnonymousReaderDetail['eventsByDay']) {
+  const byDay = new Map<string, number>();
+  for (const { day, count } of rows) byDay.set(day, (byDay.get(day) ?? 0) + count);
+  return [...byDay]
+    .toSorted(([one], [other]) => (one < other ? -1 : 1))
+    .map(([key, count]) => ({ key, count }));
 }
 
 function Table({ head, rows }: { head: string[]; rows: { key: string; cells: ReactNode[] }[] }) {

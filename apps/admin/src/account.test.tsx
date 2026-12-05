@@ -59,9 +59,16 @@ test("a Власник opens a reader's Account from the list and reads its reco
   const edition = within(page.getByRole('region', { name: EDITION }));
   const facts = (name: string) => within(edition.getByRole('region', { name })).getByRole('list');
   expect(within(facts('Обране')).getByText('обруч')).toBeDefined();
-  expect(
-    within(facts('Добірки')).getByText('Для подорожі · 2 слова: обруч, w_e5 (немає в базі)'),
-  ).toBeDefined();
+  const collection = within(
+    within(edition.getByRole('region', { name: 'Добірки' })).getByRole('region', {
+      name: 'Для подорожі',
+    }),
+  );
+  expect(collection.getByText('2 слова')).toBeDefined();
+  expect(collection.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'обруч',
+    'w_e5 (немає в базі)',
+  ]);
   expect(within(facts('Приховані')).getByText('вир')).toBeDefined();
   expect(within(facts('Знаю')).getByText('обрій')).toBeDefined();
   expect(within(facts('Не знаю')).getByText('шпарка')).toBeDefined();
@@ -71,7 +78,9 @@ test("a Власник opens a reader's Account from the list and reads its reco
   expect(progress.getByText('Денна ціль: 25 слів')).toBeDefined();
   expect(progress.getByText('Заморозки використано: 1')).toBeDefined();
   expect(progress.getByText(/Перерва з 5 лист\. 2026 р\. · 3 дн\./)).toBeDefined();
-  expect(await progress.findByText('Відзнака «Тиждень поспіль» · 2 лист. 2026 р.')).toBeDefined();
+  expect(
+    await within(facts('Відзнаки')).findByText('Тиждень поспіль · 2 лист. 2026 р.'),
+  ).toBeDefined();
   expect(within(facts('Налаштування')).getByText('Тема: Темна')).toBeDefined();
   expect(within(facts('Активність')).getByText('Переглянуті: 1 слово')).toBeDefined();
   expect(edition.queryByRole('region', { name: 'Інші записи' })).toBeNull();
@@ -81,38 +90,60 @@ test("a Власник opens a reader's Account from the list and reads its reco
   ]);
 });
 
-test('each Edition opens with the summary of the reader, the numbers of its blocks', async () => {
+test('each Edition opens with tiles of the reader, the Level as a bar to the next', async () => {
   backend();
   const page = await openFromList();
 
   const edition = within(page.getByRole('region', { name: EDITION }));
-  const summary = within(edition.getByRole('region', { name: 'Підсумок' }));
-  const facts = Object.fromEntries(
-    summary
-      .getAllByRole('term')
-      .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
-  );
-  expect(Object.keys(facts)).toEqual([
+  const tiles = within(edition.getByRole('region', { name: 'Підсумок' }));
+  const tile = (name: string) => within(tiles.getByRole('group', { name }));
+  expect(tiles.getAllByRole('group').map((each) => each.getAttribute('aria-label'))).toEqual([
     'Серія',
-    'Рівень',
     'XP',
     'Активні дні',
-    'Знаю',
-    'Не знаю',
     'Обране',
     'Добірки',
-    'Настрої',
   ]);
-  const progress = within(edition.getByRole('region', { name: 'Прогрес' }));
-  expect(progress.getByText(`XP: ${String(facts['XP'])}`)).toBeDefined();
-  expect(progress.getByText(`Серія: ${String(facts['Серія'])}`)).toBeDefined();
-  expect(facts).toMatchObject({
-    Знаю: '1',
-    'Не знаю': '1',
-    Обране: '1',
-    Добірки: '1',
-    Настрої: '0',
-  });
+  expect(tile('XP').getByText('20')).toBeDefined();
+  expect(await tile('XP').findByText('Рівень 0 · Новачок')).toBeDefined();
+  expect(tile('XP').getByRole('meter', { name: 'До рівня 1' })).toBeDefined();
+  expect(tile('Обране').getByText('1')).toBeDefined();
+  expect(tile('Добірки').getByText('1')).toBeDefined();
+  expect(tile('Серія').getByText(/^Найкраща: \d+ дн\.$/)).toBeDefined();
+});
+
+test('«Знаю / Не знаю» is a donut with the share known, the XP of each day a chart', async () => {
+  backend();
+  const page = await openFromList();
+
+  const edition = within(page.getByRole('region', { name: EDITION }));
+  const knowledge = within(edition.getByRole('figure', { name: 'Знаю / Не знаю' }));
+  expect(knowledge.getByText('50 %')).toBeDefined();
+  expect(knowledge.getByText('Знаю')).toBeDefined();
+  expect(knowledge.getByText('Не знаю')).toBeDefined();
+  const days = within(edition.getByRole('figure', { name: 'XP за днями' }));
+  // The readout for screen readers: one line a day of the 30, the last the latest with XP.
+  expect(days.getAllByRole('listitem')).toHaveLength(30);
+});
+
+test('a long list of Words shows its first 20 as chips and the rest on «Показати всі»', async () => {
+  backend();
+  const user = userEvent.setup();
+  withRecords(
+    Array.from({ length: 25 }, (_, index) => ({
+      key: `knowledge.w_${String(index)}`,
+      value: { mark: 'known', step: null, reviewDay: null, learned: false },
+    })),
+  );
+  const page = await openFromList();
+
+  const known = within(
+    within(page.getByRole('region', { name: EDITION })).getByRole('region', { name: 'Знаю' }),
+  );
+  expect(known.getAllByRole('listitem')).toHaveLength(20);
+  await user.click(known.getByRole('button', { name: 'Показати всі (25)' }));
+  expect(known.getAllByRole('listitem')).toHaveLength(25);
+  expect(known.queryByRole('button')).toBeNull();
 });
 
 test('the card «Сесії» lists every Session with when it began and was last used', async () => {
@@ -261,6 +292,39 @@ const linesOf = (page: Awaited<ReturnType<typeof openFromList>>, name: string) =
     .getAllByRole('listitem')
     .map((item) => item.textContent);
 
+/** The bars of a chart of the UA Edition on the Account page, each «name: count». */
+const barsOf = (page: Awaited<ReturnType<typeof openFromList>>, name: string) =>
+  within(within(page.getByRole('region', { name: EDITION })).getByRole('figure', { name }))
+    .getAllByRole('listitem')
+    .map((item) => {
+      const [label, count] = item.querySelectorAll(':scope > span > span');
+      return `${String(label?.textContent)}: ${String(count?.textContent)}`;
+    });
+
+test('the Games read as bars per Game Mode, the Moods as how often one was chosen', async () => {
+  backend();
+  const at = (id: string, mode: string, right: boolean) =>
+    xpRecord(id, {
+      ...(right
+        ? { kind: 'xp', source: 'game-round', amount: 2, mode }
+        : { kind: 'wrong-answer', mode }),
+      date: '2026-11-03',
+      at: `2026-11-03T10:0${id.slice(-1)}:00.000Z`,
+    });
+  withRecords([
+    at('a1', 'guess-word', true),
+    at('a2', 'guess-word', true),
+    at('a3', 'guess-word', false),
+    at('a4', 'pairs', false),
+    { key: 'mood.2026-11-03', value: { date: '2026-11-03', choice: 'calm' } },
+    { key: 'mood.2026-11-04', value: { date: '2026-11-04', choice: 'skipped' } },
+  ]);
+  const page = await openFromList();
+
+  expect(barsOf(page, 'Ігри')).toEqual(['Гра «Вгадай слово»: 2', 'Гра «Пари»: 0']);
+  expect(barsOf(page, 'Настрої')).toEqual(['Обрано настрій: 1', 'Пропущено: 1']);
+});
+
 test('the Account page names every setting and its value in Ukrainian, and one it does not know as it is kept', async () => {
   backend();
   withRecords([
@@ -327,7 +391,7 @@ test('the Account page names the synced kinds it knows, the Best results after t
     'Розібрані виправлення: 1',
     'Відкриті добірки редакції: 1',
   ]);
-  expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12', 'no-such-mode: 3']);
+  expect(barsOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12', 'no-such-mode: 3']);
   // The Best results kept before, which counted Rounds passed, are not read.
   expect(linesOf(page, 'Інші записи')).toEqual(['Ігри: 1']);
   // The fixture's Edition card names no Category, so each reads by its id.
@@ -389,11 +453,11 @@ test('the Account page reads the XP days the Core folds old records into, beside
       'Найкраща серія: 1 дн.',
       'Заморозки залишилось: 2',
       'Заморозки використано: 1',
-      'Відзнака «Тиждень поспіль» · 1 жовт. 2026 р.',
     ]);
   });
+  expect(linesOf(page, 'Відзнаки')).toEqual(['Тиждень поспіль · 1 жовт. 2026 р.']);
   // The reset marker folded into an XP day is the latest, so the Best result after it counts.
-  expect(linesOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12']);
+  expect(barsOf(page, 'Найкраще в грі')).toEqual(['Гра «Вгадай слово»: 12']);
   expect(
     within(page.getByRole('region', { name: EDITION })).queryByRole('region', {
       name: 'Інші записи',

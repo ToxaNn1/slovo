@@ -36,49 +36,63 @@ export function BarList({
   readonly tone?: PanelTone;
   readonly className?: string;
 }) {
-  const largest = Math.max(1, ...rows.map(({ count }) => count));
   return (
     <Panel label={label} meta={meta} note={note} tone={tone} className={className}>
-      {rows.length === 0 ? (
-        <NoData />
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {rows.map(({ key, count }) => {
-            const line = detail?.(key);
-            const name = keyLabel(key);
-            return (
-              <li key={key} className="flex flex-col gap-1.5">
-                <span className="flex justify-between gap-2.5 text-[13px] font-medium">
-                  {name === undefined ? (
-                    <span className="truncate font-mono text-xs text-muted-foreground">{key}</span>
-                  ) : (
-                    <span className={`truncate ${mono ? 'font-mono text-subtle' : ''}`}>
-                      {name}
-                    </span>
-                  )}
-                  <span className="flex-none font-mono text-xs text-muted-foreground tabular-nums">
-                    {count}
-                  </span>
-                </span>
-                <ChartTip head={name ?? key} lines={[count.toLocaleString('uk-UA')]}>
-                  <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-grid-line">
-                    <span
-                      className="usage-fill block h-full rounded-full"
-                      style={{
-                        width: `${String(Math.max(2, (count / largest) * 100))}%`,
-                        background: cssGradient(gradient),
-                      }}
-                    />
-                  </span>
-                </ChartTip>
-                {line !== undefined && line !== null && (
-                  <span className="text-[11px] text-subtle">{line}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <Bars rows={rows} keyLabel={keyLabel} detail={detail} gradient={gradient} mono={mono} />
     </Panel>
+  );
+}
+
+/** The bars of a BarList alone, for a card of its own; with no row, «Немає даних». */
+export function Bars({
+  rows,
+  keyLabel = (key) => key,
+  detail,
+  gradient = 'spectrum',
+  mono = false,
+}: {
+  readonly rows: readonly AnalyticsCount[];
+  readonly keyLabel?: (key: string) => string | undefined;
+  readonly detail?: ((key: string) => ReactNode) | undefined;
+  readonly gradient?: Gradient;
+  readonly mono?: boolean;
+}) {
+  const largest = Math.max(1, ...rows.map(({ count }) => count));
+  if (rows.length === 0) return <NoData />;
+  return (
+    <ul className="flex flex-col gap-3">
+      {rows.map(({ key, count }) => {
+        const line = detail?.(key);
+        const name = keyLabel(key);
+        return (
+          <li key={key} className="flex flex-col gap-1.5">
+            <span className="flex justify-between gap-2.5 text-[13px] font-medium">
+              {name === undefined ? (
+                <span className="truncate font-mono text-xs text-muted-foreground">{key}</span>
+              ) : (
+                <span className={`truncate ${mono ? 'font-mono text-subtle' : ''}`}>{name}</span>
+              )}
+              <span className="flex-none font-mono text-xs text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            </span>
+            <ChartTip head={name ?? key} lines={[count.toLocaleString('uk-UA')]}>
+              <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-grid-line">
+                <span
+                  className="usage-fill block h-full rounded-full"
+                  style={{
+                    width: `${String(Math.max(2, (count / largest) * 100))}%`,
+                    background: cssGradient(gradient),
+                  }}
+                />
+              </span>
+            </ChartTip>
+            {line !== undefined && line !== null && (
+              <span className="text-[11px] text-subtle">{line}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -3,12 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
-import { editionRecords, signInMethodsText } from '../account-records';
+import { editionRecords, signInMethodsText, wordsText } from '../account-records';
 import { adminApi } from '../api';
 import { useAdminWrite } from '../components/admin-write';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { Button } from '../components/ui/button';
-import { formatMoment } from '../format';
+import { DayArea, DonutLegend } from '../components/analytics-charts';
+import { BarList } from '../components/bar-list';
+import { Panel } from '../components/panel';
+import { Chips, InnerBlock, LevelMeter, StatTile } from '../components/reader-tiles';
+import { formatDay, formatMoment } from '../format';
 import { refusalData, useSignedInAdmin } from '../session';
 import { Loading, SkeletonCard } from '../components/ui/skeleton';
 
@@ -155,8 +159,10 @@ function Sessions({ sessions }: { sessions: AccountDetail['sessions'] }) {
 }
 
 /**
- * An Edition's records of the Account: the summary of the reader, then each
- * block a kind, from one derivation; its Edition card names its Badges and voices.
+ * An Edition's records of the Account: tiles of the reader's numbers, the
+ * Words known as a donut, XP by day, the Games as bars, the Badges and the
+ * Words as chips, then each block of text; its Edition card names its Badges
+ * and voices.
  */
 function EditionRecords({ edition }: { edition: AccountDetail['editions'][number] }) {
   const { editionId, records, entries } = edition;
@@ -164,37 +170,173 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
     queryKey: ['edition-card', editionId],
     queryFn: () => adminApi.editionCard({ editionId }),
   });
-  const { summary, blocks } = editionRecords(records, { entries, card: card.data }, kyivToday());
+  const { overview, blocks } = editionRecords(records, { entries, card: card.data }, kyivToday());
+  const {
+    streak,
+    xp,
+    known,
+    unknown,
+    favorites,
+    collections,
+    xpByDay,
+    games,
+    finished,
+    bests,
+    badges,
+    moods,
+  } = overview;
+  const marked = known.length + unknown.length;
   const title = `Видання ${card.data?.displayName ?? editionId}`;
   return (
     <section aria-label={title} className={CARD}>
       <h3 className="font-display text-base font-semibold">{title}</h3>
-      <section aria-label="Підсумок" className="rounded-[22px] bg-row p-[18px]">
-        <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
-          {summary.map(({ label, value }) => (
-            <div key={label} className="flex min-w-0 justify-between gap-3">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="break-words text-right font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <div
+        role="region"
+        aria-label="Підсумок"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
+      >
+        <StatTile label="Серія" value={`${String(streak.days)} дн.`} gradient="peach">
+          <span className="text-xs text-subtle">{`Найкраща: ${String(streak.best)} дн.`}</span>
+        </StatTile>
+        <StatTile label="XP" value={xp === undefined ? '—' : String(xp.total)} gradient="violet">
+          {xp === undefined ? (
+            <span className="text-xs text-subtle">Немає даних</span>
+          ) : xp.level === undefined ? null : (
+            <>
+              <span className="truncate text-xs text-subtle">
+                {`Рівень ${String(xp.level.level)} · ${xp.level.name}`}
+              </span>
+              <LevelMeter {...xp.level} />
+            </>
+          )}
+        </StatTile>
+        <StatTile label="Активні дні" value={String(overview.activeDays)} gradient="mint" />
+        <StatTile label="Обране" value={String(favorites.length)} gradient="rose" />
+        <StatTile label="Добірки" value={String(collections.length)} gradient="sky" />
+      </div>
+      {marked === 0 && xpByDay.length === 0 ? null : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          {marked === 0 ? null : (
+            <Panel
+              tone="inner"
+              label="Знаю / Не знаю"
+              meta={
+                <span className="font-display text-lg font-semibold tabular-nums">
+                  {`${String(Math.round((known.length / marked) * 100))} %`}
+                </span>
+              }
+              note="Частка слів, які читач позначив «Знаю»"
+            >
+              <DonutLegend
+                rows={[
+                  { key: 'Знаю', count: known.length },
+                  { key: 'Не знаю', count: unknown.length },
+                ]}
+                palette={['mint', 'peach']}
+              />
+            </Panel>
+          )}
+          {xpByDay.length === 0 ? null : (
+            <Panel tone="inner" label="XP за днями" meta="30 днів">
+              <DayArea rows={xpByDay} gradient="violet" height={150} />
+            </Panel>
+          )}
+        </div>
+      )}
+      {games.length === 0 && bests.length === 0 ? null : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {games.length === 0 ? null : (
+            <BarList
+              tone="inner"
+              label="Ігри"
+              meta={`Завершено: ${String(finished)}`}
+              rows={games.map(({ mode, right }) => ({ key: mode, count: right }))}
+              detail={(mode) => {
+                const answered = games.find((game) => game.mode === mode)?.answered ?? 0;
+                return `правильно з ${String(answered)} відповідей`;
+              }}
+              gradient="sky"
+            />
+          )}
+          {bests.length === 0 ? null : (
+            <BarList
+              tone="inner"
+              label="Найкраще в грі"
+              meta="правильних поспіль"
+              rows={bests}
+              gradient="sun"
+            />
+          )}
+        </div>
+      )}
+      {badges.length === 0 ? null : (
+        <InnerBlock title="Відзнаки" count={badges.length}>
+          <Chips
+            tone="primary"
+            items={badges.map(({ name, date }) => `${name} · ${formatDay(date)}`)}
+          />
+        </InnerBlock>
+      )}
+      {known.length + unknown.length + favorites.length === 0 ? null : (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {known.length === 0 ? null : (
+            <InnerBlock title="Знаю" count={known.length}>
+              <Chips tone="ok" items={known} />
+            </InnerBlock>
+          )}
+          {unknown.length === 0 ? null : (
+            <InnerBlock title="Не знаю" count={unknown.length}>
+              <Chips tone="warn" items={unknown} />
+            </InnerBlock>
+          )}
+          {favorites.length === 0 ? null : (
+            <InnerBlock title="Обране" count={favorites.length}>
+              <Chips tone="primary" items={favorites} />
+            </InnerBlock>
+          )}
+        </div>
+      )}
+      {collections.length === 0 ? null : (
+        <InnerBlock title="Добірки" count={collections.length}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {collections.map(({ name, words }, index) => (
+              <section
+                key={index}
+                aria-label={name}
+                className="flex min-w-0 flex-col gap-2 rounded-[18px] bg-sunk/60 p-3.5"
+              >
+                <h5 className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
+                  <span className="truncate">{name}</span>
+                  <span className="flex-none text-xs font-medium text-muted-foreground">
+                    {wordsText(words.length)}
+                  </span>
+                </h5>
+                {words.length === 0 ? null : <Chips items={words} />}
+              </section>
+            ))}
+          </div>
+        </InnerBlock>
+      )}
+      {moods.length === 0 ? null : (
+        <BarList
+          tone="inner"
+          label="Настрої"
+          meta="лише чи обрано, не який"
+          rows={moods}
+          gradient="rose"
+        />
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {blocks.map(({ title, lines }) => (
-          <section
-            key={title}
-            aria-label={title}
-            className="flex min-w-0 flex-col gap-2 rounded-[22px] bg-row p-[18px]"
-          >
-            <h4 className="text-sm font-semibold">{title}</h4>
-            <ul className="flex flex-col gap-0.5 text-[13px]">
+          <InnerBlock key={title} title={title}>
+            <ul className="flex flex-col gap-1 text-[13px]">
               {lines.map((line, index) => (
                 <li key={index} className="break-words">
                   {line}
                 </li>
               ))}
             </ul>
-          </section>
+          </InnerBlock>
         ))}
       </div>
     </section>
