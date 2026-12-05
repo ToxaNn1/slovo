@@ -26,8 +26,10 @@ struct WidgetSnapshot: Decodable {
   /// Seen, for the medium widget's sleeping Mascot; none before the first or
   /// when the Edition has no Word of the Day.
   let wordOfTheDaySeenOn: String?
-  /// The Streak, which every widget draws as the flame and its number.
+  /// The Streak, which the round lock-screen widget draws under the SLOVO mark.
   let streak: WidgetStreak?
+  /// Today's Daily Goal, which the Daily Goal widget draws as a ring.
+  let dailyGoal: WidgetDailyGoal?
   /// Present while the lock-screen widget is on.
   let lockScreenWidget: Bool?
 
@@ -53,6 +55,17 @@ struct WidgetEntry: Decodable, Hashable {
   /// The headline, then the second line, as VoiceOver reads them: whole words,
   /// with no Stress mark, since the voices break a word at the mark.
   let voiceOver: String
+  /// A Word's first example, which the large widget shows; none for another kind.
+  let example: String?
+}
+
+/// Today's Daily Goal as the Core derived it on its local date `on`.
+struct WidgetDailyGoal: Decodable, Hashable {
+  let on: String
+  /// The Words Seen on `on`.
+  let seen: Int
+  /// The goal in Words, which carries over to the next days.
+  let goal: Int
 }
 
 /// The Streak as the Core derived it on its local date `on`.

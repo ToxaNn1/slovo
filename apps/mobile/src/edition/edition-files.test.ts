@@ -1010,7 +1010,12 @@ describe('the board 11 strings', () => {
     expect(parsed.settings.widgets).toEqual({
       title: 'Віджети',
       subtitle: 'Рідкісні слова на головному екрані та екрані блокування.',
-      previews: { small: 'Малий', medium: 'Середній', lockScreen: 'Екран блокування' },
+      previews: {
+        small: 'Малий',
+        medium: 'Середній',
+        large: 'Великий',
+        lockScreen: 'Екран блокування',
+      },
     });
     expect(parsed.settings.privacy.dataExport.title).toBe('Експортувати мої дані');
     expect(parsed.settings.privacy.statsTitle).toBe('Анонімна статистика');

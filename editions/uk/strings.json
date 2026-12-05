@@ -365,6 +365,7 @@
       "previews": {
         "small": "Малий",
         "medium": "Середній",
+        "large": "Великий",
         "lockScreen": "Екран блокування"
       }
     },
@@ -2009,7 +2010,7 @@
   "widget": {
     "galleryName": "Рідкісне слово",
     "galleryDescription": "Нове рідкісне слово на головному екрані кожні пʼять хвилин.",
-    "allEntries": "УСІ СЛОВА",
+    "allEntries": "РІДКІСНЕ СЛОВО",
     "favorites": "УЛЮБЛЕНЕ",
     "collection": "КОЛЕКЦІЯ · {name}",
     "modeTitle": "Режим",
@@ -2023,6 +2024,12 @@
     "deletedCollection": "Колекцію видалено — обери інший режим",
     "noCollection": "Обери колекцію для віджета",
     "streak": "Серія днів поспіль: {count}",
+    "wordOfTheDaySeen": "Слово дня переглянуто",
+    "example": "«{example}»",
+    "tapToListen": "Торкнись, щоб послухати",
+    "goalGalleryName": "Ціль дня",
+    "goalGalleryDescription": "Скільки слів переглянуто сьогодні з цілі дня.",
+    "dailyGoal": "Ціль дня: {seen} з {goal}",
     "backgroundTitle": "Тло",
     "backgroundAuto": "Авто",
     "backgroundLight": "Світлий",
@@ -2045,7 +2052,7 @@
           "hint": "Улюблене, Колекція чи Усі слова."
         }
       ],
-      "sizes": "Малий · Середній",
+      "sizes": "Малий · Середній · Великий",
       "sample": {
         "lemma": "ке́бета",
         "definition": "кмітливість, тямущість"

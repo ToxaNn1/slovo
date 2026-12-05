@@ -8,7 +8,7 @@ const strings = testStrings({});
 /** The drawing is a picture VoiceOver skips, so its queries look among hidden elements. */
 const HIDDEN = { includeHiddenElements: true };
 
-const NAMES = { small: 'Small', medium: 'Medium', lockScreen: 'Lock Screen' };
+const NAMES = { small: 'Small', medium: 'Medium', large: 'Large', lockScreen: 'Lock Screen' };
 
 async function renderPreviews(lockScreen: boolean) {
   await render(
@@ -35,15 +35,24 @@ describe('WidgetPreviews', () => {
     expect(screen.getByTestId('previews-widget-small', HIDDEN)).toHaveTextContent(/word/);
     expect(screen.queryByTestId('previews-widget-medium', HIDDEN)).toBeNull();
     expect(screen.getByTestId('previews-small')).toBeSelected();
+    // The small widget draws the Word alone, without its short line.
+    expect(screen.getByTestId('previews-widget-small', HIDDEN)).not.toHaveTextContent(
+      /a short line/,
+    );
+
+    await fireEvent.press(screen.getByTestId('previews-large'));
+    expect(screen.getByTestId('previews-widget-large', HIDDEN)).toHaveTextContent(/a short line/);
 
     await fireEvent.press(screen.getByTestId('previews-lockScreen'));
     expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/word/);
+    expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/ALL WORDS/);
   });
 
   it('offers the lock-screen preview only when it is given', async () => {
     await renderPreviews(false);
     expect(screen.getByText('Small')).toBeOnTheScreen();
     expect(screen.getByText('Medium')).toBeOnTheScreen();
+    expect(screen.getByText('Large')).toBeOnTheScreen();
     expect(screen.queryByText('Lock Screen')).toBeNull();
   });
 

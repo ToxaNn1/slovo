@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+</helmet>
+<div style="width:406px;height:860px;padding:8px;background:#0B0706;border-radius:62px;box-shadow:0 0 0 1.5px #3A2C27,0 30px 70px rgba(20,12,10,.35);font-family:'Onest',sans-serif;flex:none;box-sizing:border-box">
+<div style="position:relative;width:390px;height:844px;border-radius:54px;overflow:hidden;background:{{ wall }};color:{{ fg }}">
+  <div style="position:absolute;left:-80px;bottom:-60px;width:560px;height:420px;background:{{ wall2 }};clip-path:polygon(0 35%,100% 0,100% 100%,0 100%)"></div>
+  <div style="position:relative;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0;font:600 16px/1 Onest"><span></span><span style="width:120px;height:34px;border-radius:20px;background:#000"></span><span style="width:26px;height:12px;border-radius:4px;border:1.5px solid currentColor"></span></div>
+  <div style="position:relative;display:flex;flex-direction:column;align-items:center;padding-top:14px">
+    <span style="display:flex;align-items:center;gap:6px;font:600 17px/1 Onest;color:{{ fgSoft }}"><span>пн, 2 листопада</span><span>·</span><svg width="15" height="15" viewBox="0 0 100 100"><polygon points="10,27 90,9 90,91 10,73" fill="currentColor"></polygon></svg><span>Заграва</span></span>
+    <span style="margin-top:4px;font:700 96px/1 Onest;letter-spacing:-3px">20:30</span>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:stretch">
+      <div style="width:72px;height:72px;border-radius:50%;background:{{ glass }};backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">
+        <svg width="24" height="24" viewBox="0 0 100 100"><polygon points="10,27 90,9 90,91 10,73" fill="currentColor"></polygon><path d="M65.5,40 C65.5,33.5 59.5,30.5 52.5,30.5 C45.5,30.5 40,33.5 40,39.5 C40,46 47,47.2 53,48.8 C59.5,50.5 66,52.5 66,59.8 C66,66.5 60,69.5 52.5,69.5 C44.5,69.5 39,66.2 39,59.5" fill="none" stroke="{{ cut }}" stroke-width="11.5"></path></svg>
+        <span style="font:800 13px/1 Unbounded,sans-serif">23</span>
+      </div>
+      <div style="width:158px;height:72px;box-sizing:border-box;border-radius:18px;background:{{ glass }};backdrop-filter:blur(14px);padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px">
+        <span style="font:800 8px/1 Unbounded,sans-serif;letter-spacing:1px;color:{{ fgSoft }}">РІДКІСНЕ СЛОВО</span>
+        <span style="font:900 16px/1 Unbounded,sans-serif">Лелітка</span>
+        <span style="font:500 11px/1.2 Onest;color:{{ fgSoft }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Блискітка, що мерехтить</span>
+      </div>
+      <div style="width:72px;height:72px;border-radius:50%;background:{{ glass }};backdrop-filter:blur(14px);position:relative;display:flex;align-items:center;justify-content:center">
+        <svg width="72" height="72" viewBox="0 0 72 72" style="position:absolute;inset:0"><circle cx="36" cy="36" r="31" fill="none" stroke="{{ ring }}" stroke-width="5"></circle><circle cx="36" cy="36" r="31" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="130 195" stroke-linecap="round" transform="rotate(-90 36 36)"></circle></svg>
+        <span style="font:800 13px/1 Unbounded,sans-serif">2/3</span>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:space-between;padding:0 48px">
+    <span style="width:50px;height:50px;border-radius:50%;background:{{ glass }}"></span><span style="width:50px;height:50px;border-radius:50%;background:{{ glass }}"></span>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:406,&quot;height&quot;:860},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals(){
+    const dark=this.props.theme==='dark';
+    return dark?{wall:'#140C0A',wall2:'#2E201B',fg:'#FFF4E6',fgSoft:'rgba(255,244,230,.72)',glass:'rgba(255,244,230,.14)',cut:'#2A1E1A',ring:'rgba(255,244,230,.22)'}
+      :{wall:'#E8D3BC',wall2:'#FF3B2F',fg:'#140C0A',fgSoft:'rgba(20,12,10,.72)',glass:'rgba(255,251,245,.55)',cut:'#F0E2D2',ring:'rgba(20,12,10,.18)'};
+  }
+}
+</script>
+</body>
+</html>

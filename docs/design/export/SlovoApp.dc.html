@@ -153,7 +153,7 @@
 <div onWheel="{{ fpWheel0 }}" onPointerDown="{{ fpDown }}" onPointerUp="{{ fpUp0 }}" style="position:absolute;inset:0;overflow-y:auto;padding:54px 0 110px;animation:slScr .5s cubic-bezier(.2,.8,.2,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 20px 14px">
     <button onClick="{{ playDaily }}" style="display:flex;align-items:center;gap:8px;justify-content:center;text-align:center">
-      <span style="display:inline-flex;align-items:center;gap:9px;flex:none"><span style="flex:none;width:17px;height:22px;background:#FF3B2F;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)"></span><span style="font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--ink,#140C0A);white-space:nowrap">SLOVO</span></span>
+      <span style="display:inline-flex;align-items:center;gap:9px;flex:none"><svg width="30" height="30" viewBox="0 0 100 100" style="flex:none;display:block"><polygon points="10,27 90,9 90,91 10,73" fill="#FF3B2F"></polygon><path d="M65.5,40 C65.5,33.5 59.5,30.5 52.5,30.5 C45.5,30.5 40,33.5 40,39.5 C40,46 47,47.2 53,48.8 C59.5,50.5 66,52.5 66,59.8 C66,66.5 60,69.5 52.5,69.5 C44.5,69.5 39,66.2 39,59.5" fill="none" stroke="#FFF4E6" stroke-width="11.5"></path></svg><span style="font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--ink,#140C0A);white-space:nowrap">SLOVO</span></span>
     </button>
     <div style="display:flex;align-items:center;gap:10px">
       <span style="font:600 13px/1 Onest;color:var(--mute)">пн, 2 листопада</span>
@@ -717,10 +717,9 @@
   </sc-if>
   <sc-if value="{{ subWidgets }}" hint-placeholder-val="{{ false }}">
     <div style="margin:0 16px 16px;padding:16px;border-radius:20px;background:var(--sf2);display:flex;justify-content:center;align-items:center;min-height:170px;animation:slCasc .4s both">
-      <div style="position:relative;width:{{ wgW }};height:{{ wgH }};border-radius:{{ wgR }};background:{{ wgBg }};color:{{ wgFg }};overflow:hidden;padding:14px;display:flex;flex-direction:column;justify-content:space-between;transition:width .3s cubic-bezier(.3,1.4,.5,1),height .3s cubic-bezier(.3,1.4,.5,1)">
-        <div style="position:absolute;right:-24px;bottom:-34px;font:900 150px/1 Unbounded,sans-serif;color:{{ wgGiant }}">З</div>
-        <span style="position:relative;font:800 9px/1 Unbounded,sans-serif;letter-spacing:1.5px">СЛОВО ДНЯ</span>
-        <span style="position:relative;font:900 18px/1 Unbounded,sans-serif">Заграва</span>
+      <div style="position:relative;box-sizing:border-box;width:{{ wgW }};height:{{ wgH }};border-radius:{{ wgR }};background:{{ wgBg }};color:{{ wgFg }};border:2px solid var(--wgBd,#140C0A);box-shadow:4px 4px 0 #FF3B2F;overflow:hidden;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;transition:width .3s cubic-bezier(.3,1.4,.5,1),height .3s cubic-bezier(.3,1.4,.5,1)">
+        <span style="align-self:flex-start;margin-left:2px;padding:4px 7px;background:#FF3B2F;color:#140C0A;transform:skewX(-8deg);font:800 8px/1.2 Unbounded,sans-serif;letter-spacing:1px">СЛОВО ДНЯ</span>
+        <span style="display:flex;flex-direction:column;gap:6px"><span style="font:900 18px/1 Unbounded,sans-serif">Заграва</span><span style="margin-left:2px;width:40px;height:4px;background:#FF3B2F;transform:skewX(-24deg)"></span></span>
       </div>
     </div>
   </sc-if>
@@ -734,7 +733,7 @@
     <div style="margin:0 16px 16px;height:150px;border-radius:20px;background:#FF3B2F;color:#140C0A;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:18px;animation:slCasc .4s both">
       <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(20,12,10,.22) 1.1px,transparent 1.6px);background-size:6px 6px"></div>
       <div style="position:absolute;right:-30px;top:-40px;font:900 220px/1 Unbounded,sans-serif;color:#FFF4E6">S</div>
-      <span style="position:relative;display:flex"><span style="display:inline-flex;align-items:center;gap:14px;flex:none"><span style="flex:none;width:26px;height:34px;background:#140C0A;clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)"></span><span style="font:900 34px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:#140C0A;white-space:nowrap">SLOVO</span></span></span>
+      <span style="position:relative;display:flex"><span style="display:inline-flex;align-items:center;gap:14px;flex:none"><svg width="46" height="46" viewBox="0 0 100 100" style="flex:none;display:block"><polygon points="10,27 90,9 90,91 10,73" fill="#140C0A"></polygon><path d="M65.5,40 C65.5,33.5 59.5,30.5 52.5,30.5 C45.5,30.5 40,33.5 40,39.5 C40,46 47,47.2 53,48.8 C59.5,50.5 66,52.5 66,59.8 C66,66.5 60,69.5 52.5,69.5 C44.5,69.5 39,66.2 39,59.5" fill="none" stroke="#FF3B2F" stroke-width="11.5"></path></svg><span style="font:900 34px/1 Unbounded,sans-serif;letter-spacing:-.03em;color:#140C0A;white-space:nowrap">SLOVO</span></span></span>
     </div>
   </sc-if>
   <sc-if value="{{ subVoice }}" hint-placeholder-val="{{ false }}">
@@ -1426,7 +1425,7 @@ class Component extends DCLogic {
     v.subGoalN=GOALS[s.goal].n;v.subGoalT=['Одне слово — і серія жива. Для найзайнятіших.','Три слова — золота середина. Так вчать найчастіше.','П’ять слів — для тих, хто збирає словник.'][s.goal];
     const ws=s.sub==='widgets'?sel:1;
     v.wgW=['120px','250px','250px','160px'][ws];v.wgH=['120px','120px','250px','64px'][ws];v.wgR=ws===3?'18px':'26px';
-    v.wgBg=ws===3?'var(--ink)':R;v.wgFg=ws===3?'var(--bg)':K;v.wgGiant=ws===3?'transparent':C;
+    v.wgBg='var(--tile)';v.wgFg='var(--ink)';v.wgGiant='transparent';
     const fz=s.sub==='font'?sel:0;v.fsW=['22px','26px','30px'][fz];v.fsT=['15px','17px','20px'][fz];
     // tabs
     const tabOf=['feed','word','cat','fix'].includes(scr)?'feed':['games','game','over','cw'].includes(scr)?'games':scr==='saved'?'saved':'profile';

@@ -407,6 +407,50 @@ describe('The Widget Snapshot', () => {
     ]);
   });
 
+  // Widgets 15.1: the large widget shows a Word's example under its Definition.
+  it("carries a Word's first example as its `example`, and none for a Word without one or another kind", async () => {
+    const app = await run({
+      content: createMemoryContentPort({
+        categories,
+        words: [
+          word('w_lelitka', {
+            categoryId: 'nature',
+            examples: [
+              { text: 'На ялинці тремтіли срібні лелітки.', author: 'Автор' },
+              { text: 'Другий приклад.' },
+            ],
+          }),
+          word('w_bare', { categoryId: 'nature' }),
+        ],
+        corrections: [correction('c_one')],
+      }),
+    });
+
+    const snapshot = await snapshotOf(app);
+    const { entries } = snapshot;
+    expect(entries.find(({ id }) => id === 'w_lelitka')).toMatchObject({
+      example: 'На ялинці тремтіли срібні лелітки.',
+    });
+    expect(entries.find(({ id }) => id === 'w_bare')).not.toHaveProperty('example');
+    expect(entries.find(({ id }) => id === 'c_one')).not.toHaveProperty('example');
+    expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
+  });
+
+  it('refuses an example on an Entry other than a Word', async () => {
+    const snapshot = await snapshotOf(await run());
+    const correctionEntry = snapshot.entries.find(({ kind }) => kind === 'correction');
+    if (correctionEntry === undefined) throw new Error('No Correction');
+
+    expect(() =>
+      WidgetSnapshotSchema.parse({
+        ...snapshot,
+        entries: snapshot.entries.map((entry) =>
+          entry.id === correctionEntry.id ? { ...entry, example: 'Приклад.' } : entry,
+        ),
+      }),
+    ).toThrow();
+  });
+
   it('gives VoiceOver the headline and the second line in whole words, with no Stress mark', async () => {
     const app = await run({
       content: createMemoryContentPort({
@@ -737,6 +781,38 @@ describe("the widget's Streak and the lock-screen widget in the Widget Snapshot"
         goalRing: { on: '2026-10-16', xp: 3, goal: 20, met: false },
       }),
     ).toThrow();
+  });
+
+  // Widgets 15.1: the round lock-screen widget draws today's Daily Goal as a ring.
+  it("carries today's Daily Goal: the Words Seen today and the goal, dated today", async () => {
+    const snapshot = await snapshotOf(await run({ records: earned(), on: ring }));
+
+    expect(snapshot.dailyGoal).toEqual({ on: '2026-10-16', seen: 3, goal: 20 });
+    expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
+  });
+
+  it('carries no Daily Goal before the reader set one, or while the Daily Goal is off', async () => {
+    const records = earned();
+    records.delete('xp.word-goal');
+    const unset = await snapshotOf(await run({ records, on: ring }));
+    const off = await snapshotOf(
+      await run({ records: earned(), on: ring.filter((feature) => feature !== 'dailyGoal') }),
+    );
+
+    expect(unset).not.toHaveProperty('dailyGoal');
+    expect(off).not.toHaveProperty('dailyGoal');
+  });
+
+  it("carries no Daily Goal while the widget's Streak or statistics are off, or «Без лічильників» hides the counters", async () => {
+    for (const off of ['widgetGoalRing', 'statistics']) {
+      const app = await run({ records: earned(), on: ring.filter((feature) => feature !== off) });
+      expect(await snapshotOf(app)).not.toHaveProperty('dailyGoal');
+    }
+    const hidden = earned();
+    hidden.set('settings.hideStreak', 'true');
+    expect(await snapshotOf(await run({ records: hidden, on: ring }))).not.toHaveProperty(
+      'dailyGoal',
+    );
   });
 
   it('says the lock-screen widget is on only while its Feature Switch is', async () => {

@@ -20,6 +20,7 @@ import type { History } from '../saved/history';
 import { dateKeyOf, localDayOf, todayDate } from '../local-date';
 import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
+import type { XpLog } from '../progress/xp-log';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { Clock } from '../ports';
@@ -43,7 +44,10 @@ export interface Widget {
    * clock's time zone, while the Edition has the Word of the Day. It carries
    * the Streak, which the widget draws as its flame, while the widget's
    * Streak and statistics are on, with the Streak tomorrow keeps; «Без
-   * лічильників» hides it. It says whether the lock-screen widget is on.
+   * лічильників» hides it, and under the same rule today's Daily Goal, which
+   * the round lock-screen widget draws as a ring, once the reader set one. A
+   * Word carries its first example for the large widget. It says whether the
+   * lock-screen widget is on.
    */
   snapshot(strings: EditionStrings['notificationBody']): Promise<WidgetSnapshot | undefined>;
   /**
@@ -67,13 +71,11 @@ const entriesOf = (eligible: EligibleOfKind) => ('entries' in eligible ? eligibl
  */
 function widgetEntry(entry: ShownEntry): WidgetEntry {
   const row = buildEntryRow(entry);
-  return {
-    kind: entry.kind,
-    id: row.entryId,
-    headline: row.title,
-    secondLine: row.secondLine,
-    voiceOver: row.spoken,
-  };
+  const text = { headline: row.title, secondLine: row.secondLine, voiceOver: row.spoken };
+  if (entry.kind !== 'word') return { kind: entry.kind, id: entry.id, ...text };
+  // The large widget shows a Word's first example under its second line.
+  const example = entry.examples[0]?.text;
+  return { kind: 'word', id: entry.id, ...text, ...(example === undefined ? {} : { example }) };
 }
 
 /**
@@ -108,31 +110,55 @@ function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined 
 }
 
 type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;
+type WidgetDailyGoal = NonNullable<WidgetSnapshot['dailyGoal']>;
 
-/** The Streak the widget shows as its flame, or none while it is off or hidden. */
-async function streakOf({
+/**
+ * Whether the widgets show the reader's counters, the Streak and the Daily
+ * Goal: while the widget's Streak and statistics are on and «Без
+ * лічильників» doesn't hide them.
+ */
+async function countersShown({
   edition,
-  progress,
-  activeDays,
   userState,
-  clock,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
+  userState: Pick<UserState, 'read'>;
+}): Promise<boolean> {
+  if (!edition.isFeatureEnabled('widgetGoalRing')) return false;
+  // The counters are hidden while statistics are off.
+  if (!edition.isFeatureEnabled('statistics')) return false;
+  return (await userState.read(userStateRecords.noCounters)) !== true;
+}
+
+/** The Streak the widgets show, dated today, with the Streak tomorrow keeps. */
+function streakOf({
+  progress,
+  activeDays,
+  clock,
+}: {
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
-  userState: Pick<UserState, 'read'>;
   clock: Clock;
-}): Promise<WidgetStreak | undefined> {
-  if (!edition.isFeatureEnabled('widgetGoalRing')) return undefined;
-  // The Streak is hidden while statistics are off.
-  if (!edition.isFeatureEnabled('statistics')) return undefined;
-  if ((await userState.read(userStateRecords.noCounters)) === true) return undefined;
+}): WidgetStreak {
   return {
     on: dateKeyOf(todayDate(clock)),
     days: progress.state.streak,
     // A missed day breaks the Streak only once it ends (ADR 0066).
     tomorrow: activeDays.streakTomorrow,
   };
+}
+
+/** Today's Daily Goal as the round lock-screen widget draws it, or none before the reader set one. */
+function dailyGoalOf({
+  xpLog,
+  clock,
+}: {
+  xpLog: Pick<XpLog, 'state'>;
+  clock: Clock;
+}): WidgetDailyGoal | undefined {
+  const today = xpLog.state.dailyGoal;
+  if (today === null) return undefined;
+  return { on: dateKeyOf(todayDate(clock)), seen: today.seen, goal: today.goal };
 }
 
 /**
@@ -150,6 +176,7 @@ export function createWidget({
   progress,
   activeDays,
   userState,
+  xpLog,
   clock,
   opened,
 }: {
@@ -162,6 +189,7 @@ export function createWidget({
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
   userState: Pick<UserState, 'read'>;
+  xpLog: Pick<XpLog, 'state'>;
   clock: Clock;
   opened: Widget['opened'];
 }): Widget {
@@ -175,7 +203,9 @@ export function createWidget({
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
-      const streak = await streakOf({ edition, progress, activeDays, userState, clock });
+      const counters = await countersShown({ edition, userState });
+      const streak = counters ? streakOf({ progress, activeDays, clock }) : undefined;
+      const dailyGoal = counters ? dailyGoalOf({ xpLog, clock }) : undefined;
       return {
         format: WIDGET_SNAPSHOT_FORMAT,
         editionId: edition.id,
@@ -191,6 +221,7 @@ export function createWidget({
         })),
         ...(seenOn === undefined ? {} : { wordOfTheDaySeenOn: seenOn }),
         ...(streak === undefined ? {} : { streak }),
+        ...(dailyGoal === undefined ? {} : { dailyGoal }),
         ...(edition.isFeatureEnabled('lockScreenWidget') ? { lockScreenWidget: true } : {}),
       };
     },

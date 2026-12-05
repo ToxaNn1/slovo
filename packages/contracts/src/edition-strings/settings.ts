@@ -126,7 +126,12 @@ export const SettingsStringsSchema = z.strictObject({
   widgets: z.strictObject({
     title: TextSchema,
     subtitle: TextSchema,
-    previews: z.strictObject({ small: TextSchema, medium: TextSchema, lockScreen: TextSchema }),
+    previews: z.strictObject({
+      small: TextSchema,
+      medium: TextSchema,
+      large: TextSchema,
+      lockScreen: TextSchema,
+    }),
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
   privacy: z.strictObject({

@@ -2,20 +2,26 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SegmentedControl } from '../primitives/SegmentedControl';
-import { InvertedTokens, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { space } from '../tokens';
 import { SampleWidget, type SampleWidgetSize } from './WidgetGuide';
 
-/** How wide each preview is drawn, the board's 120, 250 and 160 points. */
-const WIDTHS: Record<SampleWidgetSize, number> = { small: 120, medium: 250, lockScreen: 160 };
+/** How wide each preview is drawn, the board's 120, 250, 250 and 160 points. */
+const WIDTHS: Record<SampleWidgetSize, number> = {
+  small: 120,
+  medium: 250,
+  large: 250,
+  lockScreen: 160,
+};
 
 /** The preview the screen opens on, as the board has it. */
 const FIRST: SampleWidgetSize = 'medium';
 
 /**
  * The widget previews of the Widgets screen: the widget drawn at the size the
- * reader picks, «Малий», «Середній» and, while the lock-screen widget is on,
- * «Екран блокування». A preview is only a look: the pick is kept by nothing
+ * reader picks, «Малий», «Середній», «Великий» and, while the lock-screen
+ * widget is on, «Екран блокування». It is drawn in the screen's own colour
+ * scheme, on the tile of the widget, as the Settings board has it. A preview is only a look: the pick is kept by nothing
  * and marked with no ✓, since the reader picks a widget's size on the home
  * screen. The drawing is a picture, so VoiceOver skips it. The
  * `testID` names each segment (`${testID}-small`) and the widget drawn
@@ -43,8 +49,8 @@ export function WidgetPreviews({
   const { colors, radii } = useTokens();
   const [shown, setShown] = useState<SampleWidgetSize>(FIRST);
   const sizes: readonly SampleWidgetSize[] = lockScreen
-    ? ['small', 'medium', 'lockScreen']
-    : ['small', 'medium'];
+    ? ['small', 'medium', 'large', 'lockScreen']
+    : ['small', 'medium', 'large'];
   // The lock-screen preview goes with its switch, so a pick of it falls back to the first.
   const size = sizes.includes(shown) ? shown : FIRST;
   return (
@@ -54,18 +60,16 @@ export function WidgetPreviews({
         importantForAccessibility="no-hide-descendants"
         style={[styles.stage, { backgroundColor: colors.surfaceSunken, borderRadius: radii.sheet }]}
       >
-        <InvertedTokens>
-          <View style={[styles.place, { width: WIDTHS[size] }]}>
-            <SampleWidget
-              testID={`${testID}-widget-${size}`}
-              size={size}
-              mode={mode}
-              lemma={lemma}
-              definition={definition}
-              style={styles.fill}
-            />
-          </View>
-        </InvertedTokens>
+        <View style={[styles.place, { width: WIDTHS[size] }]}>
+          <SampleWidget
+            testID={`${testID}-widget-${size}`}
+            size={size}
+            mode={mode}
+            lemma={lemma}
+            definition={definition}
+            style={styles.fill}
+          />
+        </View>
       </View>
       <SegmentedControl
         accessibilityLabel={accessibilityLabel}

@@ -69,13 +69,18 @@ function GuideStep({
   );
 }
 
-/** The sizes a widget is drawn at: the home screen's two and the lock screen's. */
-export type SampleWidgetSize = 'small' | 'medium' | 'lockScreen';
+/** The sizes a widget is drawn at: the home screen's three and the lock screen's. */
+export type SampleWidgetSize = 'small' | 'medium' | 'large' | 'lockScreen';
 
 /** How far the Word shrinks to fit before it would wrap, the widget's `minimumScaleFactor`. */
 const WIDGET_LEMMA_MIN_SCALE = 0.4;
 
-/** A widget of the drawing: the mode's name, the Word, and the short line on the medium one. */
+/**
+ * A widget of the drawing, in the look of the widget (XWidgets `c`, the
+ * Settings board): the mode's name on a red sticker, the Word over a red bar
+ * and, on the medium and the large one, the short line, on the tile outlined
+ * in ink over a hard red shadow.
+ */
 export function SampleWidget({
   size,
   mode,
@@ -93,38 +98,64 @@ export function SampleWidget({
   style?: StyleProp<ViewStyle>;
 }) {
   const tokens = useTokens();
-  const { colors } = tokens;
+  const { colors, colorScheme } = tokens;
+  const wide = size === 'medium' || size === 'large';
+  // The lock screen's widget is one colour, the system's (XLockWidgets): no sticker, outline, shadow or bar.
+  const lock = size === 'lockScreen';
+  const lemmaRole = wide ? 'widgetLemma' : 'widgetSmallLemma';
   return (
     <View
       testID={testID}
-      style={[styles.widget, sizeStyles[size], { backgroundColor: colors.background }, style]}
+      style={[
+        styles.widget,
+        sizeStyles[size],
+        lock
+          ? { backgroundColor: colors.tileEdge, borderWidth: 0 }
+          : {
+              backgroundColor: colors.tile,
+              // The board's ink outline: the ink on light, the tile's dark edge on dark.
+              borderColor: colorScheme === 'light' ? colors.ink : colors.tileEdge,
+              boxShadow: [
+                {
+                  offsetX: widgetDrawing.shadow,
+                  offsetY: widgetDrawing.shadow,
+                  blurRadius: 0,
+                  color: colors.accent,
+                },
+              ],
+            },
+        style,
+      ]}
     >
-      <Text
-        {...roleTextSize('widgetMode')}
-        numberOfLines={1}
-        style={[typeStyle('widgetMode', tokens), { color: colors.decor }]}
-      >
-        {mode}
-      </Text>
+      <View style={lock ? undefined : [styles.sticker, { backgroundColor: colors.accent }]}>
+        <Text
+          {...roleTextSize('widgetMode')}
+          numberOfLines={1}
+          style={[
+            typeStyle('widgetMode', tokens),
+            { color: lock ? colors.muted : colors.onAccent },
+          ]}
+        >
+          {mode}
+        </Text>
+      </View>
       <View style={styles.widgetWord}>
         <Text
-          {...roleTextSize(size === 'medium' ? 'widgetLemma' : 'widgetSmallLemma')}
+          {...roleTextSize(lemmaRole)}
           // As the widget draws it: a single Word shrinks on one line, words wrap between them, none is cut.
           numberOfLines={lemma.includes(' ') ? 3 : 1}
           adjustsFontSizeToFit
           minimumFontScale={WIDGET_LEMMA_MIN_SCALE}
-          style={[
-            typeStyle(size === 'medium' ? 'widgetLemma' : 'widgetSmallLemma', tokens),
-            { color: colors.ink },
-          ]}
+          style={[typeStyle(lemmaRole, tokens), { color: colors.ink }]}
         >
           {lemma}
         </Text>
-        {size === 'medium' && (
+        {!lock && <View style={[styles.bar, { backgroundColor: colors.accent }]} />}
+        {wide && (
           <Text
             {...roleTextSize('widgetLine')}
-            numberOfLines={1}
-            style={[typeStyle('widgetLine', tokens), { color: colors.ink }]}
+            numberOfLines={size === 'large' ? 4 : 2}
+            style={[typeStyle('widgetLine', tokens), { color: colors.muted }]}
           >
             {definition}
           </Text>
@@ -323,20 +354,35 @@ const styles = StyleSheet.create({
   },
   widget: {
     justifyContent: 'space-between',
-    padding: space[4],
+    gap: widgetDrawing.widgetGap,
+    padding: widgetDrawing.widgetPadding,
+    borderWidth: widgetDrawing.border,
     borderRadius: widgetDrawing.widgetRadius,
-    overflow: 'hidden',
   },
-  widgetWord: { gap: space[1] },
+  sticker: {
+    alignSelf: 'flex-start',
+    marginLeft: widgetDrawing.sticker.inset,
+    paddingVertical: widgetDrawing.sticker.paddingVertical,
+    paddingHorizontal: widgetDrawing.sticker.paddingHorizontal,
+    transform: [{ skewX: widgetDrawing.sticker.skew }],
+  },
+  widgetWord: { gap: widgetDrawing.widgetGap },
+  bar: {
+    marginLeft: widgetDrawing.bar.inset,
+    width: widgetDrawing.bar.width,
+    height: widgetDrawing.bar.height,
+    transform: [{ skewX: widgetDrawing.bar.skew }],
+  },
   caption: { textAlign: 'center' },
 });
 
 const sizeStyles = StyleSheet.create({
   small: { flex: 1, aspectRatio: 1 },
   medium: { aspectRatio: widgetDrawing.mediumAspectRatio },
+  large: { aspectRatio: 1 },
   lockScreen: {
     aspectRatio: widgetDrawing.lockScreenAspectRatio,
-    padding: space[3],
+    padding: space[2],
     borderRadius: widgetDrawing.lockScreenRadius,
   },
 });

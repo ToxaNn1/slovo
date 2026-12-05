@@ -15,6 +15,8 @@ struct ModeContent {
   let wordOfTheDaySeenOn: String?
   let streak: WidgetStreak?
   let lockScreenWidget: Bool
+  /// Whether the mode is Усі слова, whose medium widget sleeps once the Word of the Day is Seen.
+  let allEntries: Bool
 
   init(of snapshot: WidgetSnapshot?, _ configuration: ChooseMode) {
     self.init(of: snapshot, mode: configuration.mode, collectionId: configuration.collection?.id)
@@ -27,6 +29,7 @@ struct ModeContent {
     wordOfTheDaySeenOn = snapshot?.wordOfTheDaySeenOn
     streak = snapshot?.streak
     lockScreenWidget = snapshot?.lockScreenWidget ?? false
+    allEntries = mode == .allEntries
     switch mode {
     case .allEntries:
       overline = Self.text("allEntries")

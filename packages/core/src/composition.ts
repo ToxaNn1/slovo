@@ -314,6 +314,7 @@ export async function openComposition({
       progress,
       activeDays,
       userState,
+      xpLog,
       clock,
       opened: openings.from('widget', openedFromOutside),
     }),
