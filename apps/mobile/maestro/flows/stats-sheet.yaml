@@ -2,6 +2,8 @@
 # cell before a finished Game and no Active Days calendar,
 # a tap outside and a swipe down close it, and a heart in the Feed grows its
 # Favorites count.
+# The sheet's own frame is found by `stats-sheet-panel`: its root
+# `stats-sheet` never reaches the accessibility tree (#2532).
 # A subflow of `smoke.yaml`; run it from there. It clears the app's state.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
@@ -30,7 +32,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     point: 50%, 12%
 - assertNotVisible:
-    id: stats-sheet
+    id: stats-sheet-panel
 # A fresh install shows the swipe hint over the card's actions: a tap hides it.
 - runFlow:
     when:
@@ -64,10 +66,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: stats-favorites
     text: 1, в Улюбленому
 - takeScreenshot: stats-sheet-favorite
-# A swipe down on the grabber closes it.
+# A swipe down on the sheet's top strip closes it.
 - swipe:
     from:
-      id: stats-sheet-grabber
+      id: stats-sheet-drag-strip
     direction: DOWN
 - assertNotVisible:
-    id: stats-sheet
+    id: stats-sheet-panel
