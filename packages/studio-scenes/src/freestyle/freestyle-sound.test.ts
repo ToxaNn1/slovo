@@ -5,6 +5,7 @@ import {
   FREESTYLE_AUDIO_TAGS,
   FREESTYLE_BED_VOLUME,
   freestyleBedVolume,
+  freestyleCueFrames,
   freestyleSoundCues,
   Sound,
 } from './freestyle-sound';
@@ -114,6 +115,24 @@ describe('the sounds a module places', () => {
   it('lets a video without an end card place a cue up to its last frame', () => {
     const cues = cuesOf(() => h(Sound, { id: 'pop', at: 299 }), { seconds: 10, endCard: false });
     expect(cues).toEqual([{ sound: 'pop', at: 299, volume: 0.8 }]);
+  });
+
+  it("stops a module's cue as the end card starts, so the 30 s 'pad' never plays over it", () => {
+    const [pad] = cuesOf(() => h(Sound, { id: 'pad', at: 200, volume: 0.3 }));
+    if (pad === undefined) throw new Error('No pad cue.');
+    expect(freestyleCueFrames(pad, video)).toBe(40);
+    const [last] = cuesOf(() => h(Sound, { id: 'pad', at: 290 }), {
+      seconds: 10,
+      endCard: false,
+    });
+    if (last === undefined) throw new Error('No cue on the last frames.');
+    expect(freestyleCueFrames(last, { seconds: 10, endCard: false })).toBe(10);
+  });
+
+  it('plays our chime to the end of the end card', () => {
+    const chime = freestyleSoundCues(() => h('svg', {}), api, video).at(-1);
+    if (chime === undefined) throw new Error('No chime.');
+    expect(freestyleCueFrames(chime, video)).toBe(60);
   });
 
   it('draws nothing itself', () => {

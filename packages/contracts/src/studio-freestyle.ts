@@ -209,7 +209,11 @@ export const STUDIO_SOUNDS = [
   { id: 'crack', kind: 'synthesised', meaning: 'a snap and small crackles, something cracking' },
   { id: 'chime', kind: 'synthesised', meaning: 'two soft bell strikes, rising' },
   { id: 'beat', kind: 'synthesised', meaning: 'one bar of drums and bass at 120 BPM' },
-  { id: 'horn', kind: 'synthesised', meaning: 'a shout through a megaphone' },
+  {
+    id: 'horn',
+    kind: 'synthesised',
+    meaning: "Рупор's call: a soft, hollow minor chord through a muffled horn",
+  },
   {
     id: 'miss',
     kind: 'synthesised',
@@ -229,7 +233,7 @@ export const STUDIO_SOUNDS = [
   {
     id: 'pad',
     kind: 'bed',
-    meaning: 'a slow, dark D minor chord that breathes for 30 s, fading in over 0.5 s',
+    meaning: 'a slow, dark D minor chord that breathes for 30 s, fading in over 0.8 s',
   },
   { id: 'goose', kind: 'recorded', meaning: 'geese honking' },
   { id: 'duck', kind: 'recorded', meaning: 'one duck quack' },
