@@ -1,13 +1,23 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
-import { dashboard, feedHeader, space, typeStyle, wedges, roleTextSize } from '../tokens';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import {
+  dashboard,
+  feedHeader,
+  space,
+  splashMotion,
+  typeStyle,
+  wedges,
+  roleTextSize,
+} from '../tokens';
 
 /**
- * The Feed's header, from the design: the red wedge and the app's name
+ * The Feed's header, from the design: the mark (the splash's red wedge with
+ * the cream S) and the app's name
  * (`wordmark`, the Latin one, not the splash's) at the
  * start, today and the Streak pill (`streak`) at the end. VoiceOver reads the
  * wordmark as the screen's header. The Dashboard's header (`logo` `plate`)
@@ -26,7 +36,7 @@ export function FeedHeader({
   wordmark: string;
   today: string;
   streak: ReactNode;
-  /** The red wedge before the name, as the Feed's, or the ink plate under it, as the Dashboard's. */
+  /** The mark before the name, as the Feed's, or the ink plate under it, as the Dashboard's. */
   logo?: 'wedge' | 'plate';
   /** What a tap on the logo does, and how VoiceOver names it; none, a plain header. */
   onLogo?: { label: string; onPress: () => void } | undefined;
@@ -34,15 +44,25 @@ export function FeedHeader({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  // The S is cream in both Themes: the light Theme's background.
+  const cream = useSchemeColors('light').background;
   const mark =
     logo === 'wedge' ? (
       <>
-        <Wedge
-          points={wedges.logo}
-          color={colors.accent}
-          width={feedHeader.logoWedge.width}
-          height={feedHeader.logoWedge.height}
-        />
+        <Svg
+          width={feedHeader.mark}
+          height={feedHeader.mark}
+          viewBox="0 0 100 100"
+          accessible={false}
+        >
+          <Polygon points={splashMotion.wedge.points} fill={colors.accent} />
+          <Path
+            d={splashMotion.s.path}
+            fill="none"
+            stroke={cream}
+            strokeWidth={splashMotion.s.stroke}
+          />
+        </Svg>
         <Text {...roleTextSize('logo')} style={[typeStyle('logo', tokens), { color: colors.ink }]}>
           {wordmark}
         </Text>
@@ -53,8 +73,8 @@ export function FeedHeader({
           <Wedge points={wedges.logoPlate} color={colors.ink} width="100%" height="100%" />
         </View>
         <Text
-          {...roleTextSize('logo')}
-          style={[typeStyle('logo', tokens), { color: colors.background }]}
+          {...roleTextSize('plateLogo')}
+          style={[typeStyle('plateLogo', tokens), { color: colors.background }]}
         >
           {wordmark}
         </Text>
