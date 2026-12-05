@@ -1477,8 +1477,8 @@ export const feedTypeRoles = {
   railWord: role('word', '800', 19, 20.9),
   /** The «ЗНАЮ» stamp on a known word's card. */
   railKnown: role('word', '800', 12, 12, 1, 'uppercase'),
-  /** The Stress and part of speech on a word card. */
-  railMeta: role('ui', '500', 15, 15),
+  /** The Stress and part of speech on a word card: the line is taller than the size, so the mark over «і», above its dot, is not cut off. */
+  railMeta: role('ui', '500', 15, 21),
   /** The Definition on a word card. */
   railMeaning: role('ui', '400', 15, 21),
 } as const satisfies Record<string, TypeRoleSpec>;
