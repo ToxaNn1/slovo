@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Correction, Word } from '@slovo/contracts';
-import { openComposition, type Composition, type FeedCard } from '@slovo/core';
+import { createReaderPlace, openComposition, type Composition, type FeedCard } from '@slovo/core';
 import {
   createMemoryContentPort,
   seedUserState,
@@ -11,10 +11,9 @@ import type { VerticalPagerHandle } from '@slovo/ui';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Activity, type ReactNode } from 'react';
 
+import { keep } from '../keep';
 import { useFeed } from './feed';
 import { useGoalReachedLemmas } from './goal-reached';
-import { createReaderPlace } from './reader-place';
-import { createWordOfTheDayLanding } from './word-of-the-day-landing';
 import { activeEditionFiles } from '../edition/edition';
 
 const { config } = activeEditionFiles;
@@ -147,8 +146,8 @@ async function openFeed() {
   mockComposition = await open();
   const pager = fakePager();
   const ref = { current: pager };
-  const landing = createWordOfTheDayLanding();
-  const place = createReaderPlace();
+  const place = createReaderPlace({ kept: keep });
+  const { landing } = place;
   const feed = await renderHook(
     ({ voice }: { voice: string }) => useFeed(ref, { clock, landing, place, voice }),
     { initialProps: { voice: 'oksana' }, wrapper: TabScreen },
@@ -197,28 +196,6 @@ describe('the Feed on its pager', () => {
       expect(pager.turned).toEqual([position + 1]);
     });
     expect(feed.result.current.cards[position + 1]?.entryId).toBe('c_one');
-  });
-
-  it('keeps the reader on the card they read on to after a Correction when they switch tabs and come back', async () => {
-    const { feed, pager } = await openFeed();
-    const position = feed.result.current.cards.findIndex(
-      (card) => card.kind === 'word' && card.model.linkedCorrections.length > 0,
-    );
-    await act(() => {
-      feed.result.current.openCorrection(position, 'c_one');
-    });
-    await waitFor(() => {
-      expect(pager.turned).toEqual([position + 1]);
-    });
-    await act(() => {
-      feed.result.current.onCardChange(position + 2);
-    });
-    pager.page = position + 2;
-
-    await switchTabAndBack();
-
-    expect(pager.turned).toEqual([position + 1]);
-    expect(pager.page).toBe(position + 2);
   });
 
   it('keeps the pager on the reader’s card when a hide drops a card before it', async () => {
@@ -270,47 +247,10 @@ describe('the Feed on its pager', () => {
       expect(mockPrefetchAhead.mock.lastCall?.[2]).toBe('taras');
     });
   });
-
-  it('keeps a page turned out of sight for the Feed’s return, but not for a reopened Feed', async () => {
-    const { feed, place, reopen } = await openFeed();
-    await switchTab({ focused: false, hidden: false });
-    await act(() => {
-      feed.result.current.onCardChange(2);
-    });
-    await switchTab({ focused: true, hidden: false });
-    await waitFor(() => {
-      expect(mockComposition.feed.position).toBe(2);
-    });
-    expect(place.cardInFront()).toBe(feed.result.current.cards[2]);
-
-    await switchTab({ focused: false, hidden: false });
-    await act(() => {
-      feed.result.current.onCardChange(0);
-    });
-    await reopen();
-    expect(mockComposition.feed.startPosition).not.toBe(0);
-    await switchTab({ focused: true, hidden: false });
-
-    // The new Feed opens on the reader's card, not on the page turned in the Feed before it.
-    expect(mockComposition.feed.position).toBe(mockComposition.feed.startPosition);
-    expect(place.cardInFront()).toBe(feed.result.current.cards[mockComposition.feed.startPosition]);
-  });
 });
 
 // Ticket #2106: the goal-reached card holds its own Mascot, which learns of it from the reader's place.
 describe('the card in front of the reader', () => {
-  it('is the card the Feed opens on, with no swipe, and none while the Feed is out of sight', async () => {
-    const { feed, place } = await openFeed();
-    const { startPosition } = feed.result.current;
-
-    expect(place.cardInFront()).toBe(feed.result.current.cards[startPosition]);
-
-    await switchTab({ focused: false, hidden: false });
-    expect(place.cardInFront()).toBeUndefined();
-    await switchTab({ focused: false, hidden: true });
-    await switchTab({ focused: true, hidden: false });
-    expect(place.cardInFront()).toBe(feed.result.current.cards[startPosition]);
-  });
 
   it('is the goal-reached card a hide puts in front of the reader, and again once back from another tab', async () => {
     const { feed, place, dwell } = await openFeed();

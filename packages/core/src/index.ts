@@ -45,6 +45,14 @@ export {
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
 export { type Favorite } from './saved/favorites';
 export { isTodaysWordOfTheDay, type Feed } from './feed/feed';
+export {
+  createReaderPlace,
+  type FeedOpener,
+  type FeedPager,
+  type LandingAsked,
+  type ReaderPlace,
+  type WordOfTheDayLanding,
+} from './feed/reader-place';
 export { categoryFeedPage, type CategoryFeedPage } from './feed/category-feed';
 export { collectionFeedPage } from './feed/collection-feed';
 export {
