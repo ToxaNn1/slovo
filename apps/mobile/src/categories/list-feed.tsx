@@ -224,7 +224,7 @@ function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
       slots={slots}
       kicker={kicker}
       // Right under the back tile's row, on the same page as in the Feed.
-      page={{ testID, clearance: { framed: 0, scrolled: 0 } }}
+      page={{ testID }}
     />
   );
 }

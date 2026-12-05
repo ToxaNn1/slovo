@@ -7,6 +7,8 @@ import {
   SaveProgressCard,
   EndOfCycleCard,
   EntryCard,
+  FeedHeaderBar,
+  FeedPageFrame,
   FirstWeekCard,
   GesturesHintSheet,
   RevealPace,
@@ -20,6 +22,8 @@ import {
   YesterdayCard,
   type VerticalPagerHandle,
   useGesturesDemo,
+  type FeedHeaderRows,
+  type FeedPageLayout,
 } from '@slovo/ui';
 import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
@@ -36,14 +40,7 @@ import { gameModeStrings } from '@/game/game-modes';
 import { wordOfTheDayLanding } from '@/feed/word-of-the-day-landing';
 import { readerPlace } from '@/feed/reader-place';
 import { useFirstWeekStreak } from '@/feed/first-week';
-import {
-  entryPage,
-  FeedHeaderBar,
-  FeedPageFrame,
-  useFeedHeaderRows,
-  type FeedHeaderRows,
-  type FeedPageLayout,
-} from '@/feed/feed-page';
+import { useFeedHeaderRows } from '@/feed/feed-page';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useGesturesHint } from '@/feed/gestures-hint';
@@ -257,7 +254,8 @@ const FeedPage = memo(function FeedPage({
         <EndOfCycleCard />
       </FeedPageFrame>
     );
-  const page = entryPage(header, position);
+  // The card lays out its own page, under the room its Feed page leaves it.
+  const page = { testID: `feed-card-${String(position)}` };
   if (card.kind === 'tip')
     return (
       <FeedPageFrame position={position} header={header}>
