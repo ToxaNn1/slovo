@@ -7,10 +7,10 @@ import {
   type Clock,
   type Composition,
   type ContentReadPort,
-  type Feed,
   type FeedCard,
   type UserStatePort,
 } from '../index';
+import type { Feed } from '../feed/feed';
 import { SEEN_DWELL_MS } from '../feed/feed';
 import { createMemoryContentPort } from '../testing';
 import { RARITIES, type Category } from '@slovo/contracts';
