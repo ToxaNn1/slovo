@@ -271,6 +271,21 @@ describe('the Categories of Words chosen on «Теми»', () => {
     expect(places(app)['mind']).toBe('in');
   });
 
+  it('settle a choice of no Categories at once, changing nothing in the Mix', async () => {
+    const time = fakeSchedule();
+    const { app, told } = await open({ schedule: time.schedule });
+    let kept = false;
+
+    void app.chosenMix.chooseCategories([], false).then(() => {
+      kept = true;
+    });
+    await time.pass();
+
+    expect(kept).toBe(true);
+    expect(told).not.toHaveBeenCalled();
+    expect(app.mix.state.categoryIds).toEqual(['body', 'mind', 'home']);
+  });
+
   it('are kept at once without a Schedule', async () => {
     const { app } = await open();
 

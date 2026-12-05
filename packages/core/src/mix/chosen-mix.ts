@@ -145,7 +145,8 @@ export function openChosenMix({
     cancelWait = undefined;
     const told = asked;
     asked = undefined;
-    if (waiting.size === 0 || told === undefined) return;
+    if (told === undefined) return;
+    if (waiting.size === 0) return told.resolve();
     const choices = [...waiting];
     waiting.clear();
     const turn = {};
