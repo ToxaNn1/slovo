@@ -364,6 +364,7 @@ export function createApp({
   const adminAnalytics = createAdminAnalytics({
     posthog,
     counters: counterStore,
+    links: createCollectionLinkStore(database),
     accounts: authenticator,
     records: userRecords,
     clock,

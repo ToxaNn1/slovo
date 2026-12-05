@@ -577,6 +577,9 @@ export function adminProcedures({
         medianVisitSeconds,
         minutesByDay: [...minutesByDay],
         minutesPerReader,
+        retention: [...read.value.retention],
+        entriesPerVisit: read.value.entriesPerVisit,
+        entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
         fetchedAt: read.fetchedAt.toISOString(),
       };
     }),
@@ -613,6 +616,58 @@ export function adminProcedures({
       };
     }),
 
+    analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
+      const read = await analytics.habits(editionIdsOf(input.editionId, errors), periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { quickQuestions, ...rows } = read.value;
+      return {
+        dailyGoalsChosen: [...rows.dailyGoalsChosen],
+        dailyGoalsMetByDay: [...rows.dailyGoalsMetByDay],
+        streaksBrokenByDay: [...rows.streaksBrokenByDay],
+        freezesUsedByDay: [...rows.freezesUsedByDay],
+        breaksStartedByDay: [...rows.breaksStartedByDay],
+        levelsReached: [...rows.levelsReached],
+        badgesEarned: [...rows.badgesEarned],
+        dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
+        reviewAnswers: [...rows.reviewAnswers],
+        quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
+        moodsChosen: [...rows.moodsChosen],
+        moodsUnpickedByDay: [...rows.moodsUnpickedByDay],
+        moodsSkippedByDay: [...rows.moodsSkippedByDay],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
+      const editionIds = editionIdsOf(input.editionId, errors);
+      const read = await analytics.contentUse(editionIds, periodOf(input));
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      // A Category by its name in the Editions read; one they no longer have keeps its id.
+      const names = new Map(
+        served
+          .filter(({ config }) => editionIds.includes(config.id))
+          .flatMap(({ config }) =>
+            config.categories.map(({ id, displayName }) => [id, displayName]),
+          ),
+      );
+      const { marksByCategory, ...cards } = read.value;
+      return {
+        marksByRarity: [...cards.marksByRarity],
+        marksByCategory: marksByCategory.map((row) => ({
+          ...row,
+          key: names.get(row.key) ?? row.key,
+        })),
+        marksByEntryKind: [...cards.marksByEntryKind],
+        pronunciations: [...cards.pronunciations],
+        historyOpens: [...cards.historyOpens],
+        favoritesAdded: [...cards.favoritesAdded],
+        favoritesRemoved: [...cards.favoritesRemoved],
+        shares: [...cards.shares],
+        searchesWithoutResult: [...cards.searchesWithoutResult],
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     variantResults: os.variantResults.handler(async ({ input, errors }) => {
       const read = await analytics.variants(editionIdsOf(input.editionId, errors), input.feature);
       if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
@@ -631,12 +686,50 @@ export function adminProcedures({
       };
     }),
 
+    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(async ({ input, errors }) => {
+      const read = await analytics.onboardingChoices(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { funnel, settings, nps } = read.value;
+      return {
+        funnel: funnel === null ? null : { ...funnel, steps: [...funnel.steps] },
+        settings: settings.map(({ setting, values }) => ({ setting, values: [...values] })),
+        nps: nps === null ? null : { ...nps, scores: [...nps.scores] },
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => {
       const { answers, countedFrom } = await analytics.onboarding(
         editionIdsOf(input.editionId, errors),
         periodOf(input),
       );
       return { answers: [...answers], countedFrom: countedFrom ?? null };
+    }),
+
+    analyticsFavoritesAdds: os.analyticsFavoritesAdds.handler(async ({ input, errors }) => {
+      const weeks = await analytics.favoritesAdds(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
+    }),
+
+    collectionLinks: os.collectionLinks.handler(async ({ input, errors }) => {
+      const { links, total } = await analytics.collectionLinks(
+        editionIdsOf(input.editionId, errors),
+        input.page ?? 1,
+      );
+      return {
+        links: links.map(({ name, entries, createdAt }) => ({
+          name,
+          entries,
+          createdAt: createdAt.toISOString(),
+        })),
+        total,
+      };
     }),
 
     readerCounts: os.readerCounts.handler(async ({ input, errors }) => {

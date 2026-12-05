@@ -1,4 +1,10 @@
-import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
+import {
+  ALL_EDITIONS,
+  type AnalyticsCount,
+  type GameModeCounts,
+  type ScreenTaps,
+} from '@slovo/contracts/admin-api';
+import type { AnalyticsOverview } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
@@ -11,11 +17,14 @@ import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/ana
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
-import { NoData } from '../components/no-data';
+import { NO_DATA, NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
 import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
+import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
+import { ContentLists } from '../components/content-lists';
+import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { VariantResult } from '../components/variant-result';
 import { cn } from '../lib/utils';
@@ -37,6 +46,7 @@ const TAB_NAMES: Readonly<Record<AnalyticsTab, string>> = {
   overview: 'Огляд',
   audience: 'Аудиторія',
   content: 'Вміст',
+  habits: 'Звички й поступ',
   games: 'Ігри',
   screens: 'Екрани',
   onboarding: 'Онбординг і налаштування',
@@ -203,7 +213,7 @@ function OverviewTab() {
             className={NARROW}
             note={
               data.visitsByDay.length === 0
-                ? undefined
+                ? `Медіана відвідин: ${NO_DATA}`
                 : `Медіана відвідин: ${duration(data.medianVisitSeconds)}`
             }
           >
@@ -221,9 +231,77 @@ function OverviewTab() {
           >
             <DayArea rows={data.minutesByDay} gradient="sun" />
           </Panel>
+          <Panel label="Утримання" meta="за тижнем перших відвідин" className={WIDE}>
+            <RetentionTable cohorts={data.retention} />
+          </Panel>
+          <Panel
+            label="Записи за одні відвідини"
+            meta="середнє"
+            className={NARROW}
+            note={
+              data.entriesPerVisit === null
+                ? undefined
+                : `У середньому ${minutes(data.entriesPerVisit)} запису за одні відвідини`
+            }
+          >
+            {data.entriesPerVisit === null ? (
+              <NoData />
+            ) : (
+              <>
+                <DayArea
+                  rows={data.entriesPerVisitByDay.map(({ key, average }) => ({
+                    key,
+                    count: average,
+                  }))}
+                  gradient="mint"
+                />
+                <p className="text-xs text-subtle">
+                  Середнє: переглянуті записи, поділені на відвідини, бо події не знають своїх
+                  відвідин
+                </p>
+              </>
+            )}
+          </Panel>
         </div>
       )}
     </>
+  );
+}
+
+/** A week's Monday `YYYY-MM-DD` as `DD.MM`. */
+const shortWeek = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+
+/** A retention share, or nothing for a day not reached yet. */
+const share = (percent: number | null) => (percent === null ? '' : `${String(percent)} %`);
+
+/** The first-Visit weeks: the readers of each and the share active on day 1, 7 and 30. */
+function RetentionTable({ cohorts }: { readonly cohorts: AnalyticsOverview['retention'] }) {
+  if (cohorts.length === 0) return <NoData />;
+  const head = 'px-2 pb-1 font-normal';
+  const cell = 'px-2 py-1 font-mono';
+  return (
+    <table className="w-full text-left text-[13px]">
+      <thead className="text-xs text-subtle">
+        <tr>
+          <th className={head}>Тиждень перших відвідин</th>
+          <th className={head}>Читачі</th>
+          <th className={head}>День 1</th>
+          <th className={head}>День 7</th>
+          <th className={head}>День 30</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cohorts.map(({ week, readers, day1, day7, day30 }) => (
+          <tr key={week}>
+            <td className={cell}>{shortWeek(week)}</td>
+            <td className={cell}>{readers}</td>
+            <td className={cell}>{share(day1)}</td>
+            <td className={cell}>{share(day7)}</td>
+            <td className={cell}>{share(day30)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -282,6 +360,12 @@ function ContentTab() {
     queryFn: () => adminApi.analyticsContent({ editionId, ...days }),
     retry: false,
   });
+  const use = useQuery({
+    queryKey: ['analyticsContentUse', editionId, days],
+    queryFn: () => adminApi.analyticsContentUse({ editionId, ...days }),
+    retry: false,
+  });
+  useReadTime(use.data?.fetchedAt);
   return (
     <>
       {content.isPending && (
@@ -291,6 +375,12 @@ function ContentTab() {
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}
+      {use.isError && <PostHogDown />}
+      {use.isPending && (
+        <SkeletonCards shapes={['list', 'list', 'list']} className="min-[1100px]:grid-cols-3" />
+      )}
+      {use.data !== undefined && <ContentUse use={use.data} />}
+      <ContentLists editionId={editionId} days={days} />
     </>
   );
 }
@@ -425,7 +515,11 @@ function ScreensTab() {
   );
 }
 
-/** «Онбординг і налаштування»: the questionnaire answers, named by the Editions' options. */
+/**
+ * «Онбординг і налаштування»: the onboarding funnel, the settings chosen and
+ * the NPS over the period, and the questionnaire answers, named by the
+ * Editions' options.
+ */
 function OnboardingTab() {
   const { edition, editionId, days } = useFilters();
   const onboarding = useQuery({
@@ -433,9 +527,34 @@ function OnboardingTab() {
     queryFn: () => adminApi.analyticsOnboarding({ editionId, ...days }),
     retry: false,
   });
+  const choices = useQuery({
+    queryKey: ['analyticsOnboardingChoices', editionId, days],
+    queryFn: () => adminApi.analyticsOnboardingChoices({ editionId, ...days }),
+    retry: false,
+  });
   const cards = useEditionCards(edition);
+  useReadTime(choices.data?.fetchedAt);
   return (
     <>
+      {choices.isError && <PostHogDown />}
+      {choices.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {choices.data !== undefined && (
+        <div className={GRID}>
+          <OnboardingFunnel funnel={choices.data.funnel} className={THIRD} />
+          <SettingChoices
+            settings={choices.data.settings}
+            cards={cards.data ?? []}
+            className={THIRD}
+          />
+          <NpsScores nps={choices.data.nps} className={THIRD} />
+        </div>
+      )}
       {onboarding.isPending && <SkeletonCards shapes={['list', 'list']} />}
       {onboarding.data !== undefined && (
         <QuestionnaireAnswers
@@ -453,10 +572,134 @@ function OnboardingTab() {
   );
 }
 
+const PLURAL = new Intl.PluralRules('uk-UA');
+const WORDS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'слово',
+  few: 'слова',
+};
+const ANSWERS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'відповідь',
+  few: 'відповіді',
+};
+
+/** A Daily Goal as the Власник reads it: «Без цілі» or «25 слів». */
+function goalName(key: string): string {
+  if (key === 'none') return 'Без цілі';
+  const words = WORDS[PLURAL.select(Number(key))] ?? 'слів';
+  return `${key} ${words}`;
+}
+
+const MARKS: Readonly<Record<string, string>> = { known: 'Знаю', unknown: 'Не знаю' };
+
+/** How many Quick Questions were answered, and the share right: «180 відповідей · правильних 72 %». */
+function quickQuestionsLine({
+  answered,
+  rightPercent,
+}: {
+  answered: number;
+  rightPercent: number;
+}) {
+  const answers = ANSWERS[PLURAL.select(answered)] ?? 'відповідей';
+  return `${String(answered)} ${answers} · правильних ${String(rightPercent)} %`;
+}
+
+/**
+ * «Звички й поступ»: the Daily Goals, the Streaks, the progress, the learning
+ * and the Moods over the period, each card «Немає даних» while its event
+ * never came.
+ */
+function HabitsTab() {
+  const { editionId, days } = useFilters();
+  const habits = useQuery({
+    queryKey: ['analyticsHabits', editionId, days],
+    queryFn: () => adminApi.analyticsHabits({ editionId, ...days }),
+    retry: false,
+  });
+  const data = habits.data;
+  useReadTime(data?.fetchedAt);
+  const byDay = (label: string, rows: readonly AnalyticsCount[]) => (
+    <Panel label={label} meta="за днями" className={THIRD}>
+      <DayColumns rows={rows} />
+    </Panel>
+  );
+  return (
+    <>
+      {habits.isError && <PostHogDown />}
+      {habits.isPending && (
+        <Loading className={GRID}>
+          <SkeletonCard shape="list" className={WIDE} />
+          <SkeletonCard shape="text" className={NARROW} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+          <SkeletonCard shape="text" className={THIRD} />
+        </Loading>
+      )}
+      {data !== undefined && (
+        <div className={GRID}>
+          <BarList
+            label="Щоденна ціль"
+            meta="читачі"
+            rows={data.dailyGoalsChosen}
+            keyLabel={goalName}
+            className={WIDE}
+          />
+          <Panel label="Ціль виконано" meta="за днями" className={NARROW}>
+            <DayColumns rows={data.dailyGoalsMetByDay} />
+          </Panel>
+          {byDay('Серію обірвано', data.streaksBrokenByDay)}
+          {byDay('Заморозки використано', data.freezesUsedByDay)}
+          {byDay('Перерви почато', data.breaksStartedByDay)}
+          <BarList
+            label="Рівні"
+            meta="читачі"
+            rows={data.levelsReached}
+            keyLabel={(key) => `Рівень ${key}`}
+            className={THIRD}
+          />
+          <BarList
+            label="Значки"
+            meta="читачі"
+            rows={data.badgesEarned}
+            keyLabel={() => undefined}
+            className={THIRD}
+          />
+          {byDay('Кросворд дня розв’язано', data.dailyCrosswordsByDay)}
+          <BarList
+            label="Відповіді на повторення"
+            meta="позначки"
+            rows={data.reviewAnswers}
+            keyLabel={(key) => MARKS[key]}
+            className={WIDE}
+          />
+          <Panel label="Швидкі питання" meta="відповіді" className={NARROW}>
+            {data.quickQuestions === null ? (
+              <NoData />
+            ) : (
+              <p className="text-[13px] font-medium tabular-nums">
+                {quickQuestionsLine(data.quickQuestions)}
+              </p>
+            )}
+          </Panel>
+          <BarList
+            label="Настрій обрано"
+            meta="рази"
+            rows={data.moodsChosen}
+            keyLabel={() => undefined}
+            className={THIRD}
+          />
+          {byDay('Настрій знято', data.moodsUnpickedByDay)}
+          {byDay('Настрій пропущено', data.moodsSkippedByDay)}
+        </div>
+      )}
+    </>
+  );
+}
+
 const TAB_BODIES: Readonly<Record<AnalyticsTab, () => React.JSX.Element>> = {
   overview: OverviewTab,
   audience: AudienceTab,
   content: ContentTab,
+  habits: HabitsTab,
   games: GamesTab,
   screens: ScreensTab,
   onboarding: OnboardingTab,
