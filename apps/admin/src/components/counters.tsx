@@ -332,9 +332,7 @@ export function QuestionnaireAnswers({
                     />
                   ))}
                 </ul>
-                {total > 0 && (
-                  <p className="text-[11px] text-subtle">Відповіли {times(total)}</p>
-                )}
+                {total > 0 && <p className="text-[11px] text-subtle">Відповіли {times(total)}</p>}
               </div>
             </figure>
           );

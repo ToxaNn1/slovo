@@ -636,8 +636,9 @@ describe('«Звідки ви дізналися?»', () => {
     { id: 'instagram', label: 'Instagram' },
     { id: 'friends', label: 'From friends' },
   ];
-  const withSource = (options: { on?: readonly FeatureSwitch[]; records?: Map<string, string> } = {}) =>
-    run({ ...options, overrides: { questionnaire: { source: SOURCE } } });
+  const withSource = (
+    options: { on?: readonly FeatureSwitch[]; records?: Map<string, string> } = {},
+  ) => run({ ...options, overrides: { questionnaire: { source: SOURCE } } });
   /** Goes on to the step of `kind`, or past the last. */
   async function goTo(app: Awaited<ReturnType<typeof run>>['app'], kind: string) {
     for (let i = 0; i < 10 && stepOf(app) !== undefined && kinds(app) !== kind; i += 1)
@@ -687,7 +688,9 @@ describe('«Звідки ви дізналися?»', () => {
     expect(kinds(quiet.app)).toBe('dailyGoal');
     // Long enough for a count that was sent to arrive.
     for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
-    expect(skipped.api.counters.answers.filter(({ question }) => question === 'source')).toEqual([]);
+    expect(skipped.api.counters.answers.filter(({ question }) => question === 'source')).toEqual(
+      [],
+    );
     expect(quiet.api.counters.answers).toEqual([]);
   });
 
