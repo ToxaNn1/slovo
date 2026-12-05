@@ -21,8 +21,10 @@ async function openHabits() {
 }
 
 /** The text of each row of a card's list. */
-const rowsOf = (card: ReturnType<typeof within>) =>
-  card.getAllByRole('listitem').map((item: HTMLElement) => item.textContent);
+const rowsOf = (card: HTMLElement) =>
+  within(card)
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent);
 
 const FETCHED_AT = '2026-11-07T11:58:00.000Z';
 
@@ -60,7 +62,7 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
   render(<Admin />);
   const section = within(await screen.findByRole('tabpanel', { name: 'Звички й поступ' }));
 
-  const goals = within(await section.findByRole('figure', { name: 'Щоденна ціль' }));
+  const goals = await section.findByRole('figure', { name: 'Щоденна ціль' });
   expect(rowsOf(goals)).toEqual(['Без цілі14', '10 слів62', '25 слів31', '50 слів9']);
   const met = within(section.getByRole('figure', { name: 'Ціль виконано' }));
   expect(met.getByText('07.11')).toBeDefined();
@@ -68,19 +70,19 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
   const broken = within(section.getByRole('figure', { name: 'Серію обірвано' }));
   expect(broken.getByText('6')).toBeDefined();
 
-  expect(rowsOf(within(section.getByRole('figure', { name: 'Рівні' })))).toEqual([
+  expect(rowsOf(section.getByRole('figure', { name: 'Рівні' }))).toEqual([
     'Рівень 140',
     'Рівень 222',
     'Рівень 53',
   ]);
-  expect(rowsOf(within(section.getByRole('figure', { name: 'Значки' })))).toEqual([
+  expect(rowsOf(section.getByRole('figure', { name: 'Значки' }))).toEqual([
     'streak-318',
     'first-win-words11',
   ]);
   const crosswords = within(section.getByRole('figure', { name: 'Кросворд дня розв’язано' }));
   expect(crosswords.getByText('25')).toBeDefined();
 
-  expect(rowsOf(within(section.getByRole('figure', { name: 'Відповіді на повторення' })))).toEqual([
+  expect(rowsOf(section.getByRole('figure', { name: 'Відповіді на повторення' }))).toEqual([
     'Знаю230',
     'Не знаю70',
   ]);
@@ -89,7 +91,7 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
       '180 відповідей · правильних 72 %',
     ),
   ).toBeDefined();
-  expect(rowsOf(within(section.getByRole('figure', { name: 'Настрій обрано' })))).toEqual([
+  expect(rowsOf(section.getByRole('figure', { name: 'Настрій обрано' }))).toEqual([
     'curious44',
     'calm30',
   ]);
