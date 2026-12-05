@@ -1,5 +1,9 @@
-import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
-import type { AnalyticsOverview } from '@slovo/contracts/admin-api';
+import {
+  ALL_EDITIONS,
+  type AnalyticsOverview,
+  type GameModeCounts,
+  type ScreenTaps,
+} from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
