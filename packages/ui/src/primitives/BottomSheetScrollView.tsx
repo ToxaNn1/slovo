@@ -6,14 +6,16 @@ import { useContext, useMemo, type ReactNode } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  ScrollView,
   StyleSheet,
   type ViewStyle,
 } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
-  ScrollView,
+  useNativeGesture,
   usePanGesture,
+  type NativeGestureConfig,
   type PanGestureConfig,
 } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
@@ -30,6 +32,10 @@ const PULL_SIDEWAYS = 20;
  * past the same distance or flick (owner checks 30.11); a pull that starts
  * lower scrolls the content alone. The content never bounces past its ends.
  * A sideways drag, as on a range picker in it, stays its own.
+ *
+ * The scroll is React Native's own under a native gesture: under the gesture
+ * handler's `ScrollView` nothing in the body reaches the iOS accessibility
+ * tree, so VoiceOver and the Maestro flows find none of it (#2532).
  */
 export function SheetScrollView({
   testID,
@@ -69,24 +75,34 @@ export function SheetScrollView({
     [sheet, offset, pulling, testID],
   );
   const pan = usePanGesture(config);
+  const scrollConfig = useMemo(
+    (): NativeGestureConfig => ({
+      simultaneousWith: pan,
+      disallowInterruption: true,
+      shouldCancelWhenOutside: false,
+    }),
+    [pan],
+  );
+  const scroll = useNativeGesture(scrollConfig);
   return (
     // A Modal is its own native root, so the pull needs a root of its own.
     <GestureHandlerRootView style={[styles.scrollRoot, style]}>
       <GestureDetector gesture={pan}>
-        <ScrollView
-          testID={testID}
-          simultaneousWith={pan}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-          bounces={false}
-          scrollEventThrottle={16}
-          onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
-            offset.value = event.nativeEvent.contentOffset.y;
-          }}
-          contentContainerStyle={contentContainerStyle}
-        >
-          {children}
-        </ScrollView>
+        <GestureDetector gesture={scroll}>
+          <ScrollView
+            testID={testID}
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            bounces={false}
+            scrollEventThrottle={16}
+            onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+              offset.value = event.nativeEvent.contentOffset.y;
+            }}
+            contentContainerStyle={contentContainerStyle}
+          >
+            {children}
+          </ScrollView>
+        </GestureDetector>
       </GestureDetector>
     </GestureHandlerRootView>
   );

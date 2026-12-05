@@ -7,15 +7,30 @@
 # A subflow of `smoke.yaml`; run it from there. It clears the app's state.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-# A fresh install: the first Active Day, and nothing Seen or kept yet.
+# A fresh install: no Active Day yet, which takes the Daily Goal met, and
+# nothing kept yet.
 - runFlow:
     file: ../fresh-install.yaml
+# The development client's floating tools button is parked at the top, over
+# the Stats pill: move it down out of the way.
+- runFlow:
+    when:
+      visible:
+        id: gearshape.fill
+    commands:
+      - swipe:
+          from:
+            id: gearshape.fill
+          direction: DOWN
+          duration: 600
+      - runFlow:
+          file: ../dismiss-dev-menu.yaml
 - tapOn:
     id: stats-pill
-    text: 'Статистика: серія 1 день'
+    text: 'Статистика: серія 0 днів'
 - assertVisible:
     id: stats-streak
-    text: 'Статистика, 1, день поспіль, найкраща серія — 1'
+    text: 'Статистика, 0, днів поспіль, найкраща серія — 0'
 - assertVisible:
     id: stats-favorites
     text: 0, в Улюбленому
