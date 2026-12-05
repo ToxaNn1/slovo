@@ -428,6 +428,28 @@ export function adminProcedures({
       };
     }),
 
+    // Never logged: reads are not (ADR 0088). Over every Edition served, by
+    // the Install id alone: nothing here leads to an Account.
+    anonymousReaders: os.anonymousReaders.handler(async ({ input, errors }) => {
+      const read = await analytics.anonymousReaders(
+        editionIdsOf(ALL_EDITIONS, errors),
+        input.page ?? 1,
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return {
+        readers: read.value.readers.map((reader) => ({
+          installId: reader.installId,
+          editionIds: [...reader.editionIds],
+          firstSeenAt: reader.firstSeenAt.toISOString(),
+          lastSeenAt: reader.lastSeenAt.toISOString(),
+          visits: reader.visits,
+          events: reader.events,
+        })),
+        total: read.value.total,
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     // Never logged: reads are not (ADR 0088). Totals only, no email or key.
     signInCounts: os.signInCounts.handler(async ({ input }) => {
       const { codesSent, refusals } = await accounts.signInCountsOver(PERIOD_DAYS[input.period]);

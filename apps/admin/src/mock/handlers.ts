@@ -78,6 +78,7 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
     listAccounts: handlerOf('listAccounts', fixtures.listAccounts),
     signInCounts: handlerOf('signInCounts', fixtures.signInCounts),
     getAccount: handlerOf('getAccount', fixtures.getAccount),
+    anonymousReaders: handlerOf('anonymousReaders', fixtures.anonymousReaders),
     deleteAccount: handlerOf('deleteAccount', fixtures.deleteAccount),
     status: handlerOf('status', fixtures.status),
     switches: handlerOf('switches', fixtures.switches),
