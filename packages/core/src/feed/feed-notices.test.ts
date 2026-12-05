@@ -5,7 +5,6 @@ import type { SynonymRow, Tip, Word } from '@slovo/contracts';
 import {
   openComposition,
   type Composition,
-  type Feed,
   type FeedCard,
   type FeedNotice,
   type FeatureSwitch,
@@ -13,6 +12,7 @@ import {
   type WeeklyRecapModel,
   type WordCardModel,
 } from '../index';
+import type { Feed } from './feed';
 import { type FeedNoticeContent, type FeedNotices } from './feed-notices';
 import { dateKeyOf } from '../local-date';
 import { createMemoryContentPort } from '../testing';

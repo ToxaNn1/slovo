@@ -1,7 +1,8 @@
 import { RaritySchema, type Mood, type Rarity } from '@slovo/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { openComposition, type Composition, type FeatureSwitch, type Feed } from '../index';
+import { openComposition, type Composition, type FeatureSwitch } from '../index';
+import type { Feed } from './feed';
 import { createMemoryContentPort } from '../testing';
 import {
   correction,

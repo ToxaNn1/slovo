@@ -44,7 +44,13 @@ export {
 } from './entries/entry-links';
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
 export { type Favorite } from './saved/favorites';
-export { isTodaysWordOfTheDay, type Feed } from './feed/feed';
+export {
+  createReaderPlace,
+  type FeedOpener,
+  type LandingAsked,
+  type ReaderPlace,
+  type WordOfTheDayLanding,
+} from './feed/reader-place';
 export { categoryFeedPage, type CategoryFeedPage } from './feed/category-feed';
 export { collectionFeedPage } from './feed/collection-feed';
 export {
@@ -182,12 +188,7 @@ export type { BadgeState } from './progress/badges';
 export { totalFor, type LevelMilestone, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
 export { type WeeklyRecapModel } from './feed/weekly-recap';
-export {
-  featureOfKind,
-  type CategoryKind,
-  type MixKind,
-  type MixKindName,
-} from './entries/entry-kinds';
+export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';
 export {
   categoriesTakenOut,
   categoryTarget,
