@@ -182,6 +182,7 @@ describe('the Mix screen', () => {
         { category: shop, place: 'in' },
       ],
       kindWeights: mix.state.kindWeights,
+      quickQuestionEvery: 10,
     });
   });
 

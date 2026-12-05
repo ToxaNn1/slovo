@@ -32,14 +32,18 @@ WORKDIR /app/apps/studio-render
 RUN node --input-type=module \
       -e "import { ensureBrowser } from '@remotion/renderer'; await ensureBrowser();"
 
-# The image keeps studio-render, the two workspace packages it renders with
-# and their installs: no other app and no package store.
+# The image keeps studio-render, the two workspace packages it renders with,
+# the Edition's files studio-scenes draws with (ADR 0223) and their installs:
+# no other app and no package store.
 FROM base
 COPY --from=install /usr/local/share/corepack /usr/local/share/corepack
 COPY --from=install /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
 COPY --from=install /app/node_modules node_modules
 COPY --from=install /app/packages/contracts packages/contracts
 COPY --from=install /app/packages/studio-scenes packages/studio-scenes
+COPY --from=install /app/editions/uk/tokens.json editions/uk/tokens.json
+COPY --from=install /app/editions/uk/decor editions/uk/decor
+COPY --from=install /app/editions/uk/assets/fonts editions/uk/assets/fonts
 # studio-render writes its webpack cache under its own node_modules.
 COPY --from=install --chown=node:node /app/apps/studio-render apps/studio-render
 

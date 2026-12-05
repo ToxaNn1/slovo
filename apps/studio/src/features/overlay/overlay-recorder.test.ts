@@ -1,5 +1,5 @@
 import { DEFAULT_OVERLAY, type Overlay } from '@slovo/contracts/studio';
-import type { OverlayCompositionProps } from '@slovo/studio-scenes';
+import { type OverlayCompositionProps, ruporShapes } from '@slovo/studio-scenes';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { NoRecorderError } from '../render/canvas-recording';
@@ -117,6 +117,14 @@ test('the video is recorded to an MP4 with the logo over every frame', async () 
   expect(paper.images()).toBeGreaterThan(1);
 });
 
+test('the logo falls back to the Unbounded the Studio page loads while the Edition’s font is not there', async () => {
+  await canvasOverlayRecorder.render(input(), () => undefined);
+  const font = paper.proxy['font'];
+  expect(typeof font === 'string' && font.split(',').map((family) => family.trim())).toContain(
+    '"Unbounded Variable"',
+  );
+});
+
 test('the caption, the sticker, a fitted backdrop and the end card with its link are drawn', async () => {
   await canvasOverlayRecorder.render(
     input({
@@ -130,6 +138,21 @@ test('the caption, the sticker, a fitted backdrop and the end card with its link
   expect(paper.texts).toContain('Слово дня');
   expect(paper.texts).toContain('slovo.app');
   expect(paper.texts.indexOf('slovo.app')).toBeGreaterThan(paper.texts.indexOf('Слово дня'));
+});
+
+test('the sticker is the Edition’s Рупор in its mood, as the composition draws him', async () => {
+  const paths: string[] = [];
+  vi.stubGlobal('Path2D', function Path2D(path: string) {
+    paths.push(path);
+    return {};
+  });
+  await canvasOverlayRecorder.render(
+    input({ sticker: { mood: 'sad', place: { kind: 'corner', corner: 'bottom-left' } } }),
+    () => undefined,
+  );
+  const { rays, body } = ruporShapes('sad', 'cream');
+  expect(rays).toEqual([]);
+  expect(paths.slice(0, body.length)).toEqual(body.map((shape) => shape.path));
 });
 
 test('the source’s sound joins the recording where the browser routes it, and is closed after', async () => {

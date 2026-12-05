@@ -1,28 +1,26 @@
 import { overlaySeconds } from '@slovo/contracts/studio';
 import {
   type Box,
+  FAMILIES,
   type OverlayCompositionProps,
   type OverlayLayout,
   overlayLayout,
+  type Mood,
+  type PaintedShape,
+  RED,
+  RUPOR_FRAME,
+  ruporShapes,
 } from '@slovo/studio-scenes';
 
 import { canvasRecording } from '../render/canvas-recording';
 import type { OverlayRecorder } from './overlay-page';
 
-/** The colours of our logo and end card, as the composition paints them. */
-const RED = { bg: '#FF3B2F', ink: '#140C0A', cream: '#FFF4E6' } as const;
-const WORD = '"SlovoUnbounded", "Unbounded Variable", "Arial Black", sans-serif';
+/** The Edition's Unbounded, then the one the Studio page loads while the Edition's is not there yet. */
+const [EDITION_WORD, ...WORD_FALLBACKS] = FAMILIES.word.split(', ');
+const WORD = [EDITION_WORD, '"Unbounded Variable"', ...WORD_FALLBACKS].join(', ');
 
 /** The server takes only MP4 from the browser. */
 const MIMES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'];
-
-/** Рупор's body (without his face) in his 150×112 drawing: the sticker's simple stand-in. */
-const RUPOR_BODY = [
-  { d: 'M8 44 L30 46 L30 66 L8 68 Z', fill: RED.ink, alpha: 1 },
-  { d: 'M30 40 L104 12 L104 100 L30 72 Z', fill: RED.bg, alpha: 1 },
-  { d: 'M104 12 L114 6 L114 106 L104 100 Z', fill: RED.ink, alpha: 1 },
-  { d: 'M38 45 L98 22 L98 28 L38 50 Z', fill: RED.cream, alpha: 0.22 },
-];
 
 const sizeOf = (box: Box) => ({ w: box.right - box.left, h: box.bottom - box.top });
 
@@ -58,19 +56,41 @@ function drawLogo(c: CanvasRenderingContext2D, box: Box, opacity: number) {
   c.restore();
 }
 
-function drawSticker(c: CanvasRenderingContext2D, box: Box, t: number) {
+function drawShapes(c: CanvasRenderingContext2D, shapes: readonly PaintedShape[]) {
+  for (const shape of shapes) {
+    c.globalAlpha = shape.opacity;
+    const path = new Path2D(shape.path);
+    if (shape.kind === 'fill') {
+      c.fillStyle = shape.fill;
+      c.fill(path);
+    } else {
+      c.strokeStyle = shape.stroke;
+      c.lineWidth = shape.width;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.stroke(path);
+    }
+  }
+}
+
+/** Рупор's sticker as the composition draws it: the Edition's vector, rocking and pulsing. */
+function drawSticker(c: CanvasRenderingContext2D, box: Box, mood: Mood, t: number) {
   const { w } = sizeOf(box);
+  const [px = 0, py = 0] = RUPOR_FRAME.pivot;
+  const pulse = 1 + 0.06 * Math.sin(t * 8);
+  const { rays, body } = ruporShapes(mood, 'cream');
   c.save();
   c.translate(box.left, box.top);
-  c.scale(w / 150, w / 150);
-  c.translate(30, 56);
+  c.scale(w / RUPOR_FRAME.width, w / RUPOR_FRAME.width);
+  c.translate(px, py);
   c.rotate(0.06 * Math.sin(t * 3));
-  c.translate(-30, -56);
-  for (const part of RUPOR_BODY) {
-    c.globalAlpha = part.alpha;
-    c.fillStyle = part.fill;
-    c.fill(new Path2D(part.d));
-  }
+  c.save();
+  c.scale(pulse, pulse);
+  c.translate(-px, -py);
+  drawShapes(c, rays);
+  c.restore();
+  c.translate(-px, -py);
+  drawShapes(c, body);
   c.restore();
 }
 
@@ -124,7 +144,8 @@ function drawFrame(
     roundRect(c, place.text, 28 * place.unit, 'rgba(20, 12, 10, 0.72)');
     centred(c, overlay.text.text, place.text, sizeOf(place.text).h * 0.45, RED.cream);
   }
-  if (overlay.sticker !== null && place.sticker !== null) drawSticker(c, place.sticker, t);
+  if (overlay.sticker !== null && place.sticker !== null)
+    drawSticker(c, place.sticker, overlay.sticker.mood === '' ? 'shouts' : overlay.sticker.mood, t);
   drawLogo(c, place.logo, overlay.logo.opacity);
 }
 

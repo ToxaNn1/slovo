@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
+import { FAMILIES, THEMES } from '@slovo/studio-scenes';
 
-import { light, uiFont } from './look';
 
 export type Store = 'appStore' | 'googlePlay';
 
@@ -54,10 +54,10 @@ export function StoreBadge({
         height,
         boxSizing: 'border-box',
         borderRadius: height * 0.19,
-        background: light.ink,
+        background: THEMES.light.ink,
         border: `${Math.max(1, height * 0.012)}px solid rgba(255, 244, 230, 0.55)`,
-        color: light.background,
-        fontFamily: uiFont,
+        color: THEMES.light.background,
+        fontFamily: FAMILIES.ui,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',

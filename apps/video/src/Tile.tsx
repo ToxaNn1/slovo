@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
+import { FAMILIES } from '@slovo/studio-scenes';
 
-import { wordFont } from './look';
 
 /**
  * One chunky pressed letter tile, as the Daily Crossword draws it. Square by
@@ -33,7 +33,7 @@ export function Tile({
         background: face,
         boxShadow: `0 ${size * 0.08}px 0 ${edge}`,
         color: ink,
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: height === size ? size * 0.56 : Math.min(size * 0.66, height * 0.56),
         lineHeight: 1,

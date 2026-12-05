@@ -1,8 +1,7 @@
 import type { Overlay, Placement, Size, Source } from '@slovo/contracts/studio';
 import { overlaySeconds } from '@slovo/contracts/studio';
 
-import { type Box, layout } from '../layout';
-import { ruporHeight } from '../rupor';
+import { type Box, layout, ruporHeight } from '../edition';
 import { FPS, FRAME_SIZES } from '../timeline';
 
 /** The logo's width to its height: the SLOVO wordmark on its badge. */

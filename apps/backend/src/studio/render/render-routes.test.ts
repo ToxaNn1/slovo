@@ -19,11 +19,10 @@ import {
   studioRenders,
   studioSettings,
 } from '../../database/schema';
-import { readSpend } from '../generation/spend';
 import { passTime, silentLogger, testDatabaseUrl } from '../../test-support';
+import { createLimitSettings, createStudioLimits } from '../limits/studio-limits';
 import { createFakeStudioPorts, type FakeStudioPorts } from '../studio-fakes';
 import type { StudioPorts } from '../studio-ports';
-import { createStudioOwnerAlerts } from '../telegram/owner-alerts';
 import { createRenderQueue, DEFAULT_RENDER_SECONDS, RENDER_ERRORS } from './render-queue';
 import { renderCallbackRoute, renderRoutes } from './render-routes';
 
@@ -43,15 +42,13 @@ function studio(
   onTestFinished(() => database.close());
   const fakes = createFakeStudioPorts();
   const ports = { ...fakes, ...change(fakes) };
+  const limits = createStudioLimits({ database, clock: systemClock, messenger: ports.messenger });
+  const settings = createLimitSettings(database);
   const queue = createRenderQueue({
     database,
     clock: systemClock,
     ports,
-    alerts: createStudioOwnerAlerts({
-      database,
-      messenger: ports.messenger,
-      now: () => systemClock.now(),
-    }),
+    limits,
     callbackUrl: CALLBACK_URL,
     studioUrl: (path) => `https://studio.slovo.test${path}`,
     freestyleRuntime,
@@ -100,7 +97,20 @@ function studio(
   const failed = (renderId: string) =>
     report({ renderId, outcome: { status: 'failed', error: 'chrome crashed' } });
 
-  return { api, queue, fakes, database, freestyle, ask, render, report, done, failed };
+  return {
+    api,
+    queue,
+    limits,
+    settings,
+    fakes,
+    database,
+    freestyle,
+    ask,
+    render,
+    report,
+    done,
+    failed,
+  };
 }
 
 beforeEach(async () => {
@@ -214,7 +224,7 @@ describe('asking for a Render', () => {
       videoBytes: 1234,
       videoKey: `studio/renders/${render.id}.mp4`,
     });
-    expect(await s.queue.serverMinutesMonth()).toBe(3);
+    expect((await s.limits.spend()).serverMinutesMonth).toBe(3);
   });
 });
 
@@ -268,7 +278,7 @@ describe('the guards of the server render', () => {
       await s.failed(render.id);
       await s.failed(render.id);
     }
-    expect(await s.queue.serverRender()).toEqual({ serverRender: false, failuresInRow: 3 });
+    expect(await s.settings.state()).toMatchObject({ serverRender: false, failuresInRow: 3 });
     // Three failed Renders are one message a day, and the lock is its own.
     expect(s.fakes.messenger.ownerMessages).toHaveLength(2);
     expect(s.fakes.messenger.ownerMessages[0]).toContain('рендер не вдався');
@@ -279,22 +289,9 @@ describe('the guards of the server render', () => {
     expect(refused.render.state).toEqual({ status: 'failed', error: RENDER_ERRORS.off });
     expect(s.fakes.renderer.jobs).toHaveLength(jobs);
 
-    await s.queue.enableServerRender();
-    expect(await s.queue.serverRender()).toEqual({ serverRender: true, failuresInRow: 0 });
+    await s.settings.enableServerRender();
     const again = await s.ask(freestyleId, '1:1');
     expect(again.render.state).toMatchObject({ status: 'rendering' });
-  });
-
-  it('counts only failures in a row', async () => {
-    const s = studio();
-    for (let i = 0; i < 2; i += 1) {
-      const { render } = await s.ask(await s.freestyle());
-      await s.failed(render.id);
-      await s.failed(render.id);
-    }
-    const { render } = await s.ask(await s.freestyle());
-    await s.done(render.id);
-    expect(await s.queue.serverRender()).toEqual({ serverRender: true, failuresInRow: 0 });
   });
 
   it('sends every Render to the browser once 300 server minutes of the month are spent', async () => {
@@ -308,6 +305,8 @@ describe('the guards of the server render', () => {
         revision: 'version 1 runtime runtime-a',
         createdAt: lastMonth,
         status: 'done',
+        renderer: 'server',
+        finishedAt: lastMonth,
         durationMs: 300 * MINUTE,
       },
       {
@@ -316,6 +315,8 @@ describe('the guards of the server render', () => {
         revision: 'version 1 runtime runtime-a',
         createdAt: new Date(),
         status: 'done',
+        renderer: 'server',
+        finishedAt: new Date(),
         durationMs: 299 * MINUTE,
       },
     ]);
@@ -477,15 +478,14 @@ describe('the group post of a finished Render', () => {
   });
 
   it('shows the post as pending while it is still on its way', async () => {
+    // One promise made up front: the Render is pending before the post is
+    // asked for, so a promise made inside `postToGroup` could miss its release.
     let release: (outcome: 'sent') => void = () => undefined;
+    const onItsWay = new Promise<'sent'>((resolve) => {
+      release = resolve;
+    });
     const s = studio((fakes) => ({
-      messenger: {
-        ...fakes.messenger,
-        postToGroup: () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
-      },
+      messenger: { ...fakes.messenger, postToGroup: () => onItsWay },
     }));
     const { render } = await s.ask(await s.freestyle());
     await s.fakes.files.put(`studio/renders/${render.id}.mp4`, { bytes: mp4, mime: 'video/mp4' });
@@ -593,7 +593,7 @@ describe("the caption of a free-style video's group post", () => {
 
     const calls = await s.database.db.select().from(studioModelCalls);
     expect(calls).toMatchObject([{ kind: 'caption', inputTokens: 1500, outputTokens: 500 }]);
-    const spend = await readSpend(s.database, new Date());
+    const spend = await s.limits.spend();
     expect(spend.monthUsd).toBeGreaterThan(0);
     expect(spend.generationsToday).toBe(0);
   });

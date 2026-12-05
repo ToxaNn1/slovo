@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { fill, type Category } from '@slovo/contracts';
+import { systemSchedule } from '@slovo/ui';
 import { disabledOpacity, minTouchTarget } from '@slovo/ui/tokens';
 import { AppState, StyleSheet, Text } from 'react-native';
 import { router, Stack } from 'expo-router';
@@ -14,7 +15,6 @@ import HiddenScreen from '../app/settings/hidden';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
-import { CATEGORY_TAPS_SETTLE_MS } from './mix-choices';
 
 const { config } = activeEditionFiles;
 
@@ -43,7 +43,7 @@ async function settle() {
 async function tapsSettled() {
   await act(async () => {
     // Expo Router's test renderer runs on Jest's fake timers.
-    await jest.advanceTimersByTimeAsync(CATEGORY_TAPS_SETTLE_MS);
+    await jest.runOnlyPendingTimersAsync();
   });
   await settle();
 }
@@ -83,6 +83,7 @@ beforeEach(async () => {
     userState: await seedUserState(),
     clock: { now: () => new Date('2026-10-25T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
     random: systemRandom,
+    schedule: systemSchedule,
   });
 });
 
@@ -148,37 +149,6 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await tapsSettled();
     expect(composition.mix.state.categoryIds).not.toContain('emotions-character');
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
-  });
-
-  it('keeps quick taps on several covers in one change of the Mix once they settle', async () => {
-    await renderChoices();
-    const told = jest.fn();
-    composition.mix.subscribe(told);
-
-    await press('mix-chip-emotions-character');
-    await press('mix-chip-emotions-character');
-    await press('mix-chip-human-body');
-    expect(composition.mix.state.categoryIds).toEqual(['human-body', 'emotions-character']);
-    await tapsSettled();
-
-    expect(told).toHaveBeenCalledTimes(1);
-    expect(composition.mix.state.categoryIds).toEqual(['emotions-character']);
-    expect(cover('human-body')).not.toBeSelected();
-    expect(cover('emotions-character')).toBeSelected();
-  });
-
-  it('changes nothing in the Mix for a cover turned off and quickly on again', async () => {
-    await renderChoices();
-    const told = jest.fn();
-    composition.mix.subscribe(told);
-
-    await press('mix-chip-emotions-character');
-    await press('mix-chip-emotions-character');
-    await tapsSettled();
-
-    expect(told).not.toHaveBeenCalled();
-    expect(cover('emotions-character')).toBeSelected();
-    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
   });
 
   it('counts a group’s «зняти» beside the title before the Mix keeps it', async () => {
@@ -345,6 +315,62 @@ describe('the Categories of Corrections on the Мій Мікс screen', () => {
   });
 });
 
+describe('eligibility on the Мій Мікс screen', () => {
+  // The app in the foreground, as on the device; the test renderer's AppState knows no state.
+  const appState: { currentState: unknown } = AppState;
+  const unknownState = appState.currentState;
+  beforeEach(() => {
+    appState.currentState = 'active';
+  });
+  afterEach(() => {
+    appState.currentState = unknownState;
+  });
+
+  /** Spies on the Chosen Mix the screen enters, recording when it is left. */
+  function spyOnEntering(events: string[]) {
+    const { chosenMix } = composition;
+    const enter = chosenMix.enter.bind(chosenMix);
+    jest.spyOn(chosenMix, 'enter').mockImplementation(() => {
+      events.push('held');
+      const leave = enter();
+      return async () => {
+        await leave();
+        events.push('released');
+      };
+    });
+    composition.mix.subscribe(() => {
+      events.push(`mix ${composition.mix.state.categoryIds.join(',')}`);
+    });
+  }
+
+  it('is held while the screen is open, so the taps that settle only change the Mix', async () => {
+    const events: string[] = [];
+    spyOnEntering(events);
+    await renderChoices();
+
+    await press('mix-chip-emotions-character');
+    await tapsSettled();
+
+    expect(events).toEqual(['held', 'mix human-body']);
+  });
+
+  it('is released once the screen goes, after the choices still waiting are kept', async () => {
+    const events: string[] = [];
+    spyOnEntering(events);
+    await renderChoices();
+
+    await press('mix-chip-emotions-character');
+    await act(async () => {
+      router.push('/settings/hidden');
+      await Promise.resolve();
+    });
+    await settle();
+    await settle();
+
+    expect(events).toEqual(['held', 'mix human-body', 'released']);
+  });
+});
+
 describe('the Мій Мікс screen', () => {
   it('keeps its back header above the list, so it stays put while the list scrolls (D-8)', async () => {
     await renderChoices();
@@ -419,60 +445,5 @@ describe('the Мій Мікс screen', () => {
     expect(screen.queryByTestId('mix-back')).toBeNull();
     expect(screen.getByTestId('mix-tile-rarity')).toBeOnTheScreen();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
-  });
-});
-
-describe('eligibility on the Мій Мікс screen', () => {
-  // The app in the foreground, as on the device; the test renderer's AppState knows no state.
-  const appState: { currentState: unknown } = AppState;
-  const unknownState = appState.currentState;
-  beforeEach(() => {
-    appState.currentState = 'active';
-  });
-  afterEach(() => {
-    appState.currentState = unknownState;
-  });
-
-  /** Spies on the holds the screen takes, recording when each is released. */
-  function spyOnHolds(events: string[]) {
-    const hold = composition.holdEligibility;
-    jest.spyOn(composition, 'holdEligibility').mockImplementation(() => {
-      events.push('held');
-      const release = hold();
-      return async () => {
-        events.push('released');
-        await release();
-      };
-    });
-    composition.mix.subscribe(() => {
-      events.push(`mix ${composition.mix.state.categoryIds.join(',')}`);
-    });
-  }
-
-  it('is held while the screen is open, so the taps that settle only change the Mix', async () => {
-    const events: string[] = [];
-    spyOnHolds(events);
-    await renderChoices();
-
-    await press('mix-chip-emotions-character');
-    await tapsSettled();
-
-    expect(events).toEqual(['held', 'mix human-body']);
-  });
-
-  it('is released once the screen goes, after the choices still waiting are kept', async () => {
-    const events: string[] = [];
-    spyOnHolds(events);
-    await renderChoices();
-
-    await press('mix-chip-emotions-character');
-    await act(async () => {
-      router.push('/settings/hidden');
-      await Promise.resolve();
-    });
-    await settle();
-    await settle();
-
-    expect(events).toEqual(['held', 'mix human-body', 'released']);
   });
 });

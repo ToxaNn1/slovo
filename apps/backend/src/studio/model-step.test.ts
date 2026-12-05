@@ -16,6 +16,7 @@ import {
 import { testApp } from '../test-support';
 import { studio as studioDoor } from './auth/studio-test-support';
 import { costUsd } from './generation/pricing';
+import { createStudioLimits } from './limits/studio-limits';
 import { createModelSteps, type PaidStep, type Read } from './model-step';
 import {
   StoppedAnswer,
@@ -54,7 +55,11 @@ async function stepsOf() {
     database: backend.database,
     clock: { now: () => new Date() },
     writer,
-    messenger,
+    limits: createStudioLimits({
+      database: backend.database,
+      clock: { now: () => new Date() },
+      messenger,
+    }),
   });
   const logged = () => db.select().from(studioModelCalls);
   return { backend, db, writer, messenger, studio: made, logged };

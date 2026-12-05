@@ -5,7 +5,13 @@ import {
   type MixKindWeight,
   type QuickQuestionEvery,
 } from '@slovo/contracts';
-import { categoriesTakenOut, type MixKind, type MixKindName } from '@slovo/core';
+import {
+  categoriesTakenOut,
+  featureOfKind,
+  type MixChip,
+  type MixKind,
+  type MixScreen,
+} from '@slovo/core';
 import {
   BottomSheet,
   Button,
@@ -29,17 +35,13 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
-import { useFocusEffect } from 'expo-router';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { edition, editionStrings } from '../edition/edition';
-import { useComposition } from '../composition';
 import { useEditionInEffect } from '../edition/remote-switches';
-import { useInForeground } from '../foreground/in-foreground';
 import { useOpenScreen } from '../use-open-screen';
-import { useMixChanges, useMixScreenModel, useMixState } from './mix';
-import type { MixChipModel, MixScreenModel } from './mix-screen';
+import { useChosenMix } from './mix';
 import { useRarityRange } from './rarity-range';
 
 const strings = editionStrings.mix;
@@ -54,10 +56,10 @@ type MixSheet = 'rarity' | 'kinds' | 'correctionCategories' | 'quickQuestion';
  * the Edition's groups. A change applies at once (the Core's Mix). «Приховане» is not at its
  * foot (owner 02.12); Settings keeps its own row to the Hidden screen.
  */
-export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
+export function MixChoices() {
   // The sheet stays drawn while it slides away, so it leaves whole, and goes once it is gone.
   const [sheet, setSheet] = useState<{ open: boolean; showing: MixSheet }>();
-  const model = useMixScreenModel();
+  const { screen: model } = useChosenMix();
   const open = (showing: MixSheet) => {
     setSheet({ open: true, showing });
   };
@@ -67,7 +69,7 @@ export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
   return (
     <>
       <SettingTiles model={model} open={open} />
-      <CategoryGroups model={model} categories={categories} />
+      <CategoryGroups model={model} />
       <BottomSheet
         visible={sheet?.open === true}
         onClose={close}
@@ -89,125 +91,16 @@ export function MixChoices({ categories }: { categories: CategoriesAtOnce }) {
   );
 }
 
-/**
- * The value last chosen on screen, shown at once until its change and every
- * change chosen before it are done: the Mix tells of a change only once it is
- * written and the Feed's eligibility read again. Then the Mix's own value
- * shows, so a change that could not be kept goes back.
- */
-function useChosenAtOnce<T>(actual: T): [T, (chosen: T, change: Promise<unknown>) => void] {
-  const [chosen, setChosen] = useState<{ value: T }>();
-  const latest = useRef<object | undefined>(undefined);
-  return [
-    chosen === undefined ? actual : chosen.value,
-    (value, change) => {
-      const turn = {};
-      latest.current = turn;
-      setChosen({ value });
-      void change.finally(() => {
-        if (latest.current === turn) setChosen(undefined);
-      });
-    },
-  ];
-}
-
-/** The Categories of Words chosen on screen, by id, and how to choose more. */
-export interface CategoriesAtOnce {
-  readonly chosen: ReadonlyMap<string, boolean>;
-  /** Shows the Categories in the Mix (`inMix`) or out of it at once, and keeps the choice once the taps settle. */
-  readonly choose: (categoryIds: readonly string[], inMix: boolean) => void;
-}
-
-/**
- * How long the covers wait after the last tap before the Mix keeps the
- * choices. Each change of the Mix writes the user state and has the Cycle,
- * the Feed, the plan and the Game read eligibility again, which held the JS
- * thread at every tap: a cover turned on and quickly off froze the screen
- * (owner, iPhone, build 1.0 (9)). Taps inside the wait cost one change, and
- * a choice taken back costs none.
- */
-export const CATEGORY_TAPS_SETTLE_MS = 600;
-
-/**
- * The Categories of Words chosen on screen, shown at once and kept by the
- * Mix in one change once the taps settle, when the screen loses focus or
- * when the app leaves the foreground; each shows as chosen until its change
- * and every change chosen after it for the same Category are done. The screen
- * holds it, so its covers and the count beside its title change in the same
- * frame. While the screen is in focus in the foreground it holds eligibility
- * (the Core's `holdEligibility`): a settled change only writes the Mix, and
- * the Cycle, the plan, the Feed and the Game, none of them on screen, follow
- * every change once the reader leaves, after the choices still waiting are kept.
- */
-export function useCategoriesAtOnce(): CategoriesAtOnce {
-  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const { setCategories } = useMixChanges();
-  /** The choices since the Mix was last asked to keep them, the last per Category. */
-  const waiting = useRef(new Map<string, boolean>());
-  const turns = useRef(new Map<string, object>());
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /** Asks the Mix to keep the waiting choices; resolves once it has. */
-  const keep = useCallback((): Promise<unknown> => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    if (waiting.current.size === 0) return Promise.resolve();
-    const choices = [...waiting.current];
-    waiting.current = new Map();
-    const turn = {};
-    for (const [id] of choices) turns.current.set(id, turn);
-    // A choice the Mix already has, as a cover turned on and quickly off, the Mix keeps
-    // without writing or reading eligibility again.
-    const ids = (inMix: boolean) => choices.filter(([, isIn]) => isIn === inMix).map(([id]) => id);
-    const [putIn, takeOut] = [ids(true), ids(false)];
-    // In before out, so taking out never meets a last Category the same taps put back.
-    return Promise.all([
-      putIn.length > 0 && setCategories(putIn, true),
-      takeOut.length > 0 && setCategories(takeOut, false),
-    ]).finally(() => {
-      const done = choices
-        .map(([id]) => id)
-        .filter((id) => turns.current.get(id) === turn && !waiting.current.has(id));
-      for (const id of done) turns.current.delete(id);
-      setChosen((was) => new Map([...was].filter(([id]) => !done.includes(id))));
-    });
-  }, [setCategories]);
-  // Read through a ref, so a timer set at an older render keeps the choices in the Mix open now.
-  const keepRef = useRef(keep);
-  useEffect(() => {
-    keepRef.current = keep;
-  }, [keep]);
-  const choose = useCallback((categoryIds: readonly string[], inMix: boolean) => {
-    for (const id of categoryIds) waiting.current.set(id, inMix);
-    setChosen((was) => new Map([...was, ...categoryIds.map((id) => [id, inMix] as const)]));
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      void keepRef.current();
-    }, CATEGORY_TAPS_SETTLE_MS);
-  }, []);
-  const composition = useComposition();
-  const inForeground = useInForeground();
-  useFocusEffect(
-    useCallback(() => {
-      if (!inForeground) return undefined;
-      const release = composition.holdEligibility();
-      return () => {
-        void keepRef.current().finally(release);
-      };
-    }, [composition, inForeground]),
-  );
-  return { chosen, choose };
-}
-
 /** How many Categories of Words are in the Mix as chosen on screen, «12 з 16», for beside the title. */
-export function useMixCount(chosen: CategoriesAtOnce['chosen']): {
+export function useMixCount(): {
   readonly text: string;
   readonly label: string;
 } {
-  const { chips } = useMixScreenModel();
-  const selected = String(chips.filter(({ id, on }) => chosen.get(id) ?? on).length);
+  const { categories } = useChosenMix().screen;
+  const { selected, total } = countOf(categories);
   return {
-    text: fill(strings.count, { selected, total: String(chips.length) }),
-    label: fill(pluralCount(edition.locale)(strings.countLabel, chips.length), { selected }),
+    text: fill(strings.count, { selected, total }),
+    label: fill(pluralCount(edition.locale)(strings.countLabel, categories.length), { selected }),
   };
 }
 
@@ -230,10 +123,10 @@ function levelOf(on: boolean, weight: MixKindWeight | undefined): number {
   return weight === undefined ? 2 : WEIGHTS.indexOf(weight) + 1;
 }
 
-function SettingTiles({ model, open }: { model: MixScreenModel; open: (sheet: MixSheet) => void }) {
+function SettingTiles({ model, open }: { model: MixScreen; open: (sheet: MixSheet) => void }) {
   const inEffect = useEditionInEffect();
   const { range } = useRarityRange();
-  const { quickQuestionEvery } = useMixState();
+  const { quickQuestionEvery } = model;
   const { bar } = drawing;
   const tiles: {
     sheet: MixSheet;
@@ -312,7 +205,7 @@ function SheetContent({
   open,
 }: {
   sheet: MixSheet;
-  model: MixScreenModel;
+  model: MixScreen;
   open: (sheet: MixSheet) => void;
 }) {
   switch (sheet) {
@@ -323,7 +216,7 @@ function SheetContent({
     case 'correctionCategories':
       return <CorrectionCategoriesSheet model={model} open={open} />;
     case 'quickQuestion':
-      return <QuickQuestionSheet />;
+      return <QuickQuestionSheet every={model.quickQuestionEvery} />;
   }
 }
 
@@ -358,16 +251,15 @@ function RaritySheet() {
   );
 }
 
-function KindsSheet({ model, open }: { model: MixScreenModel; open: (sheet: MixSheet) => void }) {
+function KindsSheet({ model, open }: { model: MixScreen; open: (sheet: MixSheet) => void }) {
   return (
     <>
       <SheetTitle>{strings.sheets.kinds}</SheetTitle>
       <View style={styles.sheetBody}>
-        {model.kinds.map(({ entryKind, name, on }, at) => (
+        {model.kinds.map(({ entryKind, on }, at) => (
           <KindRow
             key={entryKind}
             kind={entryKind}
-            name={name}
             on={on}
             weight={model.kindWeights?.[entryKind]}
             first={at === 0}
@@ -388,7 +280,6 @@ function KindsSheet({ model, open }: { model: MixScreenModel; open: (sheet: MixS
  */
 function KindRow({
   kind,
-  name,
   on,
   weight,
   first,
@@ -396,21 +287,19 @@ function KindRow({
   open,
 }: {
   kind: MixKind;
-  name: MixKindName;
   on: boolean;
   weight: MixKindWeight | undefined;
   first: boolean;
-  corrections: MixScreenModel['correctionCategories'];
+  corrections: MixScreen['correctionCategories'];
   open: (sheet: MixSheet) => void;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { setKind } = useMixChanges();
-  const [selected, choose] = useChosenAtOnce<'off' | 'on' | MixKindWeight>(
-    !on ? 'off' : (weight ?? 'on'),
-  );
-  const shownOn = selected !== 'off';
+  const { chooseKind } = useChosenMix();
+  const name = featureOfKind(kind);
+  const selected = !on ? 'off' : (weight ?? 'on');
+  const shownOn = on;
   const segment = (value: 'off' | 'on' | MixKindWeight) => ({
     value,
     label: strings.kindWeight[value],
@@ -440,15 +329,9 @@ function KindRow({
         segments={segments}
         selected={selected}
         onSelect={(chosen) => {
-          // Each choice is the kind's whole state, in the Mix and at the weight chosen, so the
-          // Mix ends on the last tap: a quick tap can run this handler of an earlier render,
-          // whose `selected` no longer shows what was chosen (owner check 1.12).
-          choose(
-            chosen,
-            chosen === 'off' || chosen === 'on'
-              ? setKind(kind, chosen === 'on')
-              : setKind(kind, true, chosen),
-          );
+          // Each choice is the kind's whole state, so the Mix ends on the last tap: a quick
+          // tap can run this handler of an earlier render (owner check 1.12).
+          chooseKind(kind, chosen);
         }}
       />
       {shownOn && corrections !== undefined && (
@@ -467,7 +350,7 @@ function KindRow({
             {strings.correctionCategories.row}
           </Text>
           <Text {...voice} style={[typeStyle('headerAction', tokens), { color: colors.ink }]}>
-            {fill(strings.correctionCategories.count, countOf(corrections.chips))}
+            {fill(strings.correctionCategories.count, countOf(corrections))}
           </Text>
         </Pressable>
       )}
@@ -479,13 +362,13 @@ function CorrectionCategoriesSheet({
   model,
   open,
 }: {
-  model: MixScreenModel;
+  model: MixScreen;
   open: (sheet: MixSheet) => void;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { toggleCategory } = useMixChanges();
+  const { chooseCorrectionCategory } = useChosenMix();
   const list = model.correctionCategories;
   return (
     <>
@@ -494,7 +377,7 @@ function CorrectionCategoriesSheet({
         <View style={styles.sheetBody}>
           <View style={styles.between}>
             <Text {...voice} style={[typeStyle('sectionLabel', tokens), { color: colors.ink }]}>
-              {fill(strings.correctionCategories.heading, countOf(list.chips))}
+              {fill(strings.correctionCategories.heading, countOf(list))}
             </Text>
             <Chip
               testID="mix-correction-categories-back"
@@ -509,22 +392,22 @@ function CorrectionCategoriesSheet({
             {strings.correctionCategories.line}
           </Text>
           <View style={styles.chips}>
-            {list.chips.map((chip) => (
+            {list.map(({ category: { id, displayName }, place }) => (
               <Chip
-                key={chip.id}
-                testID={`mix-correction-chip-${chip.id}`}
-                label={chip.name}
-                accessibilityLabel={fill(strings.corrections.category, { category: chip.name })}
-                on={chip.on}
-                disabled={chip.disabled}
+                key={id}
+                testID={`mix-correction-chip-${id}`}
+                label={displayName}
+                accessibilityLabel={fill(strings.corrections.category, { category: displayName })}
+                on={place !== 'out'}
+                disabled={place === 'last'}
                 accessibilityHint={strings.corrections.lastCategoryHint}
                 onPress={() => {
-                  void toggleCategory(chip.id, !chip.on, 'correction');
+                  chooseCorrectionCategory(id, place === 'out');
                 }}
               />
             ))}
           </View>
-          {list.lastCategoryHint && (
+          {list.some(({ place }) => place === 'last') && (
             <Text
               testID="mix-correction-last-category-hint"
               // VoiceOver reads it as the hint of the disabled chip instead.
@@ -542,12 +425,11 @@ function CorrectionCategoriesSheet({
   );
 }
 
-function QuickQuestionSheet() {
+function QuickQuestionSheet({ every: quickQuestionEvery }: { every: QuickQuestionEvery }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { quickQuestionEvery } = useMixState();
-  const { setQuickQuestionEvery } = useMixChanges();
+  const { chooseQuickQuestionEvery } = useChosenMix();
   return (
     <>
       <SheetTitle>{strings.sheets.quickQuestion}</SheetTitle>
@@ -568,7 +450,7 @@ function QuickQuestionSheet() {
                   accessibilityLabel={`${strings.quickQuestion[name]}, ${strings.quickQuestion.lines[name]}`}
                   accessibilityState={{ selected: chosen }}
                   onPress={() => {
-                    void setQuickQuestionEvery(every);
+                    chooseQuickQuestionEvery(every);
                   }}
                   faceStyle={styles.optionFace}
                 >
@@ -589,9 +471,9 @@ function QuickQuestionSheet() {
 }
 
 /** How many of the chips are on, of how many, for a count template. */
-function countOf(chips: readonly MixChipModel[]): { selected: string; total: string } {
+function countOf(chips: readonly MixChip[]): { selected: string; total: string } {
   return {
-    selected: String(chips.filter(({ on }) => on).length),
+    selected: String(chips.filter(({ place }) => place !== 'out').length),
     total: String(chips.length),
   };
 }
@@ -604,16 +486,11 @@ function countOf(chips: readonly MixChipModel[]): { selected: string; total: str
  * Without groups the Categories are one list. A cover draws the board's
  * pictogram for its Category's place among the Edition's Categories.
  */
-function CategoryGroups({
-  model,
-  categories: { chosen, choose },
-}: {
-  model: MixScreenModel;
-  categories: CategoriesAtOnce;
-}) {
+function CategoryGroups({ model }: { model: MixScreen }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const { chooseCategories: choose } = useChosenMix();
   const onToggle = useCallback(
     (categoryId: string, inMix: boolean) => {
       choose([categoryId], inMix);
@@ -627,11 +504,16 @@ function CategoryGroups({
     },
     [openScreen],
   );
-  /** Whether the Category shows in the Mix: as chosen on screen, else as the Mix has it. */
-  const shownOn = ({ id, on }: MixChipModel) => chosen.get(id) ?? on;
+  /** Each Category as chosen on screen, kept by the Mix or not yet. */
+  const chips = model.categories.map(({ category: { id, displayName }, place }) => ({
+    id,
+    name: displayName,
+    on: place !== 'out',
+  }));
+  const shownOn = ({ on }: { on: boolean }) => on;
   // The last Category shown in takes no tap, as the Mix keeps the last one in (`categoryPlace`).
-  const lastShown = model.chips.filter(shownOn).length === 1;
-  const places = new Map(model.chips.map((chip, place) => [chip.id, { chip, place }]));
+  const lastShown = chips.filter(shownOn).length === 1;
+  const places = new Map(chips.map((chip, place) => [chip.id, { chip, place }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
     name,
     members: categories.flatMap((id) => places.get(id) ?? []),
@@ -675,7 +557,7 @@ function CategoryGroups({
                   style={styles.groupToggle}
                   onPress={() => {
                     // Drawn as the Core will leave it: a group that holds the Mix's last Categories keeps one lit.
-                    const inMix = model.chips.filter(shownOn).map(({ id }) => id);
+                    const inMix = chips.filter(shownOn).map(({ id }) => id);
                     choose(all ? categoriesTakenOut(inMix, ids) : ids, !all);
                   }}
                 >
@@ -686,7 +568,8 @@ function CategoryGroups({
                     style={[typeStyle('headerAction', tokens), { color: colors.muted }]}
                   >
                     {fill(strings.group.toggle, {
-                      ...countOf(members.map(({ chip }) => ({ ...chip, on: shownOn(chip) }))),
+                      selected: String(members.filter(({ chip }) => shownOn(chip)).length),
+                      total: String(members.length),
                       action: all ? strings.group.none : strings.group.all,
                     })}
                   </Text>

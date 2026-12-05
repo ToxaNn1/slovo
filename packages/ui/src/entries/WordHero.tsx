@@ -13,7 +13,7 @@ import { AccentGround } from './AccentGround';
 import { CategoryChip } from './CategoryChip';
 import { KickerRow } from './KickerRow';
 import { RevealDetail } from './reveal';
-import { WordHeadline } from './WordCard';
+import { WordHeadline } from './EntryCardHead';
 import { WordOfTheDayBadge } from './WordOfTheDayBadge';
 
 /** A Lemma's first letter, in capitals, without its Stress mark. */

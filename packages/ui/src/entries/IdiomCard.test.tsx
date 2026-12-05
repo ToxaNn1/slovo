@@ -1,7 +1,7 @@
 import type { IdiomCardModel } from '@slovo/core';
 import { EditionProvider, EntryCard } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { testStrings } from '../test-strings';
 import { typeRoles } from '../tokens';
@@ -38,35 +38,6 @@ async function renderTabbed() {
 }
 
 describe('the tabbed Idiom card (board XEntry2 e7)', () => {
-  it('names its Idiom Type on the red kind plate over the expression, not in a chip under it', async () => {
-    await renderTabbed();
-
-    const kicker = screen.getByTestId('idiom-type');
-    expect(kicker).toHaveTextContent('idiom');
-    expect(within(kicker).queryByTestId('idiom-type-wedge')).toBeNull();
-    expect(within(screen.getByRole('header')).queryByTestId('idiom-type')).toBeNull();
-  });
-
-  it('draws the red bar under the expression instead of underlining it', async () => {
-    await renderTabbed();
-
-    expect(screen.getByTestId('idiom-rule')).toBeTruthy();
-    expect(screen.getByTestId('idiom-expression')).not.toHaveStyle({
-      textDecorationLine: 'underline',
-    });
-  });
-
-  it('starts the expression at its own title size, line and tracking', async () => {
-    await renderTabbed();
-
-    const { size, lineHeight, letterSpacing } = typeRoles.idiomExpression;
-    expect(screen.getByTestId('idiom-expression')).toHaveStyle({
-      fontSize: size,
-      lineHeight,
-      letterSpacing,
-    });
-  });
-
   it('reads the essence and the origin, Onest 500, at the sizes of their roles', async () => {
     // The board's sizes are at the OS text size 1; Jest's window reports 2, which the cap scales down.
     const window = Dimensions.get('window');

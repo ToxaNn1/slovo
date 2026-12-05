@@ -214,10 +214,23 @@ export default {
       comment:
         'ADR 0065, 0006: an Edition is configuration plus content, and an app is one ' +
         "Edition's shell. A shared package depends on neither, or the Core stops being " +
-        'reusable by the next Edition.',
+        'reusable by the next Edition. ADR 0223: studio-scenes, which draws only the UA ' +
+        "Edition's videos, reads that Edition's tokens, decor and fonts in its edition module.",
       severity: 'error',
-      from: { path: '^packages/' },
+      from: { path: '^packages/', pathNot: '^packages/studio-scenes/src/edition/' },
       to: { path: '^(apps|tools|editions)/' },
+    },
+    {
+      name: 'studio-scenes-reads-only-the-editions-look',
+      comment:
+        "ADR 0223: studio-scenes' edition module is the one place a package reads an " +
+        "Edition, and only the UA Edition's tokens, decor and fonts; no app or tool.",
+      severity: 'error',
+      from: { path: '^packages/studio-scenes/' },
+      to: {
+        path: '^(apps|tools|editions)/',
+        pathNot: '^editions/uk/(tokens\\.json|decor/decor\\.json|assets/fonts/[^/]+\\.ttf)$',
+      },
     },
     {
       name: 'apps-do-not-import-tools',

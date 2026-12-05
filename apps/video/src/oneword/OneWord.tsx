@@ -1,3 +1,4 @@
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -8,12 +9,9 @@ import {
 } from 'remotion';
 
 import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
-import { Bed, Horn, Knock, levels, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, Knock, levels, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 import { Rings } from '../shared/Rings';
 
 const blackEdge = 'rgba(20, 12, 10, 0.28)';
@@ -236,7 +234,7 @@ export function OneWord({ episode = 0 }: OneWordProps) {
   const item = episodes[episode] ?? episodes[0];
   if (item === undefined) return null;
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="In one word">
         <Scene episode={item} />
       </Sequence>
@@ -256,27 +254,27 @@ export function OneWordSound({ episode }: { episode: Episode }) {
   return (
     <>
       <Bed beatFrom={0} />
-      <Sfx src={sfx.stamp} at={0} volume={0.7} />
+      <Sfx src={SFX.stamp} at={0} volume={0.7} />
       {beats.pulses.map((frame, i) => (
         <Knock key={frame} index={i} at={frame} volume={0.3} />
       ))}
       {beats.hints.map((frame) => (
-        <Sfx key={frame} src={sfx.pop} at={frame + 6} volume={0.55} />
+        <Sfx key={frame} src={SFX.pop} at={frame + 6} volume={0.55} />
       ))}
       <Horn at={beats.shout} />
-      <Sfx src={sfx.whoosh} at={beats.fly} volume={0.55} />
+      <Sfx src={SFX.whoosh} at={beats.fly} volume={0.55} />
       {letters.map((_, i) => (
-        <Sfx key={i} src={sfx.flap} at={flipAt(i) + 2} volume={0.6} />
+        <Sfx key={i} src={SFX.flap} at={flipAt(i) + 2} volume={0.6} />
       ))}
-      <Sfx src={sfx.chime} at={solvedAt(letters.length)} volume={0.5} />
+      <Sfx src={SFX.chime} at={solvedAt(letters.length)} volume={0.5} />
       {/* «Рупор вимовляє слово»: nothing is recorded yet (SOUNDS.md). */}
       <Voice src={episode.voice} at={solvedAt(letters.length)} />
-      <Sfx src={sfx.stamp} at={beats.counter} volume={0.6} />
-      <Sfx src={sfx.pluck} at={beats.stress} volume={levels.stress} />
+      <Sfx src={SFX.stamp} at={beats.counter} volume={0.6} />
+      <Sfx src={SFX.pluck} at={beats.stress} volume={levels.stress} />
       {ticks.map((frame) => (
-        <Sfx key={frame} src={sfx.flap} at={frame} volume={0.2} />
+        <Sfx key={frame} src={SFX.flap} at={frame} volume={0.2} />
       ))}
-      <Sfx src={sfx.swish} at={beats.ask - 2} volume={0.4} />
+      <Sfx src={SFX.swish} at={beats.ask - 2} volume={0.4} />
     </>
   );
 }
@@ -368,11 +366,11 @@ function Scene({ episode }: { episode: Episode }) {
                   inset: 0,
                   boxSizing: 'border-box',
                   borderRadius: layout.cell * 0.14,
-                  border: `${7 * s}px solid ${light.accent}`,
+                  border: `${7 * s}px solid ${THEMES.light.accent}`,
                   background: interpolateColors(
                     Math.max(lit * 0.6, filling),
                     [0, 1],
-                    [light.tile, light.highlight],
+                    [THEMES.light.tile, THEMES.light.highlight],
                   ),
                 }}
               />
@@ -407,9 +405,9 @@ function Scene({ episode }: { episode: Episode }) {
               letter={letter}
               size={size}
               height={height}
-              face={stressed ? light.ink : light.accent}
-              edge={stressed ? blackEdge : light.accentEdge}
-              ink={light.background}
+              face={stressed ? THEMES.light.ink : THEMES.light.accent}
+              edge={stressed ? blackEdge : THEMES.light.accentEdge}
+              ink={THEMES.light.background}
             />
             {stressed && <Acute size={size} />}
           </div>
@@ -448,9 +446,9 @@ function Scene({ episode }: { episode: Episode }) {
               letter={item.letter}
               size={layout.tile}
               height={layout.tall}
-              face={light.ink}
+              face={THEMES.light.ink}
               edge={blackEdge}
-              ink={light.background}
+              ink={THEMES.light.background}
             />
           </div>
         );
@@ -467,12 +465,12 @@ function Brand({ safe, s }: { safe: Safe; s: number }) {
         position: 'absolute',
         left: safe.left,
         top: at.brandTop * s,
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: 44 * s,
         lineHeight: 1,
         letterSpacing: '0.16em',
-        color: light.accent,
+        color: THEMES.light.accent,
       }}
     >
       {texts.brand}
@@ -490,13 +488,13 @@ function Title({ safe, s }: { safe: Safe; s: number }) {
         position: 'absolute',
         left: safe.left,
         top: at.titleTop * s,
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: 84 * s,
         lineHeight: 1.06,
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
-        color: light.ink,
+        color: THEMES.light.ink,
         scale: String(1 + (1 - stamp) * 0.03),
         transformOrigin: 'left center',
       }}
@@ -549,9 +547,9 @@ function Hint({
       <Tile
         letter={letter}
         size={size}
-        face={light.accent}
-        edge={light.accentEdge}
-        ink={light.background}
+        face={THEMES.light.accent}
+        edge={THEMES.light.accentEdge}
+        ink={THEMES.light.background}
       />
     </div>
   );
@@ -581,7 +579,7 @@ function Acute({ size }: { size: number }) {
         width: size * 0.17,
         height: size * 0.46,
         borderRadius: size * 0.085,
-        background: light.accent,
+        background: THEMES.light.accent,
         rotate: '35deg',
         translate: `0px ${(1 - t) * -size * 0.9}px`,
         scale: `1 ${squash}`,
@@ -602,12 +600,12 @@ function Count({ text, left, top, s }: { text: string; left: number; top: number
         position: 'absolute',
         left,
         top,
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: 80 * s,
         lineHeight: 1,
         whiteSpace: 'nowrap',
-        color: light.ink,
+        color: THEMES.light.ink,
         opacity: interpolate(frame, [beats.shout, beats.fly], [1, 0], clamp),
       }}
     >
@@ -643,12 +641,12 @@ function Example({
         left: safe.left,
         width: safe.width,
         top: at.exampleTop * s,
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: font,
         lineHeight: 1.2,
         whiteSpace: 'nowrap',
-        color: light.ink,
+        color: THEMES.light.ink,
       }}
     >
       {lines.map((line, l) => {
@@ -665,7 +663,7 @@ function Example({
                   // Untyped letters keep their room, so the line doesn't jump as it types.
                   opacity: offset + c < typed ? 1 : 0,
                   color:
-                    found >= 0 && c >= found && c < found + lemma.length ? light.accent : light.ink,
+                    found >= 0 && c >= found && c < found + lemma.length ? THEMES.light.accent : THEMES.light.ink,
                 }}
               >
                 {char}
@@ -699,7 +697,7 @@ function Ask({ safe, s }: { safe: Safe; s: number }) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         fontSize: 78 * s,
         lineHeight: 1.1,
@@ -707,10 +705,10 @@ function Ask({ safe, s }: { safe: Safe; s: number }) {
         whiteSpace: 'nowrap',
       }}
     >
-      <div style={{ color: light.ink, scale: String(one), transformOrigin: 'left center' }}>
+      <div style={{ color: THEMES.light.ink, scale: String(one), transformOrigin: 'left center' }}>
         {first}
       </div>
-      <div style={{ color: light.accent, scale: String(two), transformOrigin: 'left center' }}>
+      <div style={{ color: THEMES.light.accent, scale: String(two), transformOrigin: 'left center' }}>
         {second}
       </div>
     </div>
@@ -771,7 +769,7 @@ function Shouter({
         scale: `${squeeze} 1`,
       }}
     >
-      <Rupor state={state} width={width} />
+      <Rupor mood={state} width={width} />
     </div>
   );
 }

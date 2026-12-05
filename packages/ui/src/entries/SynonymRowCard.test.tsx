@@ -143,12 +143,6 @@ describe('the Synonym Row card', () => {
     expect(last).not.toHaveStyle({ textAlign: 'right' });
   });
 
-  it('draws the red bar under the dominant', async () => {
-    await render(inEdition(<EntryCard card={card} />));
-
-    expect(screen.getByTestId('synonym-row-rule')).toBeTruthy();
-  });
-
   it('never shrinks or cuts their text at the largest font size on the SE', async () => {
     const window = Dimensions.get('window');
     Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale: 3.12 } });

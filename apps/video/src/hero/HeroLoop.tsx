@@ -1,8 +1,6 @@
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
+import { clamp, pop, Rupor, THEMES } from '@slovo/studio-scenes';
 
-import { dark, light } from '../look';
-import { Rupor } from '../Rupor';
-import { clamp, pop } from '../shared/motion';
 import { Tile } from '../Tile';
 
 /**
@@ -85,7 +83,7 @@ export function HeroLoop() {
   const rowWidth = letters.length * tile.size + (letters.length - 1) * tile.gap;
   const rowLeft = (1080 - rowWidth) / 2;
   return (
-    <AbsoluteFill style={{ background: dark.surfaceSunken }}>
+    <AbsoluteFill style={{ background: THEMES.dark.surfaceSunken }}>
       {[0, 1, 2].map((ring) => {
         const t = interpolate(
           frame,
@@ -103,7 +101,7 @@ export function HeroLoop() {
               width: 120,
               height: 120,
               borderRadius: '50%',
-              border: `10px solid ${light.accent}`,
+              border: `10px solid ${THEMES.light.accent}`,
               scale: String(1 + t * 7),
               opacity: t === 0 || t === 1 ? 0 : 1 - t,
             }}
@@ -129,7 +127,7 @@ export function HeroLoop() {
           rotate: `${tilt}deg`,
         }}
       >
-        <Rupor state={state} width={rupor.width} ground="dark" />
+        <Rupor mood={state} width={rupor.width} ground="dark" />
       </div>
     </AbsoluteFill>
   );
@@ -185,9 +183,9 @@ function FlyingTile({
       <Tile
         letter={letter.ch}
         size={tile.size}
-        face={'red' in letter ? light.accent : light.tile}
-        edge={'red' in letter ? light.accentEdge : light.tileEdge}
-        ink={light.ink}
+        face={'red' in letter ? THEMES.light.accent : THEMES.light.tile}
+        edge={'red' in letter ? THEMES.light.accentEdge : THEMES.light.tileEdge}
+        ink={THEMES.light.ink}
       />
       {'stressed' in letter && <Acute frame={frame} />}
     </div>
@@ -212,7 +210,7 @@ function Acute({ frame }: { frame: number }) {
         width: size * 0.2,
         height: size * 0.5,
         borderRadius: size * 0.1,
-        background: light.accent,
+        background: THEMES.light.accent,
         rotate: '35deg',
         translate: `0px ${(1 - t) * -size * 1.4}px`,
         scale: `1 ${squash}`,

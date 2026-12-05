@@ -1,3 +1,4 @@
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 import {
   AbsoluteFill,
   Easing,
@@ -8,12 +9,9 @@ import {
 } from 'remotion';
 
 import { dailyEndCardLength, EndCardAt } from '../EndCard';
-import { dark, light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { tileSizeFor, useSafe } from '../safe';
-import { Bed, Horn, Knock, Sfx, sfx, Voice } from '../sound';
+import { Bed, Horn, Knock, Sfx, Voice } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 /** Week 1, Wednesday 02.12: the Entry's lemma and Stress (live Edition, 28.11), not from snapshot.json. */
 const word = { lemma: 'сухоребрий', stress: [5] };
 
@@ -86,7 +84,7 @@ const path = {
  */
 export function StressSukhorebryi() {
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={beats.end} name="Where is the Stress">
         <Row />
         <Sequence from={beats.ruporIn} name="Рупор shouts">
@@ -98,14 +96,14 @@ export function StressSukhorebryi() {
       {[...lemma].map((_, i) => (
         <Knock key={i} index={i} at={knockAt(i)} />
       ))}
-      <Sfx src={sfx.pop} at={beats.guess} volume={0.35} />
+      <Sfx src={SFX.pop} at={beats.guess} volume={0.35} />
       {beats.misses.map((at) => (
-        <Sfx key={at} src={sfx.miss} at={at} volume={0.45} />
+        <Sfx key={at} src={SFX.miss} at={at} volume={0.45} />
       ))}
-      <Sfx src={sfx.whoosh} at={beats.ruporIn - 2} volume={0.55} />
+      <Sfx src={SFX.whoosh} at={beats.ruporIn - 2} volume={0.55} />
       <Horn at={beats.shout} />
       {/* The right Stress: louder than a miss, and after the horn has rung out. */}
-      <Sfx src={sfx.chord} at={beats.slam} volume={0.8} />
+      <Sfx src={SFX.chord} at={beats.slam} volume={0.8} />
       {/* «Рупор вимовляє слово»: «сухоре́брий» said aloud right after the chord's attack, as the answer appears. Nothing is recorded yet (SOUNDS.md). */}
       <Voice at={beats.slam + 12} />
     </AbsoluteFill>
@@ -162,12 +160,12 @@ function Row() {
         style={{
           ...column,
           top: titleTop,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: titleFont,
           lineHeight: 1.1,
           letterSpacing: '-0.02em',
-          color: light.ink,
+          color: THEMES.light.ink,
           rotate: '-3deg',
         }}
       >
@@ -191,11 +189,11 @@ function Row() {
         style={{
           ...column,
           top: under + 20 * s,
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 96 * s,
           lineHeight: 1.2,
-          color: light.ink,
+          color: THEMES.light.ink,
           scale: String(guess),
           opacity: guess > 0 ? 1 : 0,
         }}
@@ -206,32 +204,32 @@ function Row() {
         style={{
           ...column,
           top: under,
-          fontFamily: wordFont,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: answerFont,
           lineHeight: 1.15,
           letterSpacing: '-0.01em',
-          color: light.ink,
+          color: THEMES.light.ink,
           scale: String(answer),
           opacity: answer > 0 ? 1 : 0,
         }}
       >
-        <Accented text={lemma} at={stressed} color={light.accent} />
+        <Accented text={lemma} at={stressed} color={THEMES.light.accent} />
       </div>
       <div
         style={{
           ...column,
           top: under + answerFont * 1.15 + 10 * s,
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: wrongFont,
           lineHeight: 1.2,
-          color: light.muted,
+          color: THEMES.light.muted,
           opacity: wrong,
           translate: `0px ${(1 - wrong) * 16 * s}px`,
         }}
       >
-        не <Accented text={lemma} at={wrongStress} color={light.muted} />
+        не <Accented text={lemma} at={wrongStress} color={THEMES.light.muted} />
       </div>
       <div
         style={{
@@ -243,11 +241,11 @@ function Row() {
           display: 'flex',
           alignItems: 'center',
           whiteSpace: 'pre-line',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: 56 * s,
           lineHeight: 1.18,
-          color: light.ink,
+          color: THEMES.light.ink,
           opacity: define,
           translate: `0px ${(1 - define) * 16 * s}px`,
         }}
@@ -306,8 +304,8 @@ function LetterTile({
   const missAt = beats.misses[missed.findIndex((tile) => tile === index)];
   const shakeFor = (since: number) =>
     since >= 0 && since < 14 ? Math.sin(since * 2.5) * 12 * s * (1 - since / 14) : 0;
-  let face = light.accent;
-  let edge = light.accentEdge;
+  let face = THEMES.light.accent;
+  let edge = THEMES.light.accentEdge;
   let shake = 0;
   let squash = interpolate(
     frame,
@@ -322,14 +320,14 @@ function LetterTile({
       [0, 1, 1, 0],
       clamp,
     );
-    face = interpolateColors(grey, [0, 1], [light.accent, light.muted]);
-    edge = interpolateColors(grey, [0, 1], [light.accentEdge, light.ink]);
+    face = interpolateColors(grey, [0, 1], [THEMES.light.accent, THEMES.light.muted]);
+    edge = interpolateColors(grey, [0, 1], [THEMES.light.accentEdge, THEMES.light.ink]);
     shake = shakeFor(frame - missAt);
     squash = interpolate(frame, [missAt, missAt + 2, missAt + 7], [1, 0.92, 1], clamp);
   }
   if (index === stressed && frame >= beats.slam) {
-    face = light.ink;
-    edge = dark.background;
+    face = THEMES.light.ink;
+    edge = THEMES.dark.background;
     squash = interpolate(frame, [beats.slam, beats.slam + 3, beats.slam + 10], [1, 0.82, 1], clamp);
   }
   return (
@@ -340,7 +338,7 @@ function LetterTile({
         transformOrigin: 'center bottom',
       }}
     >
-      <Tile letter={letter} size={size} height={tall} face={face} edge={edge} ink={light.background} />
+      <Tile letter={letter} size={size} height={tall} face={face} edge={edge} ink={THEMES.light.background} />
     </div>
   );
 }
@@ -378,8 +376,8 @@ function Mark({ size, step, frame }: { size: number; step: number; frame: number
         height: markHeight,
         boxSizing: 'border-box',
         borderRadius: markWidth / 2,
-        background: light.accent,
-        border: `${size * 0.055}px solid ${light.ink}`,
+        background: THEMES.light.accent,
+        border: `${size * 0.055}px solid ${THEMES.light.ink}`,
         rotate: `${35 + swing}deg`,
         scale: String(appear),
         opacity: appear > 0 ? 1 : 0,
@@ -415,7 +413,7 @@ function Shouter() {
               width: 120 * s,
               height: 120 * s,
               borderRadius: '50%',
-              border: `${10 * s}px solid ${light.accent}`,
+              border: `${10 * s}px solid ${THEMES.light.accent}`,
               scale: String(1 + t * 8),
               opacity: t === 0 ? 0 : 1 - t,
             }}
@@ -431,7 +429,7 @@ function Shouter() {
           rotate: calm ? `${-4 + Math.sin(frame / 8) * 3}deg` : '-14deg',
         }}
       >
-        <Rupor state={calm ? 'happy' : 'shouts'} width={ruporWidth} />
+        <Rupor mood={calm ? 'happy' : 'shouts'} width={ruporWidth} />
       </div>
     </AbsoluteFill>
   );

@@ -5,6 +5,7 @@ import {
   FreestyleRequestSchema,
   RatingSchema,
   SIZES,
+  STUDIO_FPS,
   type Freestyle,
   type FreestyleItem,
   type FreestyleRender,
@@ -35,7 +36,6 @@ import type { RenderQueue } from '../render/render-queue';
 import { BROWSER_VIDEO_BYTES } from '../render/render-routes';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from '../studio-ports';
 import {
-  FREESTYLE_FPS,
   freestyleAsk,
   freestyleRepairAsk,
   freestyleReviewAsk,
@@ -143,7 +143,7 @@ async function reviewModule(
   try {
     stills = await renderer.stills(
       video,
-      seconds.map((second) => Math.round(second * FREESTYLE_FPS)),
+      seconds.map((second) => Math.round(second * STUDIO_FPS)),
     );
   } catch (cause) {
     return skipped(`no stills: ${reasonOf(cause)}`);

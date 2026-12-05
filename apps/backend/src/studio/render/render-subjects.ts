@@ -22,6 +22,7 @@ import {
 } from '../../database/schema';
 import { freestyleCaption } from '../freestyle/caption';
 import { freestyleVideoOf } from '../freestyle/video';
+import type { StudioLimits } from '../limits/studio-limits';
 import type { StudioPorts } from '../studio-ports';
 import { type FinishedRender, plainCaption, sourceTitle } from '../telegram/group-post';
 
@@ -81,6 +82,8 @@ export interface RenderSubjectsDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly ports: Pick<StudioPorts, 'files' | 'writer'>;
+  /** The month's budget a free-style video's caption is asked within. */
+  readonly limits: Pick<StudioLimits, 'spend'>;
   /** A page of the studio by its path, for the group post's link. */
   readonly studioUrl: (path: string) => string;
   /** The build of the free-style runtime: part of a free-style Render's revision. */
@@ -122,6 +125,7 @@ export function renderSubjects({
   database,
   clock,
   ports,
+  limits,
   studioUrl,
   freestyleRuntime,
 }: RenderSubjectsDependencies) {
@@ -243,7 +247,7 @@ export function renderSubjects({
       }
       const title = prompt.slice(0, WORD_CHARACTERS);
       const ready = await freestyleCaption(
-        { database, writer: ports.writer, now: () => clock.now() },
+        { database, writer: ports.writer, now: () => clock.now(), limits },
         { id: freestyleId, prompt, caption: found.caption },
       ).catch(() => undefined);
       return {

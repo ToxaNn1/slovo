@@ -1,46 +1,25 @@
-import type { FreestyleScreenshot, FreestyleVideo } from '@slovo/contracts/studio';
 import {
-  Component,
-  isValidElement,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-} from 'react';
+  FREESTYLE_COLORS,
+  type FreestyleScreenshot,
+  type FreestyleVideo,
+} from '@slovo/contracts/studio';
+import { Component, isValidElement, type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
   AbsoluteFill,
   continueRender,
   delayRender,
-  Easing,
   Html5Audio,
   Sequence,
-  spring,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
 
-import { Fonts } from '../look';
-import { eOut, prog } from '../motion';
-import { SOUNDS } from '../sounds';
+import { eOut, Fonts, prog, SOUNDS } from '../edition';
 import { FPS } from '../timeline';
 import { SlovoWordmark, wordmarkSizeFor } from '../wordmark';
-import {
-  COLORS,
-  endCardFrom,
-  freestyleDurationInFrames,
-  guardedElement,
-  interpolate,
-  random,
-} from './freestyle-api';
-import { EASE, fitText, safeArea } from './freestyle-craft';
-import {
-  freestyleBedFrames,
-  freestyleBedVolume,
-  freestyleSoundCues,
-  Sound,
-} from './freestyle-sound';
-import { lookParts } from './look-parts';
+import { endCardFrom } from './freestyle-api';
+import { freestyleBedFrames, freestyleBedVolume, freestyleSoundCues } from './freestyle-sound';
+import { freestyleProps } from './module-props';
 import { compileFreestyle, type VideoProps } from './runner';
 
 export interface FreestyleCompositionProps {
@@ -51,50 +30,6 @@ export interface FreestyleCompositionProps {
    * error is thrown and fails the render.
    */
   readonly onModuleError?: ((error: string) => void) | undefined;
-}
-
-interface ScreenshotProps {
-  readonly id?: unknown;
-  readonly x?: number;
-  readonly y?: number;
-  readonly width?: number;
-  readonly height?: number;
-  readonly radius?: number;
-}
-
-/** `Screenshot`: one of our app screenshots inside an SVG, cover-fitted and clipped. */
-function screenshotPart(screenshots: readonly FreestyleScreenshot[]) {
-  const urls = new Map(screenshots.map((shot) => [shot.id, shot.url]));
-  return function Screenshot({
-    id,
-    x = 0,
-    y = 0,
-    width = 0,
-    height = 0,
-    radius = 0,
-  }: ScreenshotProps) {
-    const clip = `shot${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-    const url = urls.get(String(id));
-    if (url === undefined) return null;
-    return (
-      <g>
-        <defs>
-          <clipPath id={clip}>
-            <rect x={x} y={y} width={width} height={height} rx={radius} ry={radius} />
-          </clipPath>
-        </defs>
-        <image
-          href={url}
-          x={x}
-          y={y}
-          width={width}
-          height={height}
-          preserveAspectRatio="xMidYMid slice"
-          clipPath={`url(#${clip})`}
-        />
-      </g>
-    );
-  };
 }
 
 /** Holds the render until every screenshot is loaded, so no frame misses one. */
@@ -164,7 +99,7 @@ function EndCard({ width, height }: { width: number; height: number }) {
   return (
     <AbsoluteFill
       style={{
-        background: COLORS.paper,
+        background: FREESTYLE_COLORS.paper,
         opacity: paper,
         alignItems: 'center',
         justifyContent: 'center',
@@ -186,30 +121,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
   const { width, height } = useVideoConfig();
   useScreenshotsLoaded(video.screenshots);
   const compiled = useMemo(() => compileFreestyle(video.module), [video.module]);
-  const api = useMemo(
-    () => ({
-      fps: FPS,
-      durationInFrames: freestyleDurationInFrames(video),
-      seconds: video.seconds,
-      width,
-      height,
-      h: guardedElement,
-      Screenshot: screenshotPart(video.screenshots),
-      Sound,
-      screenshots: video.screenshots.map((shot) => shot.id),
-      interpolate,
-      spring,
-      Easing,
-      clamp: (value: number, min: number, max: number) => Math.min(max, Math.max(min, value)),
-      random,
-      colors: COLORS,
-      fitText,
-      safe: safeArea(width, height),
-      ease: EASE,
-      ...lookParts(video.look),
-    }),
-    [video, width, height],
-  );
+  const api = useMemo(() => freestyleProps(video, width, height), [video, width, height]);
   useEffect(() => {
     if (!compiled.ok) onModuleError?.(compiled.error);
   }, [compiled, onModuleError]);
@@ -221,7 +133,7 @@ export function FreestyleComposition({ video, onModuleError }: FreestyleComposit
   );
   const drawn = compiled.ok ? <ModuleFrame Video={compiled.Video} api={api} /> : null;
   return (
-    <AbsoluteFill style={{ background: COLORS.paper, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ background: FREESTYLE_COLORS.paper, overflow: 'hidden' }}>
       <Fonts />
       <AbsoluteFill>
         {onModuleError === undefined ? (

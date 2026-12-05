@@ -1,12 +1,10 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame } from 'remotion';
+import { clamp, FAMILIES, pop, Rupor, SFX, THEMES } from '@slovo/studio-scenes';
 
 import { dailyEndCardLength, EndCardAt, endCardFrom } from '../EndCard';
-import { light, uiFont, wordFont } from '../look';
-import { Rupor } from '../Rupor';
 import { type Safe, tileSizeFor, useSafe } from '../safe';
-import { Bed, levels, Sfx, sfx } from '../sound';
+import { Bed, levels, Sfx } from '../sound';
 import { Tile } from '../Tile';
-import { clamp, pop } from '../shared/motion';
 import { word as snapshotWord } from '../words';
 
 const w5 = snapshotWord('w_bcutlw');
@@ -152,7 +150,7 @@ export function Week({ episode = 0, count = 7 }: WeekProps) {
   if (item === undefined) return null;
   const days = item.days.slice(0, count);
   return (
-    <AbsoluteFill style={{ background: light.background }}>
+    <AbsoluteFill style={{ background: THEMES.light.background }}>
       <Sequence durationInFrames={end} name="Week">
         <Scene theme={item.theme} days={days} />
       </Sequence>
@@ -171,22 +169,22 @@ export function WeekSound({ count }: { count: number }) {
   return (
     <>
       <Bed beatFrom={0} />
-      <Sfx src={sfx.flap} at={beats.click} volume={0.8} />
+      <Sfx src={SFX.flap} at={beats.click} volume={0.8} />
       {Array.from({ length: count }, (_, d) => (
         <Sequence key={d} from={dayAt(d, count)} layout="none" name="Day">
-          <Sfx src={sfx.flap} at={0} volume={0.7} />
-          <Sfx src={sfx.pop} at={beats.flight} volume={0.45} />
+          <Sfx src={SFX.flap} at={0} volume={0.7} />
+          <Sfx src={SFX.pop} at={beats.flight} volume={0.45} />
         </Sequence>
       ))}
-      <Sfx src={sfx.stamp} at={beats.stamp} volume={0.75} />
+      <Sfx src={SFX.stamp} at={beats.stamp} volume={0.75} />
       {/* Рупор is glad: his shout, cut short and under the level the other videos shout at. */}
       <Sequence from={beats.stamp + 4} durationInFrames={16} layout="none" name="Short horn">
         <Audio
-          src={sfx.horn}
+          src={SFX.horn}
           volume={(f) => interpolate(f, [0, 8, 16], [0.7, 0.7, 0], clamp) * levels.horn}
         />
       </Sequence>
-      <Sfx src={sfx.swish} at={beats.promise - 2} volume={0.4} />
+      <Sfx src={SFX.swish} at={beats.promise - 2} volume={0.4} />
     </>
   );
 }
@@ -261,13 +259,13 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             position: 'absolute',
             left: safe.left,
             top: at.title.top * s,
-            fontFamily: wordFont,
+            fontFamily: FAMILIES.word,
             fontWeight: 900,
             fontSize: titleFont * s,
             lineHeight: 1.04,
             letterSpacing: '-0.03em',
             whiteSpace: 'nowrap',
-            color: light.ink,
+            color: THEMES.light.ink,
             opacity: big,
             scale: String(1 - 0.45 * up),
             translate: `0px ${-up * 90 * s}px`,
@@ -276,7 +274,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
         >
           {title[0]}
           <br />
-          <span style={{ color: light.accent }}>{title[1]}</span>
+          <span style={{ color: THEMES.light.accent }}>{title[1]}</span>
         </div>
       )}
       {big > 0 && (
@@ -285,11 +283,11 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             position: 'absolute',
             left: safe.left,
             top: at.theme.top * s,
-            fontFamily: uiFont,
+            fontFamily: FAMILIES.ui,
             fontWeight: 600,
             fontSize: 50 * s,
             lineHeight: 1,
-            color: light.ink,
+            color: THEMES.light.ink,
             opacity: big,
           }}
         >
@@ -316,23 +314,23 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
         >
           <div
             style={{
-              fontFamily: wordFont,
+              fontFamily: FAMILIES.word,
               fontWeight: 900,
               fontSize: at.header.font * s,
               lineHeight: 1,
               letterSpacing: '-0.02em',
-              color: light.ink,
+              color: THEMES.light.ink,
             }}
           >
-            {title[0]} <span style={{ color: light.accent }}>{title[1]}</span>
+            {title[0]} <span style={{ color: THEMES.light.accent }}>{title[1]}</span>
           </div>
           <div
             style={{
-              fontFamily: uiFont,
+              fontFamily: FAMILIES.ui,
               fontWeight: 600,
               fontSize: themeFont * s,
               lineHeight: 1,
-              color: light.muted,
+              color: THEMES.light.muted,
             }}
           >
             {theme}
@@ -368,7 +366,7 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
                 width: safe.width,
                 height: finalStep * s,
                 boxSizing: 'border-box',
-                borderBottom: d + 1 < count ? `${3 * s}px solid ${light.line}` : undefined,
+                borderBottom: d + 1 < count ? `${3 * s}px solid ${THEMES.light.line}` : undefined,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -382,27 +380,27 @@ function Scene({ theme, days }: { theme: string; days: readonly Day[] }) {
             >
               <div
                 style={{
-                  fontFamily: wordFont,
+                  fontFamily: FAMILIES.word,
                   fontWeight: 800,
                   fontSize: wordSize * s,
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
-                  color: light.ink,
+                  color: THEMES.light.ink,
                 }}
               >
                 <Accented
                   text={lemmaOf(day.entry)}
                   at={day.entry.stress[0] ?? 0}
-                  color={light.accent}
+                  color={THEMES.light.accent}
                 />
               </div>
               <div
                 style={{
-                  fontFamily: uiFont,
+                  fontFamily: FAMILIES.ui,
                   fontWeight: 600,
                   fontSize: meaningFont * s,
                   lineHeight: 1.1,
-                  color: light.ink,
+                  color: THEMES.light.ink,
                 }}
               >
                 {day.meaning}
@@ -487,9 +485,9 @@ function DayTile({
       <Tile
         letter=""
         size={size}
-        face={done ? light.accent : light.ink}
-        edge={done ? light.accentEdge : softEdge}
-        ink={light.background}
+        face={done ? THEMES.light.accent : THEMES.light.ink}
+        edge={done ? THEMES.light.accentEdge : softEdge}
+        ink={THEMES.light.background}
       />
       <div
         style={{
@@ -500,8 +498,8 @@ function DayTile({
           alignItems: 'center',
           justifyContent: 'center',
           gap: size * 0.04,
-          color: light.background,
-          fontFamily: wordFont,
+          color: THEMES.light.background,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: size * (done ? 0.25 : 0.36),
           lineHeight: 1,
@@ -513,7 +511,7 @@ function DayTile({
             <polyline
               points="6,20 19,32 44,6"
               fill="none"
-              stroke={light.background}
+              stroke={THEMES.light.background}
               strokeWidth={9}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -623,11 +621,11 @@ function WordOfDay({
                   height: tall,
                   display: 'flex',
                   justifyContent: 'center',
-                  fontFamily: wordFont,
+                  fontFamily: FAMILIES.word,
                   fontWeight: 900,
                   fontSize: tile * 0.8,
                   lineHeight: 1,
-                  color: light.accent,
+                  color: THEMES.light.accent,
                 }}
               >
                 ’
@@ -637,9 +635,9 @@ function WordOfDay({
                 letter={letter}
                 size={tile}
                 height={tall}
-                face={isStressed ? light.ink : light.accent}
-                edge={isStressed ? softEdge : light.accentEdge}
-                ink={light.background}
+                face={isStressed ? THEMES.light.ink : THEMES.light.accent}
+                edge={isStressed ? softEdge : THEMES.light.accentEdge}
+                ink={THEMES.light.background}
               />
             )}
             {isStressed && mark > 0 && (
@@ -651,7 +649,7 @@ function WordOfDay({
                   width: tile * 0.16,
                   height: tile * 0.42,
                   borderRadius: tile * 0.08,
-                  background: light.accent,
+                  background: THEMES.light.accent,
                   rotate: '35deg',
                   scale: String(mark),
                   transformOrigin: 'center bottom',
@@ -669,11 +667,11 @@ function WordOfDay({
           top: top + tall + 40 * s,
           textAlign: 'center',
           whiteSpace: 'nowrap',
-          fontFamily: uiFont,
+          fontFamily: FAMILIES.ui,
           fontWeight: 600,
           fontSize: meaningFont,
           lineHeight: 1.1,
-          color: light.ink,
+          color: THEMES.light.ink,
           opacity: meaning,
           translate: `0px ${(1 - meaning) * 18 * s}px`,
         }}
@@ -757,7 +755,7 @@ function Mascot({ safe, s, rowMiddle }: { safe: Safe; s: number; rowMiddle: numb
         transformOrigin: 'center bottom',
       }}
     >
-      <Rupor state={waiting ? 'waits' : 'happy'} width={width} />
+      <Rupor mood={waiting ? 'waits' : 'happy'} width={width} />
     </div>
   );
 }
@@ -804,10 +802,10 @@ function Stamp({
         style={{
           padding: `${20 * s}px ${30 * s}px ${24 * s}px`,
           borderRadius: 22 * s,
-          background: light.ink,
+          background: THEMES.light.ink,
           boxShadow: `0 ${9 * s}px 0 ${softEdge}`,
-          color: light.background,
-          fontFamily: wordFont,
+          color: THEMES.light.background,
+          fontFamily: FAMILIES.word,
           fontWeight: 900,
           fontSize: 54 * s,
           lineHeight: 1.08,
@@ -818,7 +816,7 @@ function Stamp({
           opacity: Math.min(1, hit * 2) * away,
         }}
       >
-        <span style={{ color: light.accent }}>{lines[0]}</span> {lines[1]}
+        <span style={{ color: THEMES.light.accent }}>{lines[0]}</span> {lines[1]}
       </div>
     </div>
   );
@@ -849,9 +847,9 @@ function Promise({ safe, s }: { safe: Safe; s: number }) {
         flexDirection: 'column',
         justifyContent: 'center',
         borderRadius: 32 * s,
-        background: light.ink,
+        background: THEMES.light.ink,
         boxShadow: `0 ${10 * s}px 0 ${softEdge}`,
-        fontFamily: wordFont,
+        fontFamily: FAMILIES.word,
         fontWeight: 900,
         lineHeight: 1.1,
         letterSpacing: '-0.02em',
@@ -861,8 +859,8 @@ function Promise({ safe, s }: { safe: Safe; s: number }) {
         translate: `0px ${(1 - come) * -60 * s}px`,
       }}
     >
-      <div style={{ fontSize: 56 * s, color: light.background }}>{texts.promise[0]}</div>
-      <div style={{ marginTop: 14 * s, fontSize: 76 * s, color: light.accent }}>
+      <div style={{ fontSize: 56 * s, color: THEMES.light.background }}>{texts.promise[0]}</div>
+      <div style={{ marginTop: 14 * s, fontSize: 76 * s, color: THEMES.light.accent }}>
         {texts.promise[1]}
       </div>
     </div>

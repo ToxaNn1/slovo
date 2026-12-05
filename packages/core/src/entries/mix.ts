@@ -146,6 +146,8 @@ export interface MixScreen {
   readonly correctionCategories: readonly MixChip[] | undefined;
   /** The Mix kind weight of each kind, left out while the Edition turns its mixKindWeights switch off. */
   readonly kindWeights: MixKindWeights | undefined;
+  /** How often the Feed asks a Quick Question. */
+  readonly quickQuestionEvery: QuickQuestionEvery;
 }
 
 /**
@@ -415,6 +417,7 @@ function screenOf(edition: Pick<Edition, 'isFeatureEnabled'>, state: MixState): 
       ? chips('correction')
       : undefined,
     kindWeights: edition.isFeatureEnabled('mixKindWeights') ? state.kindWeights : undefined,
+    quickQuestionEvery: state.quickQuestionEvery,
   };
 }
 

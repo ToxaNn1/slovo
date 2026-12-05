@@ -1,10 +1,12 @@
-import { Easing } from 'remotion';
+import type { Size } from '@slovo/contracts/studio';
+
+import { layout } from '../edition';
 
 /*
  * The layout and motion helpers a free-style module is given, so the model
  * places text and moves things by measure instead of by guess: `fitText`,
- * `safe` (the safe area of the frame) and `ease`. The backend's prompt
- * (`FREESTYLE_SYSTEM`) documents exactly these.
+ * `safe` (the safe zone of the frame, as every video keeps it) and `ease`, as
+ * the contracts' `FREESTYLE_API` describes them.
  */
 
 export interface FitTextOptions {
@@ -88,16 +90,7 @@ export interface SafeArea {
   readonly height: number;
 }
 
-/** The margins of each size as parts of the frame's height (top, bottom) and width (sides). */
-const MARGINS = {
-  // Reels, Shorts, TikTok: the account line on top, the caption and buttons at the bottom, the like column on the right.
-  '9:16': { top: 0.12, bottom: 0.2, side: 0.07 },
-  '4:5': { top: 0.07, bottom: 0.1, side: 0.06 },
-  '1:1': { top: 0.06, bottom: 0.08, side: 0.06 },
-  '16:9': { top: 0.07, bottom: 0.12, side: 0.05 },
-} as const;
-
-function sizeOf(width: number, height: number): keyof typeof MARGINS {
+function sizeOf(width: number, height: number): Size {
   const ratio = width / height;
   if (ratio < 0.7) return '9:16';
   if (ratio < 0.9) return '4:5';
@@ -105,13 +98,18 @@ function sizeOf(width: number, height: number): keyof typeof MARGINS {
   return '16:9';
 }
 
-/** Where a module keeps its text and key subject: clear of each platform's UI at the frame's size. */
+/**
+ * Where a module keeps its text and key subject: the safe zone every video of
+ * the frame's size keeps (`layout`), scaled to the frame.
+ */
 export function safeArea(width: number, height: number): SafeArea {
-  const margins = MARGINS[sizeOf(width, height)];
-  const top = Math.round(height * margins.top);
-  const bottom = Math.round(height * margins.bottom);
-  const left = Math.round(width * margins.side);
-  const right = left;
+  const zone = layout(sizeOf(width, height));
+  const x = (value: number) => (value * width) / zone.width;
+  const y = (value: number) => (value * height) / zone.height;
+  const left = x(zone.safe.left);
+  const right = width - x(zone.safe.right);
+  const top = y(zone.safe.top);
+  const bottom = height - y(zone.safe.bottom);
   return {
     top,
     right,
@@ -123,17 +121,3 @@ export function safeArea(width: number, height: number): SafeArea {
     height: height - top - bottom,
   };
 }
-
-/** Easing presets for `interpolate(..., { easing: ease.out })`. */
-export const EASE = {
-  /** Arrives fast and settles: entrances, most moves. */
-  out: Easing.bezier(0.16, 1, 0.3, 1),
-  /** Leaves slowly and speeds away: exits. */
-  in: Easing.bezier(0.7, 0, 0.84, 0),
-  /** Starts and stops softly: a move from one place to another, a camera pan. */
-  inOut: Easing.bezier(0.65, 0, 0.35, 1),
-  /** Overshoots and comes back: a chip, a badge or a word popping in. */
-  pop: Easing.out(Easing.back(1.7)),
-  /** Even speed: a slow drift, a ticker. */
-  linear: (t: number) => t,
-} as const;

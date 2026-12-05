@@ -1,7 +1,6 @@
 import { interpolate, useCurrentFrame } from 'remotion';
+import { clamp, THEMES } from '@slovo/studio-scenes';
 
-import { light } from '../look';
-import { clamp } from './motion';
 
 type Point = { x: number; y: number };
 
@@ -39,7 +38,7 @@ export function Rings({
               height: size,
               boxSizing: 'border-box',
               borderRadius: '50%',
-              border: `${10 * s}px solid ${light.accent}`,
+              border: `${10 * s}px solid ${THEMES.light.accent}`,
               scale: String(0.6 + t * grow),
               opacity: 1 - t,
             }}

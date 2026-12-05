@@ -1,6 +1,6 @@
 import { useCurrentFrame } from 'remotion';
+import { FAMILIES } from '@slovo/studio-scenes';
 
-import { uiFont } from '../look';
 
 /** How many frames `text` takes to type, two frames a letter. */
 export const typedFrames = (text: string) => text.length * 2;
@@ -42,7 +42,7 @@ export function Caption({
         top,
         translate: '-50% 0px',
         whiteSpace: 'nowrap',
-        fontFamily: uiFont,
+        fontFamily: FAMILIES.ui,
         fontWeight: 600,
         fontSize: size,
         lineHeight: 1.15,

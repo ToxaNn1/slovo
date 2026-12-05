@@ -1,5 +1,4 @@
-import { textWidth } from './fit';
-import { FAMILIES } from './look';
+import { FAMILIES, textWidth } from './edition';
 
 /** The wordmark's colours: the band's ink and the cut-out cream of its letters. */
 export const WORDMARK = { ink: '#140C0A', cut: '#FFF4E6' } as const;
