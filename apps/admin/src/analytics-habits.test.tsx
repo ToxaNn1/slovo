@@ -38,6 +38,7 @@ const CARDS = [
   'Рівні',
   'Значки',
   'Кросворд дня розв’язано',
+  'Час кросворда дня',
   'Відповіді на повторення',
   'Швидкі питання',
   'Настрій обрано',
@@ -99,6 +100,16 @@ test('«Звички й поступ» draws the Daily Goal, Streak, progress, l
   expect(new Set(reads)).toEqual(new Set(['/editions/all/analytics/habits']));
 });
 
+test('«Звички й поступ» shows the median time of the Daily Crossword and the spread of its middle half', async () => {
+  const section = await openHabits();
+  const time = within(await section.findByRole('figure', { name: 'Час кросворда дня' }));
+
+  expect(time.getByText('Медіана 2 хв 32 с')).toBeDefined();
+  expect(
+    time.getByText('Половина розв’язків — від 1 хв 32 с до 4 хв 0 с · 24 розв’язки'),
+  ).toBeDefined();
+});
+
 test('a card whose event never came in the period says «Немає даних», never 0', async () => {
   server.use(
     override('analyticsHabits', () => ({
@@ -110,6 +121,7 @@ test('a card whose event never came in the period says «Немає даних»
       levelsReached: [],
       badgesEarned: [],
       dailyCrosswordsByDay: [],
+      dailyCrosswordTime: null,
       reviewAnswers: [],
       quickQuestions: null,
       moodsChosen: [],
