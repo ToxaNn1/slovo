@@ -1,5 +1,5 @@
 import { createInTurn } from '../in-turn';
-import { todayKey, type LocalDate } from '../local-date';
+import { todayKey, untilNextLocalDay, type LocalDate } from '../local-date';
 import type { Schedule } from '../ports';
 import type { Subject } from '../subject';
 import { staged, writeStaged } from '../user-state/staged-write';
@@ -102,12 +102,17 @@ export type CrossingCrosswordOpening =
 export interface DailyCrossword {
   /**
    * Opens today's crossword: the same one on every call until the local day
-   * turns, or the Words within the Rarity Range fill another; none on a day
-   * no pattern fills or while it is off. An opening that fails is tried
-   * again on the next call.
+   * turns; none on a day no pattern fills or while it is off. While the
+   * reader has not begun it, it follows the Words within the Rarity Range
+   * when they fill another; once begun (started or solved) it stays the
+   * day's. An opening that fails is tried again on the next call.
    */
   open(): Promise<CrossingCrosswordOpening>;
-  /** Tells the listener the crossword to open may be another: a new local day, or other eligible Words. */
+  /**
+   * Tells the listener the crossword to open may be another: other eligible
+   * Words, or a new local day, which it learns from `dayTurned` and from its
+   * own timer at the next local midnight on the clock and the Schedule.
+   */
   subscribe(listener: () => void): () => void;
 }
 
@@ -127,7 +132,7 @@ function fingerprintOf(puzzle: CrossingPuzzle): string {
 }
 
 type DailyCrosswordPorts = CrosswordPorts<'languageTraits'> & {
-  /** Runs the Solve time's ticks; without it the time counts nothing. */
+  /** Runs the Solve time's ticks and the timer of the next local midnight; without it neither runs. */
   schedule?: Schedule | undefined;
   dayTurned?: Pick<Subject<LocalDate>, 'subscribe'>;
   eligibility?: Pick<Subject<void>, 'subscribe'>;
@@ -138,19 +143,31 @@ type DailyCrosswordPorts = CrosswordPorts<'languageTraits'> & {
  * memory per composition). Today's crossword is the crossing one of the
  * clock's local date; its seed is the date and the ids of the Words within
  * the Rarity Range, so every reader with the same Ceiling and Edition content
- * gets the same puzzle on a date. The progress is kept with the puzzle's
- * fingerprint: a new local date, or another puzzle the same day, starts
- * empty; the trace is never kept. It is not a Game and never touches Seen or
+ * gets the same puzzle on a date. A crossword the reader has begun is never
+ * swapped for another as the eligible Words change: it stays until the local
+ * day turns. The progress is kept with the puzzle's fingerprint: a new local
+ * date, or another puzzle the same day, starts empty; the trace is never kept. It is not a Game and never touches Seen or
  * Knowledge Marks; its progress stays on this device with no Sync. The Word
  * that solves the day appends its XP in the same write, which the XP log
  * gives once for the date (ADR 0066); the record carries the Solve time and
  * whether a hint was used, so they sync with it, and answers today's solve.
  */
 export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
-  const { clock, edition, entries, dayTurned, eligibility } = ports;
+  const { clock, edition, entries, schedule, dayTurned, eligibility } = ports;
   const listeners = new Set<() => void>();
   const tell = () => {
     for (const listener of listeners) listener();
+  };
+  /** Cancels the timer of the next local midnight, which runs while anyone listens. */
+  let stopMidnight: (() => void) | undefined;
+  const watchMidnight = (date: string) => {
+    if (schedule === undefined) return;
+    stopMidnight = schedule(() => {
+      const now = todayKey(clock);
+      watchMidnight(now);
+      // A timer that fires early waits on for the day to turn.
+      if (now !== date) tell();
+    }, untilNextLocalDay(clock));
   };
   /** Today's opening, by its date; `stale` once the eligible Words changed, so it is made again. */
   let today:
@@ -160,6 +177,8 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
     date: string,
     kept: CrossingCrosswordOpening | undefined,
   ): Promise<CrossingCrosswordOpening> {
+    // A crossword the reader has begun stays today's whatever Words are eligible.
+    if (kept?.kind === 'open' && kept.crossword.progress !== 'untouched') return kept;
     const generation = generateCrossingCrossword({
       date,
       words: await entries.wordsInRarityRange(),
@@ -203,8 +222,12 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
     },
     subscribe(listener) {
       listeners.add(listener);
+      if (stopMidnight === undefined) watchMidnight(todayKey(clock));
       return () => {
         listeners.delete(listener);
+        if (listeners.size > 0) return;
+        stopMidnight?.();
+        stopMidnight = undefined;
       };
     },
   };
