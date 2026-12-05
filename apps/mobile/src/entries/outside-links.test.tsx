@@ -24,8 +24,20 @@ jest.mock('./entry-screen', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { Text: StandIn } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    EntryScreen: ({ back, openedFrom }: { back: string; openedFrom?: string }) =>
-      createElement(StandIn, { testID: 'entry-screen' }, `${back} | ${openedFrom ?? 'inside'}`),
+    EntryScreen: ({
+      back,
+      openedFrom,
+      playOnOpen,
+    }: {
+      back: string;
+      openedFrom?: string;
+      playOnOpen?: boolean;
+    }) =>
+      createElement(
+        StandIn,
+        { testID: 'entry-screen' },
+        `${back} | ${openedFrom ?? 'inside'}${playOnOpen === true ? ' | play' : ''}`,
+      ),
   };
 });
 
@@ -180,6 +192,20 @@ describe('a link from outside the app', () => {
     await app.open(`slovo://entry/c_77szl9?from=widget&key=${WIDGET_LINK_KEY}`);
 
     expect(entryScreen()).toBe(`${home} | widget`);
+  });
+
+  it('from the large widget or the ▶, with the key of its snapshot, opens the Entry playing its pronunciation', async () => {
+    const app = await renderApp();
+    await app.open(`slovo://entry/c_77szl9?from=widget&key=${WIDGET_LINK_KEY}&play=1&edition=uk`);
+
+    expect(entryScreen()).toBe(`${home} | widget | play`);
+  });
+
+  it('with the mark to play but another key, opens the Entry as a plain link that plays nothing', async () => {
+    const app = await renderApp();
+    await app.open('slovo://entry/c_77szl9?from=widget&key=guessed&play=1');
+
+    expect(entryScreen()).toBe(`${home} | inside`);
   });
 
   it('from the widget, naming the active Edition, opens the Entry as from the widget', async () => {
