@@ -1,8 +1,7 @@
 import { CollectionLinkIdSchema } from '@slovo/contracts';
-import { linkFromOutside, linkTo, parseLink } from '@slovo/core';
+import { linkFromOutside, linkTo, parseLink, type FeedOpener } from '@slovo/core';
 
 import { EDITION_PARAM } from '../edition/edition-link';
-import type { FeedOpener } from '../feed/word-of-the-day-landing';
 import { APP_INTENT_PARAM, APP_INTENT_ROUTES, APP_INTENTS, type AppIntent } from './app-intents';
 
 /**

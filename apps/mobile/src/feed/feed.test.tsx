@@ -147,9 +147,8 @@ async function openFeed() {
   const pager = fakePager();
   const ref = { current: pager };
   const place = createReaderPlace({ kept: keep });
-  const { landing } = place;
   const feed = await renderHook(
-    ({ voice }: { voice: string }) => useFeed(ref, { clock, landing, place, voice }),
+    ({ voice }: { voice: string }) => useFeed(ref, { clock, place, voice }),
     { initialProps: { voice: 'oksana' }, wrapper: TabScreen },
   );
   await waitFor(() => {
@@ -158,7 +157,7 @@ async function openFeed() {
   return {
     feed,
     pager,
-    landing,
+    landing: place.landing,
     place,
     /** Lets the card on screen stay long enough to be Seen. */
     dwell: () => {

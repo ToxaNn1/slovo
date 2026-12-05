@@ -1,7 +1,6 @@
 import { activeEditionId, appDomain } from '@/edition/edition';
 import { createOutsideLinks } from '@/entries/entry-link';
 import { widgetEntryLinks } from '@/entries/widget-entry-links';
-import { wordOfTheDayLanding } from '@/feed/word-of-the-day-landing';
 import { appShell } from '@/shell/app-shell';
 import { deviceWidgetLinkKey } from '@/widget/device-widget';
 
@@ -16,7 +15,7 @@ const outsideLinks = createOutsideLinks({
   editionId: activeEditionId,
   widgetLinkKey: deviceWidgetLinkKey,
   // The App Intents.
-  appIntents: { on: () => on('appIntents'), landOnWordOfTheDay: wordOfTheDayLanding.ask },
+  appIntents: { on: () => on('appIntents'), landOnWordOfTheDay: appShell.readerPlace.landing.ask },
   widgetEntries: { replaceOpenEntry: () => on('replaceOpenEntry'), open: widgetEntryLinks.open },
 });
 

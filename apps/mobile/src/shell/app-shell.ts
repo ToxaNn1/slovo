@@ -1,4 +1,5 @@
 import {
+  createReaderPlace,
   openCounterSending,
   openMistakeReports,
   openRemoteSwitches,
@@ -24,6 +25,7 @@ import { languagePackOpening } from '../content-update/language-pack';
 import { deviceClock } from '../device/device-clock';
 import { deviceFacts } from '../device/device-facts';
 import { logError } from '../diagnostics/log';
+import { keep } from '../keep';
 import { activeEditionId, edition } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { settingsOpening } from '../settings/settings';
@@ -284,6 +286,7 @@ export function createShell(
       'Could not open the sending of the Community Counters',
       openCounterSending,
     ),
+    readerPlace: createReaderPlace({ kept: keep }),
     shareCard: shareCardOnDevice,
     shareFile: shareFileOnDevice,
   };
