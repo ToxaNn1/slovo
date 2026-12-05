@@ -1,5 +1,5 @@
 import type { Clock, EditionRegistry } from '@slovo/server-core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
 import { actionLog, contentWords, wordsInAllVoices } from '../database/schema';
@@ -31,7 +31,11 @@ export function createAddOtherVoices({
         return { ok: false, reason: 'not-imported' } as const;
       }
       const [word] = await tx
-        .select({ retired: contentWords.retired })
+        .select({
+          retired: contentWords.retired,
+          recordVersion: contentWords.recordVersion,
+          lemma: sql<string>`${contentWords.fields}->>'lemma'`,
+        })
         .from(contentWords)
         .where(and(eq(contentWords.editionId, editionId), eq(contentWords.id, id)));
       if (word === undefined || word.retired) return { ok: false, reason: 'not-live' } as const;
@@ -49,7 +53,8 @@ export function createAddOtherVoices({
         at: clock.now(),
         what: 'content.word.allVoices',
         before: null,
-        after: { id },
+        // The Word's Lemma names the row in the Action log, as a content write's snapshot does.
+        after: { id, recordVersion: word.recordVersion, fields: { lemma: word.lemma } },
         reason: null,
         editionId,
         batchId: null,
