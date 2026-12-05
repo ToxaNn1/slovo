@@ -52,6 +52,7 @@ export {
   type AnalyticsScreens,
   type AnalyticsContent,
   type AnalyticsOnboarding,
+  type AnalyticsOnboardingChoices,
   type GameModeCounts,
   type ScreenTaps,
   type ReaderCounts,

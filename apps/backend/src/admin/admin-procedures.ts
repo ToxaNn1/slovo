@@ -627,6 +627,21 @@ export function adminProcedures({
       };
     }),
 
+    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(async ({ input, errors }) => {
+      const read = await analytics.onboardingChoices(
+        editionIdsOf(input.editionId, errors),
+        periodOf(input),
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const { funnel, settings, nps } = read.value;
+      return {
+        funnel: funnel === null ? null : { ...funnel, steps: [...funnel.steps] },
+        settings: settings.map(({ setting, values }) => ({ setting, values: [...values] })),
+        nps: nps === null ? null : { ...nps, scores: [...nps.scores] },
+        fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
     analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => ({
       answers: [...(await analytics.onboarding(editionIdsOf(input.editionId, errors)))],
     })),
