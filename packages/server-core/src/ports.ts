@@ -262,7 +262,7 @@ export interface AnalyticsPeriod {
 /**
  * One aggregate read of the Analytics events of some Editions. Every read
  * answers counts per key only, never a person or an id, but
- * `anonymousReaders`.
+ * `anonymousReaders` and the reads of one reader by the Install id.
  */
 export type AnalyticsQuery =
   | {
@@ -520,6 +520,47 @@ export type AnalyticsQuery =
        */
       readonly kind: 'anonymousReaders';
       readonly editionIds: readonly string[];
+    }
+  | {
+      /**
+       * One reader by the Install id, a query value, over all the time
+       * PostHog keeps, one kind per card of the reader's page in Безпека and
+       * never with an Account. `readerSeen`: one row, its key
+       * `anonymousReaderKey` of the reader, its count the reader's events;
+       * none for an id with no event. `readerVisits`: each ended Відвідини,
+       * newest first, at most `limit` (key: its end in Unix seconds and its
+       * seconds, one space between). `readerScreens`: the screens opened (key:
+       * the route), the most first. `readerTaps`: the taps (key: the screen's
+       * route and the control's id, one space between). `readerGames`: the
+       * Games started and finished (key: the Game Mode, the event's name and
+       * the status, empty for a start, one space apart). `readerEventsByDay`:
+       * the events (key: the Kyiv day and the event's name, one space
+       * between). `readerDevice`: the facts of the newest event, a row each
+       * (key: `device`, `os`, `app`, `language`, `timeZone` or `screen`, one
+       * space, then the value, empty when the event lacked it).
+       */
+      readonly kind:
+        | 'readerSeen'
+        | 'readerVisits'
+        | 'readerScreens'
+        | 'readerTaps'
+        | 'readerGames'
+        | 'readerEventsByDay'
+        | 'readerDevice';
+      readonly editionIds: readonly string[];
+      readonly installId: string;
+      readonly limit: number;
+    }
+  | {
+      /**
+       * The Variant one reader, by the Install id, is in of each of these A/B
+       * Feature Switches (key: the feature, one space, then the Variant of the
+       * newest event that has one, empty for none).
+       */
+      readonly kind: 'readerVariants';
+      readonly editionIds: readonly string[];
+      readonly installId: string;
+      readonly features: readonly string[];
     };
 
 /** A count of one key of an aggregate read. */

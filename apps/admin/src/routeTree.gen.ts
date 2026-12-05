@@ -25,6 +25,7 @@ import { Route as SwitchesIndexRouteImport } from './routes/switches.index'
 import { Route as SwitchesKillRouteImport } from './routes/switches.kill'
 import { Route as SwitchesRuleRouteImport } from './routes/switches.rule'
 import { Route as SecurityAccountsAccountIdRouteImport } from './routes/security_.accounts.$accountId'
+import { Route as SecurityReadersInstallIdRouteImport } from './routes/security_.readers.$installId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,6 +108,12 @@ const SecurityAccountsAccountIdRoute =
     path: '/security/accounts/$accountId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SecurityReadersInstallIdRoute =
+  SecurityReadersInstallIdRouteImport.update({
+    id: '/security_/readers/$installId',
+    path: '/security/readers/$installId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/content/': typeof ContentIndexRoute
   '/switches/': typeof SwitchesIndexRoute
   '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -141,6 +149,7 @@ export interface FileRoutesByTo {
   '/content': typeof ContentIndexRoute
   '/switches': typeof SwitchesIndexRoute
   '/security/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +169,7 @@ export interface FileRoutesById {
   '/content/': typeof ContentIndexRoute
   '/switches/': typeof SwitchesIndexRoute
   '/security_/accounts/$accountId': typeof SecurityAccountsAccountIdRoute
+  '/security_/readers/$installId': typeof SecurityReadersInstallIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/content/'
     | '/switches/'
     | '/security/accounts/$accountId'
+    | '/security/readers/$installId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/content'
     | '/switches'
     | '/security/accounts/$accountId'
+    | '/security/readers/$installId'
   id:
     | '__root__'
     | '/'
@@ -214,6 +226,7 @@ export interface FileRouteTypes {
     | '/content/'
     | '/switches/'
     | '/security_/accounts/$accountId'
+    | '/security_/readers/$installId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -227,6 +240,7 @@ export interface RootRouteChildren {
   SessionsRoute: typeof SessionsRoute
   SwitchesRoute: typeof SwitchesRouteWithChildren
   SecurityAccountsAccountIdRoute: typeof SecurityAccountsAccountIdRoute
+  SecurityReadersInstallIdRoute: typeof SecurityReadersInstallIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -343,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SecurityAccountsAccountIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/security_/readers/$installId': {
+      id: '/security_/readers/$installId'
+      path: '/security/readers/$installId'
+      fullPath: '/security/readers/$installId'
+      preLoaderRoute: typeof SecurityReadersInstallIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -388,6 +409,7 @@ const rootRouteChildren: RootRouteChildren = {
   SessionsRoute: SessionsRoute,
   SwitchesRoute: SwitchesRouteWithChildren,
   SecurityAccountsAccountIdRoute: SecurityAccountsAccountIdRoute,
+  SecurityReadersInstallIdRoute: SecurityReadersInstallIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

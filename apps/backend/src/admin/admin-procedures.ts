@@ -126,7 +126,7 @@ export function adminProcedures({
     ...studioProcedures({ studio }),
     status: os.status.handler(() => ({ on: true as const })),
     ...switchesProcedures({ editions }),
-    ...analyticsProcedures({ analytics, landingVisits, served }),
+    ...analyticsProcedures({ analytics, landingVisits, served, editions }),
     ...editionsProcedures({ served }),
     services: servicesProcedures({
       store: services,

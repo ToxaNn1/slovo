@@ -374,6 +374,52 @@ export const FIXTURES: AdminApiOutputs = {
     total: 1,
     fetchedAt: '2026-11-08T19:00:00.000Z',
   },
+  anonymousReader: {
+    reader: {
+      installId: '3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b',
+      editionIds: ['uk'],
+      firstSeenAt: '2026-10-12T07:30:00.000Z',
+      lastSeenAt: '2026-11-08T18:45:00.000Z',
+      visits: 14,
+      events: 386,
+      visitPage: {
+        visits: [
+          { beganAt: '2026-11-08T18:30:00.000Z', seconds: 900 },
+          { beganAt: '2026-11-07T06:10:00.000Z', seconds: 75 },
+        ],
+        total: 2,
+      },
+      screens: [
+        { screen: '/', count: 31 },
+        { screen: '/secret-lab', count: 2 },
+      ],
+      taps: [
+        { screen: '/', control: 'tab-game', count: 12 },
+        { screen: '/', control: 'mystery-knob', count: 1 },
+      ],
+      games: [
+        { mode: 'pairs', started: 5, finished: 4, won: 3 },
+        { mode: 'riddles', started: 1, finished: 0, won: 0 },
+      ],
+      eventsByDay: [
+        { day: '2026-11-08', event: 'screenViewed', count: 20 },
+        { day: '2026-11-07', event: 'sessionStarted', count: 1 },
+      ],
+      device: {
+        device: 'iPhone 15 Pro',
+        osVersion: 'iOS 18.1',
+        appVersion: '1.4.0',
+        language: 'uk-UA',
+        timeZone: 'Europe/Kyiv',
+        screenSize: '393×852',
+      },
+      variants: [
+        { feature: 'game', variant: 'b' },
+        { feature: 'oldTest', variant: 'a' },
+      ],
+    },
+    fetchedAt: '2026-11-08T19:00:00.000Z',
+  },
   signInCounts: {
     codesSent: daysTo8Nov([0, 1, 0, 3, 0, 0, 2]),
     refusals: [

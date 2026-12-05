@@ -847,6 +847,58 @@ export const AnonymousReaderSchema = z.object({
 });
 export type AnonymousReader = z.infer<typeof AnonymousReaderSchema>;
 
+/** How many Visits one anonymous reader's page lists at a time. */
+export const ANONYMOUS_READER_VISITS_PAGE_SIZE = 20;
+
+/**
+ * One anonymous reader's own page in Безпека, by the Install id alone: the
+ * head of `AnonymousReaderSchema`, then a card each of the reader's path.
+ * Never an Account id, an email or a Session, and nothing that leads to an
+ * Account.
+ */
+export const AnonymousReaderDetailSchema = AnonymousReaderSchema.extend({
+  /** The page of the reader's Відвідини asked, newest first, with how many there are. */
+  visitPage: z.object({
+    visits: z.array(
+      z.object({
+        beganAt: z.iso.datetime(),
+        /** How long the Visit lasted. */
+        seconds: CountSchema,
+      }),
+    ),
+    total: CountSchema,
+  }),
+  /** The screens the reader opened (key: the screen's route), the most first. */
+  screens: z.array(z.object({ screen: z.string(), count: CountSchema })),
+  /** The reader's taps of each named control on each screen, the most first. */
+  taps: z.array(z.object({ screen: z.string(), control: z.string(), count: CountSchema })),
+  /** The reader's Games by Game Mode. */
+  games: z.array(
+    z.object({
+      mode: z.string(),
+      started: CountSchema,
+      finished: CountSchema,
+      won: CountSchema,
+    }),
+  ),
+  /** The reader's events of each name on each Kyiv day, the newest day first. */
+  eventsByDay: z.array(z.object({ day: z.iso.date(), event: z.string(), count: CountSchema })),
+  /** The device facts of the reader's newest event; none without one. Each fact is null when the event lacked it. */
+  device: z
+    .object({
+      device: z.string().nullable(),
+      osVersion: z.string().nullable(),
+      appVersion: z.string().nullable(),
+      language: z.string().nullable(),
+      timeZone: z.string().nullable(),
+      screenSize: z.string().nullable(),
+    })
+    .nullable(),
+  /** The Variant the reader is in of each A/B Feature Switch, by feature. */
+  variants: z.array(z.object({ feature: z.string(), variant: z.string() })),
+});
+export type AnonymousReaderDetail = z.infer<typeof AnonymousReaderDetailSchema>;
+
 /** How many records the content editor lists on one page. */
 export const CONTENT_PAGE_SIZE = 50;
 
@@ -1953,6 +2005,31 @@ export const adminContract = {
         readers: z.array(AnonymousReaderSchema),
         /** How many readers there are, on every page. */
         total: z.number().int().nonnegative(),
+        fetchedAt: FetchedAtSchema,
+      }),
+    ),
+
+  anonymousReader: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/anonymous-readers/{installId}',
+      summary:
+        "One anonymous reader's page by the Install id: Visits a page of 20 at a time, screens, taps, Games, events by day, device facts and A/B Variants; null for an id PostHog has no event of",
+      description:
+        'A Безпека procedure: a Власник only, and never logged. Over every Edition and all the time PostHog keeps, cached for 10 minutes; no Account id, email or Session.',
+      tags: ['admin'],
+    })
+    .errors(ANALYTICS_ERRORS)
+    .input(
+      z.strictObject({
+        installId: z.string().min(1).max(128),
+        /** The page of the Visits from 1, of `ANONYMOUS_READER_VISITS_PAGE_SIZE`; past the last one it lists none. */
+        page: z.coerce.number<number>().int().positive().optional(),
+      }),
+    )
+    .output(
+      z.object({
+        reader: AnonymousReaderDetailSchema.nullable(),
         fetchedAt: FetchedAtSchema,
       }),
     ),

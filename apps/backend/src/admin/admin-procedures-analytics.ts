@@ -1,5 +1,5 @@
 import { ALL_EDITIONS } from '@slovo/contracts/admin-api';
-import type { AdminAnalytics, Edition } from '@slovo/server-core';
+import type { AdminAnalytics, Edition, EditionRegistry } from '@slovo/server-core';
 
 import { countriesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
@@ -13,11 +13,14 @@ export function analyticsProcedures({
   analytics,
   landingVisits,
   served,
+  editions,
 }: {
   readonly analytics: AdminAnalytics;
   readonly landingVisits: LandingVisitsReader;
   /** The Editions the backend serves, which an Аналітика read sums. */
   readonly served: readonly Edition[];
+  /** The Editions' Feature Switches, whose A/B Rules an anonymous reader's page reads. */
+  readonly editions: EditionRegistry;
 }) {
   const os = adminImplementer();
 
@@ -27,6 +30,19 @@ export function analyticsProcedures({
     if (editionId === ALL_EDITIONS) return ids;
     if (!ids.includes(editionId)) throw errors.NOT_FOUND();
     return [editionId];
+  }
+
+  /** The A/B Feature Switches of the Editions: those with a Rule of Variants. */
+  async function variantFeaturesOf(editionIds: readonly string[]): Promise<string[]> {
+    const switches = await Promise.all(editionIds.map((id) => editions.switches(id)));
+    const features = switches.flatMap((read) =>
+      read.ok
+        ? read.rules
+            .filter(({ verdict }) => typeof verdict === 'object')
+            .map(({ feature }) => feature)
+        : [],
+    );
+    return [...new Set(features)];
   }
 
   return {
@@ -253,6 +269,57 @@ export function analyticsProcedures({
         })),
         total: read.value.total,
         fetchedAt: read.fetchedAt.toISOString(),
+      };
+    }),
+
+    // Never logged, like the list. One reader by the Install id over every
+    // Edition served; nothing here reads or answers an Account.
+    anonymousReader: os.anonymousReader.handler(async ({ input, errors }) => {
+      const editionIds = editionIdsOf(ALL_EDITIONS, errors);
+      const read = await analytics.anonymousReader(
+        editionIds,
+        input.installId,
+        await variantFeaturesOf(editionIds),
+        input.page ?? 1,
+      );
+      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const reader = read.value;
+      const fetchedAt = read.fetchedAt.toISOString();
+      if (reader === undefined) return { reader: null, fetchedAt };
+      const { device } = reader;
+      return {
+        reader: {
+          installId: reader.installId,
+          editionIds: [...reader.editionIds],
+          firstSeenAt: reader.firstSeenAt.toISOString(),
+          lastSeenAt: reader.lastSeenAt.toISOString(),
+          visits: reader.visits,
+          events: reader.events,
+          visitPage: {
+            visits: reader.visitPage.visits.map(({ beganAt, seconds }) => ({
+              beganAt: beganAt.toISOString(),
+              seconds,
+            })),
+            total: reader.visitPage.total,
+          },
+          screens: [...reader.screens],
+          taps: [...reader.taps],
+          games: [...reader.games],
+          eventsByDay: [...reader.eventsByDay],
+          device:
+            device === undefined
+              ? null
+              : {
+                  device: device.device ?? null,
+                  osVersion: device.osVersion ?? null,
+                  appVersion: device.appVersion ?? null,
+                  language: device.language ?? null,
+                  timeZone: device.timeZone ?? null,
+                  screenSize: device.screenSize ?? null,
+                },
+          variants: [...reader.variants],
+        },
+        fetchedAt,
       };
     }),
 
