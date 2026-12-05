@@ -2,6 +2,7 @@
 summary: `packages/studio-scenes` owns the one video look of SLOVO in its `edition` module, read straight from `editions/uk` (tokens, decor, fonts), and `apps/video` draws with it; amends 0219.
 
 ---
+
 # studio-scenes reads the Edition's look
 
 Status: accepted (owner, 2026-12-04, #2429). Amends ADR 0219.

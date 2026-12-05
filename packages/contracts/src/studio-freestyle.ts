@@ -187,3 +187,245 @@ export const FREESTYLE_FRAME_CSP = [
   "form-action 'none'",
   "frame-ancestors 'self'",
 ].join('; ');
+
+/** Frames per second of every studio video, a free-style module's `fps` among them. */
+export const STUDIO_FPS = 30;
+
+/**
+ * Our sounds by id, the one list: a Scenario's scene names them, a
+ * free-style module plays them with `Sound`, and each has its file in
+ * `packages/studio-scenes`. A synthesised sound is either offered to a
+ * module in the prompt or kept for our own scenes; a recorded one (CC0,
+ * each at most 2.8 s, its source in the sounds' `SOUNDS.md`) carries what
+ * it is, as the prompt tells the model. In the prompt's order.
+ */
+export const STUDIO_SOUNDS = [
+  { id: 'whoosh', kind: 'synthesised', offered: true },
+  { id: 'swish', kind: 'synthesised', offered: true },
+  { id: 'pop', kind: 'synthesised', offered: true },
+  { id: 'stamp', kind: 'synthesised', offered: true },
+  { id: 'pluck', kind: 'synthesised', offered: true },
+  { id: 'crack', kind: 'synthesised', offered: true },
+  { id: 'chime', kind: 'synthesised', offered: true },
+  { id: 'beat', kind: 'synthesised', offered: true },
+  { id: 'horn', kind: 'synthesised', offered: true },
+  { id: 'miss', kind: 'synthesised', offered: true },
+  { id: 'knock-1', kind: 'synthesised', offered: true },
+  { id: 'knock-2', kind: 'synthesised', offered: false },
+  { id: 'knock-3', kind: 'synthesised', offered: false },
+  { id: 'pad', kind: 'synthesised', offered: false },
+  { id: 'goose', kind: 'recorded', meaning: 'geese honking' },
+  { id: 'duck', kind: 'recorded', meaning: 'one duck quack' },
+  { id: 'hen', kind: 'recorded', meaning: 'a hen clucking' },
+  { id: 'rooster', kind: 'recorded', meaning: 'a rooster crowing' },
+  { id: 'dog', kind: 'recorded', meaning: 'a dog barking' },
+  { id: 'cat', kind: 'recorded', meaning: 'a cat meowing' },
+  { id: 'cow', kind: 'recorded', meaning: 'a cow mooing' },
+  { id: 'sheep', kind: 'recorded', meaning: 'a sheep bleating' },
+  { id: 'horse', kind: 'recorded', meaning: 'a horse neighing' },
+  { id: 'frog', kind: 'recorded', meaning: 'a frog croaking' },
+  { id: 'birds', kind: 'recorded', meaning: 'small birds singing' },
+  { id: 'crow', kind: 'recorded', meaning: 'a crow cawing' },
+  { id: 'splash', kind: 'recorded', meaning: 'something falling into water, a puddle splash' },
+  { id: 'drip', kind: 'recorded', meaning: 'one water drop' },
+  { id: 'bubbles', kind: 'recorded', meaning: 'bubbles rising in water' },
+  { id: 'rain', kind: 'recorded', meaning: 'rain falling' },
+  { id: 'thunder', kind: 'recorded', meaning: 'a thunderclap and its rumble' },
+  { id: 'wind', kind: 'recorded', meaning: 'a gust of wind' },
+  { id: 'fire', kind: 'recorded', meaning: 'a fire crackling' },
+  { id: 'steps-grass', kind: 'recorded', meaning: 'footsteps on grass' },
+  { id: 'steps-wood', kind: 'recorded', meaning: 'footsteps on a wooden floor indoors' },
+  { id: 'door-knock', kind: 'recorded', meaning: 'knocking on a door' },
+  { id: 'door', kind: 'recorded', meaning: 'a door opening' },
+  { id: 'creak', kind: 'recorded', meaning: 'old wood creaking' },
+  { id: 'page', kind: 'recorded', meaning: 'a book page turning' },
+  { id: 'paper', kind: 'recorded', meaning: 'paper crumpling' },
+  { id: 'cloth', kind: 'recorded', meaning: 'clothes rustling' },
+  { id: 'crowd', kind: 'recorded', meaning: 'a crowd murmuring' },
+  { id: 'laugh', kind: 'recorded', meaning: 'a woman laughing' },
+  { id: 'gasp', kind: 'recorded', meaning: 'a surprised gasp' },
+  { id: 'kiss', kind: 'recorded', meaning: 'a kiss, a smooch' },
+  { id: 'applause', kind: 'recorded', meaning: 'a small audience clapping' },
+  { id: 'cheer', kind: 'recorded', meaning: 'a crowd cheering' },
+  { id: 'bell', kind: 'recorded', meaning: 'a hand bell ringing' },
+  { id: 'glass-clink', kind: 'recorded', meaning: 'glasses clinking, a toast' },
+  { id: 'glass-break', kind: 'recorded', meaning: 'glass shattering' },
+  { id: 'car', kind: 'recorded', meaning: 'a car driving past' },
+  { id: 'phone', kind: 'recorded', meaning: 'a phone ringing' },
+  { id: 'clock', kind: 'recorded', meaning: 'a clock ticking' },
+  { id: 'heartbeat', kind: 'recorded', meaning: 'a heart beating' },
+] as const satisfies readonly (
+  | { readonly id: string; readonly kind: 'synthesised'; readonly offered: boolean }
+  | { readonly id: string; readonly kind: 'recorded'; readonly meaning: string }
+)[];
+export type StudioSoundId = (typeof STUDIO_SOUNDS)[number]['id'];
+
+/** A cue's volume when a module names none. */
+export const FREESTYLE_CUE_VOLUME = 0.8;
+
+/**
+ * The tags a free-style module may draw: shapes and text, nothing that
+ * loads or runs anything. The prompt offers the drawing and the HTML tags;
+ * the SVG filters are allowed but not offered.
+ */
+export const FREESTYLE_TAGS = {
+  drawing: [
+    'svg',
+    'g',
+    'rect',
+    'circle',
+    'ellipse',
+    'path',
+    'line',
+    'polygon',
+    'polyline',
+    'text',
+    'tspan',
+    'defs',
+    'linearGradient',
+    'radialGradient',
+    'stop',
+    'clipPath',
+    'mask',
+  ],
+  filters: ['filter', 'feGaussianBlur', 'feOffset', 'feBlend', 'feColorMatrix', 'feDropShadow'],
+  html: ['div', 'span'],
+} as const;
+
+/** SLOVO's palette as a free-style module gets it in `colors`. */
+export const FREESTYLE_COLORS = {
+  paper: '#F6F1E7',
+  ink: '#1F1B16',
+  accent: '#D9541E',
+  soft: '#E9DFCC',
+  sky: '#9BC1D9',
+  leaf: '#7FA37A',
+} as const;
+
+const quoted = (ids: readonly string[]) => ids.map((id) => `'${id}'`).join(', ');
+
+/** What a description of the module API is told: the moods Рупор has (they live in `studio.ts`). */
+export interface FreestyleApiGiven {
+  readonly moods: readonly string[];
+}
+
+/**
+ * The free-style module API (#2256), the one description of it: each name
+ * a module's `props` holds, with what it is for and its arguments as the
+ * prompt tells the model. The runner in `packages/studio-scenes` gives
+ * exactly these names (`look: 'slovo'` ones only for our style), and the
+ * backend's prompt lists every entry's text.
+ */
+export const FREESTYLE_API = [
+  {
+    names: ['frame', 'fps', 'durationInFrames'],
+    text: () =>
+      `\`frame\` — the frame number, from 0; \`fps\` — ${String(STUDIO_FPS)}; \`durationInFrames\`.`,
+  },
+  {
+    names: ['seconds', 'width', 'height'],
+    text: () => "`seconds` — the video's length; `width`, `height` — the frame in pixels.",
+  },
+  {
+    names: ['h'],
+    text: () => `\`h(type, props, ...children)\` — makes an element, as React.createElement:
+  SVG tags (${quoted(FREESTYLE_TAGS.drawing)}) or ${FREESTYLE_TAGS.html.map((tag) => `'${tag}'`).join(' / ')} with inline styles.`,
+  },
+  {
+    names: ['Screenshot'],
+    text: () => `\`Screenshot\` — a component: \`h(Screenshot, { id, x, y, width, height, radius })\`
+  places one of our real app screenshots, inside an SVG, cover-fitted and
+  clipped to the box with rounded corners. Use it on a drawn phone's screen.`,
+  },
+  {
+    names: ['screenshots'],
+    text: () => '`screenshots` — the ids of the screenshots given, in order.',
+  },
+  {
+    names: ['Sound'],
+    text: () => `\`Sound\` — a component that draws nothing and plays one of our sounds:
+  \`h(Sound, { id, at, volume })\` starts sound \`id\` on frame \`at\` (volume 0–1,
+  ${String(FREESTYLE_CUE_VOLUME)} by default). Place 4 to 12 cues, one per key moment, in every frame's
+  tree. Our music bed already plays under the video; never place a cue on the
+  end card.
+  Interface sounds, synthesised: ${quoted(STUDIO_SOUNDS.flatMap((sound) => (sound.kind === 'synthesised' && sound.offered ? [sound.id] : [])))}. 'whoosh' or 'stamp'
+  when the word lands, 'pluck' on its definition or example, 'pop' on small
+  items (chips, badges), 'swish' on fast motion.
+  Story sounds, real recordings, each at most 2.8 s:
+${STUDIO_SOUNDS.flatMap((sound) => (sound.kind === 'recorded' ? [`  '${sound.id}' — ${sound.meaning};`] : [])).join('\n')}
+  When the story shows an action or a creature with one of these sounds, play
+  that literal sound on the frame it happens: a splash when something falls in
+  water, 'goose' when a goose honks, never 'pop' or 'horn' in their place.`,
+  },
+  {
+    names: ['interpolate', 'spring', 'Easing', 'clamp'],
+    text: () => `\`interpolate(value, [in0, in1, ...], [out0, out1, ...], { easing })\` —
+  Remotion's, but it clamps at both ends unless you pass \`extrapolateLeft\` or
+  \`extrapolateRight\` yourself; \`spring({ frame, fps, config })\` — 0 to 1;
+  \`Easing\` — Remotion's easings; \`clamp(value, min, max)\`.`,
+  },
+  {
+    names: ['random'],
+    text: () => '`random(seed)` — a stable number in [0, 1) for a string or number seed.',
+  },
+  {
+    names: ['fitText'],
+    text: () => `\`fitText(text, { width, height, maxLines, charWidth, lineHeight, min, max })\`
+  — the largest \`fontSize\` at which the text fits the box, and its \`lines\`
+  (broken at spaces, at most \`maxLines\`, 1 by default): draw each line as
+  its own \`text\` (or \`tspan\`) \`lineHeight\` (1.15 by default) apart.
+  \`charWidth\` is a glyph's mean width in em, 0.6 by default; never guess a
+  font size for a word or a phrase, fit it.`,
+  },
+  {
+    names: ['safe'],
+    text: () => `\`safe\` — the safe area of this size, clear of the feed's buttons and
+  captions: \`{ x, y, width, height, top, right, bottom, left }\` in pixels.
+  At 9:16 it keeps 12% clear on top and 20% at the bottom.`,
+  },
+  {
+    names: ['ease'],
+    text: () => `\`ease\` — easing presets for \`interpolate\`'s \`easing\`: \`ease.out\` (entrances,
+  most moves), \`ease.in\` (exits), \`ease.inOut\` (from one place to
+  another), \`ease.pop\` (overshoots: chips, badges, a word popping in),
+  \`ease.linear\` (slow drifts).`,
+  },
+  {
+    names: ['colors'],
+    text: () =>
+      `\`colors\` — SLOVO's palette: ${Object.entries(FREESTYLE_COLORS)
+        .map(([name, hex]) => `\`${name}\` ${hex}`)
+        .join(', ')}.`,
+  },
+  {
+    names: ['Rupor', 'fonts'],
+    look: 'slovo',
+    text: (
+      given: FreestyleApiGiven,
+    ) => `Only when the task asks for our style: \`Rupor\` — a component:
+  \`h(Rupor, { x, y, width, mood, wobble, pulse })\` draws Рупор, SLOVO's
+  loudspeaker mascot, inside an SVG with his top-left corner at x, y; \`mood\`
+  is one of ${quoted(given.moods)}; \`wobble\` rocks him (radians); \`pulse\` swells his
+  rays when he shouts. He is always red with a dark handle, rim and hat:
+  put him on a light background (\`colors.paper\`, \`soft\` or \`sky\`).
+  And \`fonts\` — \`fonts.word\` (heavy, for headlines) and \`fonts.ui\` (for
+  text), CSS font families for \`fontFamily\`.`,
+  },
+] as const satisfies readonly {
+  readonly names: readonly string[];
+  readonly look?: FreestyleLook;
+  readonly text: (given: FreestyleApiGiven) => string;
+}[];
+
+type FreestyleApiEntry = (typeof FREESTYLE_API)[number];
+/** A name a free-style module's `props` holds. */
+export type FreestyleName = FreestyleApiEntry['names'][number];
+/** The names only our style (`look: 'slovo'`) gives. */
+export type FreestyleLookName = Extract<FreestyleApiEntry, { look: 'slovo' }>['names'][number];
+
+/** The names a module of this look is given, in the description's order. */
+export function freestyleNames(look: FreestyleLook): FreestyleName[] {
+  return FREESTYLE_API.flatMap((entry) =>
+    'look' in entry && entry.look !== look ? [] : [...entry.names],
+  );
+}

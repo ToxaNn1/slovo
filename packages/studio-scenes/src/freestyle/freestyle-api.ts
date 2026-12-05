@@ -1,6 +1,7 @@
 import {
   FREESTYLE_END_CARD_SECONDS,
   FREESTYLE_SHADOWED,
+  FREESTYLE_TAGS,
   type FreestyleVideo,
 } from '@slovo/contracts/studio';
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
@@ -10,8 +11,8 @@ import { FPS } from '../timeline';
 
 /*
  * The drawing API a free-style module (#2256) is written against, the part
- * that runs no module code. The backend's prompt (`FREESTYLE_SYSTEM`)
- * documents exactly this; `runner.ts` puts it together in a browser.
+ * that runs no module code. `module-props.tsx` gives it to a module as the
+ * contracts' `FREESTYLE_API` describes it; `runner.ts` runs the module in a browser.
  */
 
 /**
@@ -67,43 +68,11 @@ export function interpolate(
   });
 }
 
-/** SLOVO's palette as the prompt names it. */
-export const COLORS = {
-  paper: '#F6F1E7',
-  ink: '#1F1B16',
-  accent: '#D9541E',
-  soft: '#E9DFCC',
-  sky: '#9BC1D9',
-  leaf: '#7FA37A',
-} as const;
-
 /** The tags a module may draw: shapes and text, nothing that loads or runs anything. */
-const TAGS = new Set([
-  'svg',
-  'g',
-  'rect',
-  'circle',
-  'ellipse',
-  'path',
-  'line',
-  'polygon',
-  'polyline',
-  'text',
-  'tspan',
-  'defs',
-  'linearGradient',
-  'radialGradient',
-  'stop',
-  'clipPath',
-  'mask',
-  'filter',
-  'feGaussianBlur',
-  'feOffset',
-  'feBlend',
-  'feColorMatrix',
-  'feDropShadow',
-  'div',
-  'span',
+const TAGS = new Set<string>([
+  ...FREESTYLE_TAGS.drawing,
+  ...FREESTYLE_TAGS.filters,
+  ...FREESTYLE_TAGS.html,
 ]);
 
 /** Props that point at an address or run code. */

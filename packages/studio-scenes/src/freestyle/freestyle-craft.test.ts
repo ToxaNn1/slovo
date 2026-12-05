@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { SIZES } from '@slovo/contracts/studio';
 
 import { layout } from '../edition/layout';
-import { EASE, fitText, safeArea } from './freestyle-craft';
+import { EASE } from '../edition';
+import { fitText, safeArea } from './freestyle-craft';
 
 /* The layout and motion helpers a free-style module is given (`props.fitText`, `safe`, `ease`). */
 

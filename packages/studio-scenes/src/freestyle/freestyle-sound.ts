@@ -1,4 +1,4 @@
-import type { FreestyleVideo } from '@slovo/contracts/studio';
+import { FREESTYLE_CUE_VOLUME, type FreestyleVideo } from '@slovo/contracts/studio';
 import { isValidElement } from 'react';
 
 import { prog } from '../edition';
@@ -12,8 +12,6 @@ import { drawOf, endCardFrom, freestyleDurationInFrames } from './freestyle-api'
 
 /** The pad bed's volume under the story. */
 export const FREESTYLE_BED_VOLUME = 0.45;
-/** A cue's volume when the module names none, and the end card's chime. */
-const CUE_VOLUME = 0.8;
 /** At most this many cues of a module play: a module that spams sounds is cut short. */
 const MAX_CUES = 24;
 
@@ -54,7 +52,8 @@ function cueOf(props: Readonly<Record<string, unknown>>, story: number): Freesty
   if (!isSound(id) || typeof at !== 'number' || !Number.isFinite(at)) return null;
   const frame = Math.max(0, Math.round(at));
   if (frame >= story) return null;
-  const loud = typeof volume === 'number' && Number.isFinite(volume) ? volume : CUE_VOLUME;
+  const loud =
+    typeof volume === 'number' && Number.isFinite(volume) ? volume : FREESTYLE_CUE_VOLUME;
   return { sound: id, at: frame, volume: Math.min(1, Math.max(0, loud)) };
 }
 
@@ -119,7 +118,7 @@ export function freestyleSoundCues(
   const endCard = endCardFrom(video);
   return endCard === null
     ? placed
-    : [...placed, { sound: 'chime', at: endCard, volume: CUE_VOLUME }];
+    : [...placed, { sound: 'chime', at: endCard, volume: FREESTYLE_CUE_VOLUME }];
 }
 
 /** The pad bed's volume on frame `frame`: in over 0.6 s, out over the story's last second. */
