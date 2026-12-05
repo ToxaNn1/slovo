@@ -1,3 +1,4 @@
+import { COLLECTION_LINKS_PAGE_SIZE, FAVORITES_ADDS_PER_WEEK } from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
   AnalyticsQuery,
@@ -5,12 +6,16 @@ import type {
   AnswerCount,
   Authenticator,
   Clock,
+  CollectionLinkRow,
+  CollectionLinkStore,
   CounterStore,
   CounterTotals,
   PostHogPort,
   TopWords,
   UserRecords,
+  WeekAdds,
 } from '../ports';
+import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
@@ -97,6 +102,12 @@ export interface AnalyticsContent {
   readonly top: TopWords;
 }
 
+/** One page of the Collection Links, newest first, with how many there are in all. */
+export interface CollectionLinksRead {
+  readonly links: readonly CollectionLinkRow[];
+  readonly total: number;
+}
+
 /**
  * How many people read the Editions (ADR 0163): the Accounts, of every
  * Edition; the people active on the newest day of the period beyond them, a
@@ -143,6 +154,13 @@ export interface AdminAnalytics {
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
   onboarding(editionIds: readonly string[]): Promise<readonly AnswerCount[]>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
+  /** The Words most added to Favorites in each ISO week that meets the period, the newest week first. */
+  favoritesAdds(
+    editionIds: readonly string[],
+    period: AnalyticsPeriod,
+  ): Promise<readonly WeekAdds[]>;
+  /** The page, from 1, of the Collection Links, newest first. */
+  collectionLinks(editionIds: readonly string[], page: number): Promise<CollectionLinksRead>;
 }
 
 /** PostHog answered that it can't answer now. */
@@ -151,6 +169,7 @@ class Unavailable extends Error {}
 export function createAdminAnalytics({
   posthog,
   counters,
+  links,
   accounts,
   records,
   clock,
@@ -158,6 +177,7 @@ export function createAdminAnalytics({
 }: {
   posthog: PostHogPort;
   counters: CounterStore;
+  links: Pick<CollectionLinkStore, 'page'>;
   accounts: Pick<Authenticator, 'accountCount'>;
   records: Pick<UserRecords, 'accountsWithRecords'>;
   clock: Clock;
@@ -273,6 +293,17 @@ export function createAdminAnalytics({
     },
 
     onboarding: (editionIds) => counters.answers(editionIds),
+
+    favoritesAdds: (editionIds, { from, to }) =>
+      counters.weeklyAdds(
+        editionIds,
+        isoWeekOf(new Date(`${from}T00:00:00Z`)),
+        isoWeekOf(new Date(`${to}T00:00:00Z`)),
+        FAVORITES_ADDS_PER_WEEK,
+      ),
+
+    collectionLinks: (editionIds, page) =>
+      links.page(editionIds, (page - 1) * COLLECTION_LINKS_PAGE_SIZE, COLLECTION_LINKS_PAGE_SIZE),
 
     async readers(editionIds, period) {
       const [registered, active, statisticsOff, syncing] = await Promise.all([

@@ -258,6 +258,45 @@ const AnalyticsContentSchema = z.object({
 });
 export type AnalyticsContent = z.infer<typeof AnalyticsContentSchema>;
 
+/** How many Words of each week «Вміст» names among the most added to Favorites. */
+export const FAVORITES_ADDS_PER_WEEK = 5;
+
+/**
+ * «Вміст»: the Favorites adds of each ISO week (by its Monday, UTC) that meets
+ * the period, the newest first, each with the Words most added that week.
+ */
+const AnalyticsFavoritesAddsSchema = z.object({
+  weeks: z.array(
+    z.object({
+      /** The Monday of the ISO week, `YYYY-MM-DD`. */
+      week: z.string(),
+      /** At most `FAVORITES_ADDS_PER_WEEK` Words, the most added first. */
+      words: z.array(
+        z.object({ entryId: z.string(), lemma: z.string(), adds: z.number().int().min(1) }),
+      ),
+    }),
+  ),
+});
+export type AnalyticsFavoritesAdds = z.infer<typeof AnalyticsFavoritesAddsSchema>;
+
+/** How many Collection Links «Вміст» lists on one page. */
+export const COLLECTION_LINKS_PAGE_SIZE = 50;
+
+/** «Вміст»: one page of the Collection Links, newest first: no id of the link, an Entry or a reader. */
+const CollectionLinksPageSchema = z.object({
+  links: z.array(
+    z.object({
+      name: z.string(),
+      /** How many Entries the Collection held. */
+      entries: z.number().int().min(0),
+      createdAt: z.iso.datetime(),
+    }),
+  ),
+  /** How many links the Edition filter holds, on every page. */
+  total: z.number().int().min(0),
+});
+export type CollectionLinksPage = z.infer<typeof CollectionLinksPageSchema>;
+
 /** «Онбординг і налаштування»: the questionnaire answers counted of an Edition, of all time. */
 const AnalyticsOnboardingSchema = z.object({
   answers: z.array(
@@ -1828,6 +1867,36 @@ export const adminContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ editionId: AnalyticsEditionSchema }))
     .output(AnalyticsContentSchema),
+  analyticsFavoritesAdds: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/analytics/favorites-adds',
+      summary:
+        '«Вміст» of the Аналітика: the Words most added to Favorites in each week of a period, of an Edition or of `all`',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .output(AnalyticsFavoritesAddsSchema),
+  collectionLinks: procedure
+    .route({
+      method: 'GET',
+      path: '/admin/editions/{editionId}/collection-links',
+      summary:
+        '«Вміст» of the Аналітика: the Collection Links of an Edition or of `all`, newest first, a page of 50 at a time',
+      description:
+        'Each link by its name, its number of Entries and its date: no id of the link, an Entry or a reader.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(
+      z.strictObject({
+        editionId: AnalyticsEditionSchema,
+        /** The page from 1, of `COLLECTION_LINKS_PAGE_SIZE` links newest first; past the last one it lists none. */
+        page: z.coerce.number<number>().int().positive().optional(),
+      }),
+    )
+    .output(CollectionLinksPageSchema),
   analyticsOnboarding: procedure
     .route({
       method: 'GET',
