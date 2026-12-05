@@ -9,10 +9,13 @@ import { parseLocalDate, type LocalDate } from '../local-date';
 import { createSubject, type Subject } from '../subject';
 import { fakeClock, seededRandom, testEdition, testSchedule, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
-import { openDailyCrossword, type CrossingCrossword } from './daily-crossword';
+import {
+  openDailyCrossword,
+  type CrossingCrossword,
+  type CrossingReaderAction,
+} from './daily-crossword';
 import { vocabulary } from './crossing-crossword.test-support';
 import { crossingCellKey } from './crossing-play';
-import type { CrossingReaderAction } from './daily-crossword';
 import type { CrosswordSolve, CrosswordXp } from './crossword-ports';
 import type { XpAction } from './game-xp';
 

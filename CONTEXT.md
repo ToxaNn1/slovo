@@ -59,11 +59,11 @@ One request of the owner in the Studio, a Word with its format, tone, length, si
 _Avoid_: Prompt, job
 
 **Scenario**:
-One video the model proposes in a Generation: its title, theme, scenes, caption, hashtags, emoji and music. The owner rewrites, rates and Renders it (ADR 0219).
+One video the model proposes in a Generation: its title, theme, scenes, caption, hashtags, emoji and music. The owner rewrites and rates it and makes its video as a free-style video (ADR 0219, 0221).
 _Avoid_: Variant (the Feature Switch term), script, draft
 
 **Render**:
-One video file made from a Scenario at one size, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219).
+One video file at one size, made from an uploaded video with our overlay or from a free-style video, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219, 0221).
 _Avoid_: Export, build
 
 **Admin user**:

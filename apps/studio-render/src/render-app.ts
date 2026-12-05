@@ -15,7 +15,6 @@ import {
   type FreestyleVideo,
   type OverlayJob,
   type RenderJob,
-  type ScenarioJob,
 } from '@slovo/contracts/studio';
 import { Hono } from 'hono';
 
@@ -31,17 +30,19 @@ export interface RenderedVideo {
   readonly seconds: number;
 }
 
-/** What a job renders: a Scenario, an uploaded video with our overlay (#2255) or a free-style video (#2256). */
+/** What a job renders: an uploaded video with our overlay (#2255) or a free-style video (#2256). */
 export type RenderPiece =
-  | Pick<ScenarioJob, 'scenario' | 'size' | 'music'>
-  | Pick<OverlayJob, 'overlay' | 'source' | 'size'>
-  | Pick<FreestyleJob, 'freestyle'>;
+  | Pick<OverlayJob, 'kind' | 'overlay' | 'source' | 'size'>
+  | Pick<FreestyleJob, 'kind' | 'freestyle'>;
 
-/** The piece of a job, its kind told apart by its strict shape. */
+/** The piece of a job: what it renders, without where the video and the reports go. */
 function pieceOf(job: RenderJob): RenderPiece {
-  if ('overlay' in job) return { overlay: job.overlay, source: job.source, size: job.size };
-  if ('freestyle' in job) return { freestyle: job.freestyle };
-  return { scenario: job.scenario, size: job.size, music: job.music };
+  switch (job.kind) {
+    case 'overlay':
+      return { kind: 'overlay', overlay: job.overlay, source: job.source, size: job.size };
+    case 'freestyle':
+      return { kind: 'freestyle', freestyle: job.freestyle };
+  }
 }
 
 /** What turns a job into an MP4: Remotion with ffmpeg on Railway, a fake in tests. */

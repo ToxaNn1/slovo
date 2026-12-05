@@ -63,13 +63,12 @@ import { PostPage } from './features/post/post-page';
 import { ThumbSlide } from './features/post/post-slide';
 import { canvasOverlayRecorder } from './features/overlay/overlay-recorder';
 import { ReadingsPage } from './features/readings/readings-page';
-import { PlayerPreview, type Preview, ScenariosPage } from './features/scenarios/scenarios-page';
+import { ScenariosPage } from './features/scenarios/scenarios-page';
 
 /** What the studio's screens are given: the API and the browser parts tests replace. */
 interface StudioDeps {
   api: StudioApi;
   cutFrames: FrameCutter;
-  preview: Preview;
   openVideo: VideoOpener;
   overlayPreview: OverlayPreview;
   overlayRecorder: OverlayRecorder;
@@ -414,7 +413,7 @@ function useOpenFreestyle() {
 }
 
 function GenerationScreen() {
-  const { api, preview } = useDeps();
+  const { api } = useDeps();
   const params: unknown = generationRoute.useParams();
   const id = idOf(params);
   const queryClient = useQueryClient();
@@ -457,7 +456,6 @@ function GenerationScreen() {
       onBack={back}
       onGeneration={onGeneration}
       onFreestyle={onFreestyle}
-      preview={preview}
     />
   );
 }
@@ -565,7 +563,6 @@ export function Studio({
   history,
   queryClient = new QueryClient(),
   cutFrames = canvasFrameCutter,
-  preview = PlayerPreview,
   openVideo = browserVideo,
   overlayPreview = PlayerOverlayPreview,
   overlayRecorder = canvasOverlayRecorder,
@@ -578,7 +575,6 @@ export function Studio({
   history?: RouterHistory;
   queryClient?: QueryClient;
   cutFrames?: FrameCutter;
-  preview?: Preview;
   openVideo?: VideoOpener;
   overlayPreview?: OverlayPreview;
   overlayRecorder?: OverlayRecorder;
@@ -598,7 +594,6 @@ export function Studio({
       value={{
         api,
         cutFrames,
-        preview,
         openVideo,
         overlayPreview,
         overlayRecorder,
