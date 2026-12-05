@@ -666,13 +666,21 @@ test('the Counters and the answers say «Немає даних» for a period wi
   const { user } = await openAnalytics();
 
   const content = await openTab(user, 'Вміст');
-  const counters = within(await content.findByRole('figure', { name: 'Лічильники спільноти' }));
-  expect(counters.getByText('Немає даних')).toBeDefined();
+  const counters = await content.findByRole('figure', { name: 'Лічильники спільноти' });
+  expect(within(counters).getByText('Немає даних')).toBeDefined();
   expect(content.queryByText(/^Рахуємо з/)).toBeNull();
+  // An empty card takes a place in the grid of its siblings, not the whole row.
+  const read = content.getByRole('region', { name: 'Що читають' });
+  expect(read.contains(counters)).toBe(true);
+  expect(read.contains(await content.findByRole('figure', { name: 'Не знайдено в пошуку' }))).toBe(
+    true,
+  );
 
   const onboarding = await openTab(user, 'Онбординг і налаштування');
-  const answers = within(await onboarding.findByRole('figure', { name: 'Відповіді анкети' }));
-  expect(answers.getByText('Немає даних')).toBeDefined();
+  const answers = await onboarding.findByRole('figure', { name: 'Відповіді анкети' });
+  expect(within(answers).getByText('Немає даних')).toBeDefined();
+  expect(answers.parentElement?.className).toContain('grid-cols-12');
+  expect(answers.className).toContain('col-span-12');
 });
 
 test('the Variants and «Лендинг» name when their data was read, with the day when not today', async () => {

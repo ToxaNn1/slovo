@@ -22,7 +22,7 @@ import { Panel } from '../components/panel';
 import { NO_DATA, NoData } from '../components/no-data';
 import { Loading, SkeletonCard, SkeletonCards } from '../components/ui/skeleton';
 import { useHeroInfo } from '../hero-info';
-import { CommunityCounters, QuestionnaireAnswers } from '../components/counters';
+import { CommunityCounters, countersCounted, QuestionnaireAnswers } from '../components/counters';
 import { ContentUse } from '../components/content-use';
 import { LandingVisits } from '../components/landing-visits';
 import { ContentLists } from '../components/content-lists';
@@ -472,9 +472,24 @@ function ContentTab() {
       {content.isPending && (
         <SkeletonCards shapes={['list', 'list']} className="min-[1100px]:grid-cols-2" />
       )}
-      {content.data !== undefined && <CommunityCounters counters={content.data} from={days.from} />}
-      {content.data !== undefined && <EntryUse content={content.data} />}
-      <WordsNotFound editionId={editionId} days={days} />
+      {content.data !== undefined && countersCounted(content.data) && (
+        <CommunityCounters counters={content.data} from={days.from} />
+      )}
+      {/* An empty Counters card and the Words not found sit in the grid of the lists. */}
+      {content.data === undefined ? (
+        <WordsNotFound editionId={editionId} days={days} />
+      ) : (
+        <EntryUse
+          content={content.data}
+          lead={
+            countersCounted(content.data) ? undefined : (
+              <CommunityCounters counters={content.data} from={days.from} />
+            )
+          }
+        >
+          <WordsNotFound editionId={editionId} days={days} />
+        </EntryUse>
+      )}
       {content.isError && (
         <p className="text-sm text-destructive">Лічильники спільноти недоступні</p>
       )}

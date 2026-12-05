@@ -182,6 +182,20 @@ function countingNote(countedFrom: string | null, from: string): string | undefi
  * the Favorites, with what each means, and the Words most counted for each.
  * All anonymous totals: no reader is named (ADR 0068).
  */
+/** Whether the Community Counters hold anything for the period: none read as one empty card. */
+export function countersCounted(counters: Counters): boolean {
+  const { top } = counters;
+  return (
+    counters.known +
+      counters.unknown +
+      counters.saved +
+      top.known.length +
+      top.unknown.length +
+      top.saved.length >
+    0
+  );
+}
+
 export function CommunityCounters({
   counters,
   from,
@@ -192,8 +206,7 @@ export function CommunityCounters({
 }) {
   const marks = counters.known + counters.unknown;
   const note = countingNote(counters.countedFrom, from);
-  const { top } = counters;
-  if (marks + counters.saved + top.known.length + top.unknown.length + top.saved.length === 0) {
+  if (!countersCounted(counters)) {
     return (
       <Panel label="Лічильники спільноти" meta="за період" note={note}>
         <NoData />
@@ -289,10 +302,18 @@ export function QuestionnaireAnswers({
   const note = countingNote(countedFrom, from);
   if (answers.length === 0) {
     return (
-      <Panel label="Відповіді анкети" meta="онбординг" note={note}>
-        <NoData />
-        <ReadersOffNote />
-      </Panel>
+      // In the grid of the tab's cards, as wide as its siblings.
+      <div className="grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5">
+        <Panel
+          label="Відповіді анкети"
+          meta="онбординг"
+          note={note}
+          className="col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4"
+        >
+          <NoData />
+          <ReadersOffNote />
+        </Panel>
+      </div>
     );
   }
   return (
