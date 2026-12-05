@@ -45,6 +45,9 @@ export type NotificationTimeBucket = z.infer<typeof NotificationTimeBucketSchema
 /** A change of one count: one taken away, none or one added. */
 const DeltaSchema = z.literal([-1, 0, 1]);
 
+/** A change of a mark an event may leave out, read as none. */
+const MarkDeltaSchema = DeltaSchema.optional().transform((delta) => delta ?? 0);
+
 /** The most of one use an event counts, so no device can inflate an Entry's totals at once. */
 export const MAX_USES_PER_EVENT = 1000;
 
@@ -64,23 +67,23 @@ const UsesSchema = z.int().min(0).max(MAX_USES_PER_EVENT).optional();
 const CounterEventSchema = z
   .strictObject({
     entryId: EntryIdSchema,
-    known: DeltaSchema.optional(),
-    unknown: DeltaSchema.optional(),
-    saved: DeltaSchema.optional(),
+    known: MarkDeltaSchema,
+    unknown: MarkDeltaSchema,
+    saved: MarkDeltaSchema,
     seen: UsesSchema,
     listened: UsesSchema,
     shared: UsesSchema,
     gameRight: UsesSchema,
     gameWrong: UsesSchema,
   })
-  .refine((event) => Math.abs((event.known ?? 0) + (event.unknown ?? 0)) <= 1, {
+  .refine((event) => Math.abs(event.known + event.unknown) <= 1, {
     error: 'An Entry holds at most one mark: known and unknown cannot change the same way',
   })
   .refine(
     (event) =>
-      [event.known, event.unknown, event.saved].some(
-        (delta) => delta !== undefined && delta !== 0,
-      ) ||
+      event.known !== 0 ||
+      event.unknown !== 0 ||
+      event.saved !== 0 ||
       [event.seen, event.listened, event.shared, event.gameRight, event.gameWrong].some(
         (uses) => uses !== undefined && uses > 0,
       ),

@@ -90,7 +90,16 @@ describe('POST /v1/counters/events', () => {
 
     await api.counters.send({ editionId: 'uk', events });
 
-    expect(received).toEqual([{ editionId: 'uk', events }]);
+    // A mark left out reads as no change.
+    expect(received).toEqual([
+      {
+        editionId: 'uk',
+        events: [
+          { ...events[0], known: 0, unknown: 0, saved: 0 },
+          { ...events[1], saved: 0 },
+        ],
+      },
+    ]);
   });
 
   it('takes 100 events', async () => {
