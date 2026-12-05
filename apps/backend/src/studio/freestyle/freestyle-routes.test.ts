@@ -128,7 +128,7 @@ describe('a free-style video', () => {
     await settle(await create());
 
     const system = writer.asks[0]?.system ?? '';
-    for (const name of freestyleNames('slovo')) expect(system).toContain(`\`${name}`);
+    for (const name of freestyleNames('slovo')) expect(system).toMatch(new RegExp(`\`${name}\\b`));
     for (const tag of [...FREESTYLE_TAGS.drawing, ...FREESTYLE_TAGS.html])
       expect(system).toContain(`'${tag}'`);
     for (const sound of STUDIO_SOUNDS)

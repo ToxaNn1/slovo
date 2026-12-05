@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import decor from '../../../../editions/uk/decor/decor.json';
-import tokens from '../../../../editions/uk/tokens.json';
 import {
   FAMILIES,
   FONT_FILES,
@@ -18,7 +17,6 @@ import {
   SOUND_IDS,
   SOUNDS,
   textWidth,
-  THEMES,
 } from '../index';
 
 /* The Edition's video look, read through the package's exports: every video draws with it. */
@@ -26,10 +24,6 @@ import {
 const moods = MASCOT_MOODS.filter((mood) => mood !== '');
 
 describe("the Edition's palette", () => {
-  it('is the Edition’s Theme colours', () => {
-    expect(THEMES).toEqual(tokens.colors);
-  });
-
   it('paints the videos as it did before it was read from the Edition', () => {
     expect(PALETTES.light).toEqual({
       bg: '#FFF4E6',

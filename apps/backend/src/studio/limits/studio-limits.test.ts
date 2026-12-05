@@ -137,7 +137,7 @@ describe("the studio's spend", () => {
     await s.rendered(10, '2026-11-30T22:30:00Z'); // the 1st of December in Kyiv
     await s.rendered(20, '2026-11-30T21:30:00Z'); // still November in Kyiv
     await s.rendered(30, '2026-12-02T10:00:00Z', 'browser');
-    await s.rendered(40, null, null); // a failed Render
+    await s.rendered(40, null, null); // a Render waiting for its second attempt
     await s.rendered(5, '2026-12-04T10:00:00Z');
     expect((await s.limits.spend()).serverMinutesMonth).toBe(15);
   });
@@ -192,13 +192,26 @@ describe('the server render', () => {
     const s = limitsAt('2026-12-05T10:00:00Z');
     await s.rendered(MONTHLY_SERVER_MINUTES - 2, '2026-12-04T10:00:00Z');
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE))).toEqual([]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([]);
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE))).toEqual([
-      { kind: 'server-minutes-cap', minutes: 300, capMinutes: 300 },
-    ]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([{ kind: 'server-minutes-cap', minutes: 300, capMinutes: 300 }]);
     await s.rendered(1, '2026-12-05T10:00:00Z');
-    expect(await s.serverRender((render) => render.done(MINUTE))).toEqual([]);
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z'))),
+    ).toEqual([]);
+  });
+
+  it('names the problem for the month the render finished in, though the clock reads the next', async () => {
+    const s = limitsAt('2026-12-31T22:00:01Z'); // the 1st of January in Kyiv
+    await s.rendered(MONTHLY_SERVER_MINUTES - 1, '2026-12-30T10:00:00Z');
+    await s.rendered(1, '2026-12-31T21:59:59Z'); // the 31st of December in Kyiv
+    expect(
+      await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-31T21:59:59Z'))),
+    ).toEqual([{ kind: 'server-minutes-cap', minutes: 300, capMinutes: 300 }]);
   });
 
   it('locks after 3 failed Renders in a row, until the admin turns it on', async () => {
@@ -226,7 +239,8 @@ describe('the server render', () => {
     const s = limitsAt('2026-12-05T10:00:00Z');
     await s.serverRender((render) => render.failed());
     await s.serverRender((render) => render.failed());
-    await s.serverRender((render) => render.done(MINUTE));
+    expect(await s.settings.state()).toMatchObject({ failuresInRow: 2 });
+    await s.serverRender((render) => render.done(MINUTE, new Date('2026-12-05T10:00:00Z')));
     expect(await s.settings.state()).toMatchObject({ serverRender: true, failuresInRow: 0 });
   });
 

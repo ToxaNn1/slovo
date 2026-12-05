@@ -141,14 +141,18 @@ describe('the Categories of Words chosen on «Теми»', () => {
   it('tell the screen at each choice, before the Mix keeps it', async () => {
     const time = fakeSchedule();
     const { app } = await open({ schedule: time.schedule });
-    const shown = vi.fn();
-    app.chosenMix.subscribe(shown);
+    const before = app.chosenMix.screen;
+    const told: (typeof before)[] = [];
+    app.chosenMix.subscribe(() => told.push(app.chosenMix.screen));
 
     void app.chosenMix.chooseCategories(['mind'], false);
 
-    expect(shown).toHaveBeenCalledTimes(1);
-    const screen = app.chosenMix.screen;
-    expect(app.chosenMix.screen).toBe(screen);
+    expect(told).toHaveLength(1);
+    expect(told[0]).not.toBe(before);
+    expect(told[0]?.categories.find(({ category }) => category.id === 'mind')?.place).toBe('out');
+    // The same screen until the next change, as a store's snapshot must be.
+    expect(app.chosenMix.screen).toBe(told[0]);
+    expect(app.mix.state.categoryIds).toContain('mind');
   });
 
   it('keep quick taps on several Categories in one change of the Mix', async () => {
@@ -269,6 +273,21 @@ describe('the Categories of Words chosen on «Теми»', () => {
     await expect(kept).rejects.toThrow('The disk is full');
     expect(app.mix.state.categoryIds).toEqual(['body', 'mind', 'home']);
     expect(places(app)['mind']).toBe('in');
+  });
+
+  it('settle a choice of no Categories at once, changing nothing in the Mix', async () => {
+    const time = fakeSchedule();
+    const { app, told } = await open({ schedule: time.schedule });
+    let kept = false;
+
+    void app.chosenMix.chooseCategories([], false).then(() => {
+      kept = true;
+    });
+    await time.pass();
+
+    expect(kept).toBe(true);
+    expect(told).not.toHaveBeenCalled();
+    expect(app.mix.state.categoryIds).toEqual(['body', 'mind', 'home']);
   });
 
   it('are kept at once without a Schedule', async () => {

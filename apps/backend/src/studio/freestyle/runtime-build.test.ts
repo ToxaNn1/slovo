@@ -53,6 +53,29 @@ describe('the free-style runtime build', () => {
     expect(readRuntimeBuild(checkout(tested))).toBe(before);
   });
 
+  it("changes when a file of the Edition the runtime draws with changes, not with one it doesn't read", () => {
+    const drawn = {
+      ...SCENES,
+      'packages/studio-scenes/src/edition/colors.ts':
+        "import tokens from '../../../../editions/uk/tokens.json';\nexport const red = tokens;",
+      'packages/studio-scenes/src/edition/fonts.tsx':
+        "import bold from '../../../../editions/uk/assets/fonts/Bold.ttf';\nexport { bold };",
+      'editions/uk/tokens.json': '{"red":"#e0301e"}',
+      'editions/uk/assets/fonts/Bold.ttf': 'glyphs',
+      'editions/uk/strings.json': '{}',
+    };
+    const before = readRuntimeBuild(checkout(drawn));
+    expect(
+      readRuntimeBuild(checkout({ ...drawn, 'editions/uk/tokens.json': '{"red":"#d02010"}' })),
+    ).not.toBe(before);
+    expect(
+      readRuntimeBuild(checkout({ ...drawn, 'editions/uk/assets/fonts/Bold.ttf': 'glyphs 2' })),
+    ).not.toBe(before);
+    expect(readRuntimeBuild(checkout({ ...drawn, 'editions/uk/strings.json': '{"a":1}' }))).toBe(
+      before,
+    );
+  });
+
   it('is read from the file the image baked when the sources are not there', () => {
     expect(readRuntimeBuild(checkout({ [`apps/backend/${RUNTIME_BUILD_FILE}`]: 'abc123\n' }))).toBe(
       'abc123',

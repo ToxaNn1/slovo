@@ -117,6 +117,14 @@ test('the video is recorded to an MP4 with the logo over every frame', async () 
   expect(paper.images()).toBeGreaterThan(1);
 });
 
+test('the logo falls back to the Unbounded the Studio page loads while the Edition’s font is not there', async () => {
+  await canvasOverlayRecorder.render(input(), () => undefined);
+  const font = paper.proxy['font'];
+  expect(typeof font === 'string' && font.split(',').map((family) => family.trim())).toContain(
+    '"Unbounded Variable"',
+  );
+});
+
 test('the caption, the sticker, a fitted backdrop and the end card with its link are drawn', async () => {
   await canvasOverlayRecorder.render(
     input({

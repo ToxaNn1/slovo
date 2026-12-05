@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 /**
  * The build of the free-style runtime (`packages/studio-scenes`): a short
@@ -37,12 +37,38 @@ function sourcesUnder(dir: string, root: string): { path: string; text: string }
   });
 }
 
-/** The build of the runtime in a checkout: its sources and its package.json (Remotion's version). */
+/**
+ * The files outside the runtime its sources import by a relative path: the
+ * Edition's tokens, Rupor and fonts it draws with (ADR 0223).
+ */
+function importedFromOutside(
+  sources: readonly { path: string; text: string }[],
+  repoDir: string,
+): { path: string; text: string }[] {
+  const outside = new Set<string>();
+  for (const source of sources) {
+    for (const [, specifier = ''] of source.text.matchAll(/from\s+'(\.{1,2}\/[^']+)'/g)) {
+      const path = relative(repoDir, resolve(repoDir, dirname(source.path), specifier));
+      if (!path.startsWith(`${SCENES}/`) && existsSync(join(repoDir, path))) outside.add(path);
+    }
+  }
+  return [...outside].map((path) => ({
+    path,
+    text: readFileSync(join(repoDir, path)).toString('base64'),
+  }));
+}
+
+/**
+ * The build of the runtime in a checkout: its sources, the Edition's files they
+ * import and its package.json (Remotion's version).
+ */
 export function runtimeBuildFromSources(repoDir: string): string | undefined {
   const scenes = join(repoDir, SCENES);
   if (!existsSync(join(scenes, 'src'))) return undefined;
+  const sources = sourcesUnder(join(scenes, 'src'), repoDir);
   return runtimeBuildOf([
-    ...sourcesUnder(join(scenes, 'src'), repoDir),
+    ...sources,
+    ...importedFromOutside(sources, repoDir),
     { path: `${SCENES}/package.json`, text: readFileSync(join(scenes, 'package.json'), 'utf8') },
   ]);
 }

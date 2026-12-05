@@ -15,7 +15,9 @@ import {
 import { canvasRecording } from '../render/canvas-recording';
 import type { OverlayRecorder } from './overlay-page';
 
-const WORD = FAMILIES.word;
+/** The Edition's Unbounded, then the one the Studio page loads while the Edition's is not there yet. */
+const [EDITION_WORD, ...WORD_FALLBACKS] = FAMILIES.word.split(', ');
+const WORD = [EDITION_WORD, '"Unbounded Variable"', ...WORD_FALLBACKS].join(', ');
 
 /** The server takes only MP4 from the browser. */
 const MIMES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'];
