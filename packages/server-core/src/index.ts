@@ -86,6 +86,7 @@ export {
   type RecordedSignInMethod,
   type AnalyticsAnswer,
   type AnalyticsPeriod,
+  type AnalyticsScope,
   type AnalyticsQuery,
   type AnalyticsRow,
   type AnswerCount,

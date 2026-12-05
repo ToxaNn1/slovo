@@ -198,6 +198,7 @@ describe('«Звички й поступ»', () => {
       kind: 'freezesUsedByDay',
       editionIds: [ids[1]],
       period: PERIOD,
+      readers: 'all',
     });
   });
 

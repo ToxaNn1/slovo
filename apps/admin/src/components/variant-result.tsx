@@ -1,3 +1,4 @@
+import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../api';
@@ -13,14 +14,17 @@ const ACCENTS: readonly Gradient[] = ['sky', 'peach', 'mint', 'sun'];
 /** The people active in each Variant of an A/B Feature Switch, from PostHog. */
 export function VariantResult({
   editionId,
+  readers,
   feature,
 }: {
   readonly editionId: string;
+  readonly readers: AnalyticsReaders;
   readonly feature: string;
 }) {
+  const input = { editionId, feature, ...(readers === 'all' ? {} : { readers }) };
   const result = useQuery({
-    queryKey: ['variantResults', editionId, feature],
-    queryFn: () => adminApi.variantResults({ editionId, feature }),
+    queryKey: ['variantResults', input],
+    queryFn: () => adminApi.variantResults(input),
     retry: false,
   });
   if (result.isError) return <p className="text-sm text-destructive">PostHog недоступний</p>;

@@ -13,7 +13,8 @@ import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
-import { analyticsOverviewQuery, readerCountsQuery } from '../queries';
+import { analyticsOverviewQuery, postHogScopeOf, readerCountsQuery } from '../queries';
+import { useReaders } from '../readers-filter';
 import { DayArea, DayColumns, DonutLegend } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
@@ -96,13 +97,21 @@ const NARROW = 'col-span-12 min-[1100px]:col-span-5';
 const THIRD = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4';
 const GRID = 'grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5';
 
-/** The Edition and the days every tab reads, from the global filters. */
+/**
+ * The Edition and the days every tab reads, from the global filters, and the
+ * scope of every PostHog read: those and the readers chosen.
+ */
 function useFilters() {
   const search = useSearch({ from: '__root__' });
+  const readers = useReaders();
+  const editionId = search.edition ?? ALL_EDITIONS;
+  const days = periodDays(search.period ?? DEFAULT_PERIOD, new Date());
   return {
     edition: search.edition,
-    editionId: search.edition ?? ALL_EDITIONS,
-    days: periodDays(search.period ?? DEFAULT_PERIOD, new Date()),
+    editionId,
+    days,
+    readers,
+    scope: postHogScopeOf(editionId, days, readers),
   };
 }
 
@@ -181,8 +190,8 @@ function useEditionCards(edition: string | undefined) {
 
 /** «Огляд»: the reader counts, the active people, the Відвідини and the time in the app. */
 function OverviewTab() {
-  const { editionId, days } = useFilters();
-  const overview = useQuery(analyticsOverviewQuery(editionId, days));
+  const { editionId, days, scope } = useFilters();
+  const overview = useQuery(analyticsOverviewQuery(scope));
   const readers = useQuery(readerCountsQuery(editionId, days));
   const data = overview.data;
   useReadTime(data?.fetchedAt);
@@ -339,10 +348,10 @@ function RetentionTable({ cohorts }: { readonly cohorts: AnalyticsOverview['rete
  * landing site's visits («Лендинг»).
  */
 function AudienceTab() {
-  const { editionId, days } = useFilters();
+  const { days, scope } = useFilters();
   const audience = useQuery({
-    queryKey: ['analyticsAudience', editionId, days],
-    queryFn: () => adminApi.analyticsAudience({ editionId, ...days }),
+    queryKey: ['analyticsAudience', scope],
+    queryFn: () => adminApi.analyticsAudience(scope),
     retry: false,
   });
   const data = audience.data;
@@ -446,15 +455,15 @@ function NotificationShare({
 
 /** «Вміст»: the Community Counters and the Words most counted, over the period. */
 function ContentTab() {
-  const { editionId, days } = useFilters();
+  const { editionId, days, scope } = useFilters();
   const content = useQuery({
     queryKey: ['analyticsContent', editionId, days],
     queryFn: () => adminApi.analyticsContent({ editionId, ...days }),
     retry: false,
   });
   const use = useQuery({
-    queryKey: ['analyticsContentUse', editionId, days],
-    queryFn: () => adminApi.analyticsContentUse({ editionId, ...days }),
+    queryKey: ['analyticsContentUse', scope],
+    queryFn: () => adminApi.analyticsContentUse(scope),
     retry: false,
   });
   useReadTime(use.data?.fetchedAt);
@@ -481,10 +490,10 @@ function ContentTab() {
 
 /** «Ігри»: the Games of each Game Mode, named by the Editions' titles. */
 function GamesTab() {
-  const { edition, editionId, days } = useFilters();
+  const { edition, scope } = useFilters();
   const games = useQuery({
-    queryKey: ['analyticsGames', editionId, days],
-    queryFn: () => adminApi.analyticsGames({ editionId, ...days }),
+    queryKey: ['analyticsGames', scope],
+    queryFn: () => adminApi.analyticsGames(scope),
     retry: false,
   });
   const cards = useEditionCards(edition);
@@ -525,10 +534,10 @@ function GamesTab() {
  * A/B Feature Switch.
  */
 function ScreensTab() {
-  const { edition, editionId, days } = useFilters();
+  const { edition, editionId, readers, scope } = useFilters();
   const screens = useQuery({
-    queryKey: ['analyticsScreens', editionId, days],
-    queryFn: () => adminApi.analyticsScreens({ editionId, ...days }),
+    queryKey: ['analyticsScreens', scope],
+    queryFn: () => adminApi.analyticsScreens(scope),
     retry: false,
   });
   const features = useQuery({
@@ -601,7 +610,12 @@ function ScreensTab() {
         )}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
           {(features.data ?? []).map((feature) => (
-            <VariantResult key={feature} editionId={editionId} feature={feature} />
+            <VariantResult
+              key={feature}
+              editionId={editionId}
+              readers={readers}
+              feature={feature}
+            />
           ))}
         </div>
       </section>
@@ -615,15 +629,15 @@ function ScreensTab() {
  * Editions' options.
  */
 function OnboardingTab() {
-  const { edition, editionId, days } = useFilters();
+  const { edition, editionId, days, scope } = useFilters();
   const onboarding = useQuery({
     queryKey: ['analyticsOnboarding', editionId, days],
     queryFn: () => adminApi.analyticsOnboarding({ editionId, ...days }),
     retry: false,
   });
   const choices = useQuery({
-    queryKey: ['analyticsOnboardingChoices', editionId, days],
-    queryFn: () => adminApi.analyticsOnboardingChoices({ editionId, ...days }),
+    queryKey: ['analyticsOnboardingChoices', scope],
+    queryFn: () => adminApi.analyticsOnboardingChoices(scope),
     retry: false,
   });
   const cards = useEditionCards(edition);
@@ -740,10 +754,10 @@ const pad = (hour: number) => String(hour).padStart(2, '0');
  * never came.
  */
 function HabitsTab() {
-  const { editionId, days } = useFilters();
+  const { scope } = useFilters();
   const habits = useQuery({
-    queryKey: ['analyticsHabits', editionId, days],
-    queryFn: () => adminApi.analyticsHabits({ editionId, ...days }),
+    queryKey: ['analyticsHabits', scope],
+    queryFn: () => adminApi.analyticsHabits(scope),
     retry: false,
   });
   const data = habits.data;
@@ -832,7 +846,7 @@ function HabitsTab() {
           />
           {byDay('Настрій знято', data.moodsUnpickedByDay)}
           {byDay('Настрій пропущено', data.moodsSkippedByDay)}
-          <ReaderSnapshots editionId={editionId} days={days} className={THIRD} />
+          <ReaderSnapshots scope={scope} className={THIRD} />
         </div>
       )}
     </>

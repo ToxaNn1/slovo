@@ -840,3 +840,104 @@ test('«Вміст» says when the Words not found are unavailable, and the Comm
   expect(await section.findByText('Ненайдені слова недоступні')).toBeDefined();
   expect(await section.findByRole('list', { name: 'Найчастіше переглядали' })).toBeDefined();
 });
+
+/** What a card of the backend's own tables says while the readers filter is not «Усі». */
+const READERS_OFF = 'Рахує всіх читачів: фільтр «Читачі» тут не діє';
+
+test('every PostHog read of every tab asks for the readers chosen, and the reads of the backend’s own tables do not', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedOut');
+  const requests: URL[] = [];
+  server.events.on('request:start', ({ request }) => {
+    requests.push(new URL(request.url));
+  });
+  const user = userEvent.setup();
+  render(<Admin />);
+  await screen.findByRole('tabpanel', { name: 'Огляд' });
+  for (const tab of TABS.slice(1)) {
+    const panel = await openTab(user, tab);
+    await panel.findAllByText(/Останні дані|Немає даних|\d/);
+  }
+  await vi.waitFor(() => {
+    const read = (part: string) => requests.filter(({ pathname }) => pathname.endsWith(part));
+    for (const posthog of [
+      '/analytics/overview',
+      '/analytics/audience',
+      '/analytics/content-use',
+      '/analytics/habits',
+      '/analytics/snapshots',
+      '/analytics/games',
+      '/analytics/screens',
+      '/analytics/onboarding-choices',
+    ]) {
+      expect(read(posthog).length, posthog).toBeGreaterThan(0);
+      expect(
+        read(posthog).map(({ searchParams }) => searchParams.get('readers')),
+        posthog,
+      ).toEqual(read(posthog).map(() => 'signedOut'));
+    }
+    const variants = requests.filter(({ pathname }) => pathname.endsWith('/variants'));
+    expect(variants.length).toBeGreaterThan(0);
+    expect(variants.map(({ searchParams }) => searchParams.get('readers'))).toEqual(
+      variants.map(() => 'signedOut'),
+    );
+    for (const own of ['/reader-counts', '/analytics/content', '/analytics/onboarding']) {
+      expect(read(own).length, own).toBeGreaterThan(0);
+      expect(read(own).map(({ searchParams }) => searchParams.has('readers'))).toEqual(
+        read(own).map(() => false),
+      );
+    }
+  });
+  server.events.removeAllListeners();
+});
+
+test('«Усі» asks the PostHog reads as before, with no readers named', async () => {
+  const requests: URL[] = [];
+  server.events.on('request:start', ({ request }) => {
+    requests.push(new URL(request.url));
+  });
+  const { section } = await openAnalytics();
+  await section.findByRole('figure', { name: 'Активні за днями' });
+  const overview = requests.filter(({ pathname }) => pathname.endsWith('/analytics/overview'));
+  expect(overview.length).toBeGreaterThan(0);
+  expect(overview.map(({ searchParams }) => searchParams.has('readers'))).toEqual(
+    overview.map(() => false),
+  );
+  expect(screen.queryByText(READERS_OFF)).toBeNull();
+  server.events.removeAllListeners();
+});
+
+test('a card with no event of the readers chosen says «Немає даних», never 0', async () => {
+  server.use(
+    override('analyticsGames', ({ request }) =>
+      new URL(request.url).searchParams.get('readers') === 'signedIn'
+        ? { games: [], fetchedAt: FETCHED_AT }
+        : FIXTURES.analyticsGames,
+    ),
+  );
+  const { user, section } = await openAnalytics('Ігри');
+  const games = within(await section.findByRole('figure', { name: 'Ігри' }));
+  await games.findAllByText(/\d/);
+
+  await user.click(
+    within(screen.getByRole('group', { name: 'Читачі' })).getByRole('button', { name: 'Увійшли' }),
+  );
+  const none = await section.findByRole('figure', { name: 'Ігри' });
+  await within(none).findByText('Немає даних');
+});
+
+test('the cards of the backend’s own tables say the readers filter does not reach them', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedIn');
+  const user = userEvent.setup();
+  render(<Admin />);
+  const overview = within(await screen.findByRole('tabpanel', { name: 'Огляд' }));
+  await overview.findByRole('list', { name: 'Читачі' });
+  expect(overview.getAllByText(READERS_OFF).length).toBeGreaterThan(0);
+
+  const content = await openTab(user, 'Вміст');
+  const counters = await content.findByRole('region', { name: 'Лічильники спільноти' });
+  expect(within(counters).getByText(READERS_OFF)).toBeDefined();
+
+  const onboarding = await openTab(user, 'Онбординг і налаштування');
+  const answers = await onboarding.findByRole('region', { name: 'Відповіді анкети' });
+  expect(within(answers).getByText(READERS_OFF)).toBeDefined();
+});

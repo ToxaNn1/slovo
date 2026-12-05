@@ -10,6 +10,7 @@ import type {
   AnalyticsPeriod,
   AnalyticsQuery,
   AnalyticsRow,
+  AnalyticsScope,
   AnswerCount,
   Authenticator,
   Clock,
@@ -302,48 +303,24 @@ export interface ReaderCounts {
  * from the store.
  */
 export interface AdminAnalytics {
-  overview(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsOverview>>;
-  audience(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsAudience>>;
+  overview(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsOverview>>;
+  audience(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsAudience>>;
   /** The Games of each Game Mode, the most started first. */
-  games(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<readonly GameModeCounts[]>>;
-  screens(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsScreens>>;
-  habits(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsHabits>>;
+  games(scope: AnalyticsScope): Promise<PostHogRead<readonly GameModeCounts[]>>;
+  screens(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsScreens>>;
+  habits(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsHabits>>;
   /** The readers by band of each number of the weekly snapshot, on «Звички й поступ». */
-  snapshots(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsSnapshots>>;
+  snapshots(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsSnapshots>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
-    editionIds: readonly string[],
+    scope: Pick<AnalyticsScope, 'editionIds' | 'readers'>,
     feature: string,
   ): Promise<PostHogRead<readonly AnalyticsRow[]>>;
   /** How readers mark, use and share Entries, for «Вміст». */
-  contentUse(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<AnalyticsContentUse>>;
+  contentUse(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsContentUse>>;
   content(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsContent>;
   /** The onboarding funnel, the settings chosen and the NPS, for «Онбординг і налаштування». */
-  onboardingChoices(
-    editionIds: readonly string[],
-    period: AnalyticsPeriod,
-  ): Promise<PostHogRead<OnboardingChoices>>;
+  onboardingChoices(scope: AnalyticsScope): Promise<PostHogRead<OnboardingChoices>>;
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
   onboarding(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsOnboarding>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
@@ -439,9 +416,8 @@ export function createAdminAnalytics({
   }
 
   return {
-    overview: (editionIds, period) =>
+    overview: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [
           activeByDay,
           visitsByDay,
@@ -451,39 +427,38 @@ export function createAdminAnalytics({
           seenByDay,
           openings,
         ] = await Promise.all([
-          rows({ kind: 'activeByDay', ...over }),
-          rows({ kind: 'visitsByDay', ...over }),
-          rows({ kind: 'visitSeconds', ...over }),
-          rows({ kind: 'secondsByDay', ...over }),
-          rows({ kind: 'retention', ...over }),
-          rows({ kind: 'seenByDay', ...over }),
-          rows({ kind: 'appOpenings', ...over }),
+          rows({ kind: 'activeByDay', ...scope }),
+          rows({ kind: 'visitsByDay', ...scope }),
+          rows({ kind: 'visitSeconds', ...scope }),
+          rows({ kind: 'secondsByDay', ...scope }),
+          rows({ kind: 'retention', ...scope }),
+          rows({ kind: 'seenByDay', ...scope }),
+          rows({ kind: 'appOpenings', ...scope }),
         ]);
         const median = visitSeconds.find(({ key }) => key === 'median')?.count ?? 0;
         return {
-          activeByDay: everyDayOf(period, activeByDay),
-          visitsByDay: everyDayOf(period, visitsByDay),
+          activeByDay: everyDayOf(scope.period, activeByDay),
+          visitsByDay: everyDayOf(scope.period, visitsByDay),
           medianVisitSeconds: Math.round(median),
-          minutesByDay: everyDayOf(period, secondsByDay).map(({ key, count }) => ({
+          minutesByDay: everyDayOf(scope.period, secondsByDay).map(({ key, count }) => ({
             key,
             count: Math.round(count / 60),
           })),
           minutesPerReader: minutesPerReader(secondsByDay, activeByDay),
-          retention: cohortsOf(retention, period, lastKyivDays(clock.now(), 2)[0] ?? ''),
+          retention: cohortsOf(retention, scope.period, lastKyivDays(clock.now(), 2)[0] ?? ''),
           entriesPerVisit:
             seenByDay.length === 0 ? null : tenthOf(sumOf(seenByDay), sumOf(visitsByDay)),
-          entriesPerVisitByDay: entriesPerVisitByDay(period, seenByDay, visitsByDay),
+          entriesPerVisitByDay: entriesPerVisitByDay(scope.period, seenByDay, visitsByDay),
           openings: byCount(openings),
         };
       }),
 
-    audience: (editionIds, period) =>
+    audience: (scope) =>
       guarded(async (rows) => {
         const [devices, appVersions] = await Promise.all([
-          rows({ kind: 'devices', editionIds, period }),
-          rows({ kind: 'appVersions', editionIds, period }),
+          rows({ kind: 'devices', ...scope }),
+          rows({ kind: 'appVersions', ...scope }),
         ]);
-        const over = { editionIds, period };
         const [
           languages,
           timeZones,
@@ -493,13 +468,13 @@ export function createAdminAnalytics({
           permission,
           notificationsOpened,
         ] = await Promise.all([
-          rows({ kind: 'languages', ...over }),
-          rows({ kind: 'timeZones', ...over }),
-          rows({ kind: 'osVersions', ...over }),
-          rows({ kind: 'screenSizes', ...over }),
-          rows({ kind: 'signIns', ...over }),
-          rows({ kind: 'notificationPermission', ...over }),
-          rows({ kind: 'notificationsOpened', ...over }),
+          rows({ kind: 'languages', ...scope }),
+          rows({ kind: 'timeZones', ...scope }),
+          rows({ kind: 'osVersions', ...scope }),
+          rows({ kind: 'screenSizes', ...scope }),
+          rows({ kind: 'signIns', ...scope }),
+          rows({ kind: 'notificationPermission', ...scope }),
+          rows({ kind: 'notificationsOpened', ...scope }),
         ]);
         return {
           devices,
@@ -514,34 +489,31 @@ export function createAdminAnalytics({
         };
       }),
 
-    games: (editionIds, period) =>
+    games: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [started, finished, won, medians, totals, abandoned] = await Promise.all([
-          rows({ kind: 'gamesStarted', ...over }),
-          rows({ kind: 'gamesFinished', ...over }),
-          rows({ kind: 'gamesWon', ...over }),
-          rows({ kind: 'gameMedianSeconds', ...over }),
-          rows({ kind: 'gameTotalSeconds', ...over }),
-          rows({ kind: 'gameAbandonedSeconds', ...over }),
+          rows({ kind: 'gamesStarted', ...scope }),
+          rows({ kind: 'gamesFinished', ...scope }),
+          rows({ kind: 'gamesWon', ...scope }),
+          rows({ kind: 'gameMedianSeconds', ...scope }),
+          rows({ kind: 'gameTotalSeconds', ...scope }),
+          rows({ kind: 'gameAbandonedSeconds', ...scope }),
         ]);
         return gamesOf({ started, finished, won, medians, totals, abandoned });
       }),
 
-    screens: (editionIds, period) =>
+    screens: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [screens, features, taps] = await Promise.all([
-          rows({ kind: 'screens', ...over, limit: TOP_SCREENS }),
-          rows({ kind: 'features', ...over, limit: TOP_SCREENS }),
-          rows({ kind: 'taps', ...over, limit: TAP_ROWS }),
+          rows({ kind: 'screens', ...scope, limit: TOP_SCREENS }),
+          rows({ kind: 'features', ...scope, limit: TOP_SCREENS }),
+          rows({ kind: 'taps', ...scope, limit: TAP_ROWS }),
         ]);
         return { screens: mostFirst(screens), features: mostFirst(features), taps: tapsOf(taps) };
       }),
 
-    habits: (editionIds, period) =>
+    habits: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [
           dailyGoalsChosen,
           dailyGoalsMetByDay,
@@ -558,48 +530,47 @@ export function createAdminAnalytics({
           moodsSkippedByDay,
           dailyCrosswordSeconds,
         ] = await Promise.all([
-          rows({ kind: 'dailyGoalsChosen', ...over }),
-          rows({ kind: 'dailyGoalsMetByDay', ...over }),
-          rows({ kind: 'streaksBrokenByDay', ...over }),
-          rows({ kind: 'freezesUsedByDay', ...over }),
-          rows({ kind: 'breaksStartedByDay', ...over }),
-          rows({ kind: 'levelsReached', ...over }),
-          rows({ kind: 'badgesEarned', ...over }),
-          rows({ kind: 'dailyCrosswordsByDay', ...over }),
-          rows({ kind: 'reviewAnswers', ...over }),
-          rows({ kind: 'quickQuestionAnswers', ...over }),
-          rows({ kind: 'moodsChosen', ...over }),
-          rows({ kind: 'moodsUnpickedByDay', ...over }),
-          rows({ kind: 'moodsSkippedByDay', ...over }),
-          rows({ kind: 'dailyCrosswordSeconds', ...over }),
+          rows({ kind: 'dailyGoalsChosen', ...scope }),
+          rows({ kind: 'dailyGoalsMetByDay', ...scope }),
+          rows({ kind: 'streaksBrokenByDay', ...scope }),
+          rows({ kind: 'freezesUsedByDay', ...scope }),
+          rows({ kind: 'breaksStartedByDay', ...scope }),
+          rows({ kind: 'levelsReached', ...scope }),
+          rows({ kind: 'badgesEarned', ...scope }),
+          rows({ kind: 'dailyCrosswordsByDay', ...scope }),
+          rows({ kind: 'reviewAnswers', ...scope }),
+          rows({ kind: 'quickQuestionAnswers', ...scope }),
+          rows({ kind: 'moodsChosen', ...scope }),
+          rows({ kind: 'moodsUnpickedByDay', ...scope }),
+          rows({ kind: 'moodsSkippedByDay', ...scope }),
+          rows({ kind: 'dailyCrosswordSeconds', ...scope }),
         ]);
         return {
           dailyGoalsChosen: byNumber(dailyGoalsChosen),
-          dailyGoalsMetByDay: everyDayOf(period, dailyGoalsMetByDay),
-          streaksBrokenByDay: everyDayOf(period, streaksBrokenByDay),
-          freezesUsedByDay: everyDayOf(period, freezesUsedByDay),
-          breaksStartedByDay: everyDayOf(period, breaksStartedByDay),
+          dailyGoalsMetByDay: everyDayOf(scope.period, dailyGoalsMetByDay),
+          streaksBrokenByDay: everyDayOf(scope.period, streaksBrokenByDay),
+          freezesUsedByDay: everyDayOf(scope.period, freezesUsedByDay),
+          breaksStartedByDay: everyDayOf(scope.period, breaksStartedByDay),
           levelsReached: byNumber(levelsReached),
           badgesEarned: mostFirstOf(badgesEarned),
-          dailyCrosswordsByDay: everyDayOf(period, dailyCrosswordsByDay),
+          dailyCrosswordsByDay: everyDayOf(scope.period, dailyCrosswordsByDay),
           dailyCrosswordTime: dailyCrosswordTimeOf(dailyCrosswordSeconds),
           reviewAnswers: [...reviewAnswers].sort((a, b) => a.key.localeCompare(b.key)),
           quickQuestions: quickQuestionsOf(quickQuestionAnswers),
           moodsChosen: mostFirstOf(moodsChosen),
-          moodsUnpickedByDay: everyDayOf(period, moodsUnpickedByDay),
-          moodsSkippedByDay: everyDayOf(period, moodsSkippedByDay),
+          moodsUnpickedByDay: everyDayOf(scope.period, moodsUnpickedByDay),
+          moodsSkippedByDay: everyDayOf(scope.period, moodsSkippedByDay),
         };
       }),
 
-    snapshots: (editionIds, period) =>
+    snapshots: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [streak, level, favorites, collections, known] = await Promise.all([
-          rows({ kind: 'snapshotStreak', ...over }),
-          rows({ kind: 'snapshotLevel', ...over }),
-          rows({ kind: 'snapshotFavorites', ...over }),
-          rows({ kind: 'snapshotCollections', ...over }),
-          rows({ kind: 'snapshotKnown', ...over }),
+          rows({ kind: 'snapshotStreak', ...scope }),
+          rows({ kind: 'snapshotLevel', ...scope }),
+          rows({ kind: 'snapshotFavorites', ...scope }),
+          rows({ kind: 'snapshotCollections', ...scope }),
+          rows({ kind: 'snapshotKnown', ...scope }),
         ]);
         return {
           streak: bandsOf(SNAPSHOT_BANDS.streak, streak),
@@ -610,12 +581,11 @@ export function createAdminAnalytics({
         };
       }),
 
-    variants: (editionIds, feature) =>
-      guarded((rows) => rows({ kind: 'variants', editionIds, feature })),
+    variants: ({ editionIds, readers }, feature) =>
+      guarded((rows) => rows({ kind: 'variants', editionIds, readers, feature })),
 
-    contentUse: (editionIds, period) =>
+    contentUse: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [
           byRarity,
           byCategory,
@@ -628,16 +598,16 @@ export function createAdminAnalytics({
           searches,
           byNarratorVoice,
         ] = await Promise.all([
-          rows({ kind: 'marksByRarity', ...over }),
-          rows({ kind: 'marksByCategory', ...over }),
-          rows({ kind: 'marksByEntryKind', ...over }),
-          rows({ kind: 'pronunciationsByEntryKind', ...over }),
-          rows({ kind: 'historyOpensByEntryKind', ...over }),
-          rows({ kind: 'favoritesAddedByEntryKind', ...over }),
-          rows({ kind: 'favoritesRemovedByEntryKind', ...over }),
-          rows({ kind: 'sharesByCard', ...over }),
-          rows({ kind: 'searchesWithoutResultByLength', ...over }),
-          rows({ kind: 'pronunciationsByNarratorVoice', ...over }),
+          rows({ kind: 'marksByRarity', ...scope }),
+          rows({ kind: 'marksByCategory', ...scope }),
+          rows({ kind: 'marksByEntryKind', ...scope }),
+          rows({ kind: 'pronunciationsByEntryKind', ...scope }),
+          rows({ kind: 'historyOpensByEntryKind', ...scope }),
+          rows({ kind: 'favoritesAddedByEntryKind', ...scope }),
+          rows({ kind: 'favoritesRemovedByEntryKind', ...scope }),
+          rows({ kind: 'sharesByCard', ...scope }),
+          rows({ kind: 'searchesWithoutResultByLength', ...scope }),
+          rows({ kind: 'pronunciationsByNarratorVoice', ...scope }),
         ]);
         const total = ({ known, unknown }: MarkCounts) => known + unknown;
         return {
@@ -675,15 +645,14 @@ export function createAdminAnalytics({
       return { totals, top, entries, hardest, countedFrom };
     },
 
-    onboardingChoices: (editionIds, period) =>
+    onboardingChoices: (scope) =>
       guarded(async (rows) => {
-        const over = { editionIds, period };
         const [steps, finished, settings, nps, hours] = await Promise.all([
-          rows({ kind: 'onboardingSteps', ...over }),
-          rows({ kind: 'onboardingFinished', ...over }),
-          rows({ kind: 'settingChoices', ...over, limit: SETTING_ROWS }),
-          rows({ kind: 'npsScores', ...over }),
-          rows({ kind: 'notificationHours', ...over }),
+          rows({ kind: 'onboardingSteps', ...scope }),
+          rows({ kind: 'onboardingFinished', ...scope }),
+          rows({ kind: 'settingChoices', ...scope, limit: SETTING_ROWS }),
+          rows({ kind: 'npsScores', ...scope }),
+          rows({ kind: 'notificationHours', ...scope }),
         ]);
         return {
           funnel: funnelOf(steps, finished),
@@ -755,7 +724,7 @@ export function createAdminAnalytics({
         guarded(async (rows) => {
           const [yesterday = ''] = lastKyivDays(clock.now(), 2);
           const day = { from: yesterday, to: yesterday };
-          const days = await rows({ kind: 'activeByDay', editionIds, period: day });
+          const days = await rows({ kind: 'activeByDay', editionIds, period: day, readers: 'all' });
           return days.find(({ key }) => key === yesterday)?.count ?? 0;
         }),
         counters.statisticsOffs(editionIds, period),

@@ -3,6 +3,7 @@ import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { cssGradient, type Gradient } from './charts';
 import { NoData } from './no-data';
 import { Panel } from './panel';
+import { ReadersOffNote } from './readers-off-note';
 
 type Content = AdminApiOutputs['analyticsContent'];
 
@@ -48,6 +49,7 @@ export function EntryList({
           ))}
         </ol>
       )}
+      <ReadersOffNote className="mt-3" />
     </Panel>
   );
 }

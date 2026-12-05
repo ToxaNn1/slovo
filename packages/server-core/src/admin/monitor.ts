@@ -101,7 +101,12 @@ export function createMonitor({
 
   /** People active on each Kyiv day of the period, summed over the Editions. */
   async function activeByDay(from: string, to: string): Promise<Map<string, number> | null> {
-    const answer = await posthog.query({ kind: 'activeByDay', editionIds, period: { from, to } });
+    const answer = await posthog.query({
+      kind: 'activeByDay',
+      editionIds,
+      period: { from, to },
+      readers: 'all',
+    });
     if (!answer.ok) return null;
     const days = new Map<string, number>();
     for (const { key, count } of answer.rows) days.set(key, (days.get(key) ?? 0) + count);
@@ -228,6 +233,7 @@ export function createMonitor({
       kind: 'visitsByDay',
       editionIds,
       period: { from: yesterday, to: yesterday },
+      readers: 'all',
     });
     const active = await activeByDay(yesterday, yesterday);
     const runs = await ciRuns.between(new Date(now.getTime() - 7 * DAY), now);

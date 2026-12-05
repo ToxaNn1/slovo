@@ -2,7 +2,7 @@ import { SNAPSHOT_BANDS, type SnapshotNumber } from '@slovo/contracts/admin-api'
 import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from '../api';
-import type { periodDays } from '../filters';
+import type { PostHogScope } from '../queries';
 import { BarList } from './bar-list';
 import { SkeletonCard } from './ui/skeleton';
 
@@ -71,17 +71,15 @@ const CARDS: readonly { readonly number: SnapshotNumber; readonly label: string 
  * the period, one card per number, «Немає даних» while the event never came.
  */
 export function ReaderSnapshots({
-  editionId,
-  days,
+  scope,
   className,
 }: {
-  readonly editionId: string;
-  readonly days: ReturnType<typeof periodDays>;
+  readonly scope: PostHogScope;
   readonly className: string;
 }) {
   const snapshots = useQuery({
-    queryKey: ['analyticsSnapshots', editionId, days],
-    queryFn: () => adminApi.analyticsSnapshots({ editionId, ...days }),
+    queryKey: ['analyticsSnapshots', scope],
+    queryFn: () => adminApi.analyticsSnapshots(scope),
     retry: false,
   });
   const data = snapshots.data;

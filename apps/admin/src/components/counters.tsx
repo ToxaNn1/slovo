@@ -3,6 +3,7 @@ import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { cssGradient, Donut, GRADIENTS, Stack, type Gradient } from './charts';
 import { NoData } from './no-data';
 import { Panel } from './panel';
+import { ReadersOffNote } from './readers-off-note';
 
 type Counters = AdminApiOutputs['analyticsContent'];
 type Answer = AdminApiOutputs['analyticsOnboarding']['answers'][number];
@@ -196,6 +197,7 @@ export function CommunityCounters({
     return (
       <Panel label="Лічильники спільноти" meta="за період" note={note}>
         <NoData />
+        <ReadersOffNote />
       </Panel>
     );
   }
@@ -210,6 +212,7 @@ export function CommunityCounters({
             зараз.
           </p>
           {note !== undefined && <p className="text-xs text-subtle">{note}</p>}
+          <ReadersOffNote />
         </div>
         <div className="flex flex-col gap-3.5">
           <span className="text-sm font-semibold">Позначки читачів</span>
@@ -288,6 +291,7 @@ export function QuestionnaireAnswers({
     return (
       <Panel label="Відповіді анкети" meta="онбординг" note={note}>
         <NoData />
+        <ReadersOffNote />
       </Panel>
     );
   }
@@ -296,6 +300,7 @@ export function QuestionnaireAnswers({
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold">Відповіді анкети</h2>
         {note !== undefined && <p className="text-xs text-subtle">{note}</p>}
+        <ReadersOffNote />
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[18px]">
         {questionsOf(answers).map(({ id, label, answers }) => {

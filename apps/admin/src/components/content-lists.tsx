@@ -13,6 +13,7 @@ import { NoData } from './no-data';
 import { Pager } from './pager';
 import { Panel } from './panel';
 import { SkeletonCard } from './ui/skeleton';
+import { ReadersOffNote } from './readers-off-note';
 
 /** A week by its Monday, as «2 листопада». */
 const weekLabel = (monday: string) =>
@@ -184,6 +185,7 @@ export function ContentLists({
           className={HALF}
         />
       )}
+      <ReadersOffNote className="col-span-12" />
     </div>
   );
 }

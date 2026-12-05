@@ -1,8 +1,11 @@
 import {
   ADMIN_PERIODS,
+  ANALYTICS_READERS,
+  AnalyticsReadersSchema,
   EditionIdSchema,
   PERIOD_DAYS,
   type AdminPeriod,
+  type AnalyticsReaders,
 } from '@slovo/contracts/admin-api';
 import { z } from 'zod';
 
@@ -51,12 +54,27 @@ export const ANALYTICS_TABS = [
 
 export type AnalyticsTab = (typeof ANALYTICS_TABS)[number];
 
+/** The values of Аналітика's readers filter, «Усі» first. */
+export const READERS = ANALYTICS_READERS;
+
+/** The label of each value of the readers filter. */
+export const READERS_LABELS: Readonly<Record<AnalyticsReaders, string>> = {
+  all: 'Усі',
+  signedIn: 'Увійшли',
+  signedOut: 'Не увійшли',
+};
+
+/** What a card of the backend's own tables says while the readers filter is not «Усі». */
+export const READERS_OFF_HINT = 'Рахує всіх читачів: фільтр «Читачі» тут не діє';
+
 /**
  * The search keys a change of the global filters keeps: the Аналітика tab,
- * which names a part of the page and holds for every Edition and period.
+ * which names a part of the page, and its readers filter, which hold for
+ * every Edition and period. No `readers` is «Усі».
  */
 export const KeptOnFilterChangeSchema = z.object({
   tab: z.enum(ANALYTICS_TABS).optional().catch(undefined),
+  readers: AnalyticsReadersSchema.exclude(['all']).optional().catch(undefined),
 });
 
 /** The longest period Якість reads: Sentry keeps 30 days. */

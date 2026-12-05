@@ -12,7 +12,10 @@ import {
   QUALITY_CAP_HINT,
   QUALITY_DAY_LABEL,
   qualityPeriod,
+  READERS,
+  READERS_LABELS,
 } from '../filters';
+import { useReaders } from '../readers-filter';
 import { editionsQuery } from '../queries';
 import { useWide } from '../screen-width';
 import { sectionsOf } from '../sections';
@@ -127,12 +130,52 @@ function EditionPicker() {
   );
 }
 
-/** The global period filter as the hero's segment; Якість caps it at Sentry's 30 days. */
+/** The look of a segment in the hero, and of its pressed button. */
+const SEGMENT =
+  'flex h-12 items-center rounded-[18px] border border-surface-line bg-surface p-[5px] text-[13px] font-medium backdrop-blur-[18px] max-[760px]:max-w-full max-[760px]:overflow-x-auto';
+const SEGMENT_BUTTON =
+  'flex h-[38px] items-center rounded-[14px] px-3.5 whitespace-nowrap text-muted-foreground aria-pressed:bg-[linear-gradient(135deg,#ff8a65,#b061ff_60%,#4fa8ff)] aria-pressed:px-4 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-[0_8px_20px_#b061ff55]';
+
+/** Аналітика's readers filter beside the period: «Усі», signed in or not, written to the URL. */
+function ReadersSegment() {
+  const readers = useReaders();
+  const navigate = useNavigate();
+  return (
+    <div role="group" aria-label="Читачі" className={SEGMENT}>
+      {READERS.map((option) => (
+        <Button
+          variant="bare"
+          key={option}
+          type="button"
+          aria-pressed={readers === option}
+          onClick={() => {
+            void navigate({
+              to: '/analytics',
+              search: (previous) => ({
+                ...previous,
+                readers: option === 'all' ? undefined : option,
+              }),
+            });
+          }}
+          className={SEGMENT_BUTTON}
+        >
+          {READERS_LABELS[option]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The global period filter as the hero's segment; Якість caps it at Sentry's
+ * 30 days. Аналітика has its readers filter beside it.
+ */
 export function PeriodSegment() {
   const search = useSearch({ from: '__root__' });
   const choose = useChooseFilters();
   const matchRoute = useMatchRoute();
   const onQuality = Boolean(matchRoute({ to: '/quality' }));
+  const onAnalytics = Boolean(matchRoute({ to: '/analytics' }));
   // GitHub and EAS keep their own windows: Розробка shows the segment switched off.
   const off = Boolean(matchRoute({ to: '/development' }));
   const chosen = search.period ?? DEFAULT_PERIOD;
@@ -142,11 +185,12 @@ export function PeriodSegment() {
       {onQuality ? (
         <span className="text-xs font-medium text-subtle">{QUALITY_CAP_HINT}</span>
       ) : null}
+      {onAnalytics ? <ReadersSegment /> : null}
       <div
         role="group"
         aria-label="Період"
         title={off ? FILTERS_OFF_HINT : undefined}
-        className={`flex h-12 items-center rounded-[18px] border border-surface-line bg-surface p-[5px] text-[13px] font-medium backdrop-blur-[18px] max-[760px]:max-w-full max-[760px]:overflow-x-auto ${off ? 'opacity-45' : ''}`}
+        className={`${SEGMENT} ${off ? 'opacity-45' : ''}`}
       >
         {PERIODS.map((option) => {
           const capped = onQuality && qualityPeriod(option) !== option;
@@ -161,7 +205,7 @@ export function PeriodSegment() {
               onClick={() => {
                 choose({ period: option });
               }}
-              className={`flex h-[38px] items-center rounded-[14px] px-3.5 whitespace-nowrap text-muted-foreground aria-pressed:bg-[linear-gradient(135deg,#ff8a65,#b061ff_60%,#4fa8ff)] aria-pressed:px-4 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-[0_8px_20px_#b061ff55] ${capped ? 'opacity-35' : ''}`}
+              className={`${SEGMENT_BUTTON} ${capped ? 'opacity-35' : ''}`}
             >
               {onQuality && option === '1d' ? QUALITY_DAY_LABEL : PERIOD_LABELS[option]}
             </Button>

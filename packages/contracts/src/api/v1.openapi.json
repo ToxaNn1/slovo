@@ -17004,6 +17004,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -17561,6 +17577,22 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
             },
             "allowEmptyValue": true,
             "allowReserved": true
@@ -18144,6 +18176,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -18576,6 +18624,22 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
             },
             "allowEmptyValue": true,
             "allowReserved": true
@@ -19024,6 +19088,22 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
             },
             "allowEmptyValue": true,
             "allowReserved": true
@@ -19709,6 +19789,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -20175,6 +20271,22 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
             },
             "allowEmptyValue": true,
             "allowReserved": true
@@ -20788,6 +20900,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -21312,6 +21440,21 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          {
+            "name": "readers",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "signedIn",
+                "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
