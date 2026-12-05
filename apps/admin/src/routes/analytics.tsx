@@ -1,9 +1,5 @@
-import {
-  ALL_EDITIONS,
-  type AnalyticsOverview,
-  type GameModeCounts,
-  type ScreenTaps,
-} from '@slovo/contracts/admin-api';
+import { ALL_EDITIONS, type GameModeCounts, type ScreenTaps } from '@slovo/contracts/admin-api';
+import type { AnalyticsOverview } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
@@ -12,13 +8,7 @@ import { controlName, featureName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { analyticsOverviewQuery, readerCountsQuery } from '../queries';
-import {
-  DayArea,
-  DayColumns,
-  DonutLegend,
-  HatchedNone,
-  shortDay,
-} from '../components/analytics-charts';
+import { DayArea, DayColumns, DonutLegend, HatchedNone } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
 import { Panel } from '../components/panel';
@@ -269,6 +259,9 @@ function OverviewTab() {
   );
 }
 
+/** A week's Monday `YYYY-MM-DD` as `DD.MM`. */
+const shortWeek = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+
 /** A retention share, or nothing for a day not reached yet. */
 const share = (percent: number | null) => (percent === null ? '' : `${String(percent)} %`);
 
@@ -291,7 +284,7 @@ function RetentionTable({ cohorts }: { readonly cohorts: AnalyticsOverview['rete
       <tbody>
         {cohorts.map(({ week, readers, day1, day7, day30 }) => (
           <tr key={week}>
-            <td className={cell}>{shortDay(week)}</td>
+            <td className={cell}>{shortWeek(week)}</td>
             <td className={cell}>{readers}</td>
             <td className={cell}>{share(day1)}</td>
             <td className={cell}>{share(day7)}</td>
