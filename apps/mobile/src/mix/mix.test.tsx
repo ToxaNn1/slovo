@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { crafts, nature, renderOverComposition, settled } from '../hook-test/test-support';
-import { useMixChanges, useMixState } from './mix';
+import { useChosenMix, useMixState } from './mix';
 
 /** The Mix hooks over a composition of the test Language Pack. */
 const renderMix = () =>
-  renderOverComposition(() => ({ state: useMixState(), changes: useMixChanges() }));
+  renderOverComposition(() => ({ state: useMixState(), chosen: useChosenMix() }));
 
 describe('the Mix hooks', () => {
   it('take a Category out of the Mix and put every one back', async () => {
@@ -13,12 +13,12 @@ describe('the Mix hooks', () => {
     expect(hook.result.current.state.categoryIds).toEqual([nature.id, crafts.id]);
 
     await settled(() => {
-      void hook.result.current.changes.toggleCategory(nature.id, false);
+      hook.result.current.chosen.chooseCategories([nature.id], false);
     });
     expect(hook.result.current.state.categoryIds).toEqual([crafts.id]);
 
     await settled(() => {
-      void hook.result.current.changes.turnAllOn();
+      hook.result.current.chosen.chooseCategories([nature.id, crafts.id], true);
     });
     expect(hook.result.current.state.categoryIds).toEqual([nature.id, crafts.id]);
   });
@@ -27,9 +27,9 @@ describe('the Mix hooks', () => {
     const { hook } = await renderMix();
 
     await settled(() => {
-      void hook.result.current.changes.setKind('idiom', false);
-      void hook.result.current.changes.setKindWeight('correction', 'more');
-      void hook.result.current.changes.setQuickQuestionEvery(6);
+      hook.result.current.chosen.chooseKind('idiom', 'off');
+      hook.result.current.chosen.chooseKind('correction', 'more');
+      hook.result.current.chosen.chooseQuickQuestionEvery(6);
     });
 
     expect(hook.result.current.state.kinds.idiom).toBe(false);
