@@ -424,6 +424,15 @@ export function adminProcedures({
       };
     }),
 
+    // Never logged: reads are not (ADR 0088). Totals only, no email or key.
+    signInCounts: os.signInCounts.handler(async ({ input }) => {
+      const { codesSent, refusals } = await accounts.signInCountsOver(PERIOD_DAYS[input.period]);
+      return {
+        codesSent: [...codesSent],
+        refusals: refusals.map(({ limit, perDay }) => ({ limit, perDay: [...perDay] })),
+      };
+    }),
+
     // Never logged: reads are not (ADR 0088).
     getAccount: os.getAccount.handler(async ({ input }) => {
       const found = await accounts.get(input.accountId);

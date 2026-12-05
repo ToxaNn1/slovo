@@ -8,6 +8,7 @@ export {
   type AccountWithRecords,
   type Session,
   type SignInMethodCounts,
+  type SignInCountsByDay,
 } from './account/accounts';
 export { createCollectionLinks, type CollectionLinks } from './collection-links/collection-links';
 export {
@@ -108,6 +109,9 @@ export {
   type RecordChange,
   type SwitchRuleStore,
   type SignedIn,
+  type SignInCounts,
+  type SignInDayCount,
+  type SignInEvent,
   type SourceRead,
   type UserRecords,
 } from './ports';
