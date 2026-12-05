@@ -1,6 +1,29 @@
+import { WordSchema } from '@slovo/contracts';
 import { z } from 'zod';
 
 import { declareRecord, declareRecords } from '../user-state/user-state-record';
+
+const place = z.object({ row: z.number().int(), column: z.number().int() });
+
+/** The crossing Daily Crossword's puzzle as the device keeps it with its progress. */
+const crossingPuzzle = z.object({
+  date: z.iso.date(),
+  blocks: z.array(place).readonly(),
+  words: z
+    .array(
+      z.object({
+        number: z.number().int(),
+        direction: z.enum(['across', 'down']),
+        start: place,
+        word: WordSchema,
+        clue: z.string(),
+        letters: z.array(z.string()).readonly(),
+        wheel: z.array(z.string()).readonly(),
+      }),
+    )
+    .readonly(),
+  prefilled: z.array(z.object({ place, letter: z.string() })).readonly(),
+});
 
 /** The records of the Game. */
 export const gameRecords = {
@@ -60,9 +83,12 @@ export const gameRecords = {
    * The progress of the crossing Daily Crossword: the local date of its day,
    * the fingerprint of its puzzle, the letters the reader filled by cell
    * (`row,column`), the ids of the Words solved, whether the Crossword Hint
-   * was used and the seconds it was on screen. Only today's puzzle counts; a
-   * new day, or another puzzle the same day, starts empty. It stays on the
-   * device, with no Sync.
+   * was used, the seconds it was on screen, and the puzzle itself (`board`),
+   * so a begun crossword opens again after a restart whatever Words are
+   * eligible. Only today's puzzle counts: a new day starts empty, and so
+   * does another puzzle the same day while the record keeps no `board` (one
+   * written before it was kept, or one that no longer parses). It stays on
+   * the device, with no Sync.
    */
   crossingCrosswordProgress: declareRecord(
     'crossword.crossing',
@@ -73,6 +99,7 @@ export const gameRecords = {
       solved: z.array(z.string()),
       hinted: z.boolean(),
       seconds: z.number().int().nonnegative(),
+      board: crossingPuzzle.optional().catch(undefined),
     }),
     { sync: 'device-only' },
   ),
