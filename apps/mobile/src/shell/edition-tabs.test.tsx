@@ -173,6 +173,22 @@ describe('the tab bar', () => {
     expect(await screen.findByText('Settings')).toBeOnTheScreen();
   });
 
+  it('lays out an item for each tab shown and the screen in focus only, not for the hidden routes (app pass 06.12)', async () => {
+    await renderTabs('/feed');
+
+    // The bar builds a link per item on every render; the 12 routes without a button need none.
+    const items = screen.getByTestId('tab-home').parent?.parent?.children ?? [];
+    expect(items).toHaveLength(6);
+  });
+
+  it('focuses the Feed, with no button of its own, and leaves it from a tab', async () => {
+    await renderTabs('/feed');
+    await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+
+    expect(await screen.findByText('Saved')).toBeVisible();
+    expect(tabButtons()).toEqual(['tab-home', 'tab-game', 'tab-mix', 'tab-saved', 'tab-settings']);
+  });
+
   it('shows on the first screen of a tab', async () => {
     await renderTabs('/');
     await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
