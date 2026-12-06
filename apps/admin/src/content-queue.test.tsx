@@ -643,3 +643,61 @@ test('«Редагувати» opens the Draft in the record form; a save change
     body: { fields: { lemma: 'обручик', primaryDefinition: 'Невеликий обруч. Іграшка.' } },
   });
 });
+
+/** Two held Batches, as the queue lists them. */
+const TWO_HELD = ['a', 'b'].map((letter, index) => ({
+  ...BATCH,
+  id: `00000000-0000-4000-8000-00000000001${String(index + 1)}`,
+  description: `wave ${letter}`,
+}));
+
+test('ticked held Batches are published whole at one confirmation', async () => {
+  server.use(override('contentQueue.batches', () => ({ batches: TWO_HELD })));
+  const received = heldWrites();
+  const user = userEvent.setup();
+  render(<Admin />);
+  const bar = within(await screen.findByRole('group', { name: 'Дії з вибраними пачками' }));
+  expect(bar.getByRole('button', { name: 'Опублікувати вибрані · 0' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+
+  await user.click(bar.getByRole('checkbox', { name: 'Вибрати всі' }));
+  await user.click(bar.getByRole('button', { name: 'Опублікувати вибрані · 2' }));
+  expect((await topDialog()).getByText('Опублікувати 2 пачки?')).toBeDefined();
+  await confirmWith('checked the wave', 'Опублікувати');
+
+  expect(
+    await screen.findByText('Опубліковано 2 пачки: 2 записи. Пропущено 2 записи.'),
+  ).toBeDefined();
+  expect(received).toEqual(
+    TWO_HELD.map((batch) => ({
+      method: 'POST',
+      path: `/v1/admin/content-queue/batches/${batch.id}/publish`,
+      body: {
+        records: [
+          { kind: 'word', id: 'w_a1' },
+          { kind: 'idiom', id: 'i_b2' },
+          { kind: 'word', id: 'w_c3' },
+        ],
+        reason: 'checked the wave',
+      },
+    })),
+  );
+});
+
+test('a ticked held Batch is rejected whole; the unticked one stays', async () => {
+  server.use(override('contentQueue.batches', () => ({ batches: TWO_HELD })));
+  const received = heldWrites();
+  const user = userEvent.setup();
+  render(<Admin />);
+  await user.click(await screen.findByRole('checkbox', { name: 'Вибрати пачку wave b' }));
+  const bar = within(screen.getByRole('group', { name: 'Дії з вибраними пачками' }));
+  await user.click(bar.getByRole('button', { name: 'Відхилити вибрані · 1' }));
+  await confirmWith('redo', 'Відхилити');
+
+  expect(await screen.findByText('Відхилено 1 пачку: 3 записи повернуто Агенту.')).toBeDefined();
+  expect(received.map((write) => write.path)).toEqual([
+    `/v1/admin/content-queue/batches/${TWO_HELD[1]?.id ?? ''}/reject`,
+  ]);
+});
