@@ -11,6 +11,11 @@ export function useWordOfTheDayArchive(): readonly WordOfTheDayArchiveDay[] {
   return useSubscribed(useComposition().wordOfTheDayArchive, ({ list }) => list);
 }
 
+/** How many days the Word of the Day archive keeps, kept up to date: redraws only when the count changes. */
+export function useWordOfTheDayArchiveCount(): number {
+  return useSubscribed(useComposition().wordOfTheDayArchive, ({ list }) => list.length);
+}
+
 /**
  * The Word of the Day the archive keeps under the local date `YYYY-MM-DD`,
  * once it keeps one: the screen draws again only when that day changes.

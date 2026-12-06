@@ -9,6 +9,11 @@ export function useFavoriteList(): readonly Favorite[] {
   return useSubscribed(useComposition().favorites, ({ list }) => list);
 }
 
+/** How many Entries are in Favorites, kept up to date: a screen that shows the count alone redraws only when it changes. */
+export function useFavoriteCount(): number {
+  return useSubscribed(useComposition().favorites, ({ list }) => list.length);
+}
+
 /** Whether the Entry is in Favorites, kept up to date, and the calls that change that. */
 export function useFavorite(entryId: string): {
   inFavorites: boolean;

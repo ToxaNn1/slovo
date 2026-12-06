@@ -9,23 +9,22 @@ import {
   useTokens,
   type SavedTab,
 } from '@slovo/ui';
-import { useRouter } from 'expo-router';
-import { useDeferredValue } from 'react';
+import { memo, useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
-import { useCollectionList } from '@/saved/collections';
+import { useCollectionCount } from '@/saved/collections';
 import { CollectionsList } from '@/saved/collections-list';
-import { useFavoriteList } from '@/saved/favorites';
+import { useFavoriteCount } from '@/saved/favorites';
 import { FavoritesList } from '@/saved/favorites-list';
 import { useHistoryCount } from '@/saved/history';
 import { HistoryList } from '@/saved/history-list';
-import { useLearningList } from '@/saved/learning';
+import { useLearningCount } from '@/saved/learning';
 import { LearningList } from '@/saved/learning-list';
 import type { ListHeader } from '@/saved/list-header';
-import { useWordOfTheDayArchive } from '@/saved/word-of-the-day-archive';
+import { useWordOfTheDayArchiveCount } from '@/saved/word-of-the-day-archive';
 import { WordOfTheDayArchiveList } from '@/saved/word-of-the-day-archive-list';
 import { useQueryParam } from '@/route-params';
 import { useEditionInEffect } from '@/edition/remote-switches';
@@ -48,29 +47,36 @@ const LISTS = {
   'words-of-the-day': WordOfTheDayArchiveList,
 } as const;
 
+/** The lists shown in effect, in their order. */
+function shownLists(learningShown: boolean, archiveShown: boolean): readonly ListId[] {
+  return [
+    ...(learningShown ? (['learning'] as const) : []),
+    'favorites',
+    'history',
+    'collections',
+    ...(archiveShown ? (['words-of-the-day'] as const) : []),
+  ];
+}
+
 /**
- * The Saved tab: its title, a search field that opens Search, and a tab per
- * list with its count: «Вчу» while Knowledge Marks are on in effect,
- * Favorites, History, Collections, and «Слова дня» while the Word of the Day
- * archive is on in effect. The active tab's list shows under them, the first
- * tab's unless the `list` parameter names another; a tap on a tab shows its
- * list in place. Only the list scrolls; the title, search and tabs stay over it.
+ * The row of tabs, a tab per list shown with its count. It reads the counts
+ * itself, so a count that changes redraws the row alone, never the list under it.
  */
-export default function SavedScreen() {
-  const favorites = useFavoriteList();
-  const collections = useCollectionList();
-  const learning = useLearningList();
-  const inEffect = useEditionInEffect();
-  const learningShown = inEffect.isFeatureEnabled('knowledge');
-  const archiveShown = inEffect.isFeatureEnabled('wordOfTheDayArchive');
-  const searchShown = inEffect.isFeatureEnabled('search');
-  const archive = useWordOfTheDayArchive();
+function SavedChips({
+  lists,
+  active,
+  onSelect,
+}: {
+  lists: readonly ListId[];
+  active: ListId;
+  onSelect: (id: ListId) => void;
+}) {
+  const favorites = useFavoriteCount();
+  const collections = useCollectionCount();
+  const learning = useLearningCount();
+  const archive = useWordOfTheDayArchiveCount();
   const history = useHistoryCount();
-  const { colors } = useTokens();
   const { count } = useEdition();
-  const openScreen = useOpenScreen();
-  const router = useRouter();
-  const list = useQueryParam('list');
 
   const tab = (
     id: ListId,
@@ -82,28 +88,71 @@ export default function SavedScreen() {
     count: total,
     accessibilityLabel: fill(strings.cardLabel, { count: count(strings.count, total) }),
   });
-  const tabs = [
-    ...(learningShown ? [tab('learning', learningStrings, learning.length)] : []),
-    tab('favorites', favoriteStrings, favorites.length),
-    tab('history', historyStrings, history),
-    tab(
-      'collections',
-      { ...collectionStrings, count: collectionStrings.collectionCount },
-      collections.length,
-    ),
-    ...(archiveShown ? [tab('words-of-the-day', archiveStrings, archive.length)] : []),
-  ];
-  const active = tabs.find(({ id }) => id === list)?.id ?? tabs[0]?.id ?? 'favorites';
+  const tabOf = {
+    learning: () => tab('learning', learningStrings, learning),
+    favorites: () => tab('favorites', favoriteStrings, favorites),
+    history: () => tab('history', historyStrings, history),
+    collections: () =>
+      tab(
+        'collections',
+        { ...collectionStrings, count: collectionStrings.collectionCount },
+        collections,
+      ),
+    'words-of-the-day': () => tab('words-of-the-day', archiveStrings, archive),
+  } satisfies Record<ListId, () => SavedTab<ListId>>;
+
+  return (
+    <SavedTabs
+      testID="saved"
+      tabs={lists.map((id) => tabOf[id]())}
+      active={active}
+      onSelect={onSelect}
+    />
+  );
+}
+
+/** The list a tab shows; a tab's list never redraws for the row of tabs over it. */
+const ShownList = memo(function ShownList({ id }: { id: ListId }) {
+  const List = LISTS[id];
+  return <List header={header} />;
+});
+
+// Title, search and tabs stay outside the active list, which is drawn afresh
+// for each tab, so the row of tabs keeps where the reader scrolled it.
+const header: ListHeader = (tool) => (
+  <>{tool !== null && <View style={styles.tool}>{tool}</View>}</>
+);
+
+/**
+ * The Saved tab: its title, a search field that opens Search, and a tab per
+ * list with its count: «Вчу» while Knowledge Marks are on in effect,
+ * Favorites, History, Collections, and «Слова дня» while the Word of the Day
+ * archive is on in effect. The active tab's list shows under them, the first
+ * tab's unless the `list` parameter names another; a tap on a tab shows its
+ * list in place. Only the list scrolls; the title, search and tabs stay over it.
+ */
+export default function SavedScreen() {
+  const inEffect = useEditionInEffect();
+  const searchShown = inEffect.isFeatureEnabled('search');
+  const lists = shownLists(
+    inEffect.isFeatureEnabled('knowledge'),
+    inEffect.isFeatureEnabled('wordOfTheDayArchive'),
+  );
+  const { colors } = useTokens();
+  const openScreen = useOpenScreen();
+  const list = useQueryParam('list');
+  // A tapped tab is the screen's own state, not a route parameter: a parameter
+  // would change the navigation state and redraw every navigator over the screen
+  // on each tap (app pass 06.12). It holds until a link names another list.
+  const [picked, setPicked] = useState<{
+    readonly over: string | undefined;
+    readonly id: ListId;
+  }>();
+  const wanted = picked !== undefined && picked.over === list ? picked.id : list;
+  const active = lists.find((id) => id === wanted) ?? lists[0] ?? 'favorites';
   // The tab's highlight moves at once; the list it shows mounts in a render that
   // waits for it and yields, so a long list never holds the tap's frame.
   const shownList = useDeferredValue(active);
-  const List = LISTS[shownList];
-
-  // Title, search and tabs stay outside the active list, which is drawn afresh
-  // for each tab, so the row of tabs keeps where the reader scrolled it.
-  const header: ListHeader = (tool) => (
-    <>{tool !== null && <View style={styles.tool}>{tool}</View>}</>
-  );
 
   return (
     <SafeAreaView
@@ -126,16 +175,15 @@ export default function SavedScreen() {
             />
           </View>
         )}
-        <SavedTabs
-          testID="saved"
-          tabs={tabs}
+        <SavedChips
+          lists={lists}
           active={active}
           onSelect={(id) => {
-            router.setParams({ list: id });
+            setPicked({ over: list, id });
           }}
         />
       </View>
-      <List key={shownList} header={header} />
+      <ShownList key={shownList} id={shownList} />
     </SafeAreaView>
   );
 }

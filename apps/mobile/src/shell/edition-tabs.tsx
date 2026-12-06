@@ -234,13 +234,38 @@ export function useTabStackSettled(): (tabKey: string, onFirst: boolean) => void
   return use(BarUnder).covered.settled;
 }
 
+/**
+ * The bar's props with only the routes it draws a button for, plus the focused
+ * one, which the bar reads its own options from. The bar builds a link for
+ * every route it gets on every render, a route-to-path walk each (app pass
+ * 06.12: 80–120 ms from the Dashboard to the Feed over 17 routes); the routes
+ * with a hidden button draw nothing, so they need no link. Each tab's
+ * accessibility label is its own, so the shorter list changes no label.
+ */
+export function withButtonsOnly(props: BarProps): BarProps {
+  const { state, descriptors } = props;
+  const focusedKey = state.routes[state.index]?.key;
+  const routes = state.routes.filter(
+    (route) =>
+      route.key === focusedKey ||
+      descriptors[route.key]?.options.tabBarItemStyle !== noTabButton.tabBarItemStyle,
+  );
+  if (routes.length === state.routes.length) return props;
+  const index = Math.max(
+    0,
+    routes.findIndex((route) => route.key === focusedKey),
+  );
+  return { ...props, state: { ...state, routes, index } };
+}
+
 /** The tabs' own tab bar, publishing its props for the copy under a pushed screen. */
 function PublishingTabBar({ props }: { props: BarProps }) {
   const { bar } = use(BarUnder);
+  const slim = withButtonsOnly(props);
   useLayoutEffect(() => {
-    bar.publish(props);
+    bar.publish(slim);
   });
-  return <BottomTabBar {...props} />;
+  return <BottomTabBar {...slim} />;
 }
 
 /**
