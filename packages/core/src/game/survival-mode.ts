@@ -14,7 +14,7 @@ import { guessWord } from './guess-word';
 export const survivalMode: GameMode = {
   id: 'survival',
   group: 'new',
-  presentation: { head: 'ink' },
+  presentation: { head: 'ink', questionFace: 'text' },
   entryKind: 'correction',
   alsoAsks: ['word'],
   roundLimit: 'none',

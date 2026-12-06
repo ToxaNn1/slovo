@@ -617,7 +617,8 @@ describe('the Game screen', () => {
 
   describe('«На час»', () => {
     beforeEach(async () => {
-      jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z') });
+      // `performance` stays the reader's own slow clock (`resetGameScreen`).
+      jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z'), doNotFake: ['performance'] });
       // The faked system time, which the faked timers move and the timer reads too.
       await open({
         clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
@@ -680,7 +681,7 @@ describe('the Game screen', () => {
       expect(screen.getByTestId('game-end-best')).toHaveTextContent('3', { exact: false });
     });
 
-    it('ends on the «Фініш» poster, «Ще раунд!» for fewer than half right', async () => {
+    it('ends on the «Фініш» poster, «Не здавайся!» for fewer than half right', async () => {
       await open({
         clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
         schedule: systemSchedule,
@@ -703,7 +704,7 @@ describe('the Game screen', () => {
         expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();
       });
       expect(screen.getByText('ФІНІШ')).toBeOnTheScreen();
-      expect(screen.getByText('ЩЕ РАУНД!')).toBeOnTheScreen();
+      expect(screen.getByText('НЕ ЗДАВАЙСЯ!')).toBeOnTheScreen();
       expect(screen.getByText('1 з 3 влучань')).toBeOnTheScreen();
     });
 

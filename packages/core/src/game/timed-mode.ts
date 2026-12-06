@@ -13,6 +13,7 @@ const TIMED_GAME_LENGTH = 60_000;
 export const timedMode: GameMode = {
   id: 'timed',
   group: 'speed',
+  presentation: { questionFace: 'text' },
   entryKind: 'word',
   lives: 'none',
   roundLimit: 'none',

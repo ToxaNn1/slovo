@@ -21,7 +21,7 @@ import { createStartGame } from './game-start';
 import type { GameState } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
-import { createRoundPlanner } from './round-plan';
+import { createRoundPlanner, createStartPlanner } from './round-plan';
 
 export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
@@ -192,7 +192,8 @@ export async function openGame({
     subscribers.tell,
   );
   /** The one place that decides whether a mode can start, see `createRoundPlanner`. */
-  const planRounds = createRoundPlanner({ history, knowledge, random, edition, comparison });
+  const planners = { history, knowledge, random, edition, comparison };
+  const planRounds = createRoundPlanner(planners);
   const offers = createGameOffers({
     modes,
     entries,
@@ -220,6 +221,7 @@ export async function openGame({
     entries,
     modes,
     planRounds,
+    planStart: createStartPlanner(planners),
     // With no schedule, nothing moves it on.
     banner: schedule !== undefined,
     awards,

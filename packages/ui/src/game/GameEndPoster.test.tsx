@@ -2,7 +2,7 @@ import { survivalMode, type GameMode } from '@slovo/core/testing';
 import type { CurrentGame, GameEnd, Haptics } from '@slovo/core';
 import { EditionProvider, GameEndPoster, HapticsProvider, MascotShownProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 import { AccessibilityInfo, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -16,7 +16,7 @@ const strings = testStrings({
     finish: {
       title: 'Finish',
       won: 'Bullseye!',
-      more: 'One more round!',
+      more: 'Keep going!',
       hits: { one: '{count} of {total} hit', other: '{count} of {total} hits' },
       newBest: 'New best!',
       xp: 'XP',
@@ -119,14 +119,32 @@ describe('GameEndPoster', () => {
     expect(screen.getByText('NEW BEST!')).toHaveProp('accessibilityLanguage', 'en');
   });
 
-  it('heads a Game that lost its last Life like one short of its target, as the board does: «FINISH», «ONE MORE ROUND!», the count and the XP tile', async () => {
-    await renderPoster();
+  it('heads a Game that lost its last Life like one short of its target, as the board does: «FINISH», «KEEP GOING!», the count and the XP tile', async () => {
+    await renderPoster({ ended: { ...end, xp: 20 } });
 
     expect(screen.getByText('FINISH')).toBeOnTheScreen();
-    expect(screen.getByText('ONE MORE ROUND!')).toBeOnTheScreen();
+    expect(screen.getByText('KEEP GOING!')).toBeOnTheScreen();
     expect(screen.getByText('2 of 5 hits')).toBeOnTheScreen();
-    expect(screen.getByTestId('game-end-xp')).toHaveTextContent('+0 XP', { exact: false });
+    expect(screen.getByTestId('game-end-xp')).toHaveTextContent('+20 XP', { exact: false });
     expect(screen.queryByText('SURVIVAL · 2/5')).toBeNull();
+  });
+
+  it('shows no XP tile for a Game that earned none, rather than «+0 XP» (app pass 06.12)', async () => {
+    await renderPoster({ ended: { ...end, right: 0, xp: 0 } });
+
+    expect(screen.queryByTestId('game-end-xp')).toBeNull();
+    expect(screen.queryByText(/XP/)).toBeNull();
+  });
+
+  it('keeps «Again!» and «To games» under the scrolled poster, so a short screen shows them too (app pass 06.12)', async () => {
+    await renderPoster({ review: true });
+    const scrolled = screen.getByTestId('game-end-scroll');
+
+    expect(within(scrolled).queryByTestId('game-again')).toBeNull();
+    expect(within(scrolled).queryByTestId('game-to-games')).toBeNull();
+    expect(
+      within(screen.getByTestId('game-end-actions')).getByTestId('game-to-games'),
+    ).toBeOnTheScreen();
   });
 
   it('draws the red ground as tall as the panel grows with its text', async () => {
