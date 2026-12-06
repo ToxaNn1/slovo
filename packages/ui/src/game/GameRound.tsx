@@ -380,6 +380,8 @@ export function QuickQuestionRound({
             definition={round.definition}
             quickQuestion={{ instead }}
           />
+          {/* The options stand at the card's foot; a question too long for that pushes them down (owner 06.12). */}
+          <View testID="quick-question-room" style={styles.quickQuestionRoom} />
           <AnswerOptions
             options={round.options}
             answer={answer}
@@ -418,10 +420,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   quickQuestionContent: {
+    flexGrow: 1,
     gap: quickQuestionCard.gap,
     paddingVertical: quickQuestionCard.paddingVertical,
     paddingHorizontal: quickQuestionCard.paddingHorizontal,
   },
+  // The room left over the options, without the gap it adds of its own.
+  quickQuestionRoom: { flexGrow: 1, marginTop: -quickQuestionCard.gap },
   quickQuestionTag: {
     alignSelf: 'flex-start',
     paddingVertical: quickQuestionCard.tag.paddingVertical,

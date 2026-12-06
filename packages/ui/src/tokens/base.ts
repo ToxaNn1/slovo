@@ -125,8 +125,11 @@ export const baseTypeRoles = {
   hintRowTitle: role('word', '900', 15, 17),
   /** A toast's message. */
   toast: withTextSize('number', role('ui', '600', 15, 20.4)),
-  /** The Streak in its pill. */
-  streak: withTextSize('number', role('word', '800', 15, 15)),
+  /**
+   * The Streak in its pill: digits alone, so set in the UI family at the digit face's size,
+   * not swapped in inside a word-family line, which lifted them off the mark's centre.
+   */
+  streak: withTextSize('number', role('ui', '800', 16, 19)),
   /** An onboarding step's text under its title. */
   stepText: role('ui', '400', 15, 21.6),
   /** The number on a Daily Goal tile of the onboarding. */
