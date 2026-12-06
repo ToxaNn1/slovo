@@ -1,6 +1,6 @@
-import type { DueQuestion, Haptics } from '@slovo/core';
+import { STRESS_MARK, type DueQuestion, type Haptics } from '@slovo/core';
 import { DueQuizCard, DueQuizSheet, EditionProvider, HapticsProvider } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -32,6 +32,7 @@ const strings = testStrings({
     },
   },
   game: { round: { correct: 'Right one', chosen: 'Your pick' } },
+  wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
 });
 
 const metrics = {
@@ -49,8 +50,20 @@ const haptics: Haptics = {
 
 /** Two Words due: the right meaning second, then first. */
 const questions: readonly DueQuestion[] = [
-  { wordId: 'w1', lemma: 'meek', meanings: ['A cloud.', 'Quiet and gentle.', 'A coin.'], right: 1 },
-  { wordId: 'w2', lemma: 'gaunt', meanings: ['Lean and haggard.', 'A bird.', 'A song.'], right: 0 },
+  {
+    wordId: 'w1',
+    lemma: 'meek',
+    stressedVowels: [],
+    meanings: ['A cloud.', 'Quiet and gentle.', 'A coin.'],
+    right: 1,
+  },
+  {
+    wordId: 'w2',
+    lemma: 'gaunt',
+    stressedVowels: [],
+    meanings: ['Lean and haggard.', 'A bird.', 'A song.'],
+    right: 0,
+  },
 ];
 
 async function renderInEdition(element: ReactElement) {
@@ -96,7 +109,32 @@ describe('DueQuizCard', () => {
   });
 });
 
+/** How long a new Word's meanings, or «Next» once it shows, take no tap, in milliseconds. */
+const HOLD = 400;
+
+/** Reads `performance.now` from a clock of the test's own; the call returned moves it on. */
+function clock(): (ms: number) => void {
+  let now = 1_000;
+  jest.spyOn(performance, 'now').mockImplementation(() => now);
+  return (ms) => {
+    now += ms;
+  };
+}
+
 describe('DueQuizSheet', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('writes the Lemma with its Stress, which VoiceOver names', async () => {
+    const [meek, gaunt] = questions;
+    if (meek === undefined || gaunt === undefined) throw new Error('two questions');
+    await renderSheet([{ ...meek, lemma: `me${STRESS_MARK}ek`, stressedVowels: ['e'] }, gaunt]);
+
+    expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent(`Me${STRESS_MARK}ek`);
+    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeVisible();
+  });
+
   it('asks the first Word: its place, its Lemma, the question and three meanings', async () => {
     await renderSheet();
 
@@ -148,26 +186,74 @@ describe('DueQuizSheet', () => {
   });
 
   it('moves on with «Next» and ends with «Done», telling how many were right', async () => {
+    const wait = clock();
     const { onDone } = await renderSheet();
 
     await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    wait(HOLD);
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 of 2')).toBeVisible();
     expect(screen.getByRole('header', { name: 'Gaunt' })).toBeVisible();
 
+    wait(HOLD);
     await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+    wait(HOLD);
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Checked: 1 of 2.');
   });
 
   it('praises every answer right', async () => {
+    const wait = clock();
     const { onDone } = await renderSheet(questions.slice(0, 1));
 
     await fireEvent.press(screen.getByLabelText('B, Quiet and gentle.'));
+    wait(HOLD);
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Spot on: you know it.');
+  });
+
+  it('answers no Word with a fast second tap on «Next»: the next Word waits for a tap of its own', async () => {
+    const wait = clock();
+    const { onAnswer } = await renderSheet();
+
+    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    wait(HOLD);
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    wait(50);
+    await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('2 of 2')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+
+    wait(HOLD);
+    await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes no «Next» from a fast second tap on a meaning, as it shows up', async () => {
+    const wait = clock();
+    await renderSheet();
+
+    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    wait(50);
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByText('1 of 2')).toBeVisible();
+  });
+
+  it('tells «Done» once, however fast it is tapped again', async () => {
+    const wait = clock();
+    const { onDone } = await renderSheet(questions.slice(0, 1));
+
+    await fireEvent.press(screen.getByLabelText('B, Quiet and gentle.'));
+    wait(HOLD);
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('closes on «Cancel»', async () => {

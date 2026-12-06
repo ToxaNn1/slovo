@@ -61,14 +61,14 @@ describe('the Game screen', () => {
       expect(mockRouted).toEqual([]);
     });
 
-    it('ends «Виживання» on its third mistake on «ФІНІШ» and «ЩЕ РАУНД!» with the tiles (board «slogo game last»)', async () => {
+    it('ends «Виживання» on its third mistake on «ФІНІШ» and «НЕ ЗДАВАЙСЯ!» with the tiles (board «slogo game last»)', async () => {
       await open({ corrections: 15 });
       await renderScreen();
 
       await loseSurvival();
 
       expect(screen.getByText('ФІНІШ')).toBeOnTheScreen();
-      expect(screen.getByText('ЩЕ РАУНД!')).toBeOnTheScreen();
+      expect(screen.getByText('НЕ ЗДАВАЙСЯ!')).toBeOnTheScreen();
       expect(screen.getByTestId('game-end-xp')).toBeOnTheScreen();
       expect(screen.queryByText('Розминка!')).toBeNull();
       expect(screen.getByTestId('game-again')).toHaveTextContent('Ще раз!');

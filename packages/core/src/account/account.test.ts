@@ -237,9 +237,9 @@ describe('the Account', () => {
     expect(account.state).toMatchObject({ status: 'signed-in' });
   });
 
-  it('says there were too many requests when the backend holds the request back', async () => {
-    const { account, api } = await setup();
-    api.failNext('too-many-requests');
+  it('says there were too many requests when the backend holds the request back, and from when it may come again', async () => {
+    const { account, api, time } = await setup();
+    api.failNext({ reason: 'too-many-requests', retryAfter: 600 });
 
     await account.requestCode('anna@mail.com');
 
@@ -248,6 +248,33 @@ describe('the Account', () => {
       status: 'signed-out',
       inFlight: undefined,
       problem: 'too-many-requests',
+      tryAgainAt: new Date(time.clock.now().getTime() + 600_000),
+    });
+
+    await account.requestCode('anna@mail.com');
+    expect(account.state).toMatchObject({ status: 'code-sent', tryAgainAt: undefined });
+    api.failNext('too-many-requests');
+    await account.verifyCode('100001');
+    // An answer that doesn't say when leaves the time unknown.
+    expect(account.state).toMatchObject({
+      status: 'code-sent',
+      problem: 'too-many-requests',
+      tryAgainAt: undefined,
+    });
+  });
+
+  it('tells a new code request held back by the limit from when it may come again', async () => {
+    const { account, api, time } = await setup();
+    await account.requestCode('anna@mail.com');
+    time.advance(60_000);
+    api.failNext({ reason: 'too-many-requests', retryAfter: 1200 });
+
+    await account.resendCode();
+
+    expect(account.state).toMatchObject({
+      status: 'code-sent',
+      problem: 'too-many-requests',
+      tryAgainAt: new Date(time.clock.now().getTime() + 1_200_000),
     });
   });
 
@@ -268,9 +295,9 @@ describe('the Account', () => {
     expect(account.state).toMatchObject({ status: 'code-sent', problem: 'unexpected' });
   });
 
-  it('says it is offline when no try reaches the server, and sends once it does', async () => {
+  it('asks for a code once a tap: offline it says so at once and tries nothing again, and sends on the next tap', async () => {
     const { account, api } = await setup();
-    api.failNext('offline', 'offline', 'offline', 'offline');
+    api.failNext('offline');
 
     await account.requestCode('anna@mail.com');
     expect(account.state).toEqual({
@@ -278,9 +305,68 @@ describe('the Account', () => {
       inFlight: undefined,
       problem: 'offline',
     });
+    expect(api.calls).toEqual(['account.requestCode']);
 
     await account.requestCode('anna@mail.com');
     expect(account.state).toMatchObject({ status: 'code-sent', problem: undefined });
+    expect(api.account.sentCodes).toHaveLength(1);
+  });
+
+  it('tries no code request again after a server error, so a tap never sends two codes', async () => {
+    const { account, api, time } = await setup();
+    api.failNext('server-error');
+    await account.requestCode('anna@mail.com');
+    expect(account.state).toMatchObject({ status: 'signed-out', problem: 'offline' });
+
+    await account.requestCode('anna@mail.com');
+    time.advance(60_000);
+    api.failNext('server-error');
+    await account.resendCode();
+    expect(account.state).toMatchObject({ status: 'code-sent', problem: 'offline' });
+    expect(api.calls).toEqual([
+      'account.requestCode',
+      'account.requestCode',
+      'account.requestCode',
+    ]);
+  });
+
+  it('opens the code field when a code request gets no answer in time: the code may be on its way', async () => {
+    const { account, api, time } = await setup();
+    api.failNext('no-answer');
+
+    await account.requestCode('anna@mail.com');
+
+    // The backend took the request and sent the code; only its answer was lost.
+    expect(api.account.sentCodes).toHaveLength(1);
+    expect(api.calls).toEqual(['account.requestCode']);
+    expect(account.state).toEqual({
+      status: 'code-sent',
+      email: 'anna@mail.com',
+      resendAt: new Date(time.clock.now().getTime() + 60_000),
+      triesLeft: undefined,
+      inFlight: undefined,
+      problem: 'maybe-sent',
+    });
+
+    await account.verifyCode('100001');
+    expect(account.state).toMatchObject({ status: 'signed-in' });
+  });
+
+  it('keeps the code field when a new code gets no answer in time, and waits again before the next', async () => {
+    const { account, api, time } = await setup();
+    await account.requestCode('anna@mail.com');
+    time.advance(60_000);
+    api.failNext('no-answer');
+
+    await account.resendCode();
+
+    expect(account.state).toMatchObject({
+      status: 'code-sent',
+      problem: 'maybe-sent',
+      resendAt: new Date(time.clock.now().getTime() + 60_000),
+    });
+    await account.verifyCode('100002');
+    expect(account.state).toMatchObject({ status: 'signed-in' });
   });
 
   it('calls a server failing through every try offline too', async () => {
@@ -1228,39 +1314,44 @@ describe('the Account deletes an Account with Sign in with Apple', () => {
 describe('the Account tries a request again', () => {
   it('on no answer and a server error, waiting twice as long each time', async () => {
     const { account, api, delays } = await setup();
+    await account.requestCode('anna@mail.com');
     api.failNext('offline', 'server-error', 'offline');
 
-    await account.requestCode('anna@mail.com');
+    await account.verifyCode('100001');
 
     expect(api.calls).toEqual([
       'account.requestCode',
-      'account.requestCode',
-      'account.requestCode',
-      'account.requestCode',
+      'account.verifyCode',
+      'account.verifyCode',
+      'account.verifyCode',
+      'account.verifyCode',
     ]);
     expect(delays).toEqual([750, 1_500, 3_000]);
-    expect(account.state).toMatchObject({ status: 'code-sent', problem: undefined });
+    expect(account.state).toMatchObject({ status: 'signed-in', problem: undefined });
   });
 
   it('at most 3 times', async () => {
     const { account, api, delays } = await setup();
+    await account.requestCode('anna@mail.com');
     api.failNext('offline', 'offline', 'offline', 'offline', 'offline');
 
-    await account.requestCode('anna@mail.com');
+    await account.verifyCode('100001');
 
-    expect(api.calls).toHaveLength(4);
+    expect(api.calls.filter((call) => call === 'account.verifyCode')).toHaveLength(4);
     expect(delays).toHaveLength(3);
-    expect(account.state).toMatchObject({ status: 'signed-out', problem: 'offline' });
+    expect(account.state).toMatchObject({ status: 'code-sent', problem: 'offline' });
   });
 
   it('with jitter: each wait is drawn between half and all of its longest', async () => {
     const early = await setup({ random: randomOf(0) });
-    early.api.failNext('offline', 'offline', 'offline');
     await early.account.requestCode('anna@mail.com');
+    early.api.failNext('offline', 'offline', 'offline');
+    await early.account.verifyCode('100001');
 
     const late = await setup({ random: randomOf(0.75) });
-    late.api.failNext('offline', 'offline', 'offline');
     await late.account.requestCode('anna@mail.com');
+    late.api.failNext('offline', 'offline', 'offline');
+    await late.account.verifyCode('100001');
 
     expect(early.delays).toEqual([500, 1_000, 2_000]);
     expect(late.delays).toEqual([875, 1_750, 3_500]);

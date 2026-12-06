@@ -27,10 +27,11 @@ describe('the ended windows of the rate limits', () => {
       ).length;
     await requestCode();
 
-    // The first request's window of its IP address, 10 minutes long, has ended.
+    // The first request's windows of its IP address, 10 minutes long, and of
+    // its code just sent, a minute long, have ended.
     passTime(11 * MINUTE);
     await requestCode();
-    expect(await ended()).toBe(1);
+    expect(await ended()).toBe(2);
 
     // An hour since the first request: its hour's window and the second
     // request's IP window have ended too, and this request removes them all.

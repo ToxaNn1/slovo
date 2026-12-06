@@ -2309,6 +2309,29 @@ describe('the Game Mode Extension Point', () => {
     expect(new Set(prompts).size).toBe(GAME_ROUNDS);
   });
 
+  it('builds only the first Round at a start, and each next one as the Game reaches it', async () => {
+    let built = 0;
+    const app = await run({
+      gameModes: [
+        {
+          ...lemmaMode,
+          buildRound: (input) => {
+            built += 1;
+            return lemmaMode.buildRound(input);
+          },
+        },
+      ],
+    });
+    const before = built;
+
+    await app.game.start('test-lemma');
+    expect(built - before).toBe(1);
+
+    await play(app, true, () => 0);
+    expect(built - before).toBe(2);
+    expect(current(app).round.number).toBe(2);
+  });
+
   it('leaves out a Game Mode the Edition turns off', async () => {
     const app = await run({ gameModes: [{ ...lemmaMode, isOn: () => false }] });
 

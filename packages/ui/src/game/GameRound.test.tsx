@@ -520,6 +520,21 @@ async function renderRound(
   );
 }
 
+/** How long a new Round's options take no tap, as they rise in, in milliseconds. */
+const ROUND_HOLD = 400;
+
+/** How long the answer banner takes no tap, as it slides in, in milliseconds. */
+const BANNER_HOLD = 350;
+
+/** Reads `performance.now` from a clock of the test's own; the call returned moves it on. */
+function clock(): (ms: number) => void {
+  let now = 1_000;
+  jest.spyOn(performance, 'now').mockImplementation(() => now);
+  return (ms) => {
+    now += ms;
+  };
+}
+
 /** An element on the screen, as the queries return it. */
 type Shown = ReturnType<typeof screen.getByTestId>;
 
@@ -1353,6 +1368,61 @@ describe('GameRound', () => {
     });
   });
 
+  describe('fast taps', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    /** The Round of the Game, drawn again as the Game moves on. */
+    function round(game: PlayingGame, onAnswer: (given: GivenAnswer) => void) {
+      return (
+        <SafeAreaProvider initialMetrics={metrics}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <HapticsProvider haptics={haptics}>
+              <InterfaceSoundsProvider sounds={{ play }}>
+                <GameRound
+                  game={game}
+                  title="Definitions"
+                  label="Definition"
+                  onAnswer={onAnswer}
+                  onNext={jest.fn()}
+                  onLeave={jest.fn()}
+                  onOpenLetter={jest.fn()}
+                />
+              </InterfaceSoundsProvider>
+            </HapticsProvider>
+          </EditionProvider>
+        </SafeAreaProvider>
+      );
+    }
+
+    it('takes no answer on the options of the next Round while they rise in, then takes one', async () => {
+      const wait = clock();
+      const onAnswer = jest.fn();
+      const view = await render(round(first, onAnswer));
+      const next: PlayingGame = { ...first, round: { ...first.round, number: 2 }, roundsPassed: 1 };
+
+      await view.rerender(round(next, onAnswer));
+      wait(100);
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).not.toHaveBeenCalled();
+
+      wait(ROUND_HOLD);
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes an answer on the first Round at once', async () => {
+      clock();
+      const onAnswer = jest.fn();
+      await render(round(first, onAnswer));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+
+      expect(onAnswer).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('the answered Round', () => {
     it('shows the answer banner, with no sheet and its button, when the Core says it moves on by itself', async () => {
       const shown = answeredPick(first, { form: 'pick', option: CORRECT });
@@ -1527,14 +1597,45 @@ describe('GameRound', () => {
       'moves on at once at a tap anywhere on the screen under the banner of %s',
       async (_, right, timed) => {
         jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+        const wait = clock();
         const onNext = jest.fn();
         await renderTapped(onNext, right, timed);
+        const tap = await screen.findByTestId('game-answer-banner-tap');
 
-        await fireEvent.press(await screen.findByTestId('game-answer-banner-tap'));
+        wait(BANNER_HOLD);
+        await fireEvent.press(tap);
 
         expect(onNext).toHaveBeenCalledTimes(1);
       },
     );
+
+    it('lays the tap anywhere over the Round’s body alone, so the ✕ above it still asks to leave', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+      await renderTapped(jest.fn(), false);
+      const body = screen.getByTestId('game-round-body');
+
+      expect(within(body).getByTestId('game-answer-banner-tap')).toBeOnTheScreen();
+      expect(within(body).queryByTestId('game-exit')).toBeNull();
+      await fireEvent.press(screen.getByTestId('game-exit'));
+      expect(screen.getByTestId('game-exit-dialog')).toBeOnTheScreen();
+    });
+
+    it('takes no tap anywhere, nor its Next →, while the banner slides in over the last option', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+      const wait = clock();
+      const onNext = jest.fn();
+      await renderTapped(onNext, false);
+      const tap = await screen.findByTestId('game-answer-banner-tap');
+
+      wait(100);
+      await fireEvent.press(tap);
+      await fireEvent.press(screen.getByRole('button', { name: 'Next →' }));
+      expect(onNext).not.toHaveBeenCalled();
+
+      wait(BANNER_HOLD);
+      await fireEvent.press(screen.getByRole('button', { name: 'Next →' }));
+      expect(onNext).toHaveBeenCalledTimes(1);
+    });
 
     it('takes no tap anywhere with VoiceOver on: the banner moves on by itself or on Next → alone', async () => {
       jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);

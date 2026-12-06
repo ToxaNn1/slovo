@@ -14,7 +14,8 @@ import {
   testDatabaseUrl,
 } from '../test-support';
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 const newEmail = () => `reader-${randomUUID()}@example.com`;
 /** The Kyiv day `YYYY-MM-DD` of the time `daysAgo` whole days before now. */
 const kyivDate = (daysAgo: number) =>
@@ -43,8 +44,11 @@ describe('the Sign-in counts of Безпека', () => {
     const email = newEmail();
     const requestCode = () =>
       backend.clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
-    // The hour's limit of codes per email takes 5.
-    for (let sent = 0; sent < 5; sent += 1) await requestCode();
+    // The hour's limit of codes per email takes 5, a minute apart so none is a repeat.
+    for (let sent = 0; sent < 5; sent += 1) {
+      await requestCode();
+      passTime(MINUTE);
+    }
     await expect(requestCode()).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
     passTime(2 * DAY);
     await requestCode();

@@ -1,4 +1,4 @@
-import type { Entries } from '../entries/entries';
+import type { AskableEntry, EligibleOfKind, Entries } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
 import type { GameAnalytics } from './game-analytics';
 import type { GameAwards } from './game-awards';
@@ -8,7 +8,8 @@ import type { PlayTime } from './game-play-time';
 import type { GameSession } from './game-session';
 import type { MoveOn } from './move-on';
 import { firstGame, type RoundRules, type RoundsPlan } from './round-machine';
-import type { RoundPlanner } from './round-plan';
+import type { RoundPlan, RoundPlanner, StartPlanner } from './round-plan';
+import type { GameModeOffer } from './game-state';
 
 /** How many Lives a Game starts with, in a Game Mode that sets no Lives of its own. */
 export const GAME_LIVES = 3;
@@ -35,6 +36,7 @@ export function createStartGame({
   entries,
   modes,
   planRounds,
+  planStart,
   banner,
   awards,
   analytics,
@@ -47,6 +49,8 @@ export function createStartGame({
   entries: Pick<Entries, 'eligibleOfKind'>;
   modes: readonly GameMode[];
   planRounds: RoundPlanner;
+  /** Plans the Rounds of the Game at its start: the first at once, each later one when the Game reaches it. */
+  planStart: StartPlanner;
   /** Whether an answered Round shows its answer banner, which moves the Game on by itself. */
   banner: boolean;
   awards: Pick<GameAwards, 'start'>;
@@ -55,19 +59,40 @@ export function createStartGame({
   moveOn: Pick<MoveOn, 'stop'>;
   session: GameSession;
 }): StartGame {
+  /**
+   * The Rounds of the Game about to start, and what its offer says of them.
+   * A mode its offer says can start builds its first Round at once and each
+   * later one as the Game reaches it, so a start costs one Round; any other
+   * plans them all first, to say why it can't start.
+   */
+  function startPlan(
+    mode: GameMode,
+    eligible: EligibleOfKind<AskableEntry>,
+    offers: readonly GameModeOffer[],
+  ): { offer: RoundPlan; rounds: RoundsPlan } {
+    const ready = offers.some((offer) => offer.modeId === mode.id && offer.canStart);
+    if (ready) {
+      const later = planStart(mode, eligible);
+      return 'refusal' in later
+        ? { offer: later, rounds: { rounds: [], eligible } }
+        : { offer: { rounds: [later.first] }, rounds: { rounds: [later.first], eligible, later } };
+    }
+    const plan = planRounds(mode, eligible);
+    return { offer: plan, rounds: { rounds: 'rounds' in plan ? plan.rounds : [], eligible } };
+  }
+
   return async function start(modeId) {
     const mode = modes.find(({ id }) => id === modeId);
     if (mode === undefined) throw new Error(`No Game Mode «${modeId}» is on offer`);
     const eligible = await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks);
-    const plan = planRounds(mode, eligible);
     const { state } = session;
+    const { offer, rounds } = startPlan(mode, eligible, state.modes);
     // The offer says what the plan does already, unless the mode's fair Rounds hang on the draw.
-    const offers = state.modes.map((offer) =>
-      offer.modeId === modeId ? offerOf(mode, plan, state.bestResults[modeId]) : offer,
+    const offers = state.modes.map((shown) =>
+      shown.modeId === modeId ? offerOf(mode, offer, state.bestResults[modeId]) : shown,
     );
     const modesNow = sameOffers(offers, state.modes) ? state.modes : offers;
     const rules: RoundRules = { mode, lives: livesOf(mode), planRounds, comparison, banner };
-    const rounds: RoundsPlan = { rounds: 'rounds' in plan ? plan.rounds : [], eligible };
     const firstRound = firstGame(rules, rounds);
     session.played = firstRound && { rules, plan: rounds };
     time.stop();

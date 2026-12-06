@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTapHold } from '../primitives/useTapHold';
 import { Wedge } from '../primitives/Wedge';
 import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -91,6 +92,12 @@ export function AnswerBanner({
   }, [shown]);
 
   const tappable = useTapAnywhere();
+  // «Далі →» stands where the Round's last option stood: a fast second tap on that option
+  // never takes it, nor the tap anywhere, while the banner slides in (app pass 06.12).
+  const hold = useTapHold(motion.toast.duration, true, true);
+  const tap = () => {
+    hold(onTap);
+  };
 
   // Unknown until the system answers: a slide started before then would show in part.
   const reduceMotion = useReduceMotionKnown();
@@ -143,7 +150,13 @@ export function AnswerBanner({
         <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
         {line === undefined ? null : <BannerLine text={line} />}
         {onNext === undefined ? null : (
-          <NextButton label={strings.game.round.answerCard.next} right={right} onPress={onNext} />
+          <NextButton
+            label={strings.game.round.answerCard.next}
+            right={right}
+            onPress={() => {
+              hold(onNext);
+            }}
+          />
         )}
       </Scheme>
     </Animated.View>
@@ -155,7 +168,7 @@ export function AnswerBanner({
       testID="game-answer-banner-tap"
       accessible={false}
       style={StyleSheet.absoluteFill}
-      onPress={onTap}
+      onPress={tap}
     >
       {banner}
     </Pressable>

@@ -94,6 +94,8 @@ export function openCollectionSharing({
         case 'offline':
         case 'too-many-requests':
           return { ok: false, reason: answer.reason };
+        case 'no-answer':
+          return { ok: false, reason: 'offline' };
         case 'not-found':
           return { ok: false, reason: 'switched-off' };
         case 'server-error':

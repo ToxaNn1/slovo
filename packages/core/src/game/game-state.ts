@@ -22,7 +22,7 @@ export const countsAsWon = ({ status }: { readonly status: GameOverStatus }): bo
  * its time limit ran out, `lives-over` with its last Life lost. Each says the
  * Rounds played, the right answers, the XP the Game earned and whether it
  * beat the mode's Best result; a finished Game and a time-up also say whether
- * at least 60% of the answers were right, «Влучно!» rather than «Ще раунд!»
+ * at least 60% of the answers were right, «Влучно!» rather than «Не здавайся!»
  * (spec #1880, as the board computes it).
  */
 export type GameEnd = (
