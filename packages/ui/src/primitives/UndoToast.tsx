@@ -31,7 +31,6 @@ import Animated, {
 
 import { useEdition } from '../providers/EditionProvider';
 import {
-  entryCardFrame,
   minTouchTarget,
   motion,
   plateToast,
@@ -109,19 +108,18 @@ export interface PlateToastContent {
 export type ToastContent = UndoToastContent | MessageToastContent | PlateToastContent;
 
 /**
- * The views of a card a toast raised over it measures: the card's outline,
- * and its tab bar on an Entry card or, on a card with none, what the reader
- * acts on, such as a Quick Question's options.
+ * The views of a card a toast raised over it measures: the card's outline
+ * and, on a card without a tab bar, what the reader acts on, such as a Quick
+ * Question's options.
  */
 interface CardAnchor {
   card: HostInstance | null;
-  tabs: HostInstance | null;
   content: HostInstance | null;
 }
 
 /**
- * Where a toast over a card sits on its screen: the card's width, above its
- * tab bar, or on a card without one below what the reader acts on.
+ * Where a toast over a card sits on its screen: the card's width, at its
+ * foot, or on a card without a tab bar below what the reader acts on.
  */
 type OverCardPlace =
   | { readonly left: number; readonly width: number; readonly bottom: number }
@@ -138,8 +136,8 @@ const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 
 /**
  * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
- * toast the actions of the card on it raise spans the card. On an Entry card it sits above the tab bar, which
- * stays in reach; on a card without one, such as a Quick Question, it sits
+ * toast the actions of the card on it raise spans the card. On an Entry card it sits at the card's foot
+ * (owner, 06.12); on a card without one, such as a Quick Question, it sits
  * below what the reader acts on, or over the card's top when there is no
  * room. A toast raised over a card the pager then turns away from, such as a
  * side swipe's, goes over the card on the page the pager stands on. A toast
@@ -167,7 +165,7 @@ function framed(anchor: CardAnchor | undefined): CardAnchor | undefined {
 }
 
 function newAnchor(): CardAnchor {
-  return { card: null, tabs: null, content: null };
+  return { card: null, content: null };
 }
 
 /** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside a pager's page. */
@@ -219,22 +217,10 @@ export function ClearOfToasts({ children }: { children: ReactNode }) {
   );
 }
 
-/** The ref for an Entry card's tab bar, which a toast over the card sits above; none outside a pager's page. */
-export function useOverCardTabsRef(): ((node: HostInstance | null) => void) | undefined {
-  const anchor = useContext(OverCardContext);
-  return useCallback(
-    (node: HostInstance | null) => {
-      if (anchor !== undefined) anchor.tabs = node;
-    },
-    [anchor],
-  );
-}
-
 /**
  * Measures where a toast over a card goes on the provider's view, by layout,
  * so a page still turning or a card still flying puts it where the card rests:
- * the card's outline across, its bottom clear above the tab bar, or above the
- * card's bottom padding on a card with one tab. On a card without a tab bar
+ * the card's outline across, at the card's foot. On a card without a tab bar
  * it goes below what the reader acts on while it fits above the screen's
  * usual toast room, and over the card's top when it doesn't.
  */
@@ -244,15 +230,11 @@ function placeOverCard(
   hostHeight: number,
   onPlaced: (place: OverCardPlace) => void,
 ) {
-  const { card, tabs, content } = anchor;
+  const { card, content } = anchor;
   if (host === null || card === null) return;
   card.measureLayout(
     host,
     (left, top, width, height) => {
-      const place = (line: number) => {
-        onPlaced({ left, width, bottom: hostHeight - line + space[2] });
-      };
-      const overPadding = top + height - entryCardFrame.padding.bottom;
       if (content !== null) {
         const overTop = () => {
           onPlaced({ left, width, top: top + space[2] });
@@ -269,19 +251,7 @@ function placeOverCard(
         );
         return;
       }
-      if (tabs === null) {
-        place(overPadding);
-        return;
-      }
-      tabs.measureLayout(
-        host,
-        (_x, tabsTop) => {
-          place(tabsTop);
-        },
-        () => {
-          place(overPadding);
-        },
-      );
+      onPlaced({ left, width, bottom: hostHeight - (top + height) + space[2] });
     },
     noPlace,
   );
@@ -670,11 +640,11 @@ const styles = StyleSheet.create({
     right: space[3] + 2,
     bottom: space[8] + space[2],
   },
-  // An Entry card's page: the card's inset and outline, clear above its bottom padding and tab bar.
+  // An Entry card's page: the card's inset and outline, at the card's foot.
   overCard: {
     left: space[3],
     right: space[3],
-    bottom: space[6] + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + space[2],
+    bottom: space[6] + space[2],
   },
   face: {
     flexDirection: 'row',

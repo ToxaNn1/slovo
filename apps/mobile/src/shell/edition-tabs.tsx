@@ -327,8 +327,15 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
   const focused = useIsFocused();
   const hidden = useHiddenOutOfFocus(focused);
   const entrances = use(EntrancesAtRest);
+  // A tab is entered from the tab bar, so the bar stands over the screen's foot.
+  const barHeight = useTabBarHeight();
   return (
-    <ScreenEnter focused={focused} onEntered={entrances.rested} testID={`${route.name}-enter`}>
+    <ScreenEnter
+      focused={focused}
+      onEntered={entrances.rested}
+      barUnder={barHeight}
+      testID={`${route.name}-enter`}
+    >
       <Activity mode={hidden ? 'hidden' : 'visible'}>{children}</Activity>
     </ScreenEnter>
   );
