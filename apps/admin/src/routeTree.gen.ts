@@ -102,16 +102,18 @@ const SwitchesRuleRoute = SwitchesRuleRouteImport.update({
   path: '/rule',
   getParentRoute: () => SwitchesRoute,
 } as any);
-const SecurityAccountsAccountIdRoute = SecurityAccountsAccountIdRouteImport.update({
-  id: '/security_/accounts/$accountId',
-  path: '/security/accounts/$accountId',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SecurityReadersInstallIdRoute = SecurityReadersInstallIdRouteImport.update({
-  id: '/security_/readers/$installId',
-  path: '/security/readers/$installId',
-  getParentRoute: () => rootRouteImport,
-} as any);
+const SecurityAccountsAccountIdRoute =
+  SecurityAccountsAccountIdRouteImport.update({
+    id: '/security_/accounts/$accountId',
+    path: '/security/accounts/$accountId',
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const SecurityReadersInstallIdRoute =
+  SecurityReadersInstallIdRouteImport.update({
+    id: '/security_/readers/$installId',
+    path: '/security/readers/$installId',
+    getParentRoute: () => rootRouteImport,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
@@ -377,7 +379,8 @@ const ContentRouteChildren: ContentRouteChildren = {
   ContentIndexRoute: ContentIndexRoute,
 };
 
-const ContentRouteWithChildren = ContentRoute._addFileChildren(ContentRouteChildren);
+const ContentRouteWithChildren =
+  ContentRoute._addFileChildren(ContentRouteChildren);
 
 interface SwitchesRouteChildren {
   SwitchesKillRoute: typeof SwitchesKillRoute;
@@ -391,7 +394,9 @@ const SwitchesRouteChildren: SwitchesRouteChildren = {
   SwitchesIndexRoute: SwitchesIndexRoute,
 };
 
-const SwitchesRouteWithChildren = SwitchesRoute._addFileChildren(SwitchesRouteChildren);
+const SwitchesRouteWithChildren = SwitchesRoute._addFileChildren(
+  SwitchesRouteChildren,
+);
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,

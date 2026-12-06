@@ -8,7 +8,7 @@ export default defineConfig({
     ...vitestReports,
     projects: [
       {
-        plugins: [tanstackRouter({ target: 'react' }), react()],
+        plugins: [tanstackRouter({ target: 'react', semicolons: true }), react()],
         test: {
           name: 'screens',
           include: ['src/**/*.test.{ts,tsx}'],
