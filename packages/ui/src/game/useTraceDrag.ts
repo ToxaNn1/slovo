@@ -13,16 +13,30 @@ export interface TraceHit<P> {
 }
 
 /**
+ * What follows a drag on the UI thread, to draw it in the frame of the touch
+ * rather than after the app has answered: each target as the finger reaches
+ * it, the finger's point as it moves, and the drag's end, lifted or cancelled.
+ * Memoised worklets.
+ */
+export interface TraceFollow {
+  readonly reach: (index: number) => void;
+  readonly move: (x: number, y: number) => void;
+  readonly end: () => void;
+}
+
+/**
  * The drag of a trace: each target the finger reaches is handed to `onExtend`
  * once, until it moves on to another, and lifting the finger calls `onRelease`.
  * A drag the system cancels or that fails, such as for a call or Control
  * Centre, calls `onCancel` instead: the trace is not the reader's answer.
- * `hit` is a memoised worklet that finds the target under a point, if any.
+ * `hit` is a memoised worklet that finds the target under a point, if any;
+ * `follow` hears of the same drag on the UI thread.
  */
 export function useTraceDrag<P>({
   hit,
   enabled,
   testID,
+  follow,
   onExtend,
   onRelease,
   onCancel,
@@ -30,6 +44,7 @@ export function useTraceDrag<P>({
   hit: (x: number, y: number) => TraceHit<P> | undefined;
   enabled: boolean;
   testID: string;
+  follow: TraceFollow;
   onExtend: (place: P) => void;
   onRelease: () => void;
   onCancel: () => void;
@@ -56,9 +71,11 @@ export function useTraceDrag<P>({
   const config = useMemo((): PanGestureConfig => {
     const reach = (x: number, y: number) => {
       'worklet';
+      follow.move(x, y);
       const at = hit(x, y);
       if (at === undefined || at.index === last.value) return;
       last.value = at.index;
+      follow.reach(at.index);
       scheduleOnRN(extend, at.place);
     };
     return {
@@ -80,11 +97,12 @@ export function useTraceDrag<P>({
       onFinalize: ({ canceled }) => {
         'worklet';
         last.value = -1;
+        follow.end();
         scheduleOnRN(canceled ? cancel : release);
       },
       // How a component test finds the drag; Gesture Handler reads it in Jest only.
       testID: `${testID}-trace`,
     };
-  }, [enabled, testID, hit, last, extend, release, cancel]);
+  }, [enabled, testID, hit, follow, last, extend, release, cancel]);
   return usePanGesture(config);
 }
