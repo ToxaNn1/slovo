@@ -2,6 +2,7 @@ import type { Word } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
+import { renderStress, stressedVowelsOf } from '../entries/stress';
 import { todayKey } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import type { Clock, Random } from '../ports';
@@ -10,10 +11,15 @@ import type { Knowledge } from './knowledge';
 import type { KnowledgeMark } from './knowledge-record';
 import { meaningQuiz, type MeaningQuiz } from './meaning-quiz';
 
-/** A question of the Due Quiz: a Word due for Review today, its Lemma and its three meanings. */
+/**
+ * A question of the Due Quiz: a Word due for Review today, its Lemma written
+ * with its Stress as a Word card writes it, the stressed vowels VoiceOver
+ * names, and its three meanings.
+ */
 export interface DueQuestion extends MeaningQuiz {
   readonly wordId: string;
   readonly lemma: string;
+  readonly stressedVowels: readonly string[];
 }
 
 /**
@@ -84,7 +90,16 @@ export function openDueQuiz({
         seeded(`dueQuiz:${today}:${word.id}`),
         comparison,
       );
-      return quiz === undefined ? [] : [{ wordId: word.id, lemma: word.lemma, ...quiz }];
+      return quiz === undefined
+        ? []
+        : [
+            {
+              wordId: word.id,
+              lemma: renderStress(word),
+              stressedVowels: stressedVowelsOf(word),
+              ...quiz,
+            },
+          ];
     });
   }
 

@@ -1986,7 +1986,7 @@
     "finish": {
       "title": "Фініш",
       "won": "Влучно!",
-      "more": "Ще раунд!",
+      "more": "Не здавайся!",
       "hits": {
         "one": "{count} з {total} влучання",
         "few": "{count} з {total} влучань",

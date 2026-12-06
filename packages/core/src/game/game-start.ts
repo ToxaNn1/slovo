@@ -1,4 +1,4 @@
-import type { Entries } from '../entries/entries';
+import type { AskableEntry, EligibleOfKind, Entries } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
 import type { GameAnalytics } from './game-analytics';
 import type { GameAwards } from './game-awards';
@@ -9,7 +9,6 @@ import type { GameSession } from './game-session';
 import type { MoveOn } from './move-on';
 import { firstGame, type RoundRules, type RoundsPlan } from './round-machine';
 import type { RoundPlan, RoundPlanner, StartPlanner } from './round-plan';
-import type { AskableEntry, EligibleOfKind } from '../entries/entries';
 import type { GameModeOffer } from './game-state';
 
 /** How many Lives a Game starts with, in a Game Mode that sets no Lives of its own. */

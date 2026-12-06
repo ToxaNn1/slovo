@@ -286,6 +286,8 @@ function tipRound({ gameQuestion, example }: Tip, random: Random): RoundContent 
 export const guessWord: GameMode = {
   id: 'guess-word',
   group: 'lead',
+  // One face for every question, a short Definition or a long one (app pass 06.12).
+  presentation: { questionFace: 'text' },
   entryKind: 'word',
   alsoAsks: ['idiom', 'synonymRow', 'tip'],
   isOn: (edition) => edition.isFeatureEnabled('gameGuessWord'),

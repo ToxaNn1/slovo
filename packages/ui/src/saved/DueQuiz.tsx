@@ -1,4 +1,4 @@
-import type { DueQuestion } from '@slovo/core';
+import { stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
@@ -178,6 +178,7 @@ export function DueQuizSheet({
     if (option === question.right) return 'right';
     return option === picked ? 'wrong' : 'dimmed';
   };
+  const lemma = capitalised(question?.lemma ?? '', voice.accessibilityLanguage);
 
   return (
     <TitledSheet
@@ -222,9 +223,10 @@ export function DueQuizSheet({
             {...voice}
             accessibilityRole="header"
             testID="due-quiz-lemma"
+            accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
             style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
           >
-            {capitalised(question.lemma, voice.accessibilityLanguage)}
+            {lemma}
           </Text>
           <Text
             {...roleTextSize('dueQuizQuestion')}

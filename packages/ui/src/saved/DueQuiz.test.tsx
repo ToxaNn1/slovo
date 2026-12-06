@@ -1,4 +1,4 @@
-import type { DueQuestion, Haptics } from '@slovo/core';
+import { STRESS_MARK, type DueQuestion, type Haptics } from '@slovo/core';
 import { DueQuizCard, DueQuizSheet, EditionProvider, HapticsProvider } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
@@ -32,6 +32,7 @@ const strings = testStrings({
     },
   },
   game: { round: { correct: 'Right one', chosen: 'Your pick' } },
+  wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
 });
 
 const metrics = {
@@ -49,8 +50,20 @@ const haptics: Haptics = {
 
 /** Two Words due: the right meaning second, then first. */
 const questions: readonly DueQuestion[] = [
-  { wordId: 'w1', lemma: 'meek', meanings: ['A cloud.', 'Quiet and gentle.', 'A coin.'], right: 1 },
-  { wordId: 'w2', lemma: 'gaunt', meanings: ['Lean and haggard.', 'A bird.', 'A song.'], right: 0 },
+  {
+    wordId: 'w1',
+    lemma: 'meek',
+    stressedVowels: [],
+    meanings: ['A cloud.', 'Quiet and gentle.', 'A coin.'],
+    right: 1,
+  },
+  {
+    wordId: 'w2',
+    lemma: 'gaunt',
+    stressedVowels: [],
+    meanings: ['Lean and haggard.', 'A bird.', 'A song.'],
+    right: 0,
+  },
 ];
 
 async function renderInEdition(element: ReactElement) {
@@ -111,6 +124,15 @@ function clock(): (ms: number) => void {
 describe('DueQuizSheet', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('writes the Lemma with its Stress, which VoiceOver names', async () => {
+    const [meek, gaunt] = questions;
+    if (meek === undefined || gaunt === undefined) throw new Error('two questions');
+    await renderSheet([{ ...meek, lemma: `me${STRESS_MARK}ek`, stressedVowels: ['e'] }, gaunt]);
+
+    expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent(`Me${STRESS_MARK}ek`);
+    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeVisible();
   });
 
   it('asks the first Word: its place, its Lemma, the question and three meanings', async () => {

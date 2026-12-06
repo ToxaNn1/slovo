@@ -1609,6 +1609,17 @@ describe('GameRound', () => {
       },
     );
 
+    it('lays the tap anywhere over the Round’s body alone, so the ✕ above it still asks to leave', async () => {
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+      await renderTapped(jest.fn(), false);
+      const body = screen.getByTestId('game-round-body');
+
+      expect(within(body).getByTestId('game-answer-banner-tap')).toBeOnTheScreen();
+      expect(within(body).queryByTestId('game-exit')).toBeNull();
+      await fireEvent.press(screen.getByTestId('game-exit'));
+      expect(screen.getByTestId('game-exit-dialog')).toBeOnTheScreen();
+    });
+
     it('takes no tap anywhere, nor its Next →, while the banner slides in over the last option', async () => {
       jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
       const wait = clock();

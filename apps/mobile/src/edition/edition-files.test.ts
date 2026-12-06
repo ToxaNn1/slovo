@@ -1073,7 +1073,7 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
     expect(parsed.finish).toMatchObject({
       title: 'Фініш',
       won: 'Влучно!',
-      more: 'Ще раунд!',
+      more: 'Не здавайся!',
       newBest: 'Новий рекорд!',
       xpCount: '+{count} XP',
     });

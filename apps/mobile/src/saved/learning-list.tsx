@@ -10,7 +10,7 @@ import {
   UndoToastProvider,
   useUndoToast,
 } from '@slovo/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
@@ -50,6 +50,8 @@ function Learning({ header }: { header: ListHeader }) {
     readonly opening: number;
   }>();
   const [visible, setVisible] = useState(false);
+  // The result of the Due Quiz «Готово» ended, until its sheet has slid away.
+  const result = useRef<string>(undefined);
   const top = header(null);
 
   return (
@@ -114,11 +116,18 @@ function Learning({ header }: { header: ListHeader }) {
           questions={asking.questions}
           onAnswer={dueQuiz.answer}
           onDone={(message) => {
+            result.current = message;
             setVisible(false);
-            showToast({ look: 'plate', message });
           }}
           onClose={() => {
             setVisible(false);
+          }}
+          // The result shows once the sheet has slid away: a toast raised under the closing
+          // sheet was never seen (app pass 06.12).
+          onDismissed={() => {
+            const message = result.current;
+            result.current = undefined;
+            if (message !== undefined) showToast({ look: 'plate', message });
           }}
         />
       )}

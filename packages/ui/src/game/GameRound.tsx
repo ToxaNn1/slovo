@@ -160,82 +160,85 @@ export function GameRound({
 
   return (
     <View testID="game-round" style={styles.screen}>
-      {/* Above the answer banner's tap anywhere, so the ✕ still asks to leave under it. */}
-      <View style={styles.header}>
-        <GameHeader
-          roundsPassed={game.roundsPassed}
-          missed={new Set(game.played.filter(({ right }) => !right).map(({ number }) => number))}
-          roundLimit={game.roundLimit}
-          lives={game.lives}
-          livesAtStart={game.livesAtStart}
-          lifeLostAfter={round.lifeLostAfter}
-          time={
-            game.time === undefined || game.timeLimit === undefined
-              ? undefined
-              : {
-                  left: timeLeft ?? game.time.left,
-                  limit: game.timeLimit,
-                  running: game.time.endsAt !== undefined,
-                }
-          }
-          onExit={() => {
-            setAsking(true);
-          }}
-        />
-      </View>
-      <ScrollView
-        ref={scroll}
-        // A Round too tall for the screen shows its options over the banner, scrolled to its foot.
-        onContentSizeChange={() => {
-          if (bannerRoom !== undefined) scroll.current?.scrollToEnd({ animated: true });
+      <GameHeader
+        roundsPassed={game.roundsPassed}
+        missed={new Set(game.played.filter(({ right }) => !right).map(({ number }) => number))}
+        roundLimit={game.roundLimit}
+        lives={game.lives}
+        livesAtStart={game.livesAtStart}
+        lifeLostAfter={round.lifeLostAfter}
+        time={
+          game.time === undefined || game.timeLimit === undefined
+            ? undefined
+            : {
+                left: timeLeft ?? game.time.left,
+                limit: game.timeLimit,
+                running: game.time.endsAt !== undefined,
+              }
+        }
+        onExit={() => {
+          setAsking(true);
         }}
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.round, round.form !== 'pick' && styles.roundWithoutOptions]}
-      >
-        {round.form !== 'vowel' && <RoundKicker kicker={look.kicker} />}
-        {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
-        {round.form === 'pick' && <View testID="game-room-over" style={styles.room} />}
-        {labelShown && (
-          <RoundHead
-            label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
-            heading={round.form === 'vowel' || round.form === 'pairs'}
-            testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+      />
+      {/* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */}
+      <View testID="game-round-body" style={styles.screen}>
+        <ScrollView
+          ref={scroll}
+          // A Round too tall for the screen shows its options over the banner, scrolled to its foot.
+          onContentSizeChange={() => {
+            if (bannerRoom !== undefined) scroll.current?.scrollToEnd({ animated: true });
+          }}
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.round,
+            round.form !== 'pick' && styles.roundWithoutOptions,
+          ]}
+        >
+          {round.form !== 'vowel' && <RoundKicker kicker={look.kicker} />}
+          {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
+          {round.form === 'pick' && <View testID="game-room-over" style={styles.room} />}
+          {labelShown && (
+            <RoundHead
+              label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
+              heading={round.form === 'vowel' || round.form === 'pairs'}
+              testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+            />
+          )}
+          <RoundLookContext.Provider value={look}>
+            <FormRound
+              round={round}
+              label={asked.label}
+              card={card}
+              onAnswer={answerRound}
+              onOpenLetter={onOpenLetter}
+            />
+          </RoundLookContext.Provider>
+          {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
+          {bannerRoom !== undefined && <BannerRoom height={Math.max(0, bannerRoom - space[6])} />}
+        </ScrollView>
+        {bannerShown ? (
+          <AnswerBanner
+            key={round.number}
+            answered={game.answered}
+            praise={game.played.filter(({ right }) => right).length - 1}
+            onWaitFor={onWaitFor}
+            onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
+            onTap={onNext}
+            onHeight={(height) => {
+              setBanner({ round: round.number, height });
+            }}
+          />
+        ) : (
+          <AnswerSheet
+            answer={answer}
+            line={
+              answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
+            }
+            onNext={onNext}
           />
         )}
-        <RoundLookContext.Provider value={look}>
-          <FormRound
-            round={round}
-            label={asked.label}
-            card={card}
-            onAnswer={answerRound}
-            onOpenLetter={onOpenLetter}
-          />
-        </RoundLookContext.Provider>
-        {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
-        {bannerRoom !== undefined && <BannerRoom height={Math.max(0, bannerRoom - space[6])} />}
-      </ScrollView>
-      {bannerShown ? (
-        <AnswerBanner
-          key={round.number}
-          answered={game.answered}
-          praise={game.played.filter(({ right }) => right).length - 1}
-          onWaitFor={onWaitFor}
-          onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
-          onTap={onNext}
-          onHeight={(height) => {
-            setBanner({ round: round.number, height });
-          }}
-        />
-      ) : (
-        <AnswerSheet
-          answer={answer}
-          line={
-            answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
-          }
-          onNext={onNext}
-        />
-      )}
+      </View>
       <ConfirmationDialog
         visible={asking}
         title={exit.title}
@@ -437,7 +440,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Half the room the question of a pick Round leaves, over it; the other half under it.
   room: { flexGrow: 1, marginTop: -space[5] },
-  header: { zIndex: 1 },
   // The Round fills the screen, so its options sit at the bottom.
   round: { flexGrow: 1, gap: space[5], padding: space[6] },
   // The Feed's page frames the Quick Question's card as it does a Word card (owner 16.11).
