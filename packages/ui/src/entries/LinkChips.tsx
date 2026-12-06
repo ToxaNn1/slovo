@@ -12,15 +12,19 @@ import { linkChip, space, typeStyle, roleTextSize } from '../tokens';
  * XEntry2 e9 «Правило»): each a tile outlined in the line colour, its edge
  * `linkChip.depth` below it. VoiceOver reads each word without its Stress
  * mark. Each chip is `<testID>-<word>`, or `<testID>-<index>` with `byIndex`.
+ * A chip starts with a capital (owner decision 11) unless `asWritten`, which
+ * keeps the content's own case: the Synonyms and antonyms of «Звʼязки».
  */
 export function LinkChips({
   testID,
   words,
   byIndex = false,
+  asWritten = false,
 }: {
   testID: string;
   words: readonly string[];
   byIndex?: boolean;
+  asWritten?: boolean;
 }) {
   return (
     <View style={styles.chips}>
@@ -29,6 +33,7 @@ export function LinkChips({
           key={`${String(index)}-${word}`}
           testID={`${testID}-${byIndex ? String(index) : word}`}
           word={word}
+          asWritten={asWritten}
         />
       ))}
     </View>
@@ -36,7 +41,15 @@ export function LinkChips({
 }
 
 /** One chip, shown whole or not at all where its tab is clamped. */
-function LinkChip({ testID, word }: { testID: string; word: string }) {
+function LinkChip({
+  testID,
+  word,
+  asWritten,
+}: {
+  testID: string;
+  word: string;
+  asWritten: boolean;
+}) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
@@ -63,7 +76,7 @@ function LinkChip({ testID, word }: { testID: string; word: string }) {
         {...roleTextSize('linkChip')}
         style={[typeStyle('linkChip', tokens), { color: colors.ink }]}
       >
-        {capitalised(word, voice.accessibilityLanguage)}
+        {asWritten ? word : capitalised(word, voice.accessibilityLanguage)}
       </Text>
     </View>
   );
