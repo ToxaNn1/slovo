@@ -17,15 +17,41 @@ export interface TimeOfDay {
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-/** Formatters kept by time zone and options: building one costs far more than using it. */
-const formatters = new Map<string, Intl.DateTimeFormat>();
+/** The parts a calendar date is read from. */
+const DATE_PARTS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+};
+/** The parts a wall-clock time of day is read from. */
+const TIME_PARTS: Intl.DateTimeFormatOptions = {
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+/** The parts a whole wall-clock instant is read from. */
+const WALL_CLOCK_PARTS: Intl.DateTimeFormatOptions = {
+  ...DATE_PARTS,
+  ...TIME_PARTS,
+  second: '2-digit',
+};
+
+/**
+ * Formatters kept by options and time zone: building one costs far more than
+ * using it. The options are this module's constants, so they key by identity.
+ */
+const formatters = new WeakMap<Intl.DateTimeFormatOptions, Map<string, Intl.DateTimeFormat>>();
 
 function formatterFor(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${timeZone}|${JSON.stringify(options)}`;
-  let formatter = formatters.get(key);
+  let byZone = formatters.get(options);
+  if (byZone === undefined) {
+    byZone = new Map();
+    formatters.set(options, byZone);
+  }
+  let formatter = byZone.get(timeZone);
   if (formatter === undefined) {
     formatter = new Intl.DateTimeFormat('en-US', { ...options, timeZone });
-    formatters.set(key, formatter);
+    byZone.set(timeZone, formatter);
   }
   return formatter;
 }
@@ -40,14 +66,15 @@ function partsAt(
   return (type) => parts.find((candidate) => candidate.type === type)?.value ?? '';
 }
 
+/** The `YYYY-MM-DD` key of the local date an instant falls on in the time zone. */
+function dateKeyAt(instant: Date, timeZone: string): string {
+  const part = partsAt(instant, timeZone, DATE_PARTS);
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 /** The key of today's local calendar date in the clock's time zone: `YYYY-MM-DD`. */
 export function todayKey(clock: Clock): string {
-  const part = partsAt(clock.now(), clock.timeZone(), {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  return dateKeyAt(clock.now(), clock.timeZone());
 }
 
 /** The key of a local date: `YYYY-MM-DD`. */
@@ -90,9 +117,29 @@ export interface LocalDay {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The local date of an instant in the time zone. */
+/** How many instants' local dates `localDateAt` keeps before it starts afresh. */
+const KEPT_DATES = 4096;
+/** The local dates of instants already read, by time zone and instant. */
+const keptDates = new Map<string, LocalDate>();
+
+/**
+ * The local date of an instant in the time zone. Lists such as History ask
+ * for the same instants on every change, and a read through `Intl` is slow on
+ * Hermes, so each instant's date is kept (app pass 06.12).
+ */
 function localDateAt(instant: Date, timeZone: string): LocalDate {
-  return parseLocalDate(todayKey({ now: () => instant, timeZone: () => timeZone }));
+  const key = `${timeZone}|${String(instant.getTime())}`;
+  const kept = keptDates.get(key);
+  if (kept !== undefined) return kept;
+  const date = parseLocalDate(dateKeyAt(instant, timeZone));
+  if (keptDates.size >= KEPT_DATES) keptDates.clear();
+  keptDates.set(key, date);
+  return date;
+}
+
+/** The local date an instant fell on, in the clock's current time zone. */
+export function localDateOf(instant: Date, clock: Clock): LocalDate {
+  return localDateAt(instant, clock.timeZone());
 }
 
 /** The days from 1970-01-01 to the date, counted on the calendar alone. */
@@ -121,25 +168,13 @@ export function localDayOf(instant: Date, clock: Clock): LocalDay {
 
 /** The wall-clock time of an instant in the clock's current time zone, on a 24-hour clock. */
 export function localTimeOf(instant: Date, clock: Clock): TimeOfDay {
-  const part = partsAt(instant, clock.timeZone(), {
-    hourCycle: 'h23',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const part = partsAt(instant, clock.timeZone(), TIME_PARTS);
   return { hour: Number(part('hour')), minute: Number(part('minute')) };
 }
 
 /** The wall-clock time of an instant in the time zone, counted in milliseconds as if it were UTC. */
 function wallClockAt(instant: number, timeZone: string): number {
-  const text = partsAt(new Date(instant), timeZone, {
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  const text = partsAt(new Date(instant), timeZone, WALL_CLOCK_PARTS);
   const part = (type: Intl.DateTimeFormatPartTypes) => Number(text(type));
   const milliseconds = ((instant % 1000) + 1000) % 1000;
   return Date.UTC(
