@@ -25,20 +25,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@hono/node-server": "^2.1.11",
-    "@orpc/openapi": "^1.16.6",
-    "@orpc/server": "^1.16.6",
-    "@sentry/node": "^11.17.0",
+    "@orpc/openapi": "^1.17.3",
+    "@orpc/server": "^1.17.3",
+    "@sentry/node": "^11.23.0",
     "@slovo/content-rules": "workspace:*",
     "@slovo/contracts": "workspace:*",
     "@slovo/language-pack": "workspace:*",
     "@slovo/server-core": "workspace:*",
     "acorn": "8.19.0",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.22",
-    "jose": "^6.2.18",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "tsx": "^4.23.15",
@@ -46,12 +46,12 @@
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",
-    "@types/node": "^22.20.6",
+    "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
