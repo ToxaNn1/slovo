@@ -94,12 +94,14 @@ export function EntryDetails({
       </AccentGround>
       {card.kind !== 'word' ? (
         <View testID="entry-body" style={[styles.body, styles.tabbed]}>
-          {bodyDrawn && <OtherKindBody card={card} onOpenWord={onOpenWord} />}
+          {bodyDrawn && <OtherKindBody key={card.entryId} card={card} onOpenWord={onOpenWord} />}
         </View>
       ) : (
         <View testID="word-card" style={[styles.body, styles.tabbed]}>
           {bodyDrawn && (
             <WordTabs
+              // Another Entry opens on its first tab, not on the one picked on the last.
+              key={card.entryId}
               card={card.model}
               onOpenCorrection={onOpenCorrection}
               onOpenSynonymRow={onOpenSynonymRow}
