@@ -16,8 +16,10 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { useTapHold } from '../primitives/useTapHold';
 import {
   entryCardFrame,
+  motion,
   quickQuestionCard,
   roundMascotWidth,
   space,
@@ -113,6 +115,16 @@ export function GameRound({
   }, [given, gameHaptics, sounds]);
 
   const [asking, setAsking] = useState(false);
+  // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
+  // before, or its «Далі», never answers this one (app pass 06.12).
+  const holdOptions = useTapHold(motion.cascade.duration, round.number);
+  const answerRound = (given: GivenAnswer) => {
+    if (given.form === 'pick') {
+      holdOptions(() => {
+        onAnswer(given);
+      });
+    } else onAnswer(given);
+  };
   // The answer banner's height, kept for the Round it answers, so the options rise clear of it.
   const [banner, setBanner] = useState<{ round: number; height: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
@@ -196,7 +208,7 @@ export function GameRound({
             round={round}
             label={asked.label}
             card={card}
-            onAnswer={onAnswer}
+            onAnswer={answerRound}
             onOpenLetter={onOpenLetter}
           />
         </RoundLookContext.Provider>

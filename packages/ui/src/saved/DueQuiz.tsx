@@ -1,5 +1,5 @@
 import type { DueQuestion } from '@slovo/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
@@ -9,6 +9,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
+import { useTapHold } from '../primitives/useTapHold';
 import { dueQuiz, roleAt, space, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -84,6 +85,9 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
   );
 }
 
+/** How long a new Word's meanings, or «Далі» once it shows, take no tap, in milliseconds. */
+const QUIZ_HOLD = 400;
+
 /** What the toast says once the reader taps «Готово»: every answer right, or how many were. */
 function useResultText(): (known: number, count: number) => string {
   const { strings, count: countOf } = useEdition();
@@ -131,9 +135,15 @@ export function DueQuizSheet({
   const [place, setPlace] = useState(0);
   const [picked, setPicked] = useState<number | undefined>(undefined);
   const [known, setKnown] = useState(0);
+  // «Готово» tells `onDone` once, however fast it is tapped again.
+  const done = useRef(false);
   const question = questions[Math.min(place, questions.length - 1)];
   const last = place >= questions.length - 1;
   const marks = [texts.options.first, texts.options.second, texts.options.third];
+  // A fast second tap on «Далі» never answers the next Word, nor a fast second tap on a
+  // meaning takes «Далі» as it shows up (app pass 06.12).
+  const holdOptions = useTapHold(QUIZ_HOLD, place);
+  const holdNext = useTapHold(QUIZ_HOLD, picked === undefined);
 
   const pick = (option: number) => {
     if (question === undefined || picked !== undefined) return;
@@ -148,6 +158,8 @@ export function DueQuizSheet({
   };
   const next = () => {
     if (last) {
+      if (done.current) return;
+      done.current = true;
       onDone(resultText(known, questions.length));
       return;
     }
@@ -237,7 +249,9 @@ export function DueQuizSheet({
                   lookOf(option),
                 )}
                 onPress={() => {
-                  pick(option);
+                  holdOptions(() => {
+                    pick(option);
+                  });
                 }}
               />
             ))}
@@ -246,7 +260,9 @@ export function DueQuizSheet({
             <Button
               variant="inverse"
               label={last ? texts.done : texts.next}
-              onPress={next}
+              onPress={() => {
+                holdNext(next);
+              }}
               testID="due-quiz-next"
             />
           )}

@@ -75,8 +75,9 @@ function once<T>(make: () => T): () => T {
   };
 }
 
-/** Whether at least `count` of the items pass the test, checking no more than it takes. */
+/** Whether at least `count` of the items pass the test, checking no more than it takes: none when there are fewer items. */
 function enough<T>(items: readonly T[], test: (item: T) => boolean, count: number): boolean {
+  if (items.length < count) return false;
   let passed = 0;
   for (const item of items) {
     if (passed >= count) break;
@@ -141,23 +142,86 @@ function checkedRound(mode: GameMode, round: RoundContent, upTo: number): RoundC
  * decides whether a mode can start: its offer and a start both come from it,
  * so they always agree.
  */
-export function createRoundPlanner({
-  history,
-  knowledge,
-  random,
-  edition,
-  comparison,
-}: {
+export function createRoundPlanner(deps: RoundPlannerDeps): RoundPlanner {
+  const planning = createRoundPlanning(deps);
+  return (mode, ofKind, count = roundsToPlanOf(mode), asked = new Set(), from = 1) => {
+    if ('refusal' in ofKind) return ofKind;
+    const rounds: PlannedRound[] = [];
+    const steps = planning(mode, ofKind.entries, count, asked, from);
+    for (let step = steps.next(); ; step = steps.next()) {
+      if (step.done === true) return step.value ? { rounds } : { refusal: 'too-few-entries' };
+      rounds.push(step.value);
+    }
+  };
+}
+
+/**
+ * The Rounds of a Game about to start in the mode, as `createRoundPlanner`
+ * plans them: the first built at once, every later one only when first read,
+ * so a start costs the first Round alone. Nothing when the mode can't make
+ * its first Round.
+ */
+export interface LaterRounds {
+  readonly first: PlannedRound;
+  /** The planned Round at the place, from 0, built with every one before it on its first read; nothing past the last the mode makes. */
+  at(place: number): PlannedRound | undefined;
+}
+
+/** Plans the Rounds of a Game about to start, see `LaterRounds`; or says why the mode can't make them. */
+export type StartPlanner = (
+  mode: GameMode,
+  ofKind: EligibleOfKind<AskableEntry>,
+) => LaterRounds | { readonly refusal: GameModeRefusal };
+
+/** Makes the `StartPlanner` over the same plan as `createRoundPlanner`. */
+export function createStartPlanner(deps: RoundPlannerDeps): StartPlanner {
+  const planning = createRoundPlanning(deps);
+  return (mode, ofKind) => {
+    if ('refusal' in ofKind) return ofKind;
+    const steps = planning(mode, ofKind.entries, roundsToPlanOf(mode), new Set(), 1);
+    const built: PlannedRound[] = [];
+    let ended = false;
+    const at = (place: number): PlannedRound | undefined => {
+      while (!ended && built.length <= place) {
+        const step = steps.next();
+        if (step.done === true) ended = true;
+        else built.push(step.value);
+      }
+      return built[place];
+    };
+    const first = at(0);
+    return first === undefined ? { refusal: 'too-few-entries' } : { first, at };
+  };
+}
+
+/** What the planners read: History and the Knowledge Marks, the random source, the Edition and its text comparison. */
+export interface RoundPlannerDeps {
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'weak'>;
   random: Random;
   edition: GameEdition;
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
-}): RoundPlanner {
-  return (mode, ofKind, count = roundsToPlanOf(mode), asked = new Set(), from = 1) => {
-    if ('refusal' in ofKind) return ofKind;
-    const eligible = ofKind.entries;
+}
+
+/**
+ * The plan of both planners, step by step: it gives each Round as it is
+ * put at its place, in order, and ends with whether it made all `count`.
+ */
+function createRoundPlanning({
+  history,
+  knowledge,
+  random,
+  edition,
+  comparison,
+}: RoundPlannerDeps) {
+  return function* planning(
+    mode: GameMode,
+    eligible: readonly AskableEntry[],
+    count: number,
+    asked: ReadonlySet<string>,
+    from: number,
+  ): Generator<PlannedRound, boolean> {
     /** The eligible Entries the mode asks about at all; the others are never tried. */
     const candidates = eligible.filter((entry) => mode.asks?.(entry, edition) ?? true);
     const met = new Set(history.list.map(({ entryId }) => entryId));
@@ -200,6 +264,16 @@ export function createRoundPlanner({
       ),
     ]);
     const built: PlannedRound[] = [];
+    /** How many of the Rounds built are given already. */
+    let given = 0;
+    /** The Rounds put since the last ones given. */
+    function* fresh(): Generator<PlannedRound> {
+      while (given < built.length) {
+        const round = built[given];
+        given += 1;
+        if (round !== undefined) yield round;
+      }
+    }
     /** The Rounds built, each pair of a grid counted: the place of the next one, from 0. */
     let planned = 0;
     /** The Entries the Rounds built ask about. */
@@ -304,7 +378,7 @@ export function createRoundPlanner({
       return { next: [...next, ...othersNext.slice(other)], weakNext: weakIds };
     }
     /** Builds a Round about each answer in turn not asked yet, until there are `count`. */
-    function fill(answers: readonly AskableEntry[]): void {
+    function* fill(answers: readonly AskableEntry[]): Generator<PlannedRound> {
       for (const [place, answer] of answers.entries()) {
         if (planned >= count) return;
         if (taken.has(answer.id)) continue;
@@ -315,6 +389,7 @@ export function createRoundPlanner({
             weakNext: new Set(),
           })),
         );
+        yield* fresh();
       }
     }
     /** The place in `othersInOrder` of the next Entry to try: one that made no Round is not tried again. */
@@ -326,6 +401,7 @@ export function createRoundPlanner({
         weakDue(planned, weakBuilt) > 0 &&
         weakInOrder.some((answer) => !taken.has(answer.id) && build(answer, after(answer, tried)))
       ) {
+        yield* fresh();
         continue;
       }
       let made = false;
@@ -348,10 +424,11 @@ export function createRoundPlanner({
         made = true;
       }
       if (!made) break;
+      yield* fresh();
     }
-    fill(weakDrawn);
+    yield* fill(weakDrawn);
     if (planned < count && asked.size > 0 && roundLimitOf(mode) === undefined) {
-      fill(
+      yield* fill(
         ordered(
           shuffled(
             candidates.filter((entry) => !taken.has(entry.id)),
@@ -360,6 +437,6 @@ export function createRoundPlanner({
         ),
       );
     }
-    return planned === count ? { rounds: built } : { refusal: 'too-few-entries' };
+    return planned === count;
   };
 }

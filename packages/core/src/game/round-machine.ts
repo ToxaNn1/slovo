@@ -13,7 +13,13 @@ import {
 } from './answer-forms';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import type { GameMode, RoundLabelKind, RoundPresentation, TextRange } from './game-mode';
-import { GAME_ROUNDS, roundLimitOf, type PlannedRound, type RoundPlanner } from './round-plan';
+import {
+  GAME_ROUNDS,
+  roundLimitOf,
+  type LaterRounds,
+  type PlannedRound,
+  type RoundPlanner,
+} from './round-plan';
 
 /**
  * The Round machine: the moves of a Game through the Rounds planned for it,
@@ -174,8 +180,27 @@ export interface RoundRules {
  * empty.
  */
 export interface RoundsPlan {
+  /** The Rounds built so far. */
   readonly rounds: readonly PlannedRound[];
   readonly eligible: EligibleOfKind<AskableEntry>;
+  /** The Rounds of the Game's start plan, the built ones among them, each later one built when the Game reaches it; none once they are all read. */
+  readonly later?: Pick<LaterRounds, 'at'>;
+}
+
+/**
+ * The plan with the Round of that number of the Game built, should the
+ * start plan still have it to build: every Round before it is built by then.
+ */
+function reaching(plan: RoundsPlan, number: number): RoundsPlan {
+  const { later } = plan;
+  if (later === undefined || plannedAt(plan.rounds, number) !== undefined) return plan;
+  const rounds = [...plan.rounds];
+  for (;;) {
+    const round = later.at(rounds.length);
+    if (round === undefined) return { rounds, eligible: plan.eligible };
+    rounds.push(round);
+    if (plannedAt(rounds, number) !== undefined) return { ...plan, rounds };
+  }
 }
 
 /** A move of the Round machine: the Game it makes, and the Rounds planned after it. */
@@ -270,12 +295,14 @@ export function nextRound(
   if (game.lives === 0) return { game: { ...onward, status: 'lost' }, plan };
   const roundLimit = roundLimitOf(mode);
   const roundsPassed = game.roundsPassed + 1;
-  let { rounds } = plan;
+  const reached =
+    roundLimit === undefined || roundsPassed < roundLimit ? reaching(plan, roundsPassed + 1) : plan;
+  let { rounds } = reached;
   if (roundLimit === undefined && plannedAt(rounds, roundsPassed + 1) === undefined) {
     const more = planRounds(mode, plan.eligible, GAME_ROUNDS, askedIn(rounds), roundsPassed + 1);
     if ('rounds' in more) rounds = [...rounds, ...more.rounds];
   }
-  const planned = rounds === plan.rounds ? plan : { ...plan, rounds };
+  const planned = rounds === reached.rounds ? reached : { ...reached, rounds };
   const upcoming =
     roundLimit === undefined || roundsPassed < roundLimit
       ? plannedAt(rounds, roundsPassed + 1)
@@ -348,12 +375,13 @@ export function openRoundLetter(plan: RoundsPlan, game: PlayingGame): PlayingGam
  */
 export function replanRounds(
   { mode, planRounds }: RoundRules,
-  { rounds }: RoundsPlan,
+  plan: RoundsPlan,
   game: PlayingGame,
   eligible: EligibleOfKind<AskableEntry>,
 ): RoundsPlan {
+  const { rounds } = plan;
   const at = plannedAt(rounds, game.round.number);
-  if (at === undefined) return { rounds, eligible };
+  if (at === undefined) return { ...plan, eligible };
   const shown = rounds.slice(0, at.place + 1);
   const shownRounds = spanOf(shown);
   const rest = planRounds(
@@ -363,5 +391,7 @@ export function replanRounds(
     askedIn(shown),
     shownRounds + 1,
   );
-  return { rounds: 'rounds' in rest ? [...shown, ...rest.rounds] : rounds, eligible };
+  return 'rounds' in rest
+    ? { rounds: [...shown, ...rest.rounds], eligible }
+    : { ...plan, eligible };
 }
