@@ -32,10 +32,6 @@ const SwipeStringsSchema = z.strictObject({
     open: TextSchema,
     /** The mark items of an Entry with no mark. */
     marks: ByMarkSchema,
-    /** Turns a Known mark into Unknown. */
-    changeToUnknown: TextSchema,
-    /** Turns an Unknown mark into Known. */
-    changeToKnown: TextSchema,
     /** Removes the mark: the only way to clear one. */
     clear: TextSchema,
     share: TextSchema,

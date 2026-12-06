@@ -1,23 +1,19 @@
-import { Fragment } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
 import { BottomSheet } from '../primitives/BottomSheet';
-import { Button } from '../primitives/Button';
-import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
-import { space, typeStyle, roleTextSize } from '../tokens';
+import { ActionMenuCancel, ActionMenuGroup, ActionMenuHeading } from '../primitives/ActionMenu';
 
 /**
- * The hide choice a card's hide button opens: a bottom sheet with a row per
- * way to hide, in the order given, and the cancel row last. A row with a
- * `disabledHint` is dimmed and takes no tap, with the hint under it, which
- * VoiceOver reads as the row's hint. A tap on a row asks
- * `onChoose` with its key; the cancel row, a tap on the scrim, a drag on its
- * top and VoiceOver's escape gesture ask `onCancel`. The caller turns
- * `visible` off in both callbacks.
+ * The hide choice a card's hide button opens (board 03, «Меню «Не показувати»»):
+ * a bottom sheet with a round top and a grabber, headed with `title` in
+ * capitals when given, a grouped row per way to hide, in the order given, and
+ * «Скасувати» last as plain grey text. A row with a `disabledHint` is dimmed and
+ * takes no tap, with the hint under it, which VoiceOver reads as the row's
+ * hint. A tap on a row asks `onChoose` with its key; «Скасувати», a tap on the
+ * scrim, a drag on its top and VoiceOver's escape gesture ask `onCancel`. The
+ * caller turns `visible` off in both callbacks.
  */
 export function HideChoiceSheet({
   visible,
+  title,
   options,
   cancelLabel,
   onChoose,
@@ -25,6 +21,8 @@ export function HideChoiceSheet({
   testID = 'hide-choice',
 }: {
   visible: boolean;
+  /** The sheet's heading, such as «Не показувати», set in capitals. */
+  title?: string | undefined;
   /** What the reader can hide, each with a key `onChoose` gets back. */
   options: readonly {
     readonly key: string;
@@ -37,50 +35,22 @@ export function HideChoiceSheet({
   onCancel: () => void;
   testID?: string;
 }) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice } = useEdition();
   return (
-    <BottomSheet visible={visible} onClose={onCancel} testID={testID}>
-      <View style={styles.rows}>
-        {options.map(({ key, label, disabledHint }) => (
-          <Fragment key={key}>
-            <Button
-              variant="neutral"
-              label={label}
-              disabled={disabledHint !== undefined}
-              accessibilityHint={disabledHint}
-              onPress={() => {
-                onChoose(key);
-              }}
-              testID={`${testID}-${key}`}
-            />
-            {disabledHint !== undefined && (
-              <Text
-                {...roleTextSize('sub')}
-                testID={`${testID}-${key}-hint`}
-                // VoiceOver reads it as the hint of the disabled row instead.
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                {...voice}
-                style={[typeStyle('sub', tokens), { color: colors.muted }]}
-              >
-                {disabledHint}
-              </Text>
-            )}
-          </Fragment>
-        ))}
-        <Button
-          variant="neutral"
-          label={cancelLabel}
-          onPress={onCancel}
-          testID={`${testID}-cancel`}
-        />
-      </View>
+    <BottomSheet visible={visible} onClose={onCancel} top="grabber" testID={testID}>
+      {title !== undefined && <ActionMenuHeading uppercase>{title}</ActionMenuHeading>}
+      <ActionMenuGroup
+        role="hideRow"
+        testID={testID}
+        rows={options.map(({ key, label, disabledHint }) => ({
+          key,
+          label,
+          disabledHint,
+          onPress: () => {
+            onChoose(key);
+          },
+        }))}
+      />
+      <ActionMenuCancel label={cancelLabel} onPress={onCancel} testID={`${testID}-cancel`} />
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  rows: { gap: space[2] },
-});

@@ -18,8 +18,6 @@ const strings = testStrings({
       menu: {
         open: 'More',
         marks: { known: 'Know', unknown: 'Don’t know', correctionKnown: 'I say it right' },
-        changeToUnknown: 'Change to Don’t know',
-        changeToKnown: 'Change to Know',
         clear: 'Clear mark',
         share: 'Share',
         hide: 'Hide',
@@ -92,8 +90,8 @@ describe('EntryMenuSheet', () => {
       <EntryMenuSheet visible entryTitle="x" entryKind="word" marks={marks} onClose={jest.fn()} />,
     );
 
-    expect(labels()).toEqual(['Change to Don’t know', 'Clear mark', 'Close']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Change to Don’t know' }));
+    expect(labels()).toEqual(['Don’t know', 'Clear mark', 'Close']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
     expect(onSet).toHaveBeenCalledWith('unknown');
     await fireEvent.press(screen.getByRole('button', { name: 'Clear mark' }));
     expect(onClear).toHaveBeenCalled();
@@ -105,8 +103,8 @@ describe('EntryMenuSheet', () => {
       <EntryMenuSheet visible entryTitle="x" entryKind="idiom" marks={marks} onClose={jest.fn()} />,
     );
 
-    expect(labels()).toEqual(['Change to Know', 'Clear mark', 'Close']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Change to Know' }));
+    expect(labels()).toEqual(['Know', 'Clear mark', 'Close']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
     expect(onSet).toHaveBeenCalledWith('known');
   });
 

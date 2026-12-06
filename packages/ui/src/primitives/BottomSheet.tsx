@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { BottomSheetPanel, type SheetTone } from './BottomSheetPanel';
+import { BottomSheetPanel, type SheetTone, type SheetTop } from './BottomSheetPanel';
 import { SheetPullContext } from './BottomSheetPull';
 import { BottomSheetScrim } from './BottomSheetScrim';
 import { ButtonsInSheet } from './Button';
@@ -17,7 +17,7 @@ import { useBottomSheetDrag } from './use-bottom-sheet-drag';
 import { useBottomSheetRoute } from './use-bottom-sheet-route';
 import { useBottomSheetSlide } from './use-bottom-sheet-slide';
 
-export type { SheetTone } from './BottomSheetPanel';
+export type { SheetTone, SheetTop } from './BottomSheetPanel';
 export { SheetScrollView } from './BottomSheetScrollView';
 
 /**
@@ -47,6 +47,7 @@ export function BottomSheet({
   children,
   testID,
   tone = 'surface',
+  top = 'slant',
 }: {
   visible: boolean;
   onClose?: () => void;
@@ -54,6 +55,7 @@ export function BottomSheet({
   children: ReactNode;
   testID?: string | undefined;
   tone?: SheetTone;
+  top?: SheetTop;
 }) {
   const shown = useBottomSheetRoute(visible, onClose);
   const insets = useSafeAreaInsets();
@@ -101,6 +103,7 @@ export function BottomSheet({
             sheetStyle={slide.sheetStyle}
             strip={strip}
             tone={tone}
+            top={top}
           >
             <SheetPullContext value={pull}>
               <ButtonsInSheet>{children}</ButtonsInSheet>

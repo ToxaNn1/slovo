@@ -145,7 +145,7 @@ function TabContent({
                 >
                   {words.length === 1 ? one : many}
                 </WholeLinesText>
-                <LinkChips testID={`word-${key}`} words={words} />
+                <LinkChips testID={`word-${key}`} words={words} asWritten />
               </View>
             ))}
         </>

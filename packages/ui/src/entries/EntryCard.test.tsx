@@ -1214,7 +1214,7 @@ describe('the Source tab of a tabbed Entry card', () => {
 });
 
 describe('the texts of a Word card', () => {
-  it('start with a capital, whatever case the content has (owner decision 11)', async () => {
+  it('start with a capital, whatever case the content has, but for the Synonyms (owner decision 11)', async () => {
     const lowercase: WordFeedCard = {
       ...wordCard,
       model: {
@@ -1236,7 +1236,18 @@ describe('the texts of a Word card', () => {
     );
     await fireEvent.press(screen.getByTestId('word-tab-example'));
     expect(screen.getByTestId('word-example')).toHaveTextContent(/An example\./);
+  });
+
+  it('keep the Synonyms and antonyms on the links tab as the content has them (app pass 06.12)', async () => {
+    const lowercase: WordFeedCard = {
+      ...wordCard,
+      model: { ...wordCard.model, synonyms: ['alike', 'Kyiv'], antonyms: ['unlike'] },
+    };
+    await render(inEdition(<EntryCard card={lowercase} />));
+
     await fireEvent.press(screen.getByTestId('word-tab-links'));
-    expect(screen.getByTestId('word-synonyms')).toHaveTextContent(/Alike$/);
+    expect(screen.getByTestId('word-synonyms-alike')).toHaveTextContent(/^alike$/);
+    expect(screen.getByTestId('word-synonyms-Kyiv')).toHaveTextContent(/^Kyiv$/);
+    expect(screen.getByTestId('word-antonyms-unlike')).toHaveTextContent(/^unlike$/);
   });
 });
