@@ -24,6 +24,7 @@ import { bezier } from '../primitives/timing';
 import { useCascade } from '../primitives/useCascade';
 import { useFeedPage } from '../primitives/FeedPage';
 import {
+  feedShort,
   iconButton,
   motion,
   noticeCard,
@@ -33,6 +34,7 @@ import {
   roleTextSize,
 } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
+import { useShortFeed } from './feed-short';
 import { DigitText } from '../primitives/DigitText';
 
 const { enter, pop, fold } = weeklyRecapPage;
@@ -78,6 +80,8 @@ export function WeeklyRecapCard({
     delay: enter.delay,
   });
   const folding = useFold(onDone);
+  // On iPhone SE the title kept clear of «Готово» and the card lower, for the Yesterday under it (app pass 06.12).
+  const short = useShortFeed();
   const dates = recap === undefined ? undefined : datesOf(words.dates, strings.dates, recap);
   const numbers =
     recap === undefined
@@ -111,8 +115,15 @@ export function WeeklyRecapCard({
       style={[styles.folding, folding.style]}
     >
       <Animated.View style={entered}>
-        <FeedNoticeCard notice="weeklyRecap" gap={weeklyRecapPage.gap}>
-          <View style={styles.titleRow}>
+        <FeedNoticeCard
+          notice="weeklyRecap"
+          gap={short ? feedShort.recap.gap : weeklyRecapPage.gap}
+          {...(short ? { padding: feedShort.padding } : {})}
+        >
+          <View
+            testID="weekly-recap-title-row"
+            style={[styles.titleRow, short && { gap: feedShort.recap.titleGap }]}
+          >
             <View
               accessible
               accessibilityLabel={sentences([words.title, dates])}
@@ -124,7 +135,9 @@ export function WeeklyRecapCard({
                 {...roleTextSize('noticeTitle')}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={weeklyRecapPage.titleMinScale}
+                minimumFontScale={
+                  short ? feedShort.recap.titleMinScale : weeklyRecapPage.titleMinScale
+                }
                 style={[typeStyle('noticeTitle', tokens), { color: colors.ink }]}
               >
                 {words.title}

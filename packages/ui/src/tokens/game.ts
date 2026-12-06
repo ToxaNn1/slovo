@@ -268,6 +268,16 @@ export const crossingCrosswordLayout = {
   coachRing: 3,
   pathGap: 4,
   coachSweep: 1100,
+  /**
+   * A window under `below` points tall (iPhone SE, 667): the grid shrinks to
+   * `minCell` at least, the clue bar's kept height and then the Letter Wheel
+   * giving up the rest; a cell's number is `number` points at least, and its
+   * corners round with the cell, so the number keeps to its top-left corner
+   * clear of the letter and the selected cell's ring (app pass 06.12: cells of
+   * 22 points carried numbers of about 4, on the ring or over a letter, over
+   * free room).
+   */
+  short: { below: 700, minCell: 30, number: 8 },
 } as const;
 
 /**

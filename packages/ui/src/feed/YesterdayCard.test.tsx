@@ -8,10 +8,10 @@ import {
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Dimensions, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
-import { entryCardFrame, quizOption, swipeStampLayout, yesterdayCard } from '../tokens';
+import { entryCardFrame, feedShort, quizOption, swipeStampLayout, yesterdayCard } from '../tokens';
 
 const strings = testStrings({
   feedNotices: {
@@ -184,6 +184,66 @@ describe('the Yesterday card', () => {
     expect(screen.getByTestId('yesterday-option-0-face')).toHaveStyle({
       paddingVertical: quizOption.paddingVertical,
     });
+  });
+
+  // App pass 06.12: on iPhone SE under «Твій тиждень» the second option was cut, with no sign the card scrolls.
+  describe('filled, while its frame is too short for every option', () => {
+    const scroll = () => screen.getByTestId('feed-notice-yesterday-scroll');
+    const more = () =>
+      screen.queryByTestId('feed-notice-yesterday-more', { includeHiddenElements: true });
+    async function layOut({ height, content }: { height: number; content: number }) {
+      await fireEvent(scroll(), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
+      });
+      await fireEvent(scroll(), 'contentSizeChange', 360, content);
+    }
+
+    it('fades its foot with an arrow while options lie below', async () => {
+      await renderFeed({ fill: true });
+      await layOut({ height: 240, content: 380 });
+      expect(more()).toBeTruthy();
+    });
+
+    it('drops the sign once scrolled to its end', async () => {
+      await renderFeed({ fill: true });
+      await layOut({ height: 240, content: 380 });
+      await fireEvent(scroll(), 'scrollEndDrag', {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 140 },
+          layoutMeasurement: { width: 360, height: 240 },
+        },
+      });
+      expect(more()).toBeNull();
+    });
+
+    it('shows no sign when every option fits', async () => {
+      await renderFeed({ fill: true });
+      await layOut({ height: 380, content: 380 });
+      expect(more()).toBeNull();
+    });
+  });
+
+  it('on the smallest phone sits tighter, its parts and options closer and its padding less', async () => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, height: 667 } });
+    try {
+      await renderFeed({ fill: true });
+      expect(screen.getByTestId('yesterday-options')).toHaveStyle({
+        gap: feedShort.yesterday.optionGap,
+      });
+      expect(screen.getByTestId('yesterday-answers')).toHaveStyle({
+        gap: feedShort.yesterday.gap,
+      });
+      const content = StyleSheet.flatten(
+        (scroll().props as { contentContainerStyle: StyleProp<ViewStyle> }).contentContainerStyle,
+      );
+      expect(content).toMatchObject({ padding: feedShort.padding, gap: feedShort.yesterday.gap });
+    } finally {
+      Dimensions.set({ window });
+    }
+    function scroll() {
+      return screen.getByTestId('feed-notice-yesterday-scroll');
+    }
   });
 
   it('lights a right pick with a check, says «Spot on!» and gives the answer', async () => {

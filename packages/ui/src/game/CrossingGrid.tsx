@@ -30,10 +30,9 @@ import {
   roleAt,
   roleSize,
   roleTextSize,
-  type TypeRole,
   typeStyle,
 } from '../tokens';
-import { cellInk, cellLetterSize } from './crossing-cell-ink';
+import { cellInk, cellLetterSize, cellNumberSize } from './crossing-cell-ink';
 import { ease } from './round-motion';
 
 /**
@@ -96,9 +95,16 @@ export function CrossingGrid({
   }, []);
   const columns = Math.max(0, ...cells.map((row) => row.length));
   const [room, setRoom] = useState<{ width: number; height: number }>();
-  const side = crossingCellSide(room, cells.length, columns);
+  const { fontScale, height: windowHeight } = useWindowDimensions();
+  const { cell: boardCell, short } = crossingCrosswordLayout;
+  // On iPhone SE the cell keeps a larger least side, a readable number and corners that
+  // round with it (app pass 06.12).
+  const shortWindow = windowHeight < short.below;
+  const minCell = shortWindow ? short.minCell : crossingCrosswordLayout.minCell;
+  const numberLeast = shortWindow ? short.number : 0;
+  const side = crossingCellSide(room, cells.length, columns, minCell);
   const size = { width: side, height: side };
-  const { fontScale } = useWindowDimensions();
+  const radius = shortWindow ? Math.min(radii.tile, (radii.tile * side) / boardCell) : radii.tile;
   const digits = Math.max(
     0,
     ...cells
@@ -107,8 +113,7 @@ export function CrossingGrid({
         cell.kind === 'cell' && cell.number !== undefined ? String(cell.number).length : 0,
       ),
   );
-  const letterSize = cellLetterSize(side, fontScale, digits, radii.tile);
-  const { cell: boardCell, minCell } = crossingCrosswordLayout;
+  const letterSize = cellLetterSize(side, fontScale, digits, radius, numberLeast);
   const span = (cell: number) =>
     cells.length * (cell + offsetShadow.rest.depth) +
     (cells.length - 1) * crossingCrosswordLayout.cellGap;
@@ -133,7 +138,7 @@ export function CrossingGrid({
                   style={[
                     styles.cell,
                     size,
-                    { backgroundColor: colors.silhouette, borderRadius: radii.tile },
+                    { backgroundColor: colors.silhouette, borderRadius: radius },
                   ]}
                 />
               ) : (
@@ -143,6 +148,8 @@ export function CrossingGrid({
                   cell={cell}
                   side={side}
                   letterSize={letterSize}
+                  radius={radius}
+                  numberLeast={numberLeast}
                   row={r}
                   column={c}
                   onSelect={select}
@@ -166,8 +173,10 @@ function crossingCellSide(
   room: { readonly width: number; readonly height: number } | undefined,
   rows: number,
   columns: number,
+  /** The least side: the board's least, or the short window's. */
+  minCell: number,
 ): number {
-  const { cell: boardCell, minCell, cellGap } = crossingCrosswordLayout;
+  const { cell: boardCell, cellGap } = crossingCrosswordLayout;
   if (room === undefined) return boardCell;
   const edge = offsetShadow.rest.depth;
   return Math.max(
@@ -180,13 +189,6 @@ function crossingCellSide(
   );
 }
 
-/** A type role's size scaled with a cell drawn smaller than the board's. */
-function scaledRole(role: TypeRole, side: number) {
-  const ratio = side / crossingCrosswordLayout.cell;
-  const { fontSize, lineHeight } = roleSize(role);
-  return { fontSize: fontSize * ratio, lineHeight: lineHeight * ratio };
-}
-
 /** A white cell: a tile that pops once as its Word is solved; drawn again only when its props change. */
 interface CellProps {
   testID: string;
@@ -195,6 +197,10 @@ interface CellProps {
   side: number;
   /** The letter's size, the same in every cell: it follows the cell, never the text size. */
   letterSize: number;
+  /** The face's corner radius, which rounds with a shrunk cell on a short window. */
+  radius: number;
+  /** The least size of the cell's number, which then keeps to its corner; 0 for none. */
+  numberLeast: number;
   row: number;
   column: number;
   onSelect: (place: CrosswordPlace) => void;
@@ -205,6 +211,8 @@ const Cell = memo(function Cell({
   cell,
   side,
   letterSize,
+  radius,
+  numberLeast,
   row,
   column,
   onSelect,
@@ -238,7 +246,7 @@ const Cell = memo(function Cell({
   const { fontScale } = useWindowDimensions();
   const border = cell.current ? crosswordLayout.ring : 0;
   const digits = cell.number === undefined ? 0 : String(cell.number).length;
-  const cellLayout = cellInk(side, letterSize, fontScale, digits, border, tokens.radii.tile);
+  const cellLayout = cellInk(side, letterSize, fontScale, digits, border, radius, numberLeast);
   const numberPlace =
     cellLayout.number.kind === 'corner'
       ? { left: cellLayout.number.left, top: cellLayout.number.top }
@@ -249,6 +257,7 @@ const Cell = memo(function Cell({
       <PressedTile
         testID={testID}
         tone={cell.solved ? 'accent' : 'tile'}
+        radius={radius}
         {...slop}
         accessibilityLabel={cell.label}
         accessibilityState={{ selected: cell.current }}
@@ -281,7 +290,7 @@ const Cell = memo(function Cell({
             {...roleTextSize('crosswordCellNumber')}
             style={[
               typeStyle('crosswordCellNumber', tokens),
-              scaledRole('crosswordCellNumber', side),
+              cellNumberSize(side, numberLeast),
               styles.cellNumber,
               numberPlace,
               { color: ink },
@@ -304,6 +313,8 @@ function sameCell(before: CellProps, after: CellProps) {
     before.testID === after.testID &&
     before.side === after.side &&
     before.letterSize === after.letterSize &&
+    before.radius === after.radius &&
+    before.numberLeast === after.numberLeast &&
     before.row === after.row &&
     before.column === after.column &&
     before.onSelect === after.onSelect &&

@@ -15,12 +15,14 @@ import { useCascade } from '../primitives/useCascade';
 import { useFeedPage } from '../primitives/FeedPage';
 import {
   entryCardFrame,
+  feedShort,
   swipeStampLayout,
   typeStyle,
   yesterdayCard,
   roleTextSize,
 } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
+import { useShortFeed } from './feed-short';
 
 /**
  * Yesterday «Памʼятаєш учорашнє слово?» (board f5): the day before's Word of
@@ -54,6 +56,9 @@ export function YesterdayCard({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const turnActions = useFeedPage().turnActions;
+  // On iPhone SE tighter, so its options fit under «Твій тиждень» (app pass 06.12).
+  const short = useShortFeed();
+  const gap = short ? feedShort.yesterday.gap : yesterdayCard.gap;
   const gameHaptics = useGameHaptics();
   const entered = useCascade(0, {
     variant: 'rise',
@@ -115,8 +120,13 @@ export function YesterdayCard({
         : strings.feedNotices.yesterday.wrong;
   return (
     <Animated.View testID="yesterday" style={[entered, fill && styles.fill]}>
-      <FeedNoticeCard notice="yesterday" gap={yesterdayCard.gap} fill={fill}>
-        <View style={styles.part}>
+      <FeedNoticeCard
+        notice="yesterday"
+        gap={gap}
+        fill={fill}
+        {...(short ? { padding: feedShort.padding } : {})}
+      >
+        <View style={{ gap }}>
           <Text
             {...roleTextSize('yesterdayTitle')}
             accessibilityRole="header"
@@ -135,8 +145,11 @@ export function YesterdayCard({
             {capitalised(word.lemma, voice.accessibilityLanguage)}
           </Text>
         </View>
-        <View testID="yesterday-answers" style={[styles.part, fill && styles.bottom]}>
-          <View testID="yesterday-options" style={styles.options}>
+        <View testID="yesterday-answers" style={[{ gap }, fill && styles.bottom]}>
+          <View
+            testID="yesterday-options"
+            style={{ gap: short ? feedShort.yesterday.optionGap : yesterdayCard.optionGap }}
+          >
             {quiz.meanings.map((meaning, place) => (
               <QuizOption
                 key={String(place)}
@@ -174,10 +187,7 @@ const styles = StyleSheet.create({
   // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
   // and its offset shadow, as the Quick Question does (owner, 23.11).
   fill: { flex: 1, paddingBottom: swipeStampLayout.room + entryCardFrame.shadow },
-  part: { gap: yesterdayCard.gap },
   // The auto margin takes the free room, so the answers sit at the card's bottom (owner, 23.11).
   bottom: { marginTop: 'auto' },
-  // A clear gap from the bottom of an option's edge to the next option (owner, 16.11).
-  options: { gap: yesterdayCard.optionGap },
   verdict: { minHeight: yesterdayCard.verdictHeight },
 });

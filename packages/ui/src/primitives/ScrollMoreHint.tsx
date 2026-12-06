@@ -17,6 +17,8 @@ export interface ScrollMore {
   readonly onLayout: (event: LayoutChangeEvent) => void;
   readonly onContentSizeChange: (width: number, height: number) => void;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** The bottom of the box in its content's points, as a page's `PagerScrollView` tells it. */
+  readonly onScrolledTo: (depth: number) => void;
 }
 
 /**
@@ -37,6 +39,12 @@ export function useScrollMore(): ScrollMore {
     onScroll: ({ nativeEvent }) => {
       const offset = nativeEvent.contentOffset.y;
       setBox((now) => (now.offset === offset ? now : { ...now, offset }));
+    },
+    onScrolledTo: (depth) => {
+      setBox((now) => {
+        const offset = Math.max(depth - now.height, 0);
+        return now.offset === offset ? now : { ...now, offset };
+      });
     },
   };
 }

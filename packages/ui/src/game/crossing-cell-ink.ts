@@ -17,6 +17,17 @@ export interface CellInk {
   readonly letterDrop: number;
 }
 
+/**
+ * A cell number's size in a white cell of `side`: the board's, scaled with
+ * the cell, but never under `least` points (its line as tall as its size).
+ */
+export function cellNumberSize(side: number, least = 0): { fontSize: number; lineHeight: number } {
+  const ratio = side / crossingCrosswordLayout.cell;
+  const { fontSize, lineHeight } = roleSize('crosswordCellNumber');
+  const grow = Math.max(1, least / (fontSize * ratio));
+  return { fontSize: fontSize * ratio * grow, lineHeight: lineHeight * ratio * grow };
+}
+
 /** How many steps the search for the largest letter takes: well under a tenth of a point. */
 const FIT_STEPS = 16;
 
@@ -33,10 +44,16 @@ export function cellLetterSize(
   fontScale: number,
   digits: number,
   radius: number,
+  /**
+   * The least size of the cell's number, as `cellNumberSize` takes it; a
+   * number with one keeps to its corner and the letter shrinks under it.
+   */
+  numberLeast = 0,
 ): number {
   const board = roleSize('crosswordCellLetter').fontSize * (side / crossingCrosswordLayout.cell);
   const { ring } = crosswordLayout;
-  const fits = (size: number) => layOut(side, size, fontScale, digits, ring, radius).fits;
+  const fits = (size: number) =>
+    layOut(side, size, fontScale, digits, ring, radius, numberLeast).fits;
   if (fits(board)) return board;
   let low = 0;
   let high = board;
@@ -66,8 +83,17 @@ export function cellInk(
   digits: number,
   ring: number,
   radius: number,
+  numberLeast = 0,
 ): CellInk {
-  const { number, letterDrop } = layOut(side, letterSize, fontScale, digits, ring, radius);
+  const { number, letterDrop } = layOut(
+    side,
+    letterSize,
+    fontScale,
+    digits,
+    ring,
+    radius,
+    numberLeast,
+  );
   return { number, letterDrop };
 }
 
@@ -78,19 +104,20 @@ function layOut(
   digits: number,
   ring: number,
   radius: number,
+  numberLeast: number,
 ): CellInk & { readonly fits: boolean } {
   const ratio = side / crossingCrosswordLayout.cell;
   const baseLeft = Math.max(crosswordLayout.cellNumberLeft * ratio, crosswordLayout.ring);
   const baseTop = Math.max(crosswordLayout.cellNumberTop * ratio, crosswordLayout.ring);
   const scale = Math.min(fontScale, fontScaleCap.number);
-  const numberRole = roleSize('crosswordCellNumber');
+  const numberRole = cellNumberSize(side, numberLeast);
   const capital = crossingCrosswordLayout.capHeight * letterSize;
   const capitalTop = (side - capital) / 2;
   const letterFits = (drop: number) =>
     capitalInside(side, letterSize, capitalTop + drop, ring, radius);
   /** How far the letter moves down under a number whose box starts `top` down, and whether it fits. */
   const under = (top: number) => {
-    const numberBottom = top + numberRole.lineHeight * ratio * scale;
+    const numberBottom = top + numberRole.lineHeight * scale;
     const drop = Math.max(0, numberBottom + crossingCrosswordLayout.numberGap - capitalTop);
     const most = Math.max(0, capitalTop - top);
     return { fits: letterFits(drop), letterDrop: Math.min(drop, most) };
@@ -102,14 +129,15 @@ function layOut(
   });
   if (digits === 0)
     return { number: corner(baseLeft, baseTop), letterDrop: 0, fits: letterFits(0) };
-  if (ring === 0) return { number: corner(baseLeft, baseTop), ...under(baseTop) };
+  // A number with a least size keeps one place, inside the selected cell's ring, selected or not.
+  const kept = numberLeast > 0 ? crosswordLayout.ring : ring;
+  if (kept === 0) return { number: corner(baseLeft, baseTop), ...under(baseTop) };
   // The corner's nearest point inside the ring: where its inner curve crosses the diagonal.
-  const left = Math.max(baseLeft, ringCorner(side, radius, ring));
-  const top = Math.max(baseTop, insideRing(side, radius, ring, left));
+  const left = Math.max(baseLeft, ringCorner(side, radius, kept));
+  const top = Math.max(baseTop, insideRing(side, radius, kept, left));
   const inCorner = under(top);
-  if (inCorner.fits) return { number: corner(left, top), ...inCorner };
-  const halfWidth =
-    (digits * crossingCrosswordLayout.digitWidth * numberRole.fontSize * ratio * scale) / 2;
+  if (inCorner.fits || numberLeast > 0) return { number: corner(left, top), ...inCorner };
+  const halfWidth = (digits * crossingCrosswordLayout.digitWidth * numberRole.fontSize * scale) / 2;
   const middleTop = insideRing(side, radius, ring, side / 2 - halfWidth);
   return { number: { kind: 'middle', top: middleTop - ring }, ...under(middleTop) };
 }
