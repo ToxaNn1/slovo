@@ -690,9 +690,10 @@ describe('the Feed', () => {
       const { feed } = app;
       await readToTheEnd(feed, time);
 
+      // The reader is away: the day opens at once, on its Word of the Day.
       time.advance(2 * 60 * 60_000);
       await app.resume();
-      const newCycle = [await feed.next(), await feed.next(), await feed.next()];
+      const newCycle = [feed.cards[feed.position], await feed.next(), await feed.next()];
 
       expect(wordOfTheDayOf(newCycle[0])).toEqual({ year: 2026, month: 10, day: 12 });
       // Nothing is Seen in the new Cycle: every Word comes again.
@@ -744,9 +745,11 @@ describe('the Feed', () => {
       const { feed } = app;
       await readToTheEnd(feed, time);
       const end = feed.cards.length - 1;
-      // A new local day starts, and the composition turns to it.
+      // A new local day starts with a card on screen, and the composition turns to it.
+      await feed.show(end - 1);
       time.advance(2 * 60 * 60_000);
       await app.resume();
+      await feed.show(undefined);
       let letThrough: () => void = () => undefined;
       const came = new Promise<void>((resolve) => {
         held = { came: resolve, through: new Promise((resolve) => (letThrough = resolve)) };
@@ -926,6 +929,7 @@ describe('the Word of the Day in the Feed', () => {
     const time = fakeClock('2026-10-11T23:58:00+03:00');
     const app = await runApp({ clock: time.clock });
     const { feed } = app;
+    await feed.show(0);
     await feed.next();
 
     // The shell's timer tells the composition when the next local day starts.
@@ -946,7 +950,7 @@ describe('the Word of the Day in the Feed', () => {
     const told: unknown[] = [];
     feed.subscribe(() => told.push(feed.today));
     expect(feed.today).toEqual({ year: 2026, month: 10, day: 11 });
-    await feed.next();
+    await feed.show(0);
 
     // Midnight passes, and nothing tells the composition yet: the Feed keeps the day it turned to.
     time.advance(5 * 60_000);
@@ -958,25 +962,35 @@ describe('the Word of the Day in the Feed', () => {
     expect(wordOfTheDayOf(await feed.next())).toEqual({ year: 2026, month: 10, day: 12 });
   });
 
-  it('comes next, in place of the card got ready the day before, when the app comes back from the background on a new local day', async () => {
+  it('opens the new local day on its Word of the Day, in place of the card got ready the day before, when the app comes back from the background on a new local day', async () => {
     const time = fakeClock('2026-10-11T23:58:00+03:00');
     const app = await runApp({ clock: time.clock });
     const { feed } = app;
     await feed.show(0);
     await feed.show(undefined);
+    /** The reader's position each subscriber call finds. */
+    const told: number[] = [];
+    feed.subscribe(() => told.push(feed.position));
 
     time.advance(8 * 60 * 60_000);
     await app.resume();
-    await feed.show(0);
 
+    // The reader's place is on it before the shell tells the card on screen.
     expect(feed.cards).toHaveLength(2);
+    expect(feed.position).toBe(1);
     expect(wordOfTheDayOf(feed.cards[1])).toEqual({ year: 2026, month: 10, day: 12 });
     expect(feed.cards[1]?.entryId).not.toBe(feed.cards[0]?.entryId);
+    expect(told.at(-1)).toBe(1);
+
+    await feed.show(feed.position);
+    expect(feed.position).toBe(1);
+    expect(feed.cards.filter((card) => wordOfTheDayOf(card)?.day === 12)).toHaveLength(1);
   });
 
-  it('comes next, in place of the card got ready the day before, when the app comes back to a new local day before the composition turns to it', async () => {
+  it('opens the new local day on its Word of the Day when the app comes back to a new local day before the composition turns to it', async () => {
+    const records = new Map<string, string>();
     const time = fakeClock('2026-10-11T23:58:00+03:00');
-    const app = await runApp({ clock: time.clock });
+    const app = await runApp({ records, clock: time.clock });
     const { feed } = app;
     await feed.show(0);
     await feed.show(undefined);
@@ -986,8 +1000,54 @@ describe('the Word of the Day in the Feed', () => {
     await feed.show(0);
     await app.resume();
 
-    expect(feed.cards).toHaveLength(2);
+    // On screen, it has the next card ready after it.
+    expect(feed.cards).toHaveLength(3);
+    expect(feed.position).toBe(1);
     expect(wordOfTheDayOf(feed.cards[1])).toEqual({ year: 2026, month: 10, day: 12 });
+    expect(wordOfTheDayOf(feed.cards[2])).toBeUndefined();
+    // The card that came back for a moment was not read, and the reader's place is kept on the Word of the Day.
+    expect(records.has(`feed.seen.${feed.cards[0]?.entryId ?? ''}`)).toBe(false);
+    const reopened = await run({ records, clock: time.clock });
+    expect(reopened.cards[reopened.startPosition]?.entryId).toBe(feed.cards[1]?.entryId);
+  });
+
+  it('opens the new local day on its Word of the Day when the reader comes back to the Feed from another screen on a new local day', async () => {
+    const time = fakeClock('2026-10-11T23:58:00+03:00');
+    const app = await runApp({ clock: time.clock });
+    const { feed } = app;
+    await feed.show(0);
+    await feed.show(1);
+    await feed.show(2);
+    // The reader goes back a card, then to another screen, where midnight passes.
+    await feed.show(1);
+    await feed.show(undefined);
+    const before = feed.cards.length;
+
+    time.advance(5 * 60_000);
+    await app.resume();
+
+    expect(feed.position).toBe(feed.cards.length - 1);
+    expect(wordOfTheDayOf(feed.cards[feed.position])).toEqual({ year: 2026, month: 10, day: 12 });
+    // The cards of the day before stay behind it, to go back to.
+    expect(feed.cards.length).toBeGreaterThanOrEqual(before);
+  });
+
+  it('keeps the reader on the card they swiped to once back on a new local day, and gives the Word of the Day next', async () => {
+    const time = fakeClock('2026-10-11T23:58:00+03:00');
+    const app = await runApp({ clock: time.clock });
+    const { feed } = app;
+    await feed.show(0);
+    await feed.show(undefined);
+
+    // Back before the composition hears of it, and on to the next card.
+    time.advance(8 * 60 * 60_000);
+    await feed.show(0);
+    await feed.show(1);
+    await app.resume();
+
+    expect(feed.position).toBe(1);
+    expect(wordOfTheDayOf(feed.cards[1])).toBeUndefined();
+    expect(wordOfTheDayOf(feed.cards[2])).toEqual({ year: 2026, month: 10, day: 12 });
   });
 
   it('keeps the card got ready the day before when a new local day starts with a card on screen, and comes after the next swipe', async () => {

@@ -185,7 +185,7 @@ export { type ProgressState } from './progress/progress';
 export { BREAK_DAYS_AT_MOST } from './progress/streak';
 export type { CrosswordSolve, XpLogState } from './progress/xp-log';
 export type { BadgeState } from './progress/badges';
-export { totalFor, type LevelMilestone, type LevelState } from './progress/levels';
+export { totalFor, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
 export { type WeeklyRecapModel } from './feed/weekly-recap';
 export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';

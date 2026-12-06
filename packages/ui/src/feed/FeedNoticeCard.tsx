@@ -1,10 +1,4 @@
-import {
-  ENOUGH_FOR_TODAY_SEEN,
-  sentences,
-  type FeedNotice,
-  type FirstWeekDay,
-  type LevelMilestone,
-} from '@slovo/core';
+import { ENOUGH_FOR_TODAY_SEEN, sentences, type FeedNotice, type FirstWeekDay } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -256,12 +250,12 @@ export function NotificationAskCard({
 }
 
 /**
- * The level-milestone card at Levels 5, 10 and 20: the Level with the
- * Edition's name for it, and a suggestion of a wider rarity or a new
+ * The level-milestone card at Levels 5, 10 and 20: the reader's Level, the
+ * milestone or past it, with the Edition's name for it, and a suggestion of a wider rarity or a new
  * Category that forces nothing, so it has no button; a swipe closes it
  * (ADR 0066).
  */
-export function LevelMilestoneCard({ level, name }: { level: LevelMilestone; name: string }) {
+export function LevelMilestoneCard({ level, name }: { level: number; name: string }) {
   const { strings, mixPlace } = useEdition();
   const { title, message } = strings.feedNotices.levelMilestone;
   return (

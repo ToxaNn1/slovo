@@ -168,12 +168,17 @@ export interface Feed {
  * same local day, and otherwise on the Word of the Day.
  *
  * The Feed follows `dayTurned`, the local day the composition turns to. A day
- * the Feed hasn't opened with its Word of the Day yet
- * opens with it at the first `show` report on that day, or at once when one
- * came before the composition turned to it: the Word of the Day comes next,
- * in place of a card got ready the day before that the reader hasn't
- * reached. A Feed left open over midnight so keeps the card got ready the day
- * before, and the Word of the Day comes after the next swipe.
+ * the Feed hasn't opened with its Word of the Day yet opens on it at once
+ * while the reader is not reading: no card is on screen (the app in the
+ * background, another screen), or the card on screen only came back on that
+ * day and the reader hasn't swiped since. Its card comes last, in place of a
+ * card got ready the day before that the reader hasn't reached, and the
+ * reader's place goes to it, so the reader comes back to the day's Word of
+ * the Day, never to the day before's under the new date. With a card on
+ * screen the reader is reading, such as in a Feed left open over midnight,
+ * that card stays: the Word of the Day comes next, in place of the card got
+ * ready the day before once the card on screen is reported on the new day,
+ * else after the next swipe.
  *
  * After the Cycle's last unseen Entry comes the end-of-Cycle card, and the
  * card after that starts a new Cycle: nothing Seen, a new shuffle from a new

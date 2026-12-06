@@ -28,7 +28,10 @@ export interface StreakState {
    * 0 once a missed day breaks it.
    */
   readonly streak: number;
-  /** The Best Streak: the longest Streak there has ever been. */
+  /**
+   * The Best Streak: the longest Streak there has ever been, also one that
+   * runs past today, when the clock went back to a day before an Active Day.
+   */
   readonly bestStreak: number;
   /** The Streak freezes held now; none with freezes off. */
   readonly freezesHeld: number;
@@ -126,6 +129,15 @@ export function deriveStreak({
     }
   }
   if (active.has(todayNumber) && !paused.has(todayNumber)) activeDay(todayNumber);
+  // Active Days ahead of today, kept before the clock went back a day: they
+  // still count in the Best Streak, which so never shrinks, and in nothing else.
+  let ahead = kept(todayNumber) ? streak : 0;
+  for (let day = todayNumber + 1, last = Math.max(...active); day <= last; day += 1) {
+    if (active.has(day) && !paused.has(day)) {
+      ahead += 1;
+      bestStreak = Math.max(bestStreak, ahead);
+    } else if (!kept(day)) ahead = 0;
+  }
 
   return {
     streak,

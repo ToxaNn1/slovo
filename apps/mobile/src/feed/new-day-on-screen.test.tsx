@@ -21,8 +21,23 @@ import { listen } from '../shell/lifecycle';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
 
-// The app in the foreground, where the Feed gets its next card ready.
-jest.mock('../foreground/in-foreground', () => ({ useInForeground: () => true }));
+/** Whether the app is in the foreground, as the screens read it: it follows the fake app state. */
+const mockForeground = { active: true, listeners: new Set<() => void>() };
+
+// The app in the foreground, where the Feed gets its next card ready, until the test moves it.
+jest.mock('../foreground/in-foreground', () => {
+  const { useSyncExternalStore } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useInForeground: () =>
+      useSyncExternalStore(
+        (listener: () => void) => {
+          mockForeground.listeners.add(listener);
+          return () => mockForeground.listeners.delete(listener);
+        },
+        () => mockForeground.active,
+      ),
+  };
+});
 
 /** The time the fake timers keep, in the reader's time zone, so moving the timers moves the clock. */
 const clock: Clock = { now: () => new Date(Date.now()), timeZone: () => 'Europe/Kyiv' };
@@ -67,6 +82,8 @@ function fakeAppState() {
     source,
     moveTo(state: AppStateStatus) {
       source.currentState = state;
+      mockForeground.active = state === 'active';
+      for (const listener of mockForeground.listeners) listener();
       for (const listener of listeners) listener(state);
     },
   };
@@ -82,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockForeground.active = true;
   stopLifecycle();
   jest.useRealTimers();
   screenSettled();
@@ -177,7 +195,7 @@ describe('the Feed on a new local day', () => {
     expect(screen.getByText('Слово дня · 04.11', hidden)).toBeTruthy();
   });
 
-  it('shows the new date in its header and the new Word of the Day next, on a return to the foreground on a new day', async () => {
+  it('shows the new date in its header and the new Word of the Day on screen, on a return to the foreground on a new day', async () => {
     const appState = fakeAppState();
     await openApp(appState.source);
     expectTuesday();
@@ -193,7 +211,12 @@ describe('the Feed on a new local day', () => {
 
     expect(screen.getByText('ср, 4 листопада', hidden)).toBeTruthy();
     expect(screen.queryByText('вт, 3 листопада', hidden)).toBeNull();
-    await swipeUp();
+    // No swipe: the reader comes back to the new day's Word of the Day, not the day before's.
+    const { cards, position } = composition.feed;
+    expect(cards[position]).toMatchObject({
+      kind: 'word',
+      wordOfTheDay: { year: 2026, month: 11, day: 4 },
+    });
     expect(screen.getByText('Слово дня · 04.11', hidden)).toBeTruthy();
   });
 });

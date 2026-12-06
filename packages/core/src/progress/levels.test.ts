@@ -336,9 +336,9 @@ describe('the level-milestone Feed Notices', () => {
     expect(await milestonesIn((await run({ records: at20 })).app)).toEqual([
       expect.objectContaining({ level: 20, name: 'Grove' }),
     ]);
-    // Level 11 brings no milestone of its own: the one of level 10, still open, comes first.
+    // Level 11 brings no milestone of its own: the one of level 10, still open, comes, saying the reader's Level.
     expect(await milestonesIn((await run({ records: at11 })).app)).toEqual([
-      expect.objectContaining({ level: 10 }),
+      expect.objectContaining({ milestone: 10, level: 11, name: 'Sapling' }),
     ]);
   });
 
