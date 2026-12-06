@@ -633,6 +633,12 @@ describe('GameRound', () => {
 
   it.each([
     ['all Words', ['candid', 'ardent', 'brittle', 'dour'], 'roundOptionWord'],
+    // The Stress mark is no letter of its own: a 14-letter Word keeps the large word tier.
+    [
+      'a stressed Word of 14 letters among Words',
+      ['candid', 'circumspe\u0301ction', 'brittle', 'dour'],
+      'roundOptionWord',
+    ],
     [
       'a sentence among Words',
       ['candid', 'open and honest', 'brittle', 'dour'],
@@ -658,11 +664,11 @@ describe('GameRound', () => {
         round: { ...round, options: texts.map((text) => ({ text, stressedVowels: [] })) },
       });
 
-      const { fontSize, fontFamily } = typeStyle(role, coreTokens);
+      const { fontSize, fontFamily, fontWeight } = typeStyle(role, coreTokens);
       texts.forEach((text, place) => {
         expect(
           within(screen.getByTestId(`game-option-${String(place)}`)).getByText(text),
-        ).toHaveStyle({ fontSize, fontFamily });
+        ).toHaveStyle({ fontSize, fontFamily, fontWeight });
       });
     },
   );
