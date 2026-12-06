@@ -21,6 +21,11 @@ export interface CompositionDependencies {
    * tests of other features, the first Cycle orders every Word alike.
    */
   starterWords?: readonly string[];
+  /**
+   * The names of the Saved lists the app keeps itself, in the Edition's words
+   * («Улюблене»), which no Collection may take; without it, none.
+   */
+  reservedCollectionNames?: readonly string[];
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
   gameModes?: readonly GameMode[];

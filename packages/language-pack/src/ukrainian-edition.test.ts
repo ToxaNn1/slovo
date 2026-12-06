@@ -17,6 +17,13 @@ describe('the UA Edition', () => {
       expressionPunctuation: [',', '—'],
       apostrophes: ['ʼ', "'", '’'],
       sortLocale: 'uk',
+      // The Ukrainian layout on the keys of a Latin keyboard, so Search reads «j,hex» as «обруч».
+      latinKeys: Object.fromEntries(
+        Array.from("qwertyuiop[]asdfghjkl;'zxcvbnm,.`", (key, index) => [
+          key,
+          Array.from('йцукенгшщзхїфівапролджєячсмитьбюʼ')[index],
+        ]),
+      ),
       reflexiveEndings: ['ся', 'сь'],
       keyboard: ['й ц у к е н г ш щ з х', 'ф і в а п р о л д ж є', 'я ч с м и т ь б ю ї ґ'].map(
         (row) => row.split(' '),

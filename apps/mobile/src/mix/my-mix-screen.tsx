@@ -1,4 +1,4 @@
-import { BackHeader, space, typeStyle, useEdition, useTokens } from '@slovo/ui';
+import { BackHeader, space, typeStyle, UndoToastProvider, useEdition, useTokens } from '@slovo/ui';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,38 +28,41 @@ export function MyMixScreen({
   const count = useMixCount();
 
   return (
-    <SafeAreaView
-      testID="mix"
-      edges={['top']}
-      style={[styles.screen, { backgroundColor: colors.background }]}
-    >
-      <View style={styles.bar}>
-        <View style={styles.title}>
-          <BackHeader
-            titleRole="screenTitle"
-            title={strings.title}
-            back={back === undefined ? undefined : { ...back, testID: 'mix-back' }}
-          />
-        </View>
-        <Text
-          testID="mix-selected"
-          {...voice}
-          accessibilityLabel={count.label}
-          numberOfLines={1}
-          style={[typeStyle('progressCount', tokens), styles.count, { color: colors.muted }]}
-        >
-          {count.text}
-        </Text>
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        testID="mix-scroll"
-        contentContainerStyle={styles.content}
+    // A tap that would take out the Mix's last Category says so in a toast.
+    <UndoToastProvider>
+      <SafeAreaView
+        testID="mix"
+        edges={['top']}
+        style={[styles.screen, { backgroundColor: colors.background }]}
       >
-        <MixChoices />
-      </ScrollView>
-    </SafeAreaView>
+        <View style={styles.bar}>
+          <View style={styles.title}>
+            <BackHeader
+              titleRole="screenTitle"
+              title={strings.title}
+              back={back === undefined ? undefined : { ...back, testID: 'mix-back' }}
+            />
+          </View>
+          <Text
+            testID="mix-selected"
+            {...voice}
+            accessibilityLabel={count.label}
+            numberOfLines={1}
+            style={[typeStyle('progressCount', tokens), styles.count, { color: colors.muted }]}
+          >
+            {count.text}
+          </Text>
+        </View>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          testID="mix-scroll"
+          contentContainerStyle={styles.content}
+        >
+          <MixChoices />
+        </ScrollView>
+      </SafeAreaView>
+    </UndoToastProvider>
   );
 }
 

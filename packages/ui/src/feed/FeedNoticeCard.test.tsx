@@ -12,6 +12,7 @@ import {
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -21,8 +22,18 @@ const strings = testStrings({
       body: '{n} cards behind you.',
       keepGoing: 'Keep going',
     },
-    notificationExplainer: { title: 'Send the word?', message: 'Two a day at most.', yes: 'Yes' },
-    notificationReask: { title: 'Once more?', message: 'The word each morning.', yes: 'Yes' },
+    notificationExplainer: {
+      title: 'Send the word?',
+      message: 'Two a day at most.',
+      yes: 'Yes',
+      later: 'Later',
+    },
+    notificationReask: {
+      title: 'Once more?',
+      message: 'The word each morning.',
+      yes: 'Yes',
+      later: 'Later',
+    },
     levelMilestone: {
       title: 'Level {level}: {name}',
       message: {
@@ -66,12 +77,15 @@ async function renderFeed(
   turnToNext: () => void = jest.fn(),
   mixPlace: MixPlace = 'tab',
 ) {
+  // A card that fills its page scrolls inside it, through the gesture root the app puts at its root.
   await render(
-    <EditionProvider edition={{ locale: 'en' }} strings={strings} mixPlace={mixPlace}>
-      <HapticsProvider haptics={haptics}>
-        <FeedPage page={{ phase: 'current', inPager: true, turnToNext }}>{notice}</FeedPage>
-      </HapticsProvider>
-    </EditionProvider>,
+    <GestureHandlerRootView>
+      <EditionProvider edition={{ locale: 'en' }} strings={strings} mixPlace={mixPlace}>
+        <HapticsProvider haptics={haptics}>
+          <FeedPage page={{ phase: 'current', inPager: true, turnToNext }}>{notice}</FeedPage>
+        </HapticsProvider>
+      </EditionProvider>
+    </GestureHandlerRootView>,
   );
 }
 
@@ -141,6 +155,20 @@ describe('the notification explainer card', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
 
     expect(onYes).toHaveBeenCalledTimes(1);
+    expect(turnToNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns to the next card on «Later» without asking, as a swipe past it would', async () => {
+    const turnToNext = jest.fn();
+    const onYes = jest.fn();
+    await renderFeed(
+      <NotificationAskCard notice="notificationExplainer" onYes={onYes} />,
+      turnToNext,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Later' }));
+
+    expect(onYes).not.toHaveBeenCalled();
     expect(turnToNext).toHaveBeenCalledTimes(1);
   });
 

@@ -438,8 +438,8 @@ export const gameTypeRoles = {
   reviewTitle: role('word', '800', 15, 15),
   /** The ✓ or ✗ on a Round's mark in the Game Review. */
   reviewMark: role('word', '900', 15, 15),
-  /** A Round's Lemma in the Game Review. */
-  reviewWord: role('ui', '700', 15, 17),
+  /** A Round's Lemma in the Game Review; the line leaves room for the stress mark over «і». */
+  reviewWord: role('ui', '700', 15, 21),
   /** The title on the red panel of the Game's result. */
   resultTitle: role('word', '900', 44, 41.8, -1.5),
   /** `resultTitle` whose text grows up to the number cap with the phone's text size. */

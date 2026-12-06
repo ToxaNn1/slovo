@@ -802,7 +802,7 @@ describe('the Idiom card', () => {
     expect(
       screen.getAllByRole('tab').map((tab) => tab.props['accessibilityLabel'] as string),
     ).toEqual(['Essence', 'Origin', 'Example']);
-    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('To idle about.');
+    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('1. To idle about.');
     expect(screen.getByText('2. To search everywhere.')).toBeTruthy();
     expect(screen.getByTestId('idiom-source')).toHaveTextContent('Source: A phrase dictionary');
     await fireEvent.press(screen.getByTestId('idiom-tab-origin'));
@@ -854,7 +854,7 @@ describe('the Idiom card', () => {
   });
 
   it.each([
-    ['an idiom', idiomCard(), 'to beat the bushes, idiom', 'To idle about.'],
+    ['an idiom', idiomCard(), 'to beat the bushes, idiom', '1. To idle about.'],
     ['a place name', placeName, 'Berdychiv, place name', 'A town in the Zhytomyr region.'],
     ['a proverb', proverb, 'the early bird catches the worm, proverb', 'Who starts early, wins.'],
   ])(
@@ -883,7 +883,7 @@ describe('the Idiom card', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
 
-    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('To idle about.');
+    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('1. To idle about.');
     await fireEvent.press(screen.getByTestId('idiom-tab-origin'));
     expect(screen.getByTestId('idiom-etymology')).toHaveTextContent('From the hunt.');
   });
@@ -909,10 +909,10 @@ describe('VoiceOver on Entry texts with a Stress mark', () => {
   it('shows the Stress marks on a Word card and reads its texts without them', async () => {
     await render(inEdition(<EntryCard card={stressedWord} />));
 
-    expect(screen.getByTestId('word-definition')).toHaveTextContent('Same as adónis.');
+    expect(screen.getByTestId('word-definition')).toHaveTextContent('1. Same as adónis.');
     expect(screen.getByTestId('word-definition')).toHaveProp(
       'accessibilityLabel',
-      'Same as adonis.',
+      '1. Same as adonis.',
     );
     expect(screen.getByText('Named after Adónis.', { includeHiddenElements: true })).toHaveProp(
       'accessibilityLabel',
@@ -967,10 +967,10 @@ describe('VoiceOver on Entry texts with a Stress mark', () => {
     );
 
     expect(screen.getByRole('header', { name: 'to beat the bushes, idiom' })).toBeTruthy();
-    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('To ídle about.');
+    expect(screen.getByTestId('idiom-definition')).toHaveTextContent('1. To ídle about.');
     expect(screen.getByTestId('idiom-definition')).toHaveProp(
       'accessibilityLabel',
-      'To idle about.',
+      '1. To idle about.',
     );
     expect(screen.getByText('2. To seárch everywhere.')).toHaveProp(
       'accessibilityLabel',

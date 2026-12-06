@@ -211,7 +211,7 @@ describe('the tabs of a Word card in the Feed', () => {
       { name: 'Історія', selected: false },
       { name: 'Джерело', selected: false },
     ]);
-    expect(card.getByText('Значення слова сумирний.', hidden)).toBeTruthy();
+    expect(card.getByText('1. Значення слова сумирний.', hidden)).toBeTruthy();
     expect(card.queryByText('Сумирний кінь стояв тихо.', hidden)).toBeNull();
   });
 
@@ -298,7 +298,7 @@ describe('the tabs of a Word card in the Feed', () => {
     expect(card.getByTestId('word-tab-more', hidden)).toHaveTextContent(
       editionStrings.wordCard.tabMore,
     );
-    expect(card.getByText(long, hidden)).toBeTruthy();
+    expect(card.getByText(`1. ${long}`, hidden)).toBeTruthy();
     expect(tabsOf(card).find(({ selected }) => selected)?.name).toBe('Суть');
     const heart = card.getByTestId('favorite-button', hidden);
     expect(heart.props['accessibilityLabel']).toBe(editionStrings.favorites.heart.add);
@@ -321,7 +321,9 @@ describe('the tabs of a Word card in the Feed', () => {
       await settle();
     };
     const size = (): unknown => {
-      const style: unknown = StyleSheet.flatten(wordCard().getByText(long, hidden).props['style']);
+      const style: unknown = StyleSheet.flatten(
+        wordCard().getByText(`1. ${long}`, hidden).props['style'],
+      );
       return typeof style === 'object' && style !== null && 'fontSize' in style
         ? style.fontSize
         : undefined;
@@ -377,7 +379,7 @@ describe('the tabs of a Word card in the Feed', () => {
     const panel = wordCard().getByTestId('word-tab-panel', hidden);
     const scroll = within(panel).getByTestId('word-tab-scroll', hidden);
     expect(wordCard().queryByTestId('word-tab-more', hidden)).toBeNull();
-    expect(within(scroll).getByText(long, hidden)).toBeTruthy();
+    expect(within(scroll).getByText(`1. ${long}`, hidden)).toBeTruthy();
     // The owner hides scroll bars (02.12): the scroll shows no indicator.
     expect(scroll.props['showsVerticalScrollIndicator']).toBe(false);
     expect(StyleSheet.flatten(panel.props['style'])).not.toHaveProperty('minHeight');
@@ -431,7 +433,9 @@ describe('the tabs of a Word card in the Feed', () => {
     await renderFeed('largest');
     await swipeUp();
     const size = (): unknown => {
-      const style: unknown = StyleSheet.flatten(wordCard().getByText(long, hidden).props['style']);
+      const style: unknown = StyleSheet.flatten(
+        wordCard().getByText(`1. ${long}`, hidden).props['style'],
+      );
       return typeof style === 'object' && style !== null && 'fontSize' in style
         ? style.fontSize
         : undefined;
@@ -701,7 +705,7 @@ describe('the tabs of an Idiom card in the Feed', () => {
       { name: 'Приклад', selected: false },
       { name: 'Джерело', selected: false },
     ]);
-    expect(card.getByText('Ледарювати.', hidden)).toBeTruthy();
+    expect(card.getByText('1. Ледарювати.', hidden)).toBeTruthy();
     expect(card.getByText('2. Гаяти час.', hidden)).toBeTruthy();
     expect(card.queryByText('Байдики — дрібні тріски.', hidden)).toBeNull();
     expect(card.queryByText('Походження', hidden)).toBeNull();

@@ -8,7 +8,7 @@ import {
   ReduceMotionProvider,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
 import { dashboard, fontScaleCap, typeRoles } from '../tokens';
 import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
@@ -164,6 +164,36 @@ describe('DashboardHero', () => {
     expect(letters.map((letter) => String(letter.props['children']))).toEqual(
       Array.from('HARBOUR'),
     );
+  });
+
+  // App pass 06.12: after «Розкрий слово» VoiceOver found the Lemma's line with no Lemma in it.
+  it('hands the Lemma back to VoiceOver once its letters have landed', async () => {
+    jest.useFakeTimers();
+    try {
+      const { show } = await renderHero(unrevealed);
+      await show(revealed);
+      const lemma = screen.getByTestId('dashboard-hero-lemma', { includeHiddenElements: true });
+      const line = lemma.parent;
+      if (line === null) throw new Error('The Lemma has no line around it');
+      await layOutRoom(line, 300);
+      const measured = screen
+        .getAllByText('harbour', { includeHiddenElements: true })
+        .find((text) => text !== lemma);
+      if (measured === undefined) throw new Error('The Lemma is not measured');
+      await measureLines(measured, [100]);
+      expect(screen.getByTestId('dashboard-hero-lemma')).not.toBeVisible();
+
+      await act(() => {
+        jest.advanceTimersByTime(dashboard.hero.reveal.shouts * 2);
+      });
+
+      expect(screen.getByTestId('dashboard-hero-lemma')).toBeVisible();
+      expect(
+        screen.queryAllByTestId('dashboard-hero-flying-letter', { includeHiddenElements: true }),
+      ).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('on a new day, revealed again, flies the new Lemma in though it opened revealed', async () => {

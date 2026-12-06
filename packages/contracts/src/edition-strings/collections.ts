@@ -86,6 +86,8 @@ export const CollectionsStringsSchema = z.strictObject({
       empty: TextSchema,
       tooLong: TextSchema,
       duplicate: TextSchema,
+      /** The name of a Saved list the app keeps itself, e.g. Favorites. */
+      reserved: TextSchema,
     }),
   }),
   /** The bottom sheet that names a new Collection or renames one; its field takes `sheet.namePlaceholder` and its refusals `sheet.refusal`. */
