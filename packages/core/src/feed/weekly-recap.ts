@@ -2,7 +2,7 @@ import type { ActiveDays } from '../progress/active-days';
 import type { Edition } from '../edition/edition';
 import type { Favorites } from '../saved/favorites';
 import type { History } from '../saved/history';
-import { dateKeyOf, isMonday, localDateAfter, localDayOf, type LocalDate } from '../local-date';
+import { dateKeyOf, isMonday, localDateAfter, localDateOf, type LocalDate } from '../local-date';
 import type { Clock } from '../ports';
 import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
@@ -80,7 +80,7 @@ export function createWeeklyRecap({
       );
       if (![...activeDays.days].some((date) => week.has(date))) return undefined;
       /** Whether the instant fell in the week, in the clock's time zone. */
-      const inWeek = (instant: Date) => week.has(dateKeyOf(localDayOf(instant, clock).date));
+      const inWeek = (instant: Date) => week.has(dateKeyOf(localDateOf(instant, clock)));
       /** The Known marks set in the week. */
       async function knownInWeek(): Promise<number> {
         const marks = await userState.list(knowledge);

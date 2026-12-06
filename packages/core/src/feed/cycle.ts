@@ -138,6 +138,22 @@ export async function openCycle({
     ),
   );
 
+  /**
+   * The unseen Entries, kept until the order or the Seen marks change: the
+   * Feed asks for them several times on each card it gets ready, over every
+   * eligible Entry (app pass 06.12).
+   */
+  let unseenKept:
+    { readonly order: EntryIds; readonly seen: number; readonly ids: EntryIds } | undefined;
+  /** Counts the changes of `seen`, so the unseen Entries kept know they are stale. */
+  let seenChanges = 0;
+  function unseen(): EntryIds {
+    if (unseenKept?.order === order && unseenKept.seen === seenChanges) return unseenKept.ids;
+    const ids = eachList(order, (list) => list.filter((id) => !seen.has(id)));
+    unseenKept = { order, seen: seenChanges, ids };
+    return ids;
+  }
+
   // Each read of the eligible Entries is numbered as it is asked for, and the
   // Cycle keeps what the last one asked for read, whichever ends last.
   let readsAsked = 0;
@@ -160,13 +176,14 @@ export async function openCycle({
     covers: (entryId) => allLists(order).some((list) => list.includes(entryId)),
     isEmpty: () => allLists(order).every((list) => list.length === 0),
     isFirst: () => cycle.id === 1,
-    unseen: () => eachList(order, (list) => list.filter((id) => !seen.has(id))),
+    unseen,
     markSeen(entryId) {
       if (seen.has(entryId)) return NOTHING_STAGED;
       return {
         changes: seenRecords.record(entryId).change(cycle.id),
         commit() {
           seen.add(entryId);
+          seenChanges += 1;
         },
       };
     },
@@ -188,6 +205,7 @@ export async function openCycle({
           order = read.keepIfLatest() ? startedOrder : orderOf(order, started);
           cycle = started;
           seen.clear();
+          seenChanges += 1;
         },
       };
     },

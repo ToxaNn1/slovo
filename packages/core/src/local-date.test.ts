@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { localDayOf, untilNextLocalDay } from './index';
-import { todayBounds } from './local-date';
+import { localDateOf, todayBounds } from './local-date';
 import { fakeClock } from './test-support';
 
 describe('localDayOf', () => {
@@ -75,5 +75,16 @@ describe('todayBounds', () => {
       start: Date.parse('2026-10-25T00:00:00+03:00'),
       end: Date.parse('2026-10-26T00:00:00+02:00'),
     });
+  });
+});
+
+describe('localDateOf', () => {
+  it('reads the local date of an instant in the clock zone, also when asked again in another zone', () => {
+    const instant = new Date('2026-12-06T22:30:00Z');
+    const { clock, moveTo } = fakeClock('2026-12-07T09:00:00Z');
+    expect(localDateOf(instant, clock)).toEqual({ year: 2026, month: 12, day: 7 });
+    expect(localDateOf(instant, clock)).toEqual(localDayOf(instant, clock).date);
+    moveTo('America/New_York');
+    expect(localDateOf(instant, clock)).toEqual({ year: 2026, month: 12, day: 6 });
   });
 });

@@ -1,6 +1,6 @@
 import type { EntryRowModel, EntryRows } from '../entries/entry-row';
 import { createInTurn, createSubscribers, newestFirst } from '../in-turn';
-import { dateKeyOf, localDateAfter, localDayOf, todayDate } from '../local-date';
+import { dateKeyOf, localDateAfter, localDateOf, todayDate } from '../local-date';
 import type { Clock } from '../ports';
 import { staged, writeStaged, type AnyStagedPiece } from '../user-state/staged-write';
 import type { UserState } from '../user-state/user-state';
@@ -183,7 +183,7 @@ export async function openHistory({
     const oldest = dateKeyOf(localDateAfter(todayDate(clock), -CLEARED_DAYS));
     const counted = new Map([...cleared].filter(([date]) => date >= oldest));
     for (const { seenAt, row } of entries) {
-      const date = dateKeyOf(localDayOf(seenAt, clock).date);
+      const date = dateKeyOf(localDateOf(seenAt, clock));
       if (date < oldest) continue;
       const { entries: before, words } = counted.get(date) ?? nothingCleared;
       counted.set(date, { entries: before + 1, words: words + (row.kind === 'word' ? 1 : 0) });
