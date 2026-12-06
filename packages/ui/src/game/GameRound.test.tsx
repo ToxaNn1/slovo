@@ -51,7 +51,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
-import { typeRoles } from '../tokens';
+import { space, typeRoles } from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
@@ -1171,11 +1171,12 @@ describe('GameRound', () => {
       jest.restoreAllMocks();
     });
 
-    /** What an option, a Life or the progress bar's filled part shows now. */
+    /** What an option, a Life, the progress bar's filled part or the banner's room shows now. */
     function styleOf(element: Shown) {
-      const { backgroundColor, opacity, flex, transform } = getAnimatedStyle(element);
+      const { backgroundColor, opacity, flex, height, transform } = getAnimatedStyle(element);
       return {
         backgroundColor,
+        height,
         opacity,
         flex,
         transform: transform as { translateX?: number; scale?: number }[] | undefined,
@@ -1278,6 +1279,19 @@ describe('GameRound', () => {
       });
       await wait(1000);
       expect(banner()).toBe(0);
+    });
+
+    it('opens room under the options as tall as the banner, less the Round’s own foot, so the banner covers none', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+      expect(screen.queryByTestId('game-banner-room')).toBeNull();
+
+      await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },
+      });
+      await wait(1000);
+      expect(styleOf(screen.getByTestId('game-banner-room')).height).toBe(240 - space[6]);
     });
 
     describe('with Reduce Motion', () => {
