@@ -55,7 +55,7 @@ Parts marked as placeholders are reserved and filled by later versions.
 - The steps only the owner takes, by version, are the Owner checks in the admin's Розробка; an agent adds one with `pnpm admin check add <version> <text>`.
 - [Master spec, issue #1](https://github.com/ToxaNn1/slovo/issues/1): product vision, every decision so far and the roadmap from 0.1 to 1.0.
 - [0.1 Foundation spec, issue #2](https://github.com/ToxaNn1/slovo/issues/2) and [0.2 Feed spec, issue #51](https://github.com/ToxaNn1/slovo/issues/51): the versions built so far and their tickets.
-- `editions/<edition>/legal/`: the Edition's privacy policy and terms, which the workflow `Pages` publishes to GitHub Pages at `https://<domain>/<edition>/<page>`, the AppConfig's `domain`, on every change on `main` (ADR 0065). Pages must be on in the repository settings with "GitHub Actions" as its source.
+- `editions/<edition>/legal/`: the Edition's privacy policy and terms, which Cloudflare Pages publishes at `https://<domain>/<edition>/<page>`, the AppConfig's `domain`, on every change on `main` (ADR 0065, `docs/deploy.md`).
 - [`CLAUDE.md`](CLAUDE.md): the guide for coding agents (`AGENTS.md` points to it).
 
 ## Run the UA Edition on the simulator

@@ -21,8 +21,8 @@ const { word, ui } = tokens.fontFamilies;
 const fixed = `--red:${light.accent};--red-edge:${light.accentEdge};--coal:${light.ink};--cream:${light.background};--paper:${light.surface};--paper-sunk:${light.surfaceSunken};--paper-edge:${light.tileEdge};--paper-mute:${light.muted};--coal-sunk:${dark.surfaceSunken};--coal-tile:${dark.tile};--coal-edge:${dark.tileEdge};--coal-mute:${dark.muted};--font-word:'${word} Variable',${word},sans-serif;--font-ui:'${ui} Variable',${ui},system-ui,sans-serif;`;
 const css = `:root{${fixed}}[data-th='light']{${themeVariables(light)}}[data-th='dark']{${themeVariables(dark)}}`;
 const favicon = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}favicon.svg`;
-// Search engines and link previews get the app's domain, not the github.io
-// address with its base path.
+// Search engines and link previews get the app's domain, not the pages.dev
+// address.
 const path = `/${Astro.url.pathname
   .slice(import.meta.env.BASE_URL.replace(/\/?$/, '/').length)
   .replace(/(index)?\.html$/, '')

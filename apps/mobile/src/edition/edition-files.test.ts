@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import {
-  AppConfigSchema,
   COLLECTION_LINK_SIZE,
   EditionConfigSchema,
   EditionDecorSchema,
@@ -1482,13 +1481,6 @@ describe('the legal pages of About', () => {
     const config = readJson(edition, 'config') as Record<string, unknown>;
 
     expect(config).not.toHaveProperty('legalPages');
-  });
-
-  it("the Pages site names the app's one domain as its custom domain", () => {
-    const cname = readFileSync(join(EDITIONS_DIR, '..', 'apps', 'site', 'public', 'CNAME'), 'utf8');
-    const app = readFileSync(join(EDITIONS_DIR, '..', 'app', 'app.json'), 'utf8');
-
-    expect(cname.trim()).toBe(AppConfigSchema.parse(JSON.parse(app)).domain);
   });
 
   it.each(['privacyPolicy', 'terms'])('the UA Edition needs settings.about.%s', (key) => {
