@@ -520,6 +520,25 @@ describe('Self-check on a Word card', () => {
     expect(screen.getByTestId('word-example')).toHaveTextContent('An example.');
   });
 
+  it('opens another Entry on its first tab, not on the one picked on the last', async () => {
+    await render(inEdition(<EntryCard card={wordWithEverything} />));
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    expect(screen.getByTestId('word-tab-example')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ selected: true }),
+    );
+
+    await screen.rerender(
+      inEdition(<EntryCard card={{ ...wordWithEverything, entryId: 'another-word' }} />),
+    );
+
+    expect(screen.getByTestId('word-tab-essence')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ selected: true }),
+    );
+    expect(screen.queryByTestId('word-example')).toBeNull();
+  });
+
   it('keeps the Word of the Day badge on a concealed card', async () => {
     await render(
       inEdition(

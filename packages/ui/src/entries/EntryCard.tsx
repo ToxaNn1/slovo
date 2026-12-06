@@ -213,6 +213,8 @@ function EntryCardFace({
           />
           {card.kind === 'word' ? (
             <WordTabs
+              // Another Entry opens on its first tab, not on the one picked on the last.
+              key={card.entryId}
               card={card.model}
               onOpenCorrection={onOpenCorrection}
               onOpenSynonymRow={onOpenSynonymRow}
@@ -221,13 +223,23 @@ function EntryCardFace({
               disabled={concealed}
             />
           ) : card.kind === 'correction' ? (
-            <CorrectionCardBody card={card.model} lemmaSize={lemmaSize} concealed={concealed} />
+            <CorrectionCardBody
+              key={card.entryId}
+              card={card.model}
+              lemmaSize={lemmaSize}
+              concealed={concealed}
+            />
           ) : card.kind === 'idiom' ? (
-            <IdiomCardBody card={card.model} concealed={concealed} />
+            <IdiomCardBody key={card.entryId} card={card.model} concealed={concealed} />
           ) : card.kind === 'synonymRow' ? (
-            <SynonymRowCardBody card={card.model} concealed={concealed} onOpenWord={onOpenWord} />
+            <SynonymRowCardBody
+              key={card.entryId}
+              card={card.model}
+              concealed={concealed}
+              onOpenWord={onOpenWord}
+            />
           ) : (
-            <TipCardBody card={card.model} concealed={concealed} />
+            <TipCardBody key={card.entryId} card={card.model} concealed={concealed} />
           )}
           {concealed && (
             <Button
