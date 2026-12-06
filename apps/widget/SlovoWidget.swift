@@ -314,7 +314,9 @@ struct EntryView: View {
   /// language: «2 листопада».
   private static func day(_ date: Date) -> String {
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: Bundle.main.developmentLocalization ?? "en")
+    // The widget ships only the Edition's language, so it is the one localization;
+    // its development region is Xcode's «en» and would date it in English.
+    formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
     formatter.setLocalizedDateFormatFromTemplate("dMMMM")
     return formatter.string(from: date)
   }
