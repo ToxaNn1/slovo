@@ -193,6 +193,23 @@ describe('VerticalPager', () => {
     expect(onIndexSettled).toHaveBeenCalledWith(1);
   });
 
+  it('shows the page of the last jump when two come before it re-renders', async () => {
+    const ref = createRef<VerticalPagerHandle>();
+    await renderPager({ ref });
+
+    // The Feed's cards change and it shows the reader's card; its landing
+    // then shows the card it landed on, before the pager draws the first.
+    await act(() => {
+      ref.current?.showPage(1);
+      ref.current?.showPage(0);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(SETTLE_MS);
+    });
+
+    expect(pageAt('First').y).toBe(0);
+  });
+
   it('mounts none of the pages between the page at rest and the one a jump shows', async () => {
     const ref = createRef<VerticalPagerHandle>();
     const pages = Array.from({ length: 30 }, (_, page) => `Page ${String(page)}`);
