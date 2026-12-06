@@ -363,3 +363,12 @@ export const chromeTypeRoles = {
   /** The label under the icon of a tile of an Entry's action row, «Улюблене». */
   actionLabel: role('ui', '600', 12, 12),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * The hint at the bottom of a box that scrolls inside itself while more of
+ * it lies below: the box's own colour fading in over `fade` points, with a
+ * down arrow `arrow` points big over it, and how far from the end it still
+ * counts as more (app pass 06.12: on iPhone SE a list showed two of its
+ * five rows and gave no sign it scrolled).
+ */
+export const scrollMoreHint = { fade: 36, arrow: 14, slack: 2 } as const;

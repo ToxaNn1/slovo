@@ -200,6 +200,13 @@ export const onboardingLayout = {
    */
   minHeroHeight: 260,
   /**
+   * A window under `below` points tall (iPhone SE, 667): the red top may get
+   * as short as `minHeroHeight`, a step's buttons sit `gap` apart and keep
+   * `bottom` under them, where no home indicator is, so «Рівень» shows its
+   * five answers and «Пізніше» whole (app pass 06.12).
+   */
+  short: { below: 700, minHeroHeight: 220, gap: 8, bottom: 16 },
+  /**
    * The least room a step's dots and question keep between the red top and
    * its pinned buttons: with less (a small phone at the largest text sizes)
    * the buttons go into the scroll under the question instead.
@@ -243,6 +250,11 @@ export const rarityTestLayout = {
   rarityBars: { height: 16, gap: 6 },
   /** How skewed every segment is. */
   skew: '-20deg',
+  /**
+   * The asked Word's size on a narrow phone (iPhone SE), as a share of
+   * `heroLemma`: «засмáга» at full size ran to the screen's right edge (app pass 06.12).
+   */
+  compactLemma: 0.82,
   /** The result's card: its corners and the room around its content, a step roomier than XSettings t7 (owner). */
   resultCard: { radius: 24, paddingVertical: 32, paddingHorizontal: 24, gap: 18 },
   /** How wide the result's line and bars run beside the big number. */

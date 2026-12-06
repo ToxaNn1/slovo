@@ -74,4 +74,40 @@ describe('OnboardingVoiceList', () => {
 
     expect(onChoose).toHaveBeenCalledWith('anna');
   });
+
+  // App pass 06.12: on iPhone SE the card showed two of five voices and no sign it scrolled.
+  describe('while the card is too short for every row', () => {
+    async function layOut({ height, content }: { height: number; content: number }) {
+      const list = screen.getByTestId('voices');
+      await fireEvent(list, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 327, height } },
+      });
+      await fireEvent(list, 'contentSizeChange', 327, content);
+    }
+
+    it('fades its bottom with an arrow while rows lie below', async () => {
+      await renderList();
+      await layOut({ height: 166, content: 270 });
+      expect(screen.getByTestId('voices-more', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('drops the sign once scrolled to the last row', async () => {
+      await renderList();
+      await layOut({ height: 166, content: 270 });
+      await fireEvent.scroll(screen.getByTestId('voices'), {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 104 },
+          contentSize: { width: 327, height: 270 },
+          layoutMeasurement: { width: 327, height: 166 },
+        },
+      });
+      expect(screen.queryByTestId('voices-more', { includeHiddenElements: true })).toBeNull();
+    });
+
+    it('shows no sign when every row fits', async () => {
+      await renderList();
+      await layOut({ height: 270, content: 270 });
+      expect(screen.queryByTestId('voices-more', { includeHiddenElements: true })).toBeNull();
+    });
+  });
 });

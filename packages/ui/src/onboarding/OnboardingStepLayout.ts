@@ -28,6 +28,7 @@ export function onboardingHero({
   shoutRoom,
   content,
   footer,
+  minHeight = onboardingLayout.minHeroHeight,
 }: {
   width: number;
   height: number;
@@ -36,11 +37,13 @@ export function onboardingHero({
   shoutRoom: number;
   content: number;
   footer: number;
+  /** The shortest it gets: the board's least, or a short window's. */
+  minHeight?: number;
 }): { height: number; scale: number; artWidth: number; shoutTop: number } {
   const heroHeight = Math.min(
     onboardingLayout.heroHeight,
     height - bottom - onboardingLayout.contentRoom,
-    Math.max(onboardingLayout.minHeroHeight, height - bottom - footer - content),
+    Math.max(minHeight, height - bottom - footer - content),
   );
   const scale = heroHeight / onboardingLayout.heroHeight;
   const artWidth = width / scale;

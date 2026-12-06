@@ -461,3 +461,19 @@ export const gameTypeRoles = {
   /** A word on its chip of a Round's chips form, smaller so an expression of 8 words fits. */
   chipWord: role('word', '800', 19, 23.2),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * A Game on a window under `below` points tall (iPhone SE, 667): the
+ * options' least height, the Round's padding and the gap between its parts,
+ * and the answer banner's room over and under its text where no home
+ * indicator is, so the question, every option and «МИМО» show together
+ * (app pass 06.12).
+ */
+export const roundShort = {
+  below: 700,
+  optionMinHeight: 54,
+  padding: 16,
+  gap: 12,
+  bannerTop: 36,
+  bannerBottom: 16,
+} as const;

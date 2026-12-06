@@ -46,12 +46,12 @@ import {
   within,
 } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
-import { space, typeRoles } from '../tokens';
+import { roundShort, space, typeRoles } from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
@@ -1307,6 +1307,26 @@ describe('GameRound', () => {
       });
       await wait(1000);
       expect(styleOf(screen.getByTestId('game-banner-room')).height).toBe(240 - space[6]);
+    });
+
+    // App pass 06.12: on iPhone SE «МИМО» covered the lower options and the question rose under the header.
+    it('opens a banner room less the tighter Round’s foot on the smallest phone', async () => {
+      const window = Dimensions.get('window');
+      Dimensions.set({ window: { ...window, height: 667 } });
+      try {
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+        await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 180 } },
+        });
+        await wait(1000);
+        expect(styleOf(screen.getByTestId('game-banner-room')).height).toBe(
+          180 - roundShort.padding,
+        );
+      } finally {
+        Dimensions.set({ window });
+      }
     });
 
     describe('with Reduce Motion', () => {

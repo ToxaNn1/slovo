@@ -24,14 +24,18 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     fontSize: shoutSize.fontSize * shoutRatio,
     lineHeight: shoutSize.lineHeight * shoutRatio,
   });
+  // A short window (iPhone SE) lets the red top get shorter still and packs the buttons closer.
+  const short = height < onboardingLayout.short.below;
+  const minHeroHeight = short
+    ? onboardingLayout.short.minHeroHeight
+    : onboardingLayout.minHeroHeight;
   // The buttons go into the scroll under the question when, pinned, they leave the dots and the
   // question less than their least room under the shortest red top (a small phone at the largest
   // text sizes). Their height is the same either way, so the choice never flips back and forth.
   const inline =
     !framed &&
     !intro &&
-    height - bottom - onboardingLayout.minHeroHeight - footerHeight <
-      onboardingLayout.minContentRoom;
+    height - bottom - minHeroHeight - footerHeight < onboardingLayout.minContentRoom;
   const hero = onboardingHero({
     width,
     height,
@@ -42,6 +46,7 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     content: framed ? Number.POSITIVE_INFINITY : content,
     // Inline, the buttons are part of the scrolled content's height.
     footer: inline ? 0 : footerHeight,
+    minHeight: minHeroHeight,
   });
   // The intro: its red top over the whole screen.
   const cover = introCover({ width, height, top, bottom, shoutRoom });
@@ -52,6 +57,7 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     hero,
     cover,
     inline,
+    short,
     setContent,
     setFooterHeight,
     setShoutHeight,

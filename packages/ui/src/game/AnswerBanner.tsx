@@ -25,8 +25,9 @@ import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { motion, space, typeStyle, wedges, roleTextSize } from '../tokens';
+import { motion, roundShort, space, typeStyle, wedges, roleTextSize } from '../tokens';
 import { NextButton, VerdictTitle } from './AnswerCard';
+import { useShortRound } from './round-short';
 
 /** What the answer banner shows: the Core's answered state. */
 export type AnsweredRound = Extract<CurrentGame, { status: 'answered' }>['answered'];
@@ -122,6 +123,7 @@ export function AnswerBanner({
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: rise.value }] }));
 
   const insets = useSafeAreaInsets();
+  const short = useShortRound();
   const right = answered.kind === 'right';
   const { colors } = useTokens();
   const Scheme = right ? LightTokens : InvertedTokens;
@@ -135,7 +137,12 @@ export function AnswerBanner({
         setSize({ width, height: bannerHeight });
         onHeight?.(bannerHeight);
       }}
-      style={[styles.banner, { paddingBottom: Math.max(insets.bottom, space[8]) }, slide]}
+      style={[
+        styles.banner,
+        short && styles.shortBanner,
+        { paddingBottom: Math.max(insets.bottom, short ? roundShort.bannerBottom : space[8]) },
+        slide,
+      ]}
     >
       {size === undefined ? null : (
         <Wedge
@@ -283,4 +290,6 @@ const styles = StyleSheet.create({
     paddingTop: space[8] + space[4],
     paddingHorizontal: space[6],
   },
+  // A short window (iPhone SE): less room over the verdict, so the options stay in sight.
+  shortBanner: { paddingTop: roundShort.bannerTop },
 });

@@ -22,12 +22,14 @@ import {
   motion,
   quickQuestionCard,
   roundMascotWidth,
+  roundShort,
   space,
   swipeStampLayout,
   typeStyle,
   roleTextSize,
 } from '../tokens';
 import { AnswerBanner, BannerRoom } from './AnswerBanner';
+import { useShortRound } from './round-short';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
 import { GameHeader } from './GameHeader';
@@ -130,6 +132,12 @@ export function GameRound({
   const bannerShown = game.status === 'answered' && game.banner;
   const bannerRoom = bannerShown && banner?.round === round.number ? banner.height : undefined;
   const scroll = useRef<ScrollViewInstance>(null);
+  // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
+  // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
+  const [viewport, setViewport] = useState(0);
+  const [questionTop, setQuestionTop] = useState<number>();
+  const short = useShortRound();
+  const roundPadding = short ? roundShort.padding : space[6];
   const exit = strings.game.exit;
   const { head = 'label', questionFace = 'byLength', card: cardLook } = game.presentation;
   // A mode headed by its title, as «Англіцизми», «АНГЛІЦИЗМИ» (board g5), shows it in the label's place.
@@ -185,19 +193,36 @@ export function GameRound({
         <ScrollView
           ref={scroll}
           // A Round too tall for the screen shows its options over the banner, scrolled to its foot.
-          onContentSizeChange={() => {
-            if (bannerRoom !== undefined) scroll.current?.scrollToEnd({ animated: true });
+          onLayout={({ nativeEvent }) => {
+            setViewport(nativeEvent.layout.height);
+          }}
+          onContentSizeChange={(_, contentHeight) => {
+            if (bannerRoom === undefined) return;
+            const end = Math.max(0, contentHeight - viewport);
+            scroll.current?.scrollTo({ y: Math.min(end, questionTop ?? end), animated: true });
           }}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={[
             styles.round,
             round.form !== 'pick' && styles.roundWithoutOptions,
+            short && styles.shortRound,
+            short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
           ]}
         >
           {round.form !== 'vowel' && <RoundKicker kicker={look.kicker} />}
           {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
-          {round.form === 'pick' && <View testID="game-room-over" style={styles.room} />}
+          {round.form === 'pick' && (
+            <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
+          )}
+          {/* Where the question starts: the Round rises over the banner no further. */}
+          <View
+            testID="game-question-top"
+            onLayout={({ nativeEvent }) => {
+              setQuestionTop(nativeEvent.layout.y);
+            }}
+            style={[styles.questionTop, short && styles.shortQuestionTop]}
+          />
           {labelShown && (
             <RoundHead
               label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
@@ -215,7 +240,9 @@ export function GameRound({
             />
           </RoundLookContext.Provider>
           {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
-          {bannerRoom !== undefined && <BannerRoom height={Math.max(0, bannerRoom - space[6])} />}
+          {bannerRoom !== undefined && (
+            <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
+          )}
         </ScrollView>
         {bannerShown ? (
           <AnswerBanner
@@ -468,4 +495,11 @@ const styles = StyleSheet.create({
   },
   // A Round of a form without options keeps one gap more under its content than a pick Round.
   roundWithoutOptions: { paddingBottom: space[6] + space[5] },
+  // A short window (iPhone SE): a tighter Round, so the question, the options and «МИМО» show together.
+  shortRound: { padding: roundShort.padding, gap: roundShort.gap },
+  shortRoom: { marginTop: -roundShort.gap },
+  shortRoundWithoutOptions: { paddingBottom: roundShort.padding + roundShort.gap },
+  // A mark of no height, which adds the gap after it: it takes back that gap.
+  questionTop: { marginBottom: -space[5] },
+  shortQuestionTop: { marginBottom: -roundShort.gap },
 });
