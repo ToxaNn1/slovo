@@ -231,6 +231,8 @@ function SignIn({
     );
   }
 
+  // A code request with no answer in time: the code may be on its way, which is no error.
+  const maybeSent = state.problem === 'maybe-sent';
   return (
     <View style={styles.form}>
       <Text {...voice} style={[typeStyle('sub', tokens), { color: tokens.colors.muted }]}>
@@ -246,10 +248,20 @@ function SignIn({
           // The Account sends only a code of six digits.
           void keep('the Account', account.verifyCode(typed));
         }}
-        problem={problem !== undefined}
+        problem={problem !== undefined && !maybeSent}
         busy={state.inFlight === 'verifyCode'}
       />
-      <ProblemLine testID="account-code-problem" problem={problem} cause={state} />
+      {maybeSent ? (
+        <Text
+          {...voice}
+          testID="account-code-maybe-sent"
+          style={[typeStyle('fieldProblem', tokens), { color: tokens.colors.muted }]}
+        >
+          {problem}
+        </Text>
+      ) : (
+        <ProblemLine testID="account-code-problem" problem={problem} cause={state} />
+      )}
       <ResendButton
         testID="account-resend"
         resendAt={state.resendAt}

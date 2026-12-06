@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FeatureSwitch, Word } from '@slovo/contracts';
+import { STRESS_MARK, type FeatureSwitch, type Word } from '@slovo/contracts';
 
+import { withoutStress } from '../entries/stress';
 import { openComposition, type Composition } from '../index';
 import { createMemoryContentPort } from '../testing';
 import { fakeClock, randomOf, testEdition, word } from '../test-support';
@@ -53,10 +54,22 @@ describe('the Due Quiz', () => {
 
     const questions = await app.dueQuiz.questions();
 
-    expect(questions.map(({ wordId, lemma }) => [wordId, lemma])).toEqual([
+    expect(questions.map(({ wordId, lemma }) => [wordId, withoutStress(lemma)])).toEqual([
       ['w_n1', 'n1'],
       ['w_v2', 'v2'],
     ]);
+  });
+
+  it('writes the Lemma with its Stress and names its stressed vowels, as a Word card does', async () => {
+    const records = new Map<string, string>();
+    const content = [...words, word('w_s', { lemma: 'коса', stress: [3] })];
+    await learning(records, ['w_s'], content);
+    const app = await run({ records, on: '2026-05-02', content });
+
+    const [question] = await app.dueQuiz.questions();
+
+    expect(question?.lemma).toBe(`коса${STRESS_MARK}`);
+    expect(question?.stressedVowels).toEqual(['а']);
   });
 
   it('asks nothing while nothing is due', async () => {

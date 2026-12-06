@@ -112,6 +112,7 @@ export function PickRound({
         definition={round.definition}
         face={face}
       />
+      <View style={styles.room} />
       <AnswerOptions
         key={round.number}
         options={round.options}
@@ -372,6 +373,8 @@ function RightMarkPath({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   options: { gap: roundLayout.gap },
+  // The other half of the room the question leaves, between it and the options.
+  room: { flexGrow: 1, marginTop: -space[5] },
   optionsAtBottom: { marginTop: 'auto' },
   option: {
     minHeight: answerOption.minHeight,

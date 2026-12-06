@@ -494,8 +494,19 @@ export async function pass(ms: number) {
   });
 }
 
+/**
+ * The reader taps no faster than a second apart: `performance.now`, which the
+ * Round's and the banner's tap holds read, moves on a second at each reading.
+ * The holds themselves are the ui package's to test.
+ */
+function readsSlowly() {
+  let now = 0;
+  jest.spyOn(performance, 'now').mockImplementation(() => (now += 1_000));
+}
+
 /** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, the composition opened afresh. */
 export async function resetGameScreen() {
+  readsSlowly();
   keepGameMode('');
   mockInForeground = true;
   events = [];

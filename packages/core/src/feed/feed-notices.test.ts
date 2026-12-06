@@ -118,7 +118,7 @@ const contentOf = (notice: FeedNotice): FeedNoticeContent => {
   if (notice === 'yesterday')
     return { notice, word: yesterdaysWord, quiz: { meanings: ['a', 'b', 'c'], right: 0 } };
   if (notice === 'communityWord') return { notice, row: communityRow, adds: 3 };
-  if (notice === 'levelMilestone') return { notice, level: 5, name: 'Sprout' };
+  if (notice === 'levelMilestone') return { notice, milestone: 5, level: 5, name: 'Sprout' };
   if (notice === 'goalReached')
     return { notice, goal: 10, words: [{ entryId: 'w_00', lemma: '00' }] };
   return { notice };
@@ -466,7 +466,7 @@ describe('Level milestones reached together', () => {
     const cards = await firstCards(app.feed, 3);
     for (const position of [0, 1, 2]) await app.feed.show(position);
     return cards.flatMap((card) =>
-      card.kind === 'notice' && card.notice === 'levelMilestone' ? [card.level] : [],
+      card.kind === 'notice' && card.notice === 'levelMilestone' ? [card.milestone] : [],
     );
   }
 
@@ -477,6 +477,26 @@ describe('Level milestones reached together', () => {
     expect(await milestonesShown(records, '2026-10-13')).toEqual([20]);
     expect(await milestonesShown(records, '2026-10-14')).toEqual([]);
     expect(await milestonesShown(records, '2026-10-15')).toEqual([]);
+  });
+
+  // App pass 06.12, bug 4: a reader on Level 25 read «Рівень 20 — Словолюб» in the Feed.
+  it("says the reader's Level and its name, not the milestone's, once the reader is past it", async () => {
+    const records = new Map<string, string>();
+    await earn(records, '2026-10-13', 1_000_000);
+    const app = await run({ records, at: '2026-10-13T09:00:00+03:00', switches: levelsOn });
+    const reader = app.xpLog.state.level;
+    expect(reader?.level).toBeGreaterThan(20);
+
+    const cards = await firstCards(app.feed, 3);
+
+    expect(cards).toContainEqual(
+      expect.objectContaining({
+        notice: 'levelMilestone',
+        milestone: 20,
+        level: reader?.level,
+        name: reader?.name,
+      }),
+    );
   });
 
   it('still shows each one when they are reached one by one', async () => {

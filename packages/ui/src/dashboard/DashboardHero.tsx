@@ -94,6 +94,8 @@ function HeroOfTheDay({
     };
   }, [plays]);
   const mascot = !revealed ? 'waits' : plays && !shouted ? 'shouts' : 'happy';
+  // Beside the Mascot, the button keeps right of it and draws its label smaller to fit.
+  const toCardPlace = [{ bottom: place.button.bottom }, mascotShown && styles.besideMascot];
   const toCard = (
     <HeroButton
       testID="dashboard-to-card"
@@ -137,11 +139,11 @@ function HeroOfTheDay({
       )}
       {revealed ? (
         plays ? (
-          <RisesIn at="button" style={[styles.button, { bottom: place.button.bottom }]}>
+          <RisesIn at="button" style={[styles.button, ...toCardPlace]}>
             {toCard}
           </RisesIn>
         ) : (
-          <View style={[styles.button, { bottom: place.button.bottom }]}>{toCard}</View>
+          <View style={[styles.button, ...toCardPlace]}>{toCard}</View>
         )
       ) : (
         <View style={[styles.button, { bottom: place.button.revealBottom }]}>
@@ -186,6 +188,24 @@ function RevealedWord({
   const lemma = withoutStress(hero.lemmaWithStress);
   const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: keyInk }];
   const room = capitalMarkRoom('dashboardLemma');
+  // Once its letters have landed, the flying Lemma gives way to the Lemma under it, which
+  // VoiceOver reads: iOS skips a view drawn see-through (app pass 06.12).
+  const [landed, setLanded] = useState(false);
+  const lettersCount = Array.from(lemma).length;
+  useEffect(() => {
+    if (!plays) return undefined;
+    const { letters } = place.reveal;
+    const timer = setTimeout(
+      () => {
+        setLanded(true);
+      },
+      letters.delay + Math.max(lettersCount - 1, 0) * letters.stagger + letters.duration,
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [plays, lettersCount]);
+  const flies = plays && !landed;
   const content = (
     <View
       testID="dashboard-hero-card"
@@ -270,7 +290,7 @@ function RevealedWord({
           setLemmaHeight(event.nativeEvent.layout.height);
         }}
       >
-        <View style={plays && styles.clear}>
+        <View style={flies && styles.clear}>
           <WholeWordsText
             {...roleTextSize('dashboardLemma')}
             testID="dashboard-hero-lemma"
@@ -286,7 +306,7 @@ function RevealedWord({
             style={lemmaStyle}
           />
         </View>
-        {plays && (
+        {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
             style={[...lemmaStyle, { paddingTop: room, marginTop: -room }]}
@@ -470,5 +490,6 @@ const styles = StyleSheet.create({
     top: place.mascot.top - space[4],
   },
   button: { position: 'absolute', right: place.button.right },
+  besideMascot: { left: place.button.toCardLeft, alignItems: 'flex-end' },
   buttonFace: { height: place.button.height, justifyContent: 'center' },
 });

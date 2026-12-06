@@ -143,7 +143,14 @@ export type Backend = ApiClient;
  * may pass by themselves, and they alone are tried again.
  */
 export type RequestFailure =
-  | { readonly ok: false; readonly reason: 'offline' | 'server-error' | 'unexpected' }
+  | {
+      readonly ok: false;
+      /**
+       * `offline`: the request found no backend; `no-answer`: it went, and no
+       * answer came in time, so the backend may have done it (ADR 0227).
+       */
+      readonly reason: 'offline' | 'no-answer' | 'server-error' | 'unexpected';
+    }
   | {
       readonly ok: false;
       readonly reason: 'too-many-requests';

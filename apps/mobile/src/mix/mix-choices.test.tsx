@@ -174,15 +174,20 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await renderChoices();
     await press('mix-chip-emotions-character');
     const last = screen.getByRole('button', { name: 'Людина і тіло' });
-    expect(last).toBeDisabled();
+    // Not disabled: a disabled cover drops the tap on the device, and the toast with it (app pass 06.12).
+    expect(last).toBeEnabled();
+    expect(last.props['accessibilityHint']).toBe(mixStrings.lastCategoryHint);
     // It stays as bright as a cover that can be taken out (owner, 30.11).
     expect(last).not.toHaveStyle({ opacity: disabledOpacity });
     expect(screen.getByTestId('mix-last-category-hint', hidden)).toHaveTextContent(
       mixStrings.lastCategoryHint,
     );
+    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(1);
     await press('mix-chip-human-body');
     expect(last).toBeSelected();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+    // The tap is never silent: a toast says why too (app pass 06.12).
+    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(2);
   });
 
   it('puts every Category of a group back in with «усі»', async () => {
@@ -365,6 +370,11 @@ describe('eligibility on the Мій Мікс screen', () => {
       await Promise.resolve();
     });
     await settle();
+    await settle();
+    // The screen the reader went to draws first; the following waits for it.
+    expect(events).toEqual(['held']);
+
+    await tapsSettled();
     await settle();
 
     expect(events).toEqual(['held', 'mix human-body', 'released']);

@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTapHold } from '../primitives/useTapHold';
 import { Wedge } from '../primitives/Wedge';
 import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -52,8 +53,11 @@ export function AnswerBanner({
   onWaitFor,
   onNext,
   onTap,
+  onHeight,
 }: {
   answered: AnsweredRound;
+  /** Hands the screen the banner's height, so the Round can rise clear of it. */
+  onHeight?: ((height: number) => void) | undefined;
   /** Which praise a right answer takes: the praises go in turn, one per right answer. */
   praise: number;
   /** Hands the Game what it waits for besides the banner's delay: VoiceOver reading the banner. */
@@ -88,6 +92,12 @@ export function AnswerBanner({
   }, [shown]);
 
   const tappable = useTapAnywhere();
+  // «Далі →» stands where the Round's last option stood: a fast second tap on that option
+  // never takes it, nor the tap anywhere, while the banner slides in (app pass 06.12).
+  const hold = useTapHold(motion.toast.duration, true, true);
+  const tap = () => {
+    hold(onTap);
+  };
 
   // Unknown until the system answers: a slide started before then would show in part.
   const reduceMotion = useReduceMotionKnown();
@@ -123,6 +133,7 @@ export function AnswerBanner({
       onLayout={(event) => {
         const { width, height: bannerHeight } = event.nativeEvent.layout;
         setSize({ width, height: bannerHeight });
+        onHeight?.(bannerHeight);
       }}
       style={[styles.banner, { paddingBottom: Math.max(insets.bottom, space[8]) }, slide]}
     >
@@ -139,7 +150,13 @@ export function AnswerBanner({
         <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
         {line === undefined ? null : <BannerLine text={line} />}
         {onNext === undefined ? null : (
-          <NextButton label={strings.game.round.answerCard.next} right={right} onPress={onNext} />
+          <NextButton
+            label={strings.game.round.answerCard.next}
+            right={right}
+            onPress={() => {
+              hold(onNext);
+            }}
+          />
         )}
       </Scheme>
     </Animated.View>
@@ -151,11 +168,33 @@ export function AnswerBanner({
       testID="game-answer-banner-tap"
       accessible={false}
       style={StyleSheet.absoluteFill}
-      onPress={onTap}
+      onPress={tap}
     >
       {banner}
     </Pressable>
   );
+}
+
+/**
+ * The room the answer banner takes at the foot of the Round (owner 06.12: «МИМО»
+ * covered the options): it grows with the banner's slide, so the options rise
+ * clear of it, at once with Reduce Motion.
+ */
+export function BannerRoom({ height }: { height: number }) {
+  const reduceMotion = useReduceMotionKnown();
+  const room = useSharedValue(0);
+  useEffect(() => {
+    room.value =
+      reduceMotion === false
+        ? withTiming(height, {
+            duration: motion.toast.duration,
+            easing: bezier(motion.toast.easing),
+            reduceMotion: ReduceMotion.Never,
+          })
+        : height;
+  }, [height, reduceMotion, room]);
+  const grown = useAnimatedStyle(() => ({ height: room.value }));
+  return <Animated.View testID="game-banner-room" style={grown} />;
 }
 
 /**

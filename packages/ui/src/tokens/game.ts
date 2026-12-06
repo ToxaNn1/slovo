@@ -370,6 +370,8 @@ export const gameTypeRoles = {
   roundHead: role('word', '800', 12, 12, 2, 'uppercase'),
   /** A restyled Round's ask on its card (board 07 g3, g4), such as «Як сказати краще?» or the Word in «Звідки слово». */
   roundAsk: role('word', '900', 32, 40),
+  /** A Round's question on the ground in the display face (owner 06.12: 32 read too big), such as «„бити байдики“ — це…». */
+  roundQuestion: role('word', '900', 28, 35),
   /** The form a «Впиши слово» Round asks to replace, under its ask (board 07 g3): «замість «вірогідно»». */
   roundInstead: role('ui', '500', 15, 20.6),
   /** The Word of a «Звідки слово» Round whole on its full-width tile (board g4). */
@@ -391,7 +393,7 @@ export const gameTypeRoles = {
   /** A Round's option on its tile when it is a Word. */
   roundOptionWord: role('word', '800', 19, 23.2),
   /** A Round's option on its tile when it is a long text. */
-  roundOptionLong: role('ui', '500', 19, 26.1),
+  roundOptionLong: role('ui', '500', 17, 22.9),
   /** The key of a Round's option, such as «А»: a line of 20 centres the letter in its box. */
   roundOptionKey: role('word', '900', 15, 18.8),
   /** The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title. */
@@ -436,8 +438,8 @@ export const gameTypeRoles = {
   reviewTitle: role('word', '800', 15, 15),
   /** The ✓ or ✗ on a Round's mark in the Game Review. */
   reviewMark: role('word', '900', 15, 15),
-  /** A Round's Lemma in the Game Review. */
-  reviewWord: role('ui', '700', 15, 17),
+  /** A Round's Lemma in the Game Review; the line leaves room for the stress mark over «і». */
+  reviewWord: role('ui', '700', 15, 21),
   /** The title on the red panel of the Game's result. */
   resultTitle: role('word', '900', 44, 41.8, -1.5),
   /** `resultTitle` whose text grows up to the number cap with the phone's text size. */

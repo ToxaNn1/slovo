@@ -19,9 +19,13 @@ import {
   roleTextSize,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
+import { unorphaned } from './unorphaned';
 
 /** The longest question the board sets in the large display face on the ground; a longer one takes the text face. */
 const DISPLAY_MOST = 40;
+
+/** The longest question on the ground that takes two lines at most; a longer one takes three. */
+const TWO_LINES_MOST = 26;
 
 /**
  * Whether a part ends in a stop of its own, such as «?», maybe inside a closing quote or bracket,
@@ -148,7 +152,14 @@ export function RoundCard({
         : 'quickQuestionPrompt'
       : look.questionFace === 'text' || (look.questionFace === 'byLength' && long)
         ? 'roundPrompt'
-        : 'roundAsk';
+        : 'roundQuestion';
+  // A short question takes two lines at most and a longer one three, so it never towers over the options.
+  const promptLines =
+    promptRole === 'roundQuestion'
+      ? Array.from(prompt).length <= TWO_LINES_MOST
+        ? 2
+        : 3
+      : roundLayout.promptLines;
   // A head stands over the answer, beside the Mascot if any, the answer in the middle of the room under it.
   const headed = head !== undefined && quickQuestion === undefined;
   const card = (
@@ -180,11 +191,11 @@ export function RoundCard({
           <WordTile word={prompt} whole={bare} />
         ) : bare ? null : (
           <WholeWordsText
-            text={prompt}
+            text={unorphaned(prompt)}
             typeRole={promptRole}
             // A prompt too big for its lines takes a lower step of the cards' one title
             // scale; on the ground the text face already sets a long one.
-            lines={promptRole === 'roundPrompt' ? undefined : roundLayout.promptLines}
+            lines={promptRole === 'roundPrompt' ? undefined : promptLines}
             stepped={promptRole !== 'roundPrompt'}
             {...roleTextSize(promptRole)}
             style={[

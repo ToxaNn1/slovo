@@ -62,7 +62,14 @@ export type FeedNoticeContent =
   | { readonly notice: 'firstWeek'; readonly firstWeekDay: FirstWeekDay }
   | YesterdayContent
   | { readonly notice: 'communityWord'; readonly row: EntryRowModel; readonly adds: number }
-  | { readonly notice: 'levelMilestone'; readonly level: LevelMilestone; readonly name: string }
+  | {
+      readonly notice: 'levelMilestone';
+      /** The level milestone the card is for, which closing it closes. */
+      readonly milestone: LevelMilestone;
+      /** The reader's Level as the card is made, the milestone or past it, and its name. */
+      readonly level: number;
+      readonly name: string;
+    }
   | {
       readonly notice: 'goalReached';
       /** The Words Seen the day's Daily Goal asked for. */

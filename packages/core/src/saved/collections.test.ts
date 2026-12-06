@@ -122,6 +122,27 @@ describe('Collections', () => {
       expect(namesOf(app)).toEqual(['Цікаве']);
     });
 
+    it('refuses the name of a Saved list the app keeps itself, whatever the letter case', async () => {
+      const app = await openComposition({
+        content,
+        edition: testEdition(),
+        userState: await openUserState({ port: createMemoryUserStatePort(new Map()) }),
+        clock: fakeClock().clock,
+        random: steppingRandom(),
+        reservedCollectionNames: ['Улюблене'],
+      });
+
+      expect(await app.collections.create(' улюблене ')).toEqual({ ok: false, reason: 'reserved' });
+      await create(app, 'Цікаве');
+      const [interesting] = app.collections.list;
+      expect(await app.collections.rename(interesting?.id ?? '', 'УЛЮБЛЕНЕ')).toEqual({
+        ok: false,
+        reason: 'reserved',
+      });
+
+      expect(namesOf(app)).toEqual(['Цікаве']);
+    });
+
     it('refuses a name taken in another kind of apostrophe or with Stress marks', async () => {
       const app = await run();
       await create(app, "П'ять слів");

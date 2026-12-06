@@ -273,7 +273,7 @@ export const GameStringsSchema = z.strictObject({
     title: TextSchema,
     /** Over a finished Game or a time-up with at least half the answers right, e.g. «Влучно!». */
     won: TextSchema,
-    /** Over one with fewer right, e.g. «Ще раунд!». */
+    /** Over one with fewer right, e.g. «Не здавайся!». */
     more: TextSchema,
     /** The right answers, e.g. «12 з 15 влучань». Takes `{count}`, the right answers, and `{total}`. */
     hits: pluralOf('total'),

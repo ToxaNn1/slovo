@@ -18,10 +18,10 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * The end poster of a Game (spec #1674, brought to the board by spec #1880),
  * over the red panel of the result screen. A finished Game and a time-up get
  * the huge turned «ФІНІШ» flying in (a time-up goes straight to it, ADR 0197),
- * then «ВЛУЧНО!» at 60% right or more, else «ЩЕ РАУНД!»; the right answers out of those played;
+ * then «ВЛУЧНО!» at 60% right or more, else «НЕ ЗДАВАЙСЯ!»; the right answers out of those played;
  * the framed «НОВИЙ РЕКОРД!» stamp once the Game beat the record; the XP and
  * Best result tiles. A Game that lost its last Life gets the same poster as a finished Game short of its target,
- * «ФІНІШ» and «ЩЕ РАУНД!» with the tiles (board «slogo game last», owner
+ * «ФІНІШ» and «НЕ ЗДАВАЙСЯ!» with the tiles (board «slogo game last», owner
  * 15.11). The Game Review follows, then «Ще раз!» across the screen and
  * «До ігор» across under it; no «До стрічки» (owner, 15.11). A Game on target arrives with the success haptic.
  */
@@ -66,7 +66,7 @@ export function GameEndPoster({
 
   const upper = (text: string) => text.toLocaleUpperCase(voice.accessibilityLanguage);
   const finish = words.finish;
-  // The board heads every end the same, a Game that lost its last Life «ЩЕ РАУНД!» like one short of its target.
+  // The board heads every end the same, a Game that lost its last Life «НЕ ЗДАВАЙСЯ!» like one short of its target.
   const panel = (
     <ResultPanel
       title={upper(onTarget ? finish.won : finish.more)}
@@ -106,50 +106,64 @@ export function GameEndPoster({
     />
   );
 
+  const xp = fill(finish.xpCount, { count: String(end.xp) });
+  const numbers = end.xp > 0 || bestResult !== undefined;
+
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      showsHorizontalScrollIndicator={false}
+    <View
       testID={`game-end-${end.kind}`}
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.screen}
+      style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      {panel}
-      <View style={styles.body}>
-        <View style={styles.numbers}>
-          <ResultNumber
-            testID="game-end-xp"
-            value={fill(finish.xpCount, { count: String(end.xp) })}
-            label={finish.xp}
-            spoken={`${finish.xp}: ${fill(finish.xpCount, { count: String(end.xp) })}`}
-          />
-          {bestResult === undefined ? null : (
-            <ResultNumber
-              testID="game-end-best"
-              value={String(bestResult)}
-              label={finish.best}
-              spoken={`${finish.best}: ${String(bestResult)}`}
-            />
-          )}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        testID="game-end-scroll"
+        contentContainerStyle={styles.scrolled}
+      >
+        {panel}
+        <View style={styles.body}>
+          {/* A Game that earned no XP shows no «+0 XP» tile (app pass 06.12). */}
+          {numbers ? (
+            <View style={styles.numbers}>
+              {end.xp > 0 ? (
+                <ResultNumber
+                  testID="game-end-xp"
+                  value={xp}
+                  label={finish.xp}
+                  spoken={`${finish.xp}: ${xp}`}
+                />
+              ) : null}
+              {bestResult === undefined ? null : (
+                <ResultNumber
+                  testID="game-end-best"
+                  value={String(bestResult)}
+                  label={finish.best}
+                  spoken={`${finish.best}: ${String(bestResult)}`}
+                />
+              )}
+            </View>
+          ) : null}
+          {review && game.played.length > 0 ? <GameReview rounds={game.played} /> : null}
         </View>
-        {review && game.played.length > 0 ? <GameReview rounds={game.played} /> : null}
-        {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11). */}
-        <View style={styles.actions}>
-          <Button testID="game-again" label={words.finals.again} onPress={onAgain} />
-          <Button
-            variant="neutral"
-            testID="game-to-games"
-            label={words.finals.toGames}
-            onPress={onToGames}
-          />
-        </View>
+      </ScrollView>
+      {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11),
+          under the poster as it scrolls, so a short screen shows both (app pass 06.12). */}
+      <View testID="game-end-actions" style={styles.actions}>
+        <Button testID="game-again" label={words.finals.again} onPress={onAgain} />
+        <Button
+          variant="neutral"
+          testID="game-to-games"
+          label={words.finals.toGames}
+          onPress={onToGames}
+        />
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flexGrow: 1, paddingBottom: space[8] + space[2] },
+  screen: { flex: 1 },
+  scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },
   // The huge «ФІНІШ» and the record stamp over the title, at the panel's left.
@@ -161,5 +175,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
     transform: [{ rotate: '-4deg' }],
   },
-  actions: { gap: space[3] },
+  actions: {
+    gap: space[3],
+    paddingHorizontal: space[5],
+    paddingTop: space[3],
+    paddingBottom: space[8] + space[2],
+  },
 });

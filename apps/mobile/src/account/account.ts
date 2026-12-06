@@ -1,10 +1,10 @@
 import type { Account, AccountState, Edition } from '@slovo/core';
-import { useEdition, useOfflinePlate } from '@slovo/ui';
-import { useEffect } from 'react';
+import { useEdition } from '@slovo/ui';
 
 import { editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useSubscribed, type Opening, type Source } from '../opening';
+import { deviceClock } from '../device/device-clock';
 import { useShell } from '../shell-value';
 import { googleClientId, hasAppleSignIn } from './device-account';
 import { accountProblemLine, accountSummary, type AccountRowSummary } from './account-texts';
@@ -63,17 +63,10 @@ export function useAccountState(account: Account): AccountState {
 
 /**
  * The line under the field of the Account screen for the last request's
- * problem, if any. No connection is said on the offline plate instead:
- * the plate shows once for each request that finds no network,
- * and the line stays empty.
+ * problem, if any. It stays until the next request, no connection too: no
+ * plate that goes by itself and covers the screen's header (ADR 0227).
  */
 export function useAccountProblemLine(state: AccountState): string | undefined {
   const { count } = useEdition();
-  const showOffline = useOfflinePlate();
-  const offline = state.problem === 'offline';
-  useEffect(() => {
-    // Each request makes a new state, so the plate shows once per request.
-    if (offline) showOffline();
-  }, [state, offline, showOffline]);
-  return accountProblemLine({ state, strings: editionStrings.account, count });
+  return accountProblemLine({ state, strings: editionStrings.account, count, clock: deviceClock });
 }

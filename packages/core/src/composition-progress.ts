@@ -37,6 +37,7 @@ export async function openProgressParts({
   activeDays,
   communityCounters,
   entryEvent,
+  reservedCollectionNames,
 }: {
   session: CompositionSession;
   rows: EntryRows;
@@ -47,6 +48,8 @@ export async function openProgressParts({
   activeDays: ActiveDays;
   communityCounters: Pick<CommunityCounters, 'countSaved'>;
   entryEvent: EntryEvents['entryEvent'];
+  /** The names of the Saved lists the app keeps itself, which no Collection takes. */
+  reservedCollectionNames: readonly string[];
 }): Promise<ProgressParts> {
   const [favorites, collections] = await Promise.all([
     openFavorites({
@@ -60,7 +63,14 @@ export async function openProgressParts({
         },
       },
     }),
-    openCollections({ rows, userState, clock, random, comparison }),
+    openCollections({
+      rows,
+      userState,
+      clock,
+      random,
+      comparison,
+      reservedNames: reservedCollectionNames,
+    }),
   ]);
   const badges = await openBadges({
     edition,

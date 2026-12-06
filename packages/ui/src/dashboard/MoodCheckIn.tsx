@@ -153,6 +153,7 @@ const styles = StyleSheet.create({
   cell: { flex: 1 },
   face: {
     height: moodTile.height,
+    paddingHorizontal: moodTile.paddingHorizontal,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

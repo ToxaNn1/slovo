@@ -284,11 +284,12 @@ export const badgeCheckerFace = { cells: 3, side: 0.48 } as const;
 export const badgeNewTag = {
   turn: 8,
   top: -6,
-  right: -18,
+  /** Stands out past the mark's right edge less than the gap to the next mark, so tags in a row never touch (app pass 06.12). */
+  right: -8,
   /** How far left of the mark the tag may spread, so it never wraps over a small mark. */
   reach: 60,
-  paddingHorizontal: 9,
-  paddingVertical: 6,
+  paddingHorizontal: 6,
+  paddingVertical: 5,
   /**
    * How far the tilted tag stands above its mark's top: its own `top` and the
    * rise of its right end at `turn`, about 4 points; a row of marks keeps this
@@ -460,7 +461,8 @@ export const newLevelStamp = {
 export const levelLadder = {
   gap: 10,
   /** The six cards in one row, each `width` wide; the row scrolls when the screen is narrower. */
-  card: { width: 112, padding: 12, radius: 16, border: 1, gap: 8 },
+  /** Wide enough that «Початківець» keeps the size of the other names (app pass 06.12). */
+  card: { width: 128, padding: 12, radius: 16, border: 1, gap: 8 },
   /** The Level wedge holding a range's first Level, its fill inset by `inset` of the side. */
   wedge: {
     width: 56,
@@ -498,13 +500,14 @@ export const badgeSheet = {
 /**
  * The Due Quiz «Перевір себе» of the «Вчу» list (board 09, screen 73): the
  * red card's padding (more on the left), the gap between its text and its
- * button, the big count's place from the card's right and top edges and its
- * opacity; the sheet's segments (one per Word, slanted), the gap between
+ * button, the big count's place from the card's right edge and its drop, the room kept
+ * clear of it, its size (smaller at three digits) and its opacity; the sheet's segments (one per Word, slanted), the gap between
  * them, and an option's height.
  */
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
-  count: { right: 90, top: -30, opacity: 0.85 },
+  /** The count's room from the right edge, its drop to the card's middle, the text's room kept clear of it, its size, and its size at three digits. */
+  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80, opacity: 0.85 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
 } as const;
@@ -561,7 +564,7 @@ export const profileTypeRoles = {
   /** A Badge's symbol on its mark, at a 156-wide mark; the mark scales it to a third of its side. */
   badgeSymbol: role('word', '900', 52, 62),
   /** The «НОВА» tag on an earned Badge the reader has not opened. */
-  badgeNewTag: withTextSize('fixed', role('word', '900', 12, 12, 1, 'uppercase')),
+  badgeNewTag: withTextSize('fixed', role('word', '900', 11, 11, 1, 'uppercase')),
   /** The big Streak at the top of the stats sheet. */
   statsStreak: role('word', '900', 64, 64),
   /** The words beside the big Streak of the stats sheet. */

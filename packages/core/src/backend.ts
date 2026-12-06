@@ -1,4 +1,5 @@
 import {
+  NoAnswerError,
   ORPCError,
   safe,
   TooManyRequestsError,
@@ -18,7 +19,8 @@ type DefinedError<E> = Extract<E, ORPCError<string, unknown>>;
  * any; its code is typed by the contract, so comparing it with a code the
  * procedure doesn't define, or renaming one in the contract, fails typecheck.
  * A 2xx answer whose body the procedure's output doesn't take is
- * `unexpected`. Otherwise no answer is `offline`, a 429 `too-many-requests` with the
+ * `unexpected`. Otherwise a request that went and got no answer in time
+ * (`NoAnswerError`) is `no-answer`, any other with no answer `offline`, a 429 `too-many-requests` with the
  * seconds of its `Retry-After`, a 5xx `server-error`, and any other answer
  * `unexpected`, such as a request the backend refuses (400) or an Edition it
  * doesn't serve (404).
@@ -32,6 +34,7 @@ export async function answerOf<O, E, F extends { readonly ok: false } = never>(
   const failure = isDefined ? failureOf?.(error) : undefined;
   if (failure !== undefined) return failure;
   if (error instanceof ValidationError) return { ok: false, reason: 'unexpected' };
+  if (error instanceof NoAnswerError) return { ok: false, reason: 'no-answer' };
   if (!(error instanceof ORPCError)) return { ok: false, reason: 'offline' };
   if (error.status === 429) {
     const retryAfter = error instanceof TooManyRequestsError ? error.retryAfter : undefined;

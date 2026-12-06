@@ -12,7 +12,8 @@ const backend = process.env['SLOVO_ADMIN_API_URL'] ?? 'http://localhost:8787';
 export default defineConfig(({ mode }) => ({
   base: '/admin/',
   plugins: [
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    // Written as Prettier writes it, so a run leaves the committed route tree unchanged.
+    tanstackRouter({ target: 'react', autoCodeSplitting: true, semicolons: true }),
     react(),
     tailwindcss(),
     ...(mode === 'mock' ? [mockAdminApi()] : []),

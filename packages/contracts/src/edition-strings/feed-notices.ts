@@ -91,9 +91,17 @@ export const FeedNoticesStringsSchema = z.strictObject({
     title: TextSchema,
     message: TextSchema,
     yes: TextSchema,
+    /** Turns to the next card without asking, as a swipe past it does. */
+    later: TextSchema,
   }),
   /** The one re-ask, 7 days after the explainer was refused. */
-  notificationReask: z.strictObject({ title: TextSchema, message: TextSchema, yes: TextSchema }),
+  notificationReask: z.strictObject({
+    title: TextSchema,
+    message: TextSchema,
+    yes: TextSchema,
+    /** Turns to the next card without asking, as a swipe past it does. */
+    later: TextSchema,
+  }),
   /** The intro cards of the first week. */
   firstWeek: z.strictObject({
     /** Closes a card for good. */

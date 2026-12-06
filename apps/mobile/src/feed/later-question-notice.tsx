@@ -147,6 +147,8 @@ function DailyGoalQuestion({
             if (goal !== undefined) setPicked(goal);
           }}
         />
+        {/* «Готово» and «Пізніше» stand together at the card's foot (app pass 06.12). */}
+        <View style={styles.foot} />
         <Button
           testID="later-question-wordGoalChoice-done"
           label={strings.done}
@@ -154,7 +156,6 @@ function DailyGoalQuestion({
             onDone(picked);
           }}
         />
-        <View style={styles.foot} />
         {later}
       </View>
     </FeedNoticeCard>
@@ -210,7 +211,6 @@ function InterestsQuestion({
     <FeedNoticeCard notice="interests" title={title} message={text[mixPlace]} fill>
       <View style={styles.block}>
         <InterestsChoice testIDPrefix="later-question" onDone={onDone} />
-        <View style={styles.foot} />
         {later}
       </View>
     </FeedNoticeCard>
@@ -234,6 +234,8 @@ function InterestsChoice({
   return (
     <>
       <InterestChips testIDPrefix={testIDPrefix} picked={picked} onChange={setPicked} />
+      {/* «Готово» stands with «Пізніше» at the card's foot (app pass 06.12). */}
+      <View style={styles.foot} />
       <Button
         testID={`${testIDPrefix}-interests-done`}
         label={strings.done}

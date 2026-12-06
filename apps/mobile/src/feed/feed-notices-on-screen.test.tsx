@@ -312,6 +312,36 @@ describe('the Feed Notices on the Feed', () => {
     ).toBeTruthy();
   });
 
+  // App pass 06.12, bug 4: a reader on Level 25 read «Рівень 20 — Словолюб» in the Feed.
+  it("says the reader's Level on the level-milestone Notice, past the milestone and after a level-up while it is on screen", async () => {
+    // 300 XP before and 100 today: past Level 5 (306 XP in all), not yet at 10.
+    await open(
+      { onboardingFinished: '2026-09-01T09:00:00Z' },
+      { edition: withoutLaterQuestions, xp: [xp('2026-10-20', 300), xp('2026-10-28', 100)] },
+    );
+    await openApp();
+    const reader = (): string => {
+      const level = composition.xpLog.state.level;
+      return `Рівень ${String(level?.level)} — ${level?.name ?? ''}`;
+    };
+    const before = reader();
+    expect(before).not.toBe('Рівень 5 — Читач');
+
+    const card = screen.getByTestId('feed-notice-levelMilestone', hidden);
+    expect(within(card).getByText(before, hidden)).toBeTruthy();
+
+    // Games won while the card is on screen: 20 × 5 XP is a level-up.
+    await act(async () => {
+      for (let game = 0; game < 20; game += 1)
+        composition.xpLog
+          .award({ source: 'game-finished', mode: 'x', right: 1, played: 1 })
+          .commit();
+      await Promise.resolve();
+    });
+    expect(reader()).not.toBe(before);
+    expect(within(card).getByText(reader(), hidden)).toBeTruthy();
+  });
+
   it('asks «Може, на сьогодні досить?» with the board text once 50 cards are Seen today', async () => {
     // 50 distinct Entries Seen this morning in Kyiv, the threshold (ADR 0066).
     const seenWords = Array.from({ length: 50 }, (_, index) =>

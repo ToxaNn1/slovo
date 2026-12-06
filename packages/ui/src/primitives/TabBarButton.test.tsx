@@ -75,10 +75,10 @@ describe('TabBarButton', () => {
     expect(indicator().scaleX).toBe(1);
   });
 
-  it('keeps its label to the tab bar at the largest text sizes', async () => {
+  it('keeps its label at one size whatever the text size, as iOS tab bars do', async () => {
     await renderTab({ selected: false });
 
-    expect(screen.getByText('Saved')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.number);
+    expect(screen.getByText('Saved')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.fixed);
   });
 
   it('stretches the indicator in when the tab becomes selected', async () => {

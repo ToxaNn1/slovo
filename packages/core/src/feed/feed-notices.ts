@@ -5,14 +5,14 @@ import type { Entries } from '../entries/entries';
 import { buildWordCard } from '../entries/word-card';
 import type { WeeklyRecap } from './weekly-recap';
 import { FEED_NOTICES, type FeedNotice } from '../feed-notice';
-import { dateKeyOf, localDateAfter, localDayOf, todayKey, type LocalDate } from '../local-date';
+import { dateKeyOf, localDateAfter, localDateOf, todayKey, type LocalDate } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import { meaningQuiz } from '../knowledge/meaning-quiz';
 import type { ActiveDays } from '../progress/active-days';
-import { LEVEL_MILESTONES, nameOf, totalFor } from '../progress/levels';
+import { LEVEL_MILESTONES, totalFor } from '../progress/levels';
 import type { XpLog } from '../progress/xp-log';
 import type { Clock, Random, UserStateChanges } from '../ports';
-import type { History } from '../saved/history';
+import type { History, HistoryEntry } from '../saved/history';
 import type { TextComparison } from '../text/text-comparison';
 import { seededRandomOf } from '../game/seeded-random';
 import type { UserState } from '../user-state/user-state';
@@ -121,7 +121,7 @@ export async function closeNotice(
   });
   if (content.notice !== 'levelMilestone') return change;
   const levels = new Set((await userState.read(levelMilestonesClosed)) ?? []);
-  return new Map([...change, ...levelMilestonesClosed.change([...levels.add(content.level)])]);
+  return new Map([...change, ...levelMilestonesClosed.change([...levels.add(content.milestone)])]);
 }
 
 /**
@@ -244,21 +244,23 @@ export function openFeedNotices({
    * only the highest one reached by the local day, from the day the XP log
    * reached it on, until closed, which is for good on this device. The lower
    * ones close silently with it: a reader who reaches 20 never sees 10 or 5
-   * after it, while one who reaches 5, and 10 later, sees each. None while the
-   * Level is off or the reader hides the counters («Без лічильників»).
+   * after it, while one who reaches 5, and 10 later, sees each. The card says
+   * the reader's Level and its name as it is made, so a reader past the
+   * milestone never reads a Level below their own. None while the Level is
+   * off or the reader hides the counters («Без лічильників»).
    */
   const levelMilestone: NoticeRule = async (day) => {
-    if (xpLog.state.level === undefined) return undefined;
+    const reader = xpLog.state.level;
+    if (reader === undefined) return undefined;
     if ((await userState.read(noCounters)) === true) return undefined;
     const date = dateKeyOf(day);
-    const level = LEVEL_MILESTONES.find((milestone) => {
-      const reached = xpLog.reachedOn(totalFor(edition.levels, milestone));
+    const milestone = LEVEL_MILESTONES.find((each) => {
+      const reached = xpLog.reachedOn(totalFor(edition.levels, each));
       return reached !== undefined && reached <= date;
     });
     const closed = (await userState.read(levelMilestonesClosed)) ?? [];
-    return level === undefined || closed.includes(level)
-      ? undefined
-      : { notice: 'levelMilestone', level, name: nameOf(edition.levels, level) };
+    if (milestone === undefined || closed.includes(milestone)) return undefined;
+    return { notice: 'levelMilestone', milestone, level: reader.level, name: reader.name };
   };
 
   /**
@@ -283,18 +285,29 @@ export function openFeedNotices({
   };
 
   /**
+   * History's entries Seen on the local day, newest first. History lists the
+   * newest first, so the read stops at the first entry of an earlier day
+   * rather than reading the date of every entry on each card (app pass 06.12).
+   */
+  function seenOn(day: LocalDate): HistoryEntry[] {
+    const date = dateKeyOf(day);
+    const seen: HistoryEntry[] = [];
+    for (const entry of history.list) {
+      const seenDate = dateKeyOf(localDateOf(entry.seenAt, clock));
+      if (seenDate < date) break;
+      if (seenDate === date) seen.push(entry);
+    }
+    return seen;
+  }
+
+  /**
    * «Може, на сьогодні досить?» (ADR 0066): once the distinct Entries Seen on
    * the local day, the Word of the Day included, reach 50. It has no setting
    * and never locks the Feed.
    */
   const enoughForToday: NoticeRule = (day) => {
     if (!on('enoughForToday')) return Promise.resolve(undefined);
-    const date = dateKeyOf(day);
-    const seen = new Set(
-      history.list.flatMap(({ entryId, seenAt }) =>
-        dateKeyOf(localDayOf(seenAt, clock).date) === date ? [entryId] : [],
-      ),
-    );
+    const seen = new Set(seenOn(day).map(({ entryId }) => entryId));
     return Promise.resolve(
       seen.size >= ENOUGH_FOR_TODAY_SEEN ? { notice: 'enoughForToday' } : undefined,
     );
@@ -309,9 +322,7 @@ export function openFeedNotices({
     const goal = xpLog.state.dailyGoal;
     if (!on('goalReachedCard') || goal === null) return undefined;
     if (!goal.met || (await userState.read(noCounters)) === true) return undefined;
-    const date = dateKeyOf(day);
-    const today = history.list
-      .filter(({ seenAt }) => dateKeyOf(localDayOf(seenAt, clock).date) === date)
+    const today = seenOn(day)
       .sort((one, other) => one.seenAt.getTime() - other.seenAt.getTime())
       .map(({ entryId }) => entryId);
     const words: GoalReachedWord[] = [];

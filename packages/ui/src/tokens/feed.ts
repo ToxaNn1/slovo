@@ -201,6 +201,12 @@ export const dashboard = {
       paddingHorizontal: 24,
       toCardPaddingHorizontal: 22,
       radius: 16,
+      /**
+       * The open hero's «Ще про слово →» stays right of this line, the Mascot's
+       * right edge, and draws its label smaller to fit, so at the largest text
+       * sizes it never runs onto the Mascot (app pass 06.12).
+       */
+      toCardLeft: 140,
     },
     mascot: { left: 4, top: 334, width: 136 },
     /**
@@ -252,6 +258,8 @@ export const moodTile = {
   radius: 14,
   gap: 10,
   markGap: 8,
+  /** The least room between the mark or the name and the tile's sides, so a name grown with the text size never touches them (app pass 06.12). */
+  paddingHorizontal: 12,
   mark: { width: 10, height: 14 },
   marks: [
     [

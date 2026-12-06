@@ -61,13 +61,15 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
   const turnActions = useFeedPage().turnActions;
   const body = [typeStyle('sectionText', tokens), { color: colors.ink }];
   switch (tab.key) {
-    case 'essence':
+    case 'essence': {
+      // The first Definition takes «1.» when the others follow it, numbered on from 2.
+      const numberOne = tab.meanings.length > 0 ? '1. ' : '';
       return (
         <>
           <WholeLinesText
             {...roleTextSize('idiomEssence')}
             testID="idiom-definition"
-            accessibilityLabel={withoutStress(tab.definition)}
+            accessibilityLabel={withoutStress(`${numberOne}${tab.definition}`)}
             {...voice}
             {...turnActions}
             style={[
@@ -81,7 +83,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
               { color: colors.ink },
             ]}
           >
-            {capitalised(tab.definition, voice.accessibilityLanguage)}
+            {`${numberOne}${capitalised(tab.definition, voice.accessibilityLanguage)}`}
           </WholeLinesText>
           <NumberedDefinitions definitions={tab.meanings} style={body} />
           {sourceTab ? null : (
@@ -93,6 +95,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
           )}
         </>
       );
+    }
     case 'origin':
       return (
         <WholeLinesText

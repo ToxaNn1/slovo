@@ -2,6 +2,7 @@ import type { AnswerSheet as RoundSheet, AskableEntry, RoundAnswer } from '@slov
 import { useState } from 'react';
 
 import { BottomSheet } from '../primitives/BottomSheet';
+import { useTokens } from '../providers/TokensProvider';
 import { AnswerCard } from './AnswerCard';
 
 /**
@@ -32,6 +33,7 @@ export function AnswerSheet({
 }) {
   // The answer it shows and its line, kept while the sheet leaves after «Далі» took the Round's away,
   // and how many it has shown: each answer gets a card of its own, which VoiceOver hears.
+  const { colorScheme } = useTokens();
   const [shown, setShown] = useState(answer === undefined ? undefined : { answer, line, count: 0 });
   if (answer !== undefined && answer !== shown?.answer)
     setShown({ answer, line, count: (shown?.count ?? -1) + 1 });
@@ -46,6 +48,7 @@ export function AnswerSheet({
           key={shown.count}
           right={shown.answer.right}
           line={shown.line}
+          themeScheme={colorScheme}
           onNext={onNext}
         />
       )}

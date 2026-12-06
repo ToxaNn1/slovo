@@ -6,6 +6,8 @@ import type { AskableEntry } from '../entries/entries';
 import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
 import type { RoundContent } from './game-mode';
 import { guessWord } from './guess-word';
+import { survivalMode } from './survival-mode';
+import { timedMode } from './timed-mode';
 
 /** Seeds far apart, so their first draws differ. */
 const SEEDS = Array.from({ length: 12 }, (_, index) => 1 + index * 104_729);
@@ -157,5 +159,17 @@ describe('a Tip Round of «Вгадай слово»', () => {
     const asked = tip('t_time');
 
     expect(roundFor(asked, [asked])).toMatchObject({ form: 'pick', labelKind: 'tip' });
+  });
+});
+
+describe('the face of the questions the Definition modes ask', () => {
+  // Owner, app pass 06.12: a short Definition came in the display face and a long one in the text
+  // face, so one Game set its questions in two faces.
+  it.each([
+    ['«Вгадай слово»', guessWord.presentation],
+    ['«На час»', timedMode.presentation],
+    ['«Виживання»', survivalMode.presentation],
+  ])('sets every question of %s in the text face, whatever its length', (_, presentation) => {
+    expect(presentation?.questionFace).toBe('text');
   });
 });

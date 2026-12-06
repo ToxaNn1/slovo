@@ -282,6 +282,54 @@ describe('the Streak and its freezes', () => {
 });
 
 // Ticket #1371, ADR 0066: a Break of up to 7 days, once every 30 days, free.
+// App pass 06.12, bug 29: the device clock set a day back, by hand or by a flight west.
+describe('the clock set back a day', () => {
+  it('never shrinks the Best Streak: an Active Day ahead of today still counts in it', async () => {
+    const records = earned(new Map<string, string>(), 5, ...october(11, 14));
+    expect((await openOn(records, '2026-10-14')).app.progress.state).toMatchObject({
+      streak: 4,
+      bestStreak: 4,
+    });
+
+    const { app } = await openOn(records, '2026-10-13');
+
+    expect(app.progress.state).toMatchObject({ streak: 3, bestStreak: 4 });
+  });
+
+  it('counts a Best Streak that lies whole ahead of today, and breaks it at a missed day there', async () => {
+    const records = earned(
+      new Map<string, string>(),
+      5,
+      '2026-10-10',
+      ...october(13, 15),
+      '2026-10-17',
+    );
+
+    const { app } = await openOn(records, '2026-10-11');
+
+    expect(app.progress.state).toMatchObject({ bestStreak: 3 });
+  });
+
+  it('shows an Active Day ahead of today as an Active Day in the calendar, not as a day still to come', async () => {
+    const records = earned(new Map<string, string>(), 5, ...october(11, 14));
+
+    const { app } = await openOn(records, '2026-10-13', [...ALL_ON, 'activeDaysCalendar']);
+
+    expect(
+      app.progress
+        .lastWeek()
+        .map(({ day, state }) => [day, state])
+        .slice(-2),
+    ).toEqual([
+      [12, 'active'],
+      [13, 'today'],
+    ]);
+    const days = app.progress.calendar().flat();
+    expect(days.find(({ date }) => date === '2026-10-14')?.state).toBe('active');
+    expect(days.find(({ date }) => date === '2026-10-15')?.state).toBe('future');
+  });
+});
+
 describe('the Break', () => {
   const BREAK_ON: readonly FeatureSwitch[] = [...ALL_ON, 'streakBreak'];
 

@@ -1,5 +1,5 @@
-import type { DueQuestion } from '@slovo/core';
-import { useState } from 'react';
+import { stressLabel, type DueQuestion } from '@slovo/core';
+import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
@@ -9,14 +9,16 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { dueQuiz, space, typeStyle, roleTextSize } from '../tokens';
+import { useTapHold } from '../primitives/useTapHold';
+import { dueQuiz, roleAt, space, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /**
  * The Due Quiz card «Перевір себе» over the «Вчу» list (board 09, screen
- * 73): red, the number of Words behind its text, how many Words it
- * asks today and the ink «Почати», which presses down and opens the sheet.
+ * 73): red, how many Words it asks today with the ink «Почати» under it,
+ * which presses down and opens the sheet, and the number of Words large at
+ * the right, clear of both.
  */
 export function DueQuizCard({ count, onStart }: { count: number; onStart: () => void }) {
   const tokens = useTokens();
@@ -30,14 +32,24 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
       testID="due-quiz-card"
       style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.accent }]}
     >
-      <DigitText
-        {...roleTextSize('dueQuizCount')}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={[typeStyle('dueQuizCount', tokens), styles.count, { color: keyColors.background }]}
-      >
-        {String(count)}
-      </DigitText>
+      <View pointerEvents="none" style={styles.countPlace}>
+        <DigitText
+          {...roleTextSize('dueQuizCount')}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          numberOfLines={1}
+          style={[
+            typeStyle('dueQuizCount', tokens),
+            roleAt(
+              'dueQuizCount',
+              String(count).length > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
+            ),
+            { color: keyColors.background, opacity: dueQuiz.count.opacity },
+          ]}
+        >
+          {String(count)}
+        </DigitText>
+      </View>
       <View
         accessible
         accessibilityLabel={fill(texts.cardLabel, { count: line })}
@@ -60,16 +72,21 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
           {line}
         </Text>
       </View>
-      <Button
-        variant="onAccent"
-        size="medium"
-        label={texts.start}
-        onPress={onStart}
-        testID="due-quiz-start"
-      />
+      <View style={styles.start}>
+        <Button
+          variant="onAccent"
+          size="medium"
+          label={texts.start}
+          onPress={onStart}
+          testID="due-quiz-start"
+        />
+      </View>
     </View>
   );
 }
+
+/** How long a new Word's meanings, or «Далі» once it shows, take no tap, in milliseconds. */
+const QUIZ_HOLD = 400;
 
 /** What the toast says once the reader taps «Готово»: every answer right, or how many were. */
 function useResultText(): (known: number, count: number) => string {
@@ -118,9 +135,15 @@ export function DueQuizSheet({
   const [place, setPlace] = useState(0);
   const [picked, setPicked] = useState<number | undefined>(undefined);
   const [known, setKnown] = useState(0);
+  // «Готово» tells `onDone` once, however fast it is tapped again.
+  const done = useRef(false);
   const question = questions[Math.min(place, questions.length - 1)];
   const last = place >= questions.length - 1;
   const marks = [texts.options.first, texts.options.second, texts.options.third];
+  // A fast second tap on «Далі» never answers the next Word, nor a fast second tap on a
+  // meaning takes «Далі» as it shows up (app pass 06.12).
+  const holdOptions = useTapHold(QUIZ_HOLD, place);
+  const holdNext = useTapHold(QUIZ_HOLD, picked === undefined);
 
   const pick = (option: number) => {
     if (question === undefined || picked !== undefined) return;
@@ -135,6 +158,8 @@ export function DueQuizSheet({
   };
   const next = () => {
     if (last) {
+      if (done.current) return;
+      done.current = true;
       onDone(resultText(known, questions.length));
       return;
     }
@@ -153,6 +178,7 @@ export function DueQuizSheet({
     if (option === question.right) return 'right';
     return option === picked ? 'wrong' : 'dimmed';
   };
+  const lemma = capitalised(question?.lemma ?? '', voice.accessibilityLanguage);
 
   return (
     <TitledSheet
@@ -197,9 +223,10 @@ export function DueQuizSheet({
             {...voice}
             accessibilityRole="header"
             testID="due-quiz-lemma"
+            accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
             style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
           >
-            {capitalised(question.lemma, voice.accessibilityLanguage)}
+            {lemma}
           </Text>
           <Text
             {...roleTextSize('dueQuizQuestion')}
@@ -224,7 +251,9 @@ export function DueQuizSheet({
                   lookOf(option),
                 )}
                 onPress={() => {
-                  pick(option);
+                  holdOptions(() => {
+                    pick(option);
+                  });
                 }}
               />
             ))}
@@ -233,7 +262,9 @@ export function DueQuizSheet({
             <Button
               variant="inverse"
               label={last ? texts.done : texts.next}
-              onPress={next}
+              onPress={() => {
+                holdNext(next);
+              }}
               testID="due-quiz-next"
             />
           )}
@@ -245,20 +276,23 @@ export function DueQuizSheet({
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: dueQuiz.card.gap,
     padding: dueQuiz.card.padding,
     paddingLeft: dueQuiz.card.paddingLeft,
+    paddingRight: dueQuiz.count.room,
     overflow: 'hidden',
   },
-  count: {
-    position: 'absolute',
-    right: dueQuiz.count.right,
-    top: dueQuiz.count.top,
-    opacity: dueQuiz.count.opacity,
+  // The count stands at the card's right, centred on its height, clear of the text and the button.
+  countPlace: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingRight: dueQuiz.count.right,
+    // The font draws digits above the middle of their line: the drop sets them on the card's middle.
+    paddingTop: dueQuiz.count.drop,
   },
-  text: { flex: 1, gap: dueQuiz.card.textGap },
+  text: { gap: dueQuiz.card.textGap },
+  start: { alignItems: 'flex-start' },
   progress: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   segments: { flexDirection: 'row', gap: dueQuiz.segment.gap },
   segment: {

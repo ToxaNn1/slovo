@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { sitePath } from '../site-path';
+
+// Cloudflare Pages answers an unknown path with this page and status 404.
+---
+
+<Base title="Сторінку не знайдено · SLOVO" lang="uk">
+  <meta slot="head" name="robots" content="noindex" />
+  <main class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-5 py-16 text-center">
+    <p class="font-word text-7xl font-black text-red">404</p>
+    <h1 class="mt-4 font-word text-3xl leading-tight font-black">Такого слова тут немає</h1>
+    <p class="mt-3 text-[17px] leading-relaxed text-mute">
+      Сторінку не знайдено: можливо, адреса змінилась або в ній помилка.
+    </p>
+    <a href={sitePath()} class="mt-8 font-word font-extrabold text-inherit">
+      ← На головну SLOVO
+    </a>
+  </main>
+</Base>

@@ -16,6 +16,7 @@ import type {
   GoogleVerifier,
   Mailer,
   RateLimits,
+  RequestLimit,
   SignInCounts,
   SignInEvent,
   ReaderAccount,
@@ -83,7 +84,9 @@ export interface Accounts {
    * answer is the same whether or not the email has an Account. An Edition
    * that doesn't serve the Account is refused, and so is an email that is not
    * an email, or a request from the IP address `ip` or for the email over its
-   * limit; nothing is sent then.
+   * limit; nothing is sent then. A request within 60 s of a code sent to the
+   * email is a repeat: it answers as sent, sends nothing and counts against
+   * no limit, until that code signs in or its tries are spent (ADR 0227).
    */
   requestCode(
     email: string,
@@ -227,6 +230,16 @@ export interface SignInCountsByDay {
 /** No code waits for the email, or none kept with its Edition. */
 const codeExpired = { ok: false, reason: 'code-expired' } as const;
 
+/**
+ * How long after a Sign-in code was sent to an email a request for another is
+ * taken as a repeat of the same request, in seconds: the app's own wait
+ * before «Надіслати ще раз» (ADR 0227).
+ */
+const REPEAT_WINDOW: RequestLimit = { requests: 1, windowSeconds: 60 };
+
+/** The key that holds when a Sign-in code was last sent to the email. */
+const codeSentKey = (email: string) => `codeSent:${email}`;
+
 export function createAccounts({
   editions,
   authenticator,
@@ -263,6 +276,12 @@ export function createAccounts({
       const serving = await editions.serving(editionId, 'account');
       if (!serving.ok) return serving;
       const { edition } = serving;
+      // A repeat of a request whose code was just sent, as an app's try again
+      // of an answer that came late, sends nothing and counts nothing: the
+      // first code stays the one that signs in (ADR 0227).
+      if ((await rateLimits.peek(codeSentKey(email), clock.now())) !== undefined) {
+        return { ok: true };
+      }
       const overLimit = await limits.codeRequest(email, ip);
       if (overLimit !== undefined) return overLimit;
 
@@ -274,6 +293,7 @@ export function createAccounts({
         subject: fill(edition.strings.email.subject, values),
         text: fill(edition.strings.email.body, values),
       });
+      await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
       await signInCounts.add({ kind: 'code-sent' }, kyivDateOf(clock.now()));
       return { ok: true };
     },
@@ -289,7 +309,10 @@ export function createAccounts({
       if (editionId === undefined) return codeExpired;
       const serving = await editions.serving(editionId, 'account');
       if (!serving.ok) return serving;
-      return authenticator.checkCode(email, code);
+      const check = await authenticator.checkCode(email, code);
+      // A code that signed in or is spent waits no more: the next request sends a new one.
+      if (check.ok || check.reason === 'too-many-tries') await rateLimits.clear(codeSentKey(email));
+      return check;
     },
 
     async signInWithGoogle(idToken, editionId, ip) {

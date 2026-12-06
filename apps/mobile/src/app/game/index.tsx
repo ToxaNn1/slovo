@@ -88,7 +88,7 @@ function Game() {
           onToGames={actions.leave}
           review={inEffect.isFeatureEnabled('gameReview')}
           mascot={
-            // The board's Mascot: glad for «ВЛУЧНО!», sad for «ЩЕ РАУНД!» and «Розминка!».
+            // The board's Mascot: glad for «ВЛУЧНО!», sad for «НЕ ЗДАВАЙСЯ!» and «Розминка!».
             <MascotAs state={end.kind !== 'lives-over' && end.onTarget ? 'happy' : 'sad'} onRed />
           }
         />

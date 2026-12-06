@@ -5,9 +5,9 @@ import { PluralSchema, templateOf } from './shared';
 
 /**
  * The line under the field for each problem the Account can meet. The keys are
- * the problems the Core gives but `offline`, which the offline plate says,
- * so a problem without a line, or a line for a problem the Core
- * never gives, is refused.
+ * the problems the Core gives, so a problem without a line, or a line for a
+ * problem the Core never gives, is refused. The line stays until the next
+ * request, so no connection is said here too, not on the offline plate.
  */
 const AccountProblemsSchema = z.strictObject({
   /** No email was typed, or only spaces; nothing was sent. */
@@ -20,7 +20,11 @@ const AccountProblemsSchema = z.strictObject({
   'code-expired': TextSchema,
   /** Every try of the code is spent; only a new code signs in. */
   'code-spent': TextSchema,
-  /** Too many requests, for this email or from this network. */
+  /** No connection: the request found no server, or the server failed. */
+  offline: TextSchema,
+  /** A Sign-in code request got no answer in time: the code may be on its way (ADR 0227). */
+  'maybe-sent': TextSchema,
+  /** Too many requests, for this email or from this network, when the backend didn't say until when. */
   'too-many-requests': TextSchema,
   /** The backend refused the Google or Apple sign-in: the token didn't check, or Google hasn't verified the email (ADR 0047). */
   refused: TextSchema,
@@ -94,6 +98,8 @@ export const AccountStringsSchema = z.strictObject({
     cancel: TextSchema,
   }),
   problems: AccountProblemsSchema,
+  /** The line for too many requests when the backend said until when. Takes `{time}`, e.g. «14:05». */
+  tooManyRequestsUntil: templateOf('time'),
 });
 
 /**

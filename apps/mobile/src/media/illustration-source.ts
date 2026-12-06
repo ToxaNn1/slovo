@@ -22,6 +22,18 @@ async function illustrationSourceOf(
   }
 }
 
+/** The Illustration each watch showed last, by Narrator Voice and Word. */
+const lastShown = new Map<string, IllustrationSource>();
+
+/**
+ * The Illustration a watch last showed for a Word in a Narrator Voice, so a
+ * card drawn again (a tab's «Детальніше» or «Сховати», a card the Feed turns
+ * back to) has its Illustration from its first frame, not after a read.
+ */
+export function illustrationShown(wordId: string, voice: string): IllustrationSource | undefined {
+  return lastShown.get(`${voice} ${wordId}`);
+}
+
 /**
  * Shows a Word's Illustration (ADR 0099): the bundled Starter Media, else the
  * cached file, else none while the file is still in the Media Store; each
@@ -51,6 +63,8 @@ export function watchIllustration({
       const source = await illustrationSourceOf(opened, wordId, voice);
       if (!watching) return;
       if (source !== undefined) stop();
+      if (source === undefined) lastShown.delete(`${voice} ${wordId}`);
+      else lastShown.set(`${voice} ${wordId}`, source);
       show(source);
       if (typeof source === 'object') await opened.used(wordId, 'illustration', voice);
     } catch (error) {

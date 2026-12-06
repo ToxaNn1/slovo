@@ -41,8 +41,11 @@ export function WordIllustration({ card }: { card: WordCardModel }) {
   );
 }
 
-/** The Word's primary Definition at the user's font size. */
-export function WordDefinition({ card }: { card: WordCardModel }) {
+/**
+ * The Word's primary Definition at the user's font size, numbered «1.» when
+ * other Definitions follow it, which number on from 2.
+ */
+export function WordDefinition({ card, numbered }: { card: WordCardModel; numbered: boolean }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const sizes = useWordTextSizes();
@@ -53,12 +56,12 @@ export function WordDefinition({ card }: { card: WordCardModel }) {
       {...roleTextSize('definition')}
       testID="word-definition"
       // The voices break a word at its Stress mark, so VoiceOver reads the text without it.
-      accessibilityLabel={withoutStress(card.primaryDefinition)}
+      accessibilityLabel={withoutStress(`${numbered ? '1. ' : ''}${card.primaryDefinition}`)}
       {...voice}
       {...turnActions}
       style={[typeStyle('definition', tokens), sizes.definition, { color: colors.ink }]}
     >
-      {capitalised(card.primaryDefinition, voice.accessibilityLanguage)}
+      {`${numbered ? '1. ' : ''}${capitalised(card.primaryDefinition, voice.accessibilityLanguage)}`}
     </WholeLinesText>
   );
 }

@@ -30,6 +30,7 @@ import {
   typeStyle,
   useEdition,
   useTokens,
+  useUndoToast,
   type MixCoverTone,
   type MixSettingBar,
   useTextScale,
@@ -513,6 +514,11 @@ function CategoryGroups({ model }: { model: MixScreen }) {
   const shownOn = ({ on }: { on: boolean }) => on;
   // The last Category shown in takes no tap, as the Mix keeps the last one in (`categoryPlace`).
   const lastShown = chips.filter(shownOn).length === 1;
+  const showToast = useUndoToast();
+  /** Says, at a tap that would take out the Mix's last Category, that one always stays. */
+  const refuse = useCallback(() => {
+    showToast({ message: strings.lastCategoryHint });
+  }, [showToast]);
   const places = new Map(chips.map((chip, place) => [chip.id, { chip, place }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
     name,
@@ -558,7 +564,10 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                   onPress={() => {
                     // Drawn as the Core will leave it: a group that holds the Mix's last Categories keeps one lit.
                     const inMix = chips.filter(shownOn).map(({ id }) => id);
-                    choose(all ? categoriesTakenOut(inMix, ids) : ids, !all);
+                    const takenOut = all ? categoriesTakenOut(inMix, ids) : ids;
+                    // A group that keeps the Mix's last Category says why, never a silent tap (app pass 06.12).
+                    if (all && takenOut.length < ids.length) refuse();
+                    choose(takenOut, !all);
                   }}
                 >
                   <Text
@@ -595,8 +604,9 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                           tone="tile"
                           size={size}
                           on={shownOn(chip)}
-                          disabled={lastShown && shownOn(chip)}
+                          kept={lastShown && shownOn(chip)}
                           onToggle={onToggle}
+                          onRefused={refuse}
                           onOpen={onOpen}
                         />
                       </View>
@@ -611,7 +621,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
       {lastShown && (
         <Text
           testID="mix-last-category-hint"
-          // VoiceOver reads it as the hint of the disabled cover instead.
+          // VoiceOver reads it as the hint of the kept cover instead.
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           {...voice}
@@ -633,8 +643,9 @@ const CoverCell = memo(function CoverCell({
   tone,
   size,
   on,
-  disabled,
+  kept,
   onToggle,
+  onRefused,
   onOpen,
 }: {
   id: string;
@@ -644,8 +655,10 @@ const CoverCell = memo(function CoverCell({
   tone: MixCoverTone;
   size: 'two' | 'three';
   on: boolean;
-  disabled: boolean;
+  kept: boolean;
   onToggle: (categoryId: string, inMix: boolean) => void;
+  /** Says why the last Category in the Mix takes no tap. */
+  onRefused: () => void;
   /** Opens the Category's screen, to see its Words before choosing it. */
   onOpen: (categoryId: string) => void;
 }) {
@@ -658,11 +671,12 @@ const CoverCell = memo(function CoverCell({
       tone={tone}
       size={size}
       on={on}
-      disabled={disabled}
+      kept={kept}
       accessibilityHint={strings.lastCategoryHint}
       onPress={() => {
         // The last Category shown in stays in: its choice is drawn at once, before the Mix could refuse it.
-        if (!disabled) onToggle(id, !on);
+        if (kept) onRefused();
+        else onToggle(id, !on);
       }}
       onLongPress={() => {
         onOpen(id);

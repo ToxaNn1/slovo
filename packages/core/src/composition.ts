@@ -59,6 +59,7 @@ export async function openComposition({
   clock,
   random,
   starterWords = [],
+  reservedCollectionNames = [],
   gameModes = [],
   feedNotices = noFeedNotices,
   backend,
@@ -188,6 +189,7 @@ export async function openComposition({
     activeDays,
     communityCounters,
     entryEvent,
+    reservedCollectionNames,
   });
   const weeklySnapshot = createWeeklySnapshot({
     userState,

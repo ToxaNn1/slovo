@@ -310,8 +310,12 @@ export const pageTurn = { distance: 0.2, velocity: 500 } as const;
 export const chromeTypeRoles = {
   /** `sub` whose text grows up to the number cap with the phone's text size. */
   dialogSub: withTextSize('number', role('ui', '500', 15, 21)),
-  /** A tab's label under its icon. */
-  tabLabel: withTextSize('number', role('ui', '600', 12, 12)),
+  /**
+   * A tab's label under its icon, at one size whatever the phone's text size,
+   * as iOS draws its own tab bars: grown, «Збережене» alone drew smaller than
+   * the other labels to fit its tab (app pass 06.12).
+   */
+  tabLabel: withTextSize('fixed', role('ui', '600', 12, 12)),
   /** The rotated black title of a bottom sheet. */
   sheetTitle: withTextSize('number', role('word', '900', 19, 23, 0.5, 'uppercase')),
   /** A mark button of an Entry's «⋯» menu, such as «Знаю» (board 04). */

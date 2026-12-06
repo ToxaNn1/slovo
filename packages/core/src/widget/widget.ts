@@ -17,7 +17,7 @@ import type { Edition } from '../edition/edition';
 import type { Onboarding } from '../onboarding/onboarding';
 import { notificationText } from '../notifications/notification-text';
 import type { History } from '../saved/history';
-import { dateKeyOf, localDayOf, todayDate } from '../local-date';
+import { dateKeyOf, localDateOf, todayDate } from '../local-date';
 import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
@@ -106,7 +106,7 @@ const isRowOrTip = (entry: Entry): entry is SynonymRow | Tip =>
  */
 function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined {
   const seen = history.list.find(({ wordOfTheDay }) => wordOfTheDay);
-  return seen === undefined ? undefined : dateKeyOf(localDayOf(seen.seenAt, clock).date);
+  return seen === undefined ? undefined : dateKeyOf(localDateOf(seen.seenAt, clock));
 }
 
 type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;

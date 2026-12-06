@@ -157,13 +157,16 @@ describe('The Dashboard', () => {
   it("leaves the Feed to choose the next day's Word of the Day, past the cards it showed", async () => {
     const time = fakeClock('2026-11-04T23:58:00+02:00');
     const { app } = await run({ clock: time.clock });
-    await app.feed.next();
-    const shown = app.feed.cards.map(({ entryId }) => entryId);
+    // The reader read two cards and left the Feed; the card got ready after them was never reached.
+    await app.feed.show(0);
+    await app.feed.show(1);
+    await app.feed.show(undefined);
+    const shown = app.feed.cards.slice(0, 2).map(({ entryId }) => entryId);
 
     time.advance(5 * 60 * 1000);
     await app.resume();
     const hero = heroOf(app.dashboard.blocks);
-    const card = await app.feed.next();
+    const card = app.feed.cards[app.feed.position];
 
     expect(shown).not.toContain(hero.wordId);
     expect(card?.entryId).toBe(hero.wordId);

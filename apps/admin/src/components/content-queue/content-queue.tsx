@@ -24,8 +24,10 @@ import {
   noticeClass,
   RecordFilters,
   recordName,
+  batchesOf,
+  PartlyDone,
   records,
-  RECORDS,
+  SelectAll,
 } from './batch-parts';
 import { HeldBatches } from './held-batches';
 import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
@@ -165,9 +167,6 @@ type BulkDone =
   | { readonly action: 'review'; readonly count: number }
   | { readonly action: 'rollback'; readonly count: number; readonly skipped: number };
 
-/** A bulk write that failed after some batches went through: its message says how many. */
-class PartlyDone extends Error {}
-
 /**
  * One action over many batches: each batch is written in turn with the one
  * reason, a rollback newest first so a later batch never shadows an earlier
@@ -215,15 +214,6 @@ function useBulkWrite() {
   });
 }
 
-const BATCHES_OF: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'пачку',
-  few: 'пачки',
-};
-
-/** «1 пачку», «2 пачки», «5 пачок». */
-const batchesOf = (count: number) =>
-  `${String(count)} ${BATCHES_OF[RECORDS.select(count)] ?? 'пачок'}`;
-
 function BulkNotice({ done }: { done: BulkDone }) {
   if (done.action === 'review') {
     return <>Позначено перевіреними {batchesOf(done.count)}.</>;
@@ -233,31 +223,6 @@ function BulkNotice({ done }: { done: BulkDone }) {
       Відкочено {batchesOf(done.count)}.{' '}
       {done.skipped === 0 ? null : <span>{records(done.skipped)} пропущено</span>}
     </>
-  );
-}
-
-/** «Вибрати всі»: ticked when every batch is, half-ticked when some are. */
-function SelectAll({
-  selected,
-  total,
-  onChange,
-}: {
-  selected: number;
-  total: number;
-  onChange: () => void;
-}) {
-  return (
-    <input
-      type="checkbox"
-      aria-label="Вибрати всі"
-      className="size-4 accent-primary"
-      checked={total > 0 && selected === total}
-      disabled={total === 0}
-      ref={(box) => {
-        if (box !== null) box.indeterminate = selected > 0 && selected < total;
-      }}
-      onChange={onChange}
-    />
   );
 }
 

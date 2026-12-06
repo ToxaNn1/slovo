@@ -2,15 +2,17 @@
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { REPO_DIR, openAppConfig } from '@slovo/language-pack/edition';
 
-// The site is static, built to dist/ and deployed by .github/workflows/pages.yml.
-// SITE_BASE is the path GitHub Pages serves it under: `/slovo` at the
-// github.io address, empty behind the app's own domain.
+// The site is static, built to dist/ by Cloudflare Pages on every push to main
+// and every night (.github/workflows/pages.yml), and served at the app's domain,
+// the AppConfig's `domain` (ADR 0065).
+const { domain } = openAppConfig(REPO_DIR).config;
+
 export default defineConfig({
   // The address canonical links, og:image and the sitemap name.
-  site: 'https://slovoapp.org',
-  base: `${process.env['SITE_BASE'] ?? ''}/`,
-  // Pages serve uk/privacy.html at /uk/privacy, the address the app links (ADR 0049).
+  site: `https://${domain}`,
+  // Cloudflare Pages serves uk/privacy.html at /uk/privacy, the address the app links (ADR 0049).
   build: { format: 'file' },
   // A link's page loads when the pointer rests on it or it takes focus, so the
   // next page opens at once; static pages only, no API call.

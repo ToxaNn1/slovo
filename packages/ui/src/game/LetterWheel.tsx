@@ -1,27 +1,36 @@
 'use no memo';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   ReduceMotion,
+  type SharedValue,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Polyline } from 'react-native-svg';
+import Svg, { Path, Polyline } from 'react-native-svg';
 
 import { Button } from '../primitives/Button';
 import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { crossingCrosswordLayout, roleSize, typeStyle, roleTextSize } from '../tokens';
+import {
+  crossingCrosswordLayout,
+  fontScaleCap,
+  roleSize,
+  roleTextSize,
+  tightLineDrop,
+  typeStyle,
+} from '../tokens';
 import { useTextScale } from '../text-scale';
 import { ease } from './round-motion';
-import { useTraceDrag, type TraceHit } from './useTraceDrag';
+import { useTraceDrag, type TraceFollow, type TraceHit } from './useTraceDrag';
 
 /** A trace that spelled no Word: its letters show in ink and the chips shake; a new `key` plays it again. */
 export interface WheelMiss {
@@ -49,12 +58,32 @@ const HELP_SHRINK = 0.6;
 
 const STEP = { easing: ease, reduceMotion: ReduceMotion.Never } as const;
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+/** A path that draws nothing, for a trace with no tile. */
+const NO_LINE = 'M0,0';
+
+/**
+ * The trace after the finger reaches `tile`, as the crossword itself extends it (the Core's
+ * `extend`): back onto the tile before the last steps back, a tile already traced changes
+ * nothing, any other tile joins. The wheel draws this at once and the crossword's own trace,
+ * a frame or more behind, spells the chips and is what a release checks.
+ */
+function traceWith(trace: readonly number[], tile: number): number[] {
+  'worklet';
+  if (trace[trace.length - 2] === tile) return trace.slice(0, -1);
+  if (trace.includes(tile)) return [...trace];
+  return [...trace, tile];
+}
+
 /**
  * The Letter Wheel of the crossing Daily Crossword (board 08): the
  * current Word's letters on square tiles round a sunken disc, traced by finger
  * with a red line, and, at the top of the room it fills, the slot where the
  * path chips spell the trace and `help` shows while there is no trace. The drag runs on the UI
- * thread and hit-tests the tile under the finger; the wheel holds no rules: it
+ * thread and hit-tests the tile under the finger; there, in the frame of the touch, each tile
+ * it reaches turns red and the line runs on to the finger, without waiting for the app. The
+ * wheel decides nothing: it
  * asks `onExtend` for each tile the finger reaches and `onRelease` when it
  * lifts; a drag the system cancels steps back through its whole trace instead. A trace that spelled nothing (`miss`) shows its letters in ink and
  * shakes. A hand coach sweeps over the first tiles while `coach` holds. In
@@ -121,10 +150,54 @@ export function LetterWheel({
     },
     [centres],
   );
+  // The trace as the finger draws it, on the UI thread: ahead of `trace`, which the app
+  // answers with a frame or more later. A drag's end empties it, as it empties the app's.
+  const live = useSharedValue<number[]>([]);
+  // The finger's point while it drags, kept inside the disc so the line never leaves it.
+  const finger = useSharedValue<{ x: number; y: number } | undefined>(undefined);
+  const follow = useMemo(
+    (): TraceFollow => ({
+      reach: (index) => {
+        'worklet';
+        live.value = traceWith(live.value, index);
+      },
+      move: (x, y) => {
+        'worklet';
+        const fromCentre = { x: x - wheel / 2, y: y - wheel / 2 };
+        const far = Math.hypot(fromCentre.x, fromCentre.y);
+        const most = (wheel - crossingCrosswordLayout.trace) / 2;
+        const pull = far > most ? most / far : 1;
+        finger.value = { x: wheel / 2 + fromCentre.x * pull, y: wheel / 2 + fromCentre.y * pull };
+      },
+      end: () => {
+        'worklet';
+        live.value = [];
+        finger.value = undefined;
+      },
+    }),
+    [live, finger],
+  );
+  // With the tiles as buttons no drag runs, so the app's trace is the one to start from if
+  // VoiceOver goes off in the middle of it.
+  useEffect(() => {
+    if (accessibleMode) live.value = [...trace];
+  }, [accessibleMode, trace, live]);
+  const line = useAnimatedProps(() => {
+    let d = '';
+    for (const index of live.value) {
+      const centre = centres[index];
+      if (centre !== undefined)
+        d += `${d === '' ? 'M' : 'L'}${String(centre.x)},${String(centre.y)}`;
+    }
+    const at = finger.value;
+    if (d !== '' && at !== undefined) d += `L${String(at.x)},${String(at.y)}`;
+    return { d: d === '' ? NO_LINE : d };
+  });
   const drag = useTraceDrag({
     hit,
     enabled: !accessibleMode,
     testID,
+    follow,
     onExtend,
     onRelease,
     // A cancelled drag drops its trace unchecked, tile by tile from the last.
@@ -163,6 +236,19 @@ export function LetterWheel({
   // capped line: a text that shrinks to fit still measures at its unshrunk height.
   const fontScale = useTextScale();
   const helpLine = roleSize('hint').lineHeight * fontScale;
+  // iOS draws the chip letter's tight line high, so its capital sat two points over the
+  // chip's middle; the letter moves down by as much, at the size it is drawn.
+  const chipLetterLevel =
+    Platform.OS === 'ios'
+      ? {
+          transform: [
+            {
+              translateY:
+                tightLineDrop('crosswordPathLetter') * Math.min(fontScale, fontScaleCap.number),
+            },
+          ],
+        }
+      : undefined;
   const slot = Math.max(
     crossingCrosswordLayout.slot,
     chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,
@@ -212,6 +298,7 @@ export function LetterWheel({
                 style={[
                   typeStyle('crosswordPathLetter', tokens),
                   { color: missed ? colors.background : colors.onAccent },
+                  chipLetterLevel,
                 ]}
               >
                 {letter}
@@ -264,56 +351,83 @@ export function LetterWheel({
                   },
                 ]}
               />
-              {trace.length > 1 && (
+              {(!accessibleMode || trace.length > 1) && (
                 <Svg
                   pointerEvents="none"
                   style={StyleSheet.absoluteFill}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Polyline
-                    points={points}
-                    fill="none"
-                    stroke={colors.accent}
-                    strokeWidth={crossingCrosswordLayout.trace}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  {accessibleMode ? (
+                    <Polyline
+                      points={points}
+                      fill="none"
+                      stroke={colors.accent}
+                      strokeWidth={crossingCrosswordLayout.trace}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : (
+                    <AnimatedPath
+                      testID={`${testID}-line`}
+                      animatedProps={line}
+                      fill="none"
+                      stroke={colors.accent}
+                      strokeWidth={crossingCrosswordLayout.trace}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
                 </Svg>
               )}
               {letters.map((letter, index) => {
                 const centre = centres[index];
                 if (centre === undefined) return null;
                 const traced = trace.includes(index);
+                // As buttons the tiles take the app's trace; under the finger each stays cream
+                // and its red twin over it shows as the drag reaches it, on the UI thread.
+                const red = accessibleMode && traced;
+                const face = (tone: 'tile' | 'accent', id: string | undefined) => (
+                  <PressedTile
+                    testID={id}
+                    tone={tone}
+                    accessibilityLabel={texts.tileLabel(letter)}
+                    accessibilityState={{ selected: traced }}
+                    inert={!accessibleMode}
+                    radius={crossingCrosswordLayout.tileRadius}
+                    onPress={() => {
+                      if (trace[trace.length - 1] === index) onStepBack();
+                      else onExtend(index);
+                    }}
+                    faceStyle={styles.tileFace}
+                  >
+                    <Text
+                      {...roleTextSize('crosswordLetter')}
+                      {...voice}
+                      style={[
+                        typeStyle('crosswordLetter', tokens),
+                        { color: tone === 'accent' ? colors.onAccent : colors.ink },
+                      ]}
+                    >
+                      {letter}
+                    </Text>
+                  </PressedTile>
+                );
                 return (
                   <View
                     key={index}
                     style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
                   >
-                    <PressedTile
-                      testID={`${testID}-tile-${String(index)}`}
-                      tone={traced ? 'accent' : 'tile'}
-                      accessibilityLabel={texts.tileLabel(letter)}
-                      accessibilityState={{ selected: traced }}
-                      inert={!accessibleMode}
-                      radius={crossingCrosswordLayout.tileRadius}
-                      onPress={() => {
-                        if (trace[trace.length - 1] === index) onStepBack();
-                        else onExtend(index);
-                      }}
-                      faceStyle={styles.tileFace}
-                    >
-                      <Text
-                        {...roleTextSize('crosswordLetter')}
-                        {...voice}
-                        style={[
-                          typeStyle('crosswordLetter', tokens),
-                          { color: traced ? colors.onAccent : colors.ink },
-                        ]}
+                    {face(red ? 'accent' : 'tile', `${testID}-tile-${String(index)}`)}
+                    {!accessibleMode && (
+                      <TracedTile
+                        index={index}
+                        live={live}
+                        testID={`${testID}-tile-${String(index)}-traced`}
                       >
-                        {letter}
-                      </Text>
-                    </PressedTile>
+                        {face('accent', undefined)}
+                      </TracedTile>
+                    )}
                   </View>
                 );
               })}
@@ -341,6 +455,32 @@ export function LetterWheel({
         </View>
       )}
     </View>
+  );
+}
+
+/** A tile's red twin over it, shown while the drag's trace holds the tile. */
+function TracedTile({
+  index,
+  live,
+  testID,
+  children,
+}: {
+  index: number;
+  live: SharedValue<number[]>;
+  testID: string;
+  children: ReactNode;
+}) {
+  const shown = useAnimatedStyle(() => ({ opacity: live.value.includes(index) ? 1 : 0 }));
+  return (
+    <Animated.View
+      testID={testID}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, shown]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

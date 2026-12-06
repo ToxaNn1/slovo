@@ -21,7 +21,13 @@ export interface FeedScreen {
   /** Gets the card after the card on screen ready, when it is missing or stale. */
   keepNextCardReady(): Promise<void>;
   /**
-   * Keeps the next card ready after the composition turned to a day, again
+   * Follows the composition's turn to a day. A day the Feed hasn't opened
+   * yet opens at once on the reader's place while the reader is not reading:
+   * no card is on screen, or the card on screen came back on that day, after
+   * a day or more away, and the reader hasn't swiped since. Its Word of the
+   * Day's card comes last, in place of a card got ready the day before, and
+   * the reader's place goes to it, kept when a card is on screen. Else it
+   * keeps the next card ready after the composition turned to a day, again
    * when a card got ready meanwhile checked for a stale ready card before
    * the day turned.
    */
@@ -52,7 +58,7 @@ export function createFeedScreen({
   notices: Pick<FeedNoticeQueue, 'close' | 'shown'>;
   seen: Pick<FeedSeen, 'keep' | 'inTurnTelling'>;
   reviews: Pick<FeedReviews, 'read'>;
-  day: Pick<FeedDay, 'report' | 'readyCardStale' | 'add' | 'isTodays'>;
+  day: Pick<FeedDay, 'report' | 'readyCardStale' | 'toOpen' | 'add' | 'isTodays'>;
   /** Adds the next card in turn with the other changes. */
   next: () => Promise<FeedCard | undefined>;
   /** Adds the next card out of turn, from a change made in turn. */
@@ -62,6 +68,13 @@ export function createFeedScreen({
 }): FeedScreen {
   /** Since when the reader's card is on screen, or nothing while no card is. */
   let onScreenSince: number | undefined;
+  /** The local day `YYYY-MM-DD` the reader's card left the screen on, while none is on it. */
+  let leftOn: string | undefined;
+  /**
+   * The local day `YYYY-MM-DD` the card on screen came back on, after it
+   * left on another day, until the reader swipes to another card or it leaves.
+   */
+  let cameBackOn: string | undefined;
 
   /**
    * Whether no card but Feed Notices comes after the card on screen, so the
@@ -164,6 +177,8 @@ export function createFeedScreen({
     // Leaving the screen, or coming back to the card left, keeps the reader where they were.
     if (shown !== undefined) session.moveTo(shown);
     onScreenSince = shown === undefined ? undefined : now;
+    cameBackOn = !onScreen && leftOn !== undefined && leftOn !== date ? date : undefined;
+    leftOn = shown === undefined ? date : undefined;
     const onScreenCard = shown === undefined ? undefined : session.readerCard;
     const entryId = onScreenCard?.entryId;
     // In turn with the requests that change the cards, so a new Cycle never
@@ -185,6 +200,36 @@ export function createFeedScreen({
       return seenId;
     });
     await Promise.all([kept, keepNextCardReady()]);
+  }
+
+  /**
+   * Opens the day the composition turned to on the reader's place, while the
+   * reader is not reading, see `followDayTurn`. Returns the Entry of the card
+   * that left the screen this way, if it became Seen.
+   */
+  async function openDayOnReaderPlace(): Promise<string | undefined> {
+    const date = todayKey(clock);
+    if (!day.toOpen || (onScreenSince !== undefined && cameBackOn !== date)) return undefined;
+    const ready = session.position < session.cards.length - 1 ? session.cards.at(-1) : undefined;
+    const added = await day.add(ready);
+    if (added === undefined) return undefined;
+    // A card may have come on screen meanwhile: it leaves for the Word of the Day.
+    const since = onScreenSince;
+    const left = since === undefined ? undefined : session.readerCard;
+    session.moveTo(session.placeOf(session.cards.length - 1));
+    tell();
+    if (since === undefined) return undefined;
+    const now = clock.now().getTime();
+    onScreenSince = now;
+    cameBackOn = undefined;
+    return keepScreenChange({
+      left,
+      stayed: now - since,
+      entryId: added.entryId,
+      shown: added,
+      now,
+      date,
+    });
   }
 
   /**
@@ -249,6 +294,7 @@ export function createFeedScreen({
     show,
     keepNextCardReady,
     async followDayTurn() {
+      await seen.inTurnTelling(openDayOnReaderPlace);
       await keepNextCardReady();
       if (readyCardStale()) await keepNextCardReady();
     },
