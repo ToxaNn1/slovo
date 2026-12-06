@@ -591,7 +591,7 @@ describe('the corner of an Entry card', () => {
     await openMenu();
     const menu = within(screen.getByTestId('entry-menu'));
     expect(menu.queryByRole('button', { name: 'Знаю' })).toBeNull();
-    await pressItem('Змінити на «Не знаю»');
+    await pressItem('Не знаю');
     await menuGone();
     expect(composition.knowledge.state.shown.get('w_test')).toBe('unknown');
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
@@ -600,7 +600,7 @@ describe('the corner of an Entry card', () => {
 
     await openMenu();
     expect(
-      within(screen.getByTestId('entry-menu')).getByRole('button', { name: 'Змінити на «Знаю»' }),
+      within(screen.getByTestId('entry-menu')).getByRole('button', { name: 'Знаю' }),
     ).toBeOnTheScreen();
     await pressItem('Зняти позначку');
     expect(composition.knowledge.state.shown.get('w_test')).toBeUndefined();

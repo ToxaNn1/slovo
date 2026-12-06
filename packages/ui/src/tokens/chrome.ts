@@ -259,6 +259,27 @@ export const mistakeReportField = {
  */
 export const sheetLayout = { slant: 30, rowHeight: 56, gap: space[4] } as const;
 
+/** The round top of an action menu's sheet and its grabber (boards 03 and 04). */
+export const sheetGrabber = { top: 10, radius: 28, width: 40, height: 5 } as const;
+
+/**
+ * An action menu's sheet (boards 03 and 04): its two mark buttons side by
+ * side, and its rows grouped on one plate with hairlines between them.
+ */
+export const actionMenu = {
+  markButton: {
+    minHeight: 56,
+    radius: 16,
+    border: 2,
+    gap: 10,
+    check: 20,
+    padding: { vertical: 6, horizontal: 10 },
+  },
+  group: { radius: 18 },
+  row: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, gap: 14, icon: 22, hintGap: 2 },
+  cancel: { minHeight: 44 },
+} as const;
+
 /**
  * The undo toast: where it starts, in widths of the window, and how far it
  * leans; its red mark; its undo button, from the design, whose tap area is taller.
@@ -297,6 +318,16 @@ export const chromeTypeRoles = {
   tabLabel: withTextSize('fixed', role('ui', '600', 12, 12)),
   /** The rotated black title of a bottom sheet. */
   sheetTitle: withTextSize('number', role('word', '900', 19, 23, 0.5, 'uppercase')),
+  /** A mark button of an Entry's «⋯» menu, such as «Знаю» (board 04). */
+  menuMark: role('word', '800', 14, 16.8),
+  /** A row of an action menu, such as «Поділитися» (board 04). */
+  menuRow: role('ui', '600', 16, 19.2),
+  /** A row of the «Не показувати» menu (board 03). */
+  hideRow: role('ui', '600', 15, 18),
+  /** «Скасувати» under an action menu, plain grey text (boards 03 and 04). */
+  menuCancel: role('ui', '600', 16, 19.2),
+  /** The heading of an action menu: the Entry, or «НЕ ПОКАЗУВАТИ» (boards 03 and 04). */
+  menuHeading: role('word', '800', 19, 22.8),
   /** The label of a toast's button. */
   toastAction: withTextSize('number', role('word', '800', 12, 12, 0, 'uppercase')),
   /** A meaning on its option of Yesterday's quiz (board f5). */

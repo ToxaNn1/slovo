@@ -13,6 +13,7 @@ const { hiding: strings } = editionStrings;
 /** What the hide choice sheet of `HideChoiceSheet` is given. */
 export interface HideChoiceProps {
   readonly visible: boolean;
+  readonly title: string;
   readonly options: readonly {
     readonly key: string;
     readonly label: string;
@@ -49,6 +50,7 @@ export function useHide(card: AnyEntryCard): { open: () => void; choice: HideCho
     },
     choice: {
       visible,
+      title: editionStrings.knowledge.swipe.menu.hide,
       options: options.map((option) => ({
         key: keyOf(option),
         label: option.label,
