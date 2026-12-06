@@ -3,7 +3,11 @@ import { useEffect, useState } from 'react';
 
 import { useShell, type Shell } from '../shell-value';
 import { onMediaArrived } from './device-media';
-import { watchIllustration, type IllustrationSource } from './illustration-source';
+import {
+  illustrationShown,
+  watchIllustration,
+  type IllustrationSource,
+} from './illustration-source';
 import { followEditionInEffect, storeMedia } from './store-media';
 
 /** The Core media of a shell's Language Pack, by the Feature Switches in effect. */
@@ -48,5 +52,5 @@ export function useWordIllustration(wordId: string, voice: string): Illustration
       }),
     [shell, wordId, voice],
   );
-  return shown?.wordId === wordId ? shown.source : undefined;
+  return shown?.wordId === wordId ? shown.source : illustrationShown(wordId, voice);
 }

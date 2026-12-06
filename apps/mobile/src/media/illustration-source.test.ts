@@ -2,7 +2,11 @@ import type { Media } from '@slovo/core';
 import type { MediaSource } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { watchIllustration, type IllustrationSource } from './illustration-source';
+import {
+  illustrationShown,
+  watchIllustration,
+  type IllustrationSource,
+} from './illustration-source';
 
 /** A Core media whose Word `w1` has the Illustration given, which a test changes as files arrive. */
 function fakeMedia(illustration: MediaSource<number>, { failing = false } = {}) {
@@ -111,5 +115,21 @@ describe('the Illustration a Word card shows', () => {
     await settle();
 
     expect(shown).toEqual([]);
+  });
+
+  it('is there at once for a card drawn again, as the last watch showed it', async () => {
+    const { media, state } = fakeMedia({ kind: 'cached', uri: 'file:///cache/w1.png' });
+    const first = watch(media);
+    await first.settle();
+    first.stop();
+
+    expect(illustrationShown('w1', 'taras')).toEqual({ uri: 'file:///cache/w1.png' });
+    expect(illustrationShown('w1', 'olena')).toBeUndefined();
+
+    state.illustration = { kind: 'remote', url: 'https://media/w1.png' };
+    const again = watch(media);
+    await again.settle();
+
+    expect(illustrationShown('w1', 'taras')).toBeUndefined();
   });
 });
