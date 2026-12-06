@@ -9,7 +9,7 @@ import { dateKeyOf, localDateAfter, localDayOf, todayKey, type LocalDate } from 
 import type { HiddenEntries } from '../mix/hidden-entries';
 import { meaningQuiz } from '../knowledge/meaning-quiz';
 import type { ActiveDays } from '../progress/active-days';
-import { LEVEL_MILESTONES, nameOf, totalFor } from '../progress/levels';
+import { LEVEL_MILESTONES, totalFor } from '../progress/levels';
 import type { XpLog } from '../progress/xp-log';
 import type { Clock, Random, UserStateChanges } from '../ports';
 import type { History } from '../saved/history';
@@ -121,7 +121,7 @@ export async function closeNotice(
   });
   if (content.notice !== 'levelMilestone') return change;
   const levels = new Set((await userState.read(levelMilestonesClosed)) ?? []);
-  return new Map([...change, ...levelMilestonesClosed.change([...levels.add(content.level)])]);
+  return new Map([...change, ...levelMilestonesClosed.change([...levels.add(content.milestone)])]);
 }
 
 /**
@@ -244,21 +244,23 @@ export function openFeedNotices({
    * only the highest one reached by the local day, from the day the XP log
    * reached it on, until closed, which is for good on this device. The lower
    * ones close silently with it: a reader who reaches 20 never sees 10 or 5
-   * after it, while one who reaches 5, and 10 later, sees each. None while the
-   * Level is off or the reader hides the counters («Без лічильників»).
+   * after it, while one who reaches 5, and 10 later, sees each. The card says
+   * the reader's Level and its name as it is made, so a reader past the
+   * milestone never reads a Level below their own. None while the Level is
+   * off or the reader hides the counters («Без лічильників»).
    */
   const levelMilestone: NoticeRule = async (day) => {
-    if (xpLog.state.level === undefined) return undefined;
+    const reader = xpLog.state.level;
+    if (reader === undefined) return undefined;
     if ((await userState.read(noCounters)) === true) return undefined;
     const date = dateKeyOf(day);
-    const level = LEVEL_MILESTONES.find((milestone) => {
-      const reached = xpLog.reachedOn(totalFor(edition.levels, milestone));
+    const milestone = LEVEL_MILESTONES.find((each) => {
+      const reached = xpLog.reachedOn(totalFor(edition.levels, each));
       return reached !== undefined && reached <= date;
     });
     const closed = (await userState.read(levelMilestonesClosed)) ?? [];
-    return level === undefined || closed.includes(level)
-      ? undefined
-      : { notice: 'levelMilestone', level, name: nameOf(edition.levels, level) };
+    if (milestone === undefined || closed.includes(milestone)) return undefined;
+    return { notice: 'levelMilestone', milestone, level: reader.level, name: reader.name };
   };
 
   /**

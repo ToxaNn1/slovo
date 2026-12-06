@@ -1,7 +1,8 @@
 import { dateKeyOf, dayNumber, localDateAfter, parseLocalDate } from '../local-date';
 
 /**
- * A day of the Active Days calendar: an Active Day before today, a `missed`
+ * A day of the Active Days calendar: an Active Day before today, or ahead of
+ * it once the clock went back a day, a `missed`
  * day before today that isn't one, a day a Streak freeze covered, a day of a
  * Break, ahead of today too, today, outlined, with its dot once it is an
  * Active Day, or a day still to come.
@@ -54,8 +55,9 @@ function dayOf({ activeDays, frozen, breaks, today }: CalendarDays, first: 'toda
     if (first === 'break' && paused.has(number)) return { ...shown, state: 'break' };
     if (number === todayNumber) return { ...shown, state: 'today', active: activeDays.has(date) };
     if (paused.has(number)) return { ...shown, state: 'break' };
-    if (number > todayNumber) return { ...shown, state: 'future' };
+    // An Active Day ahead of today, kept before the clock went back a day, stays one.
     if (activeDays.has(date)) return { ...shown, state: 'active' };
+    if (number > todayNumber) return { ...shown, state: 'future' };
     return { ...shown, state: frozen.has(date) ? 'frozen' : 'missed' };
   };
 }
