@@ -1,12 +1,18 @@
 import type { AnyEntryCard, KnowledgeMark } from '@slovo/core';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { useConcealed } from '../entries/self-check';
+import {
+  ActionMenuCancel,
+  ActionMenuGroup,
+  ActionMenuHeading,
+  type ActionMenuRow,
+} from '../primitives/ActionMenu';
 import { BottomSheet } from '../primitives/BottomSheet';
-import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, typeStyle, roleTextSize } from '../tokens';
+import { actionMenu, space, typeStyle, roleTextSize } from '../tokens';
 
 /** The Knowledge Mark items of the sheet: the Entry's mark now, and what its items do. */
 export interface EntryMenuMarks {
@@ -16,13 +22,14 @@ export interface EntryMenuMarks {
 }
 
 /**
- * The bottom sheet an Entry card's «⋯» button opens (XSwipe), headed by what
- * the Entry's row leads with. Its mark items come first, on their own surface,
- * by the Entry's mark: «Знаю» and «Не знаю» with no mark (a Correction's
- * «Знаю» says «Я й так кажу правильно»), «Змінити на «Не знаю»» or «Змінити на
- * «Знаю»» and «Зняти позначку» with one; they are left out while Self-check
- * conceals the card, and when `marks` is not given. Then «Поділитися»,
- * «Сховати» and «Повідомити про помилку», each when given, and «Скасувати» last.
+ * The bottom sheet an Entry card's «⋯» button opens (board 04, «Меню «⋯»»), with a
+ * round top and a grabber, headed in ink by what the Entry's row leads with. Its
+ * two mark buttons come first, side by side, by the Entry's mark: «Знаю» and «Не знаю» with no mark (a Correction's
+ * «Знаю» says «Я й так кажу правильно»), the other mark, «Не знаю» or «Знаю»,
+ * and «Зняти позначку» with one (owner 06.12: no «Змінити на»); they are left out while Self-check
+ * conceals the card, and when `marks` is not given. Then one grouped list with
+ * icons, «Поділитися», «Не показувати» and «Повідомити про помилку», each when
+ * given, and «Скасувати» last, as plain grey text.
  * An item asks for its action; the caller closes the sheet. «Скасувати», a tap on
  * the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
  * sheet has slid away, for a sheet an item opens next.
@@ -51,64 +58,97 @@ export function EntryMenuSheet({
   testID?: string;
 }) {
   const concealed = useConcealed();
-  const { strings, voice } = useEdition();
-  const tokens = useTokens();
-  const { colors, radii } = tokens;
+  const { strings } = useEdition();
   const menu = strings.knowledge.swipe.menu;
   const markItems = marks === undefined || concealed ? [] : itemsOf(marks, entryKind, menu);
+  const rows: ActionMenuRow[] = [
+    ...(onShare === undefined
+      ? []
+      : [{ key: 'share', label: menu.share, icon: 'share' as const, onPress: onShare }]),
+    ...(onHide === undefined
+      ? []
+      : [{ key: 'hide', label: menu.hide, icon: 'hide' as const, onPress: onHide }]),
+    ...(onReport === undefined
+      ? []
+      : [{ key: 'report', label: menu.report, icon: 'report' as const, onPress: onReport }]),
+  ];
   return (
-    <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
-      <View style={styles.rows}>
-        <Text
-          {...roleTextSize('sheetLemma')}
-          {...voice}
-          style={[typeStyle('sheetLemma', tokens), { color: colors.accentText }]}
-          numberOfLines={2}
-          testID={`${testID}-title`}
-        >
-          {entryTitle}
-        </Text>
-        {markItems.length > 0 && (
-          <View
-            style={[
-              styles.rows,
-              styles.marks,
-              { backgroundColor: colors.background, borderRadius: radii.card },
-            ]}
-          >
-            {markItems.map((item) => (
-              <Button
-                key={item.key}
-                variant="neutral"
-                label={item.label}
-                onPress={item.onPress}
-                testID={`${testID}-${item.key}`}
-              />
-            ))}
-          </View>
-        )}
-        {onShare !== undefined && (
-          <Button
-            variant="neutral"
-            label={menu.share}
-            onPress={onShare}
-            testID={`${testID}-share`}
-          />
-        )}
-        {onHide !== undefined && (
-          <Button variant="neutral" label={menu.hide} onPress={onHide} testID={`${testID}-hide`} />
-        )}
-        {onReport !== undefined && (
-          <Button
-            variant="neutral"
-            label={menu.report}
-            onPress={onReport}
-            testID={`${testID}-report`}
-          />
-        )}
-        <Button variant="neutral" label={menu.close} onPress={onClose} testID={`${testID}-close`} />
-      </View>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      onDismissed={onDismissed}
+      top="grabber"
+      testID={testID}
+    >
+      <ActionMenuHeading testID={`${testID}-title`}>{entryTitle}</ActionMenuHeading>
+      {markItems.length > 0 && (
+        <View style={styles.marks}>
+          {markItems.map((item, index) => (
+            <MarkButton
+              key={item.key}
+              item={item}
+              lead={index === 0}
+              testID={`${testID}-${item.key}`}
+            />
+          ))}
+        </View>
+      )}
+      {rows.length > 0 && <ActionMenuGroup rows={rows} testID={testID} />}
+      <ActionMenuCancel label={menu.close} onPress={onClose} testID={`${testID}-close`} />
     </BottomSheet>
+  );
+}
+
+/** A mark item: the first one ink with a red tick when it sets «Знаю», the second outlined. */
+interface MarkItem {
+  key: string;
+  label: string;
+  setsKnown: boolean;
+  onPress: () => void;
+}
+
+/** One of the two mark buttons side by side (board 04): ink first, outlined second. */
+function MarkButton({ item, lead, testID }: { item: MarkItem; lead: boolean; testID: string }) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const { voice } = useEdition();
+  const fill = lead ? colors.ink : colors.background;
+  const text = lead ? colors.background : colors.ink;
+  const { markButton } = actionMenu;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.label}
+      onPress={item.onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.markButton,
+        { backgroundColor: fill, borderColor: colors.ink },
+        pressed && styles.pressed,
+      ]}
+    >
+      {lead && item.setsKnown && (
+        <Svg
+          width={markButton.check}
+          height={markButton.check}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={colors.accent}
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <Path d="M5 12.5l4.5 4.5L19 7" />
+        </Svg>
+      )}
+      <Text
+        {...roleTextSize('menuMark')}
+        {...voice}
+        style={[typeStyle('menuMark', tokens), styles.markLabel, { color: text }]}
+      >
+        {item.label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -119,13 +159,15 @@ function itemsOf(
   { mark, onSet, onClear }: EntryMenuMarks,
   entryKind: AnyEntryCard['kind'],
   menu: MenuStrings,
-): { key: string; label: string; onPress: () => void }[] {
-  const clear = { key: 'clear', label: menu.clear, onPress: onClear };
+): MarkItem[] {
+  const clear = { key: 'clear', label: menu.clear, setsKnown: false, onPress: onClear };
+  const knownLabel = entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known;
   if (mark === 'known')
     return [
       {
         key: 'unknown',
-        label: menu.changeToUnknown,
+        label: menu.marks.unknown,
+        setsKnown: false,
         onPress: () => {
           onSet('unknown');
         },
@@ -136,7 +178,8 @@ function itemsOf(
     return [
       {
         key: 'known',
-        label: menu.changeToKnown,
+        label: knownLabel,
+        setsKnown: true,
         onPress: () => {
           onSet('known');
         },
@@ -146,7 +189,8 @@ function itemsOf(
   return [
     {
       key: 'known',
-      label: entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known,
+      label: knownLabel,
+      setsKnown: true,
       onPress: () => {
         onSet('known');
       },
@@ -154,6 +198,7 @@ function itemsOf(
     {
       key: 'unknown',
       label: menu.marks.unknown,
+      setsKnown: false,
       onPress: () => {
         onSet('unknown');
       },
@@ -162,6 +207,19 @@ function itemsOf(
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: space[2] },
-  marks: { padding: space[2] },
+  marks: { flexDirection: 'row', gap: actionMenu.markButton.gap },
+  markButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    minHeight: actionMenu.markButton.minHeight,
+    paddingVertical: actionMenu.markButton.padding.vertical,
+    paddingHorizontal: actionMenu.markButton.padding.horizontal,
+    borderRadius: actionMenu.markButton.radius,
+    borderWidth: actionMenu.markButton.border,
+  },
+  markLabel: { flexShrink: 1, textAlign: 'center' },
+  pressed: { opacity: 0.8 },
 });
