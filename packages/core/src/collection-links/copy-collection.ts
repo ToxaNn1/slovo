@@ -45,6 +45,7 @@ export interface CollectionLinkCopy {
 /** The failures after which the sheet says there is no connection: they may pass by themselves. */
 const offlineFor: ReadonlySet<CollectionLinksApiFailure['reason']> = new Set([
   'offline',
+  'no-answer',
   'server-error',
   'too-many-requests',
 ]);

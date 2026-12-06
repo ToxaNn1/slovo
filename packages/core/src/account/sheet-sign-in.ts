@@ -29,7 +29,7 @@ export function sheetSignIn({
     const from = session.state;
     if (
       from.status !== 'signed-out' ||
-      !flight.begin({ ...from, inFlight: name, problem: undefined })
+      !flight.begin({ ...from, inFlight: name, problem: undefined, tryAgainAt: undefined })
     )
       return;
     let shown: Awaited<ReturnType<SignInSheet['signIn']>>;
@@ -43,6 +43,7 @@ export function sheetSignIn({
       session.change({
         ...from,
         problem: shown.reason === 'cancelled' ? undefined : shown.reason,
+        tryAgainAt: undefined,
       });
       return;
     }
@@ -54,7 +55,7 @@ export function sheetSignIn({
               { token: answer.token, email: answer.email },
               name === 'signInWithGoogle' ? 'google' : 'apple',
             )
-          : { ...from, problem: problemOf(answer.reason) },
+          : { ...from, problem: problemOf(answer.reason), tryAgainAt: undefined },
     );
   }
 

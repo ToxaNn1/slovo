@@ -1,4 +1,4 @@
-import { createApiClient, type ApiFetch } from '@slovo/contracts/api';
+import { createApiClient, NoAnswerError, type ApiFetch } from '@slovo/contracts/api';
 import type { Backend, Schedule } from '@slovo/core';
 
 /**
@@ -9,19 +9,20 @@ const API_URL = process.env.EXPO_PUBLIC_SLOVO_API_URL ?? 'http://localhost:8787'
 
 /**
  * How long a try of a request waits for an answer, in milliseconds, before it
- * gives up as no answer: the Core then tries it again or says there is no
- * connection (ADR 0064), instead of waiting for the system's minute.
+ * gives up as no answer in time (`NoAnswerError`): the Core then tries it
+ * again or says there is no connection (ADR 0064), or, for a Sign-in code,
+ * that it may be on its way (ADR 0227), instead of waiting for the system's minute.
  */
 export const REQUEST_TIMEOUT = 8_000;
 
-/** `fetch`, aborted and failed as no answer when it has none after `REQUEST_TIMEOUT`. */
+/** `fetch`, aborted and failed as `NoAnswerError` when it has no answer after `REQUEST_TIMEOUT`. */
 function timed(fetch: ApiFetch, schedule: Schedule): ApiFetch {
   return (request) =>
     new Promise<Response>((resolve, reject) => {
       const controller = new AbortController();
       const cancel = schedule(() => {
         controller.abort();
-        reject(new Error(`No answer in ${String(REQUEST_TIMEOUT)} ms`));
+        reject(new NoAnswerError(REQUEST_TIMEOUT));
       }, REQUEST_TIMEOUT);
       fetch(new Request(request, { signal: controller.signal }))
         .then(resolve, reject)

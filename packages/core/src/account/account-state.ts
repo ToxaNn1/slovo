@@ -4,7 +4,8 @@ import type { Answer } from '../retry';
  * Why the last request of the Account did not do what the reader asked.
  * `refused` is a Google or Apple sign-in the backend refused: the token was
  * not the provider's, had expired, was for another app or named an email
- * Google hasn't verified (ADR 0047).
+ * Google hasn't verified (ADR 0047). `maybe-sent` is a Sign-in code request
+ * that got no answer in time: the backend may have sent the code (ADR 0227).
  */
 export type AccountProblem =
   | 'offline'
@@ -14,6 +15,7 @@ export type AccountProblem =
   | 'code-expired'
   | 'code-spent'
   | 'too-many-requests'
+  | 'maybe-sent'
   | 'refused'
   | 'unexpected';
 
@@ -45,6 +47,8 @@ export type AccountState =
       readonly status: 'signed-out';
       readonly inFlight: SheetSignIn | 'requestCode' | undefined;
       readonly problem: RequestProblem | 'no-email' | 'invalid-email' | 'refused' | undefined;
+      /** From when the backend takes the request again, known with `too-many-requests` when it said. */
+      readonly tryAgainAt: Date | undefined;
     }
   | {
       readonly status: 'code-sent';
@@ -55,7 +59,10 @@ export type AccountState =
       /** The tries the code has left, known once the server answered a wrong code. */
       readonly triesLeft: number | undefined;
       readonly inFlight: 'resendCode' | 'verifyCode' | undefined;
-      readonly problem: RequestProblem | 'wrong-code' | 'code-expired' | 'code-spent' | undefined;
+      readonly problem:
+        RequestProblem | 'maybe-sent' | 'wrong-code' | 'code-expired' | 'code-spent' | undefined;
+      /** From when the backend takes the request again, known with `too-many-requests` when it said. */
+      readonly tryAgainAt: Date | undefined;
     }
   | {
       readonly status: 'signed-in';
@@ -68,7 +75,9 @@ export type AccountState =
  * The reader's Account («SLOVO ID») on this device, with every rule of
  * signing in, by a Sign-in code, with Google or with Apple, out and deleting it. While a
  * request of the reader is in flight no other starts, signing out aside. A request that fails with no answer or a server
- * error is tried again, at most 3 times, with backoff and jitter.
+ * error is tried again, at most 3 times, with backoff and jitter, but a
+ * Sign-in code request: it is made once a tap, so a tap sends one code at
+ * most (ADR 0227).
  * Whenever the server says the Session has ended, the device forgets
  * it and shows signed out, with no problem. Nothing here touches the user
  * state but the installed marker: the reader's words stay whatever happens to
@@ -85,9 +94,11 @@ export interface Account {
   /**
    * Sends a Sign-in code to the email, when signed out. The email is trimmed
    * and put in lower case, and nothing is sent when it is empty or not an email.
+   * The request is made once, never tried again; one that gets no answer in
+   * time goes on to the code as sent, with the problem `maybe-sent`.
    */
   requestCode(email: string): Promise<void>;
-  /** Sends a new Sign-in code to the same email, 60 s after the last one at the earliest. */
+  /** Sends a new Sign-in code to the same email, 60 s after the last one at the earliest, once, as `requestCode`. */
   resendCode(): Promise<void>;
   /** Goes back from a Sign-in code sent to the email, signed out, to change it. */
   changeEmail(): void;
@@ -154,15 +165,26 @@ export interface Account {
  * is out of reach, as when offline.
  */
 export function problemOf<R extends AccountProblem>(
-  reason: R | 'server-error',
+  reason: R | 'server-error' | 'no-answer',
 ): NoInfer<R> | 'offline' {
-  return reason === 'server-error' ? 'offline' : reason;
+  return reason === 'server-error' || reason === 'no-answer' ? 'offline' : reason;
+}
+
+/**
+ * From when the backend takes a request again: `now` and the seconds of a
+ * `too-many-requests` that said; none for any other answer, or one that didn't.
+ */
+export function tryAgainAtOf(answer: { readonly reason: string }, now: Date): Date | undefined {
+  if (answer.reason !== 'too-many-requests' || !('retryAfter' in answer)) return undefined;
+  const { retryAfter } = answer;
+  return typeof retryAfter === 'number' ? new Date(now.getTime() + retryAfter * 1000) : undefined;
 }
 
 export const signedOut: AccountState = {
   status: 'signed-out',
   inFlight: undefined,
   problem: undefined,
+  tryAgainAt: undefined,
 };
 
 export const signedIn = (email: string): AccountState => ({

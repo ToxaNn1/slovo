@@ -65,7 +65,11 @@ export type ReportsApiFailure =
   RequestFailure | { readonly ok: false; readonly reason: 'not-found' };
 
 /** The failures after which a report just written stays in the queue: they may pass by themselves. */
-const newStaysFor: ReadonlySet<ReportsApiFailure['reason']> = new Set(['offline', 'server-error']);
+const newStaysFor: ReadonlySet<ReportsApiFailure['reason']> = new Set([
+  'offline',
+  'no-answer',
+  'server-error',
+]);
 
 /** The failures after which a queued report stays: those, and too many requests, until `Retry-After`. */
 const queuedStaysFor: ReadonlySet<ReportsApiFailure['reason']> = new Set([

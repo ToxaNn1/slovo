@@ -194,7 +194,7 @@ export async function openSync({
     if (!result.ok) {
       change({
         running: false,
-        offline: result.reason === 'offline',
+        offline: result.reason === 'offline' || result.reason === 'no-answer',
         refused: refusalOf(result.reason),
       });
       return;

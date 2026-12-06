@@ -1,5 +1,5 @@
-import type { EditionStrings, Plural } from '@slovo/contracts';
-import type { AccountState } from '@slovo/core';
+import { fill, type EditionStrings, type Plural } from '@slovo/contracts';
+import { localTimeOf, type AccountState, type Clock } from '@slovo/core';
 
 type AccountStrings = EditionStrings['account'];
 
@@ -24,21 +24,38 @@ export function accountSummary(
     : { subtitle: strings.signedOut, value: undefined };
 }
 
+const MINUTE = 60_000;
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
 /**
  * The line under the field of the SLOVO ID screen for the last request's
- * problem, if any; none for no connection, which the offline plate says.
+ * problem, if any, which stays until the next request: no connection too.
+ * Too many requests says the time the backend takes them again, when it
+ * said, to the minute after it so that a try at that time goes through.
  */
 export function accountProblemLine({
   state,
   strings,
   count,
+  clock,
 }: {
   state: AccountState;
   strings: AccountStrings;
   count: (forms: Plural, count: number) => string;
+  clock: Clock;
 }): string | undefined {
-  if (state.problem === undefined || state.problem === 'offline') return undefined;
-  if (state.problem !== 'wrong-code') return strings.problems[state.problem];
+  if (state.problem === undefined) return undefined;
   // A wrong code always comes with its tries left.
-  return count(strings.problems['wrong-code'], state.triesLeft ?? 0);
+  if (state.problem === 'wrong-code') {
+    return count(strings.problems['wrong-code'], state.triesLeft ?? 0);
+  }
+  if (state.problem === 'too-many-requests' && state.status !== 'signed-in') {
+    const { tryAgainAt } = state;
+    if (tryAgainAt !== undefined) {
+      const minute = new Date(Math.ceil(tryAgainAt.getTime() / MINUTE) * MINUTE);
+      const { hour, minute: past } = localTimeOf(minute, clock);
+      return fill(strings.tooManyRequestsUntil, { time: `${twoDigits(hour)}:${twoDigits(past)}` });
+    }
+  }
+  return strings.problems[state.problem];
 }

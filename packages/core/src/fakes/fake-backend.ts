@@ -9,7 +9,7 @@ import {
   type MistakeReport,
   type Rule,
 } from '@slovo/contracts';
-import { createApiClient, type ApiFetch, type Patch } from '@slovo/contracts/api';
+import { createApiClient, NoAnswerError, type ApiFetch, type Patch } from '@slovo/contracts/api';
 import { refusal, serveApi, type ApiProcedures } from '@slovo/contracts/api/test-support';
 
 import type {
@@ -215,9 +215,13 @@ type ServedContext = Parameters<
   NonNullable<NonNullable<ApiProcedures['account']>['me']>
 >[0]['context'];
 
-/** What the fake knows of a request while it serves it: whether its answer is to be lost. */
+/**
+ * What the fake knows of a request while it serves it: whether its answer is
+ * to be lost, as never reaching the backend (`offline`) or as coming too late
+ * (`no-answer`), after the procedure did its work.
+ */
 interface ServedRequest {
-  offline: boolean;
+  lost: 'offline' | 'no-answer' | undefined;
 }
 
 /** Signs the email in on the fake by a Sign-in code, as the app does: the Session it issued. */
@@ -291,7 +295,8 @@ export function createFakeBackend({
 
   /**
    * Logs the request, waits while it is held, and fails it when a failure is
-   * due: no answer drops the answer on its way back, a server error is any
+   * due: offline drops the answer on its way back, no answer lets the
+   * procedure do its work and then drops its answer, a server error is any
    * error the procedure throws, and the rest are errors of the contract.
    */
   async function arrive(name: ProcedureName, context: ServedContext): Promise<void> {
@@ -307,8 +312,13 @@ export function createFakeBackend({
         return;
       case 'offline': {
         const request = served.get(context.headers);
-        if (request !== undefined) request.offline = true;
+        if (request !== undefined) request.lost = 'offline';
         throw new Error('The fake backend is out of reach');
+      }
+      case 'no-answer': {
+        const request = served.get(context.headers);
+        if (request !== undefined) request.lost = 'no-answer';
+        return;
       }
       case 'server-error':
         throw new Error('The fake backend failed');
@@ -601,10 +611,11 @@ export function createFakeBackend({
   const serve = serveApi(procedures);
   /** Serves the request in process, and loses the answer of one the fake fails as unanswered. */
   const fetch: ApiFetch = async (request) => {
-    const underWay: ServedRequest = { offline: false };
+    const underWay: ServedRequest = { lost: undefined };
     served.set(request.headers, underWay);
     const response = await serve(request);
-    if (underWay.offline) throw new TypeError('Network request failed');
+    if (underWay.lost === 'offline') throw new TypeError('Network request failed');
+    if (underWay.lost === 'no-answer') throw new NoAnswerError(8_000);
     return response;
   };
 
