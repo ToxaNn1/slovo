@@ -498,13 +498,14 @@ export const badgeSheet = {
 /**
  * The Due Quiz «Перевір себе» of the «Вчу» list (board 09, screen 73): the
  * red card's padding (more on the left), the gap between its text and its
- * button, the big count's place from the card's right and top edges and its
- * opacity; the sheet's segments (one per Word, slanted), the gap between
+ * button, the big count's place from the card's right edge and its drop, the room kept
+ * clear of it, its size (smaller at three digits) and its opacity; the sheet's segments (one per Word, slanted), the gap between
  * them, and an option's height.
  */
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
-  count: { right: 90, top: -30, opacity: 0.85 },
+  /** The count's room from the right edge, its drop to the card's middle, the text's room kept clear of it, its size, and its size at three digits. */
+  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80, opacity: 0.85 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
 } as const;
