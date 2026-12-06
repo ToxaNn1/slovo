@@ -96,7 +96,7 @@ describe('the tabbed Idiom card (board XEntry2 e7)', () => {
     );
 
     expect(screen.getByTestId('idiom-expression')).toHaveTextContent(/^To beat the bushes$/);
-    expect(screen.getByText('To idle about.', { exact: true })).toBeTruthy();
+    expect(screen.getByText('1. To idle about.', { exact: true })).toBeTruthy();
     expect(screen.getByText('2. To search at random.', { exact: true })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('idiom-tab-origin'));
     expect(screen.getByTestId('idiom-etymology')).toHaveTextContent('From the hunt.');

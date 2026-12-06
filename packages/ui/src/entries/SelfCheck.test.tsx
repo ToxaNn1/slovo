@@ -272,7 +272,7 @@ describe('Self-check', () => {
     const onMark = jest.fn();
     await renderFeed(true, [idiomCard, wordCard('second')], onMark);
     expect(screen.getByRole('header', { name: 'to beat the bushes, idiom' })).toBeTruthy();
-    for (const concealed of ['To idle about.', '2. To search everywhere.', 'From the hunt.']) {
+    for (const concealed of ['1. To idle about.', '2. To search everywhere.', 'From the hunt.']) {
       expect(screen.queryByText(concealed)).toBeNull();
     }
     expect(screen.queryByTestId('idiom-definition')).toBeNull();
@@ -281,7 +281,7 @@ describe('Self-check', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Show the meaning' }));
 
-    expect(screen.getByText('To idle about.')).toBeTruthy();
+    expect(screen.getByText('1. To idle about.')).toBeTruthy();
     expect(screen.getByText('2. To search everywhere.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('idiom-tab-example'));
     expect(screen.getByTestId('idiom-example')).toHaveTextContent('He beat the bushes all day.');
@@ -297,7 +297,7 @@ describe('Self-check', () => {
 
     await leaveAndComeBack();
 
-    expect(screen.queryByText('To idle about.')).toBeNull();
+    expect(screen.queryByText('1. To idle about.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Show the meaning' })).toBeTruthy();
   });
 });

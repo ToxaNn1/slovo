@@ -1,5 +1,12 @@
 import { useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
@@ -44,7 +51,7 @@ export function LevelLadder({
   const { voice } = useEdition();
   const id = (suffix: string) => (testID === undefined ? undefined : `${testID}-${suffix}`);
   const { wedge } = levelLadder;
-  const row = useRef<ScrollView>(null);
+  const row = useRef<ScrollViewInstance>(null);
   // The row opens on the current card, not the first, once it is laid out (app pass 06.12).
   const shown = useRef(false);
   const showCurrent = (event: LayoutChangeEvent) => {

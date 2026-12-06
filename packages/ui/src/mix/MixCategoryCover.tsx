@@ -205,7 +205,11 @@ export const MixCategoryCover = memo(function MixCategoryCover({
             styles.check,
             on
               ? // The ink edge keeps a picked box apart from a red ball of the picture behind it (app pass 06.12).
-                { backgroundColor: mark.box, borderWidth: cover.check.border, borderColor: light.ink }
+                {
+                  backgroundColor: mark.box,
+                  borderWidth: cover.check.border,
+                  borderColor: light.ink,
+                }
               : {
                   backgroundColor: cover.check.emptyFill,
                   borderWidth: cover.check.border,
