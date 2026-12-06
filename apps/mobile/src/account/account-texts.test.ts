@@ -10,8 +10,12 @@ import { describe, expect, it } from 'vitest';
 import { accountProblemLine, accountSummary } from './account-texts';
 import { count, fakeClock, strings } from '../test-support';
 
+/** 12:00 in Kyiv. */
+const noon = '2026-12-06T10:00:00Z';
+
 async function open() {
   const api = createFakeBackend();
+  const time = fakeClock(noon);
   const account = await openAccount({
     backend: api.backend,
     edition: { id: 'uk', isFeatureEnabled: () => false },
@@ -19,18 +23,18 @@ async function open() {
     appleSheet: createFakeAppleSignInSheet(),
     sessions: createMemorySessionStore(),
     userState: await seedUserState(),
-    clock: fakeClock().clock,
+    clock: time.clock,
     schedule: (run) => {
       run();
       return () => undefined;
     },
     random: systemRandom,
   });
-  return { account, api };
+  return { account, api, time };
 }
 
 const problemOf = ({ state }: Account) =>
-  accountProblemLine({ state, strings: strings.account, count });
+  accountProblemLine({ state, strings: strings.account, count, clock: fakeClock(noon).clock });
 
 describe('the Account row of Settings', () => {
   it('reads «Без входу» while signed out, and «Слова синхронізуються» with the email once signed in', async () => {
@@ -101,10 +105,28 @@ describe('the problem line of the Account screen', () => {
     api.failNext({ reason: 'too-many-requests', retryAfter: 60 });
     await account.verifyCode('999999');
 
+    expect(problemOf(account)).toBe('Забагато спроб. Спробуй знову о 12:01.');
+  });
+
+  it('says from when the limit lets a code be asked for again, to the minute after', async () => {
+    const { account, api } = await open();
+    api.failNext({ reason: 'too-many-requests', retryAfter: 9 * 60 + 30 });
+
+    await account.requestCode('anna@mail.com');
+
+    expect(problemOf(account)).toBe('Забагато спроб. Спробуй знову о 12:10.');
+  });
+
+  it('asks to try later when the limit says not when', async () => {
+    const { account, api } = await open();
+    api.failNext('too-many-requests');
+
+    await account.requestCode('anna@mail.com');
+
     expect(problemOf(account)).toBe('Забагато спроб. Спробуй трохи пізніше.');
   });
 
-  it('says a code ran out, and leaves no connection to the offline plate', async () => {
+  it('says a code ran out, and keeps saying there is no connection under the field', async () => {
     const { account, api } = await open();
     await account.requestCode('anna@mail.com');
 
@@ -114,6 +136,16 @@ describe('the problem line of the Account screen', () => {
     api.failNext('offline', 'offline', 'offline', 'offline');
     await account.verifyCode(api.account.sentCodes[0]?.code ?? '');
 
-    expect(problemOf(account)).toBeUndefined();
+    expect(problemOf(account)).toBe('Немає зʼєднання. Спробуй пізніше.');
+  });
+
+  it('opens the code with a word that it may be on its way when the request got no answer in time', async () => {
+    const { account, api } = await open();
+    api.failNext('no-answer');
+
+    await account.requestCode('anna@mail.com');
+
+    expect(account.state.status).toBe('code-sent');
+    expect(problemOf(account)).toBe('Код, мабуть, надіслано — перевір пошту.');
   });
 });

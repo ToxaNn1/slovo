@@ -1,5 +1,5 @@
 ---
-summary: The Core reaches the backend through one port, the contract's client; `answerOf` and the retry rule live in the Core; tests serve the contract in process.
+summary: The Core reaches the backend through one port, the contract's client; `answerOf` and the retry rule live in the Core; tests serve the contract in process. Amended by 0227.
 ---
 
 # One Backend port shaped by the API contract

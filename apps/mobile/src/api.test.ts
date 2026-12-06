@@ -1,4 +1,4 @@
-import { ORPCError, type ApiFetch } from '@slovo/contracts/api';
+import { NoAnswerError, ORPCError, type ApiFetch } from '@slovo/contracts/api';
 import type { Schedule } from '@slovo/core';
 import { describe, expect, it } from 'vitest';
 
@@ -55,7 +55,13 @@ describe('the device backend', () => {
     let outcome = 'waiting';
     const answer = requestCode(backend).then(
       () => (outcome = 'answered'),
-      (error: unknown) => (outcome = error instanceof ORPCError ? 'answered' : 'no answer'),
+      (error: unknown) =>
+        (outcome =
+          error instanceof ORPCError
+            ? 'answered'
+            : error instanceof NoAnswerError
+              ? 'no answer'
+              : 'failed'),
     );
     await flush();
     time.elapse(REQUEST_TIMEOUT - 1);

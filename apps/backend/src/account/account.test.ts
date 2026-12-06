@@ -112,6 +112,69 @@ describe('signing in with a Sign-in code', () => {
   });
 });
 
+describe('a repeat of a Sign-in code request within a minute', () => {
+  it('answers as sent, sends nothing and keeps the first code, as an app tries again a request whose answer came late (ADR 0227)', async () => {
+    const { client, mailer } = testApp();
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    const first = mailer.codeSentTo(email);
+
+    for (let repeat = 0; repeat < 4; repeat++) {
+      passTime(10 * 1000);
+      await expect(client.account.requestCode({ email, editionId: 'uk' })).resolves.toEqual({});
+    }
+
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(1);
+    await expect(client.account.verifyCode({ email, code: first })).resolves.toMatchObject({
+      email,
+    });
+  });
+
+  it('counts nothing against the codes an email may get in an hour', async () => {
+    const { client, mailer } = testApp();
+    const email = newEmail();
+    for (let tap = 0; tap < 5; tap++) {
+      // A tap and 3 tries again of it, as the released builds make on a slow network.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await client.account.requestCode({ email, editionId: 'uk' });
+        passTime(10 * 1000);
+      }
+      passTime(MINUTE);
+    }
+
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(5);
+  });
+
+  it('sends a new code once the minute has passed', async () => {
+    const { client, mailer } = testApp();
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    const first = mailer.codeSentTo(email);
+
+    passTime(MINUTE);
+    await client.account.requestCode({ email, editionId: 'uk' });
+
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(2);
+    expect(mailer.codeSentTo(email)).not.toBe(first);
+  });
+
+  it('sends a new code at once after the last one signed in or was spent', async () => {
+    const { client, mailer } = testApp();
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    await client.account.verifyCode({ email, code: mailer.codeSentTo(email) });
+
+    await client.account.requestCode({ email, editionId: 'uk' });
+    const second = mailer.codeSentTo(email);
+    for (let tried = 0; tried < 5; tried++) {
+      await client.account.verifyCode({ email, code: otherThan(second) }).catch(() => undefined);
+    }
+    await client.account.requestCode({ email, editionId: 'uk' });
+
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(3);
+  });
+});
+
 describe('a wrong Sign-in code', () => {
   it('signs nothing in and says how many tries are left', async () => {
     const { client, mailer } = testApp();

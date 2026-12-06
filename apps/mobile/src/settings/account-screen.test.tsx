@@ -14,6 +14,7 @@ import {
   seedUserState,
   loadEdition,
 } from '@slovo/core/testing';
+import { NoAnswerError } from '@slovo/contracts/api';
 import { EditionProvider, OfflinePlateProvider, fill } from '@slovo/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderInGestureRoot } from '../shell/test-render';
@@ -217,18 +218,18 @@ describe('«Увійти через Google» on the SLOVO ID screen', () => {
     expect(screen.queryByText(problems.refused)).not.toBeOnTheScreen();
   });
 
-  it('says it on the offline plate, not under the field, when the sheet finds no network', async () => {
+  it('says it under the field, with no plate over the header, when the sheet finds no network', async () => {
     const googleSheet = createFakeGoogleSignInSheet();
     googleSheet.fails('offline');
     await renderScreen({ googleSheet });
 
     await signInWithGoogle();
 
-    expect(screen.getByTestId('offline-plate')).toHaveTextContent(editionStrings.offlinePlate);
-    expect(screen.queryByTestId('account-problem')).not.toBeOnTheScreen();
+    expect(screen.getByText(problems.offline)).toBeOnTheScreen();
+    expect(screen.queryByTestId('offline-plate')).not.toBeOnTheScreen();
   });
 
-  it('waits on «НАДІСЛАТИ КОД» while the code is asked for, then says there is no connection and offers it again', async () => {
+  it('waits on «НАДІСЛАТИ КОД» while the code is asked for once, then says under the field there is no connection and offers it again', async () => {
     const { backend } = createFakeBackend();
     let giveUp: (error: Error) => void = () => undefined;
     // The device backend fails a try with no answer once its timeout passes.
@@ -252,9 +253,26 @@ describe('«Увійти через Google» on the SLOVO ID screen', () => {
       giveUp(new Error('No answer'));
     });
 
-    expect(screen.getByTestId('offline-plate')).toHaveTextContent(editionStrings.offlinePlate);
+    expect(screen.getByText(problems.offline)).toBeOnTheScreen();
+    expect(screen.queryByTestId('offline-plate')).not.toBeOnTheScreen();
     expect(sendCode()).not.toBeBusy();
     expect(sendCode()).toBeEnabled();
+  });
+
+  it('opens the code field with a word that the code may be on its way when the code request gets no answer in time', async () => {
+    const { backend } = createFakeBackend();
+    const requestCode: typeof backend.account.requestCode = () =>
+      Promise.reject(new NoAnswerError(8_000));
+    await renderScreen({
+      backend: { account: { ...backend.account, requestCode } },
+    });
+
+    await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: strings.sendCode })));
+
+    expect(screen.getByTestId('account-code')).toBeOnTheScreen();
+    expect(screen.getByTestId('account-code-maybe-sent')).toHaveTextContent(problems['maybe-sent']);
+    expect(screen.queryByTestId('account-code-problem')).not.toBeOnTheScreen();
   });
 
   it('says so when Google does not confirm the sign-in', async () => {

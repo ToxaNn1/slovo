@@ -122,6 +122,18 @@ export class TooManyRequestsError extends ORPCError<'TOO_MANY_REQUESTS', unknown
 }
 
 /**
+ * What a `fetch` given to the client rejects with when a request went and no
+ * answer came in time, as the app's timeout gives up on it: unlike a request
+ * that never left, the backend may have done it (ADR 0227).
+ */
+export class NoAnswerError extends Error {
+  constructor(waitedMs: number) {
+    super(`No answer in ${String(waitedMs)} ms`);
+    this.name = 'NoAnswerError';
+  }
+}
+
+/**
  * The output of a call that succeeded, parsed with the output of the
  * contract's procedure at `path`; throws `ValidationError` when it doesn't
  * take it. An error the call throws never gets here, so it stays as thrown.

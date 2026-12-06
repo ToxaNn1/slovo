@@ -1,4 +1,4 @@
-import { createApiClient, type ApiFetch } from '@slovo/contracts/api';
+import { createApiClient, NoAnswerError, type ApiFetch } from '@slovo/contracts/api';
 import {
   answeringWith,
   failingWith,
@@ -97,6 +97,15 @@ describe('answerOf', () => {
     await expect(answerOf(backend.collectionLinks.read({ id: 'abc123defg' }))).resolves.toEqual({
       ok: false,
       reason: 'offline',
+    });
+  });
+
+  it('answers no answer when the request went and its answer did not come in time', async () => {
+    const backend = backendOver(() => Promise.reject(new NoAnswerError(8_000)));
+
+    await expect(answerOf(backend.collectionLinks.read({ id: 'abc123defg' }))).resolves.toEqual({
+      ok: false,
+      reason: 'no-answer',
     });
   });
 
