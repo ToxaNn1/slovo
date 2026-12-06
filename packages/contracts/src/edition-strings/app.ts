@@ -15,6 +15,15 @@ export const appStringsShape = {
     /** The button that tries to open the Language Pack again. */
     retry: TextSchema,
   }),
+  /** The screen of a link to a page the app doesn't have, e.g. "slovo://nowhere". */
+  notFound: z.strictObject({
+    /** E.g. "Сторінку не знайдено". */
+    title: TextSchema,
+    /** Says why, e.g. "Такої сторінки в SLOVO немає.". */
+    message: TextSchema,
+    /** The button to the Home tab, e.g. "На головну". */
+    home: TextSchema,
+  }),
   /** The VoiceOver label of the round button that glides a long list back to its top, e.g. "Нагору". */
   scrollToTop: TextSchema,
   /** The label of a screen's back button that goes to wherever the reader came from, e.g. "Назад". */

@@ -36,6 +36,8 @@ async function openOver(
     content,
     // A new phone's first Cycle opens with the Words whose media the app bundles.
     starterWords: activeEditionFiles.starterWords,
+    // A Collection can't take the name of Favorites, which the Saved tab keeps itself.
+    reservedCollectionNames: [editionStrings.favorites.title],
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,
     scheduling: {

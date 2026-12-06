@@ -916,7 +916,7 @@
     {
       "id": "true-stress",
       "name": "Влучний наголос",
-      "symbol": "´",
+      "symbol": "О́",
       "family": "mastery",
       "condition": {
         "kind": "rightRun",

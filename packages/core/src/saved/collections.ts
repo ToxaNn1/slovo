@@ -57,7 +57,9 @@ export type CollectionNameRefusal =
   /** More than 40 characters are left. */
   | 'too-long'
   /** Another Collection already has the name, in any letter case. */
-  | 'duplicate';
+  | 'duplicate'
+  /** A Saved list the app keeps itself (Favorites) wears the name, in any letter case. */
+  | 'reserved';
 
 export type CollectionResult =
   | { readonly ok: true; readonly collection: Collection }
@@ -203,6 +205,7 @@ export async function openCollections({
   clock,
   random,
   comparison,
+  reservedNames,
 }: {
   rows: EntryRows;
   userState: UserState;
@@ -210,8 +213,11 @@ export async function openCollections({
   random: Random;
   /** How the Edition compares text: two names are one when their Comparison Keys are, as a typed answer's. */
   comparison: TextComparison;
+  /** The names of the Saved lists the app keeps itself, in the Edition's words, which no Collection takes. */
+  reservedNames: readonly string[];
 }): Promise<Collections> {
   const nameKey = (name: string) => comparison.key(name, 'typedAnswer');
+  const reservedKeys = new Set(reservedNames.map(nameKey));
   const [storedCollections, storedEntries] = await Promise.all([
     userState.list(collectionRecords),
     userState.list(collectionEntryRecords),
@@ -302,6 +308,7 @@ export async function openCollections({
     if (name === '') return 'empty';
     if (collectionNameLength(name) > COLLECTION_NAME_MAX_LENGTH) return 'too-long';
     const key = nameKey(name);
+    if (reservedKeys.has(key)) return 'reserved';
     return list.some((collection) => collection.id !== ownId && nameKey(collection.name) === key)
       ? 'duplicate'
       : undefined;

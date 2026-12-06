@@ -92,7 +92,7 @@ function TabContent({
       return (
         <>
           <WordIllustration card={card} />
-          <WordDefinition card={card} />
+          <WordDefinition card={card} numbered={tab.meanings.length > 0} />
           {tab.meanings.length === 0 ? null : (
             <View testID="word-meanings" style={styles.paragraphs}>
               <NumberedDefinitions definitions={tab.meanings} style={body} />

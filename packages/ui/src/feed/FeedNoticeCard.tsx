@@ -223,9 +223,10 @@ export function EnoughForTodayCard() {
 }
 
 /**
- * The notification explainer, or its one re-ask, with «Так», which asks the
- * device for permission to notify and turns to the next card; the iOS prompt
- * comes only after it. A swipe past it is a refusal.
+ * The notification explainer, or its one re-ask, filling its page, with
+ * «Так», which asks the device for permission to notify and turns to the next
+ * card; the iOS prompt comes only after it. «Пізніше», like a swipe past it,
+ * is a refusal.
  */
 export function NotificationAskCard({
   notice,
@@ -235,23 +236,30 @@ export function NotificationAskCard({
   onYes: () => void;
 }) {
   const { strings } = useEdition();
-  const { title, message, yes } = strings.feedNotices[notice];
+  const { title, message, yes, later } = strings.feedNotices[notice];
   const turnToNext = useFeedPage().turnToNext;
   return (
-    <FeedNoticeCard
-      notice={notice}
-      titleKind="marked"
-      title={title}
-      message={message}
-      action={{
-        variant: 'primary',
-        label: yes,
-        onPress: () => {
+    <FeedNoticeCard notice={notice} titleKind="marked" title={title} message={message} fill>
+      {/* «Так» and «Пізніше» stand together at the card's foot (app pass 06.12). */}
+      <View style={styles.foot} />
+      <Button
+        variant="primary"
+        label={yes}
+        testID={`feed-notice-${notice}-action`}
+        onPress={() => {
           onYes();
           turnToNext?.();
-        },
-      }}
-    />
+        }}
+      />
+      <Button
+        variant="neutral"
+        label={later}
+        testID={`feed-notice-${notice}-later`}
+        onPress={() => {
+          turnToNext?.();
+        }}
+      />
+    </FeedNoticeCard>
   );
 }
 
@@ -269,6 +277,7 @@ export function LevelMilestoneCard({ level, name }: { level: LevelMilestone; nam
       notice="levelMilestone"
       title={fill(title, { level: String(level), name })}
       message={message[mixPlace]}
+      fill
     />
   );
 }
@@ -345,6 +354,8 @@ const styles = StyleSheet.create({
   frame: { flexGrow: 1, flexShrink: 1, overflow: 'hidden' },
   // A filled card's parts sit in its middle while they fit.
   filled: { flexGrow: 1, justifyContent: 'center' },
+  /** Takes the room a filled card has left, so the buttons after it stand at its foot. */
+  foot: { flexGrow: 1 },
   mascot: { alignSelf: 'flex-start' },
   texts: { gap: noticeCard.gap },
   markRow: { flexDirection: 'row', alignItems: 'center', gap: noticeCard.gap },

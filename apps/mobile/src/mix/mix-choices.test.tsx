@@ -180,9 +180,12 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(screen.getByTestId('mix-last-category-hint', hidden)).toHaveTextContent(
       mixStrings.lastCategoryHint,
     );
+    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(1);
     await press('mix-chip-human-body');
     expect(last).toBeSelected();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
+    // The tap is never silent: a toast says why too (app pass 06.12).
+    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(2);
   });
 
   it('puts every Category of a group back in with «усі»', async () => {

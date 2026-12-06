@@ -13,5 +13,7 @@ export function refusalText(
       return refusals.tooLong;
     case 'duplicate':
       return refusals.duplicate;
+    case 'reserved':
+      return refusals.reserved;
   }
 }
