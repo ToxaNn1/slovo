@@ -11,7 +11,7 @@ const strings = testStrings({
 async function renderCard(right: boolean, line: string | undefined, onNext = jest.fn()) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <AnswerCard right={right} line={line} onNext={onNext} />
+      <AnswerCard right={right} line={line} themeScheme="light" onNext={onNext} />
     </EditionProvider>,
   );
   return onNext;
