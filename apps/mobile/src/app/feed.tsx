@@ -51,6 +51,8 @@ import { useEditionInEffect } from '@/edition/remote-switches';
 import { mixPlaceOf } from '@/shown';
 import { MascotAs } from '@/mascot/mascot';
 import { useGoalReachedLemmas } from '@/feed/goal-reached';
+import { useComposition } from '@/composition';
+import { useSubscribed } from '@/opening';
 
 const { feed: feedStrings } = editionStrings;
 const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.previousEntry };
@@ -386,7 +388,7 @@ function NoticePage({
     case 'firstWeek':
       return page(CENTRED, <FirstWeekCard day={card.firstWeekDay} streak={streak} />);
     case 'levelMilestone':
-      return page(CENTRED, <LevelMilestoneCard level={card.level} name={card.name} />);
+      return page(CENTRED, <LevelMilestoneNotice level={card.level} name={card.name} />);
     case 'saveProgress':
       return page(
         CENTRED,
@@ -402,6 +404,21 @@ function NoticePage({
     case 'notificationReask':
       return page(CENTRED, <NotificationAskCard notice={card.notice} onYes={askPermission} />);
   }
+}
+
+/**
+ * The level-milestone card with the reader's Level as it is now, so a card
+ * got ready before a level-up never says a Level below the reader's own.
+ */
+function LevelMilestoneNotice({ level, name }: { level: number; name: string }) {
+  const { xpLog } = useComposition();
+  const nowLevel = useSubscribed(xpLog, ({ state }) => state.level?.level);
+  const nowName = useSubscribed(xpLog, ({ state }) => state.level?.name);
+  return nowLevel !== undefined && nowName !== undefined && nowLevel > level ? (
+    <LevelMilestoneCard level={nowLevel} name={nowName} />
+  ) : (
+    <LevelMilestoneCard level={level} name={name} />
+  );
 }
 
 /** «Ціль дня виконано!» naming only the Words History still holds. */
