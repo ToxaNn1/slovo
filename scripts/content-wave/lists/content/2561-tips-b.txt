@@ -1,0 +1,42 @@
+# Tip candidates, #2561 content/2561-tips-b: grammar, constructions, etiquette.
+# One line per Tip: <title> | <topic>. Live Tips and Corrections left out.
+Маріє, Наталіє: кличний на -ія | vocative
+Олегу, Ігорю, Іване: закінчення кличного | vocative
+Пане Шевченку, пані Шевченко | vocative
+Пане професоре, пане директоре | vocative, polite
+Пані не відмінюється | vocative, polite
+Пані та панове, шановне товариство | polite
+Тарас Шевченко: спершу ім'я | word order
+Півтора року, півтори години | numerals
+Два з половиною кілограма | numerals
+Три нові вікна і три нових вікна | numerals
+Двадцять один рік, двадцять два роки | numerals
+Двоє дверей, троє саней | numerals
+Двоє хлопців, але дві жінки | numerals
+Обидва, обидві, обоє | numerals
+З п'ятьма друзями: числівник відмінюється | numerals
+У дві тисячі двадцять шостому році | numerals, dates
+Шосте грудня, шостого грудня | dates
+О пів на третю | time
+Десять хвилин на третю | time
+Від понеділка до п'ятниці | time, prepositions
+За тиждень і через тиждень | time, prepositions
+Цього року, минулого тижня | time
+У вихідні | time
+В Україні | prepositions
+Їхати потягом | prepositions
+Через хворобу, з причини | prepositions
+Сміятися з кого | verb government
+Сумувати за ким | verb government
+Телефонувати кому | verb government
+Оволодіти мовою, опанувати мову | verb government
+Вчитися музики | verb government
+Свідчити про що | verb government
+Не всі прийшли: місце «не» | word order
+Будь ласка — між комами | polite
+Чи не могли б ви...? | polite
+Ви такий уважний | polite, grammar
+Ходімо, читаймо | grammar
+Роботу виконано | constructions
+Прочитавши книжку, я...: дієприслівник | constructions
+На добраніч | polite
