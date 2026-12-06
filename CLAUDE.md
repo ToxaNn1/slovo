@@ -9,7 +9,7 @@ The owner never names the mode. Before any work, pick it from the task and say i
 **Fast mode (the default).** UI, texts, styles, layout, a small bug, a change in 1–3 files that touches no heavy-mode area.
 
 - No ticket, ADR, handbook page, subagent or wave. Don't read `map.md`, `CONTEXT.md`, ADRs or `docs/react-native.md` up front; read only the files you change and grep a term only when the code needs it.
-- Run only the tests next to the change while working; full lint, typecheck and tests once, before the commit.
+- Run only the tests next to the change while working; before the commit, full lint and typecheck once and `pnpm test:affected` (the changed workspaces and those that depend on them). Locally never run the whole suite (`pnpm test`): a mobile change needs no tests of the words or the admin; CI runs everything.
 - Verify UI changes yourself in the simulator; the owner may also check on the phone through Metro (8082). Ask the owner before you start or restart Metro. Fixes pile up on one branch; one commit and one PR with auto-merge when the owner says so.
 - These rules override the ADR, handbook, ticket and "write the test first" rules below for fast-mode work.
 
@@ -83,7 +83,7 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 - Native iOS builds for the simulator run locally; EAS Build only for device builds, TestFlight and the App Store, on the owner's word (ADR 0226).
 - Before writing or reviewing a screen, component or hook in `apps/mobile` or `packages/ui`, read `docs/react-native.md`.
 - When a package is blocked as too recently published, choose an older version that passes. The check stays on.
-- Read lint, typecheck and test commands from the root `package.json`. Run all three before you finish.
+- Read lint, typecheck and test commands from the root `package.json`. Run all three before you finish; tests locally as `pnpm test:affected`, never the whole suite.
 
 ## Token economy
 
