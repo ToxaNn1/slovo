@@ -10,3 +10,6 @@ const foreground = createForeground(AppState);
 export function useInForeground(): boolean {
   return useSyncExternalStore(foreground.subscribe, foreground.active);
 }
+
+/** Whether the app is in the foreground at this moment, for a callback outside render. */
+export const inForegroundNow = (): boolean => foreground.active();

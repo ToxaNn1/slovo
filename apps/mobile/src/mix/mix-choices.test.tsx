@@ -366,6 +366,11 @@ describe('eligibility on the Мій Мікс screen', () => {
     });
     await settle();
     await settle();
+    // The screen the reader went to draws first; the following waits for it.
+    expect(events).toEqual(['held']);
+
+    await tapsSettled();
+    await settle();
 
     expect(events).toEqual(['held', 'mix human-body', 'released']);
   });

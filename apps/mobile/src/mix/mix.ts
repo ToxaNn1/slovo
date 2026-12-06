@@ -8,7 +8,7 @@ import { useComposition } from '../composition';
 import { editionStrings } from '../edition/edition';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
-import { useInForeground } from '../foreground/in-foreground';
+import { inForegroundNow, useInForeground } from '../foreground/in-foreground';
 import { mixSummary } from './mix-summary';
 
 /** The Mix as it stands, kept up to date. */
@@ -92,6 +92,11 @@ export function useChosenMix(): {
  * (the Chosen Mix's `enter`): a change only writes the Mix, and the Cycle,
  * the plan, the Feed and the Game, none of them on screen, follow once the
  * reader leaves, after the choices still waiting are kept.
+ *
+ * Following reads every eligible Entry again on the JS thread, so a reader
+ * going to another tab sees it drawn first: on a tap of «Стрічка» the
+ * following held the Feed's first frame, a micro-freeze (owner, 06.12). The
+ * app going to the background follows at once, as nothing is drawn then.
  */
 export function useOnChosenMix(): void {
   const { chosenMix } = useComposition();
@@ -101,8 +106,17 @@ export function useOnChosenMix(): void {
       if (!inForeground) return undefined;
       const leave = chosenMix.enter();
       return () => {
-        void leave();
+        if (!inForegroundNow()) {
+          void leave();
+          return;
+        }
+        setTimeout(() => {
+          void leave();
+        }, FOLLOW_AFTER_LEAVING_MS);
       };
     }, [chosenMix, inForeground]),
   );
 }
+
+/** How long the screen the reader goes to has to draw before the Mix is followed. */
+const FOLLOW_AFTER_LEAVING_MS = 300;
