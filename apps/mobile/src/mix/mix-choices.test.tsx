@@ -174,7 +174,9 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await renderChoices();
     await press('mix-chip-emotions-character');
     const last = screen.getByRole('button', { name: 'Людина і тіло' });
-    expect(last).toBeDisabled();
+    // Not disabled: a disabled cover drops the tap on the device, and the toast with it (app pass 06.12).
+    expect(last).toBeEnabled();
+    expect(last.props['accessibilityHint']).toBe(mixStrings.lastCategoryHint);
     // It stays as bright as a cover that can be taken out (owner, 30.11).
     expect(last).not.toHaveStyle({ opacity: disabledOpacity });
     expect(screen.getByTestId('mix-last-category-hint', hidden)).toHaveTextContent(

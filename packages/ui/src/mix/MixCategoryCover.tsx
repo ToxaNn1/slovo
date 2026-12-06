@@ -42,9 +42,9 @@ export type MixCoverTone = 'tile' | 'red' | 'ink' | 'quiet';
  * board's for the Category's `place` among the Edition's Categories; the
  * small shape is a diamond, or a circle for every second cover of a group
  * (`inGroup`). While the Category is out of the Mix the picture fades to
- * grey and the box empties. A press turns it on or off; a disabled cover,
- * the last Category in the Mix, takes no press, is not dimmed and reads its
- * hint to VoiceOver. A long press, a disabled cover's too, opens the Category's
+ * grey and the box empties. A press turns it on or off; a `kept` cover, the
+ * last Category in the Mix, still takes the press, so the caller can say why
+ * it stays, is not dimmed and reads its hint to VoiceOver. A long press opens the Category's
  * screen when `onLongPress` is given. `size` is the group's: big covers in two columns, small ones
  * in three.
  */
@@ -55,7 +55,7 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   tone,
   size,
   on,
-  disabled = false,
+  kept = false,
   accessibilityHint,
   onPress,
   onLongPress,
@@ -67,7 +67,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   tone: MixCoverTone;
   size: 'two' | 'three';
   on: boolean;
-  disabled?: boolean;
+  /** The last Category in the Mix: a press can't take it out, and its hint says why. */
+  kept?: boolean;
   accessibilityHint?: string;
   onPress: () => void;
   onLongPress?: (() => void) | undefined;
@@ -126,11 +127,11 @@ export const MixCategoryCover = memo(function MixCategoryCover({
       radius={cover.radius}
       onPress={onPress}
       onLongPress={onLongPress}
-      // The last Category takes no tap but keeps its bright look (owner, 30.11):
-      // its state alone turns the tap off, where `disabled` would dim it.
+      // The last Category keeps its bright look (owner, 30.11) and its tap, which
+      // says why it stays (app pass 06.12): a disabled state would drop the tap.
       accessibilityLabel={name}
-      accessibilityHint={disabled ? accessibilityHint : undefined}
-      accessibilityState={{ selected: on, disabled }}
+      accessibilityHint={kept ? accessibilityHint : undefined}
+      accessibilityState={{ selected: on }}
       faceStyle={styles.face}
     >
       <View
