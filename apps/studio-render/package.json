@@ -12,23 +12,23 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
-    "@remotion/bundler": "4.0.547",
-    "@remotion/renderer": "4.0.547",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
     "@slovo/contracts": "workspace:*",
     "@slovo/studio-scenes": "workspace:*",
-    "hono": "^4.13.22",
+    "hono": "^4.13.23",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "remotion": "4.0.547",
+    "remotion": "4.0.548",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",
-    "@types/node": "^22.20.6",
+    "@types/node": "^22.20.7",
     "@types/react": "~19.3.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "eslint": "^10.15.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.16.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

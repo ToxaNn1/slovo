@@ -37,15 +37,15 @@
     "knip": "knip"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@slovo/config": "workspace:*",
     "dependency-cruiser": "^18.9.0",
     "istanbul-lib-coverage": "^3.2.2",
-    "knip": "^6.48.0",
-    "oxlint": "~1.95.0",
-    "prettier": "^3.10.1",
-    "railway": "3.17.0",
+    "knip": "^6.50.0",
+    "oxlint": "~1.96.0",
+    "prettier": "^3.10.2",
+    "railway": "3.20.3",
     "turbo": "^2.11.11",
     "typescript": "~6.0.3"
   }
