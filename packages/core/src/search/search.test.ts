@@ -362,10 +362,27 @@ describe('Search by meaning («За значенням»)', () => {
     expect(await byMeaningOf(search, 'шумит')).toEqual(['тихий']);
   });
 
-  it('lists Words and Synonym Rows together in the Edition’s alphabet', async () => {
+  it('lists Words and Synonym Rows together, each closeness in the Edition’s alphabet', async () => {
     const search = await searchOver(pack);
 
     expect(await byMeaningOf(search, 'тих')).toEqual(['безгомінний', 'іти', 'сумирний']);
+  });
+
+  // App pass 06.12: «кільце» put «напе́рсток» first, though its Definition has no «кільце».
+  it('lists the whole word first, then a word that starts with it, then the query inside a word', async () => {
+    const search = await searchOver({
+      words: [
+        word('w_ring', { lemma: 'обруч', primaryDefinition: 'Кільце з дерева чи металу.' }),
+        word('w_thimble', {
+          lemma: 'наперсток',
+          primaryDefinition: 'Ковпачок з кільцевими рубцями.',
+        }),
+        word('w_halo', { lemma: 'ореол', primaryDefinition: 'Світле півкільце довкола.' }),
+        word('w_link', { lemma: 'ланка', primaryDefinition: 'Одне кільце ланцюга.' }),
+      ],
+    });
+
+    expect(await byMeaningOf(search, 'кільце')).toEqual(['ланка', 'обруч', 'наперсток', 'ореол']);
   });
 
   it('gives at most 50', async () => {
@@ -404,6 +421,41 @@ describe('Search by meaning («За значенням»)', () => {
       'сумирний',
     ]);
     expect(await byMeaningOf(await searchOver(pack, { off: ['search'] }), 'тих')).toEqual([]);
+  });
+});
+
+describe('Search of a query typed in the Latin keyboard layout', () => {
+  const latin = {
+    ...edition(),
+    languageTraits: {
+      apostrophes: ['ʼ'],
+      sortLocale: 'uk',
+      latinKeys: { j: 'о', ',': 'б', h: 'р', e: 'у', x: 'ч', c: 'с' },
+    },
+  };
+  const searchOverLatin = async (lemmas: readonly string[]) =>
+    createSearch({
+      content: createMemoryContentPort({
+        words: lemmas.map((lemma, index) => word(`w_${String(index)}`, { lemma })),
+      }),
+      edition: latin,
+      comparison: createTextComparison(latin),
+      userState: await openUserState({ port: createMemoryUserStatePort() }),
+    });
+
+  // App pass 06.12: «j,hex», «обруч» typed on the English layout, found nothing.
+  it('reads a query that finds nothing again as typed in the Edition’s own layout', async () => {
+    const search = await searchOverLatin(['обруч', 'обрус']);
+
+    expect(await lemmasOf(search, 'j,hex')).toEqual(['обруч']);
+    expect(await lemmasOf(search, 'J,H')).toEqual(['обрус', 'обруч']);
+  });
+
+  it('keeps what the query finds as typed, and reads nothing again without the Edition’s keys', async () => {
+    expect(await lemmasOf(await searchOverLatin(['jc', 'ос']), 'jc')).toEqual(['jc']);
+    expect(
+      await lemmasOf(await searchOver({ words: [word('w_1', { lemma: 'обруч' })] }), 'j,hex'),
+    ).toEqual([]);
   });
 });
 

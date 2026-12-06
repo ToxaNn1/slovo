@@ -140,7 +140,7 @@ export function createSearch({
 }: {
   content: Pick<ContentReadPort, 'listWords' | 'getEntries' | 'listIds'>;
   edition: Pick<Edition, 'isFeatureEnabled'> & {
-    readonly languageTraits: Pick<LanguageTraits, 'sortLocale'>;
+    readonly languageTraits: Pick<LanguageTraits, 'sortLocale' | 'latinKeys'>;
   };
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
@@ -157,7 +157,29 @@ export function createSearch({
         key.startsWith(query, index) &&
         (index === 0 || breaksWord(key.charAt(index - 1), comparison.apostrophe)),
     );
+  /**
+   * How close the query stands in a «За значенням» text: 0 as a whole word,
+   * 1 at a word's start, 2 inside a word.
+   */
+  const closeness = (key: string, query: string) => {
+    let best = 2;
+    for (let index = key.indexOf(query); index !== -1; index = key.indexOf(query, index + 1)) {
+      const starts = index === 0 || breaksWord(key.charAt(index - 1), comparison.apostrophe);
+      if (!starts) continue;
+      const end = index + query.length;
+      if (end === key.length || breaksWord(key.charAt(end), comparison.apostrophe)) return 0;
+      best = 1;
+    }
+    return best;
+  };
   const collator = new Intl.Collator(edition.languageTraits.sortLocale);
+  const { latinKeys } = edition.languageTraits;
+  /** The query as typed on the Edition's own keyboard layout, read through its Latin keys; none without them. */
+  const inOwnLayout = (query: string) => {
+    if (latinKeys === undefined) return undefined;
+    const typed = Array.from(query.toLowerCase(), (key) => latinKeys[key] ?? key).join('');
+    return typed === query.toLowerCase() ? undefined : typed;
+  };
 
   /** Reads the live Entries once, with their texts. Comparison Keys; a read that fails is tried again. */
   const readKeyedOnce = <Found extends Entry>(read: () => Promise<readonly Found[]>) => {
@@ -202,70 +224,86 @@ export function createSearch({
   const answers = answersFrom(SHORTEST_QUERY);
   const answersByMeaning = answersFrom(SHORTEST_MEANING_QUERY);
 
+  /** Finds the Entries of the query as it is typed. */
+  async function find(query: string): Promise<SearchResults> {
+    if (!answers(query)) return NOTHING;
+    const wanted = keyOf(query);
+    const exact = ({ keys }: Keyed<Entry>) => (keys.includes(wanted) ? 0 : 1);
+    const group = <Found extends Entry>(
+      keyed: readonly Keyed<Found>[],
+      hidden: ReadonlyMap<string, string>,
+    ) =>
+      keyed
+        .filter(
+          ({ entry, keys }) =>
+            !hidden.has(entry.id) &&
+            entryOn(edition, entry) &&
+            keys.some((key) => matches(key, wanted)),
+        )
+        .sort((a, b) => exact(a) - exact(b) || collator.compare(a.shown, b.shown))
+        .slice(0, GROUP_LIMIT)
+        .map(({ entry }) => entry);
+    /** Leaves out the Hidden Entries and those a kind's group lists already, so each Entry shows once. */
+    const byMeaning = <Found extends Entry>(
+      keyed: readonly Keyed<Found>[],
+      hidden: ReadonlyMap<string, string>,
+      listed: ReadonlySet<string>,
+    ) =>
+      !answersByMeaning(query)
+        ? []
+        : keyed
+            .filter(
+              ({ entry, meaningKeys }) =>
+                !hidden.has(entry.id) &&
+                !listed.has(entry.id) &&
+                meaningKeys.some((key) => key.includes(wanted)),
+            )
+            .map((keyed) => ({
+              keyed,
+              closeness: Math.min(...keyed.meaningKeys.map((key) => closeness(key, wanted))),
+            }))
+            .sort(
+              (a, b) => a.closeness - b.closeness || collator.compare(a.keyed.shown, b.keyed.shown),
+            )
+            .map(({ keyed }) => keyed)
+            .slice(0, GROUP_LIMIT)
+            .map(({ entry }) => entry);
+    const ofKind = <Found extends Entry>(
+      kind: MixKind,
+      read: () => Promise<readonly Keyed<Found>[]>,
+    ) => (edition.isFeatureEnabled(featureOfKind(kind)) ? read() : Promise.resolve([]));
+
+    const [hidden, wordsFound, corrections, idioms, synonymRows, tips] = await Promise.all([
+      userState.list(userStateRecords.hiddenEntries),
+      words(),
+      ofKind('correction', others.correction),
+      ofKind('idiom', others.idiom),
+      ofKind('synonymRow', others.synonymRow),
+      ofKind('tip', others.tip),
+    ]);
+    const groups = {
+      words: group(wordsFound, hidden),
+      corrections: group(corrections, hidden),
+      idioms: group(idioms, hidden),
+      synonymRows: group(synonymRows, hidden),
+      tips: group(tips, hidden),
+    };
+    const listed = new Set([...groups.words, ...groups.synonymRows].map(({ id }) => id));
+    return {
+      ...groups,
+      byMeaning: byMeaning<Word | SynonymRow>([...wordsFound, ...synonymRows], hidden, listed),
+    };
+  }
+
   return {
     answers,
     answersByMeaning,
     async search(query) {
-      if (!answers(query)) return NOTHING;
-      const wanted = keyOf(query);
-      const exact = ({ keys }: Keyed<Entry>) => (keys.includes(wanted) ? 0 : 1);
-      const group = <Found extends Entry>(
-        keyed: readonly Keyed<Found>[],
-        hidden: ReadonlyMap<string, string>,
-      ) =>
-        keyed
-          .filter(
-            ({ entry, keys }) =>
-              !hidden.has(entry.id) &&
-              entryOn(edition, entry) &&
-              keys.some((key) => matches(key, wanted)),
-          )
-          .sort((a, b) => exact(a) - exact(b) || collator.compare(a.shown, b.shown))
-          .slice(0, GROUP_LIMIT)
-          .map(({ entry }) => entry);
-      /** Leaves out the Hidden Entries and those a kind's group lists already, so each Entry shows once. */
-      const byMeaning = <Found extends Entry>(
-        keyed: readonly Keyed<Found>[],
-        hidden: ReadonlyMap<string, string>,
-        listed: ReadonlySet<string>,
-      ) =>
-        !answersByMeaning(query)
-          ? []
-          : keyed
-              .filter(
-                ({ entry, meaningKeys }) =>
-                  !hidden.has(entry.id) &&
-                  !listed.has(entry.id) &&
-                  meaningKeys.some((key) => key.includes(wanted)),
-              )
-              .sort((a, b) => collator.compare(a.shown, b.shown))
-              .slice(0, GROUP_LIMIT)
-              .map(({ entry }) => entry);
-      const ofKind = <Found extends Entry>(
-        kind: MixKind,
-        read: () => Promise<readonly Keyed<Found>[]>,
-      ) => (edition.isFeatureEnabled(featureOfKind(kind)) ? read() : Promise.resolve([]));
-
-      const [hidden, wordsFound, corrections, idioms, synonymRows, tips] = await Promise.all([
-        userState.list(userStateRecords.hiddenEntries),
-        words(),
-        ofKind('correction', others.correction),
-        ofKind('idiom', others.idiom),
-        ofKind('synonymRow', others.synonymRow),
-        ofKind('tip', others.tip),
-      ]);
-      const groups = {
-        words: group(wordsFound, hidden),
-        corrections: group(corrections, hidden),
-        idioms: group(idioms, hidden),
-        synonymRows: group(synonymRows, hidden),
-        tips: group(tips, hidden),
-      };
-      const listed = new Set([...groups.words, ...groups.synonymRows].map(({ id }) => id));
-      return {
-        ...groups,
-        byMeaning: byMeaning<Word | SynonymRow>([...wordsFound, ...synonymRows], hidden, listed),
-      };
+      const results = await find(query);
+      if (found(results) > 0) return results;
+      // Typed with the keyboard on the Latin layout, «j,hex» is «обруч» (app pass 06.12).
+      const typed = inOwnLayout(query);
+      return typed === undefined ? results : find(typed);
     },
   };
 }

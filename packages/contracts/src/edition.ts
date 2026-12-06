@@ -210,6 +210,13 @@ export const LanguageTraitsSchema = z
      * left out.
      */
     keyboard: z.array(LetterListSchema).min(1).optional(),
+    /**
+     * The Edition's letters by the keys of a Latin (QWERTY) keyboard that type
+     * them in the language's own layout, e.g. "j" → "о": Search reads a query
+     * that finds nothing again through them, so «j,hex» finds «обруч». None
+     * when left out.
+     */
+    latinKeys: z.record(z.string().length(1), z.string().length(1)).optional(),
   })
   .superRefine(({ stress, alphabet, keyboard }, context) => {
     if (keyboard !== undefined) {
