@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 
 import { adminApi } from '../../api';
@@ -14,14 +14,17 @@ import { Dialog } from '../ui/dialog';
 import {
   type Batch,
   type BatchRecord,
+  batchesOf,
   CHANGES,
   type Confirm,
   type Filter,
   kindName,
   noticeClass,
+  PartlyDone,
   RecordFilters,
   recordName,
   records,
+  SelectAll,
   shownBy,
 } from './batch-parts';
 
@@ -35,16 +38,95 @@ const RETURN_TEXT = 'Усі записи пачки повернуться Аг�
 
 const PUBLISH_TEXT = 'Вибрані записи зʼявляться в застосунку одразу. Невибрані повернуться Агенту.';
 
+/** What one action over the ticked held Batches did. */
+interface HeldBulkDone {
+  readonly action: 'publish' | 'reject';
+  readonly batches: number;
+  readonly records: number;
+  readonly skipped: number;
+}
+
+/**
+ * One action over many held Batches, each written in turn with the one
+ * reason: «publish» publishes every Draft of a Batch, «reject» returns them
+ * all. `onDone` hears of each Batch written; a failure after some says how
+ * many went through. The queue reloads however it ends.
+ */
+function useHeldBulk() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      action,
+      batches,
+      reason,
+      onDone,
+    }: {
+      action: HeldBulkDone['action'];
+      batches: readonly Batch[];
+      reason: string;
+      onDone: (batchId: string) => void;
+    }): Promise<HeldBulkDone> => {
+      let count = 0;
+      let written = 0;
+      let skipped = 0;
+      try {
+        for (const batch of batches) {
+          if (action === 'publish') {
+            const { records: drafts } = await adminApi.contentQueue.batchRecords({
+              batchId: batch.id,
+            });
+            const output = await adminApi.contentQueue.publishBatch({
+              batchId: batch.id,
+              records: drafts.map(({ kind, id }) => ({ kind, id })),
+              reason,
+            });
+            written += output.published.length;
+            skipped += output.skipped.length;
+          } else {
+            const output = await adminApi.contentQueue.rejectBatch({ batchId: batch.id, reason });
+            written += output.returned.length;
+          }
+          count += 1;
+          onDone(batch.id);
+        }
+      } catch (error) {
+        if (count === 0) throw error;
+        const done = action === 'publish' ? 'Опубліковано' : 'Відхилено';
+        throw new PartlyDone(
+          `${done} ${batchesOf(count)} з ${String(batches.length)}; решта не вдалася. Спробуйте ще раз.`,
+          { cause: error },
+        );
+      }
+      return { action, batches: count, records: written, skipped };
+    },
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
+
+/** What a bulk action over held Batches did, in one line. */
+const bulkText = (done: HeldBulkDone) =>
+  done.action === 'publish'
+    ? [
+        `Опубліковано ${batchesOf(done.batches)}: ${records(done.records)}.`,
+        done.skipped === 0 ? undefined : `Пропущено ${records(done.skipped)}.`,
+      ]
+        .filter((part) => part !== undefined)
+        .join(' ')
+    : `Відхилено ${batchesOf(done.batches)}: ${records(done.records)} повернуто Агенту.`;
+
 /**
  * The Агент Batches held for the owner (ADR 0220), each its own card: a
  * Batch window publishes the ticked Drafts and returns the rest, «Відхилити»
- * returns them all.
+ * returns them all. Ticked cards are published or rejected whole at once.
  */
 export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; confirm: Confirm }) {
   const reject = useAdminWrite(adminApi.contentQueue.rejectBatch);
+  const bulk = useHeldBulk();
   const [opened, setOpened] = useState<string>();
   const [done, setDone] = useState<string>();
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const open = batches.find((batch) => batch.id === opened);
+  const chosen = batches.filter((batch) => ticked.has(batch.id));
   const rejectRun = (batch: Batch) => async (reason: string) => {
     const output = await reject.mutateAsync({ batchId: batch.id, reason });
     setOpened(undefined);
@@ -59,6 +141,30 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
       run: rejectRun(batch),
     });
   };
+  const tick = (id: string) => {
+    setTicked((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
+  const runBulk = (action: HeldBulkDone['action']) => {
+    // What this confirmation still has to write: a retry leaves out the Batches done.
+    let left = chosen;
+    return async (reason: string) => {
+      const output = await bulk.mutateAsync({
+        action,
+        batches: left,
+        reason,
+        onDone: (batchId) => {
+          left = left.filter((batch) => batch.id !== batchId);
+          setTicked((current) => new Set([...current].filter((id) => id !== batchId)));
+        },
+      });
+      setTicked(new Set());
+      setDone(bulkText(output));
+    };
+  };
   if (batches.length === 0 && done === undefined) return null;
   return (
     <>
@@ -67,11 +173,69 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
           {done}
         </p>
       )}
+      {batches.length < 2 ? null : (
+        <div
+          aria-label="Дії з вибраними пачками"
+          role="group"
+          className="silk-card flex flex-wrap items-center gap-3 rounded-[22px] px-5 py-3"
+        >
+          <label className="flex grow items-center gap-2 text-[13px] text-muted-foreground">
+            <SelectAll
+              selected={chosen.length}
+              total={batches.length}
+              onChange={() => {
+                setTicked(
+                  chosen.length === batches.length
+                    ? new Set()
+                    : new Set(batches.map((batch) => batch.id)),
+                );
+              }}
+            />
+            {`Вибрано ${String(chosen.length)} з ${String(batches.length)}`}
+          </label>
+          <Button
+            size="sm"
+            variant="danger"
+            className="h-10 rounded-[13px]"
+            disabled={chosen.length === 0}
+            onClick={() => {
+              confirm({
+                title: `Відхилити ${batchesOf(chosen.length)}?`,
+                text: 'Усі записи вибраних пачок повернуться Агенту.',
+                confirm: 'Відхилити',
+                danger: true,
+                run: runBulk('reject'),
+              });
+            }}
+          >
+            {`Відхилити вибрані · ${String(chosen.length)}`}
+          </Button>
+          <Button
+            size="sm"
+            className="h-10 rounded-[13px] px-4"
+            disabled={chosen.length === 0}
+            onClick={() => {
+              confirm({
+                title: `Опублікувати ${batchesOf(chosen.length)}?`,
+                text: 'Усі записи вибраних пачок зʼявляться в застосунку одразу.',
+                confirm: 'Опублікувати',
+                run: runBulk('publish'),
+              });
+            }}
+          >
+            {`Опублікувати вибрані · ${String(chosen.length)}`}
+          </Button>
+        </div>
+      )}
       <ul aria-label="Пачки на розгляді" className="flex flex-col gap-4">
         {batches.map((batch) => (
           <li key={batch.id}>
             <HeldCard
               batch={batch}
+              ticked={ticked.has(batch.id)}
+              onTick={() => {
+                tick(batch.id);
+              }}
               onOpen={() => {
                 setOpened(batch.id);
               }}
@@ -115,10 +279,14 @@ function LimitTag({ overLimit }: { overLimit: boolean }) {
 /** One held Batch as the board draws it: its Агент, tag, description, date, new and changed records. */
 function HeldCard({
   batch,
+  ticked,
+  onTick,
   onOpen,
   onReject,
 }: {
   batch: Batch;
+  ticked: boolean;
+  onTick: () => void;
   onOpen: () => void;
   onReject: () => void;
 }) {
@@ -128,15 +296,24 @@ function HeldCard({
       aria-label={`Пачка ${name}`}
       className="silk-card grid grid-cols-[minmax(0,1.4fr)_minmax(200px,1fr)_auto] items-center gap-5 rounded-[28px] px-[22px] py-5 max-[760px]:grid-cols-1 max-[760px]:gap-3 max-[760px]:rounded-[22px] max-[760px]:p-4"
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="truncate font-mono text-base font-semibold">{name}</h2>
-          <LimitTag overLimit={batch.overLimit} />
+      <div className="flex min-w-0 items-start gap-3">
+        <input
+          type="checkbox"
+          aria-label={`Вибрати пачку ${batch.description ?? name}`}
+          className="mt-1.5 size-4 shrink-0 accent-primary"
+          checked={ticked}
+          onChange={onTick}
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate font-mono text-base font-semibold">{name}</h2>
+            <LimitTag overLimit={batch.overLimit} />
+          </div>
+          {batch.description === null ? null : (
+            <p className="text-[13px] text-muted-foreground">{batch.description}</p>
+          )}
+          <span className="font-mono text-[11px] text-subtle">{formatMoment(batch.createdAt)}</span>
         </div>
-        {batch.description === null ? null : (
-          <p className="text-[13px] text-muted-foreground">{batch.description}</p>
-        )}
-        <span className="font-mono text-[11px] text-subtle">{formatMoment(batch.createdAt)}</span>
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex justify-between text-xs font-medium text-muted-foreground">

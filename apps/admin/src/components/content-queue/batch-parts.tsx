@@ -19,6 +19,43 @@ const RECORD_FORMS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
 export const records = (count: number) =>
   `${String(count)} ${RECORD_FORMS[RECORDS.select(count)] ?? 'записів'}`;
 
+const BATCHES_OF: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
+  one: 'пачку',
+  few: 'пачки',
+};
+
+/** «1 пачку», «2 пачки», «5 пачок». */
+export const batchesOf = (count: number) =>
+  `${String(count)} ${BATCHES_OF[RECORDS.select(count)] ?? 'пачок'}`;
+
+/** A bulk write that failed after some batches went through: its message says how many. */
+export class PartlyDone extends Error {}
+
+/** «Вибрати всі»: ticked when every batch is, half-ticked when some are. */
+export function SelectAll({
+  selected,
+  total,
+  onChange,
+}: {
+  selected: number;
+  total: number;
+  onChange: () => void;
+}) {
+  return (
+    <input
+      type="checkbox"
+      aria-label="Вибрати всі"
+      className="size-4 accent-primary"
+      checked={total > 0 && selected === total}
+      disabled={total === 0}
+      ref={(box) => {
+        if (box !== null) box.indeterminate = selected > 0 && selected < total;
+      }}
+      onChange={onChange}
+    />
+  );
+}
+
 export const noticeClass = 'px-1 py-2 text-[13px]';
 
 export const CHANGES: Readonly<
