@@ -79,10 +79,12 @@ describe('the codes sent to one email', () => {
   it('open again when the hour has passed', async () => {
     const { clientFrom, requestCode, mailer } = limitedApp();
     const email = newEmail();
+    // A minute apart, so none is a repeat of the one before.
     for (let sent = 0; sent < 5; sent++) {
       await clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
+      passTime(MINUTE);
     }
-    passTime(60 * MINUTE - 1000);
+    passTime(55 * MINUTE - 1000);
     expect((await requestCode(email, newIp())).status).toBe(429);
 
     passTime(1000);
@@ -102,6 +104,8 @@ describe('the codes sent to one email in a day', () => {
   ) => {
     for (let sent = 0; sent < 5; sent++) {
       await clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
+      // A minute apart, so none is a repeat of the one before.
+      passTime(MINUTE);
     }
   };
 
@@ -120,8 +124,8 @@ describe('the codes sent to one email in a day', () => {
       status: 429,
       code: 'TOO_MANY_REQUESTS',
       message: 'Too many requests',
-      // The day began with the first code, 2 hours ago.
-      retryAfter: String(22 * 60 * 60),
+      // The day began with the first code, 2 hours and 10 minutes ago.
+      retryAfter: String(22 * 60 * 60 - 10 * 60),
     });
     expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(10);
     await expect(
