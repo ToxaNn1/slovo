@@ -9,7 +9,7 @@ import type {
 import { answerBannerDelay, sentences } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -25,7 +25,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { AnswerBanner } from './AnswerBanner';
+import { AnswerBanner, BannerRoom } from './AnswerBanner';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
 import { GameHeader } from './GameHeader';
@@ -113,6 +113,11 @@ export function GameRound({
   }, [given, gameHaptics, sounds]);
 
   const [asking, setAsking] = useState(false);
+  // The answer banner's height, kept for the Round it answers, so the options rise clear of it.
+  const [banner, setBanner] = useState<{ round: number; height: number }>();
+  const bannerShown = game.status === 'answered' && game.banner;
+  const bannerRoom = bannerShown && banner?.round === round.number ? banner.height : undefined;
+  const scroll = useRef<ScrollViewInstance>(null);
   const exit = strings.game.exit;
   const { head = 'label', questionFace = 'byLength', card: cardLook } = game.presentation;
   // A mode headed by its title, as «Англіцизми», «АНГЛІЦИЗМИ» (board g5), shows it in the label's place.
@@ -167,11 +172,18 @@ export function GameRound({
         />
       </View>
       <ScrollView
+        ref={scroll}
+        // A Round too tall for the screen shows its options over the banner, scrolled to its foot.
+        onContentSizeChange={() => {
+          if (bannerRoom !== undefined) scroll.current?.scrollToEnd({ animated: true });
+        }}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[styles.round, round.form !== 'pick' && styles.roundWithoutOptions]}
       >
         {round.form !== 'vowel' && <RoundKicker kicker={look.kicker} />}
+        {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
+        {round.form === 'pick' && <View testID="game-room-over" style={styles.room} />}
         {labelShown && (
           <RoundHead
             label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
@@ -188,8 +200,10 @@ export function GameRound({
             onOpenLetter={onOpenLetter}
           />
         </RoundLookContext.Provider>
+        {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
+        {bannerRoom !== undefined && <BannerRoom height={Math.max(0, bannerRoom - space[6])} />}
       </ScrollView>
-      {game.status === 'answered' && game.banner ? (
+      {bannerShown ? (
         <AnswerBanner
           key={round.number}
           answered={game.answered}
@@ -197,6 +211,9 @@ export function GameRound({
           onWaitFor={onWaitFor}
           onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
           onTap={onNext}
+          onHeight={(height) => {
+            setBanner({ round: round.number, height });
+          }}
         />
       ) : (
         <AnswerSheet
@@ -380,6 +397,8 @@ export function QuickQuestionRound({
             definition={round.definition}
             quickQuestion={{ instead }}
           />
+          {/* The options stand at the card's foot; a question too long for that pushes them down (owner 06.12). */}
+          <View testID="quick-question-room" style={styles.quickQuestionRoom} />
           <AnswerOptions
             options={round.options}
             answer={answer}
@@ -404,6 +423,8 @@ export function QuickQuestionRound({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  // Half the room the question of a pick Round leaves, over it; the other half under it.
+  room: { flexGrow: 1, marginTop: -space[5] },
   header: { zIndex: 1 },
   // The Round fills the screen, so its options sit at the bottom.
   round: { flexGrow: 1, gap: space[5], padding: space[6] },
@@ -418,10 +439,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   quickQuestionContent: {
+    flexGrow: 1,
     gap: quickQuestionCard.gap,
     paddingVertical: quickQuestionCard.paddingVertical,
     paddingHorizontal: quickQuestionCard.paddingHorizontal,
   },
+  // The room left over the options, without the gap it adds of its own.
+  quickQuestionRoom: { flexGrow: 1, marginTop: -quickQuestionCard.gap },
   quickQuestionTag: {
     alignSelf: 'flex-start',
     paddingVertical: quickQuestionCard.tag.paddingVertical,
