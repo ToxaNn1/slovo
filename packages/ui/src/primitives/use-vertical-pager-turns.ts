@@ -2,7 +2,14 @@
 // Reanimated or gesture code: the React Compiler skips this module.
 /* eslint-disable react-hooks/immutability -- shared values change through `.value`; this module is off the compiler, as `VerticalPager.tsx` is in eslint.config.js */
 
-import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type Ref,
+} from 'react';
 import { useAnimatedReaction, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -84,8 +91,20 @@ export function useVerticalPagerTurns<Item>({
     },
   );
 
+  /**
+   * The page the pager stands on and the one at rest, as the last turn or
+   * jump left them: an owner that calls twice before the pager re-renders,
+   * such as the Feed showing the reader's card and then the card a landing
+   * puts there, is never told the page it left is the one on screen.
+   */
+  const latest = useRef({ index, rested });
+  useLayoutEffect(() => {
+    latest.current = { index, rested };
+  }, [index, rested]);
+
   const turn = useCallback(
     (target: number) => {
+      latest.current = { ...latest.current, index: target };
       setIndex(target);
       onIndexChange?.(target);
       // The undo toast of a side swipe goes once the reader moves on to another card.
@@ -98,33 +117,37 @@ export function useVerticalPagerTurns<Item>({
   const turnTo = useCallback(
     (target: number) => {
       const clamped = Math.min(Math.max(target, 0), lastPage);
-      if (clamped === index) return;
+      if (clamped === latest.current.index) return;
       turnedTo.value = clamped;
       turn(clamped);
       position.value = withTiming(clamped, motion);
     },
-    [index, lastPage, motion, position, turn, turnedTo],
+    [lastPage, motion, position, turn, turnedTo],
   );
 
   const showPage = useCallback(
     (target: number) => {
       const clamped = Math.min(Math.max(target, 0), lastPage);
-      if (clamped === index) return;
+      if (clamped === latest.current.index) return;
       // While a turn moves, its owner hasn't heard of it yet and still holds
       // the page the screen leaves: that page is never shown back.
-      if (untold.current.length > 0 && (clamped === rested || untold.current.includes(clamped)))
+      if (
+        untold.current.length > 0 &&
+        (clamped === latest.current.rested || untold.current.includes(clamped))
+      )
         return;
       // The turns before the jump are told before it.
       tell();
       turnedTo.value = clamped;
       // A jump has no motion: the page it shows is at rest at once, and no
       // page between is drawn on its way.
+      latest.current = { index: clamped, rested: clamped };
       setIndex(clamped);
       setNearest(clamped);
       setRested(clamped);
       position.value = clamped;
     },
-    [index, lastPage, position, rested, setIndex, setNearest, setRested, tell, turnedTo],
+    [lastPage, position, setIndex, setNearest, setRested, tell, turnedTo],
   );
 
   useImperativeHandle(ref, () => ({ turnTo, showPage }));

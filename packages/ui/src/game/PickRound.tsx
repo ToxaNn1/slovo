@@ -8,6 +8,7 @@ import {
   type RoundAnswer,
   type RoundOption,
   type TextRange,
+  withoutStress,
 } from '@slovo/core';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -63,11 +64,11 @@ type OptionTier = (typeof OPTION_TIERS)[number];
  * sentence's or a long text's.
  */
 function optionTier(text: string, optionStamp: boolean): OptionTier {
-  const short = optionStamp ? Array.from(text).length <= answerOptionStamp.shortMost : undefined;
+  // The Stress mark sits on its vowel and takes no room of its own.
+  const letters = Array.from(withoutStress(text)).length;
+  const short = optionStamp ? letters <= answerOptionStamp.shortMost : undefined;
   if (short === true || (short === undefined && !/\s/u.test(text.trim()))) return 'roundOptionWord';
-  return Array.from(text).length <= answerOption.sentenceMost
-    ? 'roundOptionSentence'
-    : 'roundOptionLong';
+  return letters <= answerOption.sentenceMost ? 'roundOptionSentence' : 'roundOptionLong';
 }
 
 /**
