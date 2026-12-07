@@ -1,16 +1,26 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type GestureResponderEvent,
 } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { buttonHeight, buttonHeightInSheet, space, typeStyle, roleTextSize } from '../tokens';
+import {
+  buttonHeight,
+  buttonHeightInSheet,
+  fontScaleCap,
+  space,
+  tightLineDrop,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
@@ -85,6 +95,12 @@ export function Button({
   const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
+  const { fontScale } = useWindowDimensions();
+  // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
+  const drop =
+    Platform.OS === 'ios'
+      ? tightLineDrop('buttonLabel') * Math.min(fontScale, fontScaleCap.number)
+      : 0;
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).
@@ -125,7 +141,11 @@ export function Button({
           {...roleTextSize('buttonLabel')}
           {...voice}
           {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
-          style={[styles.label, typeStyle('buttonLabel', tokens), { color: labelColor }]}
+          style={[
+            styles.label,
+            typeStyle('buttonLabel', tokens),
+            { color: labelColor, transform: [{ translateY: drop }] },
+          ]}
         >
           {label}
         </Text>

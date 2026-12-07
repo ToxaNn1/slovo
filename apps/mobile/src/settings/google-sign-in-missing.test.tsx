@@ -8,6 +8,7 @@ import {
 } from '@slovo/core/testing';
 import { EditionProvider } from '@slovo/ui';
 import { act, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { renderInGestureRoot } from '../shell/test-render';
 
 // A build with a Google client id whose binary lacks Google's sign-in module,
@@ -63,13 +64,20 @@ describe('A binary without the Google sign-in module', () => {
     await opening.opened();
 
     await renderInGestureRoot(
-      <EditionProvider edition={edition} strings={editionStrings}>
-        <AccountScreen
-          opening={opening}
-          back={{ label: editionStrings.settings.title, onPress: jest.fn() }}
-          signIn={{ edition, googleClientId, appleModule: hasAppleSignIn }}
-        />
-      </EditionProvider>,
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 47, left: 0, right: 0, bottom: 34 },
+        }}
+      >
+        <EditionProvider edition={edition} strings={editionStrings}>
+          <AccountScreen
+            opening={opening}
+            back={{ label: editionStrings.settings.title, onPress: jest.fn() }}
+            signIn={{ edition, googleClientId, appleModule: hasAppleSignIn }}
+          />
+        </EditionProvider>
+      </SafeAreaProvider>,
     );
     await act(() => Promise.resolve());
 

@@ -198,6 +198,9 @@ interface RowProps {
   readonly icon?: RowIcon;
 }
 
+/** A value longer than this many characters stands under the row's label, not beside it. */
+const LONG_VALUE_LENGTH = 16;
+
 /** What a row says on its right and where it stands in its group. */
 function useRowLook() {
   const tokens = useTokens();
@@ -239,8 +242,10 @@ function PressRow({
   chevron: boolean;
 }) {
   const look = useRowLook();
-  // At the largest text sizes the value drops under the label instead of squeezing it.
-  const stacked = useTextScale() > STACK_AT_FONT_SCALE;
+  // At the largest text sizes, or when the value is long (an email), the value drops under the label
+  // instead of squeezing it: «Акаунт і синхронізація» broke mid-word beside the email (owner, 07.12).
+  const longValue = value !== undefined && value.length > LONG_VALUE_LENGTH;
+  const stacked = useTextScale() > STACK_AT_FONT_SCALE || longValue;
   return (
     <Pressable
       testID={testID}
@@ -266,7 +271,11 @@ function PressRow({
             </Text>
           )}
           {value !== undefined && (
-            <Text {...roleTextSize('rowSub')} style={look.value}>
+            <Text
+              {...roleTextSize('rowSub')}
+              {...(longValue && { numberOfLines: 1, ellipsizeMode: 'middle' as const })}
+              style={look.value}
+            >
               {value}
             </Text>
           )}

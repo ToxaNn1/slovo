@@ -25,7 +25,7 @@ import {
 } from 'expo-apple-authentication';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deviceClock } from '../device/device-clock';
 import { edition, editionStrings } from '../edition/edition';
@@ -90,6 +90,8 @@ function AccountContent({
   const state = useAccountState(account);
   const problem = useAccountProblemLine(state);
   const { colors } = useTokens();
+  // Over a home indicator the actions sit close above it (owner, 07.12); on a phone without one they keep a margin.
+  const bottomRoom = useSafeAreaInsets().bottom > 0 ? space[2] : space[5];
   return (
     <SafeAreaView
       testID="account"
@@ -114,7 +116,7 @@ function AccountContent({
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID="account-scroll"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomRoom }]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
@@ -382,8 +384,12 @@ function SignedIn({
         <Text {...voice} style={[typeStyle('meta', tokens), { color: colors.muted }]}>
           {strings.signedInAs}
         </Text>
+        {/* One line, shrunk to fit: an address broke mid-word, «…@gm / ail.com» (owner, 07.12). */}
         <Text
           testID="account-signed-in-email"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
           style={[typeStyle('heading', tokens), { color: colors.ink }]}
         >
           {state.email}
@@ -434,7 +440,7 @@ const styles = StyleSheet.create({
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   // The content fills the screen at least, so the signed-in actions sit at its bottom.
-  content: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[5] },
+  content: { flexGrow: 1, paddingHorizontal: space[5] },
   header: { paddingTop: space[2], paddingBottom: space[5] },
   form: { gap: space[4] },
   signedIn: { flexGrow: 1, gap: space[4] },

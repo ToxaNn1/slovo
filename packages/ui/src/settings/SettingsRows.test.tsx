@@ -130,7 +130,7 @@ describe('Settings row', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a long value to one line, cut in the middle, within half the row, so the label and subtitle keep their width', async () => {
+  it("puts a long value under the label on one line, cut in the middle, so the label keeps the row's width", async () => {
     const email = 'aleksandra.wisniewska-kowalczyk@northwind-industries.example';
     Dimensions.set({ window: { ...window, fontScale: 1 } });
     await render(
@@ -147,7 +147,8 @@ describe('Settings row', () => {
     const value = screen.getByText(email);
     expect(value).toHaveProp('numberOfLines', 1);
     expect(value).toHaveProp('ellipsizeMode', 'middle');
-    expect(value).toHaveStyle({ maxWidth: '50%' });
+    // Under the label, not beside it: the value is no longer capped to half the row.
+    expect(value).not.toHaveStyle({ maxWidth: '50%' });
     for (const text of ['Account and sync', 'Signed in']) {
       expect(screen.getByText(text)).not.toHaveProp('numberOfLines');
     }
