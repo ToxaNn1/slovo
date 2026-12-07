@@ -36,6 +36,7 @@ import {
 import { FeedNoticeCard } from './FeedNoticeCard';
 import { useShortFeed } from './feed-short';
 import { DigitText } from '../primitives/DigitText';
+import { WeekDots } from '../primitives/WeekDots';
 
 const { enter, pop, fold } = weeklyRecapPage;
 const popEasing = bezier(motion.pop.easing);
@@ -100,7 +101,7 @@ export function WeeklyRecapCard({
             {
               key: 'goalDays',
               value: recap.goalDays,
-              shows: fill(words.goalDaysOfWeek, { count: String(recap.goalDays) }),
+              shows: { weekDays: recap.goalDays ?? 0 },
             },
           ] as const
         ).flatMap(({ key, value, shows }) =>
@@ -307,8 +308,8 @@ function RecapNumber({
   marked,
 }: {
   value: number;
-  /** The number as the tile shows it, the goal days out of 7. */
-  shows: string;
+  /** The number as the tile shows it, or the goal days as seven dots. */
+  shows: string | { readonly weekDays: number };
   label: string;
   /** What VoiceOver reads for the number, in the Edition's plural forms. */
   spoken: Plural;
@@ -341,12 +342,21 @@ function RecapNumber({
         popped,
       ]}
     >
-      <DigitText
-        {...roleTextSize('recapNumber')}
-        style={[typeStyle('recapNumber', tokens), { color: ink }]}
-      >
-        {shows}
-      </DigitText>
+      {typeof shows === 'string' ? (
+        <DigitText
+          {...roleTextSize('recapNumber')}
+          style={[typeStyle('recapNumber', tokens), { color: ink }]}
+        >
+          {shows}
+        </DigitText>
+      ) : (
+        <WeekDots
+          days={shows.weekDays}
+          color={ink}
+          size={noticeCard.recap.weekDot}
+          height={typeRoles.recapNumber.lineHeight}
+        />
+      )}
       <Text
         style={[
           // Every label in full ink, so it reads as well as its number.

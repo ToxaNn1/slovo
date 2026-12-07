@@ -55,7 +55,9 @@ export const streakPill = {
  * The card of a Feed Notice, from the design: its corner radius, padding
  * and the gap between its parts; the notification mark's box, corner radius
  * and wedge; the gap between the Community Word's Word and its Definition;
- * and the Weekly Recap's grid of numbers, three to a row.
+ * and the Weekly Recap's grid of numbers, three to a row, each number and
+ * label kept clear of its tile's edges and the goal days as seven dots
+ * `weekDot` across (owner, 07.12).
  */
 export const noticeCard = {
   radius: 24,
@@ -63,7 +65,13 @@ export const noticeCard = {
   gap: 14,
   wordGap: 10,
   mark: { box: 40, radius: 11, wedge: { width: 12, height: 18 } },
-  recap: { columns: 3, gap: 8, padding: { vertical: 5, horizontal: 10 }, lineGap: 3 },
+  recap: {
+    columns: 3,
+    gap: 8,
+    padding: { vertical: 10, horizontal: 12 },
+    lineGap: 3,
+    weekDot: 8,
+  },
 } as const;
 
 /**

@@ -1,4 +1,4 @@
-import { dateParts, fill, pluralCount, type EditionStrings } from '@slovo/contracts';
+import { dateParts, fill, pluralCount, type EditionStrings, type Plural } from '@slovo/contracts';
 
 import type { AnyEntryCard } from '../feed/entry-feed-card';
 import { isTodaysWordOfTheDay } from '../feed/feed';
@@ -83,8 +83,16 @@ export type ShareCardBody =
       readonly kind: 'weeklyRecap';
       /** «Мій тиждень у SLOVO». */
       readonly title: string;
-      /** Seen, saved, Known (when the recap has it), the Streak (when shown), the XP and the goal days (when the recap has them), in this order. */
-      readonly numbers: readonly { readonly label: string; readonly count: number }[];
+      /**
+       * Seen, saved, Known (when the recap has it), the Streak (when shown),
+       * the XP and the goal days (when the recap has them), in this order.
+       * The goal days are the days of the week that met their Daily Goal,
+       * drawn as seven dots rather than a number.
+       */
+      readonly numbers: readonly (
+        | { readonly label: string; readonly count: number }
+        | { readonly label: string; readonly weekDays: number }
+      )[];
     }
   | {
       /** A Level reached, a Badge earned or a Streak milestone. */
@@ -300,15 +308,26 @@ function weeklyRecapContent(
           to: String(lastDay.day),
           toMonth: monthOf(lastDay),
         });
+  const counted = (label: string, count: number, said: Plural) => ({
+    said,
+    count,
+    shown: { label, count },
+  });
   const numbers = [
-    { label: labels.seen, count: seen, spoken: spoken.seen },
-    { label: labels.saved, count: saved, spoken: spoken.saved },
-    ...(known === undefined ? [] : [{ label: labels.known, count: known, spoken: spoken.known }]),
-    ...(hideStreak ? [] : [{ label: labels.streak, count: streak, spoken: spoken.streak }]),
-    ...(xp === undefined ? [] : [{ label: labels.xp, count: xp, spoken: spoken.xp }]),
+    counted(labels.seen, seen, spoken.seen),
+    counted(labels.saved, saved, spoken.saved),
+    ...(known === undefined ? [] : [counted(labels.known, known, spoken.known)]),
+    ...(hideStreak ? [] : [counted(labels.streak, streak, spoken.streak)]),
+    ...(xp === undefined ? [] : [counted(labels.xp, xp, spoken.xp)]),
     ...(goalDays === undefined
       ? []
-      : [{ label: labels.goalDays, count: goalDays, spoken: spoken.goalDays }]),
+      : [
+          {
+            said: spoken.goalDays,
+            count: goalDays,
+            shown: { label: labels.goalDays, weekDays: goalDays },
+          },
+        ]),
   ];
   return {
     shows: week,
@@ -316,12 +335,12 @@ function weeklyRecapContent(
     label: sentences([
       week,
       texts.title,
-      ...numbers.map((number) => countOf(number.spoken, number.count)),
+      ...numbers.map((number) => countOf(number.said, number.count)),
     ]),
     body: {
       kind: 'weeklyRecap',
       title: texts.title,
-      numbers: numbers.map(({ label, count }) => ({ label, count })),
+      numbers: numbers.map(({ shown }) => shown),
     },
   };
 }
