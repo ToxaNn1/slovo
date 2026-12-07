@@ -69,6 +69,14 @@ describe('VowelButtons', () => {
     expect(labels()).toEqual(['a, second letter', 'a, fourth letter', 'a, sixth letter']);
   });
 
+  it('lets VoiceOver hear the Word first, letter by letter, so no voice stresses it (app pass 07.12)', async () => {
+    await render(<Vowels />);
+
+    const word = screen.getByLabelText('b, a, n, a, n, a');
+    expect(word).toHaveProp('accessible', true);
+    expect(word).toHaveProp('pointerEvents', 'none');
+  });
+
   it('reaches a full touch target past a vowel narrowed for a long Word, but only half the gap towards a vowel beside it (audit 8.2)', async () => {
     await render(<Vowels text="baoba" vowels={[1, 2, 4]} />);
     // Five cells in 150 points: (150 - 4 gaps of 4) / 5 = 26.8, so 26 points wide.

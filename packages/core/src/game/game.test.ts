@@ -1406,6 +1406,7 @@ describe('the rules of a Game', () => {
     });
 
     haptics.wrongAnswer();
+    haptics.lifeLost();
 
     expect(pending.map(({ delay }) => delay)).toEqual([current(app).round.lifeLostAfter]);
     pending[0]?.run();

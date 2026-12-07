@@ -35,11 +35,10 @@ export interface RoundLook {
   /** The Game Mode and the Round over the question on the ground, «Наголос · 1/10»; none in a Quick Question. */
   readonly kicker: string | undefined;
   /**
-   * Whether a wrong answer lights the right option. Not under the answer
-   * banner, which names the right answer itself and would cover a lit option
-   * at the bottom a moment after it shows (owner 02.12).
+   * Whether a question taller than its room scrolls in itself, so the options under it stay in
+   * sight: in a timed Game's Round, where the clock runs while the reader scrolls (app pass 07.12, A-19).
    */
-  readonly rightLitOnMiss: boolean;
+  readonly questionScrolls: boolean;
 }
 
 export const RoundLookContext = createContext<RoundLook>({
@@ -49,7 +48,7 @@ export const RoundLookContext = createContext<RoundLook>({
   inkHeaded: false,
   mascot: undefined,
   kicker: undefined,
-  rightLitOnMiss: true,
+  questionScrolls: false,
 });
 
 export function useRoundLook(): RoundLook {

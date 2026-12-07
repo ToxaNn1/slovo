@@ -107,7 +107,9 @@ export function GameEndPoster({
   );
 
   const xp = fill(finish.xpCount, { count: String(end.xp) });
-  const numbers = end.xp > 0 || bestResult !== undefined;
+  // A record of 0, as after a first Game with no right answer, is no record: no «РЕКОРД 0» tile (app pass 07.12).
+  const best = bestResult === undefined || bestResult === 0 ? undefined : bestResult;
+  const numbers = end.xp > 0 || best !== undefined;
 
   return (
     <View
@@ -133,12 +135,12 @@ export function GameEndPoster({
                   spoken={`${finish.xp}: ${xp}`}
                 />
               ) : null}
-              {bestResult === undefined ? null : (
+              {best === undefined ? null : (
                 <ResultNumber
                   testID="game-end-best"
-                  value={String(bestResult)}
+                  value={String(best)}
                   label={finish.best}
-                  spoken={`${finish.best}: ${String(bestResult)}`}
+                  spoken={`${finish.best}: ${String(best)}`}
                 />
               )}
             </View>

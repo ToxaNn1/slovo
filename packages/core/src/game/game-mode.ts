@@ -46,12 +46,11 @@ export type RoundLabelKind = 'mode' | 'synonymRow' | 'tip' | 'gap' | 'meaning';
  */
 export interface RoundPresentation {
   /**
-   * What heads the question: the Round's label (`label`, the default), the
-   * mode's title in the label's place, as «Англіцизми» does (`title`), or an
+   * What heads the question: the Round's label (`label`, the default) or an
    * ink heading of the question's own with no label over it, as «Наголос»
    * does (`ink`).
    */
-  readonly head?: 'label' | 'title' | 'ink';
+  readonly head?: 'label' | 'ink';
   /**
    * The face of the question: the large display face up to its length limit
    * and the text face past it (`byLength`, the default), the text face

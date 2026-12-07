@@ -387,10 +387,10 @@ describe('a stress trap in «Наголос»', () => {
 describe('the Entries «Наголос» builds no Round for', () => {
   const edition = testEdition({ languageTraits: { stress: { marked: true, vowels } } });
 
-  const roundFor = (answer: AskableEntry) =>
+  const roundFor = (answer: AskableEntry, others: readonly AskableEntry[] = []) =>
     stressMode.buildRound({
       answer,
-      eligible: [answer],
+      eligible: [answer, ...others],
       next: [],
       weakNext: new Set(),
       upTo: 1,
@@ -410,6 +410,29 @@ describe('the Entries «Наголос» builds no Round for', () => {
     ],
   ])('%s', (_, answer) => {
     expect(roundFor(answer)).toBeUndefined();
+  });
+
+  it('a homograph: a Word whose Lemma another Word shares with another Stress (owner 07.12, A-25)', () => {
+    const tool = word('w_заструг_1', { lemma: 'заструг', stress: [1] });
+    const drift = word('w_заструг_2', { lemma: 'заструг', stress: [5] });
+
+    expect(roundFor(tool, [drift])).toBeUndefined();
+    expect(roundFor(drift, [tool])).toBeUndefined();
+  });
+
+  it('builds one for a Word whose Lemma another Word shares with the same Stress', () => {
+    const first = word('w_кобза_1', { lemma: 'кобза', stress: [1] });
+    const second = word('w_кобза_2', { lemma: 'кобза', stress: [1] });
+
+    expect(roundFor(first, [second])).toMatchObject({ form: 'vowel', stressed: [1] });
+  });
+
+  it('builds one for a Word with another Word of a different Lemma beside it', () => {
+    const kobza = word('w_кобза', { lemma: 'кобза', stress: [1] });
+
+    expect(roundFor(kobza, [word('w_верес', { lemma: 'верес', stress: [1] })])).toMatchObject({
+      form: 'vowel',
+    });
   });
 
   it('builds one for a Word of two vowels stressed on one', () => {

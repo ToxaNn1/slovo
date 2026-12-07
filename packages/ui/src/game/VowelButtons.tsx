@@ -36,7 +36,8 @@ type VowelAnswer = Extract<RoundAnswer, { form: 'vowel' }>;
 
 /**
  * A Round of the vowel form: the Word drawn letter by letter, each vowel to
- * tap a button and the other letters plain, which VoiceOver skips. A tap
+ * tap a button and the other letters plain, which VoiceOver skips; it reads
+ * the Word first, letter by letter, so the voice gives no stress away. A tap
  * answers with where the vowel stands. Once the answer is judged, every
  * stressed vowel turns red and pops with the correct tag and a wrong tap
  * drops with the chosen tag, nothing shaking; the screen
@@ -77,6 +78,7 @@ export function VowelButtons({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const { voice } = useEdition();
   const [room, setRoom] = useState<number | undefined>(undefined);
   const cell = cellOf(room, Array.from(text).length);
   const letterStyle = [
@@ -94,6 +96,17 @@ export function VowelButtons({
       }}
       style={styles.word}
     >
+      {/* VoiceOver reads the Word first, letter by letter: said whole, the voice would stress it
+          itself and give the answer away (app pass 07.12, A-24). It lies under the vowels, which
+          take the touch. */}
+      <View
+        testID={`${testID}-word`}
+        accessible
+        accessibilityLabel={Array.from(text).join(', ')}
+        {...voice}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
       {Array.from(text, (letter, position) => {
         const letterPlace = place;
         if (LETTER.test(letter)) place += 1;

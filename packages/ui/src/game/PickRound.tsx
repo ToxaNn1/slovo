@@ -104,6 +104,7 @@ export function PickRound({
   face: RoundFace | undefined;
   onAnswer: (given: Extract<GivenAnswer, { form: 'pick' }>) => void;
 }) {
+  const short = useShortRound();
   return (
     <>
       <RoundCard
@@ -114,7 +115,7 @@ export function PickRound({
         definition={round.definition}
         face={face}
       />
-      <View style={styles.room} />
+      <View style={[styles.room, short && styles.shortRoom]} />
       <AnswerOptions
         key={round.number}
         options={round.options}
@@ -219,14 +220,16 @@ function AnswerOption({
   const { colors } = tokens;
   const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
-  const { optionStamp, rightLitOnMiss } = useRoundLook();
+  const { optionStamp } = useRoundLook();
   // The board's options carry no key at all (owner, 15.11): a right one takes the ✓ stamp.
   const keyShown = optionKey !== undefined && !optionStamp;
   const { dimmedOpacity, drop } = optionStamp ? answerOptionStamp : answerOption;
   const look =
     answer === undefined
       ? 'rest'
-      : place === answer.correct && (rightLitOnMiss || answer.chosen === answer.correct)
+      : // A wrong answer lights the right option too, under the banner as well, whose room
+        // keeps the options in sight (owner 07.12).
+        place === answer.correct
         ? 'right'
         : place === answer.chosen
           ? 'wrong'
@@ -379,6 +382,9 @@ const styles = StyleSheet.create({
   options: { gap: roundLayout.gap },
   // The other half of the room the question leaves, between it and the options.
   room: { flexGrow: 1, marginTop: -space[5] },
+  // A short window's Round has a tighter gap: the room takes back that one, so a long question
+  // keeps a whole gap over the options, not 4 pt (app pass 07.12, B-09).
+  shortRoom: { marginTop: -roundShort.gap },
   optionsAtBottom: { marginTop: 'auto' },
   option: {
     minHeight: answerOption.minHeight,

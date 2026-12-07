@@ -12,6 +12,7 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
+import { useTextScale } from '../text-scale';
 import { gameTimerLayout, roundLayout, roundProgress, typeStyle, roleTextSize } from '../tokens';
 
 /** VoiceOver reads the time left each time this many seconds pass. */
@@ -57,6 +58,8 @@ export function GameTimer({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  // The seconds' room grows with the text, so «57 с» stays on one line at the largest text size (app pass 07.12, A-19).
+  const secondsWidth = gameTimerLayout.secondsWidth * useTextScale();
   const seconds = secondsLeft(remainingMs);
   const announced = useRef(Math.ceil(seconds / ANNOUNCE_EVERY));
   const { remaining, shown } = texts;
@@ -100,7 +103,11 @@ export function GameTimer({
       </View>
       <Text
         {...roleTextSize('timerSeconds')}
-        style={[typeStyle('timerSeconds', tokens), styles.seconds, { color: colors.ink }]}
+        style={[
+          typeStyle('timerSeconds', tokens),
+          styles.seconds,
+          { width: secondsWidth, color: colors.ink },
+        ]}
       >
         {shown(seconds)}
       </Text>
@@ -111,7 +118,6 @@ export function GameTimer({
 const styles = StyleSheet.create({
   timer: { flexDirection: 'row', alignItems: 'center', gap: roundLayout.gap },
   seconds: {
-    width: gameTimerLayout.secondsWidth,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },

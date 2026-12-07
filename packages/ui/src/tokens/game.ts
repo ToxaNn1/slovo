@@ -411,8 +411,11 @@ export const gameTypeRoles = {
   roundOptionLong: role('ui', '500', 17, 22.9),
   /** The key of a Round's option, such as «А»: a line of 20 centres the letter in its box. */
   roundOptionKey: role('word', '900', 15, 18.8),
-  /** The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title. */
-  roundVerdict: role('word', '900', 26, 26, -0.5, 'uppercase'),
+  /**
+   * The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title.
+   * It grows only to the number cap, so the largest text sizes keep the banner off the options (app pass 07.12, A-17).
+   */
+  roundVerdict: withTextSize('number', role('word', '900', 26, 26, -0.5, 'uppercase')),
   /**
    * The answer card's verdict, such as «Майже. Наступне вийде.»: the banner title's
    * type, with lines far enough apart that a wrapped line's capital marks,
@@ -421,6 +424,8 @@ export const gameTypeRoles = {
   answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
   /** A Round's explanation, and the Definition under its prompt. */
   roundExplanation: role('ui', '400', 19, 29.6),
+  /** The answer banner's line, the right answer: the explanation's type, growing only to the number cap (A-17). */
+  roundBannerLine: withTextSize('number', role('ui', '400', 19, 29.6)),
   /** A round's question when it is a text, such as a Definition to guess the Word by. */
   roundPrompt: role('ui', '500', 26, 34),
   /** A letter in a blank of the typed answer. */

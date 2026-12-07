@@ -61,10 +61,21 @@ describe('game haptics', () => {
     expect(played).toEqual(['success']);
   });
 
-  it('plays warning at once for a wrong answer, then the lost Life 200 ms later', () => {
+  it('plays warning at once for a wrong answer, and nothing after: no Life is lost', () => {
     const { feedback, played, advance } = setup();
 
     feedback.wrongAnswer();
+    expect(played).toEqual(['warning']);
+
+    advance(5000);
+    expect(played).toEqual(['warning']);
+  });
+
+  it('plays the lost Life 200 ms after a wrong answer that costs one', () => {
+    const { feedback, played, advance } = setup();
+
+    feedback.wrongAnswer();
+    feedback.lifeLost();
     expect(played).toEqual(['warning']);
 
     advance(199);
@@ -95,6 +106,7 @@ describe('game haptics', () => {
     const { feedback, played, advance } = setup();
 
     feedback.wrongAnswer();
+    feedback.lifeLost();
     feedback.win();
     feedback.stop();
     advance(5000);
@@ -106,6 +118,7 @@ describe('game haptics', () => {
     const { feedback, played, advance } = setup();
 
     feedback.wrongAnswer();
+    feedback.lifeLost();
     feedback.win();
     advance(200);
     feedback.stop();
@@ -119,6 +132,7 @@ describe('game haptics', () => {
 
     feedback.stop();
     feedback.wrongAnswer();
+    feedback.lifeLost();
     feedback.stop();
     advance(5000);
 
@@ -130,6 +144,7 @@ describe('game haptics', () => {
 
     feedback.rightAnswer();
     feedback.wrongAnswer();
+    feedback.lifeLost();
     feedback.win();
     advance(5000);
 
@@ -141,6 +156,7 @@ describe('game haptics', () => {
     const { feedback, played, advance } = setup({ vibration: () => vibration });
 
     feedback.wrongAnswer();
+    feedback.lifeLost();
     vibration = false;
     advance(200);
 

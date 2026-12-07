@@ -49,12 +49,14 @@ const quiz: YesterdayQuiz = {
   right: 1,
 };
 
+const warning = jest.fn();
+const impactMedium = jest.fn();
 const haptics: Haptics = {
   selection: jest.fn(),
   impactLight: jest.fn(),
-  impactMedium: jest.fn(),
+  impactMedium,
   success: jest.fn(),
-  warning: jest.fn(),
+  warning,
 };
 
 /** The Feed's pages: the Yesterday card, then the next Entry's card behind it. */
@@ -275,6 +277,18 @@ describe('the Yesterday card', () => {
     await pass(400);
 
     expect(screen.getByTestId('yesterday-option-1-check')).toBeTruthy();
+  });
+
+  it('warns at a wrong pick and plays no lost Life after it: the quiz has no Lives (app pass 07.12)', async () => {
+    warning.mockClear();
+    impactMedium.mockClear();
+    await renderFeed();
+
+    await fireEvent.press(option('A storm cloud.'));
+    await pass(1000);
+
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(impactMedium).not.toHaveBeenCalled();
   });
 
   it('clears the pick on a second tap, and gives only the first pick', async () => {
