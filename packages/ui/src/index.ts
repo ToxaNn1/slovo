@@ -64,6 +64,7 @@ export {
   type CrosswordMiniCell,
 } from './game/CrosswordDayCard';
 export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from './game/GameHub';
+export { useRevealInScroll } from './game/useRevealInScroll';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
 export { GameEndPoster } from './game/GameEndPoster';
 export { AnswerCard } from './game/AnswerCard';

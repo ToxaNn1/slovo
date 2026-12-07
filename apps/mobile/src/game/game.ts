@@ -21,6 +21,18 @@ export function useGameOn(): boolean {
   return useSubscribed(useComposition().game, ({ state }) => state.current !== undefined);
 }
 
+/**
+ * Whether a Game is in play: a Round asked or answered, before its «ФІНІШ».
+ * It changes only when play starts or ends, so a new Level met mid-Game waits
+ * for the finish without drawing again on every answer.
+ */
+export function useGameInPlay(): boolean {
+  return useSubscribed(useComposition().game, ({ state }) => {
+    const status = state.current?.status;
+    return status === 'playing' || status === 'answered';
+  });
+}
+
 /** Whether the answered Round's banner shows now, kept up to date. */
 export function useAnswerBannerShown(): boolean {
   return useSubscribed(useComposition().game, ({ state }) => {

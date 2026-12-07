@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { systemSchedule } from '@slovo/ui';
+import { fill, systemSchedule } from '@slovo/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 // First, so its mocks stand before the screen loads.
 import { composition, editionInEffect, open, resetGameScreen, startMode } from './test-support';
 
 import GameScreen from '../app/game';
 import { CELEBRATION_MS, MascotCelebrations } from '../mascot/mascot';
+import { editionStrings } from '../edition/edition';
 import { renderApp } from '../shell/test-app';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 
@@ -72,5 +73,42 @@ describe('a Badge earned in a Game with the answer banner', () => {
 
     await advance(CELEBRATION_MS);
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+  });
+
+  // App pass 07.12, A-23: the new Level screen covered a timed Game while its clock ran on.
+  it('toasts a new Level met in play and keeps its screen for the «ФІНІШ»', async () => {
+    const newLevel = editionStrings.settings.profile.newLevel;
+    const title = fill(newLevel.title, { level: '1', name: editionInEffect.levels.names[0] ?? '' });
+    await renderGameWithCelebrations();
+    await startMode('stress');
+    await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+
+    // The 50th XP reaches Level 1 while the banner shows.
+    await act(async () => {
+      for (let round = 0; round < 50; round += 1)
+        composition.xpLog
+          .award({ source: 'game-round', mode: 'guess-word', rarity: undefined })
+          .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.queryByRole('header', { name: title })).toBeNull();
+    expect(screen.queryByTestId('level-toast', hidden)).toBeNull();
+
+    await advance(950);
+    expect(screen.getByTestId('level-toast', hidden)).toHaveTextContent(new RegExp(title));
+    expect(screen.queryByRole('header', { name: title })).toBeNull();
+
+    // Plays the Game out: each right answer moves on once its banner has gone.
+    for (let round = 2; round <= 15; round += 1) {
+      expect(screen.queryByRole('header', { name: title })).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+      await advance(950);
+      const next = screen.queryByTestId('game-next');
+      if (next !== null) await fireEvent.press(next);
+      await advance(0);
+    }
+
+    expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
   });
 });

@@ -1,11 +1,14 @@
 import {
   EditionProvider,
+  HapticsProvider,
   RarityTestQuestions,
   type RarityTestQuestion,
   type RarityTestResult,
   type RarityTestScreen,
 } from '@slovo/ui';
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type { Haptics } from '@slovo/core';
+import { rarityTestLayout } from '@slovo/ui/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { MixPlace } from '@slovo/contracts';
 import type { ComponentProps } from 'react';
@@ -46,6 +49,21 @@ function frame({ testID, footer, children }: RarityTestScreen) {
   );
 }
 
+const selection = jest.fn();
+const haptics: Haptics = {
+  selection,
+  impactLight: jest.fn(),
+  impactMedium: jest.fn(),
+  success: jest.fn(),
+  warning: jest.fn(),
+};
+
+/** Answers the Word shown and lets the next one come in. */
+async function answer(name: 'Known' | 'Unknown') {
+  await fireEvent.press(screen.getByRole('button', { name }));
+  await act(() => jest.advanceTimersByTimeAsync(rarityTestLayout.motion.swap));
+}
+
 async function renderTest(
   result: RarityTestResult | undefined,
   onAgain?: () => void,
@@ -59,13 +77,15 @@ async function renderTest(
   };
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings} mixPlace={mixPlace}>
-      <RarityTestQuestions
-        testID="test"
-        words={words}
-        frame={frame}
-        onAgain={onAgain}
-        {...handlers}
-      />
+      <HapticsProvider haptics={haptics}>
+        <RarityTestQuestions
+          testID="test"
+          words={words}
+          frame={frame}
+          onAgain={onAgain}
+          {...handlers}
+        />
+      </HapticsProvider>
     </EditionProvider>,
   );
   return handlers;
@@ -80,6 +100,14 @@ function lemmaFontSize(): number {
 }
 
 describe('RarityTestQuestions', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    selection.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('asks each Word in turn under where the test is', async () => {
     const { onApply } = await renderTest({ top: 2, changed: true, known: 1, total: 2 });
 
@@ -95,21 +123,35 @@ describe('RarityTestQuestions', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
-  it('takes two taps before the screen redraws as answers to two Words', async () => {
+  // App pass 07.12 (A-02): a quick double tap answered the next Word before it showed.
+  it('takes no second tap until the next Word has come in', async () => {
     const { onApply } = await renderTest({ top: 2, changed: true, known: 1, total: 2 });
-    const unknown = screen.getByRole('button', { name: 'Unknown' });
-    const known = screen.getByRole('button', { name: 'Known' });
 
-    await act(async () => {
-      void fireEvent.press(unknown);
-      void fireEvent.press(known);
-      await Promise.resolve();
-    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(onApply).not.toHaveBeenCalled();
+
+    await act(() => jest.advanceTimersByTimeAsync(rarityTestLayout.motion.swap));
+    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
 
     expect(onApply).toHaveBeenCalledWith([
       { rarity: 1, known: false },
       { rarity: 3, known: true },
     ]);
+  });
+
+  it('ticks the phone once for each answer it takes', async () => {
+    await renderTest({ top: 2, changed: true, known: 1, total: 2 });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
+    expect(selection).toHaveBeenCalledTimes(1);
+
+    await act(() => jest.advanceTimersByTimeAsync(rarityTestLayout.motion.swap));
+    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+    expect(selection).toHaveBeenCalledTimes(2);
   });
 
   it("announces each next Word to VoiceOver with where the test is, in the Edition's words", async () => {
@@ -135,8 +177,8 @@ describe('RarityTestQuestions', () => {
   it('applies all the answers on the last one and shows the Rarity Range they set', async () => {
     const { onApply, onDone } = await renderTest({ top: 2, changed: true, known: 1, total: 2 });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+    await answer('Unknown');
+    await answer('Known');
 
     expect(onApply).toHaveBeenCalledWith([
       { rarity: 1, known: false },
@@ -155,16 +197,16 @@ describe('RarityTestQuestions', () => {
 
   it('says where the Rarity Range is changed in Settings while the Mix has no tab (ADR 0201)', async () => {
     await renderTest({ top: 2, changed: true, known: 1, total: 2 }, undefined, 'settings');
-    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+    await answer('Unknown');
+    await answer('Known');
 
     expect(await screen.findByText('1 of 2 words known. Change it in Settings.')).toBeTruthy();
   });
 
   it('says the Rarity Range stays when the test set the one the reader had', async () => {
     await renderTest({ top: 1, changed: false, known: 0, total: 2 });
-    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
+    await answer('Unknown');
+    await answer('Unknown');
 
     expect(await screen.findByRole('header', { name: 'Rarity stays only 1' })).toBeTruthy();
   });
@@ -172,8 +214,8 @@ describe('RarityTestQuestions', () => {
   it('offers «DONE» and the test again when its caller takes it again', async () => {
     const onAgain = jest.fn();
     const { onDone } = await renderTest({ top: 2, changed: true, known: 1, total: 2 }, onAgain);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unknown' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+    await answer('Unknown');
+    await answer('Known');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Test again' }));
     expect(onAgain).toHaveBeenCalledTimes(1);
@@ -185,8 +227,8 @@ describe('RarityTestQuestions', () => {
   it('goes on at once when the answers set no Rarity Range', async () => {
     const { onApply, onDone } = await renderTest(undefined);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Known' }));
+    await answer('Known');
+    await answer('Known');
 
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);

@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
@@ -95,6 +96,7 @@ export function ResultPanel({
   lineTestID,
   mascot,
   banner,
+  minHeight,
   testID,
 }: {
   title: string;
@@ -103,6 +105,12 @@ export function ResultPanel({
   mascot: ReactNode;
   /** What the panel shows over its title, such as the huge «ФІНІШ». */
   banner?: ReactNode;
+  /**
+   * The panel's least height in place of the board's, such as one that leaves
+   * room under it on a short screen; the panel then keeps its top clear of the
+   * status bar.
+   */
+  minHeight?: number;
   /** The panel's foot, under the ground. */
   testID?: string;
 }) {
@@ -111,8 +119,9 @@ export function ResultPanel({
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
   const keyInk = useSchemeColors('light').ink;
+  const { top } = useSafeAreaInsets();
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, minHeight === undefined ? null : { minHeight, paddingTop: top }]}>
       <PanelGround color={colors.accent} />
       {banner}
       <View testID={testID} style={styles.panelFoot}>

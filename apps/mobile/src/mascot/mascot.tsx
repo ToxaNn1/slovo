@@ -1,13 +1,21 @@
 import type { MascotMoment, MascotState } from '@slovo/contracts';
 import type { BadgeState } from '@slovo/core';
-import { BadgeStamp, BadgeToast, fill, Mascot, NewLevelScreen, useRouteOnScreen } from '@slovo/ui';
+import {
+  BadgeStamp,
+  BadgeToast,
+  fill,
+  Mascot,
+  NewLevelScreen,
+  useHaptics,
+  useRouteOnScreen,
+} from '@slovo/ui';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition } from '../composition';
 import { editionStrings, edition as shippedEdition } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
-import { useAnswerBannerShown } from '../game/game';
+import { useAnswerBannerShown, useGameInPlay } from '../game/game';
 import { useShown } from '../shown-in-effect';
 
 const newLevelStrings = editionStrings.settings.profile.newLevel;
@@ -22,6 +30,13 @@ const stampStrings = editionStrings.settings.profile.badgeStamp;
 interface Moment {
   readonly state: MascotMoment;
   readonly told: number;
+}
+
+/** A new Level reached; `toasted` once its toast has shown in a Game. */
+interface Reached {
+  readonly level: number;
+  readonly name: string;
+  readonly toasted: boolean;
 }
 
 type Earned =
@@ -110,7 +125,8 @@ export function MascotAs({
  * bottom of the screen, only while the Feed's goal-reached card is off in
  * effect: the card holds the Mascot otherwise. It takes no touch and VoiceOver
  * skips it, so it never interrupts the Feed. A new Level shows the new Level
- * screen, until the reader closes it. Nothing while the reader hides the
+ * screen, until the reader closes it; met while a Game is in play, it toasts
+ * and its screen waits for the Game's «ФІНІШ». Nothing while the reader hides the
  * counters («Без лічильників», ADR 0066), nor later for what was met then. A
  * Badge earned shows its ink toast during a Game and its stamp anywhere else
  * (board 10.7); the stamp's «ГОТОВО» opens the Badge, which ends its «НОВА»
@@ -123,10 +139,16 @@ export function MascotCelebrations() {
   const { celebrations } = useShown();
   const edition = useEditionInEffect();
   const [shown, setShown] = useState<Moment | undefined>(undefined);
-  const [reached, setReached] = useState<{ level: number; name: string } | undefined>(undefined);
+  const [reached, setReached] = useState<Reached | undefined>(undefined);
+  const playing = useGameInPlay();
   // One action can earn several Badges at once: each shows in turn.
   const [earned, setEarned] = useState<readonly Earned[]>([]);
   const route = useRouteOnScreen();
+  const haptics = useHaptics();
+  // A new Level and a Badge are told with a success haptic (app pass 07.12).
+  const celebrated = useEffectEvent(() => {
+    haptics.success();
+  });
   // What is met while the counters are hidden is never shown later (ADR 0066).
   const celebrates = useEffectEvent(() => celebrations);
   const goalCardOn = useEffectEvent(() => edition.isFeatureEnabled('goalReachedCard'));
@@ -151,13 +173,16 @@ export function MascotCelebrations() {
     };
     const stops = [
       xpLog.onLevelReached(({ level, name }) => {
-        if (celebrates()) setReached({ level, name });
+        if (!celebrates()) return;
+        celebrated();
+        setReached({ level, name, toasted: false });
       }),
       xpLog.subscribeGoalMet(() => {
         if (!goalCardOn()) celebrate('dailyGoal');
       }),
       badges.onEarned((badge) => {
         if (!celebrates()) return;
+        celebrated();
         const shownAs: Earned = { kind: badgeShownAs(badge), badge };
         setEarned((queue) => [...queue, shownAs]);
       }),
@@ -171,7 +196,21 @@ export function MascotCelebrations() {
     setEarned((queue) => queue.slice(1));
   };
   if (!celebrations) return null;
-  if (reached !== undefined)
+  // A new Level met in play toasts, so the Game and its timer go on; its
+  // screen waits for the «ФІНІШ» (app pass 07.12, A-23).
+  if (reached !== undefined && playing && !reached.toasted)
+    return (
+      <GameLevelToast
+        key={reached.level}
+        level={reached.level}
+        title={fill(newLevelStrings.title, { level: String(reached.level), name: reached.name })}
+        line={edition.mascot.newLevel}
+        onGone={() => {
+          setReached((now) => now && { ...now, toasted: true });
+        }}
+      />
+    );
+  if (reached !== undefined && !playing)
     return (
       <NewLevelScreen
         level={reached.level}
@@ -287,6 +326,44 @@ function GameBadgeToast({ badge, onGone }: { badge: BadgeState; onGone: () => vo
       symbol={badge.symbol}
       name={badge.name}
       line={stampStrings.line}
+    />
+  );
+}
+
+/**
+ * The toast of a new Level met in a Game, drawn as a Badge's toast with the
+ * Level's number on a red circle: it waits while the answer banner shows,
+ * then shows for a while and calls `onGone`.
+ */
+function GameLevelToast({
+  level,
+  title,
+  line,
+  onGone,
+}: {
+  level: number;
+  title: string;
+  line: string;
+  onGone: () => void;
+}) {
+  const bannerShown = useAnswerBannerShown();
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    if (bannerShown) return;
+    const timer = setTimeout(gone, CELEBRATION_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [bannerShown]);
+  if (bannerShown) return null;
+  return (
+    <BadgeToast
+      shape="circle"
+      tone="red"
+      symbol={String(level)}
+      name={title}
+      line={line}
+      testID="level-toast"
     />
   );
 }

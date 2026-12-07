@@ -46,7 +46,10 @@ describe('the Game screen', () => {
       });
       expect(screen.getByText('ФІНІШ')).toBeOnTheScreen();
       expect(screen.getByText('ВЛУЧНО!')).toBeOnTheScreen();
-      expect(screen.getByText('15 з 15 влучань')).toBeOnTheScreen();
+      // The right answers count up from 0 (app pass 07.12).
+      await waitFor(() => {
+        expect(screen.getByText('15 з 15 влучань')).toBeOnTheScreen();
+      });
       expect(screen.getByTestId('game-end-new-best')).toHaveTextContent('НОВИЙ РЕКОРД!');
       expect(screen.getByTestId('game-end-xp')).toHaveTextContent(/^Досвід\+\d+ XP$/);
       expect(screen.getByTestId('mascot-happy')).toBeTruthy();

@@ -1,14 +1,24 @@
 import type { CurrentGame, GameEnd } from '@slovo/core';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
-import { blockGap, resultLayout, space, typeRoles, typeStyle, roleTextSize } from '../tokens';
+import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
+import {
+  blockGap,
+  gameMotion,
+  resultLayout,
+  space,
+  typeRoles,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { ResultNumber, ResultPanel } from './ResultPanel';
 import { GameReview } from './GameReview';
 import { FlyIn } from './FlyIn';
+import { useCountUp } from './useCountUp';
 import { useGameHaptics } from './useGameHaptics';
 
 /** The huge «ФІНІШ» on the red panel (board 06): the result title's face, over twice its size. */
@@ -24,6 +34,9 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * «ФІНІШ» and «НЕ ЗДАВАЙСЯ!» with the tiles (board «slogo game last», owner
  * 15.11). The Game Review follows, then «Ще раз!» across the screen and
  * «До ігор» across under it; no «До стрічки» (owner, 15.11). A Game on target arrives with the success haptic.
+ * The right answers count up from 0 (app pass 07.12). The panel gives up its
+ * board height on a short screen so the XP and Best result tiles show whole
+ * over the buttons, and while more lies below, a fading sign says so (A-11, A-22).
  */
 export function GameEndPoster({
   game,
@@ -64,6 +77,16 @@ export function GameEndPoster({
     gameHaptics.win();
   }, [onTarget, gameHaptics]);
 
+  const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
+  const scrollMore = useScrollMore(space[5]);
+  // The scroll's height and the tiles' under the panel, as laid out.
+  const [room, setRoom] = useState<number | undefined>(undefined);
+  const [tilesHeight, setTilesHeight] = useState(0);
+  const panelHeight =
+    room === undefined
+      ? undefined
+      : Math.max(0, Math.min(resultLayout.panelHeight, room - tilesHeight - blockGap - space[5]));
+
   const upper = (text: string) => text.toLocaleUpperCase(voice.accessibilityLanguage);
   const finish = words.finish;
   // The board heads every end the same, a Game that lost its last Life «НЕ ЗДАВАЙСЯ!» like one short of its target.
@@ -72,10 +95,11 @@ export function GameEndPoster({
       title={upper(onTarget ? finish.won : finish.more)}
       // «з 4 влучань»: the noun follows the Rounds played, not the hits.
       line={fill(form(finish.hits, end.played), {
-        count: String(end.right),
+        count: String(shownRight),
         total: String(end.played),
       })}
       mascot={mascot}
+      {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
       banner={
         <View style={styles.banner}>
           <FlyIn testID="game-end-finish">
@@ -116,38 +140,60 @@ export function GameEndPoster({
       testID={`game-end-${end.kind}`}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        testID="game-end-scroll"
-        contentContainerStyle={styles.scrolled}
-      >
-        {panel}
-        <View style={styles.body}>
-          {/* A Game that earned no XP shows no «+0 XP» tile (app pass 06.12). */}
-          {numbers ? (
-            <View style={styles.numbers}>
-              {end.xp > 0 ? (
-                <ResultNumber
-                  testID="game-end-xp"
-                  value={xp}
-                  label={finish.xp}
-                  spoken={`${finish.xp}: ${xp}`}
-                />
-              ) : null}
-              {best === undefined ? null : (
-                <ResultNumber
-                  testID="game-end-best"
-                  value={String(best)}
-                  label={finish.best}
-                  spoken={`${finish.best}: ${String(best)}`}
-                />
-              )}
-            </View>
-          ) : null}
-          {review && game.played.length > 0 ? <GameReview rounds={game.played} /> : null}
-        </View>
-      </ScrollView>
+      <View style={styles.scroller}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          testID="game-end-scroll"
+          contentContainerStyle={styles.scrolled}
+          scrollEventThrottle={16}
+          onLayout={(event) => {
+            scrollMore.onLayout(event);
+            const { height } = event.nativeEvent.layout;
+            setRoom((now) => (now === height ? now : height));
+          }}
+          onContentSizeChange={scrollMore.onContentSizeChange}
+          onScroll={scrollMore.onScroll}
+        >
+          {panel}
+          <View style={styles.body}>
+            {/* A Game that earned no XP shows no «+0 XP» tile (app pass 06.12). */}
+            {numbers ? (
+              <View
+                style={styles.numbers}
+                onLayout={({ nativeEvent }) => {
+                  const { height } = nativeEvent.layout;
+                  setTilesHeight((now) => (now === height ? now : height));
+                }}
+              >
+                {end.xp > 0 ? (
+                  <ResultNumber
+                    testID="game-end-xp"
+                    value={xp}
+                    label={finish.xp}
+                    spoken={`${finish.xp}: ${xp}`}
+                  />
+                ) : null}
+                {best === undefined ? null : (
+                  <ResultNumber
+                    testID="game-end-best"
+                    value={String(best)}
+                    label={finish.best}
+                    spoken={`${finish.best}: ${String(best)}`}
+                  />
+                )}
+              </View>
+            ) : null}
+            {review && game.played.length > 0 ? <GameReview rounds={game.played} /> : null}
+          </View>
+        </ScrollView>
+        <ScrollMoreHint
+          more={scrollMore.more}
+          color={colors.background}
+          ink={colors.ink}
+          testID="game-end-more"
+        />
+      </View>
       {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11),
           under the poster as it scrolls, so a short screen shows both (app pass 06.12). */}
       <View testID="game-end-actions" style={styles.actions}>
@@ -165,6 +211,7 @@ export function GameEndPoster({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  scroller: { flex: 1 },
   scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },

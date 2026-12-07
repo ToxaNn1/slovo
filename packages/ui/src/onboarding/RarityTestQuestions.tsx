@@ -18,6 +18,8 @@ import {
 import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
+import { useHaptics } from '../providers/HapticsProvider';
+import { AskedWord, Segments } from './RarityTestMotion';
 
 /** A Word the Rarity Test asks about. */
 export interface RarityTestQuestion {
@@ -95,8 +97,11 @@ export function RarityTestQuestions({
   const [phase, setPhase] = useState<RarityTestPhase>({ kind: 'asking', answers: [] });
   /** Whether the answers are applied, so a second tap on the last Word applies nothing. */
   const applied = useRef(false);
-  /** The answers given so far, ahead of `phase` when two taps come before a redraw. */
+  /** The answers given so far, ahead of `phase` until the screen redraws. */
   const given = useRef<readonly { rarity: Rarity; known: boolean }[]>([]);
+  /** Whether the next Word is still coming in, so a quick second tap answers nothing (app pass 07.12). */
+  const swapping = useRef(false);
+  const haptics = useHaptics();
   /** «3 з 10» over the Word asked about. */
   const progressOf = (asked: number) =>
     fill(strings.rarityTest.progress, { n: String(asked + 1), total: String(words.length) });
@@ -120,9 +125,13 @@ export function RarityTestQuestions({
   const lemmaScale = compact ? rarityTestLayout.compactLemma : 1;
 
   const answer = (known: boolean) => {
-    // Read from the ref, not the render: a second tap before the redraw answers the next Word.
     const word = words[given.current.length];
-    if (word === undefined) return;
+    if (word === undefined || swapping.current) return;
+    swapping.current = true;
+    setTimeout(() => {
+      swapping.current = false;
+    }, rarityTestLayout.motion.swap);
+    haptics.selection();
     const answers = [...given.current, { rarity: word.rarity, known }];
     given.current = answers;
     setPhase({ kind: 'asking', answers });
@@ -218,51 +227,27 @@ export function RarityTestQuestions({
             )}
           </View>
         </View>
-        <WholeWordsText
-          {...roleTextSize('heroLemma')}
-          text={word.lemma}
-          typeRole="heroLemma"
-          size={{
-            fontSize: lemmaSize.fontSize * lemmaScale,
-            lineHeight: lemmaSize.lineHeight * lemmaScale,
-          }}
-          testID={`${testID}-lemma`}
-          accessibilityLabel={word.accessibilityLabel}
-          {...voice}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={[typeStyle('heroLemma', tokens), { color: colors.ink }]}
-        />
+        <AskedWord key={phase.answers.length}>
+          <WholeWordsText
+            {...roleTextSize('heroLemma')}
+            text={word.lemma}
+            typeRole="heroLemma"
+            size={{
+              fontSize: lemmaSize.fontSize * lemmaScale,
+              lineHeight: lemmaSize.lineHeight * lemmaScale,
+            }}
+            testID={`${testID}-lemma`}
+            accessibilityLabel={word.accessibilityLabel}
+            {...voice}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={[typeStyle('heroLemma', tokens), { color: colors.ink }]}
+          />
+        </AskedWord>
       </>
     ),
   });
-}
-
-/** A row of skewed segments, coloured one by one; VoiceOver skips it, as the text beside it says the same. */
-function Segments({
-  count,
-  colorOf,
-  style,
-}: {
-  count: number;
-  colorOf: (index: number) => string;
-  style: { height: number; gap: number };
-}) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.segments, { gap: style.gap }]}
-    >
-      {Array.from({ length: count }, (_, index) => (
-        <View
-          key={index}
-          style={[styles.segment, { height: style.height, backgroundColor: colorOf(index) }]}
-        />
-      ))}
-    </View>
-  );
 }
 
 /**
@@ -312,6 +297,7 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
           // Rarities 1…5 in order: those up to the ceiling are lit.
           colorOf={(index) => (index < result.top ? colors.accent : colors.silhouette)}
           style={rarityTestLayout.rarityBars}
+          lightUp={{ lit: (index) => index < result.top, rest: colors.silhouette }}
         />
       </View>
       <Text
@@ -364,8 +350,6 @@ const styles = StyleSheet.create({
   progress: { marginTop: rarityTestLayout.progressBar.marginTop, gap: space[2] },
   askLine: { flexDirection: 'row', flexWrap: 'wrap', gap: space[1] },
   half: { flex: 1 },
-  segments: { flexDirection: 'row', alignSelf: 'stretch' },
-  segment: { flex: 1, transform: [{ skewX: rarityTestLayout.skew }] },
   outcome: {
     alignSelf: 'stretch',
     overflow: 'hidden',

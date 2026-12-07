@@ -24,7 +24,7 @@ import { Lifecycle } from '@/shell/lifecycle';
 import { useShell } from '@/shell-value';
 import { NotificationTaps } from '@/entries/notification-taps';
 import { closePronunciationMessage } from '@/entries/pronunciation-button';
-import { Onboarding } from '@/onboarding/onboarding';
+import { BehindOnboarding, Onboarding } from '@/onboarding/onboarding';
 import { useColorSchemeInEffect } from '@/settings/settings';
 import { EditionTabs } from '@/shell/edition-tabs';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
@@ -80,15 +80,17 @@ function Tabs() {
                   );
                 }}
               />
-              <EditionTabs
-                screenOptions={{
-                  headerShown: false,
-                  tabBarStyle: {
-                    backgroundColor: colors.tabBar,
-                    borderTopColor: colors.line,
-                  },
-                }}
-              />
+              <BehindOnboarding>
+                <EditionTabs
+                  screenOptions={{
+                    headerShown: false,
+                    tabBarStyle: {
+                      backgroundColor: colors.tabBar,
+                      borderTopColor: colors.line,
+                    },
+                  }}
+                />
+              </BehindOnboarding>
               {/* Over the tabs until the reader finishes or skips it. */}
               <MascotCelebrations />
               <Onboarding />

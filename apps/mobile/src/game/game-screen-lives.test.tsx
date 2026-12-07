@@ -31,7 +31,7 @@ describe('the Games boards’ Lives and time', () => {
     await waitFor(() => {
       expect(screen.getByTestId('game-end-lives-over')).toBeOnTheScreen();
     });
-    expect(screen.getByText('1 з 4 влучань')).toBeOnTheScreen();
+    expect(await screen.findByText('1 з 4 влучань')).toBeOnTheScreen();
   });
 
   describe('«На час»', () => {
@@ -77,7 +77,7 @@ describe('the Games boards’ Lives and time', () => {
       });
       expect(screen.getByText('ФІНІШ')).toBeOnTheScreen();
       expect(screen.queryByText('ЧАС!')).toBeNull();
-      expect(screen.getByText('1 з 1 влучання')).toBeOnTheScreen();
+      expect(await screen.findByText('1 з 1 влучання')).toBeOnTheScreen();
     });
   });
 });
