@@ -470,10 +470,19 @@ describe('the Share Card of a Weekly Recap', () => {
         { label: 'знаю', count: 12 },
         { label: 'серія', count: 9 },
         { label: 'XP', count: 120 },
-        { label: 'дні з ціллю', count: 3 },
+        { label: 'дні з ціллю', weekDays: 3 },
       ],
     });
     expect(content.label).toContain('120 XP за тиждень. ціль виконано 3 дні');
+  });
+
+  it('keeps a week with no goal day as its seven empty days, never a bare 0', () => {
+    const { body } = recapContent({ ...RECAP, xp: 40, goalDays: 0 });
+
+    expect(body.kind === 'weeklyRecap' ? body.numbers.at(-1) : undefined).toEqual({
+      label: 'дні з ціллю',
+      weekDays: 0,
+    });
   });
 });
 

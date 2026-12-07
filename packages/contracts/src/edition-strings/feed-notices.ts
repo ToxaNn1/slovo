@@ -25,8 +25,6 @@ export const FeedNoticesStringsSchema = z.strictObject({
     xp: TextSchema,
     /** The label of the days of the week that met their Daily Goal. */
     goalDays: TextSchema,
-    /** The number on the goal days' tile, the days of the week that met their Daily Goal out of 7. */
-    goalDaysOfWeek: templateOf('count'),
     /** «Готово», which folds the card away for its week. */
     done: TextSchema,
     /** The toast once the card is folded away. */

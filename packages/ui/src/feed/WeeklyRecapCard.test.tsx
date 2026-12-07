@@ -17,7 +17,6 @@ const strings = testStrings({
       streak: 'streak',
       xp: 'XP',
       goalDays: 'goal days',
-      goalDaysOfWeek: '{count}/7',
       done: 'Done',
       folded: 'The recap comes again on Monday.',
       restore: 'Restore',
@@ -90,7 +89,8 @@ describe('the Weekly Recap card', () => {
 
     expect(screen.getByLabelText('140 XP this week')).toBeTruthy();
     expect(screen.getByLabelText('goal met on 3 days')).toBeTruthy();
-    expect(screen.getByText('3/7')).toBeTruthy();
+    expect(screen.queryByText('3/7')).toBeNull();
+    expect(screen.queryByText('3')).toBeNull();
   });
 
   it('leaves XP and goal days out when the recap has none', async () => {

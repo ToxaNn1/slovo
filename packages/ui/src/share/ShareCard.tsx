@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
+import { WeekDots } from '../primitives/WeekDots';
 import { fitsHeight, shrinkStep, useShrinkSteps } from '../primitives/TextFit';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
@@ -560,9 +561,9 @@ function WeeklyRecapBlocks({ card, ...props }: BlockProps & { card: BodyOf<'week
     <>
       {props.headline(card.title)}
       <View style={[styles.stats, { gap: text(gap) }]}>
-        {card.numbers.map(({ label, count }) => (
+        {card.numbers.map((number) => (
           <View
-            key={label}
+            key={number.label}
             style={{
               flexBasis: statBasis,
               flexGrow: 1,
@@ -571,19 +572,28 @@ function WeeklyRecapBlocks({ card, ...props }: BlockProps & { card: BodyOf<'week
               backgroundColor: paint.chip,
             }}
           >
-            <Text
-              {...roleTextSize('shareStat')}
-              style={[
-                typeStyle('shareStat', tokens),
-                {
-                  ...roleAt('shareStat', text(type.stat)),
-                  color: paint.ink,
-                },
-              ]}
-            >
-              {count}
-            </Text>
-            <Sub {...props} value={label} label oneLine />
+            {'weekDays' in number ? (
+              <WeekDots
+                days={number.weekDays}
+                color={paint.ink}
+                size={text(type.stat) * shareCardDrawing.weekDot}
+                height={roleAt('shareStat', text(type.stat)).lineHeight}
+              />
+            ) : (
+              <Text
+                {...roleTextSize('shareStat')}
+                style={[
+                  typeStyle('shareStat', tokens),
+                  {
+                    ...roleAt('shareStat', text(type.stat)),
+                    color: paint.ink,
+                  },
+                ]}
+              >
+                {number.count}
+              </Text>
+            )}
+            <Sub {...props} value={number.label} label oneLine />
           </View>
         ))}
       </View>

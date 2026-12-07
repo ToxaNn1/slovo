@@ -86,6 +86,8 @@ export const shareCardDrawing = {
   chipAlpha: { light: 0.55, dark: 0.1 },
   chipRadius: 9,
   chipPadding: 8,
+  /** A goal-day dot across, as a part of the stat's number size. */
+  weekDot: 0.42,
   /** The Mascot's whole width with its own padding, which the card scales to its size. */
   mascotBox: 162,
 } as const;
