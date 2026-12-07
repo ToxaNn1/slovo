@@ -10,6 +10,7 @@ import {
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { Activity, useSyncExternalStore } from 'react';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
@@ -34,6 +35,43 @@ jest.mock('./feed', () => {
     },
   };
 });
+
+/** How many downloads of the media ahead the Feed asked for. */
+let mockPrefetches = 0;
+jest.mock('../media/shell-media', () => {
+  const actual: typeof import('../media/shell-media') = jest.requireActual('../media/shell-media');
+  return {
+    ...actual,
+    prefetchAhead: (...args: Parameters<typeof actual.prefetchAhead>) => {
+      mockPrefetches += 1;
+      return actual.prefetchAhead(...args);
+    },
+  };
+});
+
+/** Whether the Feed is out of focus, waiting in a hidden Activity as the tabs keep it. */
+let hiddenNow = false;
+const hiddenListeners = new Set<() => void>();
+function setHidden(hidden: boolean) {
+  hiddenNow = hidden;
+  for (const listener of hiddenListeners) listener();
+}
+function subscribeHidden(listener: () => void) {
+  hiddenListeners.add(listener);
+  return () => {
+    hiddenListeners.delete(listener);
+  };
+}
+
+/** The Feed screen in an Activity the test hides and shows, as the tabs do. */
+function HideableFeed() {
+  const hidden = useSyncExternalStore(subscribeHidden, () => hiddenNow);
+  return (
+    <Activity mode={hidden ? 'hidden' : 'visible'}>
+      <HomeScreen />
+    </Activity>
+  );
+}
 
 const clock: Clock = { now: () => new Date(Date.now()), timeZone: () => 'Europe/Kyiv' };
 
@@ -61,6 +99,7 @@ function word(id: string, lemma: string): Word {
 let userState: TrackedUserState;
 let composition: Composition;
 let editionInEffect: Edition;
+let shell: Shell;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-11-03T09:00:00Z') });
@@ -117,12 +156,12 @@ async function openApp() {
     clock,
     random: { next: () => 0 },
   });
-  const shell: Shell = testShell({
+  shell = testShell({
     userState: opened(userState),
     remoteSwitches: switchedTo(editionInEffect),
     composition: opened(composition),
   });
-  await renderApp({ index: HomeScreen }, { shell });
+  await renderApp({ index: HideableFeed }, { shell });
   await settle();
   // The pager lays its pages out once it knows its height.
   await fireEvent(screen.getByTestId('feed'), 'layout', {
@@ -155,5 +194,47 @@ describe('the Feed screen on a swipe (perf pass, 19.11)', () => {
       { position: 3, newCard: true, renders: 1 },
       { position: 4, newCard: true, renders: 1 },
     ]);
+  });
+});
+
+describe('the Feed back in sight (app pass 06.12)', () => {
+  it('downloads no media again and wakes no listener of the place when its cards did not change', async () => {
+    await openApp();
+    await swipeUp();
+    await settle(() => {
+      setHidden(true);
+    });
+    const prefetchesBefore = mockPrefetches;
+    let placeChanges = 0;
+    const stop = shell.readerPlace.subscribe(() => {
+      placeChanges += 1;
+    });
+
+    await settle(() => {
+      setHidden(false);
+    });
+    stop();
+
+    expect(mockPrefetches - prefetchesBefore).toBe(0);
+    // Only the place's own «in sight again», which keeps the reader's card.
+    expect(placeChanges).toBe(1);
+    expect(composition.feed.position).toBe(1);
+  });
+
+  it('downloads the media of new Words ahead it turns to after', async () => {
+    await openApp();
+    await settle(() => {
+      setHidden(true);
+    });
+    await settle(() => {
+      setHidden(false);
+    });
+    const prefetchesBefore = mockPrefetches;
+
+    // The first swipe keeps the same Word ahead; the second brings a new one.
+    await swipeUp();
+    await swipeUp();
+
+    expect(mockPrefetches - prefetchesBefore).toBeGreaterThan(0);
   });
 });

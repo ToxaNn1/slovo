@@ -11,3 +11,8 @@ import { useSubscribed } from '../opening';
 export function useLearningList(): readonly LearningEntry[] {
   return useSubscribed(useComposition().knowledge, ({ state }) => state.learning);
 }
+
+/** How many Entries the reader is learning, kept up to date: redraws only when the count changes. */
+export function useLearningCount(): number {
+  return useSubscribed(useComposition().knowledge, ({ state }) => state.learning.length);
+}

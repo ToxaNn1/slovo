@@ -1,7 +1,7 @@
 import type { Clock, FeedCard, LocalDate, ReaderPlace } from '@slovo/core';
 import type { VerticalPagerHandle } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 
 import { useComposition } from '../composition';
 import { useInForeground } from '../foreground/in-foreground';
@@ -123,11 +123,18 @@ export function useFeed(
   // The card in front of the reader, a new one the Feed got ready after it,
   // and a Narrator Voice the reader chose download the media of the Words
   // ahead (ADR 0099).
+  // A download asked for the same Words again, such as when the Feed comes back
+  // in sight and its effects mount again, is skipped.
+  const prefetched = useRef<{ readonly shell: typeof shell; readonly ahead: string }>(undefined);
   useEffect(() => {
     const prefetch = () => {
       const position = place.positionInFront();
       if (position === undefined) return;
-      void keep('the media ahead', prefetchAhead(shell, wordIdsAhead(feed.cards, position), voice));
+      const wordIds = wordIdsAhead(feed.cards, position);
+      const ahead = `${voice} ${wordIds.join(' ')}`;
+      if (prefetched.current?.shell === shell && prefetched.current.ahead === ahead) return;
+      prefetched.current = { shell, ahead };
+      void keep('the media ahead', prefetchAhead(shell, wordIds, voice));
     };
     prefetch();
     return place.subscribe(prefetch);
@@ -136,7 +143,15 @@ export function useFeed(
   useEffect(() => {
     place.takeTurn(pager.current);
   }, [place, pager, turnAsked]);
+  // The cards the place last heard of. Back in sight from the hidden Activity
+  // the effects mount again over the same cards, on the page the pager kept, so
+  // the place hears nothing new and wakes none of its listeners (app pass 06.12).
+  const cardsTold = useRef<{ readonly place: ReaderPlace; readonly cards: typeof cards }>(
+    undefined,
+  );
   useEffect(() => {
+    if (cardsTold.current?.place === place && cardsTold.current.cards === cards) return;
+    cardsTold.current = { place, cards };
     place.cardsChanged(pager.current);
   }, [place, feed, cards, pager]);
   const landingAsked = useSyncExternalStore(place.landing.subscribe, place.landing.asked);

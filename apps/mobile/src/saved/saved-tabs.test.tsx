@@ -7,7 +7,7 @@ import {
   seedUserState,
   loadEdition,
 } from '@slovo/core/testing';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -131,6 +131,18 @@ describe('the Saved tab', () => {
 
   it('opens on the list its `list` parameter names', async () => {
     await openApp('/saved?list=collections');
+
+    expect(screen.getByTestId('saved-collections')).toBeSelected();
+    expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();
+  });
+
+  it('shows the list a link names after a tab was tapped', async () => {
+    await openApp('/saved');
+    await settle(() => fireEvent.press(screen.getByTestId('saved-history')));
+
+    await settle(() => {
+      router.setParams({ list: 'collections' });
+    });
 
     expect(screen.getByTestId('saved-collections')).toBeSelected();
     expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();

@@ -20,6 +20,11 @@ export function useCollectionList(): readonly Collection[] {
   return useSubscribed(useComposition().collections, ({ list }) => list);
 }
 
+/** How many Collections the reader has, kept up to date: redraws only when the count changes. */
+export function useCollectionCount(): number {
+  return useSubscribed(useComposition().collections, ({ list }) => list.length);
+}
+
 /** The rows of the Collections screen, newest first, kept up to date. */
 export function useCollectionRows(): readonly CollectionRowModel[] {
   const list = useCollectionList();
