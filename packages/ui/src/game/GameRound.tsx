@@ -114,9 +114,13 @@ export function GameRound({
     if (given === undefined) return;
     sounds.play(given.right ? 'right' : 'wrong');
     if (given.right) gameHaptics.rightAnswer();
-    else gameHaptics.wrongAnswer();
+    else {
+      gameHaptics.wrongAnswer();
+      // A wrong answer costs a Life only in a Game with Lives.
+      if (game.lives !== undefined) gameHaptics.lifeLost();
+    }
     // New haptics or sounds, after a change in Settings, find the answer already played.
-  }, [given, gameHaptics, sounds]);
+  }, [given, gameHaptics, sounds, game.lives]);
 
   const [asking, setAsking] = useState(false);
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
@@ -132,6 +136,9 @@ export function GameRound({
   // The answer banner's last height, and the Round it answered. A Game with the banner keeps its room
   // under every Round from the Round's start, so an answer moves nothing (owner 07.12): only the
   // room's change to this banner's own height, small, slides.
+  // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
+  // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
+  const [viewport, setViewport] = useState(0);
   const short = useShortRound();
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
@@ -142,26 +149,25 @@ export function GameRound({
   const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
   // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app.
-  const bannerAhead = round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
+  // A timed Game moves on at once, with no banner.
+  const timed = game.time !== undefined;
+  const bannerAhead =
+    !timed && round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
+  // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
+  const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
   // The Round rises over this banner once it has its own height, so it never rises and drops back.
   const bannerMeasured = bannerShown && banner?.round === round.number;
   const scrollHeight = useRef(0);
   const scroll = useRef<ScrollViewInstance>(null);
-  // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
-  // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
-  const [viewport, setViewport] = useState(0);
   const [questionTop, setQuestionTop] = useState<number>();
   const roundPadding = short ? roundShort.padding : space[6];
   const exit = strings.game.exit;
   const { head = 'label', questionFace = 'byLength', card: cardLook } = game.presentation;
-  // A mode headed by its title, as «Англіцизми», «АНГЛІЦИЗМИ» (board g5), shows it in the label's place.
-  const modeLabel = head === 'title' ? title : label;
-  const asked = askedAs(round, modeLabel, strings.game.round);
+  const asked = askedAs(round, label, strings.game.round);
   const card = cardOf(cardLook, round, asked.prompt, strings.game.round.prompts);
   const look = {
     onGround: true,
-    rightLitOnMiss: !(game.status === 'answered' && game.banner),
     optionStamp: true,
     questionFace,
     inkHeaded: head === 'ink',
@@ -169,6 +175,7 @@ export function GameRound({
       ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
       : undefined,
     // The header has no title: the mode and the Round head the question (board «slogo game last»).
+    questionScrolls: fitted,
     kicker:
       game.roundLimit === undefined
         ? title
@@ -178,6 +185,8 @@ export function GameRound({
             total: String(game.roundLimit),
           }),
   };
+  // A vowel Round draws the kicker in its own layout.
+  const kickerPinned = round.form !== 'vowel';
   // An ink-headed mode heads its body alone.
   const labelShown = !look.inkHeaded;
   // A Round too tall for the screen shows its options over the banner, scrolled to its foot, rising
@@ -189,6 +198,11 @@ export function GameRound({
     const end = Math.max(0, scrollHeight.current + grown - viewport);
     scroll.current?.scrollTo({ y: Math.min(end, questionTop ?? end), animated: true });
   }, [grown, viewport, questionTop]);
+
+  // A new Round starts at its top, whatever the Round before scrolled to (app pass 07.12, A-13).
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [round.number]);
 
   return (
     <View testID="game-round" style={styles.screen}>
@@ -214,6 +228,12 @@ export function GameRound({
       />
       {/* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */}
       <View testID="game-round-body" style={styles.screen}>
+        {/* The mode and the Round stand still over the scroll, so no answer moves them out of sight (app pass 07.12, A-13). */}
+        {kickerPinned && (
+          <View style={[styles.kickerBar, short && styles.shortKickerBar]}>
+            <RoundKicker kicker={look.kicker} />
+          </View>
+        )}
         <ScrollView
           ref={scroll}
           onLayout={({ nativeEvent }) => {
@@ -224,14 +244,18 @@ export function GameRound({
           }}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
+          // A typed Round's «Перевірити» checks at the first tap, the keyboard still up (app pass 07.12, B-12).
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!fitted}
           contentContainerStyle={[
             styles.round,
             round.form !== 'pick' && styles.roundWithoutOptions,
             short && styles.shortRound,
             short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
+            kickerPinned && (short ? styles.shortUnderKicker : styles.underKicker),
+            fitted && { height: viewport },
           ]}
         >
-          {round.form !== 'vowel' && <RoundKicker kicker={look.kicker} />}
           {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
           {round.form === 'pick' && (
             <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
@@ -274,11 +298,17 @@ export function GameRound({
             onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
             onTap={onNext}
             onHeight={(height) => {
-              setBanner((last) => ({
-                round: round.number,
-                height,
-                before: last?.round === round.number ? last.before : (last?.height ?? bannerGuess),
-              }));
+              setBanner((last) => {
+                const before =
+                  last?.round === round.number ? last.before : (last?.height ?? bannerGuess);
+                // The room never shrinks in a Game: a right answer's shorter banner leaves the next
+                // wrong one its room, so it moves nothing (app pass 07.12, A-13).
+                return {
+                  round: round.number,
+                  height: Math.max(height, last?.height ?? bannerGuess),
+                  before,
+                };
+              });
             }}
           />
         ) : (
@@ -524,6 +554,11 @@ const styles = StyleSheet.create({
   shortRound: { padding: roundShort.padding, gap: roundShort.gap },
   shortRoom: { marginTop: -roundShort.gap },
   shortRoundWithoutOptions: { paddingBottom: roundShort.padding + roundShort.gap },
+  // The pinned kicker takes the Round's padding over and beside it; the scroll under it starts a gap lower.
+  kickerBar: { paddingTop: space[6], paddingHorizontal: space[6] },
+  shortKickerBar: { paddingTop: roundShort.padding, paddingHorizontal: roundShort.padding },
+  underKicker: { paddingTop: space[5] },
+  shortUnderKicker: { paddingTop: roundShort.gap },
   // A mark of no height, which adds the gap after it: it takes back that gap.
   questionTop: { marginBottom: -space[5] },
   shortQuestionTop: { marginBottom: -roundShort.gap },

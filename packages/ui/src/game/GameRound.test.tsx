@@ -120,11 +120,13 @@ const metrics = {
 /** The haptics of a right and a wrong answer. */
 const success = jest.fn();
 const warning = jest.fn();
+/** The haptic of a lost Life. */
+const impactMedium = jest.fn();
 
 const haptics: Haptics = {
   selection: jest.fn(),
   impactLight: jest.fn(),
-  impactMedium: jest.fn(),
+  impactMedium,
   success,
   warning,
 };
@@ -820,11 +822,11 @@ describe('GameRound', () => {
     expect(screen.queryByTestId('game-ask')).not.toBeOnTheScreen();
   });
 
-  it('shows the anglicism’s sentence alone, the anglicism marked', async () => {
+  it('shows the anglicism’s sentence alone under the mode’s label, the anglicism marked', async () => {
     await renderRound(jest.fn(), jest.fn(), { ...highlightRound, ...inMode(anglicismMode) });
 
     expect(screen.getByTestId('game-prompt')).toHaveAccessibleName(
-      'Definitions. She took measures quickly. Marked: took measures',
+      'Definition. She took measures quickly. Marked: took measures',
     );
     expect(screen.queryByTestId('game-instead')).not.toBeOnTheScreen();
   });
@@ -1172,6 +1174,18 @@ describe('GameRound', () => {
       expect(warning).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId('game-next')).not.toBeOnTheScreen();
     });
+
+    it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
+      impactMedium.mockClear();
+      const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);
+
+      await rerender(<TimedRound game={movedOn(timed, false)} timeLeft={58_000} />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 300));
+      });
+
+      expect(impactMedium).not.toHaveBeenCalled();
+    });
   });
 
   describe('the feedback of an answer', () => {
@@ -1266,6 +1280,19 @@ describe('GameRound', () => {
       expect(styleOf(lifeFill(3)).opacity).toBe(1);
     });
 
+    it('warns at a wrong choice, then plays the lost Life once it has filled', async () => {
+      warning.mockClear();
+      impactMedium.mockClear();
+      await renderRound();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(impactMedium).not.toHaveBeenCalled();
+      await wait(250);
+
+      expect(impactMedium).toHaveBeenCalledTimes(1);
+    });
+
     it('pops the lost Life when the Round says the Life is lost', async () => {
       await renderRound(jest.fn(), jest.fn(), {
         ...first,
@@ -1325,15 +1352,31 @@ describe('GameRound', () => {
         if (shown.status !== 'answered') throw new Error('Not answered');
         await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
         await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
-          nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 180 } },
+          nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 300 } },
         });
         await wait(1000);
         expect(styleOf(screen.getByTestId('game-banner-room')).height).toBe(
-          180 - roundShort.padding,
+          300 - roundShort.padding,
         );
       } finally {
         Dimensions.set({ window });
       }
+    });
+
+    it('keeps the room of a taller banner under a shorter one, so a later answer moves nothing (app pass 07.12)', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+      const banner = screen.getByTestId('game-answer-banner');
+      await fireEvent(banner, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 400 } },
+      });
+      await fireEvent(banner, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 120 } },
+      });
+      await wait(1000);
+
+      expect(styleOf(screen.getByTestId('game-banner-room')).height).toBe(400 - space[6]);
     });
 
     describe('with Reduce Motion', () => {
@@ -1469,14 +1512,37 @@ describe('GameRound', () => {
       expect(screen.getByRole('button', { name: 'Next →' })).toBeOnTheScreen();
     });
 
-    it('lights no right option under the banner of a wrong answer, which names the answer itself', async () => {
+    it('keeps the banner of a wrong answer to half the screen at the largest text sizes, its answer scrolling inside (app pass 07.12, № 10)', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+
+      const { height } = Dimensions.get('window');
+      expect(
+        StyleSheet.flatten(screen.getByTestId('game-answer-banner').props['style']),
+      ).toMatchObject({
+        maxHeight: height / 2,
+      });
+      expect(screen.getByTestId('game-answer-banner-title')).toHaveProp(
+        'maxFontSizeMultiplier',
+        1.3,
+      );
+      const line = screen.getByTestId('game-answer-banner-line');
+      expect(line).toHaveProp('maxFontSizeMultiplier', 1.3);
+      expect(
+        within(screen.getByTestId('game-answer-banner-line-scroll')).getByTestId(
+          'game-answer-banner-line',
+        ),
+      ).toBe(line);
+    });
+
+    it('lights the right option under the banner of a wrong answer too, as the vowel Round does (owner 07.12)', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
 
       expect(screen.getByRole('button', { name: 'ardent, Your choice' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'candid' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'candid, Right' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
     });
 
     it('lights the right option under the banner of a right answer', async () => {

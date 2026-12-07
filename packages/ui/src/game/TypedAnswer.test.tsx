@@ -22,10 +22,12 @@ const dont: TypedAnswerBlank[] = [{ letter: 'd' }, {}, {}, { mark: "'" }, {}];
 /** A Round's answer whose text the test types, as a screen holds it. */
 function Answer({
   blanks,
+  answered,
   onSubmit,
   onOpenLetter,
 }: {
   blanks?: readonly TypedAnswerBlank[];
+  answered?: boolean;
   onSubmit: (text: string) => void;
   onOpenLetter?: () => void;
 }) {
@@ -39,6 +41,7 @@ function Answer({
           onSubmit(text);
         }}
         blanks={blanks}
+        answered={answered}
         onOpenLetter={onOpenLetter}
         texts={texts}
         testID="answer"
@@ -48,6 +51,26 @@ function Answer({
 }
 
 describe('TypedAnswer', () => {
+  it('once answered, dims its buttons, takes no typing and submits nothing more (app pass 07.12)', async () => {
+    const onSubmit = jest.fn();
+    const onOpenLetter = jest.fn();
+    const view = await render(
+      <Answer blanks={dont} onSubmit={onSubmit} onOpenLetter={onOpenLetter} />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'dont');
+
+    await view.rerender(
+      <Answer blanks={dont} answered onSubmit={onSubmit} onOpenLetter={onOpenLetter} />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Check' }));
+    await fireEvent(screen.getByLabelText('Your answer'), 'submitEditing');
+
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Open a letter' })).toBeDisabled();
+    expect(screen.getByLabelText('Your answer')).toHaveProp('editable', false);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('submits what the reader typed, by its button and by the keyboard', async () => {
     const onSubmit = jest.fn();
     await render(<Answer onSubmit={onSubmit} />);

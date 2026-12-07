@@ -7,9 +7,11 @@ import {
   AccessibilityInfo,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
+  View,
 } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -25,12 +27,38 @@ import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { motion, roundShort, space, typeStyle, wedges, roleTextSize } from '../tokens';
+import {
+  motion,
+  roundLayout,
+  roundShort,
+  space,
+  typeStyle,
+  wedges,
+  roleTextSize,
+  type Wedge as WedgePoints,
+} from '../tokens';
 import { NextButton, VerdictTitle } from './AnswerCard';
 import { useShortRound } from './round-short';
 
 /** What the answer banner shows: the Core's answered state. */
 export type AnsweredRound = Extract<CurrentGame, { status: 'answered' }>['answered'];
+
+/** The largest share of the screen's height the banner takes; a longer answer scrolls inside it. */
+const BANNER_SHARE = 0.5;
+
+/** How deep the banner's slant drops at its left edge: the board's slant on a one-line banner, whatever its height. */
+const SLANT_DEPTH = (wedges.answerBanner[0]?.[1] ?? 0) * roundLayout.bannerRoom.regular;
+
+/**
+ * The banner's slab at `height`: the slant keeps its depth, so a tall banner at the
+ * largest text sizes never slants over its verdict (app pass 07.12, A-17).
+ */
+const slanted = (height: number): WedgePoints =>
+  height > 0
+    ? wedges.answerBanner.map(([x, y]) =>
+        y === 0 || y === 1 ? [x, y] : [x, Math.min(y, SLANT_DEPTH / height)],
+      )
+    : wedges.answerBanner;
 
 /** How long the banner waits at most for VoiceOver to finish reading it, in milliseconds. */
 const ANNOUNCEMENT_LIMIT = 5000;
@@ -140,13 +168,14 @@ export function AnswerBanner({
       style={[
         styles.banner,
         short && styles.shortBanner,
-        { paddingBottom: bannerFoot(insets.bottom, short) },
+        // At most half the screen, so the Round keeps room for its options over it (app pass 07.12, № 10).
+        { paddingBottom: bannerFoot(insets.bottom, short), maxHeight: height * BANNER_SHARE },
         slide,
       ]}
     >
       {size === undefined ? null : (
         <Wedge
-          points={wedges.answerBanner}
+          points={slanted(size.height)}
           color={right ? colors.accent : colors.ink}
           width={size.width}
           height={size.height}
@@ -155,7 +184,20 @@ export function AnswerBanner({
       )}
       <Scheme>
         <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
-        {line === undefined ? null : <BannerLine text={line} />}
+        {line === undefined ? null : (
+          // A right answer too long for the banner scrolls inside it.
+          <ScrollView
+            testID="game-answer-banner-line-scroll"
+            style={styles.lineScroll}
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            {/* A touch on the answer is the scroll's, not the tap anywhere that moves the Game on. */}
+            <View onStartShouldSetResponder={() => true}>
+              <BannerLine text={line} />
+            </View>
+          </ScrollView>
+        )}
         {onNext === undefined ? null : (
           <NextButton
             label={strings.game.round.answerCard.next}
@@ -246,10 +288,10 @@ function BannerLine({ text }: { text: string }) {
   const { voice } = useEdition();
   return (
     <Text
-      {...roleTextSize('roundExplanation')}
+      {...roleTextSize('roundBannerLine')}
       testID="game-answer-banner-line"
       {...voice}
-      style={[typeStyle('roundExplanation', tokens), { color: tokens.colors.ink }]}
+      style={[typeStyle('roundBannerLine', tokens), { color: tokens.colors.ink }]}
     >
       {text}
     </Text>
@@ -296,4 +338,5 @@ const styles = StyleSheet.create({
   },
   // A short window (iPhone SE): less room over the verdict, so the options stay in sight.
   shortBanner: { paddingTop: roundShort.bannerTop },
+  lineScroll: { flexGrow: 0, flexShrink: 1 },
 });

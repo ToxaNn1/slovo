@@ -64,8 +64,10 @@ async function renderPoster({
   ended = end,
   review = false,
   shown = true,
+  best,
 }: {
   ended?: GameEnd;
+  best?: number;
   review?: ComponentProps<typeof GameEndPoster>['review'];
   shown?: boolean;
 } = {}) {
@@ -76,7 +78,7 @@ async function renderPoster({
           <GameEndPoster
             game={{ ...game, end: ended }}
             end={ended}
-            bestResult={undefined}
+            bestResult={best}
             onAgain={jest.fn()}
             onToGames={jest.fn()}
             review={review}
@@ -89,6 +91,15 @@ async function renderPoster({
 }
 
 describe('GameEndPoster', () => {
+  it.each([
+    [0, false],
+    [3, true],
+  ])('shows the best result %s only once there is one (%s)', async (best, shown) => {
+    await renderPoster({ best });
+
+    expect(screen.queryByTestId('game-end-best') !== null).toBe(shown);
+  });
+
   it.each([true, false])(
     'holds the Mascot beside the title only while the Mascot is on (%s)',
     async (shown) => {

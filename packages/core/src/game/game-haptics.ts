@@ -19,8 +19,14 @@ const WIN_SECOND_SUCCESS = 300;
 export interface GameHaptics {
   /** A right answer: success. */
   rightAnswer(): void;
-  /** A wrong answer: warning, then the medium haptic of the Life it costs. */
+  /** A wrong answer: warning. */
   wrongAnswer(): void;
+  /**
+   * The Life a wrong answer costs: medium, `LIFE_LOST_DELAY` after the answer's
+   * warning. Only a Game with Lives plays it; a Yesterday's Word or a Due Quiz
+   * answer costs none.
+   */
+  lifeLost(): void;
   /** A win: success, then success again. */
   win(): void;
   /** Drops the haptics still to come, as when the screen goes away. */
@@ -55,6 +61,8 @@ export function createGameHaptics({
     },
     wrongAnswer() {
       haptics.warning();
+    },
+    lifeLost() {
       later(() => {
         haptics.impactMedium();
       }, LIFE_LOST_DELAY);

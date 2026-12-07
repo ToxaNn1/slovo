@@ -32,6 +32,7 @@ export function TypedAnswer({
   onChangeText,
   onSubmit,
   blanks,
+  answered = false,
   onOpenLetter,
   texts,
   testID,
@@ -42,6 +43,11 @@ export function TypedAnswer({
   onSubmit: () => void;
   /** The Word's places, in order; no blanks are shown without them. */
   blanks?: readonly TypedAnswerBlank[] | undefined;
+  /**
+   * Whether the answer is given: the field keeps it and takes no more typing, and
+   * the buttons go dim, so none looks as if it still checks (app pass 07.12, B-13).
+   */
+  answered?: boolean | undefined;
   /** Opens one more letter; no «Відкрити літеру» without it. */
   onOpenLetter?: (() => void) | undefined;
   /** The Edition's texts. */
@@ -62,7 +68,7 @@ export function TypedAnswer({
   const typed = value.trim() !== '';
   const closed = blanks?.filter((blank) => !('mark' in blank) && blank.letter === undefined);
   const submit = () => {
-    if (typed) onSubmit();
+    if (typed && !answered) onSubmit();
   };
 
   return (
@@ -88,6 +94,7 @@ export function TypedAnswer({
           placeholder={texts.label}
           {...voice}
           value={value}
+          editable={!answered}
           onChangeText={onChangeText}
           onSubmitEditing={submit}
           returnKeyType="done"
@@ -104,7 +111,7 @@ export function TypedAnswer({
           variant="neutral"
           label={texts.openLetter}
           onPress={onOpenLetter}
-          disabled={closed === undefined || closed.length <= 1}
+          disabled={answered || closed === undefined || closed.length <= 1}
           testID={`${testID}-open-letter`}
         />
       )}
@@ -112,7 +119,7 @@ export function TypedAnswer({
         variant="inverse"
         label={texts.submit}
         onPress={submit}
-        disabled={!typed}
+        disabled={answered || !typed}
         testID={`${testID}-submit`}
       />
     </View>

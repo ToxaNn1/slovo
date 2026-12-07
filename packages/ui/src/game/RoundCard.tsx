@@ -3,7 +3,7 @@
 
 import type { TextRange } from '@slovo/core';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -241,22 +241,32 @@ export function RoundCard({
       )}
     </View>
   );
-  if (headed)
-    return (
-      <View style={styles.headed}>
-        <View style={[styles.besideMascot, styles.headBesideMascot]}>
-          <View style={styles.question}>{head}</View>
-          {look.mascot}
-        </View>
-        <View style={styles.centred}>{card}</View>
+  const drawn = headed ? (
+    <View style={styles.headed}>
+      <View style={[styles.besideMascot, styles.headBesideMascot]}>
+        <View style={styles.question}>{head}</View>
+        {look.mascot}
       </View>
-    );
-  if (quickQuestion !== undefined || look.mascot === undefined) return card;
-  return (
+      <View style={styles.centred}>{card}</View>
+    </View>
+  ) : quickQuestion !== undefined || look.mascot === undefined ? (
+    card
+  ) : (
     <View style={styles.besideMascot}>
       <View style={styles.question}>{card}</View>
       {look.mascot}
     </View>
+  );
+  if (!look.questionScrolls || quickQuestion !== undefined) return drawn;
+  // As tall as the question, down to the room the Round leaves it over the options.
+  return (
+    <ScrollView
+      testID="game-question-scroll"
+      style={styles.questionScroll}
+      showsVerticalScrollIndicator={false}
+    >
+      {drawn}
+    </ScrollView>
   );
 }
 
@@ -363,4 +373,5 @@ const styles = StyleSheet.create({
   centred: { flexGrow: 1, justifyContent: 'center' },
   kicker: { marginBottom: roundHeader.ground.kickerGap },
   question: { flex: 1 },
+  questionScroll: { flexGrow: 0, flexShrink: 1 },
 });

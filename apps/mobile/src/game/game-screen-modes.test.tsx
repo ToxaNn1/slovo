@@ -446,7 +446,7 @@ describe('the Game screen', () => {
     expect(warning).toHaveBeenCalled();
   });
 
-  it('heads «Англіцизми» on the ground with «АНГЛІЦИЗМИ» over the sentence alone, each option marking its replacement', async () => {
+  it('heads «Англіцизми» on the ground with «ЯК СКАЗАТИ ПО-НАШОМУ?» over the sentence alone, each option marking its replacement', async () => {
     await open({ anglicisms: 15 });
     await renderScreen();
 
@@ -455,10 +455,12 @@ describe('the Game screen', () => {
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
     });
 
-    expect(screen.getAllByText('Англіцизми', { includeHiddenElements: true })).toHaveLength(1);
+    expect(
+      screen.getAllByText('Як сказати по-нашому?', { includeHiddenElements: true }),
+    ).toHaveLength(1);
     expect(screen.getByTestId('game-kicker')).toHaveTextContent(/^Англіцизми · 1\/\d+$/);
     expect(screen.getByTestId('game-prompt').props['accessibilityLabel']).toMatch(
-      /^Англіцизми\. Речення (\d+): тут хибне\1\. Виділено: хибне\1$/,
+      /^Як сказати по-нашому\? Речення (\d+): тут хибне\1\. Виділено: хибне\1$/,
     );
     for (const option of screen.getAllByTestId(/^game-option-\d+$/)) {
       const replacement = /тут (добре\d+)\.$/.exec(String(option.props['accessibilityLabel']))?.[1];
@@ -480,7 +482,7 @@ describe('the Game screen', () => {
       });
       // On the ground the sentence alone, the anglicism marked in it.
       expect(screen.getByTestId('game-prompt').props['accessibilityLabel']).toMatch(
-        /^Англіцизми\. Речення (\d+): тут хибне\1\. Виділено: хибне\1$/,
+        /^Як сказати по-нашому\? Речення (\d+): тут хибне\1\. Виділено: хибне\1$/,
       );
       // Anglicisms are numbered after the 15 calques, which never play here.
       const n = theNumberOfThePrompt();
