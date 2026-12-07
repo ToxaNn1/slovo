@@ -25,7 +25,13 @@ import { SegmentedControl } from '../primitives/SegmentedControl';
 import { SHARE_CARD, ShareCard, type ShareCardProps } from './ShareCard';
 import { SheetTitle } from '../primitives/SheetParts';
 import { ToastFace } from '../primitives/UndoToast';
-import { type ShareCardFormat, shareImage, sharePreviewHeightShare, space } from '../tokens';
+import {
+  type ShareCardFormat,
+  shareImage,
+  sharePreviewHeightShare,
+  space,
+  withAlpha,
+} from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /** How long the toast stays, as the undo toast does. */
@@ -91,7 +97,7 @@ function ShareSheetContent({
   onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
   onClose: () => void;
 }) {
-  const { radii } = useTokens();
+  const { radii, colors } = useTokens();
   const { strings } = useEdition();
   const { width, height } = useWindowDimensions();
   const captured = useRef<HostInstance>(null);
@@ -145,6 +151,18 @@ function ShareSheetContent({
           ]}
         >
           <ShareCard {...card} format={format} width={size.width * scale} />
+          {/* The preview's edge, so a cream card stands off the cream sheet; the shared image has none. */}
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderRadius: radii.chip,
+                borderWidth: 1.5,
+                borderColor: withAlpha(colors.ink, 0.18),
+              },
+            ]}
+          />
           {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
         </View>
       </ScrollView>
