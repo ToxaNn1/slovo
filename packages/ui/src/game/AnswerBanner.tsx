@@ -47,7 +47,7 @@ export type AnsweredRound = Extract<CurrentGame, { status: 'answered' }>['answer
 const BANNER_SHARE = 0.5;
 
 /** How deep the banner's slant drops at its left edge: the board's slant on a one-line banner, whatever its height. */
-const SLANT_DEPTH = (wedges.answerBanner[0]?.[1] ?? 0) * roundLayout.bannerRoom.regular;
+const SLANT_DEPTH = wedges.answerBanner[0][1] * roundLayout.bannerRoom.regular;
 
 /**
  * The banner's slab at `height`: the slant keeps its depth, so a tall banner at the
