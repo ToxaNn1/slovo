@@ -36,6 +36,8 @@ export function CommunityWordCard({
       titleKind="eyebrow"
       title={title}
       message={count(added, adds)}
+      // Full height on its page, as every other Feed Notice card (final recheck 07.12).
+      fill
     >
       {row !== undefined && (
         <Pressable

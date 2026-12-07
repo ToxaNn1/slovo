@@ -66,6 +66,14 @@ const questions: readonly DueQuestion[] = [
   },
 ];
 
+/** A tap, its touch stamped with the test's clock as a phone stamps it (or at `event`'s time). */
+function press(
+  element: Parameters<typeof fireEvent.press>[0],
+  event?: { nativeEvent: { timestamp: number } },
+) {
+  return fireEvent.press(element, event ?? { nativeEvent: { timestamp: performance.now() } });
+}
+
 async function renderInEdition(element: ReactElement) {
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
@@ -98,7 +106,7 @@ describe('DueQuizCard', () => {
     await renderInEdition(<DueQuizCard count={3} onStart={onStart} />);
 
     expect(screen.getByLabelText('Check yourself, 3 words today')).toBeVisible();
-    await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await press(screen.getByRole('button', { name: 'Start' }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
@@ -150,8 +158,8 @@ describe('DueQuizSheet', () => {
   it('takes the first pick as the answer and lights the right meaning', async () => {
     const { onAnswer } = await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('B, Quiet and gentle.'));
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('B, Quiet and gentle.'));
+    await press(screen.getByLabelText('A, A cloud.'));
 
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(onAnswer).toHaveBeenCalledWith(questions[0], 1);
@@ -162,7 +170,7 @@ describe('DueQuizSheet', () => {
   it('strikes a wrong pick and lights the right one too', async () => {
     const { onAnswer } = await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('A, A cloud.'));
 
     expect(onAnswer).toHaveBeenCalledWith(questions[0], 0);
     expect(screen.getByTestId('due-quiz-option-0-cross')).toBeTruthy();
@@ -172,7 +180,7 @@ describe('DueQuizSheet', () => {
   it('keeps the answer in the options for VoiceOver, none read as dimmed or taking a second pick', async () => {
     await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('A, A cloud.'));
 
     expect(screen.getByTestId('due-quiz-option-0')).toHaveAccessibleName('A, A cloud., Your pick');
     expect(screen.getByTestId('due-quiz-option-1')).toHaveAccessibleName(
@@ -189,16 +197,16 @@ describe('DueQuizSheet', () => {
     const wait = clock();
     const { onDone } = await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('A, A cloud.'));
     wait(HOLD);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 of 2')).toBeVisible();
     expect(screen.getByRole('header', { name: 'Gaunt' })).toBeVisible();
 
     wait(HOLD);
-    await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+    await press(screen.getByLabelText('A, Lean and haggard.'));
     wait(HOLD);
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Checked: 1 of 2.');
   });
@@ -207,9 +215,9 @@ describe('DueQuizSheet', () => {
     const wait = clock();
     const { onDone } = await renderSheet(questions.slice(0, 1));
 
-    await fireEvent.press(screen.getByLabelText('B, Quiet and gentle.'));
+    await press(screen.getByLabelText('B, Quiet and gentle.'));
     wait(HOLD);
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Spot on: you know it.');
   });
@@ -218,18 +226,37 @@ describe('DueQuizSheet', () => {
     const wait = clock();
     const { onAnswer } = await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('A, A cloud.'));
     wait(HOLD);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await press(screen.getByRole('button', { name: 'Next' }));
     wait(50);
-    await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+    await press(screen.getByLabelText('A, Lean and haggard.'));
 
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(screen.getByText('2 of 2')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 
     wait(HOLD);
-    await fireEvent.press(screen.getByLabelText('A, Lean and haggard.'));
+    await press(screen.getByLabelText('A, Lean and haggard.'));
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers no Word with a second tap made fast after «Next», however late the app takes it', async () => {
+    const wait = clock();
+    const { onAnswer } = await renderSheet();
+    const touchAt = (timestamp: number) => ({ nativeEvent: { timestamp } });
+
+    await press(screen.getByLabelText('A, A cloud.'), touchAt(1_000));
+    wait(HOLD);
+    await press(screen.getByRole('button', { name: 'Next' }), touchAt(2_000));
+    // The phone was busy: the tap made 180 ms after «Next» reaches the app after the hold.
+    wait(HOLD * 2);
+    await press(screen.getByLabelText('A, Lean and haggard.'), touchAt(2_180));
+
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+
+    await press(screen.getByLabelText('A, Lean and haggard.'), touchAt(2_000 + HOLD));
     expect(onAnswer).toHaveBeenCalledTimes(2);
   });
 
@@ -237,9 +264,9 @@ describe('DueQuizSheet', () => {
     const wait = clock();
     await renderSheet();
 
-    await fireEvent.press(screen.getByLabelText('A, A cloud.'));
+    await press(screen.getByLabelText('A, A cloud.'));
     wait(50);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await press(screen.getByRole('button', { name: 'Next' }));
 
     expect(screen.getByText('1 of 2')).toBeVisible();
   });
@@ -248,10 +275,10 @@ describe('DueQuizSheet', () => {
     const wait = clock();
     const { onDone } = await renderSheet(questions.slice(0, 1));
 
-    await fireEvent.press(screen.getByLabelText('B, Quiet and gentle.'));
+    await press(screen.getByLabelText('B, Quiet and gentle.'));
     wait(HOLD);
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await press(screen.getByRole('button', { name: 'Done' }));
+    await press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -259,7 +286,7 @@ describe('DueQuizSheet', () => {
   it('closes on «Cancel»', async () => {
     const { onClose, onDone } = await renderSheet();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await press(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();

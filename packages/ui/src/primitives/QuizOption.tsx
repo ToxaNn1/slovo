@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -56,7 +56,7 @@ export function QuizOption({
   inert?: boolean;
   /** What VoiceOver reads, in the Edition's language. */
   accessibilityLabel: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   /** Its own id; the parts take `-place`, `-motion`, `-check` and `-cross` after it. */
   testID: string;
 }) {

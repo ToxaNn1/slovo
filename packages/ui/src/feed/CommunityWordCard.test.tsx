@@ -2,6 +2,7 @@ import type { EntryRowModel, Haptics } from '@slovo/core';
 import { CommunityWordCard, EditionProvider, FeedPage, HapticsProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -50,13 +51,15 @@ const haptics: Haptics = {
 async function renderFeed(row: EntryRowModel | undefined, adds: number) {
   const onOpen = jest.fn();
   await render(
-    <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <HapticsProvider haptics={haptics}>
-        <FeedPage page={{ phase: 'current', inPager: true, turnToNext: jest.fn() }}>
-          <CommunityWordCard row={row} adds={adds} onOpen={onOpen} />
-        </FeedPage>
-      </HapticsProvider>
-    </EditionProvider>,
+    <GestureHandlerRootView>
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <HapticsProvider haptics={haptics}>
+          <FeedPage page={{ phase: 'current', inPager: true, turnToNext: jest.fn() }}>
+            <CommunityWordCard row={row} adds={adds} onOpen={onOpen} />
+          </FeedPage>
+        </HapticsProvider>
+      </EditionProvider>
+    </GestureHandlerRootView>,
   );
   return { onOpen };
 }

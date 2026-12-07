@@ -1,7 +1,14 @@
 'use no memo';
 
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -80,7 +87,7 @@ export function PressedTile({
   depth?: 'tile' | 'action' | 'key' | 'card';
   /** The face's corner radius; `radii.tile` when left out. */
   radius?: number;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   /** What a long press does, a disabled tile's too. */
   onLongPress?: (() => void) | undefined;
   disabled?: boolean;

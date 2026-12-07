@@ -1,5 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
@@ -63,7 +69,8 @@ export function Button({
   accessibilityHint?: string | undefined;
   /** What goes before the label; VoiceOver reads the label alone. */
   mark?: ReactNode;
-  onPress: () => void;
+  /** Told the touch, whose `nativeEvent.timestamp` is when the finger lifted. */
+  onPress: (event: GestureResponderEvent) => void;
   /** Whether the request of the button is on the way. */
   busy?: boolean | undefined;
   disabled?: boolean | undefined;
@@ -93,9 +100,9 @@ export function Button({
     <PressedTile
       tone={tones[look]}
       radius={tokens.radii.button}
-      onPress={() => {
+      onPress={(event) => {
         sounds.play('tap');
-        onPress();
+        onPress(event);
       }}
       disabled={busy || disabled}
       accessibilityLabel={accessibilityLabel}

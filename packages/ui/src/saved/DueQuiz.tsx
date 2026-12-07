@@ -144,6 +144,9 @@ export function DueQuizSheet({
   // meaning takes «Далі» as it shows up (app pass 06.12).
   const holdOptions = useTapHold(QUIZ_HOLD, place);
   const holdNext = useTapHold(QUIZ_HOLD, picked === undefined);
+  // When the finger lifted off «Далі», on the touches' own clock: a busy phone can take a tap made
+  // 180 ms later only after the hold above has run out (final recheck 07.12).
+  const nextTouchedAt = useRef(-Infinity);
 
   const pick = (option: number) => {
     if (question === undefined || picked !== undefined) return;
@@ -250,7 +253,8 @@ export function DueQuizSheet({
                   fill(texts.optionLabel, { option: marks[option] ?? '', meaning }),
                   lookOf(option),
                 )}
-                onPress={() => {
+                onPress={(event) => {
+                  if (event.nativeEvent.timestamp - nextTouchedAt.current < QUIZ_HOLD) return;
                   holdOptions(() => {
                     pick(option);
                   });
@@ -262,8 +266,11 @@ export function DueQuizSheet({
             <Button
               variant="inverse"
               label={last ? texts.done : texts.next}
-              onPress={() => {
-                holdNext(next);
+              onPress={(event) => {
+                holdNext(() => {
+                  nextTouchedAt.current = event.nativeEvent.timestamp;
+                  next();
+                });
               }}
               testID="due-quiz-next"
             />
