@@ -24,11 +24,14 @@ export interface ScrollMore {
 /**
  * Whether a scroll view has more of its content below what shows: its
  * height, its content's height and how far it has scrolled, as it reports them.
+ * `blank` is the empty room at the content's foot, such as its bottom padding:
+ * while no more than that lies below, nothing is cut and no sign is due.
  */
-export function useScrollMore(): ScrollMore {
+export function useScrollMore(blank = 0): ScrollMore {
   const [box, setBox] = useState({ height: 0, content: 0, offset: 0 });
+  const hidden = box.content - box.offset - box.height;
   return {
-    more: box.content - box.offset - box.height > scrollMoreHint.slack && box.height > 0,
+    more: hidden > blank + scrollMoreHint.slack && box.height > 0,
     onLayout: ({ nativeEvent }) => {
       const { height } = nativeEvent.layout;
       setBox((now) => (now.height === height ? now : { ...now, height }));

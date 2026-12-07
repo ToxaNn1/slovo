@@ -80,7 +80,8 @@ export function FeedNoticeCard({
   }[tone];
   const border = 'borderWidth' in ground ? ground.borderWidth : 0;
   const [frameHeight, setFrameHeight] = useState(0);
-  const scrollMore = useScrollMore();
+  // The card's bottom padding is blank: a frame it overruns by no more than that cuts nothing.
+  const scrollMore = useScrollMore(padding);
   const titleText = title !== undefined && (
     <Text
       style={[
