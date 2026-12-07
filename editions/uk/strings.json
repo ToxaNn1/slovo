@@ -905,7 +905,7 @@
       },
       "start": "Почати",
       "cardLabel": "Перевір себе: {count}",
-      "progress": "{index} з {count}",
+      "progress": "{index} із {count}",
       "question": "Що це означає?",
       "options": {
         "first": "А",
