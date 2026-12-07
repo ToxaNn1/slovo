@@ -238,7 +238,7 @@ describe('the label over a Round', () => {
     ['by-letters', 'Визначення'],
     ['type-word', 'Як сказати краще?'],
     ['build-idiom', 'Склади вислів'],
-    ['anglicism', 'Як сказати краще?'],
+    ['anglicism', 'Як сказати по-нашому?'],
     ['idiom-meaning', 'Що це означає?'],
     ['origin', 'Звідки це слово?'],
     ['survival', 'Твій хід'],
