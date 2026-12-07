@@ -193,12 +193,15 @@ export function OnboardingStepSkipRow({
  */
 export function OnboardingStepFooter({
   bottom,
+  short,
   underCover,
   buttons,
   onHeight,
   children,
 }: {
   bottom: number;
+  /** A short window's closer buttons and smaller room under them, where no home indicator is. */
+  short: boolean;
   underCover: Pick<ViewProps, 'accessibilityElementsHidden' | 'importantForAccessibility'>;
   buttons: AnimatedViewStyle | false;
   onHeight: (height: number) => void;
@@ -217,8 +220,12 @@ export function OnboardingStepFooter({
         // The board's room under the buttons, which holds the home indicator.
         {
           backgroundColor: colors.background,
-          paddingBottom: Math.max(bottom, onboardingLayout.bottom),
+          paddingBottom: Math.max(
+            bottom,
+            short ? onboardingLayout.short.bottom : onboardingLayout.bottom,
+          ),
         },
+        short && { gap: onboardingLayout.short.gap },
         buttons,
       ]}
     >

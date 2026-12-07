@@ -80,8 +80,10 @@ export function PagerScrollView(props: PagerScrollViewProps) {
       showsHorizontalScrollIndicator={false}
       testID={props.testID}
       onLayout={(event: LayoutChangeEvent) => {
+        props.onLayout?.(event);
         onScrolledTo?.(event.nativeEvent.layout.height);
       }}
+      onContentSizeChange={props.onContentSizeChange}
       onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
         onScrolledTo?.(reachOf(event));
       }}
@@ -109,6 +111,10 @@ interface PagerScrollViewProps {
    * a scroll comes to rest: the bottom of the view, in the content's points.
    */
   onScrolledTo?: ((depth: number) => void) | undefined;
+  /** Told the view's own layout, after the page has read it. */
+  onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
+  /** Told the content's size each time it changes, after the page has read it. */
+  onContentSizeChange?: ((width: number, height: number) => void) | undefined;
 }
 
 /** The bottom of a scroll view's viewport, in its content's points. */
@@ -128,6 +134,8 @@ function PageScrollView({
   children,
   testID,
   onScrolledTo,
+  onLayout,
+  onContentSizeChange,
   pager,
 }: PagerScrollViewProps & { pager: PagerContextValue }) {
   const { pan, scrolls, turning } = pager;
@@ -196,6 +204,7 @@ function PageScrollView({
         onLayout={(event: LayoutChangeEvent) => {
           viewport.current = event.nativeEvent.layout.height;
           measure();
+          onLayout?.(event);
           onScrolledTo?.(viewport.current);
         }}
         onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -204,9 +213,10 @@ function PageScrollView({
         onMomentumScrollEnd={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
           onScrolledTo?.(reachOf(event));
         }}
-        onContentSizeChange={(_width: number, height: number) => {
+        onContentSizeChange={(width: number, height: number) => {
           content.current = height;
           measure();
+          onContentSizeChange?.(width, height);
         }}
         contentContainerStyle={contentContainerStyle}
       >

@@ -7,7 +7,15 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { rarityRangeLabel } from '../settings/rarity-range-label';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { minTouchTarget, rarityTestLayout, space, typeStyle, roleTextSize } from '../tokens';
+import {
+  minTouchTarget,
+  rarityTestLayout,
+  roleSize,
+  space,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
+import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
 
@@ -106,6 +114,10 @@ export function RarityTestQuestions({
   useEffect(() => {
     if (announcement !== undefined) AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
+  // On a narrow phone (iPhone SE) the Word starts smaller, so a long one keeps clear of the edge.
+  const compact = useCompactLayout();
+  const lemmaSize = roleSize('heroLemma');
+  const lemmaScale = compact ? rarityTestLayout.compactLemma : 1;
 
   const answer = (known: boolean) => {
     // Read from the ref, not the render: a second tap before the redraw answers the next Word.
@@ -210,6 +222,10 @@ export function RarityTestQuestions({
           {...roleTextSize('heroLemma')}
           text={word.lemma}
           typeRole="heroLemma"
+          size={{
+            fontSize: lemmaSize.fontSize * lemmaScale,
+            lineHeight: lemmaSize.lineHeight * lemmaScale,
+          }}
           testID={`${testID}-lemma`}
           accessibilityLabel={word.accessibilityLabel}
           {...voice}

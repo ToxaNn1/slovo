@@ -11,6 +11,7 @@ import { Button, type ButtonVariant } from '../primitives/Button';
 import { Mascot } from '../primitives/Mascot';
 import { useFeedPage } from '../primitives/FeedPage';
 import { PagerScrollView } from '../primitives/VerticalPager';
+import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { Wedge } from '../primitives/Wedge';
 
 /**
@@ -39,6 +40,7 @@ export function FeedNoticeCard({
   mascot,
   titleKind = 'title',
   gap = noticeCard.gap,
+  padding = noticeCard.padding,
   fill = false,
 }: {
   notice: FeedNotice;
@@ -57,6 +59,8 @@ export function FeedNoticeCard({
   titleKind?: 'title' | 'eyebrow' | 'marked';
   /** The gap between the card's parts, when the notice's design gives another. */
   gap?: number;
+  /** The room inside the card's edge, when the notice takes a tighter one (a short window). */
+  padding?: number;
   /** The card fills the height its page gives it, its parts in the middle (owner 15.11). */
   fill?: boolean;
 }) {
@@ -76,6 +80,8 @@ export function FeedNoticeCard({
   }[tone];
   const border = 'borderWidth' in ground ? ground.borderWidth : 0;
   const [frameHeight, setFrameHeight] = useState(0);
+  // The card's bottom padding is blank: a frame it overruns by no more than that cuts nothing.
+  const scrollMore = useScrollMore(padding);
   const titleText = title !== undefined && (
     <Text
       style={[
@@ -140,7 +146,7 @@ export function FeedNoticeCard({
   );
   if (!fill)
     return (
-      <View testID={`feed-notice-${notice}`} style={[styles.card, styles.padded, ground, { gap }]}>
+      <View testID={`feed-notice-${notice}`} style={[styles.card, ground, { padding, gap }]}>
         {parts}
       </View>
     );
@@ -155,16 +161,25 @@ export function FeedNoticeCard({
     >
       <PagerScrollView
         testID={`feed-notice-${notice}-scroll`}
+        onLayout={scrollMore.onLayout}
+        onContentSizeChange={scrollMore.onContentSizeChange}
+        onScrolledTo={scrollMore.onScrolledTo}
         contentContainerStyle={[
-          styles.padded,
           styles.filled,
           // The content is at least the frame's inside, measured: a page's scroll view on the
           // device does not stretch it by flexGrow alone, and the parts would stay at its top.
-          { gap, minHeight: Math.max(frameHeight - 2 * border, 0) },
+          { padding, gap, minHeight: Math.max(frameHeight - 2 * border, 0) },
         ]}
       >
         {parts}
       </PagerScrollView>
+      {/* What runs below the frame's bottom gets a sign that it scrolls (app pass 06.12). */}
+      <ScrollMoreHint
+        more={scrollMore.more}
+        color={ground.backgroundColor}
+        ink={ink}
+        testID={`feed-notice-${notice}-more`}
+      />
     </View>
   );
 }
@@ -344,7 +359,6 @@ export function FirstWeekCard({
 
 const styles = StyleSheet.create({
   card: { alignSelf: 'stretch', borderRadius: noticeCard.radius },
-  padded: { padding: noticeCard.padding },
   frame: { flexGrow: 1, flexShrink: 1, overflow: 'hidden' },
   // A filled card's parts sit in its middle while they fit.
   filled: { flexGrow: 1, justifyContent: 'center' },

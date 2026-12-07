@@ -15,6 +15,7 @@ import Animated, {
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 
 import { Icon } from '../primitives/Icon';
+import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
@@ -64,118 +65,130 @@ export function OnboardingVoiceList({
   const compact = useSafeAreaFrame().height < layout.compactBelow;
   const rowHeight = compact ? layout.row.compactHeight : layout.row.height;
   const markSize = compact ? layout.mark.compactSize : layout.mark.size;
+  // While rows lie below the card's edge, its bottom fades with an arrow, so the list reads as scrolling.
+  const { more, ...scroll } = useScrollMore();
   return (
     <View style={[styles.edge, { backgroundColor: colors.tileEdge }]}>
-      <ScrollView
-        testID={testID}
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        style={[styles.card, { backgroundColor: colors.tile, borderColor: colors.line }]}
-      >
-        {voices.map((option, index) => {
-          const on = option.id === chosen;
-          const reading = on && playing;
-          const ink = on ? light.ink : colors.ink;
-          const markFill = silent
-            ? on
-              ? withAlpha(light.ink, layout.silent.fill)
-              : colors.silhouette
-            : on
-              ? light.ink
-              : colors.ink;
-          const markGlyph = silent
-            ? on
-              ? withAlpha(light.ink, layout.silent.glyph)
-              : colors.muted
-            : on
-              ? colors.accent
-              : colors.background;
-          return (
-            <Pressable
-              key={option.id}
-              testID={testID === undefined ? undefined : `${testID}-${option.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={option.name}
-              accessibilityHint={option.description}
-              accessibilityLanguage={voice.accessibilityLanguage}
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                onChoose(option.id);
-              }}
-              style={({ pressed }) => [
-                styles.row,
-                { minHeight: rowHeight, backgroundColor: on ? colors.accent : undefined },
-                index > 0 && { borderTopColor: colors.line, ...styles.rowLine },
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.lines}>
-                <Text
-                  {...roleTextSize('voiceName')}
-                  {...voice}
-                  style={[typeStyle('voiceName', tokens), { color: ink }]}
-                >
-                  {option.name}
-                </Text>
-                {reading ? (
-                  <Text
-                    {...roleTextSize('voiceDescription')}
-                    {...voice}
-                    style={[typeStyle('voiceDescription', tokens), { color: ink }]}
-                  >
-                    {syllables.map((syllable, at) => (
-                      // The syllables of the one sample Word never reorder.
-                      <Syllable
-                        key={at}
-                        text={at === 0 ? syllable : `-${syllable}`}
-                        index={at}
-                        moving={moving}
-                        color={ink}
-                        lit={light.background}
-                      />
-                    ))}
-                    {rest}
-                  </Text>
-                ) : (
-                  <Text
-                    {...roleTextSize('voiceDescription')}
-                    {...voice}
-                    style={[
-                      typeStyle('voiceDescription', tokens),
-                      styles.description,
-                      { color: ink },
-                    ]}
-                  >
-                    {option.description}
-                  </Text>
-                )}
-              </View>
-              <View
-                testID={
-                  testID === undefined
-                    ? undefined
-                    : `${testID}-${option.id}-${reading ? 'bars' : 'play'}`
-                }
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={[
-                  styles.mark,
-                  { width: markSize, height: markSize, backgroundColor: markFill },
+      <View style={styles.box}>
+        <ScrollView
+          testID={testID}
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          {...scroll}
+          style={[styles.card, { backgroundColor: colors.tile, borderColor: colors.line }]}
+        >
+          {voices.map((option, index) => {
+            const on = option.id === chosen;
+            const reading = on && playing;
+            const ink = on ? light.ink : colors.ink;
+            const markFill = silent
+              ? on
+                ? withAlpha(light.ink, layout.silent.fill)
+                : colors.silhouette
+              : on
+                ? light.ink
+                : colors.ink;
+            const markGlyph = silent
+              ? on
+                ? withAlpha(light.ink, layout.silent.glyph)
+                : colors.muted
+              : on
+                ? colors.accent
+                : colors.background;
+            return (
+              <Pressable
+                key={option.id}
+                testID={testID === undefined ? undefined : `${testID}-${option.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={option.name}
+                accessibilityHint={option.description}
+                accessibilityLanguage={voice.accessibilityLanguage}
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  onChoose(option.id);
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  { minHeight: rowHeight, backgroundColor: on ? colors.accent : undefined },
+                  index > 0 && { borderTopColor: colors.line, ...styles.rowLine },
+                  pressed && styles.pressed,
                 ]}
               >
-                {reading ? (
-                  Array.from({ length: layout.bars.count }, (_, at) => (
-                    // The bars are a fixed drawing; their order never changes.
-                    <Bar key={at} index={at} moving={moving} color={markGlyph} />
-                  ))
-                ) : (
-                  <Icon name="play" color={markGlyph} size={layout.mark.glyph} />
-                )}
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                <View style={styles.lines}>
+                  <Text
+                    {...roleTextSize('voiceName')}
+                    {...voice}
+                    style={[typeStyle('voiceName', tokens), { color: ink }]}
+                  >
+                    {option.name}
+                  </Text>
+                  {reading ? (
+                    <Text
+                      {...roleTextSize('voiceDescription')}
+                      {...voice}
+                      style={[typeStyle('voiceDescription', tokens), { color: ink }]}
+                    >
+                      {syllables.map((syllable, at) => (
+                        // The syllables of the one sample Word never reorder.
+                        <Syllable
+                          key={at}
+                          text={at === 0 ? syllable : `-${syllable}`}
+                          index={at}
+                          moving={moving}
+                          color={ink}
+                          lit={light.background}
+                        />
+                      ))}
+                      {rest}
+                    </Text>
+                  ) : (
+                    <Text
+                      {...roleTextSize('voiceDescription')}
+                      {...voice}
+                      style={[
+                        typeStyle('voiceDescription', tokens),
+                        styles.description,
+                        { color: ink },
+                      ]}
+                    >
+                      {option.description}
+                    </Text>
+                  )}
+                </View>
+                <View
+                  testID={
+                    testID === undefined
+                      ? undefined
+                      : `${testID}-${option.id}-${reading ? 'bars' : 'play'}`
+                  }
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[
+                    styles.mark,
+                    { width: markSize, height: markSize, backgroundColor: markFill },
+                  ]}
+                >
+                  {reading ? (
+                    Array.from({ length: layout.bars.count }, (_, at) => (
+                      // The bars are a fixed drawing; their order never changes.
+                      <Bar key={at} index={at} moving={moving} color={markGlyph} />
+                    ))
+                  ) : (
+                    <Icon name="play" color={markGlyph} size={layout.mark.glyph} />
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <ScrollMoreHint
+          testID={testID === undefined ? undefined : `${testID}-more`}
+          more={more}
+          color={colors.tile}
+          ink={colors.muted}
+        />
+      </View>
     </View>
   );
 }
@@ -239,6 +252,8 @@ function Bar({ index, moving, color }: { index: number; moving: boolean; color: 
 const styles = StyleSheet.create({
   // The card's edge under it, as the board's offset shadow.
   edge: { borderRadius: layout.card.radius, paddingBottom: layout.card.edge, flexShrink: 1 },
+  // The card and its hint, clipped to its corners.
+  box: { flexShrink: 1, borderRadius: layout.card.radius, overflow: 'hidden' },
   card: {
     flexGrow: 0,
     borderRadius: layout.card.radius,

@@ -319,6 +319,30 @@ describe('An onboarding step', () => {
     expect(shoutOnScreen().scale).toBeCloseTo(hero / 440);
   });
 
+  // App pass 06.12: on iPhone SE the last answer of the level step was cut at the bottom.
+  it('packs its buttons closer, with less room under them, on the smallest phone', async () => {
+    await renderWelcome(small);
+    expect(styleOf('onboarding-footer')['gap']).toBe(8);
+    expect(styleOf('onboarding-footer')['paddingBottom']).toBe(16);
+  });
+
+  it("keeps the board's room between and under its buttons on the board's phone", async () => {
+    await renderWelcome(notched);
+    expect(styleOf('onboarding-footer')['gap']).toBe(12);
+  });
+
+  it('lets its red top get shorter on the smallest phone, so a step of five answers shows whole', async () => {
+    await renderWelcome(small);
+    // A step of five answers: its dots and question, then five answers and the later button scrolled under them.
+    await fireEvent(screen.getByTestId('onboarding-footer'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 353 } },
+    });
+    await fireEvent(screen.getByTestId('onboarding-content'), 'contentSizeChange', 375, 86 + 353);
+    const hero = Number(styleOf('onboarding-hero')['height']);
+    expect(hero).toBeLessThan(260);
+    expect(hero + 86 + 353).toBeLessThanOrEqual(small.frame.height);
+  });
+
   // Visual audit t8 (#1532): the first Word's card ran under «Далі», its quote out of sight.
   describe('with content taller than the room under its red top', () => {
     /** Lays out the step's buttons and content at the given heights. */

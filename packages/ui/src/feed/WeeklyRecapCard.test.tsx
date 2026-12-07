@@ -2,8 +2,9 @@ import type { WeeklyRecapModel } from '@slovo/core';
 import { EditionProvider, ReduceMotionProvider, WeeklyRecapCard } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { testStrings } from '../test-strings';
-import { iconButton, typeRoles, weeklyRecapPage } from '../tokens';
+import { feedShort, iconButton, typeRoles, weeklyRecapPage } from '../tokens';
 
 const strings = testStrings({
   feedNotices: {
@@ -121,6 +122,39 @@ describe('the Weekly Recap card', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
 
     expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  // App pass 06.12: on iPhone SE the title touched «ГОТОВО».
+  it('on the smallest phone keeps its title further from «Done», free to shrink more, the card tighter', async () => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, height: 667 } });
+    try {
+      await renderCard({ recap, onDone: jest.fn(), onShare: jest.fn() });
+      expect(screen.getByTestId('weekly-recap-title-row')).toHaveStyle({
+        gap: feedShort.recap.titleGap,
+      });
+      expect(screen.getByText('Your week')).toHaveProp(
+        'minimumFontScale',
+        feedShort.recap.titleMinScale,
+      );
+      expect(screen.getByTestId('feed-notice-weeklyRecap')).toHaveStyle({
+        padding: feedShort.padding,
+        gap: feedShort.recap.gap,
+      });
+    } finally {
+      Dimensions.set({ window });
+    }
+  });
+
+  it('keeps the board’s title room on a taller phone', async () => {
+    await renderCard({ recap, onDone: jest.fn() });
+    expect(screen.getByTestId('weekly-recap-title-row')).toHaveStyle({
+      gap: weeklyRecapPage.titleGap,
+    });
+    expect(screen.getByText('Your week')).toHaveProp(
+      'minimumFontScale',
+      weeklyRecapPage.titleMinScale,
+    );
   });
 
   it('lets «Share» reach into the padding, so the title row is no taller than the title and its dates (check 15.11)', async () => {

@@ -485,6 +485,56 @@ describe('DailyCrosswordBoard: the grid and the clue bar', () => {
     });
   });
 
+  // App pass 06.12: on iPhone SE cells of 22 points carried numbers of about 4, on the ring or over a letter.
+  it('on the smallest phone keeps a larger least cell, a readable number in its corner and corners that round with the cell', async () => {
+    const { short, cellGap } = crossingCrosswordLayout;
+    const edge = offsetShadow.rest.depth;
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, height: 667 } });
+    try {
+      await renderIn(
+        <Board
+          cells={[
+            [cell({ number: 1, letter: 'W', current: true }), cell({ letter: 'W' })],
+            [cell({ number: 2, letter: 'W' }), { kind: 'block' }],
+          ]}
+          onSelect={jest.fn()}
+        />,
+      );
+      expect(screen.getByTestId('board-grid-room')).toHaveStyle({
+        minHeight: 2 * (short.minCell + edge) + cellGap,
+      });
+      await fireEvent(screen.getByTestId('board-grid-room'), 'layout', {
+        nativeEvent: { layout: { width: 20, height: 10 } },
+      });
+      const radius = (coreTokens.radii.tile * short.minCell) / crossingCrosswordLayout.cell;
+      expect(screen.getByTestId('board-grid-0-0-face')).toHaveStyle({
+        width: short.minCell,
+        borderRadius: radius,
+      });
+      expect(
+        screen.getByTestId('board-grid-1-1-block', { includeHiddenElements: true }),
+      ).toHaveStyle({ borderRadius: radius });
+      const place = (number: string) =>
+        StyleSheet.flatten(screen.getByText(number).props['style']) as {
+          left: number;
+          top: number;
+          fontSize: number;
+          textAlign?: string;
+        };
+      // The selected cell's number sits where an unselected one's does, past the ring.
+      const selected = place('1');
+      const plain = place('2');
+      expect(selected.fontSize).toBeGreaterThanOrEqual(short.number);
+      expect(selected.textAlign).toBeUndefined();
+      expect(plain.left).toBeCloseTo(selected.left + crosswordLayout.ring);
+      expect(plain.top).toBeCloseTo(selected.top + crosswordLayout.ring);
+    } finally {
+      await screen.unmount();
+      Dimensions.set({ window });
+    }
+  });
+
   it('widens the tap area of a cell smaller than a touch target into the gaps around it, never past them', async () => {
     const { minCell, cellGap } = crossingCrosswordLayout;
     await renderIn(

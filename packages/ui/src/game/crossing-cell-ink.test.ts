@@ -7,7 +7,7 @@ import {
   fontScaleCap,
   roleSize,
 } from '../tokens';
-import { cellInk, cellLetterSize } from './crossing-cell-ink';
+import { cellInk, cellLetterSize, cellNumberSize } from './crossing-cell-ink';
 
 const radius = coreTokens.radii.tile;
 const { ring } = crosswordLayout;
@@ -102,5 +102,61 @@ describe('cellLetterSize', () => {
         expect(top + capHeight * size).toBeLessThanOrEqual(side);
       }
     }
+  });
+});
+
+// App pass 06.12: on iPhone SE cells of 22 points carried numbers of about 4, on the ring or over a letter.
+describe('a cell on a short window (iPhone SE)', () => {
+  const { minCell: side, number: least } = crossingCrosswordLayout.short;
+  // The corners round with the shrunk cell, as the grid draws them there.
+  const round = (radius * side) / boardSide;
+  /** Whether a point lies inside the ring of a face whose corners are `round`. */
+  const inside = (x: number, y: number) => {
+    const centre = Math.max(Math.min(round, side / 2), ring);
+    const dx = Math.max(0, centre - x, x - (side - centre));
+    const dy = Math.max(0, centre - y, y - (side - centre));
+    return Math.hypot(dx, dy) <= centre - ring + 0.001;
+  };
+
+  it('draws the number at its least size or more, never the board’s scaled down under it', () => {
+    expect(cellNumberSize(side, least).fontSize).toBeGreaterThanOrEqual(least);
+    expect(cellNumberSize(boardSide, least)).toEqual(roleSize('crosswordCellNumber'));
+  });
+
+  describe.each(textSizes)('at text size %s', (fontScale) => {
+    it.each([0, ring])(
+      'keeps the number in the top-left corner inside a ring of %s, clear of the letter',
+      (border) => {
+        for (const digits of [1, 2]) {
+          const size = cellLetterSize(side, fontScale, digits, round, least);
+          expect(size).toBeGreaterThan(0);
+          const { number, letterDrop } = cellInk(
+            side,
+            size,
+            fontScale,
+            digits,
+            border,
+            round,
+            least,
+          );
+          if (number.kind !== 'corner') throw new Error('The number left its corner');
+          const scale = Math.min(fontScale, fontScaleCap.number);
+          const box = cellNumberSize(side, least);
+          // One place whether selected or not, inside the selected cell's ring.
+          const x0 = number.left + border;
+          const y0 = number.top + border;
+          if (border === 0) {
+            const selected = cellInk(side, size, fontScale, digits, ring, round, least).number;
+            expect(selected).toEqual({ kind: 'corner', left: x0 - ring, top: y0 - ring });
+          }
+          const width = digits * digitWidth * box.fontSize * scale;
+          expect(inside(x0, y0)).toBe(true);
+          expect(inside(x0 + width, y0)).toBe(true);
+          const top = (side - capHeight * size) / 2 + letterDrop;
+          expect(top).toBeGreaterThanOrEqual(y0 + box.lineHeight * scale + numberGap - 0.001);
+          expect(top + capHeight * size).toBeLessThanOrEqual(side - border);
+        }
+      },
+    );
   });
 });

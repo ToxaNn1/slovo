@@ -32,12 +32,14 @@ import {
   motion,
   quickQuestionCard,
   roundLayout,
+  roundShort,
   space,
   typeStyle,
   type TypeRole,
   roleTextSize,
 } from '../tokens';
 import { RoundCard, type RoundFace } from './RoundCard';
+import { useShortRound } from './round-short';
 import { useRoundLook } from './round-look';
 import { RIGHT_FILL, WRONG_FILL } from './round-motion';
 
@@ -213,6 +215,7 @@ function AnswerOption({
   onPress: () => void;
 }) {
   const tokens = useTokens();
+  const short = useShortRound();
   const { colors } = tokens;
   const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
@@ -280,6 +283,7 @@ function AnswerOption({
         onPress={onPress}
         faceStyle={[
           styles.option,
+          short && styles.shortOption,
           inQuickQuestion && styles.quickQuestionOption,
           look === 'wrong' && { backgroundColor: colors.surfaceSunken },
         ]}
@@ -385,6 +389,8 @@ const styles = StyleSheet.create({
     paddingLeft: answerOption.paddingLeft,
     paddingRight: answerOption.paddingRight,
   },
+  // On a short window (iPhone SE) the options are lower, so «МИМО» leaves them in sight.
+  shortOption: { minHeight: roundShort.optionMinHeight },
   quickQuestionOption: { minHeight: quickQuestionCard.optionMinHeight },
   optionText: { flex: 1 },
   key: {

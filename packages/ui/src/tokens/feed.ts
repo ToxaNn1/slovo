@@ -118,6 +118,20 @@ export const yesterdayCard = {
 } as const;
 
 /**
+ * «Твій тиждень» and the Yesterday on a window under `below` points tall
+ * (iPhone SE, 667): the cards' `padding`; the recap's title keeps `titleGap`
+ * from «Готово» and may shrink to `titleMinScale`, its parts `gap` apart; the
+ * Yesterday's parts `gap` apart and its options `optionGap` (app pass 06.12:
+ * the title touched «ГОТОВО» and the second option was cut).
+ */
+export const feedShort = {
+  below: 700,
+  padding: 16,
+  recap: { titleGap: 16, titleMinScale: 0.7, gap: 6 },
+  yesterday: { gap: 8, optionGap: 6 },
+} as const;
+
+/**
  * The end-of-Cycle card, from the design: the ∞ behind it (its size and how
  * far it reaches past the left edge and below the top), the gap between its
  * parts and the chevrons' box.

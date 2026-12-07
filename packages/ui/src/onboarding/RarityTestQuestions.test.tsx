@@ -5,11 +5,11 @@ import {
   type RarityTestResult,
   type RarityTestScreen,
 } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { MixPlace } from '@slovo/contracts';
 import type { ComponentProps } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet, View } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -69,6 +69,14 @@ async function renderTest(
     </EditionProvider>,
   );
   return handlers;
+}
+
+/** The asked Word's drawn font size. */
+function lemmaFontSize(): number {
+  const style = StyleSheet.flatten(screen.getByTestId('test-lemma').props['style']) as {
+    fontSize: number;
+  };
+  return style.fontSize;
 }
 
 describe('RarityTestQuestions', () => {
@@ -183,5 +191,25 @@ describe('RarityTestQuestions', () => {
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('test-result')).toBeNull();
+  });
+
+  // App pass 06.12: on iPhone SE «засмáга» ran to the screen's right edge.
+  describe('by the window width', () => {
+    const window = Dimensions.get('window');
+    afterEach(() => {
+      Dimensions.set({ window });
+    });
+
+    it("draws the asked Word at full size on the board's phone", async () => {
+      Dimensions.set({ window: { ...window, width: 390 } });
+      await renderTest(undefined);
+      expect(lemmaFontSize()).toBe(76);
+    });
+
+    it('starts the asked Word smaller on a narrow phone', async () => {
+      Dimensions.set({ window: { ...window, width: 375 } });
+      await renderTest(undefined);
+      expect(lemmaFontSize()).toBeLessThan(76);
+    });
   });
 });

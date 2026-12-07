@@ -102,6 +102,7 @@ export function OnboardingStep({
   const footerBar = (
     <OnboardingStepFooter
       bottom={bottom}
+      short={room.short}
       underCover={intro.underCover}
       buttons={introStep && intro.buttons}
       onHeight={room.setFooterHeight}
