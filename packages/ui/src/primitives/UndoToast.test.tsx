@@ -17,7 +17,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-nati
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
-import { entryCardFrame, space } from '../tokens';
+import { space } from '../tokens';
 
 const haptics: Haptics = {
   selection: jest.fn(),
@@ -99,7 +99,7 @@ describe('UndoToast', () => {
     jest.restoreAllMocks();
   });
 
-  it("raised by an Entry card's action spans the card and stays clear of its tab bar", async () => {
+  it("raised by an Entry card's action spans the card at its foot", async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <UndoToastProvider>
@@ -122,11 +122,11 @@ describe('UndoToast', () => {
 
     await fireEvent.press(screen.getByTestId('open-Marked'));
     // The card's own inset on its page, from edge to edge of its outline,
-    // above the page's bottom air, the card's bottom padding and its tab bar.
+    // at the card's foot, above the page's bottom air.
     expect(screen.getByTestId('undo-toast')).toHaveStyle({
       left: space[3],
       right: space[3],
-      bottom: space[6] + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + space[2],
+      bottom: space[6] + space[2],
     });
 
     // Review 1128 (5): a page with no card, as the Weekly Recap's, keeps the usual place.

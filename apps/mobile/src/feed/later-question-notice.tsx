@@ -100,6 +100,8 @@ export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
   return (
     <FeedNoticeCard notice={question} title={title} message={text} fill>
       <View style={styles.block}>
+        {/* The offer's two buttons stand together at the card's foot (owner, 06.12). */}
+        <View style={styles.foot} />
         <Button
           testID={`later-question-${question}-open`}
           label={strings.open}
@@ -112,7 +114,6 @@ export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
             );
           }}
         />
-        <View style={styles.foot} />
         {later}
       </View>
     </FeedNoticeCard>

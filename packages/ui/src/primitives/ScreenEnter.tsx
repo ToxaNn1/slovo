@@ -29,6 +29,7 @@ const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
 export function ScreenEnter({
   focused,
   onEntered,
+  barUnder = 0,
   testID,
   children,
 }: {
@@ -39,6 +40,11 @@ export function ScreenEnter({
    * cuts it short. Keep it one function: a new one starts the entrance again.
    */
   onEntered?: () => void;
+  /**
+   * The height of a see-through bar over the screen's foot, such as the tab
+   * bar: the red band stops above it, so it never shows through (owner, 06.12).
+   */
+  barUnder?: number;
   testID?: string;
   children: ReactNode;
 }) {
@@ -144,7 +150,11 @@ export function ScreenEnter({
           <Animated.View
             testID={testID === undefined ? undefined : `${testID}-sweep`}
             pointerEvents="none"
-            style={[styles.band, { width: bandWidth, backgroundColor: colors.accent }, bandStyle]}
+            style={[
+              styles.band,
+              { width: bandWidth, bottom: barUnder, backgroundColor: colors.accent },
+              bandStyle,
+            ]}
           />
         </>
       )}
@@ -155,5 +165,5 @@ export function ScreenEnter({
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   cover: { position: 'absolute', top: 0, bottom: 0 },
-  band: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  band: { position: 'absolute', top: 0, left: 0 },
 });
