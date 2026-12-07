@@ -1,8 +1,9 @@
 import type { Collection } from '@slovo/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -83,6 +84,7 @@ function SheetContent({
   const [creating, setCreating] = useState(collections.length === 0);
   const [name, setName] = useState('');
   const placement = useHeadwordPlacement(entryTitle);
+  const list = useRef<ScrollViewInstance>(null);
   const { refusal, clearRefusal, submit } = useNameSubmit(
     onCreate,
     'Could not make the Collection',
@@ -145,8 +147,14 @@ function SheetContent({
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
+        ref={list}
         style={styles.list}
         keyboardShouldPersistTaps="handled"
+        // With the keyboard up the list is short: the name field and a refusal under it scroll into
+        // view instead of sitting under «Готово» (final recheck 07.12).
+        onContentSizeChange={() => {
+          if (creating) list.current?.scrollToEnd();
+        }}
       >
         {collections.map((collection, index) => {
           const filed = isFiled(collection.id);

@@ -206,6 +206,19 @@ function RevealedWord({
     };
   }, [plays, lettersCount]);
   const flies = plays && !landed;
+  // Once the card has risen it stands in the hero as it does when the hero opens revealed: iOS
+  // kept the card that rose from see-through out of VoiceOver, its Definition and rarity unread
+  // (final recheck 07.12).
+  const [risen, setRisen] = useState(false);
+  useEffect(() => {
+    if (!plays) return undefined;
+    const timer = setTimeout(() => {
+      setRisen(true);
+    }, place.reveal.card.delay + place.reveal.card.duration);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [plays]);
   const content = (
     <View
       testID="dashboard-hero-card"
@@ -313,7 +326,7 @@ function RevealedWord({
           />
         )}
       </View>
-      {plays ? <RisesIn at="card">{content}</RisesIn> : content}
+      {plays && !risen ? <RisesIn at="card">{content}</RisesIn> : content}
     </>
   );
 }
