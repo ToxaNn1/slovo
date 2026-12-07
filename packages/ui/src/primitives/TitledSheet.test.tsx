@@ -37,8 +37,19 @@ describe('TitledSheet', () => {
     await renderSheet();
 
     const content = screen.getByTestId('sheet-content');
-    expect(content).toHaveStyle({ gap: sheetLayout.gap });
-    expect(StyleSheet.flatten(content.props['style'])).not.toHaveProperty('marginTop');
+    const { contentContainerStyle } = content.props as { contentContainerStyle: object };
+    const spaced = StyleSheet.flatten(contentContainerStyle);
+    expect(spaced).toHaveProperty('gap', sheetLayout.gap);
+    expect(spaced).not.toHaveProperty('marginTop');
+  });
+
+  // App pass 07.12: the Due Quiz at the largest text on iPhone SE ran «Далі» off the screen.
+  it('scrolls its content, so a tall one keeps the cancel button in reach', async () => {
+    await renderSheet();
+
+    expect(screen.getByTestId('sheet-content').type).toBe('RCTScrollView');
+    expect(screen.getByText('The Entries stay.')).toBeVisible();
+    expect(screen.getByTestId('sheet-cancel')).toBeVisible();
   });
 
   it('reads its title as a header that wraps, over its content', async () => {

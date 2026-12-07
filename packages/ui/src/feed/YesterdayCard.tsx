@@ -112,12 +112,14 @@ export function YesterdayCard({
       .filter(Boolean)
       .join(', ');
   const title = strings.feedNotices.yesterday.title;
+  const verdictColor = chosen === quiz.right ? colors.accent : colors.ink;
   const verdict =
     chosen === undefined
       ? ''
       : chosen === quiz.right
         ? strings.feedNotices.yesterday.right
         : strings.feedNotices.yesterday.wrong;
+  const verdictUp = short && verdict !== '';
   return (
     <Animated.View testID="yesterday" style={[entered, fill && styles.fill]}>
       <FeedNoticeCard
@@ -127,14 +129,22 @@ export function YesterdayCard({
         {...(short ? { padding: feedShort.padding } : {})}
       >
         <View style={{ gap }}>
+          {/* On the SE the verdict takes the question's place once answered, so the options keep
+              their room under «Твій тиждень» (app pass 07.12, B-29). */}
           <Text
             {...roleTextSize('yesterdayTitle')}
             accessibilityRole="header"
+            {...(verdictUp
+              ? { testID: 'yesterday-verdict', accessibilityLiveRegion: 'polite' }
+              : {})}
             {...voice}
             {...turnActions}
-            style={[typeStyle('yesterdayTitle', tokens), { color: colors.ink }]}
+            style={[
+              typeStyle('yesterdayTitle', tokens),
+              { color: verdictUp ? verdictColor : colors.ink },
+            ]}
           >
-            {title}
+            {verdictUp ? verdict : title}
           </Text>
           <Text
             {...roleTextSize('yesterdayLemma')}
@@ -164,19 +174,21 @@ export function YesterdayCard({
               />
             ))}
           </View>
-          <Text
-            {...roleTextSize('yesterdayVerdict')}
-            testID="yesterday-verdict"
-            accessibilityLiveRegion="polite"
-            {...voice}
-            style={[
-              typeStyle('yesterdayVerdict', tokens),
-              styles.verdict,
-              { color: chosen === quiz.right ? colors.accent : colors.ink },
-            ]}
-          >
-            {verdict}
-          </Text>
+          {!short && (
+            <Text
+              {...roleTextSize('yesterdayVerdict')}
+              testID="yesterday-verdict"
+              accessibilityLiveRegion="polite"
+              {...voice}
+              style={[
+                typeStyle('yesterdayVerdict', tokens),
+                styles.verdict,
+                { color: verdictColor },
+              ]}
+            >
+              {verdict}
+            </Text>
+          )}
         </View>
       </FeedNoticeCard>
     </Animated.View>

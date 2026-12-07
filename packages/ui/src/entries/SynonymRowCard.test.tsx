@@ -308,7 +308,7 @@ describe('VoiceOver on the texts of a Synonym Row card with a Stress mark', () =
 
 // Ticket #2207: a clamped card never shows a member's row cut, nor fades its headword.
 describe('the Synonym Row card clamped to its frame', () => {
-  it('cuts above a row that does not fit whole, with no fade over its headword', async () => {
+  it('opens into its scroll rather than cut a row that does not fit whole, with no fade over its headword', async () => {
     // Jest measures no view: every text and row sits at the top of the content.
     jest
       .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
@@ -343,8 +343,12 @@ describe('the Synonym Row card clamped to its frame', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 300 } },
     });
 
-    expect(screen.getByTestId('synonymRow-tab-clip')).toHaveStyle({ height: 0 });
+    // A clamp that would show no line whole opens into its scroll at once, with no link (B-30):
+    // the row stays whole there, and nothing fades its headword.
+    expect(screen.queryByTestId('synonymRow-tab-clip')).toBeNull();
+    expect(screen.getByTestId('synonymRow-tab-scroll')).toBeOnTheScreen();
     expect(screen.queryByTestId('synonymRow-tab-fade', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByTestId('synonymRow-tab-more')).toBeOnTheScreen();
+    expect(screen.queryByTestId('synonymRow-tab-more')).toBeNull();
+    expect(screen.queryByTestId('synonymRow-tab-less')).toBeNull();
   });
 });

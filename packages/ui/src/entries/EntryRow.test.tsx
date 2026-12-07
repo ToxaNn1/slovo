@@ -1,8 +1,9 @@
 import type { EntryRowModel } from '@slovo/core';
-import { EditionProvider, EntryRow, type EntryRowAction } from '@slovo/ui';
+import { EditionProvider, EntryRow, FontSizeProvider, type EntryRowAction } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
 
@@ -70,6 +71,12 @@ async function renderRow({
   );
 }
 
+/** The font size a text on the screen is drawn at. */
+function fontSizeOf(text: string): number {
+  const style: StyleProp<TextStyle> = screen.getByText(text).props['style'] as StyleProp<TextStyle>;
+  return StyleSheet.flatten(style)?.fontSize ?? 0;
+}
+
 describe('EntryRow', () => {
   it('opens the Entry on a tap and reads its title, Definition and trailing text', async () => {
     const onPress = jest.fn();
@@ -96,6 +103,42 @@ describe('EntryRow', () => {
 
     await renderRow({ day: { label: '30 Oct', today: false } });
     expect(screen.getByTestId('entry-row-w1-day')).toHaveStyle({ backgroundColor: '#EFEFEC' });
+  });
+
+  it('grows its meaning with the in-app text size, as the Word card’s', async () => {
+    await renderRow();
+    const atSystem = fontSizeOf('what it means');
+
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <FontSizeProvider size="largest">
+            <EntryRow row={row} trailing="12:30" />
+          </FontSizeProvider>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+    const atLargest = fontSizeOf('what it means');
+
+    expect(atLargest).toBeGreaterThan(atSystem);
+  });
+
+  it('grows the day on its chip with the in-app text size, as a Learning row’s (B-18)', async () => {
+    const day = { label: 'tomorrow', today: false };
+    await renderRow({ day });
+    const atSystem = fontSizeOf('tomorrow');
+
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <FontSizeProvider size="largest">
+            <EntryRow row={row} day={day} />
+          </FontSizeProvider>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+
+    expect(fontSizeOf('tomorrow')).toBeGreaterThan(atSystem);
   });
 
   it('lets the meaning wrap beside a day chip', async () => {

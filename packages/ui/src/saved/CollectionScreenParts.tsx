@@ -1,5 +1,5 @@
 import { withoutStress, type CollectionEntry } from '@slovo/core';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -8,7 +8,9 @@ import { EntryRow } from '../entries/EntryRow';
 import { Button } from '../primitives/Button';
 import { IconButton } from '../primitives/IconButton';
 import { RowChevron } from '../primitives/RowChevron';
+import { TakenOut } from '../primitives/TakenOut';
 import { Wedge } from '../primitives/Wedge';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { collectionScreen, space, typeStyle, wedges, roleTextSize } from '../tokens';
@@ -53,14 +55,17 @@ export function CollectionHeader({
           />
         )}
       </View>
-      <Text
-        {...roleTextSize('collectionTitle')}
-        accessibilityRole="header"
-        {...voice}
-        style={[typeStyle('collectionTitle', tokens), styles.title, { color: colors.ink }]}
-      >
-        {name}
-      </Text>
+      {/* A long name shrinks to its widest word, never breaking inside one (app pass 07.12). */}
+      <View style={styles.title}>
+        <WholeWordsText
+          {...roleTextSize('collectionTitle')}
+          accessibilityRole="header"
+          {...voice}
+          text={name}
+          typeRole="collectionTitle"
+          style={[typeStyle('collectionTitle', tokens), { color: colors.ink }]}
+        />
+      </View>
       <Text
         {...roleTextSize('collectionWordCount')}
         testID="collection-count"
@@ -76,8 +81,8 @@ export function CollectionHeader({
 /**
  * An Entry of a Collection on its screen (board 09): the Lemma over its short
  * meaning and the chevron on the right. A tap opens the Entry; a swipe (or the
- * VoiceOver action) takes it out of this Collection only. Needs a
- * `GestureHandlerRootView` above it.
+ * VoiceOver action) takes it out of this Collection only: the row folds away,
+ * then `onRemove` runs. Needs a `GestureHandlerRootView` above it.
  */
 export function CollectionWordRow({
   entry: { row },
@@ -92,25 +97,30 @@ export function CollectionWordRow({
 }) {
   const { strings } = useEdition();
   const { entries } = strings.collections;
+  const [leaving, setLeaving] = useState(false);
   return (
-    <EntryRow
-      row={row}
-      testID={`collection-row-${row.entryId}`}
-      onPress={onPress}
-      accessory={<RowChevron tone="ink" size={collectionScreen.chevron} />}
-      actions={[
-        {
-          name: 'remove',
-          label: entries.remove,
-          accessibilityLabel: fill(entries.removeLabel, {
-            title: withoutStress(row.title),
-            name: collectionName,
-          }),
-          tone: 'destructive',
-          onPress: onRemove,
-        },
-      ]}
-    />
+    <TakenOut as="row" leaving={leaving} onGone={onRemove}>
+      <EntryRow
+        row={row}
+        testID={`collection-row-${row.entryId}`}
+        onPress={onPress}
+        accessory={<RowChevron tone="ink" size={collectionScreen.chevron} />}
+        actions={[
+          {
+            name: 'remove',
+            label: entries.remove,
+            accessibilityLabel: fill(entries.removeLabel, {
+              title: withoutStress(row.title),
+              name: collectionName,
+            }),
+            tone: 'destructive',
+            onPress: () => {
+              setLeaving(true);
+            },
+          },
+        ]}
+      />
+    </TakenOut>
   );
 }
 

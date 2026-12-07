@@ -1,5 +1,5 @@
 import type { DeletedCollection } from '@slovo/core';
-import { useUndoToast } from '@slovo/ui';
+import { useHaptics, useUndoToast } from '@slovo/ui';
 import { useCallback, useEffect } from 'react';
 
 import { editionStrings } from '../edition/edition';
@@ -48,6 +48,7 @@ function takeHanded(): Offer | undefined {
 export function useDeleteUndoToast(): (deleted: DeletedCollection, reopen?: boolean) => void {
   const showToast = useUndoToast();
   const openScreen = useOpenScreen();
+  const haptics = useHaptics();
   return useCallback(
     (deleted, reopen = false) => {
       showToast({
@@ -56,6 +57,7 @@ export function useDeleteUndoToast(): (deleted: DeletedCollection, reopen?: bool
         action: {
           label: toasts.undo,
           onPress: () => {
+            haptics.selection();
             void keep('Collections', deleted.restore()).then((back) => {
               if (back !== undefined && reopen) openScreen(`/saved/collections/${back.id}`);
             });
@@ -63,7 +65,7 @@ export function useDeleteUndoToast(): (deleted: DeletedCollection, reopen?: bool
         },
       });
     },
-    [showToast, openScreen],
+    [showToast, openScreen, haptics],
   );
 }
 

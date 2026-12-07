@@ -8,7 +8,7 @@ import {
   TokensProvider,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
@@ -77,7 +77,8 @@ describe('CollectionHeader', () => {
 });
 
 describe('CollectionWordRow', () => {
-  it('opens the Entry and takes it out of the Collection', async () => {
+  it('opens the Entry, and takes it out of the Collection once its row has folded away', async () => {
+    jest.useFakeTimers();
     const open = jest.fn();
     const remove = jest.fn();
     await within(
@@ -95,7 +96,12 @@ describe('CollectionWordRow', () => {
       nativeEvent: { actionName: 'remove' },
     });
     expect(open).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(300);
+    });
     expect(remove).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 });
 

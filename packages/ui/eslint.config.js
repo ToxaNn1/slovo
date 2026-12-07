@@ -105,6 +105,7 @@ export default [
       'src/primitives/SwipeableRow.tsx',
       'src/primitives/Switch.tsx',
       'src/primitives/TabBarButton.tsx',
+      'src/primitives/TakenOut.tsx',
       'src/primitives/UndoToast.tsx',
       'src/primitives/useCascade.tsx',
       'src/primitives/VerticalPager.tsx',

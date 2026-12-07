@@ -77,6 +77,8 @@ export function CollectionMenuSheet({
     <TitledSheet
       visible={visible}
       title={title}
+      // A name of one long word shrinks to keep the plate on one line (board 09), never breaking
+      // inside it; a longer name wraps between its words rather than shrink out of reading.
       cancelLabel={copy.cancel}
       onClose={onCancel}
       onDismissed={onDismissed}

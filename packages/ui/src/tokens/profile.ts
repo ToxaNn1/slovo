@@ -369,6 +369,9 @@ export const collectionCard = {
   mark: 34,
   /** Between the name and the count. */
   textGap: 6,
+  /** The most lines a Collection's name takes, and the least share of its size it shrinks to. */
+  nameLines: 3,
+  nameFloor: 0.8,
   countOpacity: 0.85,
 } as const;
 

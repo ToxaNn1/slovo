@@ -8,8 +8,11 @@ import {
   DeleteCollectionSheet,
   EmptyState,
   NewCollectionCard,
+  scrollToTopRoom,
   space,
+  TakenOut,
   useListScroll,
+  useHaptics,
   useUndoToast,
 } from '@slovo/ui';
 import { memo, useCallback, useRef, useState } from 'react';
@@ -56,11 +59,14 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
   const { available: sharingAvailable, share, sheet: shareSheet } = useCollectionShareSheet();
   const showToast = useUndoToast();
   const showUndo = useDeleteUndoToast();
+  const haptics = useHaptics();
   useHandedDeleteUndo();
   const openScreen = useOpenScreen();
   const [naming, setNaming] = useState<Naming>();
   const [menu, setMenu] = useState<CollectionRowModel>();
   const [deleting, setDeleting] = useState<CollectionRowModel>();
+  /** The Collection whose card shrinks away before it is deleted. */
+  const [leaving, setLeaving] = useState<string>();
   /**
    * What follows a kept name, run once the name sheet has slid away: while the
    * sheet and its keyboard leave, they would cover the toast (owner 15.11).
@@ -154,12 +160,23 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
             {item.kind === 'new' ? (
               <NewCollectionCard testID="collections-add" label={strings.add} onPress={startNew} />
             ) : (
-              <Card
-                index={item.index}
-                collection={item.row}
-                onOpen={openCollection}
-                onMenu={openMenu}
-              />
+              <TakenOut
+                as="tile"
+                leaving={leaving === item.row.id}
+                onGone={() => {
+                  setLeaving(undefined);
+                  void remove(item.row.id).then((deleted) => {
+                    if (deleted !== undefined) showUndo(deleted);
+                  });
+                }}
+              >
+                <Card
+                  index={item.index}
+                  collection={item.row}
+                  onOpen={openCollection}
+                  onMenu={openMenu}
+                />
+              </TakenOut>
             )}
           </View>
         )}
@@ -224,9 +241,9 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
         copy={strings.confirmDelete}
         onDelete={() => {
           if (deleting !== undefined) {
-            void remove(deleting.id).then((deleted) => {
-              if (deleted !== undefined) showUndo(deleted);
-            });
+            haptics.impactMedium();
+            // The card shrinks away first; it is deleted, with its undo, once gone.
+            setLeaving(deleting.id);
           }
           setDeleting(undefined);
         }}
@@ -283,7 +300,8 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: space[8] },
+  // The last row scrolls clear of «Нагору».
+  content: { paddingBottom: scrollToTopRoom },
   // The design's side padding for Collections is 20.
   row: { marginHorizontal: space[5] },
   // Each card takes half the row, so a last card alone keeps its width.

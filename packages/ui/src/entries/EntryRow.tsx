@@ -6,12 +6,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { lowercased } from './capitalised';
 import { entryRowSubtitle } from './entry-row-text';
 import { useEdition } from '../providers/EditionProvider';
+import { useListTextFactor } from '../providers/FontSizeProvider';
 import {
   entryRow,
   rowPadding,
   space,
   STACK_AT_FONT_SCALE,
   typeStyle,
+  roleSize,
   roleTextSize,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
@@ -69,6 +71,11 @@ export function EntryRow({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const fontScale = useTextScale();
+  // «Шрифт і розмір» grows the Lemma, its second line and its day, as it grows the Word card.
+  const listFactor = useListTextFactor();
+  const titleSize = scaled(roleSize('listWord'), listFactor);
+  const subStyle = typeStyle('rowSub', tokens);
+  const dayStyle = typeStyle('rowTrailing', tokens);
   const subtitle = ownSubtitle ?? entryRowSubtitle(strings.correctionCard, row);
   // The voices break a word at the Stress mark, so VoiceOver reads the row without it.
   const accessibilityLabel = withoutStress(
@@ -88,6 +95,7 @@ export function EntryRow({
         <View style={styles.title}>
           <WholeWordsText
             {...roleTextSize('listWord')}
+            size={titleSize}
             text={lowercased(row.title, voice.accessibilityLanguage)}
             typeRole="listWord"
             style={[typeStyle('listWord', tokens), { color: colors.ink }]}
@@ -104,7 +112,11 @@ export function EntryRow({
       </View>
       <Text
         {...roleTextSize('rowSub')}
-        style={[typeStyle('rowSub', tokens), { color: colors.muted }]}
+        style={[
+          subStyle,
+          scaled({ fontSize: subStyle.fontSize, lineHeight: subStyle.lineHeight }, listFactor),
+          { color: colors.muted },
+        ]}
         numberOfLines={hasAccessory || day !== undefined ? undefined : 1}
       >
         {subtitle}
@@ -127,7 +139,8 @@ export function EntryRow({
           <Text
             {...roleTextSize('rowTrailing')}
             style={[
-              typeStyle('rowTrailing', tokens),
+              dayStyle,
+              scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
               { color: day.today ? colors.onAccent : colors.ink },
             ]}
           >
@@ -186,6 +199,14 @@ export function EntryRow({
       </View>
     </SwipeableRow>
   );
+}
+
+/** A size grown by the in-app text size's factor. */
+function scaled(
+  size: { fontSize: number; lineHeight: number },
+  factor: number,
+): { fontSize: number; lineHeight: number } {
+  return { fontSize: size.fontSize * factor, lineHeight: size.lineHeight * factor };
 }
 
 const styles = StyleSheet.create({

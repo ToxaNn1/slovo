@@ -5,6 +5,7 @@ import {
   DueQuizSheet,
   EmptyState,
   LearningRow,
+  scrollToTopRoom,
   space,
   useListScroll,
   UndoToastProvider,
@@ -137,6 +138,7 @@ function Learning({ header }: { header: ListHeader }) {
 
 const styles = StyleSheet.create({
   // The list grows to the screen, so an empty state sits in the middle of it.
-  content: { flexGrow: 1, paddingBottom: space[8] },
+  // The last row scrolls clear of «Нагору».
+  content: { flexGrow: 1, paddingBottom: scrollToTopRoom },
   dueQuiz: { paddingHorizontal: space[4], paddingBottom: space[3] },
 });

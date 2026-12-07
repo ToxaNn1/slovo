@@ -1,5 +1,11 @@
 import { MascotAs } from '@/mascot/mascot';
-import { ClearHistoryButton, EmptyState, EntryRow, space, useListScroll } from '@slovo/ui';
+import {
+  ClearHistoryButton,
+  EmptyState,
+  EntryRow,
+  scrollToTopRoom,
+  useListScroll,
+} from '@slovo/ui';
 import { FlatList, StyleSheet } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
@@ -69,5 +75,6 @@ export function HistoryList({ header }: { header: ListHeader }) {
 
 const styles = StyleSheet.create({
   // The list grows to the screen, so an empty state sits in the middle of it.
-  content: { flexGrow: 1, paddingBottom: space[8] },
+  // The last row scrolls clear of «Нагору».
+  content: { flexGrow: 1, paddingBottom: scrollToTopRoom },
 });

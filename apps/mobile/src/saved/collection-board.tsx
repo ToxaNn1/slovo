@@ -10,9 +10,11 @@ import {
   CollectionShareSheet,
   DeleteCollectionSheet,
   EmptyState,
+  scrollToTopRoom,
   space,
   UndoToastProvider,
   useEdition,
+  useHaptics,
   useListScroll,
   useTokens,
   useUndoToast,
@@ -43,7 +45,8 @@ const { toasts } = collectionStrings;
  * delete after the delete sheet, which goes back to Collections, where the
  * toast offers the undo); a rename says so in a toast, and so does the Collection just
  * made (`created`). A tap on a row opens the Entry screen; a swipe takes the
- * Entry out of this Collection only. An empty Collection says so.
+ * Entry out of this Collection only, its row folding away, with a toast whose
+ * «Скасувати» puts it back. An empty Collection says so.
  */
 export function CollectionBoardScreen({
   collectionId,
@@ -61,7 +64,8 @@ export function CollectionBoardScreen({
 }
 
 function Board({ collectionId, created }: { collectionId: string; created: boolean }) {
-  const { collection, entries, remove: removeEntry } = useCollectionEntries(collectionId);
+  const { collection, entries, remove: removeEntry, putBack } = useCollectionEntries(collectionId);
+  const haptics = useHaptics();
   const { rename, remove } = useCollectionChanges();
   const {
     available: sharingAvailable,
@@ -156,7 +160,19 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
               openEntry(item.entryId, `/saved/collections/${collectionId}/${item.entryId}`);
             }}
             onRemove={() => {
+              haptics.selection();
               removeEntry(item.entryId);
+              showToast({
+                look: 'plate',
+                message: toasts.removed,
+                action: {
+                  label: toasts.undo,
+                  onPress: () => {
+                    haptics.selection();
+                    putBack(item.entryId);
+                  },
+                },
+              });
             }}
           />
         )}
@@ -172,7 +188,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         }
         contentContainerStyle={[
           styles.content,
-          !shareShown && { paddingBottom: space[8] + bottom },
+          !shareShown && { paddingBottom: scrollToTopRoom + bottom },
         ]}
       />
       <ListTopButton scroll={scroll} />
@@ -235,6 +251,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         name={deleting ? name : undefined}
         copy={strings.confirmDelete}
         onDelete={() => {
+          haptics.impactMedium();
           setDeleting(false);
           void remove(collectionId).then((deleted) => {
             if (deleted !== undefined) handDeleteUndo(deleted);

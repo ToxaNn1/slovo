@@ -165,7 +165,7 @@ describe('a Collection in the board style', () => {
     expect(app.pathname()).toBe(`/saved/collections/${id}/w_one`);
   });
 
-  it('takes an Entry out of the Collection on a swipe', async () => {
+  it('takes an Entry out of the Collection on a swipe, with an undo that puts it back', async () => {
     const id = await collectionOf(['w_one']);
     await renderCollection(id);
 
@@ -174,8 +174,14 @@ describe('a Collection in the board style', () => {
         nativeEvent: { actionName: 'remove' },
       }),
     );
+    await settle();
 
     expect(composition.collections.entries(id)).toHaveLength(0);
+    expect(screen.getByText(strings.toasts.removed)).toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: strings.toasts.undo })));
+
+    expect(composition.collections.entries(id)).toHaveLength(1);
   });
 
   it('shares the link from the foot of a Collection with Entries', async () => {
@@ -354,6 +360,8 @@ describe('a Collection in the board style', () => {
     const id = await collectionOf([]);
     await renderCollection(id, '?created=1');
 
-    expect(screen.getByText(fill(strings.toasts.created, { name: 'Осінь' }))).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(fill(strings.toasts.created, { name: 'Осінь' })),
+    ).toBeOnTheScreen();
   });
 });

@@ -57,6 +57,15 @@ export function useWordTextSizes(): WordTextSizes {
   return useContext(FontSizeContext);
 }
 
+/**
+ * How much the user's in-app text size grows the list rows (the Saved lists,
+ * History, Hidden): the Definition's step over its size at «Як у системі»,
+ * so «Найбільший» reaches the lists as it reaches the Word card.
+ */
+export function useListTextFactor(): number {
+  return useWordTextSizes().definition.fontSize / textSizeSteps.system.definition;
+}
+
 /** On the SE the Lemma drops from 48 to 44 at M, whatever the step. */
 const COMPACT_LEMMA = 44 / 48;
 

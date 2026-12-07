@@ -2,11 +2,12 @@
 // Reanimated or gesture code: the React Compiler skips this module.
 /* eslint-disable react-hooks/immutability -- the compiler's rules do not apply to a 'use no memo' module, as on the opt-out list of eslint.config.js */
 
-import { useContext, useMemo, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   type ViewStyle,
 } from 'react-native';
@@ -41,15 +42,22 @@ export function SheetScrollView({
   testID,
   style,
   contentContainerStyle,
+  topKey,
   children,
 }: {
   testID?: string | undefined;
+  /** When it changes, the content is back at its top, as a quiz's next question. */
+  topKey?: string | number | undefined;
   style?: ViewStyle | undefined;
   contentContainerStyle?: ViewStyle | undefined;
   children: ReactNode;
 }) {
   const sheet = useContext(SheetPullContext);
   const offset = useSharedValue(0);
+  const scrolled = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    scrolled.current?.scrollTo({ y: 0, animated: false });
+  }, [topKey]);
   /** Whether the pull under way started with the content at its top, and so moves the sheet. */
   const pulling = useSharedValue(false);
   const config = useMemo(
@@ -90,10 +98,13 @@ export function SheetScrollView({
       <GestureDetector gesture={pan}>
         <GestureDetector gesture={scroll}>
           <ScrollView
+            ref={scrolled}
             testID={testID}
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
             bounces={false}
+            // A tap on a button under the keyboard, as a sheet's «Зберегти», acts at once.
+            keyboardShouldPersistTaps="handled"
             scrollEventThrottle={16}
             onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
               offset.value = event.nativeEvent.contentOffset.y;

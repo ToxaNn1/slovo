@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { useEffect, type ComponentRef } from 'react';
+import { Activity, useEffect, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -246,15 +246,45 @@ function Chip() {
   return <View testID="chip" ref={ref} onLayout={onLayout} />;
 }
 
+/** The tabs of `renderClamped`, drawn in `around`. */
+function clampedTree(withChip: boolean, around: (tabs: ReactNode) => ReactNode) {
+  return (
+    <GestureHandlerRootView>
+      <EditionProvider
+        edition={{ locale: 'en' }}
+        strings={testStrings({ wordCard: { tabMore: 'More', tabLess: 'Less' } })}
+      >
+        <CardGroundContext value={ground}>
+          {around(
+            <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
+              {() => (
+                <>
+                  <WholeLinesText testID="lines">Lines</WholeLinesText>
+                  {withChip && <Chip />}
+                </>
+              )}
+            </CardTabs>,
+          )}
+        </CardGroundContext>
+      </EditionProvider>
+    </GestureHandlerRootView>
+  );
+}
+
 /** A clamped tab of `count` lines (ten, or four with `withChip`) of 28 drawn 12 in and 4 down, the sixth `last` wide, a chip after the fourth with `withChip`. */
 async function renderClamped({
   last,
   withChip = false,
   count = withChip ? 4 : 10,
+  room = 200,
+  around = (tabs) => tabs,
 }: {
   last: number;
   withChip?: boolean;
   count?: number;
+  room?: number;
+  /** What the tabs are drawn in, as a screen another tab may hide. */
+  around?: (tabs: ReactNode) => ReactNode;
 }) {
   // Jest measures no view, and its views share one measureLayout: each text sits 12 in and 4 down
   // in the content, the chip 120 down.
@@ -264,31 +294,13 @@ async function renderClamped({
       if (chips.has(this)) done(0, 120, 358, 50);
       else done(12, 4, 300, 28);
     });
-  await render(
-    <GestureHandlerRootView>
-      <EditionProvider
-        edition={{ locale: 'en' }}
-        strings={testStrings({ wordCard: { tabMore: 'More', tabLess: 'Less' } })}
-      >
-        <CardGroundContext value={ground}>
-          <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
-            {() => (
-              <>
-                <WholeLinesText testID="lines">Lines</WholeLinesText>
-                {withChip && <Chip />}
-              </>
-            )}
-          </CardTabs>
-        </CardGroundContext>
-      </EditionProvider>
-    </GestureHandlerRootView>,
-  );
+  await render(clampedTree(withChip, around));
   const layout = async (testID: string, height: number) => {
     await fireEvent(screen.getByTestId(testID), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
     });
   };
-  await layout('word-tab-panel', 200);
+  await layout('word-tab-panel', room);
   for (let size = 0; size < 4 && screen.queryByTestId('word-tab-more') === null; size++)
     await layout('word-tab-content', 2000);
   await layout('word-tab-more', 16);
@@ -438,6 +450,56 @@ describe("an Entry card's clamped tab that hides nothing", () => {
 
     expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
     expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 172 });
+  });
+});
+
+// App pass 07.12: B-24, B-30, B-19.
+describe("an Entry card's clamped tab at its limits", () => {
+  it('keeps its whole lines when its screen comes back from behind another tab (B-24)', async () => {
+    // A screen behind another tab is hidden in React Activity: its effects run again on its
+    // return with no new text layout.
+    const screenIn = (mode: 'visible' | 'hidden') => (tabs: ReactNode) => (
+      <Activity mode={mode}>{tabs}</Activity>
+    );
+    await renderClamped({ last: 300, count: 7, around: screenIn('visible') });
+    expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 172 });
+
+    await screen.rerender(clampedTree(false, screenIn('hidden')));
+    await screen.rerender(clampedTree(false, screenIn('visible')));
+
+    expect(screen.getByTestId('word-tab-clip')).toHaveStyle({ height: 172 });
+    expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
+  });
+
+  it('opens into its scroll at once, with no link, when the clamp would show one line at most (B-30)', async () => {
+    // A room of 60 leaves 60 − 16 − 8 = 36 over the link: one line, 4–32.
+    await renderClamped({ last: 300, count: 7, room: 60 });
+
+    expect(screen.getByTestId('word-tab-scroll')).toBeOnTheScreen();
+    expect(screen.queryByTestId('word-tab-more')).toBeNull();
+    expect(screen.queryByTestId('word-tab-less')).toBeNull();
+    expect(screen.queryByTestId('word-tab-clip')).toBeNull();
+  });
+
+  it('shows a sign at the foot of the opened scroll while more of it lies below (B-19)', async () => {
+    await renderClamped({ last: 300 });
+    await fireEvent.press(screen.getByTestId('word-tab-more'));
+    const scroll = screen.getByTestId('word-tab-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 176 } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 358, 284);
+    const sign = () =>
+      screen.queryByTestId('word-tab-scroll-more', { includeHiddenElements: true });
+    expect(sign()).toBeOnTheScreen();
+
+    await fireEvent(scroll, 'scrollEndDrag', {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 108 },
+        layoutMeasurement: { width: 358, height: 176 },
+      },
+    });
+    expect(sign()).toBeNull();
   });
 });
 
