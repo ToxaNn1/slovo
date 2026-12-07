@@ -81,12 +81,6 @@ export function GameHubBand({
   const ground = (place: number) => (place % 2 === 0 ? colors.surface : colors.surfaceSunken);
   return (
     <View testID={testID} style={[styles.band, { backgroundColor: ground(index) }]}>
-      <View
-        style={[
-          styles.timeline,
-          { backgroundColor: withAlpha(colors.muted, gameHub.band.lineOpacity) },
-        ]}
-      />
       <View style={styles.slant} pointerEvents="none">
         <Wedge
           points={SLANT_CUT}
@@ -95,6 +89,12 @@ export function GameHubBand({
           height="100%"
         />
       </View>
+      <View
+        style={[
+          styles.timeline,
+          { backgroundColor: withAlpha(colors.muted, gameHub.band.lineOpacity) },
+        ]}
+      />
       {title !== undefined && (
         <View style={styles.bandTitle}>
           <Text
