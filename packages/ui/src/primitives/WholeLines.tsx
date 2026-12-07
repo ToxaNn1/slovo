@@ -138,6 +138,10 @@ function useReport() {
     const unsubscribe = context?.onRelayout(() => {
       measureIn(context, id, ref.current, drawn.current);
     });
+    // A screen hidden behind another tab (React Activity) runs this cleanup and then this effect
+    // again on its return, without a new layout: it reports the lines it drew once more, or the
+    // cut would read none and go through a line (app pass 07.12, B-24).
+    if (drawn.current.length > 0) measureIn(context, id, ref.current, drawn.current);
     return () => {
       unsubscribe?.();
       context?.report(id);

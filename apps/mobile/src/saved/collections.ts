@@ -120,6 +120,8 @@ export function useCollectionEntries(collectionId: string): {
   entries: readonly CollectionEntry[];
   /** Takes the Entry out of this Collection only; it stays everywhere else it is kept. */
   remove: (entryId: string) => void;
+  /** Puts an Entry just taken out back into this Collection, as of now: the undo of `remove`. */
+  putBack: (entryId: string) => void;
 } {
   const { collections } = useComposition();
   const list = useCollectionList();
@@ -129,6 +131,9 @@ export function useCollectionEntries(collectionId: string): {
     entries,
     remove(entryId) {
       void keep('Collections', collections.remove(collectionId, entryId));
+    },
+    putBack(entryId) {
+      void keep('Collections', collections.add(collectionId, entryId));
     },
   };
 }

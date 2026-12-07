@@ -38,6 +38,13 @@ export const scrollToTopButton = {
   showAfter: 600,
 } as const;
 
+/**
+ * The room at the foot of a long list with «Нагору» (above the tab bar or the
+ * home indicator), so its last row scrolls clear of the button: the button's
+ * offset and height and a gap over it.
+ */
+export const scrollToTopRoom = scrollToTopButton.bottom + scrollToTopButton.side + space[3];
+
 /** The padding of a label chip, by density. */
 export const labelChipPadding = {
   tight: { horizontal: 7, vertical: 3 },
@@ -151,9 +158,20 @@ export const toastRadius = 6;
 
 /**
  * The plate toast of board 09 (XSaved): an ink plate of `radius` that rises
- * `rise` points as it fades in and hides after `lasts` milliseconds.
+ * `rise` points as it fades in and hides after `lasts` milliseconds; it sinks
+ * back as it fades out in `leaves` milliseconds, then keeps its place for
+ * `holds` milliseconds more, so a late tap on its action lands on nothing
+ * instead of the row under it. With an action, a `countdown`-high bar along
+ * its foot runs down while it stays.
  */
-export const plateToast = { rise: 30, radius: 16, lasts: 3200 } as const;
+export const plateToast = {
+  rise: 30,
+  radius: 16,
+  lasts: 3200,
+  leaves: 400,
+  holds: 300,
+  countdown: 3,
+} as const;
 
 /**
  * The offline plate (board XSettings m6): the Theme's ink plate under the

@@ -124,7 +124,9 @@ export const CollectionsStringsSchema = z.strictObject({
     created: templateOf('name'),
     renamed: TextSchema,
     deleted: TextSchema,
-    /** The action of the `deleted` toast that brings the Collection back. */
+    /** An Entry taken out of a Collection by its row's swipe. */
+    removed: TextSchema,
+    /** The action of the `deleted` and `removed` toasts that brings back what left. */
     undo: TextSchema,
     /** The link is on the clipboard. */
     copied: TextSchema,

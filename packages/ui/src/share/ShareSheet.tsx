@@ -106,10 +106,25 @@ function ShareSheetContent({
   const [failures, setFailures] = useState(0);
   const [format, setFormat] = useState(initialFormat);
   const size = SHARE_CARD[format];
-  const scale = Math.min(
-    1,
-    (width - 2 * space[5]) / size.width,
-    (height * sharePreviewHeightShare) / size.height,
+  // The scroll's height and its content's, to tell when the sheet's own limit cuts the preview
+  // (the Story on the SE, app pass 07.12): the preview then shrinks to the room the scroll had.
+  const [box, setBox] = useState({ layout: 0, content: 0 });
+  const [room, setRoom] = useState<number | undefined>(undefined);
+  if (box.layout > 0 && box.content > box.layout + 1 && room !== box.layout) setRoom(box.layout);
+  const scaleOf = (each: ShareCardFormat) => {
+    const { width: cardWidth, height: cardHeight } = SHARE_CARD[each];
+    return Math.min(
+      1,
+      (width - 2 * space[5]) / cardWidth,
+      (height * sharePreviewHeightShare) / cardHeight,
+      room === undefined ? 1 : (room - space[4]) / cardHeight,
+    );
+  };
+  const scale = scaleOf(format);
+  // Both formats take the same height, so switching moves neither the sheet nor the control.
+  const previewHeight = Math.max(
+    SHARE_CARD.story.height * scaleOf('story'),
+    SHARE_CARD.square.height * scaleOf('square'),
   );
 
   async function share() {
@@ -138,32 +153,41 @@ function ShareSheetContent({
         bounces={false}
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onLayout={({ nativeEvent }) => {
+          const { height: layout } = nativeEvent.layout;
+          setBox((was) => (was.layout === layout ? was : { ...was, layout }));
+        }}
+        onContentSizeChange={(_, content) => {
+          setBox((was) => (was.content === content ? was : { ...was, content }));
+        }}
       >
-        <View
-          testID="share-preview"
-          style={[
-            styles.preview,
-            {
-              width: size.width * scale,
-              height: size.height * scale,
-              borderRadius: radii.chip,
-            },
-          ]}
-        >
-          <ShareCard {...card} format={format} width={size.width * scale} />
-          {/* The preview's edge, so a cream card stands off the cream sheet; the shared image has none. */}
+        <View style={[styles.previewPlace, { height: previewHeight }]}>
           <View
-            pointerEvents="none"
+            testID="share-preview"
             style={[
-              StyleSheet.absoluteFill,
+              styles.preview,
               {
+                width: size.width * scale,
+                height: size.height * scale,
                 borderRadius: radii.chip,
-                borderWidth: 1.5,
-                borderColor: withAlpha(colors.ink, 0.18),
               },
             ]}
-          />
-          {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
+          >
+            <ShareCard {...card} format={format} width={size.width * scale} />
+            {/* The preview's edge, so a cream card stands off the cream sheet; the shared image has none. */}
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: radii.chip,
+                  borderWidth: 1.5,
+                  borderColor: withAlpha(colors.ink, 0.18),
+                },
+              ]}
+            />
+            {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
+          </View>
         </View>
       </ScrollView>
       {/* Under the preview, so it stays put under the thumb when the preview changes its height. */}
@@ -234,6 +258,7 @@ const styles = StyleSheet.create({
   // Shrinks to scroll when the largest text sizes leave too little room.
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { gap: space[4], paddingBottom: space[4] },
+  previewPlace: { justifyContent: 'center' },
   preview: { alignSelf: 'center', overflow: 'hidden' },
   // Left of the screen: the card is never wider than its image in pixels.
   offScreen: {

@@ -76,7 +76,8 @@ export { GameTimer } from './game/GameTimer';
 export type { CrossingGridCell, CrosswordPlace } from './game/CrossingGrid';
 export { DailyCrosswordBoard, type DailyCrosswordBoardPlay } from './game/DailyCrosswordBoard';
 export type { WheelMiss } from './game/LetterWheel';
-export { HapticsProvider } from './providers/HapticsProvider';
+export { HapticsProvider, useHaptics } from './providers/HapticsProvider';
+export { TakenOut } from './primitives/TakenOut';
 export { InterfaceSoundsProvider, useInterfaceSounds } from './providers/InterfaceSoundsProvider';
 export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
@@ -223,6 +224,7 @@ export {
   savedHeader,
   accountCardRadius,
   signInButtonHeight,
+  scrollToTopRoom,
   space,
   fontScaleCap,
   digitFaceScale,

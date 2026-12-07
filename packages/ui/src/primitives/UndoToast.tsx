@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import type { Schedule } from '@slovo/core';
 import Animated, {
+  Easing,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -46,6 +47,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionAskedAfresh } from '../providers/useReduceMotion';
 import { useFeedPage } from './FeedPage';
 import { Wedge } from './Wedge';
+import { WholeWordsText } from './WholeWordsText';
 import { bezier, REDUCED_FADE } from './timing';
 
 /** How long the toast stays, from the design. */
@@ -63,6 +65,12 @@ const SLIDE_IN = {
 /** The design's `slToast` of board 09: up from below as it fades in. */
 const PLATE_IN = {
   duration: motion.plateToast.duration,
+  easing: bezier(motion.plateToast.easing),
+  reduceMotion: ReduceMotion.Never,
+};
+/** The plate sinks back as it fades out. */
+const PLATE_OUT = {
+  duration: plateToast.leaves,
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
@@ -373,8 +381,11 @@ function noClose() {
  * The ink wedge toast from the design, for 4 s: a red mark, the message in
  * the background colour on the ink, the left corners round and the right edge
  * slanting in. It comes in from the left, straightening as it comes. The
- * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s.
- * With Reduce Motion either fades in place. With VoiceOver on, VoiceOver moves to it and reads it, and a toast with
+ * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s,
+ * then sinks back as it fades out and keeps its place a moment longer, so a
+ * late tap meant for its action never opens the row under it. A toast with
+ * an action shows a bar along its foot that runs down while it stays. With
+ * Reduce Motion either fades in place and out, with no bar. With VoiceOver on, VoiceOver moves to it and reads it, and a toast with
  * an undo or an action stays until the reader takes it or dismisses the toast with the
  * escape gesture, so the action is always in reach; one without leaves on time.
  */
@@ -402,10 +413,16 @@ function UndoToast({
   const messageRef = useRef<HostInstance>(null);
   /** 0 before it shows, 1 once it is in place. */
   const shown = useSharedValue(0);
+  /** The countdown bar's share of its full width: 1 as the toast comes in, 0 as it leaves. */
+  const left = useSharedValue(1);
+  /** Whether the bar runs: not with VoiceOver, which keeps an action's toast until it is taken. */
+  const [counting, setCounting] = useState(false);
+  /** Whether the plate is sinking away on time. */
+  const [leaving, setLeaving] = useState(false);
   function close() {
     onDismiss(id);
   }
-  const timeOut = useEffectEvent(close);
+  const closeEvent = useEffectEvent(close);
   // Read when the toast comes in; a later change of Reduce Motion moves nothing.
   const plate = 'look' in content;
   const comeIn = useEffectEvent(() => {
@@ -413,6 +430,22 @@ function UndoToast({
   });
   const hasAction = 'onUndo' in content || (plate && content.action !== undefined);
   const lasts = plate ? plateToast.lasts : 'brief' in content ? BRIEF_TOAST_MS : TOAST_MS;
+  const timeOut = useEffectEvent(() => {
+    if (plate) setLeaving(true);
+    else close();
+  });
+  const startCountdown = useEffectEvent(() => {
+    if (!hasAction || reduceMotion) return;
+    setCounting(true);
+    left.value = withTiming(0, {
+      duration: lasts,
+      easing: Easing.linear,
+      reduceMotion: ReduceMotion.Never,
+    });
+  });
+  const sinkAway = useEffectEvent(() => {
+    shown.value = withTiming(0, reduceMotion ? REDUCED_FADE : PLATE_OUT);
+  });
 
   useEffect(() => {
     if (!ready) return;
@@ -430,6 +463,7 @@ function UndoToast({
         }
         if (!screenReader) {
           comeIn();
+          startCountdown();
           return;
         }
         // VoiceOver skips a view that is still coming in, so the toast shows at once.
@@ -442,6 +476,31 @@ function UndoToast({
       cancel?.();
     };
   }, [ready, shown, hasAction, lasts, schedule]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    sinkAway();
+    // Its action stays live while it sinks and holds, so a late tap undoes instead of opening what lies under it.
+    return schedule(() => {
+      closeEvent();
+    }, plateToast.leaves + plateToast.holds);
+  }, [leaving, schedule]);
+
+  const tokens = useTokens();
+  const key = useSchemeColors('light');
+  const countdownStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
+  const countdown = counting ? (
+    <Animated.View
+      testID="undo-toast-countdown"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.countdown,
+        { backgroundColor: plate ? key.accent : tokens.colors.accent },
+        countdownStyle,
+      ]}
+    />
+  ) : undefined;
 
   const inStyle = useAnimatedStyle(() => {
     // Under Reduce Motion it fades in place; otherwise it slides, fully opaque,
@@ -474,9 +533,14 @@ function UndoToast({
       ]}
     >
       {plate ? (
-        <PlateFace content={content} messageRef={messageRef} onAction={close} />
+        <PlateFace
+          content={content}
+          messageRef={messageRef}
+          onAction={close}
+          countdown={countdown}
+        />
       ) : (
-        <ToastFace message={content.message} messageRef={messageRef}>
+        <ToastFace message={content.message} messageRef={messageRef} countdown={countdown}>
           {'onUndo' in content && <UndoButton {...content} onPress={close} />}
         </ToastFace>
       )}
@@ -492,10 +556,13 @@ function UndoToast({
 export function ToastFace({
   message,
   messageRef,
+  countdown,
   children,
 }: {
   message: string;
   messageRef?: Ref<HostInstance> | undefined;
+  /** The bar that runs down along its foot while a toast with an undo stays. */
+  countdown?: ReactNode;
   children?: ReactNode;
 }) {
   const tokens = useTokens();
@@ -521,6 +588,9 @@ export function ToastFace({
         height="100%"
         style={styles.tail}
       />
+      {countdown !== undefined && (
+        <View style={[styles.countdownTrack, { left: round }]}>{countdown}</View>
+      )}
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
       <Text
         {...roleTextSize('toast')}
@@ -538,33 +608,59 @@ export function ToastFace({
 
 /**
  * The face of the plate toast (XSaved): the key ink plate with its corners
- * round in both Themes, the message in the key cream, and the action, if any,
- * in red capitals at the end; the action runs, then the toast closes.
+ * round, the message in the key cream, and the action, if any, in red
+ * capitals at the end; the action runs, then the toast closes. On the dark
+ * Theme, whose background is near the ink, the plate takes the raised dark
+ * surface and a hairline edge, so it never melts into the screen.
  */
 function PlateFace({
   content,
   messageRef,
   onAction,
+  countdown,
 }: {
   content: PlateToastContent;
   messageRef: Ref<HostInstance>;
   onAction: () => void;
+  countdown: ReactNode;
 }) {
   const tokens = useTokens();
   const key = useSchemeColors('light');
   const { voice } = useEdition();
   const { action } = content;
+  const dark = tokens.colorScheme === 'dark';
   return (
-    <View style={[styles.plate, { backgroundColor: key.ink }]}>
-      <Text
-        {...roleTextSize('toast')}
+    <View
+      style={[
+        styles.plate,
+        dark
+          ? {
+              backgroundColor: tokens.colors.surfaceSunken,
+              borderColor: tokens.colors.line,
+              borderWidth: StyleSheet.hairlineWidth,
+            }
+          : { backgroundColor: key.ink },
+      ]}
+    >
+      {countdown !== undefined && (
+        <View style={[styles.countdownTrack, styles.plateTrack]}>{countdown}</View>
+      )}
+      {/* A long name in «» shrinks to its line rather than break or leave its closing mark alone (A-04). */}
+      <View
         ref={messageRef}
-        testID="undo-toast-message"
+        accessible
+        accessibilityLabel={content.message}
         {...voice}
-        style={[styles.message, typeStyle('toast', tokens), { color: key.background }]}
+        style={styles.message}
       >
-        {content.message}
-      </Text>
+        <WholeWordsText
+          {...roleTextSize('toast')}
+          testID="undo-toast-message"
+          text={withQuotesHeld(content.message)}
+          typeRole="toast"
+          style={[typeStyle('toast', tokens), { color: key.background }]}
+        />
+      </View>
       {action !== undefined && (
         <Pressable
           testID="undo-toast-action"
@@ -588,6 +684,14 @@ function PlateFace({
       )}
     </View>
   );
+}
+
+/** No line may break between a word and a quotation mark it is held in, so «» never stand alone (A-04). */
+const WORD_JOINER = '\u2060';
+
+/** The message with each «» joined to the word it opens or closes. */
+function withQuotesHeld(message: string): string {
+  return message.replace(/«(\S)/g, `«${WORD_JOINER}$1`).replace(/(\S)»/g, `$1${WORD_JOINER}»`);
 }
 
 /** The toast's undo button: undoes what just happened, then closes the toast. */
@@ -665,7 +769,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingVertical: space[3] + 2,
     borderRadius: plateToast.radius,
+    overflow: 'hidden',
   },
+  // The countdown runs along the toast's foot; its track places it, the bar inside shrinks to its left end.
+  countdownTrack: {
+    position: 'absolute',
+    bottom: 0,
+    right: TAIL,
+    height: plateToast.countdown,
+  },
+  plateTrack: { left: 0, right: 0 },
+  countdown: { flex: 1, transformOrigin: 'left' },
   undo: {
     height: undoToast.undoHeight,
     paddingLeft: space[3],

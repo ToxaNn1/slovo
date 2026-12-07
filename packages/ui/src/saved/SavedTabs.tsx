@@ -1,9 +1,10 @@
-import { useId } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useEffectEvent, useId, useRef } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Chip } from '../primitives/Chip';
 import { useTokens } from '../providers/TokensProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import { savedHeader, space } from '../tokens';
 
 /** A tab of the Saved screen: a list, its count and how VoiceOver reads them. */
@@ -18,7 +19,9 @@ export interface SavedTab<Id extends string> {
  * The Saved screen's tabs in a row that scrolls across: a chip per list with
  * its count, the active one filled ink. The row fades out into the
  * background at its right edge, so a tab past it reads as more to scroll to.
- * A tap on a tab asks to show its list.
+ * A tap on a tab asks to show its list. The row scrolls the active tab whole
+ * into view, clear of the fade: at once when it first shows, with a glide when
+ * the active tab changes (none under Reduce Motion).
  */
 export function SavedTabs<Id extends string>({
   tabs,
@@ -34,9 +37,40 @@ export function SavedTabs<Id extends string>({
 }) {
   const { colors } = useTokens();
   const gradient = useId();
+  const reduceMotion = useReduceMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
+  /** Where each tab sits in the row, and the row's own width and scroll, as laid out. */
+  const places = useRef(new Map<Id, { x: number; width: number }>());
+  const view = useRef({ width: 0, x: 0 });
+  /** Whether the row has shown its active tab once: the first time it jumps there. */
+  const shown = useRef(false);
+  function bringActiveIntoView() {
+    const place = places.current.get(active);
+    const { width, x } = view.current;
+    if (place === undefined || width === 0) return;
+    const animated = shown.current && !reduceMotion;
+    shown.current = true;
+    const end = place.x + place.width + savedHeader.fade;
+    if (end > x + width) scroll.current?.scrollTo({ x: end - width, animated });
+    else if (place.x < x)
+      scroll.current?.scrollTo({ x: Math.max(0, place.x - space[5]), animated });
+  }
+  const onActiveChange = useEffectEvent(bringActiveIntoView);
+  useEffect(() => {
+    onActiveChange();
+  }, [active]);
   return (
     <View style={styles.frame}>
       <ScrollView
+        ref={scroll}
+        onLayout={(event) => {
+          view.current.width = event.nativeEvent.layout.width;
+          bringActiveIntoView();
+        }}
+        onScroll={(event) => {
+          view.current.x = event.nativeEvent.contentOffset.x;
+        }}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID={`${testID}-row`}
@@ -45,17 +79,25 @@ export function SavedTabs<Id extends string>({
         contentContainerStyle={styles.row}
       >
         {tabs.map((tab) => (
-          <Chip
+          <View
             key={tab.id}
-            testID={`${testID}-${tab.id}`}
-            label={tab.label}
-            count={tab.count}
-            accessibilityLabel={tab.accessibilityLabel}
-            on={tab.id === active}
-            onPress={() => {
-              onSelect(tab.id);
+            onLayout={(event) => {
+              const { x, width } = event.nativeEvent.layout;
+              places.current.set(tab.id, { x, width });
+              if (tab.id === active) bringActiveIntoView();
             }}
-          />
+          >
+            <Chip
+              testID={`${testID}-${tab.id}`}
+              label={tab.label}
+              count={tab.count}
+              accessibilityLabel={tab.accessibilityLabel}
+              on={tab.id === active}
+              onPress={() => {
+                onSelect(tab.id);
+              }}
+            />
+          </View>
         ))}
       </ScrollView>
       <Svg testID={`${testID}-fade`} pointerEvents="none" style={styles.fade}>

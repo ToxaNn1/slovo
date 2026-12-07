@@ -10,6 +10,7 @@ import {
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { Wedge } from '../primitives/Wedge';
 import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/WholeLines';
@@ -182,7 +183,9 @@ const SOURCE_TAB = { key: 'source', own: undefined } as const;
  * its lines, and the clip ends under the lowest that fits above the link
  * (`wholeLinesCut`). A tap on it opens the whole content in a
  * scroll inside the room, so the card keeps its frame and only the card
- * scrolls, never the page; «Сховати» takes «Детальніше»'s place
+ * scrolls, never the page, with a sign at its foot while more lies below
+ * (`<testID>-tab-scroll-more`); content whose clamp would show one line at
+ * most opens so at once, with no link; «Сховати» takes «Детальніше»'s place
  * in the room under the scroll, which fills the rest of the room, and clamps
  * the content to the frame again at once. The card measures the
  * drawn height against the room once both are laid out, on the render after
@@ -231,9 +234,10 @@ function FitPanel({
           : { size: smaller, clamped: false },
     });
   }
-  // «Детальніше» opens the tab at the size it was tapped on, until «Сховати», another tab or font size.
-  const [openAt, setOpenAt] = useState<string | undefined>(undefined);
-  const open = fitNow.clamped && openAt === drawnAt;
+  // «Детальніше» opens the tab at the size it was tapped on, until «Сховати», another tab or font size;
+  // `auto` when the clamp would show too little to offer it (below).
+  const [opened, setOpened] = useState<{ at: string; auto: boolean } | undefined>(undefined);
+  const open = fitNow.clamped && opened?.at === drawnAt;
   const clamped = fitNow.clamped && !open;
   // Clamped content shows whole lines only, «Детальніше» right under the last of them.
   const { lines, report } = useDrawnLines();
@@ -247,6 +251,13 @@ function FitPanel({
   const hides =
     cut !== undefined && (lines.length === 0 || lines.some((line) => line.bottom > cut));
   const withMore = clamped && hides;
+  // A text so large that the clamp shows one line at most over «Детальніше» (the largest system
+  // text on the SE) opens into its scroll at once, with no link, so the whole room is text
+  // (app pass 07.12, B-30).
+  const shownLines = cut === undefined ? 0 : lines.filter((line) => line.bottom <= cut).length;
+  if (withMore && lines.length > 0 && shownLines <= 1) setOpened({ at: drawnAt, auto: true });
+  // The opened scroll shows that more of it lies below (app pass 07.12, B-19).
+  const scrollMore = useScrollMore();
   // The last line shown fades out at the end of its text, which goes on under «Детальніше»; a block never fades.
   const lastShown = cut === undefined ? undefined : lastLineShown(cut, lines);
   const fadeWidth =
@@ -254,6 +265,7 @@ function FitPanel({
   // How far down the content the opened scroll has reached, for the tab and size it was drawn at.
   const [scrolled, setScrolled] = useState<{ at: string; depth: number } | undefined>(undefined);
   const onScrolledTo = (depth: number) => {
+    scrollMore.onScrolledTo(depth);
     setScrolled((was) =>
       was?.at === drawnAt && was.depth >= depth ? was : { at: drawnAt, depth },
     );
@@ -323,16 +335,29 @@ function FitPanel({
           «Детальніше»'s place under it, so the scroll fills the room down to the link (owner 13.11). */}
       {open ? (
         <>
-          <PagerScrollView
-            testID={`${testID}-tab-scroll`}
-            contentContainerStyle={styles.scrolled}
-            onScrolledTo={onScrolledTo}
-          >
-            {content}
-          </PagerScrollView>
-          {link('less', true, () => {
-            setOpenAt(undefined);
-          })}
+          <View style={styles.scrollBox}>
+            <PagerScrollView
+              testID={`${testID}-tab-scroll`}
+              contentContainerStyle={styles.scrolled}
+              onLayout={scrollMore.onLayout}
+              onContentSizeChange={scrollMore.onContentSizeChange}
+              onScrolledTo={onScrolledTo}
+            >
+              {content}
+            </PagerScrollView>
+            {ground !== undefined && (
+              <ScrollMoreHint
+                more={scrollMore.more}
+                color={ground}
+                ink={tokens.colors.muted}
+                testID={`${testID}-tab-scroll-more`}
+              />
+            )}
+          </View>
+          {!opened.auto &&
+            link('less', true, () => {
+              setOpened(undefined);
+            })}
         </>
       ) : clamped ? (
         // The clip stays while clamped, so the content keeps its lines whether «Детальніше» shows or not.
@@ -355,7 +380,7 @@ function FitPanel({
           </View>
           {withMore &&
             link('more', false, () => {
-              setOpenAt(drawnAt);
+              setOpened({ at: drawnAt, auto: false });
             })}
         </>
       ) : (
@@ -441,6 +466,8 @@ const styles = StyleSheet.create({
   // A little air between the last whole line, or the scroll, and the link, both in the room (owner 13.11).
   link: { alignSelf: 'flex-start', marginTop: entryCardFrame.moreGap },
   content: { gap: entryCardFrame.panelGap },
+  // The opened scroll fills the room down to «Сховати», its sign of more over its foot.
+  scrollBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   // The opened tab's text keeps clear of the scroll bar at the room's right edge (owner 14.11).
   scrolled: { paddingRight: entryCardFrame.scrollGutter },
   // While it fits, the content takes no room of its own, so the frame keeps its height.

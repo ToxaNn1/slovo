@@ -92,12 +92,15 @@ export function CollectionCard({
         height={collectionCard.mark}
       />
       <View style={styles.text}>
-        {/* The name shrinks to two lines of whole words; the card grows with a larger text (#2257). */}
+        {/* The name takes up to three lines of whole words at the size of its neighbours, shrinking
+            no further than `nameFloor` and ending in «…» past it; the card grows with a larger text
+            (#2257, app pass 07.12). */}
         <WholeWordsText
           {...roleTextSize('collectionCardName')}
           text={name}
           typeRole="collectionCardName"
-          lines={2}
+          lines={collectionCard.nameLines}
+          leastScale={collectionCard.nameFloor}
           style={[typeStyle('collectionCardName', tokens), { color: paint.ink }]}
         />
         <Text

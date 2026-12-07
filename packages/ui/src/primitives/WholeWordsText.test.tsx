@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react-native';
 import { FontSizeProvider } from '../providers/FontSizeProvider';
 import { coreTokens, titleScale, typeRoles, typeStyle } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
+import { widthScale } from './TextFit';
 import { WholeWordsText } from './WholeWordsText';
 
 /** Lays the text's line out `width` wide. */
@@ -278,5 +279,84 @@ describe('WholeWordsText', () => {
 
     expect(screen.getByTestId('asked')).toHaveProp('ellipsizeMode', 'tail');
     expect(screen.getByTestId('plain')).not.toHaveProp('ellipsizeMode');
+  });
+
+  describe('with a least scale (07.12 pass: iOS ignores minimumFontScale and shrank a name to 4 pt)', () => {
+    const role = typeRoles.collectionCardName;
+
+    async function renderName(text: string) {
+      await render(
+        <WholeWordsText
+          testID="name"
+          text={text}
+          typeRole="collectionCardName"
+          lines={3}
+          leastScale={0.8}
+          style={typeStyle('collectionCardName', coreTokens)}
+        />,
+      );
+    }
+
+    it('keeps a phrase that fits its lines at its size, never shrinking it natively', async () => {
+      await renderName('Rarest words for letters');
+      await layOut('name', 150);
+      await measureWords('name', 120);
+      await countLines('name', 3);
+
+      const name = screen.getByTestId('name');
+      expect(name).not.toHaveStyle({ opacity: 0 });
+      expect(name).toHaveStyle({ fontSize: role.size });
+      expect(name.props['adjustsFontSizeToFit']).toBeFalsy();
+      expect(name.props['numberOfLines']).toBe(3);
+    });
+
+    it('keeps a word wider than the least scale whole, and shows the phrase at its size', async () => {
+      await renderName('Rarest words for letters to grandma');
+      await layOut('name', 150);
+      await measureWords('name', 300);
+      await countLines('name', 4);
+
+      const name = screen.getByTestId('name');
+      expect(name).not.toHaveStyle({ opacity: 0 });
+      expect(name).toHaveStyle({ fontSize: role.size * widthScale(150, 300) });
+    });
+
+    it('draws a phrase too long for its lines at the least scale, ending in «…» past it', async () => {
+      await renderName('Rarest words for letters to grandma');
+      await layOut('name', 150);
+      await measureWords('name', 120);
+      await countLines('name', 4);
+      // Still four lines at the least scale: drawn there, shown, with «…».
+      await countLines('name', 4);
+
+      const name = screen.getByTestId('name');
+      expect(name).not.toHaveStyle({ opacity: 0 });
+      expect(name).toHaveStyle({ fontSize: role.size * 0.8 });
+      expect(name.props['adjustsFontSizeToFit']).toBeFalsy();
+      expect(name.props['ellipsizeMode']).toBe('tail');
+    });
+  });
+
+  it('sizes a short label by the widest word of the labels sharing its size', async () => {
+    const role = typeRoles.recapLabelMarked;
+    await render(
+      <WholeWordsText
+        testID="label"
+        text="Known"
+        sharedWords={['seen', 'Known', 'reviewed']}
+        typeRole="recapLabelMarked"
+        style={typeStyle('recapLabelMarked', coreTokens)}
+      />,
+    );
+    const words = screen.getByTestId('label-words', { includeHiddenElements: true });
+    expect(words).toHaveTextContent('seen\nKnown\nreviewed');
+
+    await layOut('label', 100);
+    // «reviewed», the widest of them, is 160 wide: «Known» is drawn at its size too.
+    await measureWords('label', 160);
+
+    const label = screen.getByTestId('label');
+    expect(label).toHaveTextContent('Known');
+    expect(label).toHaveStyle({ fontSize: role.size * widthScale(100, 160) });
   });
 });

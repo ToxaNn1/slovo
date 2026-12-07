@@ -21,7 +21,10 @@ function handSchedule() {
     delays: () => waiting.filter((job) => !job.cancelled).map((job) => job.delay),
     runAll: async () => {
       await act(async () => {
-        for (const job of waiting.filter((each) => !each.cancelled)) job.run();
+        for (const job of waiting.filter((each) => !each.cancelled)) {
+          job.cancelled = true;
+          job.run();
+        }
         await Promise.resolve();
       });
     },
@@ -69,6 +72,16 @@ function toastNow(): { below: number; opacity: number } {
   return { below: style.transform?.[0]?.translateY ?? 0, opacity: style.opacity ?? 1 };
 }
 
+/** The countdown bar's share of its full width. */
+function barLeft(): number | undefined {
+  const style = getAnimatedStyle(
+    screen.getByTestId('undo-toast-countdown', { includeHiddenElements: true }),
+  ) as {
+    transform?: { scaleX?: number }[];
+  };
+  return style.transform?.[0]?.scaleX;
+}
+
 function reduceMotion(on: boolean) {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(on);
 }
@@ -83,7 +96,7 @@ describe('the plate toast', () => {
     jest.restoreAllMocks();
   });
 
-  it('says its message and hides after 3.2 s', async () => {
+  it('says its message, sinks away after 3.2 s and holds its place 0.3 s more', async () => {
     const clock = handSchedule();
     await openToast({ look: 'plate', message: 'Link copied.' }, clock.schedule);
 
@@ -92,7 +105,73 @@ describe('the plate toast', () => {
     expect(clock.delays()).toEqual([3200]);
     await clock.runAll();
 
+    expect(clock.delays()).toEqual([700]);
+    expect(screen.getByTestId('undo-toast')).toBeOnTheScreen();
+    await clock.runAll();
+
     expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('holds «» to the name they quote, so a closing mark never wraps alone', async () => {
+    await openToast({ look: 'plate', message: 'Made «Very long name».' }, handSchedule().schedule);
+
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
+      'Made «\u2060Very long name\u2060».',
+    );
+    expect(screen.getByLabelText('Made «Very long name».')).toBeOnTheScreen();
+  });
+
+  it('sinks back 30 pt as it fades out', async () => {
+    reduceMotion(false);
+    const clock = handSchedule();
+    await openToast({ look: 'plate', message: 'Renamed.' }, clock.schedule);
+    await passTime(400);
+    await clock.runAll();
+    await passTime(400);
+
+    expect(toastNow()).toEqual({ below: 30, opacity: 0 });
+  });
+
+  it('still undoes on a late tap while it sinks away', async () => {
+    const onPress = jest.fn();
+    const clock = handSchedule();
+    await openToast(
+      { look: 'plate', message: 'Deleted.', action: { label: 'Undo', onPress } },
+      clock.schedule,
+    );
+    await clock.runAll();
+    await passTime(600);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('runs a countdown bar down along its foot while its action waits', async () => {
+    reduceMotion(false);
+    await openToast(
+      { look: 'plate', message: 'Deleted.', action: { label: 'Undo', onPress: jest.fn() } },
+      handSchedule().schedule,
+    );
+    await passTime(0);
+
+    expect(barLeft()).toBe(1);
+    await passTime(1600);
+
+    expect(barLeft()).toBeCloseTo(0.5, 1);
+  });
+
+  it('shows no countdown without an action, or under Reduce Motion', async () => {
+    reduceMotion(true);
+    await openToast(
+      { look: 'plate', message: 'Deleted.', action: { label: 'Undo', onPress: jest.fn() } },
+      handSchedule().schedule,
+    );
+
+    expect(
+      screen.queryByTestId('undo-toast-countdown', { includeHiddenElements: true }),
+    ).toBeNull();
   });
 
   it('rises 30 pt as it fades in over 0.4 s', async () => {

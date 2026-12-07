@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { sheetLayout } from '../tokens';
-import { BottomSheet } from './BottomSheet';
+import { BottomSheet, SheetScrollView } from './BottomSheet';
 import { Button } from './Button';
 import { SheetTitle } from './SheetParts';
 
@@ -23,6 +23,8 @@ export function TitledSheet({
   onDismissed,
   children,
   aside,
+  titleLines,
+  topKey,
   testID,
 }: {
   visible: boolean;
@@ -35,23 +37,33 @@ export function TitledSheet({
   children: ReactNode;
   /** What stands at the right of the title plate, on its line, such as the Due Quiz's place. */
   aside?: ReactNode;
+  /** The most lines of the title plate, its last cut short with «…»: a name that may be one long word keeps to one. */
+  titleLines?: number | undefined;
+  /** When it changes, the content scrolls back to its top, as the Due Quiz's next Word. */
+  topKey?: string | number | undefined;
   testID?: string | undefined;
 }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
       {aside === undefined ? (
-        <SheetTitle>{title}</SheetTitle>
+        <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
       ) : (
         <View style={styles.head}>
           <View style={styles.titlePlace}>
-            <SheetTitle>{title}</SheetTitle>
+            <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
           </View>
           {aside}
         </View>
       )}
-      <View style={styles.content} testID={testID === undefined ? undefined : `${testID}-content`}>
+      {/* The content scrolls when the sheet reaches the screen's height, as the Due Quiz at the
+          largest text on iPhone SE, so «Далі» and the cancel button stay in reach (app pass 07.12). */}
+      <SheetScrollView
+        contentContainerStyle={styles.content}
+        topKey={topKey}
+        testID={testID === undefined ? undefined : `${testID}-content`}
+      >
         {children}
-      </View>
+      </SheetScrollView>
       <Button
         variant="ghost"
         label={cancelLabel}

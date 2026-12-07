@@ -37,6 +37,7 @@ import { FeedNoticeCard } from './FeedNoticeCard';
 import { useShortFeed } from './feed-short';
 import { DigitText } from '../primitives/DigitText';
 import { WeekDots } from '../primitives/WeekDots';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 const { enter, pop, fold } = weeklyRecapPage;
 const popEasing = bezier(motion.pop.easing);
@@ -109,6 +110,8 @@ export function WeeklyRecapCard({
             ? []
             : [{ key, value, shows, label: words[key], spoken: words.spoken[key] }],
         );
+  // Every label at one size: the widest word of them all sets it (app pass 07.12).
+  const labelWords = numbers.flatMap(({ label }) => label.split(' '));
   return (
     <Animated.View
       testID="weekly-recap"
@@ -196,6 +199,7 @@ export function WeeklyRecapCard({
                       value={value}
                       shows={shows}
                       label={label}
+                      labelWords={labelWords}
                       spoken={spoken}
                       marked={key === 'streak'}
                     />
@@ -302,6 +306,7 @@ function RecapNumber({
   value,
   shows,
   label,
+  labelWords,
   spoken,
   testID,
   index,
@@ -311,6 +316,8 @@ function RecapNumber({
   /** The number as the tile shows it, or the goal days as seven dots. */
   shows: string | { readonly weekDays: number };
   label: string;
+  /** The words of every label in the grid, so all of them share one size. */
+  labelWords: readonly string[];
   /** What VoiceOver reads for the number, in the Edition's plural forms. */
   spoken: Plural;
   testID: string;
@@ -357,15 +364,16 @@ function RecapNumber({
           height={typeRoles.recapNumber.lineHeight}
         />
       )}
-      <Text
-        style={[
-          // Every label in full ink, so it reads as well as its number.
-          typeStyle('recapLabelMarked', tokens),
-          { color: ink },
-        ]}
-      >
-        {label}
-      </Text>
+      {/* A label never breaks inside a word: at the largest system text it shrinks to its widest
+          word (app pass 07.12). */}
+      <WholeWordsText
+        {...roleTextSize('recapLabelMarked')}
+        text={label}
+        sharedWords={labelWords}
+        typeRole="recapLabelMarked"
+        // Every label in full ink, so it reads as well as its number.
+        style={[typeStyle('recapLabelMarked', tokens), { color: ink }]}
+      />
     </Animated.View>
   );
 }

@@ -191,6 +191,7 @@ export function DueQuizSheet({
       onClose={onClose}
       onDismissed={onDismissed}
       testID="due-quiz"
+      topKey={place}
       aside={
         question === undefined ? undefined : (
           <DigitText

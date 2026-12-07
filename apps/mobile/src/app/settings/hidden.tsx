@@ -2,6 +2,7 @@ import {
   BackHeader,
   Button,
   rowPadding,
+  scrollToTopRoom,
   space,
   STACK_AT_FONT_SCALE,
   typeStyle,
@@ -13,7 +14,7 @@ import {
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
 import { useHiddenScreenModel, useHiddenShow } from '@/mix/hidden';
@@ -44,6 +45,7 @@ function HiddenList() {
   const router = useRouter();
   const scroll = useListScroll<FlatList<HiddenRowModel>>();
   const { list: listRef, onScroll: onListScroll } = scroll;
+  const { bottom } = useSafeAreaInsets();
 
   return (
     <SafeAreaView
@@ -56,7 +58,8 @@ function HiddenList() {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
-        contentContainerStyle={styles.content}
+        // The last row scrolls clear of «Нагору», which sits over the home indicator.
+        contentContainerStyle={[styles.content, { paddingBottom: scrollToTopRoom + bottom }]}
         data={rows}
         keyExtractor={({ testID }) => testID}
         renderItem={({ item, index }) => (
@@ -177,7 +180,7 @@ function HiddenRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  content: { paddingHorizontal: space[4] },
   header: { paddingTop: space[2], paddingBottom: space[3] },
   titles: { gap: space[2], paddingTop: space[2] },
   empty: { marginTop: space[6] },

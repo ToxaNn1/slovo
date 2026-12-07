@@ -124,39 +124,43 @@ export function QuizOption({
           >
             {meaning}
           </Text>
-          {look === 'right' && (
-            <Svg
-              testID={`${testID}-check`}
-              width={quizOption.check.width}
-              height={quizOption.check.height}
-              viewBox="0 0 26 22"
-            >
-              <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={ink} />
-            </Svg>
-          )}
-          {look === 'wrong' && (
-            <Svg
-              testID={`${testID}-cross`}
-              width={quizOption.cross}
-              height={quizOption.cross}
-              viewBox="0 0 20 20"
-            >
-              <Polygon
-                points="3,0 10,7 17,0 20,3 13,10 20,17 17,20 10,13 3,20 0,17 7,10 0,3"
-                fill={ink}
-              />
-            </Svg>
-          )}
-          {(look === 'rest' || look === 'dimmed') && mark !== undefined && (
-            <Text
-              {...roleTextSize('dueQuizMark')}
-              {...voice}
-              importantForAccessibility="no"
-              style={[typeStyle('dueQuizMark', tokens), { color: ink }]}
-            >
-              {mark}
-            </Text>
-          )}
+          {/* The end of the line keeps the check's room in every look, so the meaning never wraps
+              afresh when the check or the cross comes (app pass 07.12, A-09). */}
+          <View style={styles.end}>
+            {look === 'right' && (
+              <Svg
+                testID={`${testID}-check`}
+                width={quizOption.check.width}
+                height={quizOption.check.height}
+                viewBox="0 0 26 22"
+              >
+                <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={ink} />
+              </Svg>
+            )}
+            {look === 'wrong' && (
+              <Svg
+                testID={`${testID}-cross`}
+                width={quizOption.cross}
+                height={quizOption.cross}
+                viewBox="0 0 20 20"
+              >
+                <Polygon
+                  points="3,0 10,7 17,0 20,3 13,10 20,17 17,20 10,13 3,20 0,17 7,10 0,3"
+                  fill={ink}
+                />
+              </Svg>
+            )}
+            {(look === 'rest' || look === 'dimmed') && mark !== undefined && (
+              <Text
+                {...roleTextSize('dueQuizMark')}
+                {...voice}
+                importantForAccessibility="no"
+                style={[typeStyle('dueQuizMark', tokens), { color: ink }]}
+              >
+                {mark}
+              </Text>
+            )}
+          </View>
         </PressedTile>
       </Animated.View>
     </View>
@@ -174,6 +178,7 @@ const styles = StyleSheet.create({
     borderWidth: quizOption.border,
   },
   meaning: { flexShrink: 1 },
+  end: { minWidth: quizOption.check.width, alignItems: 'flex-end' },
   struck: { textDecorationLine: 'line-through' },
   dimmed: { opacity: quizOption.dimmedOpacity },
   sunk: { transform: [{ translateY: wrong.sink }] },

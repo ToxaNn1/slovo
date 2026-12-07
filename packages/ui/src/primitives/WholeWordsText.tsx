@@ -56,6 +56,8 @@ export function WholeWordsText({
   lines,
   stepped = false,
   ellipsis = false,
+  leastScale,
+  sharedWords,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
@@ -68,6 +70,17 @@ export function WholeWordsText({
   stepped?: boolean | undefined;
   /** Whether a text that does not fit even shrunk at the smallest step ends in «…». */
   ellipsis?: boolean | undefined;
+  /**
+   * The least share of its size a phrase off the scale shrinks to for its `lines`: one too long
+   * for them there ends in «…» on the last, rather than shrink out of reading. Its widest word
+   * always fits its line whole, even below it.
+   */
+  leastScale?: number | undefined;
+  /**
+   * The words of every text that shares this one's size, as the labels of a row of tiles: the
+   * widest of them sets the size, so each text is drawn at the same size (app pass 07.12).
+   */
+  sharedWords?: readonly string[] | undefined;
   /** The type role the text is set in. */
   typeRole: TypeRole;
   /** The size to start from, the largest it is drawn at: the role's own unless given. */
@@ -105,15 +118,26 @@ export function WholeWordsText({
     : [size.fontSize];
   const floor = steps.length - 1;
   // The step tried counts only for the text, start size and lines it was tried for.
-  const fitKey = [text, size.fontSize, lines ?? ''].join('|');
+  // The words measured for the size: the text's own, or those of the texts sharing its size.
+  const measured = sharedWords ?? words;
+  const fitKey = [text, size.fontSize, lines ?? '', measured.join(' ')].join('|');
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   const step = fit.key === fitKey ? fit.step : 0;
   const triedAt = [fitKey, step].join('|');
   // The line's width, and the widest word as measured at the size tried.
-  const { room: lineWidth, widest, scale, onRoomLayout, onMeasureLayout } = useTextFit(triedAt);
+  // A text off the scale measures its words at its full size at every step, so their width holds.
+  const {
+    room: lineWidth,
+    widest,
+    scale,
+    onRoomLayout,
+    onMeasureLayout,
+  } = useTextFit(stepped ? triedAt : fitKey);
   const [lineCount, setLineCount] = useState<{ at: string; count: number }>();
-  // A stepped phrase with `lines` must also fit them; a single word fits its one line when it fits the width.
-  const maxLines = stepped && lines !== undefined && phrase ? lines : undefined;
+  // A phrase with `lines`, stepped or with a least scale, must also fit them; a single word fits
+  // its one line when it fits the width.
+  const floored = leastScale !== undefined && !stepped;
+  const maxLines = (stepped || floored) && lines !== undefined && phrase ? lines : undefined;
   // A word that fits keeps the size: in a view that hugs the text, a smaller size would narrow
   // the view and shrink it again.
   const wordFits =
@@ -143,22 +167,39 @@ export function WholeWordsText({
     return fitting === -1 ? floor : fitting;
   };
   if (stepped && fits === false && step < floor) setFit({ key: fitKey, step: nextStep() });
+  // A phrase with a least scale too long for its lines at its widest word's size is tried once
+  // more at that scale, when it is smaller: iOS ignores `minimumFontScale` and would shrink it to a
+  // few points (07.12 pass). Its widest word always fits whole.
+  const wordRatio = scale ?? 1;
+  const floorBelow = leastScale !== undefined && wordRatio > leastScale;
+  if (floored && linesFit === false && step === 0 && floorBelow) setFit({ key: fitKey, step: 1 });
   const atFloor = stepped && fits === false && step >= floor;
-  const settled = fits === true || (fits === false && (!stepped || step >= floor));
+  const settled = floored
+    ? wordFits !== undefined &&
+      (linesFit === true || (linesFit === false && (step > 0 || !floorBelow)))
+    : fits === true || (fits === false && (!stepped || step >= floor));
   // A text off the scale too wide for its line shrinks just enough for its widest word.
-  const ratio = stepped ? (steps[step] ?? size.fontSize) / size.fontSize : (scale ?? 1);
+  const ratio = stepped
+    ? (steps[step] ?? size.fontSize) / size.fontSize
+    : floored && step > 0 && floorBelow
+      ? leastScale
+      : wordRatio;
 
   const props = {
     ...given,
-    ...(lines === undefined && !atFloor
-      ? {}
-      : {
-          // Without `lines`, a phrase too big at the floor shrinks to a line per word at most.
-          numberOfLines: phrase ? (lines ?? words.length) : 1,
-          adjustsFontSizeToFit: true,
-          minimumFontScale: stepped ? FLOOR_SHRINK : LINES_SHRINK,
-        }),
-    ...(ellipsis ? { ellipsizeMode: 'tail' as const } : {}),
+    ...(floored
+      ? // No native shrink: iOS would ignore the least scale. The scale is set here, and what
+        // still runs past the lines ends in «…».
+        { numberOfLines: phrase ? (lines ?? words.length) : 1 }
+      : lines === undefined && !atFloor
+        ? {}
+        : {
+            // Without `lines`, a phrase too big at the floor shrinks to a line per word at most.
+            numberOfLines: phrase ? (lines ?? words.length) : 1,
+            adjustsFontSizeToFit: true,
+            minimumFontScale: stepped ? FLOOR_SHRINK : LINES_SHRINK,
+          }),
+    ...(ellipsis || floored ? { ellipsizeMode: 'tail' as const } : {}),
   };
   const sized = (at: number) => {
     const drawn = { fontSize: size.fontSize * at, lineHeight: size.lineHeight * at };
@@ -238,7 +279,7 @@ export function WholeWordsText({
           onTextLayout={onMeasureLayout}
           style={[style, sized(stepped ? ratio : 1)]}
         >
-          {words.join('\n')}
+          {measured.join('\n')}
         </Text>
       </UnseenMeasure>
       {/* The whole text on the line's width at the size tried, to count its lines. */}

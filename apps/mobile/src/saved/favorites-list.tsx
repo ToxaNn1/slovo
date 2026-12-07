@@ -1,6 +1,6 @@
 import { MascotAs } from '@/mascot/mascot';
 import { withoutStress, type Favorite } from '@slovo/core';
-import { EmptyState, EntryRow, fill, space, useListScroll } from '@slovo/ui';
+import { EmptyState, EntryRow, fill, scrollToTopRoom, useListScroll } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet } from 'react-native';
 
@@ -90,5 +90,6 @@ export function FavoritesList({ header }: { header: ListHeader }) {
 
 const styles = StyleSheet.create({
   // The list grows to the screen, so an empty state sits in the middle of it.
-  content: { flexGrow: 1, paddingBottom: space[8] },
+  // The last row scrolls clear of «Нагору».
+  content: { flexGrow: 1, paddingBottom: scrollToTopRoom },
 });

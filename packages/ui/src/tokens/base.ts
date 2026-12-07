@@ -447,6 +447,10 @@ export const motion = {
    * passing by, easing in and out; the button fades in and out with `pop`.
    */
   scrollToTop: { duration: 650, easing: [0.45, 0, 0.25, 1] },
+  /** A row taken out of its list folds to nothing as it fades, and the rows under it close the gap. */
+  foldRow: { duration: 200, easing: [0.4, 0, 0.2, 1] },
+  /** A tile taken out of its grid shrinks to `resize` of its size as it fades. */
+  shrinkTile: { duration: 220, easing: [0.4, 0, 0.2, 1], resize: 0.8 },
   /** Under Reduce Motion every motion is this one fade. */
   reduceMotion: { duration: 300, easing: ease },
 } as const satisfies Record<
