@@ -341,7 +341,7 @@ describe('Search by meaning («За значенням»)', () => {
   it('lists the Words whose primary or further Definition contains the query, anywhere in it', async () => {
     const search = await searchOver({ words: pack.words });
 
-    expect(await byMeaningOf(search, 'ТИХ')).toEqual(['безгомінний', 'сумирний']);
+    expect(await byMeaningOf(search, 'ТИХ')).toEqual(['сумирний', 'безгомінний']);
     expect(await byMeaningOf(search, 'покій')).toEqual(['сумирний']);
   });
 
@@ -362,14 +362,14 @@ describe('Search by meaning («За значенням»)', () => {
     expect(await byMeaningOf(search, 'шумит')).toEqual(['тихий']);
   });
 
-  it('lists Words and Synonym Rows together, each closeness in the Edition’s alphabet', async () => {
+  it('lists Words and Synonym Rows together, ranked as one list', async () => {
     const search = await searchOver(pack);
 
-    expect(await byMeaningOf(search, 'тих')).toEqual(['безгомінний', 'іти', 'сумирний']);
+    expect(await byMeaningOf(search, 'тих')).toEqual(['сумирний', 'іти', 'безгомінний']);
   });
 
   // App pass 06.12: «кільце» put «напе́рсток» first, though its Definition has no «кільце».
-  it('lists the whole word first, then a word that starts with it, then the query inside a word', async () => {
+  it('lists the whole word first, then a word that starts with it, then the query inside a word, the start of a Definition first', async () => {
     const search = await searchOver({
       words: [
         word('w_ring', { lemma: 'обруч', primaryDefinition: 'Кільце з дерева чи металу.' }),
@@ -382,7 +382,36 @@ describe('Search by meaning («За значенням»)', () => {
       ],
     });
 
-    expect(await byMeaningOf(search, 'кільце')).toEqual(['ланка', 'обруч', 'наперсток', 'ореол']);
+    expect(await byMeaningOf(search, 'кільце')).toEqual(['обруч', 'ланка', 'наперсток', 'ореол']);
+  });
+
+  // App pass 06.12 item 40: «кільце» put «напе́рсток» (its 3rd sense) above «обруч».
+  it('lists a match in the first Definition above one in a later Definition, the start first', async () => {
+    const search = await searchOver({
+      words: [
+        word('w_thimble', {
+          lemma: 'наперсток',
+          primaryDefinition: 'Ковпачок, що надівають на палець під час шиття.',
+          extraDefinitions: ['Дуже мала кількість чого-небудь.', 'Металеве кільце в техніці.'],
+        }),
+        word('w_ring', { lemma: 'обруч', primaryDefinition: 'Кільце з дерева чи металу.' }),
+        word('w_round', { lemma: 'окілля', primaryDefinition: 'Кільце навколо чого-небудь.' }),
+        word('w_link', { lemma: 'ланка', primaryDefinition: 'Одне кільце ланцюга.' }),
+        word('w_band', {
+          lemma: 'бандаж',
+          primaryDefinition: 'Пов’язка.',
+          extraDefinitions: ['Кільце на колесі.'],
+        }),
+      ],
+    });
+
+    expect(await byMeaningOf(search, 'кільце')).toEqual([
+      'обруч',
+      'окілля',
+      'ланка',
+      'бандаж',
+      'наперсток',
+    ]);
   });
 
   it('gives at most 50', async () => {
@@ -417,8 +446,8 @@ describe('Search by meaning («За значенням»)', () => {
 
   it('leaves out Synonym Rows while the Edition turns them off, and all while Search is off', async () => {
     expect(await byMeaningOf(await searchOver(pack, { off: ['synonymRows'] }), 'тих')).toEqual([
-      'безгомінний',
       'сумирний',
+      'безгомінний',
     ]);
     expect(await byMeaningOf(await searchOver(pack, { off: ['search'] }), 'тих')).toEqual([]);
   });

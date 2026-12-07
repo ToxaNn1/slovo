@@ -49,8 +49,10 @@ export interface SearchResults {
   readonly tips: readonly Tip[];
   /**
    * «За значенням»: the Words whose Definition contains the query and the
-   * Synonym Rows that contain it, together in the Edition's alphabet by the
-   * Lemma or the dominant, without those the groups above list already.
+   * Synonym Rows that contain it, together: the whole word first, a match in
+   * the primary Definition above a later one, the start of a Definition above
+   * its inside, then in the Edition's alphabet by the Lemma or the dominant,
+   * without those the groups above list already.
    */
   readonly byMeaning: readonly (Word | SynonymRow)[];
 }
@@ -172,6 +174,33 @@ export function createSearch({
     }
     return best;
   };
+  /**
+   * How well a query matches an Entry's meaning texts, the best of them: the
+   * closeness first, then a match in the first text (a Word's primary
+   * Definition) above one in a later text, then one at the start of a text
+   * above one inside it. Each part is 0 for the better and higher for the worse.
+   */
+  interface MeaningRank {
+    readonly closeness: number;
+    readonly later: number;
+    readonly inside: number;
+  }
+  const byMeaningRank = (a: MeaningRank, b: MeaningRank) =>
+    a.closeness - b.closeness || a.later - b.later || a.inside - b.inside;
+  const meaningRank = (keys: readonly string[], query: string) =>
+    keys
+      .map((key, index) => ({ key, index }))
+      .filter(({ key }) => key.includes(query))
+      .map(({ key, index }) => ({
+        closeness: closeness(key, query),
+        later: index === 0 ? 0 : 1,
+        inside: key.startsWith(query) ? 0 : 1,
+      }))
+      .reduce((best, rank) => (byMeaningRank(rank, best) < 0 ? rank : best), {
+        closeness: 3,
+        later: 2,
+        inside: 2,
+      });
   const collator = new Intl.Collator(edition.languageTraits.sortLocale);
   const { latinKeys } = edition.languageTraits;
   /** The query as typed on the Edition's own keyboard layout, read through its Latin keys; none without them. */
@@ -258,12 +287,10 @@ export function createSearch({
                 !listed.has(entry.id) &&
                 meaningKeys.some((key) => key.includes(wanted)),
             )
-            .map((keyed) => ({
-              keyed,
-              closeness: Math.min(...keyed.meaningKeys.map((key) => closeness(key, wanted))),
-            }))
+            .map((keyed) => ({ keyed, rank: meaningRank(keyed.meaningKeys, wanted) }))
             .sort(
-              (a, b) => a.closeness - b.closeness || collator.compare(a.keyed.shown, b.keyed.shown),
+              (a, b) =>
+                byMeaningRank(a.rank, b.rank) || collator.compare(a.keyed.shown, b.keyed.shown),
             )
             .map(({ keyed }) => keyed)
             .slice(0, GROUP_LIMIT)
