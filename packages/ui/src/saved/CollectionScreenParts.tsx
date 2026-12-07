@@ -1,6 +1,7 @@
 import { withoutStress, type CollectionEntry } from '@slovo/core';
 import { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { EntryRow } from '../entries/EntryRow';
@@ -128,6 +129,7 @@ export function CollectionShareButton({
 }) {
   const { colors } = useTokens();
   const gradient = useId();
+  const { bottom } = useSafeAreaInsets();
   return (
     // The footer reaches `fade` up over the list and draws the fade inside its own box:
     // an Svg placed outside its parent's bounds never showed on iOS (01.12).
@@ -143,7 +145,16 @@ export function CollectionShareButton({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
       </Svg>
-      <View style={[styles.button, { backgroundColor: colors.background }]}>
+      {/* The button sits on the home indicator's edge, not a padding above it (07.12). */}
+      <View
+        style={[
+          styles.button,
+          {
+            backgroundColor: colors.background,
+            paddingBottom: Math.max(bottom, collectionScreen.footerBottom),
+          },
+        ]}
+      >
         <Button
           testID={testID}
           variant="inverse"
@@ -170,5 +181,5 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', justifyContent: 'space-between' },
   title: { marginTop: collectionScreen.titleTop, marginBottom: collectionScreen.countGap },
   footer: { marginTop: -collectionScreen.fade },
-  button: { paddingHorizontal: space[5], paddingVertical: collectionScreen.footerPadding },
+  button: { paddingHorizontal: space[5], paddingTop: collectionScreen.footerPadding },
 });

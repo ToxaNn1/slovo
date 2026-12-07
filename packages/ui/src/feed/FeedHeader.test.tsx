@@ -14,11 +14,9 @@ const strings = testStrings({
 
 async function renderHeader({
   hideStreak = false,
-  logo = 'wedge',
   onLogo,
 }: {
   hideStreak?: boolean;
-  logo?: 'wedge' | 'plate';
   onLogo?: { label: string; onPress: () => void };
 } = {}) {
   const onPress = jest.fn();
@@ -28,7 +26,6 @@ async function renderHeader({
         wordmark="SLOVO"
         today="Mon, 2 November"
         streak={<StatsPill streak={12} hideStreak={hideStreak} onPress={onPress} />}
-        logo={logo}
         onLogo={onLogo}
       />
     </EditionProvider>,
@@ -70,11 +67,9 @@ describe('FeedHeader', () => {
     expect(screen.getByRole('button', { name: 'SLOVO, home' })).toBeTruthy();
   });
 
-  it("plays the daily splash from the Dashboard's logo on its plate", async () => {
-    const onPress = jest.fn();
-    await renderHeader({ logo: 'plate', onLogo: { label: 'Play the splash', onPress } });
-    await fireEvent.press(screen.getByRole('button', { name: 'Play the splash' }));
-    expect(onPress).toHaveBeenCalledTimes(1);
+  it('shows the mark alone, with no name written beside it', async () => {
+    await renderHeader();
+    expect(screen.queryByText('SLOVO')).toBeNull();
   });
 
   it('keeps the wordmark a plain header without a way to the Dashboard', async () => {

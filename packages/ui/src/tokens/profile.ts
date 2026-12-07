@@ -346,6 +346,8 @@ export const collectionScreen = {
   titleTop: 18,
   countGap: 6,
   footerPadding: 20,
+  /** The least room under «Поділитися» on a phone with no home indicator. */
+  footerBottom: 16,
   /** How far the list fades into the ground above «Поділитися», so its last row reads as going on. */
   fade: 24,
   /** The red wedge before the button's label. */

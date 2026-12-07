@@ -373,13 +373,6 @@ export const wedges = {
     [1, 0.5],
     [0.45, 1],
   ],
-  /** The ink plate under the Dashboard's logo: a left edge shorter than the right. */
-  logoPlate: [
-    [0, 0.16],
-    [1, 0],
-    [1, 1],
-    [0, 0.84],
-  ],
   /** The slanted chevron at the end of a row of «Попередні слова» and of a settings row that opens a screen. */
   chevron: [
     [0, 0],
