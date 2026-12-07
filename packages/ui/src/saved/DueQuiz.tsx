@@ -191,35 +191,37 @@ export function DueQuizSheet({
       onClose={onClose}
       onDismissed={onDismissed}
       testID="due-quiz"
+      aside={
+        question === undefined ? undefined : (
+          <DigitText
+            {...roleTextSize('dueQuizProgress')}
+            {...voice}
+            testID="due-quiz-progress"
+            style={[typeStyle('dueQuizProgress', tokens), { color: colors.muted }]}
+          >
+            {fill(texts.progress, {
+              index: String(place + 1),
+              count: String(questions.length),
+            })}
+          </DigitText>
+        )
+      }
     >
       {question !== undefined && (
         <>
-          <View style={styles.progress}>
-            <DigitText
-              {...roleTextSize('dueQuizProgress')}
-              {...voice}
-              testID="due-quiz-progress"
-              style={[typeStyle('dueQuizProgress', tokens), { color: colors.muted }]}
-            >
-              {fill(texts.progress, {
-                index: String(place + 1),
-                count: String(questions.length),
-              })}
-            </DigitText>
-            <View style={styles.segments} importantForAccessibility="no-hide-descendants">
-              {questions.map((each, at) => (
-                <View
-                  key={each.wordId}
-                  style={[
-                    styles.segment,
-                    {
-                      backgroundColor:
-                        at < place ? colors.accent : at === place ? colors.ink : colors.line,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
+          <View style={styles.segments} importantForAccessibility="no-hide-descendants">
+            {questions.map((each, at) => (
+              <View
+                key={each.wordId}
+                style={[
+                  styles.segment,
+                  {
+                    backgroundColor:
+                      at < place ? colors.accent : at === place ? colors.ink : colors.line,
+                  },
+                ]}
+              />
+            ))}
           </View>
           <Text
             {...roleTextSize('dueQuizLemma')}
@@ -262,7 +264,13 @@ export function DueQuizSheet({
               />
             ))}
           </View>
-          {picked !== undefined && (
+          {/* «Далі» keeps its room before the answer too, so the sheet never grows under the finger (owner, 07.12). */}
+          <View
+            style={picked === undefined && styles.waiting}
+            pointerEvents={picked === undefined ? 'none' : 'auto'}
+            accessibilityElementsHidden={picked === undefined}
+            importantForAccessibility={picked === undefined ? 'no-hide-descendants' : 'auto'}
+          >
             <Button
               variant="inverse"
               label={last ? texts.done : texts.next}
@@ -274,7 +282,7 @@ export function DueQuizSheet({
               }}
               testID="due-quiz-next"
             />
-          )}
+          </View>
         </>
       )}
     </TitledSheet>
@@ -300,12 +308,14 @@ const styles = StyleSheet.create({
   },
   text: { gap: dueQuiz.card.textGap },
   start: { alignItems: 'flex-start' },
-  progress: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // One segment per Word across the sheet's width: many Words make them narrower, never wider.
   segments: { flexDirection: 'row', gap: dueQuiz.segment.gap },
   segment: {
-    width: dueQuiz.segment.width,
+    flex: 1,
+    maxWidth: dueQuiz.segment.width,
     height: dueQuiz.segment.height,
     transform: [{ skewX: dueQuiz.segment.skew }],
   },
   options: { gap: space[2] },
+  waiting: { opacity: 0 },
 });
