@@ -167,11 +167,11 @@ describe('the items that end most like a text', () => {
     ['walked', ['boy', 'bad', 'talked', 'red'], ['talked', 'red', 'bad', 'boy']],
   ])('for %s come first, over their last three letters', (ending, items, expected) => {
     for (const seed of SEEDS)
-      expect(byEnding(items, ending, (item) => item, seededRandom(seed))).toEqual(expected);
+      expect([...byEnding(items, ending, (item) => item, seededRandom(seed))]).toEqual(expected);
   });
 
   it('read letters of another case apart, so the caller passes both in lower case', () => {
-    expect(byEnding(['ING', 'ping'], 'sing', (item) => item, seededRandom(1))).toEqual([
+    expect([...byEnding(['ING', 'ping'], 'sing', (item) => item, seededRandom(1))]).toEqual([
       'ping',
       'ING',
     ]);
@@ -180,25 +180,151 @@ describe('the items that end most like a text', () => {
   it('come behind every item of a lower step, an item with no text last in its step', () => {
     const items = ['x:1:ing', 'y:0:', 'z:0:ong', 'w:1:', 'v:0:ing'];
     for (const seed of SEEDS) {
-      const order = byEnding(
-        items,
-        'sing',
-        (item) => {
-          const text = item.split(':')[2];
-          return text === '' ? undefined : text;
-        },
-        seededRandom(seed),
-        (item) => Number(item.split(':')[1]),
-      );
+      const order = [
+        ...byEnding(
+          items,
+          'sing',
+          (item) => {
+            const text = item.split(':')[2];
+            return text === '' ? undefined : text;
+          },
+          seededRandom(seed),
+          (item) => Number(item.split(':')[1]),
+        ),
+      ];
       expect(order).toEqual(['v:0:ing', 'z:0:ong', 'y:0:', 'x:1:ing', 'w:1:']);
     }
   });
 
   it('come in a random order within a tier, and none is dropped', () => {
     const items = ['bing', 'ring', 'king', 'wing'];
-    const orders = SEEDS.map((seed) => byEnding(items, 'sing', (item) => item, seededRandom(seed)));
+    const orders = SEEDS.map((seed) => [
+      ...byEnding(items, 'sing', (item) => item, seededRandom(seed)),
+    ]);
     for (const order of orders) expect([...order].sort()).toEqual([...items].sort());
     expect(new Set(orders.map((order) => order.join())).size).toBeGreaterThan(1);
+  });
+});
+
+/** A random source that counts its draws. */
+function countingRandom(seed: number): Random & { readonly draws: () => number } {
+  const random = seededRandom(seed);
+  let draws = 0;
+  return {
+    next: () => {
+      draws += 1;
+      return random.next();
+    },
+    draws: () => draws,
+  };
+}
+
+/** The first `count` items of an order, drawn no further. */
+function firstOf<T>(order: Iterable<T>, count: number): T[] {
+  const first: T[] = [];
+  if (count === 0) return first;
+  for (const item of order) {
+    first.push(item);
+    if (first.length === count) break;
+  }
+  return first;
+}
+
+describe('an order of Distractors read only as far as a pick needs', () => {
+  const far = Array.from({ length: 1000 }, (_, index) => `far${String(index)}x`);
+
+  it('draws no randomness for the tiers behind the ones read', () => {
+    for (const seed of SEEDS) {
+      const random = countingRandom(seed);
+      const near = ['bing', 'ring', 'king'];
+      const first = firstOf(
+        byEnding([...far, ...near], 'sing', (item) => item, random),
+        3,
+      );
+      expect([...first].sort()).toEqual([...near].sort());
+      expect(random.draws()).toBeLessThan(near.length);
+    }
+  });
+
+  it('draws for a far tier only as many times as items are read from it', () => {
+    for (const seed of SEEDS) {
+      const random = countingRandom(seed);
+      const first = firstOf(
+        byEnding(far, 'sing', (item) => item, random),
+        3,
+      );
+      expect(new Set(first).size).toBe(3);
+      expect(random.draws()).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('reads the Words of the nearest tier without shuffling the rest', () => {
+    const comparison = createTextComparison(testEdition());
+    const answer = word('w_hand', { gender: 'feminine' });
+    const near = ['band', 'land', 'sand'].map((lemma) =>
+      word(`w_${lemma}`, { gender: 'feminine' }),
+    );
+    const others = far.map((lemma) => word(`w_${lemma}`, { gender: 'masculine' }));
+    for (const seed of SEEDS) {
+      const random = countingRandom(seed);
+      const first = firstOf(distractorOrder(answer, [...others, ...near], random, comparison), 3);
+      expect(first.map(({ lemma }) => lemma).sort()).toEqual(['band', 'land', 'sand']);
+      expect(random.draws()).toBeLessThan(near.length);
+    }
+  });
+});
+
+describe('the Words a caller says are unfit', () => {
+  const comparison = createTextComparison(testEdition());
+  const answer = word('w_hand', { gender: 'feminine' });
+  const near = ['band', 'land', 'sand', 'wand'].map((lemma) =>
+    word(`w_${lemma}`, { gender: 'feminine' }),
+  );
+  const far = Array.from({ length: 1000 }, (_, index) =>
+    word(`w_far${String(index)}x`, { gender: 'masculine' }),
+  );
+
+  it('are never offered, in the nearest tier or behind it', () => {
+    const unfit = new Set<Word>([near[0], far[0]].filter((each) => each !== undefined));
+    for (const seed of SEEDS) {
+      const order = [
+        ...distractorOrder(answer, [...far, ...near], seededRandom(seed), comparison, (each) =>
+          unfit.has(each),
+        ),
+      ];
+      expect(order).toHaveLength(far.length + near.length - unfit.size);
+      expect(order.some((each) => unfit.has(each))).toBe(false);
+      expect(
+        order
+          .slice(0, 3)
+          .map(({ lemma }) => lemma)
+          .sort(),
+      ).toEqual(['land', 'sand', 'wand']);
+    }
+  });
+
+  it('are asked about only among the Words that end like the answer, while those are enough', () => {
+    const others = [...far, ...near];
+    for (const seed of SEEDS) {
+      const asked: Word[] = [];
+      const first = firstOf(
+        distractorOrder(answer, others, seededRandom(seed), comparison, (each) => {
+          asked.push(each);
+          return each === near[0];
+        }),
+        3,
+      );
+      expect(first.map(({ lemma }) => lemma).sort()).toEqual(['land', 'sand', 'wand']);
+      expect(asked.length).toBeLessThanOrEqual(near.length);
+    }
+  });
+
+  it('draws the same order from one list whatever was drawn from it before', () => {
+    const others = [...far, ...near];
+    const drawn = () => [...distractorOrder(answer, others, seededRandom(7), comparison)];
+    const before = drawn();
+    firstOf(distractorOrder(near[1] ?? answer, others, seededRandom(3), comparison), 2);
+    expect(drawn()).toEqual(before);
   });
 });
 
@@ -208,7 +334,10 @@ describe('the Word Distractors the fit offers', () => {
     testEdition({ languageTraits: { reflexiveEndings: ['ся', 'сь'] } }),
   );
   const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
-    distractorOrder(answer, others, seededRandom(seed), comparison).map(({ lemma }) => lemma);
+    Array.from(
+      distractorOrder(answer, others, seededRandom(seed), comparison),
+      ({ lemma }) => lemma,
+    );
 
   it('never are of another part of speech', () => {
     const answer = word('w_walking');

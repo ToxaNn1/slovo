@@ -69,6 +69,31 @@ const readAsFitting = (word: Reading, other: Reading) =>
 export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: Word) =>
   readAsFitting(readingOf(comparison, word), readingOf(comparison, other));
 
+/**
+ * The eligible Words, and whether another of them than a Word has its
+ * primary Definition: read once for the list, as every Round of a plan is
+ * built over the same eligible Entries, so a Round never walks them all.
+ */
+const eligibleWordsOf = keptPerEntry(
+  (comparison: TextComparison, eligible: readonly AskableEntry[]) => {
+    const words = eligible.filter((entry): entry is Word => entry.kind === 'word');
+    /** The one Word with each primary Definition, or that several have it; read on the first typed Round. */
+    let byDefinition: Map<string, Word | 'several'> | undefined;
+    function sharesDefinition(answer: Word): boolean {
+      if (byDefinition === undefined) {
+        byDefinition = new Map();
+        for (const word of words) {
+          const { definition } = readingOf(comparison, word);
+          byDefinition.set(definition, byDefinition.has(definition) ? 'several' : word);
+        }
+      }
+      const has = byDefinition.get(readingOf(comparison, answer).definition);
+      return has === 'several' || (has !== undefined && has.id !== answer.id);
+    }
+    return { words, sharesDefinition };
+  },
+);
+
 /** A Word's option, its Lemma with Stress; homonyms share a Lemma, so they never meet in a Round. */
 const wordOptions = {
   optionOf: (word: Word): RoundOption => ({
@@ -145,7 +170,7 @@ function gapIn(
  */
 function roundOf<T extends Word | Idiom>(
   answer: T,
-  candidates: readonly T[],
+  candidates: Iterable<T>,
   { optionOf, keyOf }: { optionOf: (entry: T) => RoundOption; keyOf: (entry: T) => string },
   random: Random,
   gap?: ReturnType<typeof gapIn>,
@@ -206,13 +231,14 @@ function synonymRound(
   const textOfMember = (member: SynonymRowDominant) => member.text.toLowerCase();
   const taken = new Set([answer.dominant, ...answer.members].map(textOf));
   /** The row's members not yet taken, the best fit first, random within a tier. */
-  const freeOf = (row: SynonymRow) =>
-    byEnding(
+  const freeOf = (row: SynonymRow) => [
+    ...byEnding(
       row.members.filter((each) => !taken.has(textOf(each))),
       ending,
       textOfMember,
       random,
-    );
+    ),
+  ];
   const rows = byEnding(others, ending, (row) => freeOf(row)[0]?.text.toLowerCase(), random);
   /** Each row's free members; the first is the one a pick takes, so it is taken before the next row. */
   function* membersOf() {
@@ -293,18 +319,13 @@ export const guessWord: GameMode = {
   isOn: (edition) => edition.isFeatureEnabled('gameGuessWord'),
   buildRound({ answer, eligible, round, random, comparison }) {
     if (answer.kind === 'word') {
+      const { words, sharesDefinition } = eligibleWordsOf(comparison, eligible);
+      if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
       const asked = readingOf(comparison, answer);
-      const others: Word[] = [];
-      let sharesDefinition = false;
-      for (const entry of eligible) {
-        if (entry.kind !== 'word') continue;
-        const reading = readingOf(comparison, entry);
-        if (!readAsFitting(asked, reading)) others.push(entry);
-        if (entry.id !== answer.id && reading.definition === asked.definition)
-          sharesDefinition = true;
-      }
-      if (round >= FIRST_TYPED_ROUND && !sharesDefinition) return typedRound(answer);
-      const order = distractorOrder(answer, others, random, comparison);
+      // A Word that fits where the answer stands, itself too, is no Distractor.
+      const order = distractorOrder(answer, words, random, comparison, (word) =>
+        readAsFitting(asked, readingOf(comparison, word)),
+      );
       return roundOf(answer, order, wordOptions, random, gapIn(answer, round, comparison));
     }
     if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);

@@ -45,9 +45,12 @@ export const idiomMeaningMode: GameMode = {
       random,
       ({ idiomType }) => (idiomType === answer.idiomType ? 0 : 1),
     );
+    function* definitions() {
+      for (const { primaryDefinition } of order) yield primaryDefinition;
+    }
     const picked = pickOptions(
       right,
-      order.map(({ primaryDefinition }) => primaryDefinition),
+      definitions(),
       { keyOf, taken: answer.extraDefinitions.map(keyOf) },
       random,
     );
