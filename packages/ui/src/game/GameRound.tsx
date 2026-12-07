@@ -10,6 +10,7 @@ import { answerBannerDelay, sentences } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -21,6 +22,7 @@ import {
   entryCardFrame,
   motion,
   quickQuestionCard,
+  roundLayout,
   roundMascotWidth,
   roundShort,
   space,
@@ -28,7 +30,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { AnswerBanner, BannerRoom } from './AnswerBanner';
+import { AnswerBanner, BannerRoom, bannerFoot } from './AnswerBanner';
 import { useShortRound } from './round-short';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
@@ -127,16 +129,29 @@ export function GameRound({
       });
     } else onAnswer(given);
   };
-  // The answer banner's height, kept for the Round it answers, so the options rise clear of it.
-  const [banner, setBanner] = useState<{ round: number; height: number }>();
+  // The answer banner's last height, and the Round it answered. A Game with the banner keeps its room
+  // under every Round from the Round's start, so an answer moves nothing (owner 07.12): only the
+  // room's change to this banner's own height, small, slides.
+  const short = useShortRound();
+  const insets = useSafeAreaInsets();
+  // The banner's height before the Game has measured one: a one-line answer's.
+  const bannerGuess =
+    (short ? roundLayout.bannerRoom.short : roundLayout.bannerRoom.regular) +
+    bannerFoot(insets.bottom, short);
+  // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
+  const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
-  const bannerRoom = bannerShown && banner?.round === round.number ? banner.height : undefined;
+  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app.
+  const bannerAhead = round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
+  const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
+  // The Round rises over this banner once it has its own height, so it never rises and drops back.
+  const bannerMeasured = bannerShown && banner?.round === round.number;
+  const scrollHeight = useRef(0);
   const scroll = useRef<ScrollViewInstance>(null);
   // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
   // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
   const [viewport, setViewport] = useState(0);
   const [questionTop, setQuestionTop] = useState<number>();
-  const short = useShortRound();
   const roundPadding = short ? roundShort.padding : space[6];
   const exit = strings.game.exit;
   const { head = 'label', questionFace = 'byLength', card: cardLook } = game.presentation;
@@ -165,6 +180,15 @@ export function GameRound({
   };
   // An ink-headed mode heads its body alone.
   const labelShown = !look.inkHeaded;
+  // A Round too tall for the screen shows its options over the banner, scrolled to its foot, rising
+  // no further than its question's top. The room is there before the answer, so the banner itself starts it.
+  const grown = bannerMeasured ? banner.height - banner.before : undefined;
+  useEffect(() => {
+    if (grown === undefined) return;
+    // The scroll's height once its room takes this banner's own height: the Round rises there at once.
+    const end = Math.max(0, scrollHeight.current + grown - viewport);
+    scroll.current?.scrollTo({ y: Math.min(end, questionTop ?? end), animated: true });
+  }, [grown, viewport, questionTop]);
 
   return (
     <View testID="game-round" style={styles.screen}>
@@ -192,14 +216,11 @@ export function GameRound({
       <View testID="game-round-body" style={styles.screen}>
         <ScrollView
           ref={scroll}
-          // A Round too tall for the screen shows its options over the banner, scrolled to its foot.
           onLayout={({ nativeEvent }) => {
             setViewport(nativeEvent.layout.height);
           }}
           onContentSizeChange={(_, contentHeight) => {
-            if (bannerRoom === undefined) return;
-            const end = Math.max(0, contentHeight - viewport);
-            scroll.current?.scrollTo({ y: Math.min(end, questionTop ?? end), animated: true });
+            scrollHeight.current = contentHeight;
           }}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
@@ -253,7 +274,11 @@ export function GameRound({
             onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
             onTap={onNext}
             onHeight={(height) => {
-              setBanner({ round: round.number, height });
+              setBanner((last) => ({
+                round: round.number,
+                height,
+                before: last?.round === round.number ? last.before : (last?.height ?? bannerGuess),
+              }));
             }}
           />
         ) : (

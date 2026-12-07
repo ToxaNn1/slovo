@@ -1296,11 +1296,18 @@ describe('GameRound', () => {
       expect(banner()).toBe(0);
     });
 
+    // Owner 07.12: the question and the options jumped up as the banner came in.
+    it('keeps the banner’s room under a Round before its answer, so the answer moves nothing', async () => {
+      await renderRound();
+
+      await wait(1000);
+      expect(styleOf(screen.getByTestId('game-banner-room')).height).toBeGreaterThan(0);
+    });
+
     it('opens room under the options as tall as the banner, less the Round’s own foot, so the banner covers none', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
-      expect(screen.queryByTestId('game-banner-room')).toBeNull();
 
       await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },

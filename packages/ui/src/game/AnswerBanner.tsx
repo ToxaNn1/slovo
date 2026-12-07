@@ -140,7 +140,7 @@ export function AnswerBanner({
       style={[
         styles.banner,
         short && styles.shortBanner,
-        { paddingBottom: Math.max(insets.bottom, short ? roundShort.bannerBottom : space[8]) },
+        { paddingBottom: bannerFoot(insets.bottom, short) },
         slide,
       ]}
     >
@@ -187,6 +187,10 @@ export function AnswerBanner({
  * covered the options): it grows with the banner's slide, so the options rise
  * clear of it, at once with Reduce Motion.
  */
+/** The banner's foot: the room under its button, clear of the home indicator. */
+export const bannerFoot = (bottomInset: number, short: boolean): number =>
+  Math.max(bottomInset, short ? roundShort.bannerBottom : space[8]);
+
 export function BannerRoom({ height }: { height: number }) {
   const reduceMotion = useReduceMotionKnown();
   const room = useSharedValue(0);

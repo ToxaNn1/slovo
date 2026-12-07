@@ -100,6 +100,11 @@ export const roundLayout = {
   promptLines: 4,
   /** The full-width tile of the Word in «Звідки слово» on the ground (board g4). */
   originTileMinHeight: 110,
+  /**
+   * The answer banner's height over its foot with a one-line answer, on a phone and on a short one
+   * (iPhone SE): the room kept under a Round before the Game has measured a banner.
+   */
+  bannerRoom: { regular: 205, short: 194 },
 } as const;
 
 /**
