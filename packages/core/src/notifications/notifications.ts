@@ -85,8 +85,9 @@ export interface Notifications {
    */
   keepTime(slot: NotificationSlot, time: string): Promise<NotificationTimeRefusal | undefined>;
   /**
-   * Switches notifications on, at the Edition's default Word and Reminder
-   * times, or off. Switching on what is on keeps its times.
+   * Switches notifications off, keeping their times, or on at the times the
+   * last switch off kept, else at the Edition's default Word and Reminder
+   * times. Switching on what is on keeps its times.
    */
   setOn(on: boolean): Promise<void>;
   /**
@@ -122,6 +123,7 @@ export interface Notifications {
 const {
   notificationTimes: timesRecord,
   notificationSound: soundRecord,
+  notificationKeptTimes: keptRecord,
   notificationAsk,
 } = userStateRecords;
 
@@ -195,9 +197,10 @@ export async function openNotifications({
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
 }): Promise<Notifications> {
-  const [storedTimes, storedSound] = await Promise.all([
+  const [storedTimes, storedSound, storedKept] = await Promise.all([
     userState.read(timesRecord),
     userState.read(soundRecord),
+    userState.read(keptRecord),
   ]);
   const defaults = timesOf(edition.userSettingDefaults.notificationTimes);
   let state: NotificationsState = {
@@ -275,9 +278,22 @@ export async function openNotifications({
     return undefined;
   }
 
+  /** The times the last switch off kept, as switching on brings them back. */
+  let kept = storedKept === undefined ? defaults : timesOf(storedKept);
+
   async function setOn(on: boolean): Promise<void> {
-    if ((state.times.kind === 'on') === on) return;
-    await writeTimes(on ? defaults : { kind: 'off' });
+    const { times } = state;
+    if ((times.kind === 'on') === on) return;
+    if (on) {
+      await writeTimes(kept.kind === 'on' ? kept : defaults);
+      return;
+    }
+    await writeTimes(
+      { kind: 'off' },
+      staged(keptRecord.change(listOf(times)), () => {
+        kept = times;
+      }),
+    );
   }
 
   async function chooseOnboardingTime(time: string | undefined): Promise<void> {

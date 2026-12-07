@@ -17,21 +17,21 @@ export interface ShareImagePorts {
 /**
  * Shares a Share Card as an image: captures it as a PNG of its format
  * (1080×1920 for a Story, 1080×1080 for a Square), keeps the file in the cache
- * directory under the name of what it shows (an Entry's id, or
- * `weekly-recap`), so a new share of the same card replaces it, and opens the system share sheet with the file. Resolves to
+ * directory as `fileName` and the PNG extension, named by what it shows, so a
+ * new share of the same card replaces it, and opens the system share sheet with the file. Resolves to
  * `closed` once the system share sheet closes, shared or cancelled alike, or to
  * `failed` when a step fails, so the reader can try again. Calls `onShared`
  * only when the reader sent the image somewhere. Writes no user state.
  */
 export async function shareCardImage(
   ports: ShareImagePorts,
-  cardId: string,
+  fileName: string,
   format: ShareCardFormat,
   onShared: () => void,
 ): Promise<ShareSheetOutcome> {
   try {
     const file = await ports.capture(shareImage[format]);
-    const url = await ports.keepInCache(file, `share-card-${cardId}.png`);
+    const url = await ports.keepInCache(file, `${fileName}.png`);
     if ((await ports.openShareSheet(url)) === 'shared') onShared();
     return 'closed';
   } catch {

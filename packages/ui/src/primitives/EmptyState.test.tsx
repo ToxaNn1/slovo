@@ -29,6 +29,12 @@ describe('EmptyState', () => {
     expect(screen.getByText('Mark «Don’t know» on a card.')).toBeTruthy();
   });
 
+  it('adds no full stop after a title that already ends a sentence', async () => {
+    await renderState({ title: 'What are we looking for?', message: 'A word.' });
+
+    expect(screen.getByLabelText('What are we looking for? A word.')).toBeTruthy();
+  });
+
   it('draws the Mascot over the text, 140 wide as on board 09', async () => {
     await renderState({ mascot: (width) => <Text>{`Rupor ${String(width)}`}</Text> });
 

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SegmentedControl } from '../primitives/SegmentedControl';
 import { useTokens } from '../providers/TokensProvider';
-import { space } from '../tokens';
+import { space, widgetDrawing } from '../tokens';
 import { SampleWidget, type SampleWidgetSize } from './WidgetGuide';
 
 /** How wide each preview is drawn, the board's 120, 250, 250 and 160 points. */
@@ -87,7 +87,14 @@ export function WidgetPreviews({
 
 const styles = StyleSheet.create({
   previews: { gap: space[3] },
-  stage: { padding: space[4], minHeight: 170, alignItems: 'center', justifyContent: 'center' },
+  // As tall as the tallest preview, «Великий» (square at its width, with its shadow), so the
+  // switcher under it stays put whichever is picked (app pass 07.12, B-22).
+  stage: {
+    padding: space[4],
+    minHeight: WIDTHS.large + widgetDrawing.shadow + space[4] * 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   place: { flexDirection: 'row' },
   fill: { flex: 1 },
 });

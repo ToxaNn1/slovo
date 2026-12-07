@@ -240,7 +240,7 @@ describe('the 0.8.13 strings', () => {
       progress: '{n} з {total}',
       retake: 'Перевірити рівень ще раз',
       resultChanged: 'Рідкість тепер {range}',
-      resultKept: 'Рідкість лишається {range}',
+      resultKept: 'Твоя рідкість: {range}',
       known: {
         tab: '{known} з {total} слів знайомі. Змінити рідкість можна на вкладці «Теми».',
         settings: '{known} з {total} слів знайомі. Змінити рідкість можна в Налаштуваннях.',
@@ -257,7 +257,7 @@ describe('the 0.8.13 strings', () => {
         saved: 'збережено',
         known: '«Знаю»',
         streak: 'серія',
-        goalDays: 'ціль виконано',
+        goalDays: 'днів із ціллю',
         done: 'Готово',
         folded: 'Підсумок прийде знову в понеділок.',
         restore: 'Повернути',
@@ -265,7 +265,7 @@ describe('the 0.8.13 strings', () => {
       yesterday: {
         title: 'Памʼятаєш учорашнє слово?',
         right: 'Влучно!',
-        wrong: 'Майже. Наступне вийде.',
+        wrong: 'Майже. Наступного разу вийде.',
       },
       enoughForToday: {
         message: 'Може, на сьогодні досить?',
@@ -943,7 +943,7 @@ describe('the board 11 strings', () => {
   it('the UA Edition carries the board’s Settings rows and the owner’s replacements', () => {
     expect(parsed.settings.rows).toMatchObject({
       about: 'Про SLOVO',
-      textSize: 'Шрифт і розмір',
+      textSize: 'Розмір тексту',
       widgets: 'Віджети',
       account: 'Акаунт і синхронізація',
       privacy: 'Конфіденційність',
@@ -995,7 +995,7 @@ describe('the board 11 strings', () => {
       button: 'Скинути прогрес',
       title: 'СКИНУТИ ПРОГРЕС?',
       message:
-        'Серія, XP, відзнаки, рекорди ігор і перерва зникнуть назавжди. Збережені слова й колекції залишаться.',
+        'Серія, досвід, відзнаки, рекорди ігор і перерва зникнуть назавжди. Збережені слова й колекції залишаться.',
       cancel: 'СКАСУВАТИ',
       confirm: 'СКИНУТИ',
       done: 'Прогрес скинуто. Слова збережено.',
@@ -1021,11 +1021,11 @@ describe('the board 11 strings', () => {
   });
 
   it('the UA Edition carries the Questionnaire, Rarity Test, Profile and Account texts verbatim', () => {
-    expect(parsed.settings.questionnaireRetake.title).toBe('Анкета: підлаштувати Стрічку');
+    expect(parsed.settings.questionnaireRetake.title).toBe('Анкета');
     expect(parsed.rarityTest).toMatchObject({
       question: 'Чи знаєш ти це слово?',
       resultChanged: 'Рідкість тепер {range}',
-      resultKept: 'Рідкість лишається {range}',
+      resultKept: 'Твоя рідкість: {range}',
       known: {
         tab: '{known} з {total} слів знайомі. Змінити рідкість можна на вкладці «Теми».',
         settings: '{known} з {total} слів знайомі. Змінити рідкість можна в Налаштуваннях.',
@@ -1037,6 +1037,7 @@ describe('the board 11 strings', () => {
     expect(parsed.settings.profile.readerName.row).toBe('Імʼя');
     expect(parsed.account).toMatchObject({
       orByEmail: 'або поштою',
+      appleFailed: 'Не вдалося ввійти через Apple. Спробуй ще раз або ввійди поштою.',
       codeSent: 'Код надіслано на {email}',
     });
     expect(parsed.account.sync.syncedToday).toBe('Синхронізовано сьогодні, {time}');
@@ -1061,7 +1062,7 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
       right: ['Влучив!', 'В яблучко!', 'Точно!'],
       wrong: 'Мимо',
       lastLife: 'Життя все',
-      answer: 'Ось як правильно: {answer}',
+      answer: 'Правильно: {answer}',
     });
     expect(parsed.round.lives).toBe('Життів: {count} з {total}');
     expect(parsed.round.typed.submit).toBe('Перевірити');
@@ -1077,7 +1078,9 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
       newBest: 'Новий рекорд!',
       xpCount: '+{count} XP',
     });
-    expect(parsed.exit.message).toBe('Пройдені раунди пропадуть, а рекорд не оновиться.');
+    expect(parsed.exit.message).toBe(
+      'Гру не буде зараховано в рекорд. Зароблений досвід лишиться.',
+    );
   });
 
   it('the UA Edition carries the Games hub texts of the board', () => {

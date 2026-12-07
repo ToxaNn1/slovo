@@ -84,7 +84,7 @@ describe('the Game screen', () => {
 
         const { title, line } = banner();
         expect(title).toHaveTextContent(wrong === lives.length ? 'Життя все' : 'Мимо');
-        expect(line).toHaveTextContent(/^Ось як правильно: \S+$/);
+        expect(line).toHaveTextContent(/^Правильно: \S+$/);
 
         await advance(60_000);
         expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
@@ -132,7 +132,7 @@ describe('the Game screen', () => {
   });
 
   describe('the answer card', () => {
-    it('answers in the sheet over the Round with «Влучно!» or «Майже. Наступне вийде.» and the Definition, «Далі →» moving on', async () => {
+    it('answers in the sheet over the Round with «Влучно!» or «Майже. Наступного разу вийде.» and the Definition, «Далі →» moving on', async () => {
       await open({ switchedOn: [] });
       await renderScreen();
 
@@ -162,7 +162,7 @@ describe('the Game screen', () => {
       await fireEvent.press(wrong);
 
       expect(within(screen.getByTestId('game-answer-card')).getByRole('header')).toHaveTextContent(
-        'Майже. Наступне вийде.',
+        'Майже. Наступного разу вийде.',
       );
     });
   });

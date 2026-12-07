@@ -13,6 +13,14 @@ export const notificationRecords = {
   notificationTimes: declareRecord('notifications.times', NotificationTimesSchema, {
     sync: 'device-only',
   }),
+  /**
+   * The times the last switch off took away, so switching on brings them
+   * back; without the record, switching on starts from the Edition's
+   * default times. A new key needs no migration.
+   */
+  notificationKeptTimes: declareRecord('notifications.kept', NotificationTimesSchema, {
+    sync: 'device-only',
+  }),
   /** Whether notifications play their sound; without the record, they do. */
   notificationSound: declareRecord('notifications.sound', z.boolean(), { sync: 'device-only' }),
   /**

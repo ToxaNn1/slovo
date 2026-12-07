@@ -36,8 +36,10 @@ export function useSettingsBack(edition: Edition): SettingsBack | undefined {
     ? {
         label: editionStrings.tabs.profile,
         testID: 'settings-back',
+        // Back to the Profile the label names, even when a link such as
+        // `slovo://settings` opened Settings with nothing under it (app pass 07.12, A-08).
         onPress: () => {
-          router.back();
+          router.dismissTo('/settings/profile');
         },
       }
     : undefined;

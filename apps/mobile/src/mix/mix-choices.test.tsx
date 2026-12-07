@@ -179,15 +179,13 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(last.props['accessibilityHint']).toBe(mixStrings.lastCategoryHint);
     // It stays as bright as a cover that can be taken out (owner, 30.11).
     expect(last).not.toHaveStyle({ opacity: disabledOpacity });
-    expect(screen.getByTestId('mix-last-category-hint', hidden)).toHaveTextContent(
-      mixStrings.lastCategoryHint,
-    );
-    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(1);
+    // No line under the grid: the toast alone says it, never twice (app pass 07.12, B-35).
+    expect(screen.queryByText(mixStrings.lastCategoryHint, hidden)).not.toBeOnTheScreen();
     await press('mix-chip-human-body');
     expect(last).toBeSelected();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
-    // The tap is never silent: a toast says why too (app pass 06.12).
-    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(2);
+    // The tap is never silent: a toast says why (app pass 06.12).
+    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(1);
   });
 
   it('puts every Category of a group back in with «усі»', async () => {

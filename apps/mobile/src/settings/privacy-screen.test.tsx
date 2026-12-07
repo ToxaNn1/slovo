@@ -108,7 +108,7 @@ describe('Settings › «Конфіденційність»', () => {
     });
     const [file] = window.files;
     expect(file?.title).toBe('Мої дані SLOVO');
-    expect(file?.name).toBe(`slovo-${edition.id}-data.json`);
+    expect(file?.name).toBe('SLOVO — мої дані.json');
     expect(JSON.parse(file?.text ?? '')).toMatchObject({
       format: 'slovo-data-export',
       version: 1,

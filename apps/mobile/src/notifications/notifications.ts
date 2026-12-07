@@ -66,11 +66,13 @@ export function useNotificationsChanges(): {
     keepTime: (slot, time) => keep(subject, notifications.keepTime(slot, time)),
     setOn: (on) => {
       const before = notifications.state.permission;
+      // iOS asks only once: after a denial it answers without asking, so the
+      // tap opens the app's iOS settings at once, never after the plan that
+      // switching on makes (app pass 07.12, A-16: the tap went unanswered).
+      if (on && before === 'denied') openNotificationSettings();
       void keep(subject, notifications.setOn(on)).then(async () => {
-        if (!on || before === 'allowed') return;
-        const permission = await keep(subject, notifications.askPermission());
-        // iOS asks only once: after a denial it answers without asking.
-        if (before === 'denied' && permission === 'denied') openNotificationSettings();
+        if (!on || before !== 'not-asked') return;
+        await keep(subject, notifications.askPermission());
       });
     },
     setSound: (on) => {

@@ -190,7 +190,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Where every other Settings screen puts its header (app pass 29.11).
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[4] },
-  content: { paddingHorizontal: space[4], paddingBottom: space[8], gap: space[4] },
+  // The same side gutter as the bar and every other Settings screen (app pass 07.12).
+  content: { paddingHorizontal: space[5], paddingBottom: space[8], gap: space[4] },
   card: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -209,5 +210,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingVertical: drawing.optionPaddingVertical,
   },
-  label: { flex: 1, textAlign: 'center' },
+  // At the row's start, as every other Settings row (app pass 07.12, B-20).
+  label: { flex: 1 },
 });

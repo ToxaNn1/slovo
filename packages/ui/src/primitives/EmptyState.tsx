@@ -38,7 +38,12 @@ export function EmptyState({
   return (
     <View testID={testID} style={styles.state}>
       {mascotShown && mascot?.(emptyState.mascotWidth)}
-      <View accessible accessibilityLabel={`${title}. ${message}`} {...voice} style={styles.text}>
+      <View
+        accessible
+        accessibilityLabel={`${/[.!?…]$/u.test(title) ? title : `${title}.`} ${message}`}
+        {...voice}
+        style={styles.text}
+      >
         <Text
           {...roleTextSize('emptyTitle')}
           style={[typeStyle('emptyTitle', tokens), styles.centered, { color: colors.ink }]}

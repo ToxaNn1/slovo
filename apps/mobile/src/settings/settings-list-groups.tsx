@@ -1,5 +1,5 @@
 import type { Theme } from '@slovo/contracts';
-import { ChoiceRow, SettingsGroup, SettingsRow, space } from '@slovo/ui';
+import { ChoiceRow, SettingsGroup, SettingsRow, space, useHaptics } from '@slovo/ui';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -29,6 +29,7 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
 
 /** «Вигляд»: the Theme, «Менше руху» and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
+  const haptics = useHaptics();
   return (
     <SettingsSection testID="settings-group-look">
       <SettingsGroup title={strings.groups.look}>
@@ -39,6 +40,8 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
           segments={themeSegments}
           selected={current.theme}
           onSelect={(theme) => {
+            // The tick of a picked segment, as a native segmented control gives.
+            if (theme !== current.theme) haptics.selection();
             update({ theme });
           }}
         />

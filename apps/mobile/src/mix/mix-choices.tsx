@@ -618,18 +618,6 @@ function CategoryGroups({ model }: { model: MixScreen }) {
           </View>
         );
       })}
-      {lastShown && (
-        <Text
-          testID="mix-last-category-hint"
-          // VoiceOver reads it as the hint of the kept cover instead.
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          {...voice}
-          style={[typeStyle('sub', tokens), { color: colors.muted }]}
-        >
-          {strings.lastCategoryHint}
-        </Text>
-      )}
     </View>
   );
 }

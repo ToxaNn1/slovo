@@ -27,6 +27,8 @@ export const ShareStringsSchema = z.strictObject({
   weeklyRecap: z.strictObject({
     /** Its title, «Мій тиждень у SLOVO». */
     title: TextSchema,
+    /** The image file's name without its extension, as the place it is sent to shows it, e.g. «SLOVO — мій тиждень». */
+    fileName: TextSchema,
     /** A week within one month, e.g. «20–26 жовтня». Takes `{from}` and `{to}`, days of the month, and `{month}`, one of `dates.months`. */
     week: templateOf('from', 'to', 'month'),
     /** A week across two months, e.g. «27 жовтня – 2 листопада». Takes `{from}`, `{fromMonth}`, `{to}` and `{toMonth}`. */

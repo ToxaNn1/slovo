@@ -9,6 +9,8 @@ export const WordCardStringsSchema = z.strictObject({
   stress: templateOf('vowels'),
   /** The word between two valid stressed vowels, e.g. "або". */
   stressOr: TextSchema,
+  /** The places of a letter in a word, from the first, for two valid Stresses on the same letter, e.g. "перше", "друге" («наголос на перше або друге у»). */
+  stressOrdinals: z.array(TextSchema).min(2),
   /** The Pronunciation button and its missing-voice message. */
   pronunciation: z.strictObject({
     /** The button's VoiceOver label, e.g. "Вимова". */

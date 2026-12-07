@@ -119,14 +119,13 @@ beforeEach(async () => {
 });
 
 describe('Settings › «Анкета: підлаштувати Стрічку»', () => {
-  it('is the board’s one screen: «Рівень» with no «Не знаю», «Навіщо», the self-rating and the interests', async () => {
+  it('is one screen: «Навіщо», the self-rating and the interests, with no «Рівень», which asks the same (owner, 07.12)', async () => {
     await render();
     screenSettled();
     await press(settings.rows.questionnaire);
 
     expect(screen.getByText(settings.questionnaireRetake.title)).toBeTruthy();
-    expect(screen.getByTestId('questionnaire-level-good')).toBeTruthy();
-    expect(screen.queryByTestId('questionnaire-level-dont-know')).toBeNull();
+    expect(screen.queryByTestId('questionnaire-level-good')).toBeNull();
     expect(screen.getByTestId('questionnaire-why-rare-words')).toBeTruthy();
     expect(screen.getByTestId('questionnaire-selfRating-many')).toBeTruthy();
     expect(screen.getByTestId('questionnaire-interest-food')).toBeTruthy();
@@ -149,9 +148,8 @@ describe('Settings › «Анкета: підлаштувати Стрічку»
 
     screenSettled();
     await press(settings.rows.questionnaire);
-    // «Рівень» sets no Rarity Range; the self-rating only decides
-    // whether to offer the Rarity Test.
-    await fireEvent.press(screen.getByTestId('questionnaire-level-good'));
+    // The self-rating sets no Rarity Range; it only decides whether to offer
+    // the Rarity Test.
     await press('Знаю дуже багато');
     await fireEvent.press(screen.getByTestId('questionnaire-interest-food'));
     await press(settings.questionnaireRetake.done);
@@ -164,7 +162,6 @@ describe('Settings › «Анкета: підлаштувати Стрічку»
   it('starts from the last answers, so the reader sees what they chose before (owner, 18.11)', async () => {
     await render();
     await act(async () => {
-      await composition.questionnaire.answer('level', 'good');
       await composition.questionnaire.answer('selfRating', 'many');
       await composition.rarityRange.set({ from: 2, to: 3 });
     });
@@ -173,11 +170,6 @@ describe('Settings › «Анкета: підлаштувати Стрічку»
     await press(settings.rows.questionnaire);
     await settle();
 
-    expect(
-      screen.getByTestId('questionnaire-level-good').props['accessibilityState'],
-    ).toMatchObject({
-      selected: true,
-    });
     expect(
       screen.getByTestId('questionnaire-selfRating-many').props['accessibilityState'],
     ).toMatchObject({ selected: true });
@@ -200,7 +192,7 @@ describe('Settings › «Анкета: підлаштувати Стрічку»
 
     await press(settings.rows.questionnaire);
 
-    expect(screen.getByTestId('questionnaire-level-good')).toBeOnTheScreen();
+    expect(screen.getByTestId('questionnaire-selfRating-many')).toBeOnTheScreen();
     expect(logged).toHaveBeenCalledWith(
       'Could not read the last answers of the questionnaire',
       expect.any(Error),
@@ -244,13 +236,24 @@ describe('Settings › «Анкета: підлаштувати Стрічку»
     expect(screen.getByTestId('questionnaire-selfRating-many')).toBeTruthy();
   });
 
+  it('asks «Рівень» in place of the self-rating while the Rarity Test is off', async () => {
+    await openWith(editionWithout('rarityTest'));
+    await render();
+    screenSettled();
+    await press(settings.rows.questionnaire);
+
+    expect(screen.getByTestId('questionnaire-level-good')).toBeTruthy();
+    expect(screen.queryByTestId('questionnaire-level-dont-know')).toBeNull();
+    expect(screen.queryByTestId('questionnaire-selfRating-many')).toBeNull();
+  });
+
   it('has no interests while «Що тобі цікаво?» is off', async () => {
     await openWith(editionWithout('interestsQuestion'));
     await render();
     screenSettled();
     await press(settings.rows.questionnaire);
 
-    expect(screen.getByTestId('questionnaire-level-good')).toBeTruthy();
+    expect(screen.getByTestId('questionnaire-selfRating-many')).toBeTruthy();
     expect(screen.queryByText(feedNotices.laterQuestions.interests.title)).toBeNull();
     expect(screen.queryByTestId('questionnaire-interest-food')).toBeNull();
   });

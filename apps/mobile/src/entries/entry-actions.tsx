@@ -280,7 +280,7 @@ function EntryShareSheet({
         sessionShareFormat.choose(format);
       }}
       onShare={(view, format) =>
-        share(view, card.entryId, format, () => {
+        share(view, `share-card-${card.entryId}`, format, () => {
           void composition.analytics.shareCardShared('entry', card.entryId);
         })
       }

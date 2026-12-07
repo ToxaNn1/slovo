@@ -87,8 +87,12 @@ export function EntryScreen({
   );
   const reading = useCompositionRead(read, 'Could not open the Entry', undefined, ahead);
   const card = reading.status === 'ready' ? reading.value : undefined;
+  // An Entry the pack has not, as a link from outside may name, leaves the reader where
+  // they were, a Game round too (app pass 07.12, B-36); the app's start only with nothing under it.
   useEffect(() => {
-    if (card === null) router.replace('/');
+    if (card !== null) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }, [card, router]);
   // The Word History drawn is the history opened for Analytics (ADR 0068), once per Entry:
   // «Історія» draws it again on every return to the tab and at each smaller size.

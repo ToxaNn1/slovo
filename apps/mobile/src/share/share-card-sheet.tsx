@@ -49,7 +49,7 @@ export function ShareCardSheet({
         sessionShareFormat.choose(format);
       }}
       onShare={(view, format) =>
-        share(view, content.shows.replaceAll(':', '-'), format, () => {
+        share(view, `share-card-${content.shows.replaceAll(':', '-')}`, format, () => {
           void composition.analytics.shareCardShared(kind);
         })
       }

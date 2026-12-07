@@ -149,6 +149,7 @@ describe('the 0.8 sync marks', () => {
       'settings.reduceMotion',
       'notifications.times',
       'notifications.sound',
+      'notifications.kept',
       'notifications.plan.2026-10-18T09:00',
       'onboarding.finished',
       'onboarding.stepViewed',
@@ -339,6 +340,7 @@ const storedIn1_0: readonly (readonly [
   ['streakBrokenReported', undefined, 'progress.streakBrokenReported', '"2026-10-20"'],
   ['notificationTimes', undefined, 'notifications.times', '["09:00","20:30"]'],
   ['notificationSound', undefined, 'notifications.sound', 'false'],
+  ['notificationKeptTimes', undefined, 'notifications.kept', '["10:00","21:00"]'],
   ['notificationPlan', '2026-10-31T09:00', 'notifications.plan.2026-10-31T09:00', '"w-5"'],
   [
     'notificationTitles',

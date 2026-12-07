@@ -57,13 +57,13 @@ export function QuestionnaireScreen() {
   }, [questionnaire]);
   if (shown === undefined) return <Redirect href="/settings" />;
 
+  // «Рівень» and the self-rating ask the same; the self-rating, which can offer
+  // the Rarity Test, is the one asked when both are on (owner, 07.12).
   const questions: readonly { question: OptionQuestion; title: string }[] = [
-    ...(shown.levelWhy
-      ? [
-          { question: 'level' as const, title: onboarding.level.title },
-          { question: 'why' as const, title: onboarding.why.title },
-        ]
+    ...(shown.levelWhy && !shown.selfRating
+      ? [{ question: 'level' as const, title: onboarding.level.title }]
       : []),
+    ...(shown.levelWhy ? [{ question: 'why' as const, title: onboarding.why.title }] : []),
     ...(shown.selfRating
       ? [{ question: 'selfRating' as const, title: feedNotices.laterQuestions.selfRating.title }]
       : []),
