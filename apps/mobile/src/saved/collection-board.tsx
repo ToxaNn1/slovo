@@ -20,7 +20,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
 import { useCollectionChanges, useCollectionEntries } from '@/saved/collections';
@@ -104,6 +104,8 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   const name = collection?.name ?? '';
   const shown = collection === undefined ? [] : entries;
   const scroll = useListScroll<FlatList<CollectionEntry>>();
+  const { bottom } = useSafeAreaInsets();
+  const shareShown = sharingAvailable && shown.length > 0 && collection !== undefined;
   const { list: listRef, onScroll } = scroll;
   const leave = () => {
     if (router.canDismiss()) router.back();
@@ -117,9 +119,28 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   return (
     <SafeAreaView
       testID="collection"
-      edges={['top', 'bottom']}
+      edges={['top']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
+      {/* The head stays put over the list, so its tiles are never cut by the status bar (07.12). */}
+      <CollectionHeader
+        name={name}
+        count={count(strings.wordCount, shown.length)}
+        back={{ testID: 'collection-back', label: editionStrings.back, onPress: leave }}
+        menu={
+          collection === undefined
+            ? undefined
+            : {
+                testID: 'collection-menu-button',
+                label: fill(strings.moreLabel, { name }),
+                open: menuOpen,
+                onPress: () => {
+                  afterMenu.opened();
+                  setMenuOpen(true);
+                },
+              }
+        }
+      />
       <FlatList
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -139,26 +160,6 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
             }}
           />
         )}
-        ListHeaderComponent={
-          <CollectionHeader
-            name={name}
-            count={count(strings.wordCount, shown.length)}
-            back={{ testID: 'collection-back', label: editionStrings.back, onPress: leave }}
-            menu={
-              collection === undefined
-                ? undefined
-                : {
-                    testID: 'collection-menu-button',
-                    label: fill(strings.moreLabel, { name }),
-                    open: menuOpen,
-                    onPress: () => {
-                      afterMenu.opened();
-                      setMenuOpen(true);
-                    },
-                  }
-            }
-          />
-        }
         ListEmptyComponent={
           collection === undefined ? undefined : (
             <EmptyState
@@ -169,10 +170,13 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
             />
           )
         }
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          !shareShown && { paddingBottom: space[8] + bottom },
+        ]}
       />
       <ListTopButton scroll={scroll} />
-      {sharingAvailable && shown.length > 0 && collection !== undefined && (
+      {shareShown && (
         <CollectionShareButton
           testID="collection-share"
           label={collectionStrings.link.share}

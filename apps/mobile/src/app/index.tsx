@@ -23,7 +23,7 @@ import { StatsPillAndSheet } from '@/progress/progress';
 
 /**
  * The home behind «Стрічка», the Dashboard, which opens the Feed:
- * the header, as the Feed's with the logo on an ink plate,
+ * the header, as the Feed's,
  * over the blocks of the local day, in display order, each with the board's
  * room above it. A Mood's reply comes as a toast.
  */
@@ -68,7 +68,6 @@ function DashboardBlocks() {
       >
         <View style={styles.header}>
           <FeedHeader
-            logo="plate"
             wordmark={edition.displayName}
             today={todayText(today, editionStrings)}
             streak={<StatsPillAndSheet />}
