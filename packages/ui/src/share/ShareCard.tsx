@@ -62,8 +62,23 @@ interface Paint {
   onRed: boolean;
 }
 
-function usePaint(): Paint {
+function usePaint(body: ShareCardBody): Paint {
   const { colors, colorScheme } = useTokens();
+  // A week's card in the light Theme sits on cream: its many numbers read calmer
+  // there, with red only in the brand wedge and the kicker (owner, 07.12).
+  if (colorScheme === 'light' && body.kind === 'weeklyRecap') {
+    return {
+      ground: colors.background,
+      ink: colors.ink,
+      mark: colors.accent,
+      giant: colors.accent,
+      dot: withAlpha(colors.ink, shareCardDrawing.darkDotAlpha),
+      chip: colors.surfaceSunken,
+      footer: colors.ink,
+      onFooter: colors.background,
+      onRed: false,
+    };
+  }
   if (colorScheme === 'light') {
     return {
       ground: colors.accent,
@@ -126,7 +141,7 @@ function FittedCard({
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  const paint = usePaint();
+  const paint = usePaint(body);
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
   const unit = width / SHARE_CARD[format].width;
@@ -232,7 +247,7 @@ function FittedCard({
                 {
                   ...roleAt('shareKicker', text(layout.type.kicker)),
                   letterSpacing: shareCardDrawing.tracking.kicker * unit,
-                  color: paint.ink,
+                  color: body.kind === 'weeklyRecap' ? paint.mark : paint.ink,
                 },
               ]}
             >
@@ -258,6 +273,8 @@ function FittedCard({
           styles.footer,
           !mascotShown && styles.footerWithoutMascot,
           {
+            // The band runs to the card's edges, past the card's own padding.
+            marginHorizontal: -layout.padding.horizontal * unit,
             height: layout.footer * unit,
             paddingHorizontal: layout.padding.horizontal * unit,
             paddingBottom: layout.padding.vertical * unit,
@@ -456,12 +473,15 @@ function Sub({
   color,
   strike = false,
   size,
+  oneLine = false,
 }: Pick<BlockProps, 'text' | 'format' | 'paint'> & {
   value: string;
   label?: boolean;
   color?: string;
   strike?: boolean;
   size?: number;
+  /** Keep the text on one line, shrinking it to fit, so a word never breaks. */
+  oneLine?: boolean;
 }) {
   const tokens = useTokens();
   const { type } = shareCardLayout[format];
@@ -470,6 +490,7 @@ function Sub({
   return (
     <Text
       {...roleTextSize(role)}
+      {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 })}
       style={[
         typeStyle(role, tokens),
         strike && styles.strike,
@@ -562,7 +583,7 @@ function WeeklyRecapBlocks({ card, ...props }: BlockProps & { card: BodyOf<'week
             >
               {count}
             </Text>
-            <Sub {...props} value={label} label />
+            <Sub {...props} value={label} label oneLine />
           </View>
         ))}
       </View>

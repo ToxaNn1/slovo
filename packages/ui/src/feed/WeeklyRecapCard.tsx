@@ -349,8 +349,9 @@ function RecapNumber({
       </DigitText>
       <Text
         style={[
-          typeStyle(marked ? 'recapLabelMarked' : 'recapLabel', tokens),
-          { color: marked ? keyInk : colors.muted },
+          // Every label in full ink, so it reads as well as its number.
+          typeStyle('recapLabelMarked', tokens),
+          { color: ink },
         ]}
       >
         {label}

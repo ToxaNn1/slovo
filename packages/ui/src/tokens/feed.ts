@@ -1417,7 +1417,7 @@ export const feedTypeRoles = {
   errorTitle: withTextSize('number', role('word', '900', 26, 28.6)),
   /** What went wrong, under the title of the Feed's error state. */
   errorText: role('ui', '400', 15, 21.8),
-  /** The label under the Streak's number on its red tile of the Weekly Recap. */
+  /** The label under a number on a tile of the Weekly Recap. */
   recapLabelMarked: role('ui', '600', 12, 14),
   /** The Dashboard hero's kicker, such as «СЛОВО ДНЯ · 2.11». */
   dashboardKicker: withTextSize('number', role('word', '800', 12, 12, 2, 'uppercase')),

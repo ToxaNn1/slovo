@@ -56,8 +56,8 @@ export const shareCardLayout = {
     giant: { size: 220, right: -30, top: 40 },
     mascot: 70,
     footer: 84,
-    /** Four to a row. */
-    statBasis: '20%',
+    /** Three to a row, so a label keeps its word whole. */
+    statBasis: '30%',
     type: {
       kicker: 10,
       entryHeadline: 30,
