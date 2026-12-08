@@ -39,6 +39,8 @@ import { lastKyivDays } from '../kyiv-days';
 import { anonymousReaderOf } from './anonymous-reader';
 import { anonymousReadersOf } from './anonymous-readers';
 import { createQueryQueue, type Wait } from './query-queue';
+import { markKey } from './keys/mark-key';
+import { retentionKey } from './keys/retention-key';
 import { createSourceCache } from './source-cache';
 import {
   funnelOf,
@@ -626,11 +628,11 @@ function cohortsOf(
 ): RetentionCohort[] {
   const weeks = new Map<string, Map<number, number>>();
   for (const { key, count } of rows) {
-    const [week = '', day = ''] = key.split(' ');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || !/^(0|1|7|30)$/.test(day)) continue;
-    const days = weeks.get(week) ?? new Map<number, number>();
-    days.set(Number(day), count);
-    weeks.set(week, days);
+    const parsed = retentionKey.parse(key);
+    if (parsed === undefined) continue;
+    const days = weeks.get(parsed.week) ?? new Map<number, number>();
+    days.set(parsed.day, count);
+    weeks.set(parsed.week, days);
   }
   return [...weeks]
     .filter(([, days]) => (days.get(0) ?? 0) > 0)
@@ -776,10 +778,9 @@ const mostOf = (rows: readonly AnalyticsRow[]) =>
 function marksOf(rows: readonly AnalyticsRow[]): MarkCounts[] {
   const marks = new Map<string, { known: number; unknown: number }>();
   for (const { key, count } of rows) {
-    const space = key.indexOf(' ');
-    const mark = space < 0 ? key : key.slice(0, space);
-    if (mark !== 'known' && mark !== 'unknown') continue;
-    const of = space < 0 ? '' : key.slice(space + 1);
+    const parsed = markKey.parse(key);
+    if (parsed === undefined) continue;
+    const { mark, of } = parsed;
     const counts = marks.get(of) ?? { known: 0, unknown: 0 };
     counts[mark] += count;
     marks.set(of, counts);
