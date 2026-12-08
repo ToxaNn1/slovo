@@ -35,10 +35,11 @@ export interface RoundLook {
   /** The Game Mode and the Round over the question on the ground, «Наголос · 1/10»; none in a Quick Question. */
   readonly kicker: string | undefined;
   /**
-   * Whether a question taller than its room scrolls in itself, so the options under it stay in
+   * The Round whose question, taller than its room, scrolls in itself, so the options under it stay in
    * sight: in a timed Game's Round, where the clock runs while the reader scrolls (app pass 07.12, A-19).
+   * Each Round's question starts at its top (owner pass 08.12). None where the question never scrolls.
    */
-  readonly questionScrolls: boolean;
+  readonly questionScrolls: { readonly round: number } | undefined;
 }
 
 export const RoundLookContext = createContext<RoundLook>({
@@ -48,7 +49,7 @@ export const RoundLookContext = createContext<RoundLook>({
   inkHeaded: false,
   mascot: undefined,
   kicker: undefined,
-  questionScrolls: false,
+  questionScrolls: undefined,
 });
 
 export function useRoundLook(): RoundLook {

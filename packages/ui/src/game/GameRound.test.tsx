@@ -46,7 +46,14 @@ import {
   within,
 } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Dimensions, Platform, StyleSheet, type ViewStyle } from 'react-native';
+import {
+  AccessibilityInfo,
+  Dimensions,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -1173,6 +1180,38 @@ describe('GameRound', () => {
       expect(success).toHaveBeenCalledTimes(1);
       expect(warning).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId('game-next')).not.toBeOnTheScreen();
+    });
+
+    // Owner pass 08.12 (iPhone SE): «Мимо» covered the right answer, the 4th option, in «На час».
+    it('keeps the banner’s room under its options from the Round’s start, as an untimed Round does', async () => {
+      await render(<TimedRound game={timed} timeLeft={60_000} />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 600));
+      });
+
+      expect(getAnimatedStyle(screen.getByTestId('game-banner-room')).height).toBeGreaterThan(0);
+    });
+
+    // Owner pass 08.12 (iPhone SE): the next question opened already scrolled down.
+    it('starts each Round’s question at its top, and flashes the scroll indicator of one taller than its room', async () => {
+      const flash = jest.spyOn(ScrollView.prototype, 'flashScrollIndicators');
+      const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);
+      await fireEvent(screen.getByTestId('game-round-scroll'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 540 } },
+      });
+      const first = screen.getByTestId('game-question-scroll');
+      await fireEvent(first, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 100 } },
+      });
+      await fireEvent(first, 'contentSizeChange', 343, 200);
+
+      expect(flash).toHaveBeenCalledTimes(1);
+
+      await rerender(<TimedRound game={movedOn(timed, true)} timeLeft={58_000} />);
+
+      // A new scroll, not the one the reader scrolled: it starts at its top.
+      expect(screen.getByTestId('game-question-scroll')).not.toBe(first);
+      flash.mockRestore();
     });
 
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {

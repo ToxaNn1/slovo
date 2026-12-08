@@ -29,7 +29,7 @@ import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProv
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
   motion,
-  roundLayout,
+  roundBanner,
   roundShort,
   space,
   typeStyle,
@@ -46,8 +46,8 @@ export type AnsweredRound = Extract<CurrentGame, { status: 'answered' }>['answer
 /** The largest share of the screen's height the banner takes; a longer answer scrolls inside it. */
 const BANNER_SHARE = 0.5;
 
-/** How deep the banner's slant drops at its left edge: the board's slant on a one-line banner, whatever its height. */
-const SLANT_DEPTH = wedges.answerBanner[0][1] * roundLayout.bannerRoom.regular;
+/** How deep the banner's slant drops at its left edge, whatever its height. */
+const SLANT_DEPTH = roundBanner.slant;
 
 /**
  * The banner's slab at `height`: the slant keeps its depth, so a tall banner at the
@@ -167,7 +167,6 @@ export function AnswerBanner({
       }}
       style={[
         styles.banner,
-        short && styles.shortBanner,
         // At most half the screen, so the Round keeps room for its options over it (app pass 07.12, № 10).
         { paddingBottom: bannerFoot(insets.bottom, short), maxHeight: height * BANNER_SHARE },
         slide,
@@ -183,30 +182,37 @@ export function AnswerBanner({
         />
       )}
       <Scheme>
-        <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
-        {line === undefined ? null : (
-          // A right answer too long for the banner scrolls inside it.
-          <ScrollView
-            testID="game-answer-banner-line-scroll"
-            style={styles.lineScroll}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-          >
-            {/* A touch on the answer is the scroll's, not the tap anywhere that moves the Game on. */}
-            <View onStartShouldSetResponder={() => true}>
-              <BannerLine text={line} />
-            </View>
-          </ScrollView>
-        )}
-        {onNext === undefined ? null : (
-          <NextButton
-            label={strings.game.round.answerCard.next}
-            right={right}
-            onPress={() => {
-              hold(onNext);
-            }}
-          />
-        )}
+        {/* «Далі →» stands beside the verdict and the answer, so the banner stays low (owner 08.12). */}
+        <View style={styles.body}>
+          <View style={styles.text}>
+            <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
+            {line === undefined ? null : (
+              // A right answer too long for the banner scrolls inside it.
+              <ScrollView
+                testID="game-answer-banner-line-scroll"
+                style={styles.lineScroll}
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+              >
+                {/* A touch on the answer is the scroll's, not the tap anywhere that moves the Game on. */}
+                <View onStartShouldSetResponder={() => true}>
+                  <BannerLine text={line} />
+                </View>
+              </ScrollView>
+            )}
+          </View>
+          {onNext === undefined ? null : (
+            <NextButton
+              label={strings.game.round.answerCard.next}
+              right={right}
+              size="medium"
+              style={styles.next}
+              onPress={() => {
+                hold(onNext);
+              }}
+            />
+          )}
+        </View>
       </Scheme>
     </Animated.View>
   );
@@ -332,11 +338,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    gap: space[2],
-    paddingTop: space[8] + space[4],
+    paddingTop: roundBanner.top,
     paddingHorizontal: space[6],
   },
-  // A short window (iPhone SE): less room over the verdict, so the options stay in sight.
-  shortBanner: { paddingTop: roundShort.bannerTop },
+  body: { flexDirection: 'row', flexShrink: 1, gap: roundBanner.buttonGap },
+  text: { flex: 1, justifyContent: 'center', gap: roundBanner.gap },
+  next: { alignSelf: 'center' },
   lineScroll: { flexGrow: 0, flexShrink: 1 },
 });

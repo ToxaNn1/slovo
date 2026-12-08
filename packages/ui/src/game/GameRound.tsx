@@ -22,7 +22,7 @@ import {
   entryCardFrame,
   motion,
   quickQuestionCard,
-  roundLayout,
+  roundBanner,
   roundMascotWidth,
   roundShort,
   space,
@@ -142,17 +142,14 @@ export function GameRound({
   const short = useShortRound();
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
-  const bannerGuess =
-    (short ? roundLayout.bannerRoom.short : roundLayout.bannerRoom.regular) +
-    bannerFoot(insets.bottom, short);
+  const bannerGuess = roundBanner.room + bannerFoot(insets.bottom, short);
   // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
   const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
-  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app.
-  // A timed Game moves on at once, with no banner.
+  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app,
+  // a timed Game too: its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
   const timed = game.time !== undefined;
-  const bannerAhead =
-    !timed && round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
+  const bannerAhead = round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
@@ -175,7 +172,7 @@ export function GameRound({
       ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
       : undefined,
     // The header has no title: the mode and the Round head the question (board «slogo game last»).
-    questionScrolls: fitted,
+    questionScrolls: fitted ? { round: round.number } : undefined,
     kicker:
       game.roundLimit === undefined
         ? title
@@ -236,6 +233,7 @@ export function GameRound({
         )}
         <ScrollView
           ref={scroll}
+          testID="game-round-scroll"
           onLayout={({ nativeEvent }) => {
             setViewport(nativeEvent.layout.height);
           }}

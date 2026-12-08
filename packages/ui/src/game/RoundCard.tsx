@@ -2,8 +2,8 @@
 // Split from the Game Round, whose modules the React Compiler skips.
 
 import type { TextRange } from '@slovo/core';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -257,15 +257,39 @@ export function RoundCard({
       {look.mascot}
     </View>
   );
-  if (!look.questionScrolls || quickQuestion !== undefined) return drawn;
-  // As tall as the question, down to the room the Round leaves it over the options.
+  if (look.questionScrolls === undefined || quickQuestion !== undefined) return drawn;
+  // A new Round's question is a new scroll, so it starts at its top, whatever the one before scrolled to.
+  return <QuestionScroll key={look.questionScrolls.round}>{drawn}</QuestionScroll>;
+}
+
+/**
+ * A question as tall as itself, down to the room the Round leaves it over the options. One taller
+ * than its room flashes the scroll indicator once as it shows, so the reader sees there is more.
+ */
+function QuestionScroll({ children }: { children: ReactNode }) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [room, setRoom] = useState(0);
+  const [content, setContent] = useState(0);
+  const overflows = room > 0 && content > room;
+  const flashed = useRef(false);
+  useEffect(() => {
+    if (!overflows || flashed.current) return;
+    flashed.current = true;
+    scroll.current?.flashScrollIndicators();
+  }, [overflows]);
   return (
     <ScrollView
+      ref={scroll}
       testID="game-question-scroll"
       style={styles.questionScroll}
-      showsVerticalScrollIndicator={false}
+      onLayout={({ nativeEvent }) => {
+        setRoom(nativeEvent.layout.height);
+      }}
+      onContentSizeChange={(_, height) => {
+        setContent(height);
+      }}
     >
-      {drawn}
+      {children}
     </ScrollView>
   );
 }
