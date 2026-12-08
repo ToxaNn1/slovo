@@ -11,7 +11,7 @@ import {
   renderStill,
   selectComposition,
 } from '@remotion/renderer';
-import { overlaySeconds, type WordPostCarousel } from '@slovo/contracts/studio';
+import { overlaySeconds, RENDER_MAX_SECONDS, type WordPostCarousel } from '@slovo/contracts/studio';
 // The asset-free entry: the package root reaches fonts and sounds that only
 // Remotion's webpack bundle can load, never this Node process.
 import { postSlides } from '@slovo/studio-scenes/post-slides';
@@ -45,8 +45,8 @@ function inputOf(piece: RenderPiece): {
 
 const ENTRY = fileURLToPath(new URL('./remotion/root.tsx', import.meta.url));
 
-/** A render past this long is stopped; the backend gives up at 10 minutes too. */
-const RENDER_TIMEOUT_MS = 10 * 60_000;
+/** A render past this long is stopped: the backend gives up at the same limit. */
+const RENDER_TIMEOUT_MS = RENDER_MAX_SECONDS * 1000;
 
 export interface RemotionOptions {
   /** A Chrome to render with; Remotion downloads its own headless shell without it. */

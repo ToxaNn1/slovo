@@ -3,10 +3,9 @@ import type { Clock } from '@slovo/server-core';
 import { eq } from 'drizzle-orm';
 
 import { studioRenders } from '../../database/schema';
-import type { StudioLimits, StudioProblem } from '../limits/studio-limits';
-import type { RenderAttempts } from './render-queue-attempts';
+import type { StudioProblem } from '../limits/studio-limits';
 import type { RenderGroupPost } from './render-queue-group-post';
-import { type Advance, type Locked, spent, type Tell, videoKey } from './render-queue-parts';
+import type { Locked, RenderLife, Tell } from './render-queue-life';
 
 /** What a report changed: the owner's problems, and whether the Render just finished. */
 interface Reported {
@@ -20,20 +19,18 @@ interface Reported {
  */
 export function createRenderReport({
   clock,
-  limits,
   locked,
-  attempts,
+  life,
   tell,
   groupPost,
   advance,
 }: {
   clock: Clock;
-  limits: Pick<StudioLimits, 'serverRender'>;
   locked: Locked;
-  attempts: Pick<RenderAttempts, 'fail'>;
+  life: Pick<RenderLife, 'progress' | 'failAttempt' | 'finish'>;
   tell: Tell;
   groupPost: Pick<RenderGroupPost, 'postFinished'>;
-  advance: Advance;
+  advance: () => Promise<void>;
 }): (callback: RenderCallback) => Promise<void> {
   return async function report({ renderId, outcome }) {
     const { problems, finished } = await locked(async (tx): Promise<Reported> => {
@@ -42,33 +39,17 @@ export function createRenderReport({
       const now = clock.now();
       switch (outcome.status) {
         case 'progress':
-          await tx
-            .update(studioRenders)
-            .set({ progress: outcome.progress })
-            .where(eq(studioRenders.id, renderId));
+          await life.progress(tx, renderId, outcome.progress);
           return { problems: [], finished: false };
         case 'failed':
-          return { problems: await attempts.fail(tx, row, outcome.error, now), finished: false };
-        case 'done': {
-          const durationMs = spent(row, now);
-          await tx
-            .update(studioRenders)
-            .set({
-              status: 'done',
-              renderer: 'server',
-              progress: 1,
-              finishedAt: now,
-              groupPost: 'pending',
-              durationMs,
-              videoKey: videoKey(row.id),
-              videoBytes: outcome.bytes,
-              videoSeconds: outcome.seconds,
-              error: null,
-            })
-            .where(eq(studioRenders.id, renderId));
-          const problems = await limits.serverRender(tx).done(durationMs, now);
-          return { problems, finished: true };
-        }
+          return { problems: await life.failAttempt(tx, row, outcome.error, now), finished: false };
+        case 'done':
+          return life.finish(
+            tx,
+            row,
+            { by: 'server', bytes: outcome.bytes, seconds: outcome.seconds },
+            now,
+          );
       }
     });
     await tell(problems);

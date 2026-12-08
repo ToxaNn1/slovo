@@ -556,8 +556,12 @@ export type FreestyleItem = z.infer<typeof FreestyleItemSchema>;
 /** `GET /freestyle`: the latest free-style videos, newest first. */
 export const FreestyleListSchema = z.strictObject({ items: z.array(FreestyleItemSchema) });
 
-/** A render takes at most this long on the server; past this the browser renders. */
+/**
+ * A render takes at most this long on the server, `studio-render` and the
+ * backend both; past this the browser renders.
+ */
 export const RENDER_MAX_SECONDS = 10 * 60;
+/** The studio offers the browser render for a Render waiting this long: below `RENDER_MAX_SECONDS`. */
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
 
 // ─── «Наш логотип на відео» (#2255) ─────────────────────────────────────────
