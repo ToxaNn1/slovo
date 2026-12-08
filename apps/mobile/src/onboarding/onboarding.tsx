@@ -22,7 +22,7 @@ import {
   DigitText,
 } from '@slovo/ui';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MascotAs } from '../mascot/mascot';
 import { useComposition } from '../composition';
@@ -462,7 +462,11 @@ function RarityTestStep({
   );
 }
 
-/** «Рівень» or «Навіщо»: one button per option, and «Пізніше», which keeps the defaults. */
+/**
+ * «Рівень», «Навіщо» or «Звідки?»: one button per option, and «Пізніше», which
+ * keeps the defaults. On a short window (iPhone SE) more options than one
+ * column holds go two to a row, so all of them and «Пізніше» show unscrolled.
+ */
 function Question({
   step,
   title,
@@ -484,6 +488,23 @@ function Question({
   onSkip: () => void;
   onExit: (() => void) | undefined;
 }) {
+  const { height } = useWindowDimensions();
+  const paired =
+    height < onboardingLayout.short.below && options.length > onboardingLayout.short.columnMost;
+  const buttons = options.map(({ id, label }) => (
+    <Button
+      size="small"
+      variant="neutral"
+      key={id}
+      testID={`onboarding-answer-${id}`}
+      label={label}
+      // Half a row is narrow: a label shrinks to fit it rather than wrap.
+      oneLine={paired}
+      onPress={() => {
+        onAnswer(id);
+      }}
+    />
+  ));
   return (
     <OnboardingStep
       testID="onboarding-question"
@@ -496,18 +517,7 @@ function Question({
       // Pinned to the bottom edge, where every other step keeps its buttons.
       footer={
         <>
-          {options.map(({ id, label }) => (
-            <Button
-              size="small"
-              variant="neutral"
-              key={id}
-              testID={`onboarding-answer-${id}`}
-              label={label}
-              onPress={() => {
-                onAnswer(id);
-              }}
-            />
-          ))}
+          {paired ? <Pairs>{buttons}</Pairs> : buttons}
           <LaterButton testID="onboarding-later" onPress={onLater} />
         </>
       }
@@ -517,6 +527,24 @@ function Question({
       </View>
     </OnboardingStep>
   );
+}
+
+/** Buttons two to a row, of equal width; an odd last one keeps half the row. */
+function Pairs({ children }: { children: readonly ReactNode[] }) {
+  const rows: ReactNode[][] = [];
+  children.forEach((button, index) => {
+    if (index % 2 === 0) rows.push([button]);
+    else rows.at(-1)?.push(button);
+  });
+  return rows.map((row, index) => (
+    <View key={index} style={styles.pair}>
+      {[0, 1].map((at) => (
+        <View key={at} style={styles.paired}>
+          {row[at]}
+        </View>
+      ))}
+    </View>
+  ));
 }
 
 /**
@@ -741,6 +769,9 @@ function DailyGoalStep({
 const styles = StyleSheet.create({
   // The same gap the step puts between its blocks.
   options: { gap: space[3] },
+  // The gap a short window puts between its buttons, across a row as down the column.
+  pair: { flexDirection: 'row', gap: onboardingLayout.short.gap },
+  paired: { flex: 1 },
   goals: { flexDirection: 'row', gap: onboardingLayout.goalTile.gap },
   goal: { flex: 1 },
   goalFace: {

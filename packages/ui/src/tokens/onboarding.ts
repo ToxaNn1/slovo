@@ -204,11 +204,11 @@ export const onboardingLayout = {
    * as short as `minHeroHeight`, a step's buttons start `top` under the
    * question, sit `gap` apart and keep `bottom` under them, where no home
    * indicator is, so «Рівень» shows its five answers and «Пізніше» whole,
-   * clear of the screen's edge (app pass 06.12, 07.12). «Звідки?» has more
-   * answers than the window holds: they scroll, and the scroll's bar shows
-   * as the step opens so the answers under the edge are seen to be there.
+   * clear of the screen's edge (app pass 06.12, 07.12). A step with more than
+   * `columnMost` answers («Звідки?», eight) sets them two to a row, so they
+   * and «Пізніше» show whole under the question, unscrolled (app pass 08.12).
    */
-  short: { below: 700, minHeroHeight: 192, top: 6, gap: 8, bottom: 24 },
+  short: { below: 700, minHeroHeight: 192, top: 6, gap: 8, bottom: 24, columnMost: 5 },
   /**
    * The least room a step's dots and question keep between the red top and
    * its pinned buttons: with less (a small phone at the largest text sizes)
