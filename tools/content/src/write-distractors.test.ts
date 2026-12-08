@@ -6,9 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { blindItem, seededRandom, type Solver, type SolverQuestion } from './blind-check';
+import { blindItem, inCaseOf, seededRandom, type Solver, type SolverQuestion } from './blind-check';
 import {
-  inCaseOf,
   writeDistractorsCommand,
   WRITER_SYSTEM,
   writerPrompt,
@@ -234,12 +233,34 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(drafts(out, 'batch-01.json')).toEqual([]);
   });
 
-  it('gives each option the case the right answer has in the sentence', async () => {
+  it('keeps each option in the case of the first standard equivalent, as the game sets the case', async () => {
     const writer = fakeWriter({ c_pryiom02: [answer(['робимо', 'Маємо', 'даємо'])] });
-    const { run, out } = command([AT_START], writer, fakeSolver());
+    const solver = fakeSolver();
+    const { run, out } = command([AT_START], writer, solver);
     expect(await run).toBe(0);
-    expect(drafts(out, 'batch-01.json')[0]?.['distractors']).toEqual(['Робимо', 'Маємо', 'Даємо']);
+    expect(drafts(out, 'batch-01.json')[0]?.['distractors']).toEqual(['робимо', 'маємо', 'даємо']);
+    const full = solver.asked.find((question) => question.test === 'full');
+    expect(full?.test === 'full' ? full.options.toSorted() : []).toEqual([
+      'Беремо',
+      'Даємо',
+      'Маємо',
+      'Робимо',
+    ]);
     expect(inCaseOf('Маємо', 'брати')).toBe('маємо');
+    expect(inCaseOf('маємо', 'Беремо')).toBe('Маємо');
+  });
+
+  it('writes every apostrophe in an option as ʼ (U+02BC), as the base does', async () => {
+    const writer = fakeWriter({
+      c_vykl01: [answer(["пам'ятей", 'обʼєктів', 'з\u2019їздів'])],
+    });
+    const { run, out } = command([CORRECTION], writer, fakeSolver());
+    expect(await run).toBe(0);
+    expect(drafts(out, 'batch-01.json')[0]?.['distractors']).toEqual([
+      'памʼятей',
+      'обʼєктів',
+      'зʼїздів',
+    ]);
   });
 
   it('splits the Corrections into batches, each with its drafts, its page and its tokens and cost', async () => {
@@ -304,6 +325,14 @@ describe('what the writer is shown', () => {
     expect(prompt).not.toContain('**');
     expect(prompt).toContain('виняток; вийняток');
     expect(prompt).toContain('Пояснення.');
+  });
+  it("carries the owner's lessons of the pilot: context, length, case and apostrophe", () => {
+    expect(WRITER_SYSTEM).toMatch(/не повинно саме підказувати відповідь/);
+    expect(WRITER_SYSTEM).toMatch(/контекст речення/);
+    expect(WRITER_SYSTEM).toMatch(/довжин/);
+    expect(WRITER_SYSTEM).toMatch(/малої літери/);
+    expect(WRITER_SYSTEM).toContain('\u02BC');
+    expect(WRITER_SYSTEM).not.toMatch(/як у правильної відповіді в реченні/);
   });
 });
 

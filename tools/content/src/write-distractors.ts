@@ -18,6 +18,7 @@ import type { Model } from './backends';
 import {
   blindCheck,
   blindQuestion,
+  inCaseOf,
   costUsd,
   TEST_LABELS,
   type BlindQuestion,
@@ -29,15 +30,17 @@ import {
 } from './blind-check';
 import type { Io } from './writes';
 
-/** The owner's writer prompt (08.12), kept as it is: Edition content, so Ukrainian. */
+/** The owner's writer prompt (08.12) with the lessons of the pilot (#2625): Edition content, so Ukrainian. */
 export const WRITER_SYSTEM = `Ти редактор української мовної гри «Обери правильне». Гравець бачить речення з ненормативним словом чи зворотом і обирає з 4 варіантів літературну заміну. Напиши рівно 3 НЕПРАВИЛЬНІ варіанти (дистрактори).
 Правила:
 1. Кожен варіант природно звучить у стандартному реченні на місці виділеної форми і стоїть у тій самій граматичній формі (відмінок, число, рід, час), що й правильна відповідь.
 2. Але кожен означає НЕ те, що ненормативне слово: підставлений у речення, він змінює зміст.
 3. Жоден варіант не може бути ще одним літературним відповідником (синонімом правильної відповіді чи будь-якого зі списку відповідників), бо тоді він теж правильний.
 4. По одному варіанту кожного типу: (misunderstanding) хибне розуміння ненормативного слова — те, що людина могла б подумати, не знаючи його значення; (same-situation) слово з тієї самої ситуації чи теми, але з іншим значенням; (neutral) нейтральне, доречне в реченні слово.
-5. Ніяких вигаданих, рідкісних, кумедних чи схожих лише звучанням слів; ніяких очевидно безглуздих варіантів. Варіанти приблизно тієї ж довжини й складності, що правильна відповідь.
-6. Регістр першої літери — як у правильної відповіді в реченні.
+5. Ніяких вигаданих, рідкісних, кумедних чи схожих лише звучанням слів; ніяких очевидно безглуздих варіантів. Варіанти приблизно тієї ж довжини й складності, що правильна відповідь: не довші за неї помітно, без зайвих слів.
+6. Стандартне речення не повинно саме підказувати відповідь: якщо контекст речення вказує на правильну відповідь (наприклад, хто зазвичай отримує рушник), кожен варіант мусить пасувати до цього контексту так само добре, як правильна відповідь.
+7. Пиши варіанти з малої літери, як літературні відповідники (власні назви — як завжди); регістр у реченні ставить гра.
+8. Апостроф пиши лише як ʼ (U+02BC), не ' і не ’.
 Відповідай лише JSON: {"distractors":[{"text":"…","type":"misunderstanding|same-situation|neutral","why":"коротко, чим відрізняється значення"}]}`;
 
 export const DISTRACTOR_TYPES = ['misunderstanding', 'same-situation', 'neutral'] as const;
@@ -135,12 +138,9 @@ const WriterAnswer = z.object({
     .length(3),
 });
 
-/** The option with the first letter in the case the right answer has in the sentence. */
-export function inCaseOf(option: string, rightAnswer: string): string {
-  const first = rightAnswer.charAt(0);
-  const upper = first !== first.toLocaleLowerCase('uk');
-  const head = option.charAt(0);
-  return (upper ? head.toLocaleUpperCase('uk') : head.toLocaleLowerCase('uk')) + option.slice(1);
+/** Every apostrophe written as ʼ (U+02BC), as the base writes it. */
+export function withBaseApostrophe(text: string): string {
+  return text.replace(/['\u2019]/gu, '\u02BC');
 }
 
 const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleLowerCase('uk');
@@ -256,7 +256,10 @@ async function writeOne(
     }
     const set = parsed.map((written) => ({
       ...written,
-      text: inCaseOf(written.text, target.request.question.standardForm),
+      text: inCaseOf(
+        withBaseApostrophe(written.text),
+        target.request.standardEquivalents[0] ?? written.text,
+      ),
     }));
     const problems = ruleProblems(set, target.request);
     if (problems.length > 0) {
@@ -265,9 +268,15 @@ async function writeOne(
       continue;
     }
     const [first, second, third] = set;
+    const inCase = (text: string) => inCaseOf(text, target.request.question.standardForm);
     if (first === undefined || second === undefined || third === undefined) continue;
     const run = await blindCheck(
-      [{ ...target.request.question, distractors: [first.text, second.text, third.text] }],
+      [
+        {
+          ...target.request.question,
+          distractors: [inCase(first.text), inCase(second.text), inCase(third.text)],
+        },
+      ],
       { solver, random, concurrency: 1 },
     );
     solverUsage = addUsage(solverUsage, run.usage);
