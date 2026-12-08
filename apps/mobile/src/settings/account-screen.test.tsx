@@ -412,8 +412,9 @@ describe('«Увійти через Apple» on the SLOVO ID screen', () => {
 
     await signInWithApple();
 
-    expect(screen.getByText(strings.appleFailed)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-apple-problem')).toHaveTextContent(strings.appleFailed);
     expect(screen.queryByText(problems.unexpected)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('account-email-problem')).not.toBeOnTheScreen();
   });
 
   it('says so when the backend refuses the token, and stays signed out', async () => {
@@ -423,7 +424,8 @@ describe('«Увійти через Apple» on the SLOVO ID screen', () => {
 
     await signInWithApple();
 
-    expect(screen.getByText(problems.refused)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-apple-problem')).toHaveTextContent(problems.refused);
+    expect(screen.queryByTestId('account-email-problem')).not.toBeOnTheScreen();
     expect(appleButton()).toBeOnTheScreen();
     expect(screen.queryByTestId('account-signed-in-email')).not.toBeOnTheScreen();
   });

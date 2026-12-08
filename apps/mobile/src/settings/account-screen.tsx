@@ -207,6 +207,13 @@ function SignIn({
   const { voice } = useEdition();
 
   if (state.status === 'signed-out') {
+    // A failed Apple sign-in is said under Apple's button, never on the email field it is not about (owner, 08.12).
+    const appleProblem =
+      !triedApple || editedSince === state || problem === undefined
+        ? undefined
+        : state.problem === 'unexpected'
+          ? strings.appleFailed
+          : problem;
     const send = () => {
       setTriedApple(false);
       void keep('the Account', account.requestCode(email));
@@ -228,6 +235,7 @@ function SignIn({
             }}
           />
         )}
+        <ProblemLine testID="account-apple-problem" problem={appleProblem} cause={state} />
         {withGoogle && (
           <GoogleSignInButton
             testID="account-google"
@@ -249,13 +257,7 @@ function SignIn({
             setEmail(typed);
             setEditedSince(state);
           }}
-          problem={
-            editedSince === state
-              ? undefined
-              : triedApple && state.problem === 'unexpected'
-                ? strings.appleFailed
-                : problem
-          }
+          problem={editedSince === state || triedApple ? undefined : problem}
           problemCause={state}
           keyboardType="email-address"
           textContentType="emailAddress"
