@@ -196,7 +196,8 @@ function useEntryReveal() {
         : { kind: 'moving', elapsed, fast, headline: { landed } },
     [reduceMotion, elapsed, fast, landed],
   );
-  const faded = useSharedValue(takenInPlace ? 1 : 0);
+  // With motion known, the card is there in its first frame, not one effect later.
+  const faded = useSharedValue(takenInPlace || reduceMotion === false ? 1 : 0);
   useEffect(() => {
     if (reduceMotion === undefined || faded.value > 0) return;
     // With motion the headline and details carry the entrance; the card is there at once.
