@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+
+import { subscriptionModel, type Run } from './backends';
+
+const SCHEMA = { type: 'object', properties: { fits: { type: 'boolean' } } };
+
+/** A `claude` with no CLI behind it: it records each call and prints what the test says. */
+function fakeClaude(
+  stdout: string,
+  status = 0,
+): Run & { calls: { args: string[]; input: string }[] } {
+  const calls: { args: string[]; input: string }[] = [];
+  const run = (command: string, args: readonly string[], input: string) => {
+    calls.push({ args: [command, ...args], input });
+    return Promise.resolve({ status, stdout, stderr: status === 0 ? '' : 'boom' });
+  };
+  return Object.assign(run, { calls });
+}
+
+const result = (text: string, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    type: 'result',
+    is_error: false,
+    result: text,
+    usage: {
+      input_tokens: 10,
+      output_tokens: 5,
+      cache_read_input_tokens: 100,
+      cache_creation_input_tokens: 20,
+    },
+    ...extra,
+  });
+
+describe('the subscription backend: claude -p', () => {
+  it('asks the named model for JSON, the system prompt apart and the schema in the prompt', async () => {
+    const claude = fakeClaude(result('{"fits": false}'));
+    const answer = await subscriptionModel('claude-sonnet-5-5', claude).complete({
+      system: 'Ти суддя.',
+      prompt: 'Чи підходить?',
+      schema: SCHEMA,
+    });
+    expect(answer).toEqual({
+      text: '{"fits": false}',
+      usage: { input: 10, output: 5, cacheRead: 100, cacheWrite: 20 },
+    });
+    const [call] = claude.calls;
+    expect(call?.args.slice(0, 6)).toEqual([
+      'claude',
+      '-p',
+      '--model',
+      'claude-sonnet-5-5',
+      '--output-format',
+      'json',
+    ]);
+    expect(call?.args).toContain('Ти суддя.');
+    expect(call?.input).toContain('Чи підходить?');
+    expect(call?.input).toContain(JSON.stringify(SCHEMA));
+  });
+
+  it('takes the JSON out of a fenced block', async () => {
+    const claude = fakeClaude(result('```json\n{"fits": true}\n```'));
+    const answer = await subscriptionModel('m', claude).complete({
+      system: '',
+      prompt: '',
+      schema: SCHEMA,
+    });
+    expect(answer.text).toBe('{"fits": true}');
+  });
+
+  it('rejects on an error result, a failed process, or output that is not its JSON', async () => {
+    const call = (claude: Run) =>
+      subscriptionModel('m', claude).complete({ system: '', prompt: '', schema: SCHEMA });
+    await expect(call(fakeClaude(result('limit', { is_error: true })))).rejects.toThrow(/limit/);
+    await expect(call(fakeClaude('', 1))).rejects.toThrow(/boom/);
+    await expect(call(fakeClaude('not json'))).rejects.toThrow(/claude -p/);
+  });
+});

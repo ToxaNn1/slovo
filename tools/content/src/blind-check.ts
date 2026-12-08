@@ -88,6 +88,9 @@ export type ParsedItem =
   | { readonly kind: 'skip' }
   | { readonly kind: 'problem'; readonly problem: string };
 
+/** A Correction's sentences as the questions show them, with no options yet. */
+export type BlindQuestion = Omit<BlindItem, 'distractors'>;
+
 /**
  * A Correction of the snapshot or a draft as the solver reads it: skipped
  * without own Distractors; a problem, said why, when it does not parse.
@@ -97,8 +100,29 @@ export function blindItem(record: unknown, origin: string): ParsedItem {
   if (!parsed.success) {
     return { kind: 'problem', problem: `${origin}: ${z.prettifyError(parsed.error)}` };
   }
-  const { id, nonStandardForm, examplePair, distractors } = parsed.data;
+  const { distractors } = parsed.data;
   if (distractors === undefined) return { kind: 'skip' };
+  const question = blindQuestion(record, origin);
+  return question.kind === 'question'
+    ? { kind: 'item', item: { ...question.question, distractors } }
+    : question;
+}
+
+/**
+ * The sentences of a Correction, own Distractors or none, as the solver's
+ * and the writer's questions show them; a problem, said why, when it does not parse.
+ */
+export function blindQuestion(
+  record: unknown,
+  origin: string,
+):
+  | { readonly kind: 'question'; readonly question: BlindQuestion }
+  | { readonly kind: 'problem'; readonly problem: string } {
+  const parsed = IncomingCorrection.safeParse(record);
+  if (!parsed.success) {
+    return { kind: 'problem', problem: `${origin}: ${z.prettifyError(parsed.error)}` };
+  }
+  const { id, nonStandardForm, examplePair } = parsed.data;
   const standard = parseStandardExample(examplePair.standard);
   if (standard.kind === 'broken') {
     return { kind: 'problem', problem: `${origin}: ${standard.problem}` };
@@ -112,13 +136,12 @@ export function blindItem(record: unknown, origin: string): ParsedItem {
     segment.kind === 'nonStandardForm' ? [segment.text] : [],
   );
   return {
-    kind: 'item',
-    item: {
+    kind: 'question',
+    question: {
       id: id ?? origin,
       standardForm: standard.segments
         .flatMap((segment) => (segment.kind === 'standardForm' ? [segment.text] : []))
         .join(PART_JOIN),
-      distractors,
       sentence:
         nonStandard.kind === 'marked'
           ? nonStandard.segments.map((segment) => segment.text).join('')
@@ -189,7 +212,7 @@ export interface SolverAnswer {
   readonly usage: TokenUsage;
 }
 
-/** The model port: the real one calls the API (./blind-solver.ts), the tests' a script. */
+/** The model port: the real one is a backend (./backends.ts), the tests' a script. */
 export interface Solver {
   ask(question: SolverQuestion): Promise<SolverAnswer>;
 }
@@ -312,6 +335,9 @@ export type BlindResult =
       readonly rejected: readonly Rejected[];
     }
   | { readonly item: BlindItem; readonly verdict: 'error'; readonly problem: string };
+
+/** A result the solver gave a verdict on. */
+export type CheckedResult = Exclude<BlindResult, { readonly verdict: 'error' }>;
 
 export interface BlindRun {
   readonly results: readonly BlindResult[];
@@ -452,7 +478,7 @@ async function checkOne(
   }
 }
 
-const TEST_LABELS: Readonly<Record<TestName, string>> = {
+export const TEST_LABELS: Readonly<Record<TestName, string>> = {
   optionsOnly: 'a (options only)',
   gap: 'b (gap)',
   distractorAlone: 'c (each Distractor alone)',

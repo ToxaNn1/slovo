@@ -259,8 +259,8 @@ describe('pnpm content blind-check', () => {
     expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-5/);
   });
 
-  it('stops with a clear message without ANTHROPIC_API_KEY, before it reads anything', () => {
-    const run = blindCheckCli([]);
+  it('stops with a clear message on --via api without ANTHROPIC_API_KEY, before it reads anything', () => {
+    const run = blindCheckCli(['--via', 'api']);
     expect(run.status).toBe(2);
     expect(run.stderr).toMatch(/ANTHROPIC_API_KEY is not set/);
   });
