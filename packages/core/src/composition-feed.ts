@@ -38,7 +38,7 @@ import type { XpLog } from './progress/xp-log';
  * beside those the Core makes.
  */
 function compositionFeedNotices({
-  session: { edition, userState, clock, comparison },
+  session: { edition, userState, clock, comparison, analytics },
   entries,
   hiddenEntries,
   history,
@@ -80,6 +80,7 @@ function compositionFeedNotices({
     weeklyRecap,
     signedIn,
     comparison,
+    analytics,
     sources: [
       feedNotices,
       backend === undefined

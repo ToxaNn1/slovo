@@ -1,9 +1,10 @@
 import type { Analytics } from '../analytics/analytics';
+import { trackPick, type PickAnswered } from '../analytics/pick-answered';
 import type { Clock } from '../ports';
 import { countsAsWon, type GameOver } from './game-state';
 import type { PlayingGame } from './round-machine';
 
-/** The analytics events of a Game (ADR 0068): started, finished and abandoned. */
+/** The analytics events of a Game (ADR 0068): started, finished, abandoned and each pick answered. */
 export interface GameAnalytics {
   /** A Game started in the mode, from now by the clock. */
   started(modeId: string): void;
@@ -11,6 +12,8 @@ export interface GameAnalytics {
   finished(over: GameOver, right: number): void;
   /** The Game in play left before its end. */
   abandoned(game: PlayingGame): void;
+  /** A pick Round of the Game answered. */
+  pickAnswered(pick: PickAnswered): void;
 }
 
 export function createGameAnalytics({
@@ -51,6 +54,9 @@ export function createGameAnalytics({
           played: game.played.length,
         })
         .catch(() => undefined);
+    },
+    pickAnswered(pick) {
+      trackPick(analytics, pick);
     },
   };
 }

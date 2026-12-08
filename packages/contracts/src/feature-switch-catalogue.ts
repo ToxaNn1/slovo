@@ -443,6 +443,18 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'analytics',
     dependsOn: ['analytics'],
   },
+  /**
+   * The pick answered event (ticket #2617): for every pick Round of a Game, the
+   * Yesterday quiz and the Due Quiz, the mode, the Entry asked, the option keys in
+   * the order shown, the one picked and whether it was right; the event of the
+   * most volume, so it is cut apart from the Game events; off while `analytics` is.
+   */
+  analyticsPickAnswers: {
+    name: 'Аналітика: вибір відповіді',
+    line: 'Рахується, який варіант обрали в раунді з вибором, у «Пам’ятаєш учорашнє слово?» і в «Перевір себе»: лише ідентифікатори слів, без даних про читача.',
+    group: 'analytics',
+    dependsOn: ['analytics'],
+  },
   /** The tap of a named control: the screen's route and the control's id, never its text or where on it; off while `analytics` is. */
   analyticsTaps: {
     name: 'Аналітика: дотики',

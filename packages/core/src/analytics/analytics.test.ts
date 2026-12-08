@@ -388,7 +388,17 @@ describe('Analytics for the admin', () => {
     'analyticsNps',
     'analyticsGames',
     'analyticsTaps',
+    'analyticsPickAnswers',
   ] as const satisfies readonly FeatureSwitch[];
+
+  /** A pick Round answered: its option keys and nothing of the reader. */
+  const pick = {
+    mode: 'guess-word',
+    entryId: 'w_a',
+    options: ['w_b', 'w_a', 'w_c', 'w_d'],
+    chosen: 'w_c',
+    right: false,
+  };
 
   async function runWith(on: readonly FeatureSwitch[]) {
     const fake = fakePort();
@@ -437,6 +447,7 @@ describe('Analytics for the admin', () => {
     await app.notifications.askPermission();
     await analytics.track('npsAnswered', { score: 9 });
     await analytics.track('gameStarted', { mode: 'guessWord' });
+    await analytics.track('pickAnswered', pick);
     await app.analytics.controlTapped('/games', 'game-mode-guessWord');
     await settle();
   }
@@ -454,6 +465,7 @@ describe('Analytics for the admin', () => {
       ['notificationPermissionAnswered', { granted: false }],
       ['npsAnswered', { score: 9 }],
       ['gameStarted', { mode: 'guessWord' }],
+      ['pickAnswered', pick],
       ['controlTapped', { screen: '/games', control: 'game-mode-guessWord' }],
     ]);
     for (const reader of running.readers) expect(reader.edition).toBe('test');

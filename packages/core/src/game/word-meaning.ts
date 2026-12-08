@@ -59,13 +59,20 @@ export function wordMeaningRound({
   const offers = function* () {
     for (const other of distractorOrder(answer, others, random, comparison)) {
       const shown = definitionAmongSeveral(other);
-      yield [{ key: keyOf(shown), ruledOutBy: definitionOfEntry(comparison, other), shown }];
+      yield [
+        {
+          key: keyOf(shown),
+          ruledOutBy: definitionOfEntry(comparison, other),
+          shown,
+          id: other.id,
+        },
+      ];
     }
   };
   const picked = pickDistractors(keyOf(right), offers(), { taken });
   const chosen = optionsOf(
-    right,
-    picked.map(({ shown }) => shown),
+    { shown: right, id: answer.id },
+    picked.map(({ shown, id }) => ({ shown, id })),
     random,
   );
   if (chosen === undefined) return undefined;
@@ -74,7 +81,8 @@ export function wordMeaningRound({
     form: 'pick',
     prompt: answer.lemma,
     labelKind: 'meaning',
-    options: options.map(optionOf),
+    options: options.map(({ shown }) => optionOf(shown)),
+    keys: options.map(({ id }) => id),
     correct,
     sheet: { answer: optionOf(answer.primaryDefinition), example: answer.examples[0] },
   };

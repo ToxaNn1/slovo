@@ -143,6 +143,7 @@
     "analyticsNps": "off",
     "analyticsGames": "on",
     "analyticsTaps": "on",
+    "analyticsPickAnswers": "on",
     "analyticsWeeklySnapshot": "on",
     "analyticsAppOpened": "on",
     "calligraphy": "off",

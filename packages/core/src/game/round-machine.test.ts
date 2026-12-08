@@ -33,6 +33,7 @@ function pick(id: string): PlannedRound {
       form: 'pick',
       prompt: entry.primaryDefinition,
       options: [entry.lemma, 'one', 'two', 'three'].map(option),
+      keys: [entry.id, 'one', 'two', 'three'],
       correct: 0,
       sheet: sheetOf(entry.lemma),
     },

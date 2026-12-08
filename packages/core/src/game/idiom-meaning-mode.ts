@@ -45,13 +45,13 @@ export const idiomMeaningMode: GameMode = {
       random,
       ({ idiomType }) => (idiomType === answer.idiomType ? 0 : 1),
     );
-    function* definitions() {
-      for (const { primaryDefinition } of order) yield primaryDefinition;
-    }
     const picked = pickOptions(
-      right,
-      definitions(),
-      { keyOf, taken: answer.extraDefinitions.map(keyOf) },
+      answer,
+      order,
+      {
+        keyOf: ({ primaryDefinition }) => keyOf(primaryDefinition),
+        taken: answer.extraDefinitions.map(keyOf),
+      },
       random,
     );
     if (picked === undefined) return undefined;
@@ -60,7 +60,8 @@ export const idiomMeaningMode: GameMode = {
       form: 'pick',
       prompt: answer.expression,
       labelKind: 'meaning',
-      options: options.map(optionOf),
+      options: options.map(({ primaryDefinition }) => optionOf(primaryDefinition)),
+      keys: options.map(({ id }) => id),
       correct,
       sheet: { answer: optionOf(right), example: answer.examples[0] },
     };

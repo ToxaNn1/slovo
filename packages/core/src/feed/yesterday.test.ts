@@ -6,7 +6,8 @@ import { openComposition, type Composition, type FeedCard } from '../index';
 import type { Feed } from './feed';
 import { SEEN_DWELL_MS } from './feed';
 import { createMemoryContentPort } from '../testing';
-import { fakeClock, randomOf, testEdition, word } from '../test-support';
+import type { AnalyticsPort } from '../analytics/analytics';
+import { analyticsInto, fakeClock, randomOf, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const words: readonly Word[] = Array.from({ length: 20 }, (_, index) =>
@@ -24,11 +25,13 @@ async function run({
   on,
   content = words,
   switches = everySwitch,
+  analytics,
 }: {
   records: Map<string, string>;
   on: string;
   content?: readonly Word[];
   switches?: readonly FeatureSwitch[];
+  analytics?: AnalyticsPort;
 }): Promise<Composition & { advance: (ms: number) => void }> {
   const { clock, advance } = fakeClock(morningOf(on));
   const app = await openComposition({
@@ -42,6 +45,7 @@ async function run({
     userState: await openUserState({ port: createMemoryUserStatePort(records) }),
     clock,
     random: randomOf(0.25),
+    ...(analytics === undefined ? {} : { analytics: analyticsInto(analytics) }),
   });
   return Object.assign(app, { advance });
 }
@@ -177,5 +181,56 @@ describe('Yesterday', () => {
     expect([...(await app.communityCounters.unsent())]).toEqual([
       [wordId, { known: 1, unknown: 0, saved: 0 }],
     ]);
+  });
+});
+
+// Ticket #2617: the meaning picked in the Yesterday quiz reaches Analytics, by its Word's id.
+describe('the Yesterday quiz and Analytics', () => {
+  /** A port that keeps the pickAnswered events that reached it. */
+  function picksPort() {
+    const events: unknown[] = [];
+    const port: AnalyticsPort = {
+      track: (event, properties) => {
+        if (event === 'pickAnswered') events.push(properties);
+      },
+      stop: () => undefined,
+    };
+    return { port, events };
+  }
+
+  /** The Yesterday quiz on its card at `position` of the Feed, after the Word Seen the day before. */
+  async function quizDay(switches: readonly FeatureSwitch[]) {
+    const { records, wordId } = await sawWordOfTheDay('2026-10-26');
+    const { port, events } = picksPort();
+    const app = await run({ records, on: '2026-10-27', switches, analytics: port });
+    const card = await yesterdayOf(app);
+    if (card === undefined) throw new Error('No Yesterday');
+    return { app, events, wordId, quiz: card.quiz, position: app.feed.cards.indexOf(card) };
+  }
+
+  it('sends the meaning picked with yesterday-quiz, the Word asked and the Words whose meanings it showed', async () => {
+    const { app, events, wordId, quiz, position } = await quizDay([
+      ...everySwitch,
+      'analytics',
+      'analyticsPickAnswers',
+    ]);
+    const byMeaning = new Map(words.map((each) => [each.primaryDefinition, each.id]));
+    const keys = quiz.meanings.map((meaning) => byMeaning.get(meaning));
+
+    await app.feed.answerYesterday(position, quiz.right);
+    await settle();
+
+    expect(events).toEqual([
+      { mode: 'yesterday-quiz', entryId: wordId, options: keys, chosen: wordId, right: true },
+    ]);
+  });
+
+  it('sends none with analyticsPickAnswers off', async () => {
+    const { app, events, quiz, position } = await quizDay([...everySwitch, 'analytics']);
+
+    await app.feed.answerYesterday(position, quiz.right);
+    await settle();
+
+    expect(events).toEqual([]);
   });
 });

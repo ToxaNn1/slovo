@@ -6,7 +6,14 @@ import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
 import { mainEquivalentOf, standardFormOf } from './standard-form';
 import { grammarOf, type DistractorTraits, type Grammar } from './grammar';
-import { optionsOf, pickDistractors, ROUND_OPTIONS, type PickedOptions } from './pick';
+import {
+  optionsOf,
+  ownDistractorKey,
+  pickDistractors,
+  ROUND_OPTIONS,
+  type KeyedOptions,
+  type PickedOptions,
+} from './pick';
 import { ENDING_LETTERS, sharedEnding } from './letters';
 
 /**
@@ -214,6 +221,8 @@ function fitOf(right: Shape, shape: Shape): number {
 interface Candidate {
   readonly key: string;
   readonly text: string;
+  /** The id of the Correction it is a form of. */
+  readonly entryId: string;
   /** Whether it takes the right form's grammatical form (see `standingOf`). */
   readonly inForm: boolean;
   /** How well it fits, its Correction Type counted (see `fitOf`), the lower the better. */
@@ -246,6 +255,7 @@ function candidatesOf(
       .shapes.map((shape) => ({
         key: shape.key,
         text: shape.text,
+        entryId: other.id,
         inForm: standingOf(right, shape) === 0,
         fit: fitOf(right, shape) + typeStep,
       }))
@@ -292,9 +302,15 @@ export function correctionOptions({
   readonly random: Random;
   readonly comparison: TextComparison;
   readonly traits: DistractorTraits;
-}): PickedOptions<string> | undefined {
+}): KeyedOptions<string> | undefined {
   if (answer.distractors !== undefined)
-    return optionsOf(standardFormOf(answer, comparison), answer.distractors, random);
+    return keyed(
+      optionsOf(
+        { text: standardFormOf(answer, comparison), entryId: answer.id },
+        answer.distractors.map((text, index) => ({ text, entryId: ownDistractorKey(index) })),
+        random,
+      ),
+    );
   const grammar = grammarOf(traits, comparison);
   const { part, nounClass, equivalentKeys, inflected, asWritten } = asAnswerOf(grammar, answer);
   const fitting = others.filter((entry) => {
@@ -326,9 +342,24 @@ export function correctionOptions({
     return { right: asWritten, picked: distractorsFor(asWritten) };
   };
   const { right, picked } = pickedFor();
-  return optionsOf(
-    right.text,
-    picked.map(({ text }) => text),
-    random,
+  return keyed(
+    optionsOf(
+      { text: right.text, entryId: answer.id },
+      picked.map(({ text, entryId }) => ({ text, entryId })),
+      random,
+    ),
+  );
+}
+
+/** The texts of the options and the key of each: its Correction's id, or its own Distractor's key. */
+function keyed(
+  picked: PickedOptions<{ readonly text: string; readonly entryId: string }> | undefined,
+): KeyedOptions<string> | undefined {
+  return (
+    picked && {
+      options: picked.options.map(({ text }) => text),
+      keys: picked.options.map(({ entryId }) => entryId),
+      correct: picked.correct,
+    }
   );
 }
