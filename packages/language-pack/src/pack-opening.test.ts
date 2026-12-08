@@ -179,6 +179,17 @@ describe('openPack', () => {
     });
   });
 
+  it("refuses a pack built before a Correction's own Distractors, which has no table for them", async () => {
+    const file = builtPack();
+    editMetadata(file, 'DROP TABLE correction_distractors');
+
+    expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+      ok: false,
+      reason:
+        "The Language Pack was built before a Correction's own Distractors: it has no correction_distractors table. Rebuild the Language Pack.",
+    });
+  });
+
   it.each(['corrections', 'idioms', 'synonym_rows', 'tips'])(
     'refuses a pack built before every kind had a rarity, whose %s have no column for it',
     async (table) => {

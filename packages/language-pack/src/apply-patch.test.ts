@@ -176,6 +176,31 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries(ids)).toEqual([correction, idiom, synonymRow, tip]);
   });
 
+  it('brings a Correction its own Distractors and takes them away again (ADR 0228)', async () => {
+    const pack = writablePack();
+    const [correction] = snapshot.corrections;
+    if (!correction) throw new Error('The UA snapshot has a Correction');
+    const { distractors: _none, ...plain } = correction;
+    const withOwn = {
+      ...plain,
+      distractors: ['перший', 'другий', 'третій'] satisfies [string, string, string],
+    };
+
+    await applyPatch(pack.writer, patchOf({ corrections: [withOwn] }), '"next"');
+    expect(await pack.getEntries([correction.id])).toEqual([withOwn]);
+
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        corrections: [plain],
+      }),
+      '"later"',
+    );
+    expect(await pack.getEntries([correction.id])).toEqual([plain]);
+  });
+
   it('brings a Word its Short Definition and takes it away again', async () => {
     const pack = writablePack();
     const short: Word = { ...first, shortDefinition: 'A short meaning.' };

@@ -15,6 +15,10 @@ export type RuleName =
   | 'unique-tip-exceptions'
   | 'word-category'
   | 'correction-category'
+  /** A Correction's own Distractor is none of its forms, and a stress trap has none (ADR 0228). */
+  | 'correction-distractor'
+  /** A Correction is never written live of rarity 1: SLOVO does not teach what everyone knows. */
+  | 'correction-rarity'
   | 'word-correction'
   | 'category-history'
   | 'word-origin'

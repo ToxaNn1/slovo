@@ -1,4 +1,5 @@
 import {
+  parseStandardExample,
   SHORT_DEFINITION_MAX_LENGTH,
   STRESS_MARK,
   type Correction,
@@ -306,7 +307,41 @@ export function checkEntries(
       ['explanation', correction.explanation],
       ['examplePair.nonStandard', correction.examplePair.nonStandard],
       ['examplePair.standard', correction.examplePair.standard],
+      ...(correction.distractors ?? []).map(
+        (text, index) => [`distractors.${String(index)}`, text] as const,
+      ),
     ];
+
+    if (correction.distractors !== undefined && correction.correctionType === 'wrongStress') {
+      fail(
+        'correction-distractor',
+        'distractors',
+        'Not allowed: a stress trap is never asked in «Обери правильне»',
+      );
+    }
+    // A Distractor is wrong in the sentence: never a form of the Correction itself.
+    const standard = parseStandardExample(correction.examplePair.standard);
+    const ownForms = [
+      correction.nonStandardForm,
+      ...correction.standardEquivalents,
+      ...(standard.kind === 'marked'
+        ? [
+            standard.segments
+              .filter(({ kind }) => kind === 'standardForm')
+              .map(({ text }) => text)
+              .join(' '),
+          ]
+        : []),
+    ].map((text) => definitionKey(config, text));
+    correction.distractors?.forEach((distractor, index) => {
+      if (ownForms.includes(definitionKey(config, distractor))) {
+        fail(
+          'correction-distractor',
+          `distractors.${String(index)}`,
+          `"${distractor}" is a form of the Correction itself, not a wrong option`,
+        );
+      }
+    });
 
     if (correction.correctionType !== 'wrongStress') {
       for (const [field, text] of texts) {

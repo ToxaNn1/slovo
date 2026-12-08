@@ -172,7 +172,7 @@ async function run({
       now: () => new Date('2026-10-15T09:00:00+03:00'),
       timeZone: () => 'Europe/Kyiv',
     },
-    random: seededRandom(seed),
+    random: seededRandom(seed * 536_870_911),
   });
   return offersPlanned(app);
 }
@@ -688,7 +688,7 @@ describe('«Обери правильне» planned again over the same Correcti
       weakNext: new Set(),
       upTo: 1,
       round: 1,
-      random: seededRandom(seed),
+      random: seededRandom(seed * 536_870_911),
       edition: testEdition(),
       comparison,
     });
@@ -740,7 +740,7 @@ describe("the Edition's grammar signs in a Round of «Обери правиль�
         weakNext: new Set(),
         upTo: 1,
         round: 1,
-        random: seededRandom(seed),
+        random: seededRandom(seed * 536_870_911),
         edition,
         comparison: createTextComparison(edition),
       });
@@ -749,5 +749,66 @@ describe("the Edition's grammar signs in a Round of «Обери правиль�
         ['багатозадачність', 'відступ від теми', 'можливість', 'хитрість'].sort(),
       );
     }
+  });
+});
+
+describe("a Correction's own Distractors in «Обери правильне»", () => {
+  const coffee = {
+    ...marked('c_coffee', 'surzhyk', {
+      nonStandardForm: 'кофе',
+      standardEquivalents: ['кава'],
+      nonStandard: 'Зранку я п’ю **кофе** без цукру.',
+      standard: 'Зранку я п’ю **каву** без цукру.',
+    }),
+    distractors: ['чай', 'какао', 'компот'],
+  } satisfies Correction;
+
+  it('offers the standard form among its own three Distractors, never another Correction', () => {
+    const round = roundOf(coffee, followersAlike);
+
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual(
+      ['каву', 'какао', 'компот', 'чай'].sort(),
+    );
+    expect(rightTextOf(round)).toBe('каву');
+    expect(round).toMatchObject({
+      sheet: { answer: { text: 'каву' }, explanation: coffee.explanation },
+    });
+  });
+
+  it('builds its Round even with no other Correction to take a Distractor from', () => {
+    expect(rightTextOf(roundOf(coffee, []))).toBe('каву');
+  });
+
+  it("shuffles its options by the Round's randomness", () => {
+    const orders = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+        const round = correctionMode.buildRound({
+          answer: coffee,
+          eligible: [coffee],
+          next: [],
+          weakNext: new Set(),
+          upTo: 1,
+          round: 1,
+          random: seededRandom(seed * 536_870_911),
+          edition: testEdition(),
+          comparison: testComparison,
+        });
+        return round?.form === 'pick' ? round.correct : -1;
+      }),
+    );
+
+    expect(orders.size).toBeGreaterThan(1);
+    expect(orders.has(-1)).toBe(false);
+  });
+
+  it('builds no Round for a stress trap, though it has Distractors of its own', () => {
+    expect(roundOf({ ...coffee, correctionType: 'wrongStress' })).toBeUndefined();
+  });
+
+  it("offers other Corrections' standard forms for a Correction with none of its own", () => {
+    const { distractors: _none, ...plain } = coffee;
+    const round = roundOf(plain, distractorPool);
+
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text)).not.toContain('чай');
   });
 });

@@ -211,6 +211,7 @@ function inParts(ids: readonly string[]): { readonly list: string; readonly para
 const correctionParts = (list: string) => ({
   corrections: `SELECT * FROM corrections WHERE id IN ${list} ORDER BY id`,
   equivalents: `SELECT correction_id AS entry_id, text FROM correction_equivalents WHERE correction_id IN ${list} ORDER BY correction_id, position`,
+  distractors: `SELECT correction_id AS entry_id, text FROM correction_distractors WHERE correction_id IN ${list} ORDER BY correction_id, position`,
   literaryUses: `SELECT correction_id AS entry_id, text, author, work, author_death_year, work_year, url FROM correction_literary_uses WHERE correction_id IN ${list} ORDER BY correction_id, position`,
   sources: `SELECT entry_id, title, short_name, url, archived_url FROM sources WHERE entry_id IN ${list} ORDER BY entry_id, position`,
 });
@@ -389,6 +390,10 @@ export function createPackReader(db: PackDatabase): PackReader {
   /** The rarity field of an Entry other than a Word: none while the editor has not written one (ADR 0217). */
   const rarityOf = ({ rarity }: { rarity: number | null }) => (rarity === null ? {} : { rarity });
 
+  /** A Correction's own Distractors as the pack keeps them, none when it has none. */
+  const distractorsOf = (rows: readonly { text: string }[] | undefined) =>
+    rows === undefined ? {} : { distractors: rows.map(({ text }) => text) };
+
   /** The Idioms of the ids, each with all its parts, four queries per `IDS_PER_READ`. */
   async function readIdioms(ids: readonly string[]): Promise<Idiom[]> {
     const parts = await Promise.all(
@@ -427,17 +432,20 @@ export function createPackReader(db: PackDatabase): PackReader {
     return parts.flat();
   }
 
-  /** The Corrections of the ids, each with all its parts, four queries per `IDS_PER_READ`. */
+  /** The Corrections of the ids, each with all its parts, five queries per `IDS_PER_READ`. */
   async function readCorrections(ids: readonly string[]): Promise<Correction[]> {
     const parts = await Promise.all(
       inParts(ids).map(async ({ list, params }) => {
         const sql = correctionParts(list);
-        const [rows, equivalents, literaryUses, correctionSources] = await Promise.all([
-          db.getAllAsync<CorrectionRow>(sql.corrections, params),
-          db.getAllAsync<WithEntryId<{ text: string }>>(sql.equivalents, params).then(byEntry),
-          db.getAllAsync<WithEntryId<LiteraryUseRow>>(sql.literaryUses, params).then(byEntry),
-          db.getAllAsync<WithEntryId<SourceRow>>(sql.sources, params).then(byEntry),
-        ]);
+        const [rows, equivalents, distractors, literaryUses, correctionSources] = await Promise.all(
+          [
+            db.getAllAsync<CorrectionRow>(sql.corrections, params),
+            db.getAllAsync<WithEntryId<{ text: string }>>(sql.equivalents, params).then(byEntry),
+            db.getAllAsync<WithEntryId<{ text: string }>>(sql.distractors, params).then(byEntry),
+            db.getAllAsync<WithEntryId<LiteraryUseRow>>(sql.literaryUses, params).then(byEntry),
+            db.getAllAsync<WithEntryId<SourceRow>>(sql.sources, params).then(byEntry),
+          ],
+        );
         return rows.map((row) =>
           // Parsing checks the pack against the contracts and types the Correction.
           CorrectionSchema.parse({
@@ -450,6 +458,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             categoryId: row.category_id,
             sources: (correctionSources.get(row.id) ?? []).map(sourceOf),
             literaryUses: (literaryUses.get(row.id) ?? []).map(literaryUseOf),
+            ...distractorsOf(distractors.get(row.id)),
             ...rarityOf(row),
             retired: row.retired === 1,
           }),
@@ -660,7 +669,8 @@ export type PackOpening =
  * Opens a compiled Language Pack for the running app, with the metadata it
  * read. It refuses a pack of another pack format than the one this app reads,
  * a pack of that format built before the Word's Short Definition column, which
- * a Patch could not be applied to (ADR 0211), or before its aspect column,
+ * a Patch could not be applied to (ADR 0211), or before its aspect column
+ * or the Correction's Distractors table (ADR 0228),
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
  * serves another to. It throws when the pack's metadata is broken.
@@ -719,6 +729,17 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
         reason: `The Language Pack was built before every kind of Entry had a rarity: its ${table} have no rarity column. Rebuild the Language Pack.`,
       };
     }
+  }
+  const distractors = await db.getAllAsync<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'correction_distractors'",
+    [],
+  );
+  if (distractors.length === 0) {
+    return {
+      ok: false,
+      reason:
+        "The Language Pack was built before a Correction's own Distractors: it has no correction_distractors table. Rebuild the Language Pack.",
+    };
   }
   const { bundle, native } = app;
   if ([native, editionId].every((id) => id === undefined || id === bundle)) {

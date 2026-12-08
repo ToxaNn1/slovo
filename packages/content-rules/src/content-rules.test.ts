@@ -185,6 +185,10 @@ describe('checkContentSet', () => {
     ],
     ['word-category', () => fixtureSet({ w_fx0002: { categoryId: 'unknown' } })],
     ['correction-category', () => fixtureSet({ c_fx0001: { categoryId: 'unknown' } })],
+    [
+      'correction-distractor',
+      () => fixtureSet({ c_fx0001: { distractors: ['ніколи', 'завжди', 'інколи'] } }),
+    ],
     ['word-correction', () => fixtureSet({ w_fx0002: { correctionIds: ['c_zzzzzz'] } })],
     ['word-origin', () => fixtureSet({ w_fx0002: { origin: 'latin' } })],
     [
@@ -1324,5 +1328,79 @@ describe('parseRecord without an id to name', () => {
     expect(result.ok ? ['ok'] : result.refusals.filter((refusal) => 'entryId' in refusal)).toEqual(
       [],
     );
+  });
+});
+
+describe("a Correction's own Distractors and rarity", () => {
+  const check = (set: ContentSet) => checkContentSet(config, set, { today });
+  const refusalsOf = (rule: RuleName, changes: Json) =>
+    check(fixtureSet({ c_fx0002: changes })).filter((refusal) => refusal.rule === rule);
+
+  it('takes three wrong options, none a form of the Correction', () => {
+    expect(
+      refusalsOf('correction-distractor', {
+        distractors: ['мовчазний', 'сором’язливий', 'похмурий'],
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['its non-standard form', 'Разговорчивий'],
+    ['a standard equivalent, whatever its case and Stress', 'Говірки́й'],
+  ])('refuses %s, naming the Distractor', (_, distractor) => {
+    expect(
+      refusalsOf('correction-distractor', { distractors: ['мовчазний', distractor, 'похмурий'] }),
+    ).toEqual([expect.objectContaining({ entryId: 'c_fx0002', field: 'distractors.1' })]);
+  });
+
+  it('refuses the standard form its standard sentence marks', () => {
+    const { examplePair } = record('c_fx0002') as { examplePair: { standard: string } };
+    const form = examplePair.standard.split('**')[1] ?? '';
+
+    expect(
+      refusalsOf('correction-distractor', { distractors: [form, 'мовчазний', 'похмурий'] }),
+    ).toEqual([expect.objectContaining({ field: 'distractors.0' })]);
+  });
+
+  it('refuses Distractors on a stress trap', () => {
+    const refusals = check(
+      fixtureSet({ c_fx0005: { distractors: ['рядовий', 'черговий день', 'запасний'] } }),
+    ).filter((refusal) => refusal.rule === 'correction-distractor');
+
+    expect(refusals).toEqual([
+      expect.objectContaining({ entryId: 'c_fx0005', field: 'distractors' }),
+    ]);
+  });
+
+  it('refuses a new or edited Correction of rarity 1, and takes rarity 2 or a retire', () => {
+    const dates = { today, editionDate: '2026-11-08' };
+    const write = (changes: Json, id = 'c_fx0002') =>
+      checkWrite(
+        config,
+        fixtureSet(),
+        {
+          kind: 'correction',
+          id,
+          fields: record('c_fx0002', { ...changes, id }),
+        },
+        dates,
+      ).refusals.filter((refusal) => refusal.rule === 'correction-rarity');
+
+    expect(write({ rarity: 1 })).toEqual([
+      expect.objectContaining({ entryId: 'c_fx0002', field: 'rarity' }),
+    ]);
+    expect(write({ rarity: 1 }, 'c_fx0099')).toEqual([
+      expect.objectContaining({ entryId: 'c_fx0099', field: 'rarity' }),
+    ]);
+    expect(write({ rarity: 2 })).toEqual([]);
+    expect(write({ rarity: 1, retired: true })).toEqual([]);
+  });
+
+  it('still builds a set whose Corrections of rarity 1 were written before the rule', () => {
+    expect(
+      check(fixtureSet({ c_fx0002: { rarity: 1 } })).filter(
+        (refusal) => refusal.rule === 'correction-rarity',
+      ),
+    ).toEqual([]);
   });
 });
