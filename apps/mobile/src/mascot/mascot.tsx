@@ -9,7 +9,7 @@ import {
   useHaptics,
   useRouteOnScreen,
 } from '@slovo/ui';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition } from '../composition';
@@ -308,15 +308,7 @@ function CelebrationMoment({ state, onGone }: { state: MascotMoment; onGone: () 
  * then shows for a while and calls `onGone`.
  */
 function GameBadgeToast({ badge, onGone }: { badge: BadgeState; onGone: () => void }) {
-  const bannerShown = useAnswerBannerShown();
-  const gone = useEffectEvent(onGone);
-  useEffect(() => {
-    if (bannerShown) return;
-    const timer = setTimeout(gone, CELEBRATION_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [bannerShown]);
+  const bannerShown = useToastWhile(onGone);
   if (bannerShown) return null;
   const family = familyOf(badge);
   return (
@@ -346,15 +338,7 @@ function GameLevelToast({
   line: string;
   onGone: () => void;
 }) {
-  const bannerShown = useAnswerBannerShown();
-  const gone = useEffectEvent(onGone);
-  useEffect(() => {
-    if (bannerShown) return;
-    const timer = setTimeout(gone, CELEBRATION_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [bannerShown]);
+  const bannerShown = useToastWhile(onGone);
   if (bannerShown) return null;
   return (
     <BadgeToast
@@ -366,6 +350,29 @@ function GameLevelToast({
       testID="level-toast"
     />
   );
+}
+
+/**
+ * A Game's toast while: it waits while the answer banner shows and calls
+ * `onGone` once it has been on screen `CELEBRATION_MS` in all, so quick
+ * answers between banners never bring it back Round after Round (app pass
+ * 08.12). Whether the banner shows now, when the toast hides.
+ */
+function useToastWhile(onGone: () => void): boolean {
+  const bannerShown = useAnswerBannerShown();
+  const gone = useEffectEvent(onGone);
+  // What is left of the while, less each stretch the toast has shown.
+  const left = useRef(CELEBRATION_MS);
+  useEffect(() => {
+    if (bannerShown) return;
+    const shownAt = Date.now();
+    const timer = setTimeout(gone, left.current);
+    return () => {
+      clearTimeout(timer);
+      left.current = Math.max(0, left.current - (Date.now() - shownAt));
+    };
+  }, [bannerShown]);
+  return bannerShown;
 }
 
 /** The family of a Badge, from the shipped Edition. */

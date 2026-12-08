@@ -295,7 +295,8 @@ const styles = StyleSheet.create({
   shout: { position: 'absolute', left: shoutAt.left, right: side },
   // The word ends before the Mascot's figure, a step clear of it.
   shoutBeside: {
-    right: onboardingLayout.mascot.right + onboardingLayout.mascot.width + space[2],
+    right:
+      onboardingLayout.mascot.right + onboardingLayout.mascot.width + onboardingLayout.mascot.clear,
   },
   mascot: {
     position: 'absolute',

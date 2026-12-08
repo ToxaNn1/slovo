@@ -223,8 +223,12 @@ export const onboardingLayout = {
    * puts it there, so its turned left end is never cut by the screen's edge.
    */
   shout: { left: 24, top: 96, turn: -8, flyFrom: -120 },
-  /** The Mascot's corner, less its own padding, and its figure's width. */
-  mascot: { right: 10, top: 270, width: 140 },
+  /**
+   * The Mascot's corner, less its own padding, and its figure's width; a
+   * shout word lowered beside it ends `clear` before it, at the board's size,
+   * so its last letter never meets the horn (app pass 08.12, №28).
+   */
+  mascot: { right: 10, top: 270, width: 140, clear: 24 },
   /**
    * The step dots; the current one, wider, fills from left to right in
    * `fill` ms as its step opens (app pass 07.12).

@@ -75,6 +75,29 @@ describe('a Badge earned in a Game with the answer banner', () => {
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
   });
 
+  // App pass 08.12: answered within its while, the toast came back after every banner.
+  it('keeps a toast for its while on screen in all, however quick the answers between banners', async () => {
+    await renderGameWithCelebrations();
+    await startMode('stress');
+    await act(async () => {
+      composition.xpLog
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId('badge-toast', hidden)).toBeOnTheScreen();
+
+    // Each Round is answered a second after it opens, well within the toast's while.
+    const quick = 1000;
+    for (let shown = 0; shown < CELEBRATION_MS; shown += quick) {
+      await advance(quick);
+      await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+      await advance(950);
+    }
+    expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+  });
+
   // App pass 07.12, A-23: the new Level screen covered a timed Game while its clock ran on.
   it('toasts a new Level met in play and keeps its screen for the «ФІНІШ»', async () => {
     const newLevel = editionStrings.settings.profile.newLevel;
