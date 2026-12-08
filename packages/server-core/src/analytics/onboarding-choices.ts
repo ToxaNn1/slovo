@@ -2,10 +2,9 @@ import { ONBOARDING_STEPS } from '@slovo/contracts';
 import type { AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
-import type { Tab } from './admin-analytics';
 
 /** «Онбординг і налаштування» from PostHog: the funnel, the settings chosen and the NPS. */
-export type OnboardingChoices = Tab<AnalyticsOnboardingChoices>;
+export type OnboardingChoices = Omit<AnalyticsOnboardingChoices, 'fetchedAt'>;
 
 /** How many times the Word's and the Reminder's Notification time was changed to an hour. */
 export type NotificationHour = OnboardingChoices['notificationHours'][number];
