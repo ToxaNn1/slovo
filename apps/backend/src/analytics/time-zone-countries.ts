@@ -147,18 +147,18 @@ const OTHERS = 'Інші';
 const currentName = (timeZone: string) => CURRENT_TIME_ZONE[timeZone] ?? timeZone;
 
 /** The readers of each key, summed, the most first. */
-function summed(rows: Iterable<AnalyticsRow>): readonly AnalyticsRow[] {
+function summed(rows: Iterable<AnalyticsRow>): AnalyticsRow[] {
   const counts = new Map<string, number>();
   for (const { key, count } of rows) counts.set(key, (counts.get(key) ?? 0) + count);
   return byCount([...counts].map(([key, count]) => ({ key, count })));
 }
 
 /** Readers most first, then by key. */
-const byCount = (rows: readonly AnalyticsRow[]): readonly AnalyticsRow[] =>
+const byCount = (rows: readonly AnalyticsRow[]): AnalyticsRow[] =>
   [...rows].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
 /** The readers of each time zone, the most first, a legacy name counted under its current one. */
-export function timeZonesOf(timeZones: readonly AnalyticsRow[]): readonly AnalyticsRow[] {
+export function timeZonesOf(timeZones: readonly AnalyticsRow[]): AnalyticsRow[] {
   return summed(timeZones.map(({ key, count }) => ({ key: currentName(key), count })));
 }
 
@@ -167,7 +167,7 @@ export function timeZonesOf(timeZones: readonly AnalyticsRow[]): readonly Analyt
  * zone; a time zone of no country the table knows (UTC, Etc/*, an unknown
  * name) is counted under «Інші».
  */
-export function countriesOf(timeZones: readonly AnalyticsRow[]): readonly AnalyticsRow[] {
+export function countriesOf(timeZones: readonly AnalyticsRow[]): AnalyticsRow[] {
   return summed(
     timeZones.map(({ key, count }) => ({
       key: COUNTRY_OF_TIME_ZONE[currentName(key)] ?? OTHERS,

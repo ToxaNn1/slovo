@@ -99,8 +99,8 @@ export function analyticsProcedures({
       return {
         ...audience,
         // The helpers answer readonly rows, which the contract's arrays don't take.
-        timeZones: [...timeZonesOf(audience.timeZones)],
-        countries: [...countriesOf(audience.timeZones)],
+        timeZones: timeZonesOf(audience.timeZones),
+        countries: countriesOf(audience.timeZones),
       };
     }),
 
