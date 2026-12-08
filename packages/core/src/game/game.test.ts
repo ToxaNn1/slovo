@@ -17,6 +17,7 @@ import {
   createGameHaptics,
   createHaptics,
   GAME_ROUNDS,
+  insteadOf,
   openComposition,
   withoutStress,
   type AnalyticsPort,
@@ -25,6 +26,7 @@ import {
   type ContentReadPort,
   type CurrentGame,
   type FeatureSwitch,
+  type GameModeOffer,
   type PlayedRound,
   type Round,
   type Schedule,
@@ -2376,6 +2378,80 @@ describe('the Game Mode Extension Point', () => {
         refusal: 'corrections-out-of-mix',
       },
     ]);
+  });
+
+  it("names the reader's Mix as the reason a mode can't start, and the mode to suggest instead", async () => {
+    const app = await run({
+      gameModes: [{ ...lemmaMode, id: 'test-correction', entryKind: 'correction' }],
+    });
+    const [guessWord, correction] = app.game.state.modes;
+    if (guessWord === undefined || correction === undefined) throw new Error('two modes on offer');
+
+    expect(insteadOf(correction, app.game.state.modes)).toEqual({
+      mixRefusal: 'corrections-out-of-mix',
+      suggested: { modeId: 'guess-word', first: false },
+    });
+
+    await app.hide({ kind: 'category', categoryId: 'nature' });
+    const [stuck] = app.game.state.modes;
+    if (stuck === undefined) throw new Error('a mode on offer');
+
+    // Too few Entries is no choice of the reader's; with no mode to start, another on offer is named.
+    expect(insteadOf(stuck, app.game.state.modes)).toEqual({
+      mixRefusal: undefined,
+      suggested: { modeId: 'test-correction', first: false },
+    });
+  });
+
+  it('suggests «Наголос» first, then «Пари», then the first mode that can start', () => {
+    const offer = (modeId: string, canStart = true): GameModeOffer =>
+      canStart
+        ? { modeId, entryKind: 'word', group: 'new', canStart }
+        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+    const suggested = (offers: readonly GameModeOffer[], at: number) => {
+      const stuck = offers[at];
+      if (stuck === undefined) throw new Error('no such offer');
+      return insteadOf(stuck, offers).suggested;
+    };
+
+    expect(suggested([offer('guess-word'), offer('stress'), offer('pairs', false)], 2)).toEqual({
+      modeId: 'stress',
+      first: true,
+    });
+    expect(suggested([offer('anagram'), offer('stress', false), offer('pairs')], 1)).toEqual({
+      modeId: 'pairs',
+      first: false,
+    });
+    expect(
+      suggested(
+        [offer('stress', false), offer('pairs', false), offer('anagram'), offer('timed')],
+        1,
+      ),
+    ).toEqual({ modeId: 'anagram', first: false });
+    // No mode can start: «Пари» while on offer.
+    expect(suggested([offer('anagram', false), offer('pairs', false)], 0)).toEqual({
+      modeId: 'pairs',
+      first: false,
+    });
+  });
+
+  it('suggests a mode on offer in an Edition with other modes', () => {
+    const offer = (modeId: string, canStart: boolean): GameModeOffer =>
+      canStart
+        ? { modeId, entryKind: 'word', group: 'new', canStart }
+        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+    const [riddle, rhyme, tale] = [
+      offer('riddle', false),
+      offer('rhyme', false),
+      offer('tale', true),
+    ];
+
+    expect(insteadOf(riddle, [riddle, rhyme, tale]).suggested).toEqual({
+      modeId: 'tale',
+      first: false,
+    });
+    expect(insteadOf(riddle, [riddle, rhyme]).suggested).toEqual({ modeId: 'rhyme', first: false });
+    expect(insteadOf(riddle, [riddle]).suggested).toEqual({ modeId: 'riddle', first: false });
   });
 
   it("says a registered mode can't start with fewer than 15 eligible Entries of its kind", async () => {
