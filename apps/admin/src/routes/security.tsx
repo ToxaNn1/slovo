@@ -804,20 +804,23 @@ function SignInMethods({ counts }: { counts: SignInMethodCounts }) {
   );
 }
 
-/** Each sign-in limit of the public API by its name in Безпека. */
+/**
+ * Each sign-in limit of the public API by its name in Безпека. «IP‑адреси»
+ * keeps a non-breaking hyphen, so a narrow row never wraps it at the hyphen.
+ */
 const SIGN_IN_LIMIT_LABELS: Readonly<Record<SignInLimit, string>> = {
-  codeRequestsPerIp: 'Запити коду з однієї IP-адреси',
+  codeRequestsPerIp: 'Запити коду з однієї IP‑адреси',
   codesPerEmail: 'Коди на одну пошту за годину',
   codesPerEmailPerDay: 'Коди на одну пошту за день',
-  codeChecksPerIp: 'Перевірки коду з однієї IP-адреси',
+  codeChecksPerIp: 'Перевірки коду з однієї IP‑адреси',
   codeChecksPerEmailPerDay: 'Перевірки коду однієї пошти за день',
-  googleSignInsPerIp: 'Входи через Google з однієї IP-адреси',
-  appleSignInsPerIp: 'Входи через Apple з однієї IP-адреси',
+  googleSignInsPerIp: 'Входи через Google з однієї IP‑адреси',
+  appleSignInsPerIp: 'Входи через Apple з однієї IP‑адреси',
 };
 
 /** Each other limit of the public API whose refusals Безпека counts, by its name. */
 const COUNTER_LIMIT_LABELS: Readonly<Record<CounterLimit, string>> = {
-  searchNotFoundPerIp: 'Ненайдені слова пошуку з однієї IP-адреси',
+  searchNotFoundPerIp: 'Ненайдені слова пошуку з однієї IP‑адреси',
 };
 
 const total = (days: readonly DayCount[]) => days.reduce((sum, { count }) => sum + count, 0);

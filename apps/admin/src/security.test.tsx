@@ -363,10 +363,10 @@ test('Безпека draws the Sign-in codes sent by day and the refusals of eac
   ).toBeDefined();
   expect(card.getByText('Коди на одну пошту за годину')).toBeDefined();
   expect(card.getByRole('row', { name: 'Коди на одну пошту за годину 2' })).toBeDefined();
-  expect(card.getByRole('row', { name: 'Запити коду з однієї IP-адреси 1' })).toBeDefined();
-  expect(card.getByRole('row', { name: 'Входи через Apple з однієї IP-адреси 0' })).toBeDefined();
+  expect(card.getByRole('row', { name: 'Запити коду з однієї IP‑адреси 1' })).toBeDefined();
+  expect(card.getByRole('row', { name: 'Входи через Apple з однієї IP‑адреси 0' })).toBeDefined();
   expect(
-    card.getByRole('row', { name: 'Ненайдені слова пошуку з однієї IP-адреси 3' }),
+    card.getByRole('row', { name: 'Ненайдені слова пошуку з однієї IP‑адреси 3' }),
   ).toBeDefined();
   expect(periods).toContain('30d');
 });

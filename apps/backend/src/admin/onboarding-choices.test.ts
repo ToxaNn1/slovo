@@ -51,6 +51,28 @@ describe('«Онбординг і налаштування» from PostHog', () =
     });
   });
 
+  it('leaves off the line a step older app versions lack, so no one counts as lost before it', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    // «Звідки» came in a later version: the readers of older ones go from «Навіщо» to «Ціль дня».
+    app.posthog.answer('onboardingSteps', [
+      { key: 'why', count: 40 },
+      { key: 'source', count: 10 },
+      { key: 'dailyGoal', count: 36 },
+    ]);
+    app.posthog.answer('onboardingFinished', [{ key: 'false', count: 30 }]);
+
+    const { funnel } = await client.admin.analyticsOnboardingChoices({
+      editionId: ids[0],
+      ...PERIOD,
+    });
+
+    expect(funnel?.steps).toEqual([
+      { step: 'why', readers: 40, lostPercent: 10 },
+      { step: 'source', readers: 10, lostPercent: null },
+      { step: 'dailyGoal', readers: 36, lostPercent: 17 },
+    ]);
+  });
+
   it('answers each of the seven settings in the order of the app with its values, the most chosen first', async () => {
     const { app, client, ids } = await analyticsBackend();
     app.posthog.answer('settingChoices', [

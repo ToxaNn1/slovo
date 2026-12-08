@@ -150,7 +150,9 @@ interface TooltipProps {
   }[];
 }
 
-const numberText = (value: number) => new Intl.NumberFormat('uk-UA').format(value);
+/** A number the Ukrainian way, a fraction to a tenth with a comma: «5,7». */
+export const numberText = (value: number) =>
+  new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(value);
 
 /** The dark tooltip of the design: the day, then each series by its name. */
 function DarkTooltip({

@@ -26,8 +26,9 @@ const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
 
 const RECORDS = new Intl.PluralRules('uk-UA');
-const times = (count: number) =>
-  `${String(count)} ${RECORDS.select(count) === 'few' ? 'рази' : 'разів'}`;
+const TIMES: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = { one: 'раз', few: 'рази' };
+/** A count of times with its Ukrainian form: «1 раз», «3 рази», «5 разів». */
+const times = (count: number) => `${String(count)} ${TIMES[RECORDS.select(count)] ?? 'разів'}`;
 
 /** An answer as the reader picked it, from the Editions' own options; an id they no longer offer as it is. */
 function answerLabel(cards: readonly EditionCard[], question: string, answer: string): string {

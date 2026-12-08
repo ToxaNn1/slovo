@@ -96,7 +96,30 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'account-sign-out': 'Вийти',
   'account-sign-out-everywhere': 'Вийти на всіх пристроях',
   'badge-sheet-done': 'Картка відзнаки: готово',
-  'category-mix': 'Категорія в Теми',
+  'category-mix': 'Додати категорію в Теми',
+  'collection-create': 'Створити колекцію',
+  'collection-delete': 'Видалити колекцію',
+  'collection-rename': 'Перейменувати колекцію',
+  'collection-share': 'Поділитися колекцією',
+  'collections-add': 'Нова колекція',
+  'crossword-solved-more': 'Кросворд розв’язано: ще',
+  'crossword-solved-share': 'Кросворд розв’язано: поділитися',
+  'crossword-solved-to-games': 'Кросворд розв’язано: до ігор',
+  'force-update-dismiss': 'Оновлення: пізніше',
+  'force-update-store': 'Оновити застосунок',
+  'game-exit': 'Вийти з гри',
+  'goal-reached-button': 'Ціль дня виконано: далі',
+  'history-clear': 'Очистити історію',
+  'narrator-voice-play': 'Голос диктора: прослухати',
+  'new-level-done': 'Новий рівень: готово',
+  'notifications-open-settings': 'Відкрити налаштування сповіщень',
+  'onboarding-later': 'Знайомство: пізніше',
+  'onboarding-play': 'Знайомство: прослухати',
+  'onboarding-skip': 'Знайомство: пропустити',
+  'search-button': 'Пошук',
+  'search-cancel': 'Пошук: скасувати',
+  'settings-reset': 'Скинути налаштування',
+  'undo-toast-undo': 'Скасувати дію',
   'chips-erase': 'Стерти',
   'collection-done': 'Колекція: готово',
   'collection-link-add': 'Додати добірку за посиланням',
@@ -153,20 +176,74 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'word-reveal': 'Показати слово',
 };
 
-/** The named controls of one kind, by the start of their test ID, the longest first. */
-const CONTROL_KINDS: readonly (readonly [prefix: string, name: string])[] = [
+/** The items of the Entry menu, by the end of their test ID `entry-menu-<item>`. */
+const ENTRY_MENU_ITEMS: Readonly<Record<string, string>> = {
+  share: 'Поділитися',
+  hide: 'Не показувати',
+  report: 'Повідомити про помилку',
+  known: 'Знаю',
+  unknown: 'Не знаю',
+  clear: 'Зняти позначку',
+  close: 'Скасувати',
+};
+
+/** The Narrator Voices of the Edition, by their id. */
+const NARRATOR_VOICES: Readonly<Record<string, string>> = {
+  solomiia: 'Соломія',
+  oksana: 'Оксана',
+  taras: 'Тарас',
+  marta: 'Марта',
+  ostap: 'Остап',
+};
+
+/** The tiles of the Теми screen, by the sheet each opens. */
+const MIX_TILES: Readonly<Record<string, string>> = {
+  rarity: 'Рідкість',
+  kinds: 'Типи карток',
+  quickQuestion: 'Швидке питання',
+};
+
+/** The Quick Question frequencies, by their name. */
+const QUICK_QUESTION_EVERY: Readonly<Record<string, string>> = {
+  off: 'Ніколи',
+  rare: 'Рідко',
+  normal: 'Помірно',
+  often: 'Часто',
+};
+
+/** The Themes of the app, by their stored value. */
+const THEMES: Readonly<Record<string, string>> = {
+  light: 'Світла',
+  dark: 'Темна',
+  system: 'Системна',
+};
+
+/**
+ * The named controls of one kind, by the start of their test ID, the longest
+ * first, each with the names of its own items where the kind has them.
+ */
+const CONTROL_KINDS: readonly (readonly [
+  prefix: string,
+  name: string,
+  own?: Readonly<Record<string, string>>,
+])[] = [
   ['dashboard-curated-collection-', 'Добірка на головній'],
   ['dashboard-correction-type-', 'Тип виправлень на головній'],
   ['correction-type-reveal-', 'Показати виправлення'],
+  ['narrator-voice-voice-', 'Голос диктора', NARRATOR_VOICES],
   ['correction-types-', 'Тип виправлень'],
   ['dashboard-category-', 'Категорія на головній'],
   ['dashboard-mood-', 'Настрій'],
   ['onboarding-daily-goal-', 'Знайомство: ціль дня'],
+  ['mix-quick-question-', 'Швидке запитання', QUICK_QUESTION_EVERY],
   ['onboarding-answer-', 'Знайомство: відповідь'],
-  ['mix-quick-question-', 'Швидке запитання'],
-  ['mix-chip-', 'Тема в Теми'],
-  ['mix-tile-', 'Плитка Тем'],
+  ['settings-theme-', 'Тема оформлення', THEMES],
   ['test-profile-', 'Тестовий профіль'],
+  ['entry-menu-', 'Меню запису', ENTRY_MENU_ITEMS],
+  ['game-mode-', 'Гра'],
+  ['text-size-', 'Розмір тексту'],
+  ['mix-tile-', 'Плитка Тем', MIX_TILES],
+  ['mix-chip-', 'Тема'],
 ];
 
 /** The Correction types by their id, as the app's tiles name them. */
@@ -239,8 +316,9 @@ export function featureName(feature: string): string | undefined {
 /**
  * The Ukrainian name of the named control with this test ID, if it has one.
  * Given the names of the items a kind of control is tapped on (a Category by its
- * id), a control of a kind keeps its item: «Тема в Теми «Природа і погода»», a
- * Correction type by its tile's name, any other item by its id.
+ * id), a control of a kind keeps its item: «Тема «Природа і погода»», a
+ * Correction type by its tile's name, an item the kind names itself by that
+ * name, any other item by its id.
  */
 export function controlName(
   control: string,
@@ -255,9 +333,11 @@ export function controlName(
   if (control.endsWith('-back')) return 'Назад';
   const kind = CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix));
   if (kind === undefined) return undefined;
-  const [prefix, name] = kind;
-  if (items === undefined) return name;
+  const [prefix, name, itemNames] = kind;
   const item = control.slice(prefix.length);
+  const ownName = itemNames?.[item];
+  if (ownName !== undefined) return `${name} «${ownName}»`;
+  if (items === undefined) return name;
   return `${name} «${items.get(item) ?? CORRECTION_TYPES[item] ?? item}»`;
 }
 

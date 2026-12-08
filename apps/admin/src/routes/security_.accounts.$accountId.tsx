@@ -203,8 +203,10 @@ function EditionRecords({ edition }: { edition: AccountDetail['editions'][number
             <span className="text-xs text-subtle">Немає даних</span>
           ) : xp.level === undefined ? null : (
             <>
-              <span className="truncate text-xs text-subtle">
-                {`Рівень ${String(xp.level.level)} · ${xp.level.name}`}
+              {/* Wraps whole words on a narrow tile, never cut: the level, then its name. */}
+              <span className="flex flex-wrap gap-x-1 text-xs text-subtle">
+                <span className="whitespace-nowrap">{`Рівень ${String(xp.level.level)} ·`}</span>
+                <span className="whitespace-nowrap">{xp.level.name}</span>
               </span>
               <LevelMeter {...xp.level} />
             </>

@@ -645,3 +645,13 @@ input[type='number']::-webkit-outer-spin-button {
     animation: none !important;
   }
 }
+
+/*
+ * In the dark Theme the glass spheres turn into grey blots behind the cards
+ * and the headings: the dark page keeps only the dimmed ribbons.
+ */
+[data-theme='dark'] .silk-sphere-violet,
+[data-theme='dark'] .silk-sphere-peach,
+[data-theme='dark'] .silk-sphere-sky {
+  display: none;
+}

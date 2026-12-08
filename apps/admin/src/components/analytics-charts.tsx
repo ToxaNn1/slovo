@@ -1,7 +1,15 @@
 import type { AnalyticsCount } from '@slovo/contracts/admin-api';
 
 import { NO_DATA, NoData } from './no-data';
-import { Columns, cssGradient, Donut, GRADIENTS, SilkArea, type Gradient } from './charts';
+import {
+  Columns,
+  cssGradient,
+  Donut,
+  GRADIENTS,
+  numberText,
+  SilkArea,
+  type Gradient,
+} from './charts';
 
 /** A day `YYYY-MM-DD` as `DD.MM`. */
 const shortDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`;
@@ -12,7 +20,7 @@ function Readout({ rows }: { readonly rows: readonly AnalyticsCount[] }) {
     <ul className="sr-only">
       {rows.map(({ key, count }) => (
         <li key={key}>
-          <span>{shortDay(key)}</span> <span>{count}</span>
+          <span>{shortDay(key)}</span> <span>{numberText(count)}</span>
         </li>
       ))}
     </ul>
@@ -37,7 +45,7 @@ export function DayArea({
           rows={rows.map(({ key, count }) => ({ label: shortDay(key), value: count }))}
           series={[{ key: 'value', name: 'value', gradient }]}
           height={height}
-          tooltip={(label, values) => `${label}: ${String(values['value'] ?? 0)}`}
+          tooltip={(label, values) => `${label}: ${numberText(values['value'] ?? 0)}`}
         />
       </div>
       <Readout rows={rows} />
