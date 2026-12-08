@@ -812,3 +812,76 @@ describe("a Correction's own Distractors in «Обери правильне»", 
     expect(round?.form === 'pick' && round.options.map(({ text }) => text)).not.toContain('чай');
   });
 });
+
+describe('the first letter of the options of «Обери правильне»', () => {
+  const firstLetters = (round: ReturnType<typeof roundOf>) =>
+    round?.form === 'pick' ? round.options.map(({ text }) => text.charAt(0)) : [];
+  const ifNeeded = (standard: string, distractors?: Correction['distractors']): Correction => ({
+    ...marked('c_need', 'calque', {
+      nonStandardForm: 'у разі нужди',
+      standardEquivalents: ['у разі потреби'],
+      nonStandard: 'Телефонуйте **у разі нужди**.',
+      standard,
+    }),
+    ...(distractors === undefined ? {} : { distractors }),
+  });
+  const ownLowerCase: Correction['distractors'] = [
+    'у разі нужди',
+    'у разі втоми',
+    'у разі сумніву',
+  ];
+  /** Standard forms of other Corrections, one of them opening its sentence after a dash. */
+  const inCasePool = (['у разі змоги', 'у разі чого', 'у разі зміни'] as const).map((main, index) =>
+    marked(`c_case${String(index)}`, 'calque', {
+      nonStandardForm: `not ${main}`,
+      standardEquivalents: [main],
+      nonStandard: `Say not ${main}.`,
+      standard: index === 0 ? `— **У${main.slice(1)}** пишіть.` : `Пишіть **${main}** тут.`,
+    }),
+  );
+
+  it.each([
+    ['opening the sentence', '**У разі потреби** телефонуйте.'],
+    ['after a dash', '— **У разі потреби** телефонуйте.'],
+    ['after a quotation mark', '«**У разі потреби** телефонуйте», — сказала вона.'],
+    ['opening the second sentence', 'Пишіть нам. **У разі потреби** телефонуйте.'],
+  ])(
+    'writes every option in lower case for a standard form %s, its own Distractors and others alike',
+    (_where, standard) => {
+      const own = roundOf(ifNeeded(standard, ownLowerCase));
+      expect(rightTextOf(own)).toBe('у разі потреби');
+      expect(firstLetters(own)).toEqual(['у', 'у', 'у', 'у']);
+
+      const others = roundOf(ifNeeded(standard), inCasePool);
+      expect(rightTextOf(others)).toBe('у разі потреби');
+      expect(firstLetters(others)).toEqual(['у', 'у', 'у', 'у']);
+    },
+  );
+
+  it('keeps a mid-sentence standard form in lower case, its Distractors written with a capital too', () => {
+    const round = roundOf(
+      ifNeeded('Телефонуйте **у разі потреби**.', [
+        'У разі нужди',
+        'У разі втоми',
+        'У разі сумніву',
+      ]),
+    );
+
+    expect(rightTextOf(round)).toBe('у разі потреби');
+    expect(firstLetters(round)).toEqual(['у', 'у', 'у', 'у']);
+  });
+
+  it('gives every option the capital of a standard form written with one mid-sentence', () => {
+    const round = roundOf({
+      ...toKyiv,
+      distractors: ['до Львова', 'Одесу', 'харкова'],
+      standardEquivalents: ['Київ'],
+      examplePair: { nonStandard: 'Ми їдемо в Київ.', standard: 'Ми їдемо в **Київ**.' },
+    });
+
+    expect(rightTextOf(round)).toBe('Київ');
+    expect(round?.form === 'pick' && round.options.map(({ text }) => text).sort()).toEqual(
+      ['До Львова', 'Київ', 'Одесу', 'Харкова'].sort(),
+    );
+  });
+});
