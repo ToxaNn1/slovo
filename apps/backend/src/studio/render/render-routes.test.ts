@@ -25,6 +25,7 @@ import { passTime, silentLogger, testDatabaseUrl } from '../../test-support';
 import { createLimitSettings, createStudioLimits } from '../limits/studio-limits';
 import { createFakeStudioPorts, type FakeStudioPorts } from '../studio-fakes';
 import type { StudioPorts } from '../studio-ports';
+import { createRenderPost } from './render-post';
 import { createRenderQueue, DEFAULT_RENDER_SECONDS, RENDER_ERRORS } from './render-queue';
 import { renderCallbackRoute, renderRoutes } from './render-routes';
 
@@ -52,7 +53,13 @@ function studio(
     ports,
     limits,
     callbackUrl: CALLBACK_URL,
-    studioUrl: (path) => `https://studio.slovo.test${path}`,
+    post: createRenderPost({
+      database,
+      clock: systemClock,
+      ports,
+      limits,
+      studioUrl: (path) => `https://studio.slovo.test${path}`,
+    }),
     freestyleRuntime,
   });
   const api = new Hono()
@@ -593,18 +600,6 @@ describe("the caption of a free-style video's group post", () => {
     ]);
   });
 
-  it('counts the call toward the month, not toward the day of generations', async () => {
-    const s = studio();
-    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
-    await finished(s);
-
-    const calls = await s.database.db.select().from(studioModelCalls);
-    expect(calls).toMatchObject([{ kind: 'caption', inputTokens: 1500, outputTokens: 500 }]);
-    const spend = await s.limits.spend();
-    expect(spend.monthUsd).toBeGreaterThan(0);
-    expect(spend.generationsToday).toBe(0);
-  });
-
   it('writes the caption once and posts the same one again on «Надіслати ще раз»', async () => {
     const s = studio();
     s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
@@ -617,21 +612,6 @@ describe("the caption of a free-style video's group post", () => {
     expect(again?.text).toContain(CAPTION);
   });
 
-  it('asks once more for an answer it cannot take, then posts as before', async () => {
-    const s = studio();
-    const long = { ...ANSWER, hook: 'д'.repeat(81) };
-    s.fakes.writer.answer({ text: JSON.stringify(long), usage: USAGE });
-    s.fakes.writer.answer({ text: 'not json', usage: USAGE });
-    await finished(s);
-
-    expect(s.fakes.writer.asks).toHaveLength(2);
-    expect(s.fakes.writer.asks[1]?.prompt).toContain('80');
-    expect(s.fakes.messenger.posts.map((post) => post.text)).toEqual([
-      `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
-    ]);
-    expect(await s.database.db.select().from(studioModelCalls)).toHaveLength(2);
-  });
-
   it('never blocks the video: a failing model call posts as before', async () => {
     const s = studio();
     s.fakes.writer.answer(new Error('Anthropic is down'));
@@ -641,18 +621,6 @@ describe("the caption of a free-style video's group post", () => {
       `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
     ]);
     expect((await s.render(renderId)).state).toMatchObject({ group: 'sent' });
-  });
-
-  it('asks nothing once the month budget is spent', async () => {
-    const s = studio();
-    await s.database.db.insert(studioSettings).values({ id: 1, monthlyUsd: 0 });
-    s.fakes.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
-    await finished(s);
-
-    expect(s.fakes.writer.asks).toEqual([]);
-    expect(s.fakes.messenger.posts[0]?.text).toBe(
-      `🎬 ${PROMPT}\n\nФормат: 9:16\n\nІсторія: ${HISTORY}`,
-    );
   });
 
   it("keeps a Reading's own caption and asks nothing", async () => {

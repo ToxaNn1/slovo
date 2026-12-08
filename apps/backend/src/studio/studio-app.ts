@@ -22,6 +22,7 @@ import { studioLibraryApi } from './library/library-api';
 import { overlayRoutes } from './overlay/overlay-routes';
 import { postRoutes } from './post/post-routes';
 import { createStudioLimits } from './limits/studio-limits';
+import { createRenderPost } from './render/render-post';
 import { createRenderQueue } from './render/render-queue';
 import { renderCallbackRoute, renderRoutes } from './render/render-routes';
 import type { StudioPorts } from './studio-ports';
@@ -108,7 +109,13 @@ export function studioApp({
     ports,
     limits,
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
-    studioUrl: (path) => `https://${host}${path}`,
+    post: createRenderPost({
+      database,
+      clock: clock,
+      ports,
+      limits,
+      studioUrl: (path) => `https://${host}${path}`,
+    }),
     freestyleRuntime,
   });
 
