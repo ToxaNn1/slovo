@@ -49,9 +49,9 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
 /**
  * A kicker in ink capitals over a card, as XSwipeV's «КАТЕГОРІЯ · … · 2 З 4»:
  * the card's place in a Category's or a Curated Collection's Feed. It wraps
- * only after a «·», so a part such as the Category's name «Природа і погода»
- * stays on one line, and a part wider than the line shrinks to fit it.
- * VoiceOver reads it as one.
+ * only before a «·», so a dot never ends a line and a part such as the
+ * Category's name «Природа і погода» stays on one line; a part wider than the
+ * line shrinks to fit it. VoiceOver reads it as one.
  */
 export function CardKicker({ text, testID }: { text: string; testID: string }) {
   const tokens = useTokens();
@@ -106,15 +106,17 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
 const NO_BREAK = '\u00A0';
 
 /**
- * The kicker's parts, each kept on one line: the text up to and with each
- * «·», and a space after it where the line may break.
+ * The kicker's parts, each kept on one line: every part after the first opens
+ * with its «·», so a line breaks only before a dot and never leaves one at its
+ * end; every part but the last ends with the space before the next dot.
  */
 export function kickerParts(text: string): readonly string[] {
   // The Edition may already hold the space before a dot with a no-break space.
   const parts = text.split(/[ \u00A0]·[ \u00A0]/);
-  return parts.map((part, index) =>
-    index < parts.length - 1 ? `${part}${NO_BREAK}·${NO_BREAK}` : part,
-  );
+  return parts.map((part, index) => {
+    const opened = index === 0 ? part : `·${NO_BREAK}${part}`;
+    return index < parts.length - 1 ? `${opened}${NO_BREAK}` : opened;
+  });
 }
 
 /**
