@@ -35,6 +35,13 @@ export interface VerticalPagerProps<Item> {
   /** The page shown first. */
   readonly initialIndex?: number;
   /**
+   * The height the pager will fill, such as the window's for a pager over the
+   * whole screen: it draws its pages at it in its first frame, so the screen
+   * never paints without them while it waits to be laid out. The measured
+   * height takes over once it is. Without it the pages wait for the layout.
+   */
+  readonly expectedHeight?: number;
+  /**
    * Called as soon as a swipe or `turnTo` heads for another page, while that
    * page still moves in, so the next swipe can follow on from it. Keep it
    * light: what a turn sets off goes into `onIndexSettled`. The undo toast
@@ -69,6 +76,7 @@ export function VerticalPager<Item>({
   renderPage,
   pageKey,
   initialIndex = 0,
+  expectedHeight = 0,
   onIndexChange,
   onIndexSettled,
   turnActionLabels,
@@ -77,7 +85,7 @@ export function VerticalPager<Item>({
 }: VerticalPagerProps<Item>) {
   const reduceMotion = useReduceMotion();
   const motion = reduceMotion ? CROSS_FADE : TURN;
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState(expectedHeight);
   const place = useVerticalPagerPlace(items, pageKey, initialIndex);
   const { index, nearest, rested, keys, takenInPlace, position, turnedTo, settled } = place;
   const turns = useVerticalPagerTurns({

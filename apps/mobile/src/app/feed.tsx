@@ -27,7 +27,7 @@ import {
 } from '@slovo/ui';
 import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { edition, editionStrings } from '@/edition/edition';
 import { useEntrySlots } from '@/entries/entry-actions';
@@ -40,6 +40,7 @@ import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
 import { useFirstWeekStreak } from '@/feed/first-week';
 import { useFeedHeaderRows } from '@/feed/feed-page';
+import { useTabBarHeight } from '@/shell/edition-tabs';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useGesturesHint } from '@/feed/gestures-hint';
@@ -81,6 +82,8 @@ function FeedScreen() {
   const { colors } = useTokens();
   const inEffect = useEditionInEffect();
   const header = useFeedHeaderRows();
+  // The pager's height before its layout: the window over the tabs' bar.
+  const pagerHeight = useWindowDimensions().height - useTabBarHeight();
   const gesturesHint = useGesturesHint(inEffect.isFeatureEnabled('knowledge'));
   // While the hint is open the Feed's own card plays the gestures (board XSwipeV).
   const gesturesDemo = useGesturesDemo(
@@ -138,6 +141,8 @@ function FeedScreen() {
               testID="feed"
               items={cards}
               initialIndex={feed.startPosition}
+              // Its first card is in the Feed's first frame, not only after the layout.
+              expectedHeight={pagerHeight}
               renderPage={renderPage}
               // A card's page stays drawn as it is when a card before it leaves.
               pageKey={pageKey}

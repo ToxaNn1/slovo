@@ -14,6 +14,15 @@ const HEIGHT = 800;
 /** The names of the VoiceOver actions that turn the page. */
 const TURN_LABELS = { next: 'Next page', previous: 'Previous page' };
 
+/** Haptics that play nothing. */
+const noHaptics: Haptics = {
+  selection: () => undefined,
+  impactLight: () => undefined,
+  impactMedium: () => undefined,
+  success: () => undefined,
+  warning: () => undefined,
+};
+
 /** A page whose text offers the page-turn actions to VoiceOver. */
 function TurnablePage({ page }: { page: string }) {
   return <Text {...useFeedPage().turnActions}>{page}</Text>;
@@ -142,6 +151,45 @@ describe('VerticalPager', () => {
 
     expect(screen.getByText('First')).toBeTruthy();
     expect(screen.queryByText('Second')).toBeNull();
+  });
+
+  it('draws its pages in the first frame at the height it expects, before it is laid out', async () => {
+    await render(
+      <HapticsProvider haptics={noHaptics}>
+        <VerticalPager
+          testID="pager"
+          items={PAGES}
+          expectedHeight={700}
+          renderPage={(page) => <TurnablePage page={page} />}
+        />
+      </HapticsProvider>,
+    );
+
+    expect(screen.getByText('First')).toBeTruthy();
+    expect(pageAt('Second').y).toBe(700);
+
+    // The measured height takes over once the pager is laid out.
+    await fireEvent(screen.getByTestId('pager'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: HEIGHT } },
+    });
+    await act(() => {
+      jest.advanceTimersByTime(16);
+    });
+    expect(pageAt('Second').y).toBe(HEIGHT);
+  });
+
+  it('draws no page before it is laid out when it expects no height', async () => {
+    await render(
+      <HapticsProvider haptics={noHaptics}>
+        <VerticalPager
+          testID="pager"
+          items={PAGES}
+          renderPage={(page) => <TurnablePage page={page} />}
+        />
+      </HapticsProvider>,
+    );
+
+    expect(screen.queryByText('First')).toBeNull();
   });
 
   it('has the page after the next one ready before a swipe, so none mounts while it moves', async () => {

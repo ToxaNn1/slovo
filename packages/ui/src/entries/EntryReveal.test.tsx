@@ -11,7 +11,7 @@ import {
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { createRef, type ReactElement } from 'react';
+import React, { createRef, type ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -245,6 +245,19 @@ describe('the pace of the Entry card reveal in one visit to the Feed', () => {
 
     await rerenderFeed({ fast: true, visiting: true, card: 'w4' });
     expect(await actionsShownAfter(450)).toBe(true);
+  });
+
+  it('draws the card in its first frame, before any effect runs', async () => {
+    await renderFeed({ fast: true, visiting: true, card: 'w1' });
+    // The next card's first frame: its effects have not run yet.
+    const realUseEffect = React.useEffect;
+    jest.spyOn(React, 'useEffect').mockImplementation((_effect, deps) => {
+      realUseEffect(() => undefined, deps);
+    });
+
+    await rerenderFeed({ fast: true, visiting: true, card: 'w2' });
+
+    expect(styleOf('word-card').opacity).toBe(1);
   });
 
   it('plays the full reveal on every card with the fast reveal switched off', async () => {

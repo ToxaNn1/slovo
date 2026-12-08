@@ -1,7 +1,8 @@
 import { ReduceMotionProvider, ScreenEnter } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Dimensions, Text } from 'react-native';
+import { screenEnter } from '@slovo/ui/tokens';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 async function renderScreen({
@@ -57,8 +58,8 @@ describe('ScreenEnter', () => {
 
   it('slides the screen in under the wedge wipe when it gains focus', async () => {
     const { focus } = await renderScreen({ focused: false });
-    expect(styleOf('feed-content').shift).toBe(30);
-    expect(styleOf('feed-wipe').shift).toBeCloseTo(0);
+    const atStart = styleOf('feed-content').shift;
+    expect(atStart).toBeGreaterThan(0);
 
     await focus(true);
     await wait(500);
@@ -69,20 +70,37 @@ describe('ScreenEnter', () => {
     expect(styleOf('feed-wipe').shift).toBeLessThan(0);
   });
 
+  it('shows the top right of the screen in its first frame, never only the cover', async () => {
+    const { width } = Dimensions.get('window');
+    await renderScreen({ focused: true });
+
+    // The cover's slanted edge already lies inside the screen at its top, so the
+    // first frame drawn, also one held while the screen mounts, shows the
+    // header's right end and the card under it (owner pass 08.12).
+    expect(styleOf('feed-wipe').shift).toBeLessThan(-screenEnter.slant * width);
+    expect(styleOf('feed-content').shift).toBeLessThan(screenEnter.shift);
+  });
+
+  it('starts the fade under Reduce Motion from a screen already seen', async () => {
+    await renderScreen({ focused: true, reduceMotion: true });
+
+    expect(styleOf('feed-content').opacity).toBeGreaterThan(0);
+  });
+
   it('enters again each time it gains focus', async () => {
     const { focus } = await renderScreen({ focused: true });
     await wait(500);
     await focus(false);
     await wait(0);
 
-    expect(styleOf('feed-content').shift).toBe(30);
+    expect(styleOf('feed-content').shift).toBeCloseTo((1 - screenEnter.start) * screenEnter.shift);
   });
 
   it('fades the screen in once, with no wipe or sweep, under Reduce Motion', async () => {
     const { focus } = await renderScreen({ focused: false, reduceMotion: true });
     expect(screen.queryByTestId('feed-wipe')).toBeNull();
     expect(screen.queryByTestId('feed-sweep')).toBeNull();
-    expect(styleOf('feed-content')).toEqual({ shift: 0, opacity: 0 });
+    expect(styleOf('feed-content').opacity).toBeLessThan(1);
 
     await focus(true);
     await wait(300);

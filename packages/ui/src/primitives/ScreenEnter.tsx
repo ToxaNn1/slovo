@@ -22,9 +22,19 @@ const sweepEasing = Easing.bezier(...motion.sweep.easing);
 const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
 
 /**
+ * How far in the entrance is drawn when it is `entered` of its way: it starts
+ * `screenEnter.start` of its way in, so its first frame already shows part of the screen.
+ */
+function drawnAt(entered: number): number {
+  'worklet';
+  return screenEnter.start + (1 - screenEnter.start) * entered;
+}
+
+/**
  * A screen's entrance each time it gains focus: the screen slides in while
  * its slanted left edge wipes across it from the right, under a red band
- * sweeping over it. Under Reduce Motion the screen fades in once instead.
+ * sweeping over it. Under Reduce Motion the screen fades in once instead. Both
+ * start part of their way in, so no frame shows the bare cover.
  */
 export function ScreenEnter({
   focused,
@@ -56,8 +66,8 @@ export function ScreenEnter({
   const swept = useSharedValue(0);
 
   useEffect(() => {
-    // Out of focus the screen is hidden; it waits there at the start, so no
-    // frame of it shows before it enters.
+    // Out of focus the screen is hidden; it waits there at the start, so it
+    // enters from there.
     if (!focused) {
       entered.value = 0;
       swept.value = 0;
@@ -99,8 +109,11 @@ export function ScreenEnter({
 
   const contentStyle = useAnimatedStyle(() =>
     reduceMotion
-      ? { opacity: entered.value, transform: [{ translateX: 0 }] }
-      : { opacity: 1, transform: [{ translateX: (1 - entered.value) * screenEnter.shift }] },
+      ? { opacity: drawnAt(entered.value), transform: [{ translateX: 0 }] }
+      : {
+          opacity: 1,
+          transform: [{ translateX: (1 - drawnAt(entered.value)) * screenEnter.shift }],
+        },
   );
 
   // The cover left of the slanted edge: it starts over the whole screen and
@@ -109,7 +122,7 @@ export function ScreenEnter({
   const slant = screenEnter.slant * width;
   const coverWidth = travel + width + slant;
   const coverStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -entered.value * travel }],
+    transform: [{ translateX: -drawnAt(entered.value) * travel }],
   }));
 
   const bandWidth = screenEnter.band.width * width;
