@@ -5,16 +5,16 @@ import type { Database } from '../../database/database';
 import type { StudioLimits } from '../limits/studio-limits';
 import type { StudioPorts } from '../studio-ports';
 import { createQueueAdvance } from './render-queue-advance';
-import { createRenderAttempts } from './render-queue-attempts';
 import { createRenderGroupPost } from './render-queue-group-post';
-import type { ListFilter, Locked, Tell } from './render-queue-parts';
-import { createRenderKinds } from './render-queue-renders';
+import { createRenderLife, type Locked, type Tell } from './render-queue-life';
+import { createRenderKinds, type ListFilter } from './render-queue-renders';
 import { createRenderReport } from './render-queue-report';
 import { createRenderStates } from './render-queue-states';
 import { type RenderRow as Row, renderSubjects } from './render-subjects';
 
 export type { PostAgainRefusal } from './render-queue-group-post';
-export { type ListFilter, RENDER_ERRORS } from './render-queue-parts';
+export { RENDER_ERRORS } from './render-queue-life';
+export type { ListFilter } from './render-queue-renders';
 export { DEFAULT_RENDER_SECONDS } from './render-queue-states';
 
 export interface RenderQueueDependencies {
@@ -41,9 +41,9 @@ export interface RenderQueueDependencies {
  * `studio_renders`: one server render at a time, inside every guard. The
  * guards are checked on every call, so a client asking for its Render moves
  * the queue on: a render past 10 minutes is tried once more, then fails and
- * the browser renders it. It only wires its parts: the attempts, the queue
- * moving on, the Renders' states, the group post, the reports and the
- * Renders of each kind.
+ * the browser renders it. It only wires its private parts: the Render's life
+ * (the one writer of its `status`), the queue moving on, the Renders' states,
+ * the group post, the reports and the Renders of each kind.
  */
 export function createRenderQueue({
   database,
@@ -78,7 +78,7 @@ export function createRenderQueue({
     for (const problem of problems) await limits.tell(problem);
   };
 
-  const attempts = createRenderAttempts({ limits });
+  const life = createRenderLife({ limits });
   const advance = createQueueAdvance({
     clock,
     ports,
@@ -86,7 +86,7 @@ export function createRenderQueue({
     callbackUrl,
     renderable,
     locked,
-    attempts,
+    life,
     tell,
   });
   const states = createRenderStates({ database, clock, ports });
@@ -96,6 +96,7 @@ export function createRenderQueue({
     clock,
     ports,
     locked,
+    life,
     advance,
     states,
     groupPost,
@@ -111,7 +112,7 @@ export function createRenderQueue({
     },
 
     /** What `studio-render` reports: `createRenderReport`. */
-    report: createRenderReport({ clock, limits, locked, attempts, tell, groupPost, advance }),
+    report: createRenderReport({ clock, locked, life, tell, groupPost, advance }),
 
     /** «Надіслати ще раз»: `RenderGroupPost.postAgain`. */
     postAgain: groupPost.postAgain,

@@ -4,14 +4,13 @@ import { asc, eq } from 'drizzle-orm';
 import { studioRenders } from '../../database/schema';
 import type { StudioLimits } from '../limits/studio-limits';
 import type { StudioPorts } from '../studio-ports';
-import type { RenderAttempts } from './render-queue-attempts';
 import {
-  type Advance,
   type Locked,
   RENDER_ERRORS,
+  type RenderLife,
   type Tell,
   videoKey,
-} from './render-queue-parts';
+} from './render-queue-life';
 import type { RenderableSubject, RenderRow as Row, Tx } from './render-subjects';
 
 export interface QueueAdvanceDependencies {
@@ -23,7 +22,7 @@ export interface QueueAdvanceDependencies {
   /** The kinds the queue still renders. */
   readonly renderable: readonly RenderableSubject<never, unknown>[];
   readonly locked: Locked;
-  readonly attempts: RenderAttempts;
+  readonly life: RenderLife;
   readonly tell: Tell;
 }
 
@@ -39,9 +38,9 @@ export function createQueueAdvance({
   callbackUrl,
   renderable,
   locked,
-  attempts,
+  life,
   tell,
-}: QueueAdvanceDependencies): Advance {
+}: QueueAdvanceDependencies): () => Promise<void> {
   /** Why no server render may start now, or undefined when one may. */
   async function closedBecause(tx: Tx): Promise<string | undefined> {
     if (ports.renderer === undefined) return RENDER_ERRORS.off;
@@ -53,7 +52,7 @@ export function createQueueAdvance({
     for (;;) {
       const step = await locked(async (tx) => {
         const now = clock.now();
-        const messages = await attempts.sweep(tx, now);
+        const messages = await life.sweep(tx, now);
         const [busy] = await tx
           .select({ id: studioRenders.id })
           .from(studioRenders)
@@ -62,10 +61,7 @@ export function createQueueAdvance({
         if (busy !== undefined) return { messages, started: undefined };
         const closed = await closedBecause(tx);
         if (closed !== undefined) {
-          await tx
-            .update(studioRenders)
-            .set({ status: 'failed', finishedAt: now, error: closed })
-            .where(eq(studioRenders.status, 'queued'));
+          await life.closeQueue(tx, closed, now);
           return { messages, started: undefined };
         }
         let next: Row | undefined;
@@ -81,24 +77,9 @@ export function createQueueAdvance({
           const of = next;
           subject = renderable.find((kind) => kind.idOf(of) !== null);
           if (subject !== undefined) break;
-          // A Scenario's Render queued before #2365: the server no longer makes one.
-          await tx
-            .update(studioRenders)
-            .set({ status: 'failed', finishedAt: now, error: RENDER_ERRORS.scenario })
-            .where(eq(studioRenders.id, next.id));
+          await life.failScenario(tx, next.id, now);
         }
-        const [row] = await tx
-          .update(studioRenders)
-          .set({
-            status: 'rendering',
-            renderer: 'server',
-            attempts: next.attempts + 1,
-            startedAt: now,
-            progress: 0,
-          })
-          .where(eq(studioRenders.id, next.id))
-          .returning();
-        if (row === undefined) throw new Error('the queued render is gone');
+        const row = await life.start(tx, next, now);
         const job = {
           ...(await subject.job(tx, row)),
           renderId: row.id,
@@ -120,7 +101,7 @@ export function createQueueAdvance({
             .from(studioRenders)
             .where(eq(studioRenders.id, step.started.row.id));
           if (row?.status !== 'rendering') return [];
-          return attempts.fail(
+          return life.failAttempt(
             tx,
             row,
             `studio-render did not take the job: ${error}`,

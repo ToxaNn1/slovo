@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  categoriesTakenOut,
   kindsShown,
+  mixGroupToggle,
   openComposition,
   type Clock,
   type Composition,
@@ -10,6 +10,7 @@ import {
   type FeedCard,
   type UserStatePort,
 } from '../index';
+import { categoriesTakenOut } from './mix';
 import type { Feed } from '../feed/feed';
 import { SEEN_DWELL_MS } from '../feed/feed';
 import { createMemoryContentPort } from '../testing';
@@ -305,6 +306,49 @@ describe('the Mix', () => {
 
     expect(app.mix.state.categoryIds).toEqual(['crafts']);
     expect(app.mix.state.lastCategoryId).toBe('crafts');
+  });
+
+  it('tells what a group’s toggle shows and does on the chips the Chosen Mix draws', async () => {
+    const app = await run();
+    const toggle = (ids: readonly string[]) => mixGroupToggle(app.chosenMix.screen.categories, ids);
+
+    expect(toggle(['speech', 'crafts'])).toEqual({
+      selected: 2,
+      total: 2,
+      tap: { inMix: false, categoryIds: ['speech', 'crafts'], keepsLast: false },
+    });
+
+    await app.chosenMix.chooseCategories(['speech'], false);
+
+    // A Category the pack doesn't have is no part of the group.
+    expect(toggle(['speech', 'crafts', 'unknown'])).toEqual({
+      selected: 1,
+      total: 2,
+      tap: { inMix: true, categoryIds: ['speech', 'crafts'] },
+    });
+  });
+
+  it('keeps the last Category in the outcome of a group’s toggle, and the Mix keeps what it says', async () => {
+    const app = await run();
+    await app.mix.takeOut('nature');
+    const toggle = (ids: readonly string[]) => mixGroupToggle(app.chosenMix.screen.categories, ids);
+
+    const { tap } = toggle(['speech', 'crafts']);
+    expect(tap).toEqual({ inMix: false, categoryIds: ['speech'], keepsLast: true });
+
+    await app.chosenMix.chooseCategories(tap.categoryIds, tap.inMix);
+
+    expect(app.mix.state.categoryIds).toEqual(['crafts']);
+    expect(toggle(['crafts'])).toEqual({
+      selected: 1,
+      total: 1,
+      tap: { inMix: false, categoryIds: [], keepsLast: true },
+    });
+    expect(toggle(['crafts', 'crafts']).tap).toEqual({
+      inMix: false,
+      categoryIds: [],
+      keepsLast: true,
+    });
   });
 
   it('applies the Edition default to every Category the user never touched', async () => {

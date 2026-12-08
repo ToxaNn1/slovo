@@ -1,4 +1,4 @@
-import type { Entries } from '../entries/entries';
+import type { Entries, KindRefusal } from '../entries/entries';
 import type { Schedule } from '../ports';
 import type { GameAwards } from './game-awards';
 import type { GameMode } from './game-mode';
@@ -60,6 +60,51 @@ export const plannedOffers = (
     canStart: false,
     planning: true,
   }));
+
+/**
+ * The Core's own modes to suggest instead of a mode that can't start, the
+ * first before the next: «Наголос», then «Пари».
+ */
+const SUGGESTED_FIRST = 'stress';
+const SUGGESTED_NEXT = 'pairs';
+
+/** What the hub says of a mode on offer that can't start. */
+export interface InsteadOfMode {
+  /**
+   * The refusal whose reason is the reader's own Mix, such as Corrections out
+   * of it; none when the mode is short of Entries or still planned.
+   */
+  readonly mixRefusal: KindRefusal | undefined;
+  /**
+   * The Game Mode to suggest instead, and whether it is the one the Core
+   * suggests first, which the hub says in its own words.
+   */
+  readonly suggested: { readonly modeId: string; readonly first: boolean };
+}
+
+/**
+ * Why the mode on offer can't start, as far as the reader's Mix is the
+ * reason, and the mode to suggest instead: the Core's first suggestion while
+ * it can start; else its next one while it can, else the first on offer that
+ * can. While none can start it is the next suggestion while on offer, else
+ * another mode on offer, the mode itself when it is the only one.
+ */
+export function insteadOf(offer: GameModeOffer, offers: readonly GameModeOffer[]): InsteadOfMode {
+  const mixRefusal =
+    'refusal' in offer && offer.refusal !== 'too-few-entries' ? offer.refusal : undefined;
+  const startable = offers.filter(({ canStart }) => canStart);
+  const named = (among: readonly GameModeOffer[], id: string) =>
+    among.find(({ modeId }) => modeId === id)?.modeId;
+  const first = named(startable, SUGGESTED_FIRST);
+  if (first !== undefined) return { mixRefusal, suggested: { modeId: first, first: true } };
+  const modeId =
+    named(startable, SUGGESTED_NEXT) ??
+    startable[0]?.modeId ??
+    named(offers, SUGGESTED_NEXT) ??
+    offers.find(({ modeId: other }) => other !== offer.modeId)?.modeId ??
+    offer.modeId;
+  return { mixRefusal, suggested: { modeId, first: false } };
+}
 
 /** The Game Modes on offer, kept planned as eligibility, the day and the Progress change. */
 export interface GameOffers {

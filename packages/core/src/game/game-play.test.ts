@@ -9,7 +9,11 @@ import { fakeClock, testComparison, testEdition, testSchedule, word } from '../t
 import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import {
+  answerBanner,
   answerBannerDelay,
+  answerOutcome,
+  askedOutcome,
+  gameEndOutcome,
   GAME_LIVES,
   openGame,
   type CurrentGame,
@@ -805,6 +809,134 @@ describe('the answer banner', () => {
   });
 });
 
+describe('the outcome of a judged answer', () => {
+  /** The end of the Game played out; fails the test while it is in play. */
+  function endOf(over: CurrentGame) {
+    if (over.end === undefined) throw new Error('The Game is in play');
+    return over.end;
+  }
+
+  it('has none before the first answer', async () => {
+    const { game } = await start(pick);
+
+    expect(answerOutcome(now(game))).toBeUndefined();
+  });
+
+  it('states a right answer, with its sound and no Life lost', async () => {
+    const { game } = await start(pick);
+
+    const answered = await answer(game, pickAnswer(true));
+
+    expect(answerOutcome(answered)).toEqual({
+      kind: 'right',
+      of: answered.round.answer,
+      sound: true,
+    });
+  });
+
+  it('states a wrong answer and the Life it cost in a Game with Lives', async () => {
+    const { game } = await start(pick);
+
+    const answered = await answer(game, pickAnswer(false));
+
+    expect(answerOutcome(answered)).toEqual({
+      kind: 'wrong',
+      of: answered.round.answer,
+      sound: true,
+      lifeLost: true,
+    });
+  });
+
+  it('states a wrong answer that cost no Life in a mode without Lives', async () => {
+    const { game } = await start(pick, { lives: 'none' });
+
+    expect(answerOutcome(await answer(game, pickAnswer(false)))).toMatchObject({
+      kind: 'wrong',
+      lifeLost: false,
+    });
+  });
+
+  it('keeps the one outcome of an answer through «Далі», until the next answer is judged', async () => {
+    const { game } = await start(pick);
+    const answered = await answer(game, pickAnswer(false));
+    const first = answerOutcome(answered);
+
+    const onward = await next(game);
+
+    expect(onward.status).toBe('playing');
+    expect(answerOutcome(onward)).toEqual(first);
+    const second = answerOutcome(await answer(game, pickAnswer(true)));
+    expect(second).toMatchObject({ kind: 'right' });
+    expect(second?.of).not.toBe(first?.of);
+  });
+
+  it('states the answer of a mode that moves on at once, the next Round already there', async () => {
+    const { game } = await start(pick, { lives: 'none', movesOn: true }, undefined, {
+      scheduled: false,
+    });
+
+    const second = await answer(game, pickAnswer(false));
+
+    expect(second.round.answer).toBeUndefined();
+    expect(answerOutcome(second)).toEqual({
+      kind: 'wrong',
+      of: second.played.at(-1)?.answer,
+      sound: true,
+      lifeLost: false,
+    });
+  });
+
+  it('states the answer that cost the last Life once the Game is lost, and no win', async () => {
+    const { game } = await start(pick, { lives: 1 });
+    await answer(game, pickAnswer(false));
+
+    const lost = await next(game);
+
+    expect(lost.status).toBe('lost');
+    expect(answerOutcome(lost)).toMatchObject({ kind: 'wrong', lifeLost: true });
+    expect(gameEndOutcome(endOf(lost))).toBeUndefined();
+  });
+
+  it('states a win for a Game finished on target, and none for one finished short of it', async () => {
+    const onTarget = await start(pick, { lives: 'none' });
+    const short = await start(pick, { lives: 'none' });
+
+    const won = endOf((await playOut(onTarget.game, [1, 2])).over);
+    const missed = endOf((await playOut(short.game, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).over);
+
+    expect(gameEndOutcome(won)).toEqual({ kind: 'won', of: won });
+    expect(missed).toMatchObject({ kind: 'finished', onTarget: false });
+    expect(gameEndOutcome(missed)).toBeUndefined();
+  });
+
+  it('states an answer judged outside a Game with no sound and no Life lost', () => {
+    const right = { right: true };
+    const wrong = { right: false };
+
+    expect(askedOutcome(right)).toEqual({ kind: 'right', of: right, sound: false });
+    expect(askedOutcome(wrong)).toEqual({
+      kind: 'wrong',
+      of: wrong,
+      sound: false,
+      lifeLost: false,
+    });
+  });
+
+  it('says the banner is ahead of a Round to answer, shown once it is answered, and ahead again as the Game moves on', async () => {
+    const { game } = await start(pick);
+
+    expect(answerBanner(now(game))).toBe('ahead');
+    expect(answerBanner(await answer(game, pickAnswer(true)))).toBe('shown');
+    expect(answerBanner(await next(game))).toBe('ahead');
+  });
+
+  it('says no banner over an answered Round that waits for «Далі», with no schedule to move on by', async () => {
+    const { game } = await start(pick, {}, undefined, { scheduled: false });
+
+    expect(answerBanner(await answer(game, pickAnswer(true)))).toBe('none');
+  });
+});
+
 describe('the answer forms of a Round', () => {
   const answerWord = wordAt(0);
   const second = wordAt(1);
@@ -939,6 +1071,15 @@ describe('the answer forms of a Round', () => {
       typed: 'something else',
       right: false,
     });
+  });
+
+  it('says no banner for a pairs grid, before a pair and after it, and states the pair’s outcome', async () => {
+    const { game } = await start(grid, { roundLimit: 8 });
+
+    expect(answerBanner(now(game))).toBe('none');
+    const wrong = await answer(game, { form: 'pairs', word: 0, definition: 2 });
+    expect(answerBanner(wrong)).toBe('none');
+    expect(answerOutcome(wrong)).toMatchObject({ kind: 'wrong', lifeLost: true });
   });
 
   it('plays the four pairs of a pairs grid as four Rounds, a wrong pair costing a Life, then the next grid', async () => {

@@ -6,10 +6,11 @@
 import type { FreestyleRequest } from '@slovo/contracts/studio';
 
 import { studioFreestyles } from '../../database/schema';
-import { MODEL_FAILED, type PaidStep } from '../model-step';
+import type { PaidStep } from '../model-step';
 import { freestyleAsk, freestyleRepairAsk, freestyleRewriteAsk } from './ask';
 import { reviewed, writeModule, failure } from './freestyle-routes-module';
 import {
+  FREESTYLES,
   NOT_FOUND,
   costOf,
   type FreestyleDependencies,
@@ -24,14 +25,17 @@ export function createFreestyleSteps(
 ) {
   const { db } = database;
 
-  /** A step of a video, run after the answer went out; a crash leaves the row as `crashed` says. */
+  /**
+   * A step of a video, run after the answer went out; a crash ends the row
+   * as cut off, with what `crashed` adds.
+   */
   function step<Worked>(
     paid: Omit<PaidStep<FreestyleRow, Worked, unknown>, 'calls'>,
-    crashed: FreestyleUpdate,
+    crashed: FreestyleUpdate = {},
   ) {
     return steps.inBackground(
       { ...paid, calls: (row) => ({ kind: 'freestyle', freestyleId: row.id }) },
-      (row) => update(row.id, crashed),
+      (row) => update(row.id, { ...FREESTYLES.cutOff, ...crashed }),
     );
   }
 
@@ -51,80 +55,74 @@ export function createFreestyleSteps(
     request: FreestyleRequest,
     from: { readonly generationId: string; readonly scenario: number } | null,
   ) {
-    const begun = await step(
-      {
-        begin: async (now) => {
-          const [created] = await db
-            .insert(studioFreestyles)
-            .values({ createdAt: now, request, status: 'generating', ...from })
-            .returning();
-          if (created === undefined) throw new Error('the free-style video was not stored');
-          return created;
-        },
-        work: async (created, model) => {
-          const [shots, rated] = await Promise.all([screenshotKeys(database, request), examples()]);
-          const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
-          const result = await writeModule(model, ask, 2);
-          const review =
-            result.kind === 'answered'
-              ? await reviewed({ database, ports }, model, created.id, ask, request, result)
-              : undefined;
-          return { result, review };
-        },
-        end: (created, { result, review }, spent) =>
-          update(
-            created.id,
-            result.kind === 'answered'
-              ? {
-                  ...costOf(spent),
-                  status: 'ready',
-                  module: review?.kind === 'reviewed' ? review.module : result.value,
-                  version: 1,
-                  repaired: result.repaired,
-                }
-              : { ...costOf(spent), status: 'failed', error: failure(result) },
-          ),
+    const begun = await step({
+      begin: async (now) => {
+        const [created] = await db
+          .insert(studioFreestyles)
+          .values({ createdAt: now, request, ...FREESTYLES.generating, ...from })
+          .returning();
+        if (created === undefined) throw new Error('the free-style video was not stored');
+        return created;
       },
-      { status: 'failed', error: MODEL_FAILED },
-    );
+      work: async (created, model) => {
+        const [shots, rated] = await Promise.all([screenshotKeys(database, request), examples()]);
+        const ask = freestyleAsk({ request, screenshots: shots.length, examples: rated });
+        const result = await writeModule(model, ask, 2);
+        const review =
+          result.kind === 'answered'
+            ? await reviewed({ database, ports }, model, created.id, ask, request, result)
+            : undefined;
+        return { result, review };
+      },
+      end: (created, { result, review }, spent) =>
+        update(
+          created.id,
+          result.kind === 'answered'
+            ? {
+                ...costOf(spent),
+                ...FREESTYLES.ready,
+                module: review?.kind === 'reviewed' ? review.module : result.value,
+                version: 1,
+                repaired: result.repaired,
+              }
+            : { ...costOf(spent), ...FREESTYLES.broken(failure(result)) },
+        ),
+    });
     return answerOf(begun, 201);
   }
 
   /** The ready video rewritten by the owner's note. */
   async function rewrite(found: FreestyleRow, note: string) {
-    const begun = await step(
-      {
-        begin: () => claim(found),
-        work: async (_claimed, model) => {
-          const [shots, rated] = await Promise.all([
-            screenshotKeys(database, found.request),
-            examples(),
-          ]);
-          const ask = freestyleRewriteAsk({
-            request: found.request,
-            screenshots: shots.length,
-            examples: rated.filter((example) => example.module !== found.module),
-            module: found.module,
-            note,
-          });
-          return writeModule(model, ask, 2);
-        },
-        end: (_claimed, result, spent) =>
-          update(
-            found.id,
-            result.kind === 'answered'
-              ? {
-                  ...costOf(spent),
-                  status: 'ready',
-                  module: result.value,
-                  version: found.version + 1,
-                  repaired: false,
-                }
-              : { ...costOf(spent), status: 'ready', error: failure(result) },
-          ),
+    const begun = await step({
+      begin: () => claim(found),
+      work: async (_claimed, model) => {
+        const [shots, rated] = await Promise.all([
+          screenshotKeys(database, found.request),
+          examples(),
+        ]);
+        const ask = freestyleRewriteAsk({
+          request: found.request,
+          screenshots: shots.length,
+          examples: rated.filter((example) => example.module !== found.module),
+          module: found.module,
+          note,
+        });
+        return writeModule(model, ask, 2);
       },
-      { status: 'ready', error: MODEL_FAILED },
-    );
+      end: (_claimed, result, spent) =>
+        update(
+          found.id,
+          result.kind === 'answered'
+            ? {
+                ...costOf(spent),
+                ...FREESTYLES.ready,
+                module: result.value,
+                version: found.version + 1,
+                repaired: false,
+              }
+            : { ...costOf(spent), ...FREESTYLES.broken(failure(result)) },
+        ),
+    });
     return answerOf(begun, 202);
   }
 
@@ -152,15 +150,15 @@ export function createFreestyleSteps(
             result.kind === 'answered'
               ? {
                   ...costOf(spent),
-                  status: 'ready',
+                  ...FREESTYLES.ready,
                   module: result.value,
                   version: found.version + 1,
                   repaired: true,
                 }
-              : { ...costOf(spent), status: 'ready', repaired: true, error: failure(result) },
+              : { ...costOf(spent), ...FREESTYLES.broken(failure(result)), repaired: true },
           ),
       },
-      { status: 'ready', repaired: true, error: MODEL_FAILED },
+      { repaired: true },
     );
     return answerOf(begun, 202);
   }

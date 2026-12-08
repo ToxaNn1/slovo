@@ -6,16 +6,23 @@ import type { Database } from '../../database/database';
 import { studioRenders } from '../../database/schema';
 import type { StudioPorts } from '../studio-ports';
 import type { RenderGroupPost } from './render-queue-group-post';
-import { type Advance, type ListFilter, type Locked, spent, videoKey } from './render-queue-parts';
+import { type Locked, type RenderLife, videoKey } from './render-queue-life';
 import type { RenderStates } from './render-queue-states';
 import type { RenderableSubject, RenderRow as Row, RenderSubject } from './render-subjects';
+
+/** Which Renders of a kind a list holds: those of the subjects named, or the newest up to a limit. */
+export interface ListFilter {
+  readonly subjects?: readonly string[];
+  readonly limit?: number;
+}
 
 export interface RenderKindsDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly ports: Pick<StudioPorts, 'files'>;
   readonly locked: Locked;
-  readonly advance: Advance;
+  readonly life: Pick<RenderLife, 'queue' | 'finish'>;
+  readonly advance: () => Promise<void>;
   readonly states: RenderStates;
   readonly groupPost: Pick<RenderGroupPost, 'postFinished'>;
 }
@@ -26,6 +33,7 @@ export function createRenderKinds({
   clock,
   ports,
   locked,
+  life,
   advance,
   states,
   groupPost,
@@ -39,30 +47,10 @@ export function createRenderKinds({
     if (row.status === 'done') return;
     const seconds = await subject.seconds(row);
     await ports.files.put(videoKey(row.id), { bytes, mime: 'video/mp4' });
-    const now = clock.now();
-    const finished = await locked((tx) =>
-      tx
-        .update(studioRenders)
-        .set({
-          status: 'done',
-          renderer: 'browser',
-          progress: 1,
-          finishedAt: now,
-          groupPost: 'pending',
-          durationMs: row.status === 'rendering' ? spent(row, now) : row.durationMs,
-          videoKey: videoKey(row.id),
-          videoBytes: bytes.byteLength,
-          videoSeconds: seconds,
-        })
-        .where(
-          and(
-            eq(studioRenders.id, row.id),
-            inArray(studioRenders.status, ['queued', 'rendering', 'failed']),
-          ),
-        )
-        .returning({ id: studioRenders.id }),
+    const { finished } = await locked((tx) =>
+      life.finish(tx, row, { by: 'browser', bytes: bytes.byteLength, seconds }, clock.now()),
     );
-    if (finished.length > 0) await groupPost.postFinished(row.id);
+    if (finished) await groupPost.postFinished(row.id);
     await advance();
   }
 
@@ -106,12 +94,8 @@ export function createRenderKinds({
             )
             .limit(1);
           if (kept !== undefined) return { ok: true, created: false, id: kept.id } as const;
-          const [row] = await tx
-            .insert(studioRenders)
-            .values({ ...found.values, size, createdAt: clock.now(), status: 'queued' })
-            .returning({ id: studioRenders.id });
-          if (row === undefined) throw new Error('the render was not made');
-          return { ok: true, created: true, id: row.id } as const;
+          const id = await life.queue(tx, { ...found.values, size, createdAt: clock.now() });
+          return { ok: true, created: true, id } as const;
         });
         if (!made.ok) return made;
         await advance();

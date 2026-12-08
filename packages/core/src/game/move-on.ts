@@ -1,5 +1,6 @@
 import type { Schedule } from '../ports';
-import type { GameOverStatus, PlayingGame } from './round-machine';
+import { showsBanner } from './answer-forms';
+import type { GameOverStatus, GameStatus, PlayingGame, Round } from './round-machine';
 
 /**
  * How long the answer banner shows before the Game moves on by itself, in
@@ -25,6 +26,21 @@ export function answerBannerDelay(
   return ANSWER_BANNER_DELAYS[game.timeLimit === undefined ? 'untimed' : 'timed'][
     game.answered.kind
   ];
+}
+
+/**
+ * The answer banner of the Game's Round: `shown` over an answered Round that
+ * moves on by itself, `ahead` while the Round's Answer Form answers with one,
+ * so the shell keeps its room from the Round's start, and `none` for a pair
+ * of a pairs grid or an answered Round that waits for «Далі».
+ */
+export function answerBanner(game: {
+  readonly status: GameStatus;
+  readonly banner?: boolean;
+  readonly round: Pick<Round, 'form'>;
+}): 'shown' | 'ahead' | 'none' {
+  if (game.status === 'answered') return game.banner === true ? 'shown' : 'none';
+  return showsBanner(game.round) ? 'ahead' : 'none';
 }
 
 /** The move on from an answered Round by itself, as its answer banner shows. */

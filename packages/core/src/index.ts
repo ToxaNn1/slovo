@@ -70,8 +70,13 @@ export {
   type YesterdayQuiz,
 } from './feed/feed-notices';
 export {
+  answerBanner,
   answerBannerDelay,
+  answerOutcome,
+  askedOutcome,
+  gameEndOutcome,
   type GameModeOffer,
+  type GameOutcome,
   type GameState,
   type OfferedBest,
 } from './game/game';
@@ -189,11 +194,12 @@ export { totalFor, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
 export { type WeeklyRecapModel } from './feed/weekly-recap';
 export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';
+export { insteadOf } from './game/game-offers';
 export {
-  categoriesTakenOut,
   categoryTarget,
   categoryPlace,
   kindsShown,
+  mixGroupToggle,
   type CategoryPlace,
   type EntryToHide,
   type HideOption,

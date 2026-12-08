@@ -5,7 +5,7 @@ import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../../database/database';
 import { studioRenders } from '../../database/schema';
 import type { StudioPorts } from '../studio-ports';
-import { RENDER_ERRORS } from './render-queue-parts';
+import { RENDER_ERRORS } from './render-queue-life';
 import {
   type RenderBase,
   type RenderRow as Row,

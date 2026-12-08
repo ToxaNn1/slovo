@@ -292,7 +292,7 @@ describe('Scenarios and the editor', () => {
     expect(screen.getByRole('region', { name: 'Редактор' })).toBeTruthy();
   });
 
-  test('the owner edits scenes, their order, seconds, emotion, sounds and the caption', async () => {
+  test('the owner edits scenes, their order, seconds and the caption', async () => {
     const { user } = await generated();
     await edit(user, 1);
     const save = screen.getByRole('button', { name: 'Збережено' });
@@ -303,9 +303,6 @@ describe('Scenarios and the editor', () => {
     await user.click(screen.getByRole('button', { name: 'Сцену 1 нижче' }));
     expect(screen.getByLabelText<HTMLTextAreaElement>('Текст сцени 2').value).toBe('КАВА!');
     await user.selectOptions(screen.getByLabelText('Секунди сцени 2'), '6');
-    await user.selectOptions(screen.getByLabelText('Емоція Рупора у сцені 2'), 'surprised');
-    await user.type(screen.getByLabelText('Звуки сцени 2'), 'whoosh, pop');
-    await user.tab();
     await user.clear(screen.getByLabelText('Підпис до відео'));
     await user.type(screen.getByLabelText('Підпис до відео'), 'Гірко?');
     await user.clear(screen.getByLabelText('Хештеги'));

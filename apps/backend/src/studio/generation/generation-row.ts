@@ -6,9 +6,13 @@ import {
   type Scenario,
 } from '@slovo/contracts/studio';
 
-import type { studioGenerations } from '../../database/schema';
+import { studioGenerations } from '../../database/schema';
+import { statusOf, stepTable } from '../model-step';
 
 export type GenerationRow = typeof studioGenerations.$inferSelect;
+
+/** The Generations a paid step makes: a new one fails when its step breaks. */
+export const GENERATIONS = stepTable(studioGenerations);
 
 /**
  * A Scenario of an idea Generation made before ideas got Readings, shown as
@@ -32,7 +36,7 @@ export function generationOf(row: GenerationRow): Generation {
     id: row.id,
     createdAt: row.createdAt.toISOString(),
     request: row.request,
-    status: row.status === 'ready' || row.status === 'failed' ? row.status : 'generating',
+    status: statusOf(row.status),
     error: row.error,
     costUsd: row.costUsd,
   } as const;
