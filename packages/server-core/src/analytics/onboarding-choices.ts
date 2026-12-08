@@ -1,26 +1,14 @@
 import { ONBOARDING_STEPS } from '@slovo/contracts';
+import type { AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
+import type { Tab } from './admin-analytics';
 
 /** «Онбординг і налаштування» from PostHog: the funnel, the settings chosen and the NPS. */
-export interface OnboardingChoices {
-  /** None while no onboarding step was seen in the period. */
-  readonly funnel: OnboardingFunnel | null;
-  /** The settings {@link SHOWN_SETTINGS} names, in its order, each with its values. */
-  readonly settings: readonly SettingChoices[];
-  /** None while no NPS was answered in the period. */
-  readonly nps: NpsScores | null;
-  /** The hours a Notification time was changed to, the earliest first; none while none was. */
-  readonly notificationHours: readonly NotificationHour[];
-}
+export type OnboardingChoices = Tab<AnalyticsOnboardingChoices>;
 
 /** How many times the Word's and the Reminder's Notification time was changed to an hour. */
-export interface NotificationHour {
-  /** 0 to 23. */
-  readonly hour: number;
-  readonly word: number;
-  readonly reminder: number;
-}
+export type NotificationHour = OnboardingChoices['notificationHours'][number];
 
 /** The hours of the rows of slot and hour pairs, the earliest first; a row of another slot is dropped. */
 export function notificationHoursOf(rows: readonly AnalyticsRow[]): NotificationHour[] {
@@ -38,36 +26,16 @@ export function notificationHoursOf(rows: readonly AnalyticsRow[]): Notification
 }
 
 /** The readers of each onboarding step, in the order of the steps. */
-export interface OnboardingFunnel {
-  readonly steps: readonly FunnelStep[];
-  /** The readers who finished the onboarding, past its last step or skipped. */
-  readonly finished: number;
-  /** The share of the readers who began that finished by skipping, in whole percent. */
-  readonly skippedPercent: number;
-}
+export type OnboardingFunnel = NonNullable<OnboardingChoices['funnel']>;
 
 /** One onboarding step: its readers and the share of them not seen at the next step. */
-export interface FunnelStep {
-  readonly step: string;
-  readonly readers: number;
-  /** In whole percent; none for a step off the line (the Rarity test, a step the backend doesn't know). */
-  readonly lostPercent: number | null;
-}
+export type FunnelStep = OnboardingFunnel['steps'][number];
 
 /** The values one setting was changed to, the most chosen first. */
-export interface SettingChoices {
-  readonly setting: string;
-  readonly values: readonly AnalyticsRow[];
-}
+export type SettingChoices = OnboardingChoices['settings'][number];
 
 /** The readers of each score from 0 to 10, and the NPS. */
-export interface NpsScores {
-  /** Every score from 0 to 10, a score none gave as 0. */
-  readonly scores: readonly AnalyticsRow[];
-  readonly answers: number;
-  /** The promoters' share less the detractors', in whole percent, from -100 to 100. */
-  readonly score: number;
-}
+export type NpsScores = NonNullable<OnboardingChoices['nps']>;
 
 /** The settings «Онбординг і налаштування» shows, in the order of the app's Settings. */
 export const SHOWN_SETTINGS = [
