@@ -33,7 +33,7 @@ export interface FeedScreen {
    */
   followDayTurn(): Promise<void>;
   /** `Feed.landOnWordOfTheDay`. */
-  landOnWordOfTheDay: () => Promise<number | undefined>;
+  landOnWordOfTheDay: () => number | undefined;
   /**
    * Drops the `out` cards and puts back the dropped ones not among them,
    * moving the reader's place with them, from a change made in turn.
@@ -235,9 +235,11 @@ export function createFeedScreen({
   /**
    * The position of the card a landing goes to, putting today's Word of the
    * Day right before the reader's card when its own card is further back.
-   * While no card is on screen, the reader's place goes to it at once.
+   * While no card is on screen, the reader's place goes to it at once. Out
+   * of turn: it reads and moves the session's cards only, which every change
+   * in turn finds again by the card, never by its position.
    */
-  function landingPosition(): Promise<number | undefined> {
+  function landingPosition(): number | undefined {
     if (session.leaveVisit()) tell();
     const position = session.position;
     const own = session.cards.findIndex(day.isTodays);
@@ -254,7 +256,7 @@ export function createFeedScreen({
       session.moveTo(session.placeOf(at));
       tell();
     }
-    return Promise.resolve(at);
+    return at;
   }
 
   async function drop(out: ReadonlySet<FeedCard>): Promise<string | undefined> {
@@ -298,11 +300,7 @@ export function createFeedScreen({
       await keepNextCardReady();
       if (readyCardStale()) await keepNextCardReady();
     },
-    async landOnWordOfTheDay() {
-      const at = await inTurn(landingPosition);
-      if (at !== undefined && onScreenSince !== undefined) await show(at);
-      return at;
-    },
+    landOnWordOfTheDay: landingPosition,
     drop,
   };
 }

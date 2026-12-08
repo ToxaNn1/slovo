@@ -1,7 +1,14 @@
 import type { Clock, FeedCard, LocalDate, ReaderPlace } from '@slovo/core';
 import type { VerticalPagerHandle } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 
 import { useComposition } from '../composition';
 import { useInForeground } from '../foreground/in-foreground';
@@ -154,10 +161,14 @@ export function useFeed(
     cardsTold.current = { place, cards };
     place.cardsChanged(pager.current);
   }, [place, feed, cards, pager]);
+  // Before the screen is painted, and before the effects that tell the place
+  // of the Feed: a Feed that comes into sight for a landing, such as from the
+  // Dashboard's «Ще про слово →», opens on the Word of the Day card, never on
+  // the card the reader left with a jump to it after.
   const landingAsked = useSyncExternalStore(place.landing.subscribe, place.landing.asked);
-  useEffect(() => {
-    void place.land(() => pager.current, clock);
-  }, [place, pager, clock, cards, landingAsked]);
+  useLayoutEffect(() => {
+    place.land(feed, pager.current, clock);
+  }, [place, feed, pager, clock, cards, landingAsked]);
 
   return {
     cards,

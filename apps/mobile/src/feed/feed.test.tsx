@@ -9,7 +9,7 @@ import {
 } from '@slovo/core/testing';
 import type { VerticalPagerHandle } from '@slovo/ui';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { Activity, type ReactNode } from 'react';
+import { Activity, createContext, type ReactNode } from 'react';
 
 import { keep } from '../keep';
 import { useFeed } from './feed';
@@ -39,12 +39,24 @@ function mockUseTab() {
     () => mockTab,
   );
 }
+/**
+ * The tab's focus as the navigation gives it: from above the screen, so the
+ * render that brings the screen out of hiding gives it its focus back too.
+ */
+const mockTabFocus = createContext(true);
 // The app is in the foreground.
-jest.mock('expo-router', () => ({ useIsFocused: () => mockUseTab().focused }));
+jest.mock('expo-router', () => ({
+  useIsFocused: () => jest.requireActual<typeof import('react')>('react').use(mockTabFocus),
+}));
 
 /** The Feed's tab as the tabs' screen layout keeps it: out of focus, it waits in a hidden Activity. */
 function TabScreen({ children }: { children: ReactNode }) {
-  return <Activity mode={mockUseTab().hidden ? 'hidden' : 'visible'}>{children}</Activity>;
+  const { focused, hidden } = mockUseTab();
+  return (
+    <mockTabFocus.Provider value={focused}>
+      <Activity mode={hidden ? 'hidden' : 'visible'}>{children}</Activity>
+    </mockTabFocus.Provider>
+  );
 }
 
 /** Moves the Feed's tab as the tabs' screen layout does. */
@@ -293,6 +305,29 @@ describe('the card in front of the reader', () => {
     expect(card?.kind === 'word' && card.wordOfTheDay !== undefined).toBe(true);
     expect(feed.result.current.cards[pager.page ?? -1]).toBe(card);
     expect(landing.asked()).toBeUndefined();
+  });
+
+  // Owner 08.12: «Ще про слово →» showed the card the reader left, then jumped.
+  it('is today’s Word of the Day card as the Feed comes back in sight for a landing asked on another tab, never the card left first', async () => {
+    const { feed, place, pager, landing } = await openFeed();
+    await act(() => {
+      feed.result.current.onCardChange(1);
+    });
+    await switchTab({ focused: false, hidden: false });
+    await switchTab({ focused: false, hidden: true });
+    const shown = jest.spyOn(mockComposition.feed, 'show');
+
+    await act(() => {
+      landing.ask('dashboard');
+    });
+    await switchTab({ focused: true, hidden: false });
+
+    const card = place.cardInFront();
+    expect(card?.kind === 'word' && card.wordOfTheDay !== undefined).toBe(true);
+    expect(feed.result.current.cards[pager.page ?? -1]).toBe(card);
+    expect(landing.asked()).toBeUndefined();
+    // The Feed hears of the Word of the Day card alone: the card left never came on screen.
+    expect(shown.mock.calls).toEqual([[pager.page]]);
   });
 });
 

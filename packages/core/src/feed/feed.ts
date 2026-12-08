@@ -129,17 +129,19 @@ export interface Feed {
   seeWordOfTheDay(): Promise<void>;
   /**
    * Lands the reader on today's Word of the Day, such as for «До картки →»
-   * or the «Слово дня» App Intent, and resolves the position of its card.
-   * When the reader is on its card, on the card right after it or before it,
-   * that is its own card. Further on, the Feed puts a second card of it right
-   * before the reader's card for the landing, so the next swipe goes on from
-   * the card the reader stopped on; once the reader is on another card, that
-   * card leaves the Feed, as a dropped card does. The reader's place goes to
-   * the card landed on: through `show` while a card is on screen, at once
-   * while none is. Nothing while the Feed has no card of today's Word of the
-   * Day yet, such as before it opens a new local day.
+   * or the «Слово дня» App Intent, and returns the position of its card at
+   * once, so the Feed's screen opens on it and never on the card the reader
+   * left. When the reader is on its card, on the card right after it or
+   * before it, that is its own card. Further on, the Feed puts a second card
+   * of it right before the reader's card for the landing, so the next swipe
+   * goes on from the card the reader stopped on; once the reader is on
+   * another card, that card leaves the Feed, as a dropped card does. The
+   * reader's place goes to the card landed on: at once while no card is on
+   * screen, and with the `show` of that position while one is. Nothing while
+   * the Feed has no card of today's Word of the Day yet, such as before it
+   * opens a new local day.
    */
-  landOnWordOfTheDay(): Promise<number | undefined>;
+  landOnWordOfTheDay(): number | undefined;
   /**
    * Tells the Feed which card of a Category's Feed is on screen now, or that
    * none is (the reader left it, or it is out of sight). The card that leaves
