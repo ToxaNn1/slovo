@@ -1,6 +1,7 @@
 import type { CurrentGame, GameEnd } from '@slovo/core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
@@ -37,6 +38,10 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * The right answers count up from 0 (app pass 07.12). The panel gives up its
  * board height on a short screen so the XP and Best result tiles show whole
  * over the buttons, and while more lies below, a fading sign says so (A-11, A-22).
+ * The stamp stands over the title beside the Mascot, in the room the Mascot
+ * leaves there; when the panel's foot still leaves «ФІНІШ» less than its
+ * height, «ФІНІШ» shrinks to the height left, never under the result title's
+ * size (app pass 08.12, №6).
  */
 export function GameEndPoster({
   game,
@@ -82,10 +87,29 @@ export function GameEndPoster({
   // The scroll's height and the tiles' under the panel, as laid out.
   const [room, setRoom] = useState<number | undefined>(undefined);
   const [tilesHeight, setTilesHeight] = useState(0);
+  // The panel's foot as laid out, which does not depend on the size of «ФІНІШ».
+  const [footHeight, setFootHeight] = useState<number | undefined>(undefined);
+  const { top } = useSafeAreaInsets();
   const panelHeight =
     room === undefined
       ? undefined
       : Math.max(0, Math.min(resultLayout.panelHeight, room - tilesHeight - blockGap - space[5]));
+
+  // The height «ФІНІШ» has left in the panel once the rest is laid out, and the size that fills it
+  // at the scale the phone's text size draws it at.
+  const { fontScale } = useWindowDimensions();
+  const finishRule = roleTextSize('posterResultTitle');
+  const finishScale =
+    'maxFontSizeMultiplier' in finishRule
+      ? Math.min(fontScale, finishRule.maxFontSizeMultiplier)
+      : 1;
+  const finishSize =
+    panelHeight === undefined || footHeight === undefined
+      ? FINISH_SIZE
+      : Math.min(
+          FINISH_SIZE,
+          Math.max(typeRoles.resultTitle.size, (panelHeight - top - footHeight) / finishScale),
+        );
 
   const upper = (text: string) => text.toLocaleUpperCase(voice.accessibilityLanguage);
   const finish = words.finish;
@@ -99,7 +123,23 @@ export function GameEndPoster({
         total: String(end.played),
       })}
       mascot={mascot}
+      onFootLayout={(height) => {
+        setFootHeight((now) => (now === height ? now : height));
+      }}
       {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
+      overTitle={
+        end.newBest ? (
+          <View testID="game-end-new-best" style={[styles.stamp, { borderColor: keyInk }]}>
+            <Text
+              {...roleTextSize('eyebrow')}
+              {...voice}
+              style={[typeStyle('eyebrow', tokens), { color: keyInk }]}
+            >
+              {upper(finish.newBest)}
+            </Text>
+          </View>
+        ) : undefined
+      }
       banner={
         <View style={styles.banner}>
           <FlyIn testID="game-end-finish">
@@ -108,22 +148,15 @@ export function GameEndPoster({
               {...voice}
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[typeStyle('posterResultTitle', tokens), styles.finish, { color: keyInk }]}
+              style={[
+                typeStyle('posterResultTitle', tokens),
+                { fontSize: finishSize, lineHeight: finishSize },
+                { color: keyInk },
+              ]}
             >
               {upper(finish.title)}
             </Text>
           </FlyIn>
-          {end.newBest ? (
-            <View testID="game-end-new-best" style={[styles.stamp, { borderColor: keyInk }]}>
-              <Text
-                {...roleTextSize('eyebrow')}
-                {...voice}
-                style={[typeStyle('eyebrow', tokens), { color: keyInk }]}
-              >
-                {upper(finish.newBest)}
-              </Text>
-            </View>
-          ) : null}
         </View>
       }
       testID="game-end-panel-foot"
@@ -215,13 +248,13 @@ const styles = StyleSheet.create({
   scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },
-  // The huge «ФІНІШ» and the record stamp over the title, at the panel's left.
-  banner: { paddingHorizontal: space[5], gap: space[2], alignItems: 'flex-start' },
-  finish: { fontSize: FINISH_SIZE, lineHeight: FINISH_SIZE },
+  // The huge «ФІНІШ» over the title, at the panel's left.
+  banner: { paddingHorizontal: space[5], alignItems: 'flex-start' },
   stamp: {
     borderWidth: 3,
     paddingHorizontal: space[3],
     paddingVertical: space[1],
+    alignSelf: 'flex-start',
     transform: [{ rotate: '-4deg' }],
   },
   actions: {

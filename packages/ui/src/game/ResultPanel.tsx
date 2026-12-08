@@ -96,7 +96,9 @@ export function ResultPanel({
   lineTestID,
   mascot,
   banner,
+  overTitle,
   minHeight,
+  onFootLayout,
   testID,
 }: {
   title: string;
@@ -106,11 +108,19 @@ export function ResultPanel({
   /** What the panel shows over its title, such as the huge «ФІНІШ». */
   banner?: ReactNode;
   /**
+   * What stands right over the title, beside the Mascot, such as the
+   * «НОВИЙ РЕКОРД!» stamp: it takes the room the Mascot leaves above the
+   * title, so the panel grows no taller for it (app pass 08.12, №6).
+   */
+  overTitle?: ReactNode;
+  /**
    * The panel's least height in place of the board's, such as one that leaves
    * room under it on a short screen; the panel then keeps its top clear of the
    * status bar.
    */
   minHeight?: number;
+  /** The height of the panel's foot (title, line and Mascot, down to the ground's slant), as laid out. */
+  onFootLayout?: (height: number) => void;
   /** The panel's foot, under the ground. */
   testID?: string;
 }) {
@@ -124,24 +134,31 @@ export function ResultPanel({
     <View style={[styles.panel, minHeight === undefined ? null : { minHeight, paddingTop: top }]}>
       <PanelGround color={colors.accent} />
       {banner}
-      <View testID={testID} style={styles.panelFoot}>
-        <View accessible accessibilityRole="header" {...voice} style={styles.text}>
-          <WholeWordsText
-            {...roleTextSize('resultTitle')}
-            text={title}
-            typeRole="resultTitle"
-            tracking={TITLE_TRACKING}
-            style={[typeStyle('resultTitle', tokens), { color: keyInk }]}
-          />
-          {line === undefined ? null : (
-            <Text
-              {...roleTextSize('resultLine')}
-              testID={lineTestID}
-              style={[typeStyle('resultLine', tokens), { color: keyInk }]}
-            >
-              {line}
-            </Text>
-          )}
+      <View
+        testID={testID}
+        style={styles.panelFoot}
+        onLayout={({ nativeEvent }) => onFootLayout?.(nativeEvent.layout.height)}
+      >
+        <View style={styles.column}>
+          {overTitle}
+          <View accessible accessibilityRole="header" {...voice} style={styles.text}>
+            <WholeWordsText
+              {...roleTextSize('resultTitle')}
+              text={title}
+              typeRole="resultTitle"
+              tracking={TITLE_TRACKING}
+              style={[typeStyle('resultTitle', tokens), { color: keyInk }]}
+            />
+            {line === undefined ? null : (
+              <Text
+                {...roleTextSize('resultLine')}
+                testID={lineTestID}
+                style={[typeStyle('resultLine', tokens), { color: keyInk }]}
+              >
+                {line}
+              </Text>
+            )}
+          </View>
         </View>
         {mascotShown && <PanelMascot>{mascot}</PanelMascot>}
       </View>
@@ -227,7 +244,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingBottom: resultLayout.panelFootBottom,
   },
-  text: { flex: 1, gap: space[2] - 2 },
+  column: { flex: 1, gap: space[3] },
+  text: { gap: space[2] - 2 },
   // The Lives-over poster (board 07, g9): the title across the panel, the Mascot under it, its figure in line with the text.
   mascot: { maxWidth: MASCOT_COLUMN },
   number: {
