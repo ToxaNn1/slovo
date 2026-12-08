@@ -472,12 +472,8 @@ export const motion = {
  * slanted left edge, `slant` wider at the bottom than at the top, wipes from
  * the right edge `travel` across; a red band of `band.width` sweeps over it,
  * slanted by `band.skewX`, from `band.from` to `band.to` of its own width.
- * Both the wipe and the slide start `start` of their way in, so the first frame
- * drawn, which the new screen's mount can hold for a few frames, already shows
- * the top right of the screen and never the bare background (owner pass 08.12).
  */
 export const screenEnter = {
-  start: 0.4,
   shift: 30,
   slant: 0.25,
   travel: 1.4,
