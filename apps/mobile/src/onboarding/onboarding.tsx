@@ -65,6 +65,7 @@ export function BehindOnboarding({ children }: { children: ReactNode }) {
 export function Onboarding() {
   const { onboarding } = useComposition();
   const state = useSubscribed(onboarding, (module) => module.state);
+  const { colors } = useTokens();
   if (state.status === 'finished') return null;
   const { step } = state;
   const next = () => {
@@ -174,8 +175,12 @@ export function Onboarding() {
     );
   }
   return (
-    // Modal, so VoiceOver stays out of the Feed and the tabs behind it.
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+    // Modal, so VoiceOver stays out of the Feed and the tabs behind it. Opaque, as each step after
+    // the first fades in from clear: the Feed and the tabs never show through between two steps.
+    <View
+      style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
+      accessibilityViewIsModal
+    >
       {shown}
     </View>
   );
