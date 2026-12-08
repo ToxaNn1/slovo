@@ -9,13 +9,13 @@ import {
   type FreestyleRender,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
 import type { Database } from '../../database/database';
 import { studioFreestyles } from '../../database/schema';
-import type { ModelSteps, Spent } from '../model-step';
+import { statusOf, stepTable, type ModelSteps, type Spent } from '../model-step';
 import type { RenderQueue } from '../render/render-queue';
 import type { StudioPorts } from '../studio-ports';
 import type { ModuleExample } from './ask';
@@ -35,12 +35,18 @@ export const Id = z.uuid();
 /** The columns a step of a free-style video changes; its cost is a SQL sum. */
 export type FreestyleUpdate = PgUpdateSetSource<typeof studioFreestyles>;
 
+/**
+ * The free-style videos a paid step makes or reworks: a new one fails when
+ * its step breaks; a rewritten or repaired one keeps its last module.
+ */
+export const FREESTYLES = stepTable(studioFreestyles, gt(studioFreestyles.version, 0));
+
 function freestyleOf(row: FreestyleRow): Freestyle {
   return {
     id: row.id,
     createdAt: row.createdAt.toISOString(),
     request: row.request,
-    status: row.status === 'ready' || row.status === 'failed' ? row.status : 'generating',
+    status: statusOf(row.status),
     error: row.error,
     module: row.module,
     version: row.version,
@@ -117,7 +123,7 @@ export function createFreestyleStore({
   async function claim(found: FreestyleRow) {
     const [row] = await db
       .update(studioFreestyles)
-      .set({ status: 'generating', error: null })
+      .set(FREESTYLES.generating)
       .where(
         and(
           eq(studioFreestyles.id, found.id),
