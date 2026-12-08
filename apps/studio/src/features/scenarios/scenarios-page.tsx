@@ -1,7 +1,6 @@
 import {
   type FreestyleItem,
   type Generation,
-  MASCOT_MOODS,
   type MascotMood,
   type Scenario,
   ScenarioSchema,
@@ -19,14 +18,7 @@ import type { GenerationApi } from '../generation/generation-api';
 import type { FreestyleApi } from '../freestyle/freestyle-api';
 import { SPEND_KEY } from '../spend/spend-line';
 import { ScenarioVideo } from './scenario-video';
-import {
-  editScene,
-  moveScene,
-  readHashtags,
-  readSounds,
-  sceneDuration,
-  showHashtags,
-} from './scenario-edit';
+import { editScene, moveScene, readHashtags, sceneDuration, showHashtags } from './scenario-edit';
 
 /** What the Scenarios and their editor talk to. */
 export type ScenariosApi = GenerationApi & Pick<FreestyleApi, 'scenarioVideo'>;
@@ -62,12 +54,7 @@ export function scenesCount(n: number): string {
   return `${String(n)} ${word}`;
 }
 
-const sceneMeta = (scene: Scenario['scenes'][number]) =>
-  [
-    `${String(scene.dur).replace('.', ',')} с`,
-    MOOD_NAMES[scene.mascot].toLowerCase(),
-    ...(scene.sounds.length > 0 ? [scene.sounds.join(', ')] : []),
-  ].join(' · ');
+const sceneMeta = (scene: Scenario['scenes'][number]) => `${String(scene.dur).replace('.', ',')} с`;
 
 function ScenarioCard({
   scenario,
@@ -211,55 +198,22 @@ function SceneEditor({
           }}
         />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
-          Секунди
-          <select
-            aria-label={`Секунди сцени ${n}`}
-            className={sunkField}
-            value={String(scene.dur)}
-            onChange={(event) => {
-              onChange(editScene(draft, index, { dur: sceneDuration(event.target.value) }));
-            }}
-          >
-            {DURATIONS.map((option) => (
-              <option key={option} value={String(option)}>
-                {String(option).replace('.', ',')} с
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
-          Емоція
-          <select
-            aria-label={`Емоція Рупора у сцені ${n}`}
-            className={sunkField}
-            value={scene.mascot}
-            onChange={(event) => {
-              const mood = MASCOT_MOODS.find((kept) => kept === event.target.value);
-              if (mood !== undefined) onChange(editScene(draft, index, { mascot: mood }));
-            }}
-          >
-            {MASCOT_MOODS.map((mood) => (
-              <option key={mood} value={mood}>
-                {MOOD_NAMES[mood]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted-foreground">
-        Звуки
-        <input
-          aria-label={`Звуки сцени ${n}`}
+        Секунди
+        <select
+          aria-label={`Секунди сцени ${n}`}
           className={sunkField}
-          placeholder="whoosh, pop"
-          key={scene.sounds.join(',')}
-          defaultValue={scene.sounds.join(', ')}
-          onBlur={(event) => {
-            onChange(editScene(draft, index, { sounds: readSounds(event.target.value) }));
+          value={String(scene.dur)}
+          onChange={(event) => {
+            onChange(editScene(draft, index, { dur: sceneDuration(event.target.value) }));
           }}
-        />
+        >
+          {DURATIONS.map((option) => (
+            <option key={option} value={String(option)}>
+              {String(option).replace('.', ',')} с
+            </option>
+          ))}
+        </select>
       </label>
     </li>
   );

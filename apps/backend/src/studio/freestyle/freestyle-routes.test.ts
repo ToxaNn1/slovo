@@ -618,28 +618,16 @@ describe('the group post of a free-style Render', () => {
 });
 
 describe("a Scenario's video", () => {
-  const scene = (text: string, dur: number): Scene => ({
-    type: 'text',
-    text,
-    sub: '',
-    options: [],
-    correct: 0,
-    dur,
-    mascot: '',
-    sounds: [],
-  });
+  const scene = (text: string, dur: number): Scene => ({ text, sub: '', options: [], dur });
   const scenarioOf = (title: string): Scenario => ({
     title,
     format: 'guess',
     why: 'Гачок у першу секунду.',
     check: 'Наголос.',
-    theme: 'light',
-    bed: 'pad',
     scenes: [scene('Що означає «листопад»?', 4), scene('11-й місяць року', 5), scene('SLOVO', 3)],
     caption: 'А ти знав це слово?',
     hashtags: ['#слово'],
     emoji: ['📣'],
-    music: null,
   });
 
   /** A ready word Generation of a real UA Word, funny, a quiz, with the owner's Побажання. */

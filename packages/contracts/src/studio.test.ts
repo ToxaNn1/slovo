@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   AdminStudioActionSchema,
   GenerationRequestSchema,
-  MusicChoiceSchema,
   normScenario,
+  END_SCENE,
   normScene,
   readScenarios,
   RenderCallbackSchema,
@@ -23,49 +23,65 @@ const scenario = {
   format: 'missing',
   why: 'Смішна ситуація.',
   check: 'Наголос',
-  theme: 'dark',
-  bed: 'beat',
-  scenes: [
-    { type: 'shout', text: 'ЛАБАРДАН', sub: '', dur: 2.6, mascot: 'shouts', sounds: ['boom'] },
-    { type: 'end' },
-  ],
+  scenes: [{ text: 'ЛАБАРДАН', sub: '', dur: 2.6 }],
   caption: 'Тримай слово.',
   hashtags: ['слово', '#мова'],
   emoji: ['📣'],
-  music: null,
 };
 
 describe('normScenario: what the model wrote, as a Scenario the studio can render', () => {
-  it('keeps a well-formed Scenario and fills the ending', () => {
+  it('keeps a well-formed Scenario as the model wrote it', () => {
     const read = normScenario(scenario);
     expect(ScenarioSchema.parse(read)).toEqual(read);
     expect(read.hashtags).toEqual(['#слово', '#мова']);
-    expect(read.scenes[0]).toMatchObject({ mascot: 'shouts', sounds: ['boom'] });
-    expect(read.scenes[1]).toMatchObject({
-      type: 'end',
-      text: 'Тримай слово.',
-      options: ['Скоро в App Store'],
-    });
+    expect(read.scenes).toEqual([{ text: 'ЛАБАРДАН', sub: '', options: [], dur: 2.6 }]);
+    expect(normScenario(read)).toEqual(read);
   });
 
-  it('turns anything into a valid Scenario that ends with an end scene', () => {
+  it('turns anything into a valid Scenario, one without scenes closed by the closing scene', () => {
     for (const input of [null, 'text', 42, { scenes: 'many' }, { format: 'other' }]) {
       const read = normScenario(input);
       expect(ScenarioSchema.safeParse(read).success).toBe(true);
       expect(read.format).toBe('auto');
-      expect(read.scenes.at(-1)?.type).toBe('end');
+      expect(read.scenes.at(-1)).toEqual(END_SCENE);
     }
   });
 
   it('clamps the numbers, drops the unknown and caps the scenes at 14', () => {
     const scene = normScene({ type: 'rocket', dur: 99, correct: 7, mascot: 'flies', options: [1] });
-    expect(scene).toMatchObject({ type: 'text', dur: 9, correct: 3, mascot: '', options: [] });
+    expect(scene).toEqual({ text: '', sub: '', options: [], dur: 9 });
     const many = normScenario({
-      scenes: Array.from({ length: 30 }, () => ({ type: 'text', text: 'x', dur: 1 })),
+      scenes: Array.from({ length: 30 }, () => ({ text: 'x', dur: 1 })),
     });
     expect(many.scenes).toHaveLength(14);
-    expect(many.scenes.at(-1)?.type).toBe('end');
-    expect(scenarioSeconds(many)).toBe(13 + 3.2);
+    expect(scenarioSeconds(many)).toBe(14);
+  });
+});
+
+describe('a Scenario stored before the retired composition left it', () => {
+  it('still parses, its extra keys dropped', () => {
+    const stored = {
+      ...scenario,
+      theme: 'dark',
+      bed: 'beat',
+      music: null,
+      scenes: [
+        {
+          type: 'shout',
+          text: 'ЛАБАРДАН',
+          sub: '',
+          options: [],
+          correct: 0,
+          dur: 2.6,
+          mascot: 'shouts',
+          sounds: ['boom'],
+        },
+      ],
+    };
+    expect(ScenarioSchema.parse(stored)).toEqual({
+      ...scenario,
+      scenes: [{ text: 'ЛАБАРДАН', sub: '', options: [], dur: 2.6 }],
+    });
   });
 });
 
@@ -163,16 +179,6 @@ describe('the studio readers at the edges', () => {
         ...base,
         state: { status: 'done', by: 'server', url: 'https://x/v.mp4', seconds: 12 },
       }).success,
-    ).toBe(false);
-  });
-
-  it('reads music trims only from before to', () => {
-    const track = '00000000-0000-4000-8000-000000000003';
-    expect(
-      MusicChoiceSchema.safeParse({ trackId: track, from: 2, to: 10, volume: 0.5 }).success,
-    ).toBe(true);
-    expect(
-      MusicChoiceSchema.safeParse({ trackId: track, from: 10, to: 2, volume: 0.5 }).success,
     ).toBe(false);
   });
 

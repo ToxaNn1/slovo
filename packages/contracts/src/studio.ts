@@ -19,19 +19,6 @@ import {
 export * from './studio-freestyle';
 export * from './studio-post';
 
-export const SCENE_TYPES = [
-  'text',
-  'shout',
-  'tiles',
-  'quote',
-  'question',
-  'meaning',
-  'stress',
-  'fix',
-  'end',
-] as const;
-export type SceneType = (typeof SCENE_TYPES)[number];
-
 /** Рупор's moods a scene can show in its corner; '' is a scene without him. */
 export const MASCOT_MOODS = [
   '',
@@ -50,42 +37,39 @@ export type MascotMood = (typeof MASCOT_MOODS)[number];
 export const SIZES = ['9:16', '4:5', '1:1', '16:9'] as const;
 export type Size = (typeof SIZES)[number];
 
-/** The sound bed under a video. */
-export const BEDS = ['pad', 'beat', 'none'] as const;
-
 /** The video formats, with how Claude builds each; `auto` lets Claude pick. */
 export const FORMATS = {
   auto: { name: 'Авто', about: '' },
   missing: {
     name: 'Тобі бракувало слова',
     about:
-      'quote — побутова ситуація, де бракує слова, на його місці ___; text «Тобі бракувало слова…»; shout — Рупор вигукує слово; meaning; end.',
+      'quote — побутова ситуація, де бракує слова, на його місці ___; text «Тобі бракувало слова…»; shout — Рупор вигукує слово; meaning.',
   },
   guess: {
     name: 'Вгадай значення',
     about:
-      'shout або tiles — слово; question «Що означає «…»?» з трьома варіантами, один правильний (correct — його номер від 0); quote — приклад, де слово в [дужках]; end.',
+      'shout або tiles — слово; question «Що означає «…»?» з трьома варіантами, один правильний; quote — приклад, де слово в [дужках].',
   },
   stress: {
     name: 'Де наголос',
     about:
-      'text «Як наголосити?»; stress — слово, наголошену голосну пиши ВЕЛИКОЮ (бундЮчний); quote — приклад; end.',
+      'text «Як наголосити?»; stress — слово, наголошену голосну пиши ВЕЛИКОЮ (бундЮчний); quote — приклад.',
   },
   fix: {
     name: 'Знайди помилку',
     about:
-      'text «Знайди помилку»; fix — text: речення з типовою помилкою, sub: правильне речення, options: ["Так кажуть","Правильно"]; meaning — коротке пояснення; end.',
+      'text «Знайди помилку»; fix — text: речення з типовою помилкою, sub: правильне речення, options: ["Так кажуть","Правильно"]; meaning — коротке пояснення.',
   },
   nicer: {
     name: 'Скажи гарніше',
     about:
-      'fix — text: буденна фраза чи запозичення, sub: та сама думка з рідкісним українським словом, options: ["Буденно","Гарніше"]; meaning; end.',
+      'fix — text: буденна фраза чи запозичення, sub: та сама думка з рідкісним українським словом, options: ["Буденно","Гарніше"]; meaning.',
   },
   oneword: {
     name: 'Одне слово',
-    about: 'tiles — слово складається з плиток; meaning; quote — приклад; end.',
+    about: 'tiles — слово складається з плиток; meaning; quote — приклад.',
   },
-  week: { name: 'Слово тижня', about: 'text «Слово тижня»; tiles; meaning; quote; end.' },
+  week: { name: 'Слово тижня', about: 'text «Слово тижня»; tiles; meaning; quote.' },
 } as const;
 export type Format = keyof typeof FORMATS;
 const FORMAT_KEYS = [
@@ -100,35 +84,25 @@ const FORMAT_KEYS = [
 ] as const satisfies readonly Format[];
 
 /** A scene's length in seconds when nobody gave one. */
-export const SCENE_SECONDS: Readonly<Record<SceneType, number>> = {
-  text: 2.2,
-  shout: 2.6,
-  tiles: 2.8,
-  quote: 3.8,
-  question: 5.2,
-  meaning: 3.8,
-  stress: 3.2,
-  fix: 4.6,
-  end: 3.2,
-};
+const SCENE_SECONDS = 3;
 
-/** Where a sound effect is named: one of our sounds, by its id. */
-const SoundIdSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
-
-export const SceneSchema = z.strictObject({
-  type: z.enum(SCENE_TYPES),
+/** One beat of a Scenario: what the free-style prompt reads of it. */
+export const SceneSchema = z.object({
   text: z.string().max(220),
   sub: z.string().max(320),
   options: z.array(z.string().min(1).max(120)).max(4),
-  correct: z.int().min(0).max(3),
   /** Seconds. */
   dur: z.number().min(1).max(9),
-  /** Рупор's emotion in this scene. */
-  mascot: z.enum(MASCOT_MOODS),
-  /** Our sounds played as effects at the scene's start. */
-  sounds: z.array(SoundIdSchema).max(4),
 });
 export type Scene = z.infer<typeof SceneSchema>;
+
+/** The closing scene the model ends a Scenario with, as its prompt shows it. */
+export const END_SCENE: Scene = {
+  text: 'Тримай слово.',
+  sub: 'Рідкісні українські слова — щодня в кишені',
+  options: ['Скоро в App Store'],
+  dur: 3.2,
+};
 
 /** The longest piece of uploaded music and the largest upload. */
 export const MUSIC_BYTES = 20 * 1024 * 1024;
@@ -140,31 +114,21 @@ export const MUSIC_MIMES = [
   'video/mp4',
 ] as const;
 
-/** A track of the music library under a Scenario: trimmed from–to (seconds), with its own volume. */
-export const MusicChoiceSchema = z
-  .strictObject({
-    trackId: z.uuid(),
-    from: z.number().min(0),
-    to: z.number().min(0),
-    volume: z.number().min(0).max(1),
-  })
-  .refine(({ from, to }) => to > from, { error: 'to must come after from', path: ['to'] });
-export type MusicChoice = z.infer<typeof MusicChoiceSchema>;
-
-/** One video the studio can render: scenes, caption, hashtags and emoji. */
-export const ScenarioSchema = z.strictObject({
+/**
+ * One video the studio can render: scenes, caption, hashtags and emoji. A
+ * Scenario stored with the fields of the retired composition still parses:
+ * its extra keys are dropped.
+ */
+export const ScenarioSchema = z.object({
   title: z.string().min(1).max(120),
   format: z.enum(FORMAT_KEYS),
   why: z.string().max(600),
   /** What the editor should check: meaning, stress, example. */
   check: z.string().max(400),
-  theme: z.enum(['light', 'dark']),
-  bed: z.enum(BEDS),
   scenes: z.array(SceneSchema).min(1).max(14),
   caption: z.string().max(2200),
   hashtags: z.array(z.string().min(2).max(41)).max(12),
   emoji: z.array(z.string().min(1).max(16)).max(8),
-  music: MusicChoiceSchema.nullable(),
 });
 export type Scenario = z.infer<typeof ScenarioSchema>;
 
@@ -191,52 +155,35 @@ const texts = (value: unknown, max: number, count: number) =>
         .slice(0, count)
     : [];
 
-/** Any value as a Scene: an unknown type is a text scene, numbers are clamped. */
+/** Any value as a Scene: the text trimmed, the numbers clamped. */
 export function normScene(value: unknown): Scene {
   const input = record(value);
-  const type = oneOf(SCENE_TYPES, input['type'], 'text');
-  const scene: Scene = {
-    type,
+  return {
     text: text(input['text'], 220),
     sub: text(input['sub'], 320),
     options: texts(input['options'], 120, 4),
-    correct: Math.round(clamp(input['correct'], 0, 3, 0)),
-    dur: Math.round(clamp(input['dur'], 1, 9, SCENE_SECONDS[type]) * 10) / 10,
-    mascot: oneOf(MASCOT_MOODS, input['mascot'], ''),
-    sounds: texts(input['sounds'], 40, 4).filter((id) => SoundIdSchema.safeParse(id).success),
+    dur: Math.round(clamp(input['dur'], 1, 9, SCENE_SECONDS) * 10) / 10,
   };
-  if (type === 'end') {
-    if (scene.text === '') scene.text = 'Тримай слово.';
-    if (scene.sub === '') scene.sub = 'Рідкісні українські слова — щодня в кишені';
-    if (scene.options.length === 0) scene.options = ['Скоро в App Store'];
-  }
-  return scene;
 }
 
-/** Any value as a Scenario; what the model wrote goes through here. It always ends with an end scene. */
+/** Any value as a Scenario; what the model wrote goes through here. One without scenes gets a word and `END_SCENE`. */
 export function normScenario(value: unknown): Scenario {
   const input = record(value);
   // The model of #2238 nested the scenes in a `spec`; it may still.
   const spec = record(input['spec']);
   const given = input['scenes'] ?? spec['scenes'];
   const scenes = (Array.isArray(given) ? given : []).map(normScene).slice(0, 14);
-  if (scenes.at(-1)?.type !== 'end') {
-    if (scenes.length === 14) scenes.pop();
-    if (scenes.length === 0) scenes.push(normScene({ type: 'text', text: 'Слово' }));
-    scenes.push(normScene({ type: 'end' }));
-  }
+  if (scenes.length === 0)
+    scenes.push(normScene({ text: 'Слово' }), { ...END_SCENE, options: [...END_SCENE.options] });
   return {
     title: text(input['title'], 120) || 'Сценарій',
     format: oneOf(FORMAT_KEYS, input['format'], 'auto'),
     why: text(input['why'], 600),
     check: text(input['check'], 400),
-    theme: (input['theme'] ?? spec['theme']) === 'dark' ? 'dark' : 'light',
-    bed: oneOf(BEDS, input['bed'] ?? spec['bed'], 'pad'),
     scenes,
     caption: text(input['caption'], 2200),
     hashtags: hashtagsOf(input['hashtags']),
     emoji: texts(input['emoji'], 16, 8),
-    music: null,
   };
 }
 
