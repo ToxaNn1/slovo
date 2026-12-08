@@ -38,12 +38,10 @@ export function createFinishGame({
   session: GameSession;
 }): FinishGame {
   return async function finish(game, ended, lastRound) {
-    const {
-      right,
-      beaten,
-      newBest,
-      xp: earned,
-    } = await awards.finish(ended, session.state.bestResults[ended.modeId], lastRound);
+    const before = session.state.bestResults[ended.modeId];
+    const { right, beaten, xp: earned } = await awards.finish(ended, before, lastRound);
+    // «НОВИЙ РЕКОРД!» only over a Best result the mode had before: a mode's first Game sets one but beats none (owner, 08.12).
+    const newBest = before !== undefined && right > before;
     const over: GameOver = {
       ...ended,
       end: endOf(ended, { played: ended.played.length, right, xp: earned, newBest }),

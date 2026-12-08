@@ -32,7 +32,7 @@ export type GameEnd = (
   readonly played: number;
   readonly right: number;
   readonly xp: number;
-  /** Whether the Game set a new Best result above the one before; a first Game with a result of 0 sets none. */
+  /** Whether the Game beat the mode's Best result before it; a mode's first Game beats none (owner, 08.12). */
   readonly newBest: boolean;
 };
 

@@ -468,7 +468,7 @@ describe('the end of «На час»', () => {
       kind: 'time-up',
       played: 5,
       right: 3,
-      newBest: true,
+      newBest: false,
       onTarget: true,
     });
   });
