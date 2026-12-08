@@ -270,6 +270,7 @@ export async function openComposition({
       comparison,
       clock,
       seeded: seededRandomOf,
+      analytics,
     }),
     communityCounters,
     progress,

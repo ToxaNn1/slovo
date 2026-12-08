@@ -1,5 +1,6 @@
 import type { FeatureSwitch, Word } from '@slovo/contracts';
 
+import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import { buildWordCard } from '../entries/word-card';
@@ -8,6 +9,7 @@ import { FEED_NOTICES, type FeedNotice } from '../feed-notice';
 import { dateKeyOf, localDateAfter, localDateOf, todayKey, type LocalDate } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import { meaningQuiz } from '../knowledge/meaning-quiz';
+import { trackPick } from '../analytics/pick-answered';
 import type { ActiveDays } from '../progress/active-days';
 import { LEVEL_MILESTONES, totalFor } from '../progress/levels';
 import type { XpLog } from '../progress/xp-log';
@@ -71,6 +73,8 @@ export interface FeedNoticeQueue {
   fold(date: string): Promise<UserStateChanges>;
   /** The change that brings the Weekly Recap folded on the local day `date` back («Повернути»). */
   restore(date: string): Promise<UserStateChanges>;
+  /** Sends the meaning `option` picked in the quiz of `yesterday` to Analytics as `pickAnswered` (ticket #2617). */
+  quizAnswered(yesterday: YesterdayContent, option: number): void;
 }
 
 const {
@@ -144,6 +148,7 @@ export function openFeedNotices({
   sources,
   comparison,
   seeded = seededRandomOf,
+  analytics,
 }: {
   edition: Pick<Edition, 'levels' | 'isFeatureEnabled'>;
   userState: UserState;
@@ -162,6 +167,8 @@ export function openFeedNotices({
   comparison: Pick<TextComparison, 'key' | 'isReflexive' | 'lowerCase'>;
   /** The random port of a seed, which orders a Yesterday quiz the same all its day. */
   seeded?: (seed: string) => Random;
+  /** Where each meaning picked in a Yesterday quiz goes as `pickAnswered`. */
+  analytics?: Pick<Analytics, 'track'>;
 }): FeedNoticeQueue {
   const on = (feature: FeatureSwitch) => edition.isFeatureEnabled(feature);
 
@@ -189,6 +196,9 @@ export function openFeedNotices({
     return isFirstWeekDay(firstWeekDay) ? { notice: 'firstWeek', firstWeekDay } : undefined;
   };
 
+  /** The key of each meaning of a Yesterday quiz made, which `pickAnswered` names the meanings by. */
+  const keysOf = new WeakMap<YesterdayQuiz, readonly string[]>();
+
   /** The last Yesterday quiz made, by its day and Word: one order all the day, made once. */
   const noQuiz = { key: '', quiz: Promise.resolve(undefined) };
   let lastQuiz: { readonly key: string; readonly quiz: Promise<YesterdayQuiz | undefined> } =
@@ -202,14 +212,17 @@ export function openFeedNotices({
   function quizOf(word: Word, dayBefore: string): Promise<YesterdayQuiz | undefined> {
     const key = `${dayBefore}:${word.id}`;
     if (lastQuiz.key !== key) {
-      const quiz = entries.wordsInRarityRange().then((words) =>
-        meaningQuiz(
+      const quiz = entries.wordsInRarityRange().then((words) => {
+        const keyed = meaningQuiz(
           word,
           words.filter((other) => other.id !== word.id && !hiddenEntries.has(other.id)),
           seeded(`yesterday:${key}`),
           comparison,
-        ),
-      );
+        );
+        if (keyed === undefined) return undefined;
+        keysOf.set(keyed.quiz, keyed.keys);
+        return keyed.quiz;
+      });
       const made = { key, quiz };
       lastQuiz = made;
       quiz.catch(() => {
@@ -360,6 +373,15 @@ export function openFeedNotices({
   ];
 
   return {
+    quizAnswered({ word, quiz }, option) {
+      trackPick(analytics, {
+        mode: 'yesterday-quiz',
+        entryId: word.wordId,
+        keys: keysOf.get(quiz) ?? [],
+        chosen: option,
+        right: option === quiz.right,
+      });
+    },
     async nextFor(day, inSession) {
       const [made, given, closed] = await Promise.all([
         Promise.all(rules.map((rule) => rule(day))),

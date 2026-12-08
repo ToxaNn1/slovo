@@ -441,6 +441,141 @@ describe('the Word Distractors the fit offers', () => {
   });
 });
 
+describe("the Word Distractors of the answer's Category and rarity", () => {
+  const comparison = createTextComparison(testEdition());
+  const noun = (
+    lemma: string,
+    categoryId: string,
+    rarity: Word['rarity'],
+    overrides: Partial<Word> = {},
+  ) => word(`w_${lemma}`, { gender: 'feminine', categoryId, rarity, ...overrides });
+  const lemmasOf = (answer: Word, others: readonly Word[], seed: number) =>
+    Array.from(
+      distractorOrder(answer, others, seededRandom(seed), comparison),
+      ({ lemma }) => lemma,
+    );
+
+  it('are three Words of its Category and a rarity at most 1 away, when there are three', () => {
+    const answer = noun('hand', 'body', 4);
+    const close = [noun('rose', 'body', 3), noun('sea', 'body', 4), noun('tree', 'body', 5)];
+    // Each ends just like the answer, so only its Category or rarity keeps it back.
+    const others = [
+      noun('band', 'body', 2),
+      noun('land', 'home', 4),
+      noun('sand', 'home', 5),
+      noun('wand', 'home', 1),
+    ];
+
+    for (const seed of SEEDS)
+      expect(
+        lemmasOf(answer, [...others, ...close], seed)
+          .slice(0, 3)
+          .sort(),
+      ).toEqual(['rose', 'sea', 'tree']);
+  });
+
+  it('are filled from the next level when too few are close, so the Round still has three', () => {
+    const answer = noun('hand', 'body', 3);
+    const others = [
+      noun('wand', 'home', 2),
+      noun('band', 'body', 5),
+      noun('rose', 'body', 4),
+      noun('land', 'home', 5),
+    ];
+
+    for (const seed of SEEDS) {
+      const order = lemmasOf(answer, others, seed);
+      // Its Category and rarity, then its Category, then its rarity, then the rest.
+      expect(order).toEqual(['rose', 'band', 'wand', 'land']);
+    }
+  });
+
+  it('still put the form of the answer first, before its Category', () => {
+    const answer = noun('ножиці', 'home', 3, { gender: 'plural-only' });
+    const sameCategory = ['пилка', 'голка', 'праска'].map((lemma) => noun(lemma, 'home', 3));
+    const pluralOnly = noun('граблі', 'field', 1, { gender: 'plural-only' });
+
+    for (const seed of SEEDS)
+      expect(lemmasOf(answer, [...sameCategory, pluralOnly], seed)[0]).toBe('граблі');
+  });
+
+  it('never are a rarity-1 Word for a rarity 4–5 answer while another candidate exists', () => {
+    const common = [noun('band', 'body', 1), noun('land', 'body', 1)];
+    // Another Category, a rarity far off, another gender and number, no shared ending.
+    const fallback = noun('вила', 'field', 2, { gender: 'plural-only' });
+
+    for (const rarity of [4, 5] as const)
+      for (const seed of SEEDS) {
+        const order = lemmasOf(noun('hand', 'body', rarity), [...common, fallback], seed);
+        expect(order[0]).toBe('вила');
+        expect(order.slice(1).sort()).toEqual(['band', 'land']);
+        expect(lemmasOf(noun('hand', 'body', rarity), common, seed).sort()).toEqual([
+          'band',
+          'land',
+        ]);
+      }
+  });
+
+  it('read the close Words of its Category without asking about or shuffling the rest', () => {
+    const answer = noun('hand', 'body', 4);
+    const close = [noun('band', 'body', 4), noun('land', 'body', 5), noun('sand', 'body', 3)];
+    const far = Array.from({ length: 1000 }, (_, index) =>
+      noun(`far${String(index)}x`, 'body', 4, { gender: 'masculine' }),
+    );
+    const elsewhere = Array.from({ length: 1000 }, (_, index) =>
+      noun(`and${String(index)}and`, 'home', 4),
+    );
+    const others = [...far, ...elsewhere, ...close];
+    for (const seed of SEEDS) {
+      const random = countingRandom(seed);
+      let asked = 0;
+      const first = firstOf(
+        distractorOrder(answer, others, random, comparison, () => {
+          asked += 1;
+          return false;
+        }),
+        3,
+      );
+      expect(first.map(({ lemma }) => lemma).sort()).toEqual(['band', 'land', 'sand']);
+      expect(random.draws()).toBeLessThan(close.length);
+      expect(asked).toBeLessThanOrEqual(close.length);
+    }
+  });
+
+  it('read the Words of another Category ending like the answer without walking them all', () => {
+    const answer = noun('hand', 'body', 4);
+    const far = Array.from({ length: 1000 }, (_, index) =>
+      noun(`far${String(index)}x`, 'home', 4, { gender: 'masculine' }),
+    );
+    const sameCategory = noun('band', 'body', 4);
+    const elsewhere = [noun('land', 'home', 4), noun('sand', 'home', 5)];
+    for (const seed of SEEDS) {
+      let asked = 0;
+      const first = firstOf(
+        distractorOrder(
+          answer,
+          [...far, sameCategory, ...elsewhere],
+          seededRandom(seed),
+          comparison,
+          () => {
+            asked += 1;
+            return false;
+          },
+        ),
+        3,
+      );
+      expect(first[0]?.lemma).toBe('band');
+      expect(
+        first
+          .slice(1)
+          .map(({ lemma }) => lemma)
+          .sort(),
+      ).toEqual(['land', 'sand']);
+      expect(asked).toBeLessThan(20);
+    }
+  });
+});
+
 function correction(
   id: string,
   correctionType: CorrectionType,

@@ -93,6 +93,7 @@ export function createFeedNoticeCards({
         mark,
         date === todayKey(clock) ? await notices.close(yesterday, date) : undefined,
       );
+      notices.quizAnswered(yesterday, option);
       const answered = { ...yesterday, quiz: { ...quiz, answered: option } };
       // Yesterday alone, or under the Weekly Recap.
       const renewed: FeedCard =

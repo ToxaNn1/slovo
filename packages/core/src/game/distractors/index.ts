@@ -7,7 +7,14 @@ import { ENDING_LETTERS, sharedEnding } from './letters';
 import { optionsOf, pickDistractors, ROUND_OPTIONS, type Offer, type PickedOptions } from './pick';
 
 export { correctionOptions } from './correction-fit';
-export { optionsOf, pickDistractors, ROUND_OPTIONS, type PickedOptions } from './pick';
+export {
+  optionsOf,
+  ownDistractorKey,
+  pickDistractors,
+  ROUND_OPTIONS,
+  type KeyedOptions,
+  type PickedOptions,
+} from './pick';
 export { standardFormOf } from './standard-form';
 export type { DistractorTraits } from './grammar';
 
@@ -83,19 +90,28 @@ export function byEnding<T>(
  * The items, those of a lower tier first, each tier in a random order. It
  * buckets the items by their tier instead of sorting them, and draws each
  * next item of a tier only when it is read, so a pick that needs three
- * Distractors never shuffles the thousands behind them. With `tiers`, only
- * the items of a tier from `from` up to, not including, `below`.
+ * Distractors never shuffles the thousands behind them. With `from` and
+ * `below`, only the items of a tier from `from` up to, not including,
+ * `below`; with `unfit`, none it names, asked only of the items in that span.
  */
 function* byFit<T>(
   items: readonly T[],
   tierOf: (item: T) => number,
   random: Random,
-  { from = 0, below = Infinity }: { readonly from?: number; readonly below?: number } = {},
+  {
+    from = 0,
+    below = Infinity,
+    unfit,
+  }: {
+    readonly from?: number;
+    readonly below?: number;
+    readonly unfit?: ((item: T) => boolean) | undefined;
+  } = {},
 ): Generator<T, void, undefined> {
   const tiers = new Map<number, T[]>();
   for (const item of items) {
     const tier = tierOf(item);
-    if (tier < from || tier >= below) continue;
+    if (tier < from || tier >= below || unfit?.(item) === true) continue;
     const bucket = tiers.get(tier);
     if (bucket === undefined) tiers.set(tier, [item]);
     else bucket.push(item);
@@ -143,50 +159,85 @@ function formMisses(answer: Word, other: Word, comparison: WordFitComparison): n
   );
 }
 
+/** Words grouped by each of the last `ENDING_LETTERS` endings of their Lemma. */
+interface WordsByEnding {
+  readonly all: Word[];
+  readonly byEnding: Map<string, Word[]>;
+}
+
+const wordsByEnding = (): WordsByEnding => ({ all: [], byEnding: new Map() });
+
+function addByEnding(group: WordsByEnding, word: Word, lowerCase: string): void {
+  group.all.push(word);
+  const most = Math.min(ENDING_LETTERS, lowerCase.length);
+  for (let letters = 1; letters <= most; letters += 1) {
+    const ending = lowerCase.slice(-letters);
+    const sharing = group.byEnding.get(ending);
+    if (sharing === undefined) group.byEnding.set(ending, [word]);
+    else sharing.push(word);
+  }
+}
+
 /**
  * The Words of a list by their part of speech, in their order, and among
  * those of one by each of the last `ENDING_LETTERS` endings of their Lemma
- * in lower case: grouped once for the list, as every Round of a plan draws
- * its Distractors from the same list.
+ * in lower case, both all together and by Category: grouped once for the
+ * list, as every Round of a plan draws its Distractors from the same list.
  */
 const wordsByForm = keptPerEntry((comparison: WordFitComparison, words: readonly Word[]) => {
   const byPartOfSpeech = new Map<
     string,
-    { readonly all: Word[]; readonly byEnding: Map<string, Word[]> }
+    WordsByEnding & { readonly byCategory: Map<string, WordsByEnding> }
   >();
   for (const word of words) {
     let ofPartOfSpeech = byPartOfSpeech.get(word.partOfSpeech);
     if (ofPartOfSpeech === undefined) {
-      ofPartOfSpeech = { all: [], byEnding: new Map() };
+      ofPartOfSpeech = { ...wordsByEnding(), byCategory: new Map() };
       byPartOfSpeech.set(word.partOfSpeech, ofPartOfSpeech);
     }
-    ofPartOfSpeech.all.push(word);
-    const { lowerCase } = lemmaOf(comparison, word);
-    const most = Math.min(ENDING_LETTERS, lowerCase.length);
-    for (let letters = 1; letters <= most; letters += 1) {
-      const ending = lowerCase.slice(-letters);
-      const sharing = ofPartOfSpeech.byEnding.get(ending);
-      if (sharing === undefined) ofPartOfSpeech.byEnding.set(ending, [word]);
-      else sharing.push(word);
+    let ofCategory = ofPartOfSpeech.byCategory.get(word.categoryId);
+    if (ofCategory === undefined) {
+      ofCategory = wordsByEnding();
+      ofPartOfSpeech.byCategory.set(word.categoryId, ofCategory);
     }
+    const { lowerCase } = lemmaOf(comparison, word);
+    addByEnding(ofPartOfSpeech, word, lowerCase);
+    addByEnding(ofCategory, word, lowerCase);
   }
   return byPartOfSpeech;
 });
 
+/** The widest gap of rarity between the answer and a Distractor still close to it. */
+const CLOSE_RARITY = 1;
+
+/** The lowest rarity of an answer a Word of rarity 1 is offered for only when nothing else is. */
+const RARE_ANSWER = 4;
+
+/** The most of number, aspect and reflexivity one Word can miss of another (`formMisses`). */
+const MOST_FORM_MISSES = 3;
+
 /**
  * The Words a Distractor may be, best first, so a reader can't reject one by
- * its form: only the Words of the answer's part of speech, never another,
- * and none that is `unfit`; among them those that miss fewer of its number,
- * aspect and reflexivity first (`formMisses`), then those of its `gender`
- * (nouns), then those whose Lemma shares more of its last three letters (in
- * lower case), random within a tier. Drawn as it is read, so it is read once.
+ * its form or its topic: only the Words of the answer's part of speech,
+ * never another, and none that is `unfit`; among them those that miss fewer
+ * of its number, aspect and reflexivity first (`formMisses`), then those of
+ * its Category, then those of a rarity at most one away from its own, then
+ * those of its `gender` (nouns), then those whose Lemma shares more of its
+ * last three letters (in lower case), random within a tier. A Word of rarity
+ * 1 comes for an answer of rarity 4 or 5 behind every other Word. Category
+ * and rarity only rank, never leave a Word out, so a Round with too few
+ * close Words is filled from the next tier. Drawn as it is read, so it is
+ * read once.
  *
  * The best tiers, a Word of the answer's form and gender that shares three,
- * two or one last letters with it, are read from the Words with that ending
- * alone (`wordsByForm`); all the Words of its part of speech are ranked, and
- * asked whether they are unfit, only when a pick reads past them. A caller
- * that draws again and again from one list passes the same list each time,
- * and says which Words to leave out with `unfit`.
+ * two or one last letters with it, are read first from the Words of its
+ * Category with that ending, then, past its Category, from all the Words
+ * with that ending (`wordsByForm`); the Words of its Category are ranked
+ * whole only when a pick reads past the first, and all the Words of its
+ * part of speech only when a pick reads past the second. A Word is asked
+ * whether it is unfit only when its tier is read. A caller that draws again
+ * and again from one list passes the same list each time, and says which
+ * Words to leave out with `unfit`.
  */
 export function* distractorOrder(
   answer: Word,
@@ -198,21 +249,45 @@ export function* distractorOrder(
   const ofPartOfSpeech = wordsByForm(comparison, others).get(answer.partOfSpeech);
   if (ofPartOfSpeech === undefined) return;
   const ending = lemmaOf(comparison, answer).lowerCase;
-  /** The tiers one form missed spans: every gender and ending tier below it. */
-  const formTier = 2 * (ENDING_LETTERS + 1);
+  /** The tiers one gender missed spans: every ending tier below it. */
+  const genderTier = ENDING_LETTERS + 1;
+  /** The tiers a rarity far off spans: both gender tiers below it. */
+  const rarityTier = 2 * genderTier;
+  /** The tiers another Category spans: both rarity tiers below it. */
+  const categoryTier = 2 * rarityTier;
+  /** The tiers one form missed spans: both Category tiers below it. */
+  const formTier = 2 * categoryTier;
+  /** The tiers a Word of rarity 1 for a rare answer is put behind: every other tier. */
+  const commonTier = (MOST_FORM_MISSES + 1) * formTier;
   const tierOf = (word: Word) =>
+    Number(answer.rarity >= RARE_ANSWER && word.rarity === 1) * commonTier +
     formMisses(answer, word, comparison) * formTier +
-    (word.gender === answer.gender ? 0 : ENDING_LETTERS + 1) +
+    Number(word.categoryId !== answer.categoryId) * categoryTier +
+    Number(Math.abs(word.rarity - answer.rarity) > CLOSE_RARITY) * rarityTier +
+    (word.gender === answer.gender ? 0 : genderTier) +
     ENDING_LETTERS -
     sharedEnding(ending, lemmaOf(comparison, word).lowerCase);
-  const fit = (words: readonly Word[]) =>
-    unfit === undefined ? words : words.filter((word) => !unfit(word));
-  for (let shared = Math.min(ENDING_LETTERS, ending.length); shared > 0; shared -= 1) {
-    // The one tier of the answer's form and gender that shares exactly as many letters.
-    const tier = ENDING_LETTERS - shared;
-    const sharing = ofPartOfSpeech.byEnding.get(ending.slice(-shared));
-    if (sharing === undefined) continue;
-    yield* byFit(fit(sharing), tierOf, random, { from: tier, below: tier + 1 });
+  /** The best tiers from `base`, a Word of the answer's form and gender that shares letters, read from `group`'s Words with that ending alone. */
+  function* sharingEnding(group: WordsByEnding, base: number): Generator<Word, void, undefined> {
+    for (let shared = Math.min(ENDING_LETTERS, ending.length); shared > 0; shared -= 1) {
+      const tier = base + ENDING_LETTERS - shared;
+      const sharing = group.byEnding.get(ending.slice(-shared));
+      if (sharing === undefined) continue;
+      yield* byFit(sharing, tierOf, random, { from: tier, below: tier + 1, unfit });
+    }
   }
-  yield* byFit(fit(ofPartOfSpeech.all), tierOf, random, { from: ENDING_LETTERS });
+  const ofCategory = ofPartOfSpeech.byCategory.get(answer.categoryId);
+  if (ofCategory !== undefined) {
+    yield* sharingEnding(ofCategory, 0);
+    yield* byFit(ofCategory.all, tierOf, random, {
+      from: ENDING_LETTERS,
+      below: categoryTier,
+      unfit,
+    });
+  }
+  yield* sharingEnding(ofPartOfSpeech, categoryTier);
+  yield* byFit(ofPartOfSpeech.all, tierOf, random, {
+    from: categoryTier + ENDING_LETTERS,
+    unfit,
+  });
 }

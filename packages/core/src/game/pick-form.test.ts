@@ -9,6 +9,7 @@ const sheet: AnswerSheet = { answer: option('ганок'), example: undefined };
 const content: PickContent = {
   form: 'pick',
   options: ['поріг', 'ганок', 'сіни', 'хата'].map(option),
+  keys: ['w_porih', 'w_hanok', 'w_siny', 'w_khata'],
   correct: 1,
   sheet,
 };

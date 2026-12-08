@@ -35,16 +35,14 @@ export const originMode: GameMode = {
       languages.filter((language) => language !== origin),
       random,
     ).slice(0, ROUND_OPTIONS - 1);
-    const options = shuffled([origin, ...distractors], random).map(({ name }) => ({
-      text: name,
-      stressedVowels: [],
-    }));
+    const offered = shuffled([origin, ...distractors], random);
     return {
       form: 'pick',
       prompt: renderStress(answer),
       definition: answer.primaryDefinition,
-      options,
-      correct: options.findIndex(({ text }) => text === origin.name),
+      options: offered.map(({ name }) => ({ text: name, stressedVowels: [] })),
+      keys: offered.map(({ code }) => code),
+      correct: offered.indexOf(origin),
       sheet: {
         answer: { text: origin.name, stressedVowels: [] },
         example: undefined,

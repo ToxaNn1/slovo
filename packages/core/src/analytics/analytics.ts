@@ -85,6 +85,21 @@ export type AnalyticsEvents = Catalogued<{
     readonly played: number;
   };
   /**
+   * The reader answered a pick Round of a Game, the Yesterday quiz or the Due
+   * Quiz (ticket #2617): `mode` is the Game Mode's id, or `yesterday-quiz` or
+   * `due-quiz`; `entryId` the Entry asked; `options` the key of each option
+   * in the order shown and `chosen` the one picked. An option's key is the id
+   * of the Entry it comes from, `own-1` to `own-3` for the asked Entry's own
+   * Distractors, or an origin language's code. Nothing of the reader.
+   */
+  readonly pickAnswered: {
+    readonly mode: string;
+    readonly entryId: string;
+    readonly options: string[];
+    readonly chosen: string;
+    readonly right: boolean;
+  };
+  /**
    * The reader solved the Daily Crossword of the local date, in its Solve
    * time: the whole seconds on screen, the background left out; none while
    * `crosswordSolveTime` is off.
@@ -207,6 +222,7 @@ const EVENT_SWITCHES: Partial<Record<AnalyticsEvent, FeatureSwitch>> = {
   gameStarted: 'analyticsGames',
   gameFinished: 'analyticsGames',
   gameAbandoned: 'analyticsGames',
+  pickAnswered: 'analyticsPickAnswers',
   controlTapped: 'analyticsTaps',
   weeklySnapshot: 'analyticsWeeklySnapshot',
   appOpened: 'analyticsAppOpened',

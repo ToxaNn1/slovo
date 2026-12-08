@@ -273,6 +273,7 @@ const EVENTS: Readonly<Record<string, string>> = {
   gameStarted: 'Гру почато',
   gameFinished: 'Гру завершено',
   gameAbandoned: 'Гру покинуто',
+  pickAnswered: 'Відповідь із вибором',
   dailyCrosswordSolved: 'Кросворд дня розв’язано',
   reviewAnswered: 'Відповідь на повторення',
   quickQuestionAnswered: 'Відповідь на швидке запитання',
