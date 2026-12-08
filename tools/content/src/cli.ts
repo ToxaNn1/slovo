@@ -13,6 +13,7 @@
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
+ *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -25,11 +26,15 @@
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
  * and reads only its config. `$SLOVO_EDITIONS_DIR` points the tool at another
- * editions folder, as the tests do.
+ * editions folder, as the tests do. `blind-check` asks a solver model, never
+ * the writer of the Distractors, whether Corrections' own Distractors give the
+ * standard form away (./blind-check.ts), on `$ANTHROPIC_API_KEY`; it writes a
+ * Markdown and a JSON report and changes no content.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import {
@@ -54,6 +59,18 @@ import {
 } from '@slovo/sourcing';
 
 import { apiFromEnv, RECORD_KINDS, recordKind } from './api';
+import {
+  blindCheck,
+  blindItem,
+  jsonReport,
+  markdownReport,
+  type BlindItem,
+  seededRandom,
+  SOLVER_MODEL,
+  summaryLine,
+  WRITER_MODEL,
+} from './blind-check';
+import { createSolver } from './blind-solver';
 import { formReport } from './forms';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
@@ -74,6 +91,7 @@ const USAGE = [
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
+  '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
 ].join('\n');
 
 const terminal: Io = {
@@ -117,6 +135,11 @@ async function main(): Promise<number> {
       cache: { type: 'string' },
       override: { type: 'boolean' },
       snapshot: { type: 'string' },
+      solver: { type: 'string' },
+      writer: { type: 'string' },
+      seed: { type: 'string' },
+      out: { type: 'string' },
+      drafts: { type: 'string' },
     },
   });
   const [command, ...rest] = positionals;
@@ -130,6 +153,9 @@ async function main(): Promise<number> {
       override: values.override === true,
       snapshot: values.snapshot,
     });
+  }
+  if (command === 'blind-check' && !(values.drafts !== undefined && rest.length > 0)) {
+    return runBlindCheck(editionId, rest, values);
   }
   if (command === 'forms' && rest.length === 1 && rest[0] !== undefined) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
@@ -245,6 +271,121 @@ async function main(): Promise<number> {
     return check(api, { editionId, kind, path, config: edition.config, today }, terminal);
   }
   return usage();
+}
+
+/** Where the reports go unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */
+const BLIND_CHECK_OUT = fileURLToPath(
+  new URL('../../sourcing/review/blind-check/', import.meta.url),
+);
+
+/**
+ * `blind-check`: the guards first (the solver is not the writer, the key is
+ * set), then the Corrections (drafts, the named ids, or every live one with
+ * own Distractors), the run, the two reports and the summary; exit 1 when any
+ * Correction gives an error verdict.
+ */
+async function runBlindCheck(
+  editionId: string,
+  ids: readonly string[],
+  options: {
+    snapshot?: string;
+    solver?: string;
+    writer?: string;
+    seed?: string;
+    out?: string;
+    drafts?: string;
+  },
+): Promise<number> {
+  const solverModel = options.solver ?? SOLVER_MODEL;
+  const writerModel = options.writer ?? WRITER_MODEL;
+  if (solverModel === writerModel) {
+    console.error(`the solver must not be the writer model ${writerModel}`);
+    return 2;
+  }
+  const apiKey = process.env['ANTHROPIC_API_KEY'];
+  if (apiKey === undefined || apiKey === '') {
+    console.error('ANTHROPIC_API_KEY is not set: the blind check asks the solver on the API.');
+    return 2;
+  }
+  const seed = Number(options.seed ?? '1');
+  if (!Number.isInteger(seed)) {
+    console.error(`--seed must be a whole number, not ${options.seed ?? ''}`);
+    return 2;
+  }
+  const items = await blindCheckItems(editionId, ids, options);
+  if (typeof items === 'number') return items;
+  if (items.length === 0) {
+    console.error('No Correction with own Distractors to check');
+    return 1;
+  }
+  const run = await blindCheck(items, {
+    solver: createSolver(apiKey, solverModel),
+    random: seededRandom(seed),
+    onResult: (result) => {
+      terminal.problem(`${result.item.id}: ${result.verdict}`);
+    },
+  });
+  const out = options.out === undefined ? BLIND_CHECK_OUT : here(options.out);
+  mkdirSync(out, { recursive: true });
+  const stamp = new Date()
+    .toISOString()
+    .replaceAll(':', '-')
+    .replace(/\.\d+Z$/, 'Z');
+  const report = { solverModel, seed };
+  writeFileSync(join(out, `${stamp}.md`), markdownReport(run, report));
+  writeFileSync(join(out, `${stamp}.json`), jsonReport(run, report));
+  terminal.print(summaryLine(run, solverModel));
+  terminal.print(`Report: ${join(out, `${stamp}.md`)}`);
+  return run.results.some((result) => result.verdict === 'error') ? 1 : 0;
+}
+
+/** The Corrections `blind-check` asks about; the exit code, said why, when they cannot be read. */
+async function blindCheckItems(
+  editionId: string,
+  ids: readonly string[],
+  { drafts, snapshot: file }: { drafts?: string; snapshot?: string },
+): Promise<BlindItem[] | number> {
+  const records: { record: unknown; origin: string }[] = [];
+  if (drafts !== undefined) {
+    const read = readDraftFiles(here(drafts));
+    if (!read.ok) {
+      for (const problem of read.problems) terminal.problem(problem);
+      return 1;
+    }
+    records.push(...read.drafts.map(({ draft, file: origin }) => ({ record: draft, origin })));
+  } else {
+    const snapshot = await contentSnapshot({
+      editionId,
+      file: file === undefined ? undefined : here(file),
+      apiUrl: process.env['SLOVO_API_URL'],
+    });
+    if (!snapshot.ok) {
+      console.error(snapshot.error);
+      return 2;
+    }
+    const { corrections } = snapshot.snapshot;
+    if (ids.length > 0) {
+      const missing = ids.filter((id) => !corrections.some((correction) => correction.id === id));
+      if (missing.length > 0) {
+        console.error(`No Correction ${missing.join(', ')} in the snapshot`);
+        return 1;
+      }
+    }
+    const chosen =
+      ids.length > 0
+        ? corrections.filter((correction) => ids.includes(correction.id))
+        : corrections.filter((correction) => !correction.retired);
+    records.push(...chosen.map((correction) => ({ record: correction, origin: correction.id })));
+  }
+  const items: BlindItem[] = [];
+  const problems: string[] = [];
+  for (const { record, origin } of records) {
+    const parsed = blindItem(record, origin);
+    if (parsed.kind === 'item') items.push(parsed.item);
+    if (parsed.kind === 'problem') problems.push(parsed.problem);
+  }
+  for (const problem of problems) terminal.problem(problem);
+  return problems.length > 0 ? 1 : items;
 }
 
 /** A path the command names, from where it was run. */
