@@ -142,7 +142,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-answer-rare-words
 - takeScreenshot: onboarding-why
-# «Пізніше» keeps the defaults and goes on to «Звідки?»: one button per option.
+# «Пізніше» keeps the defaults and goes on to «Звідки?».
 - tapOn:
     id: onboarding-later
 - assertVisible:
@@ -152,7 +152,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     text: Крок 7 з 9
 - assertVisible: Звідки ти знаєш про SLOVO?
 - assertVisible:
-    id: onboarding-answer-instagram
+    id: onboarding-answer-other
 - assertVisible:
     id: onboarding-later
     text: Пізніше
