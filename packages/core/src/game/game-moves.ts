@@ -11,6 +11,7 @@ import { TIME_UP } from './game-time';
 import type { MoveOn } from './move-on';
 import {
   answerRound,
+  plannedAt,
   nextRound,
   openRoundLetter,
   type GameTime,
@@ -53,7 +54,7 @@ export function createGameMoves({
 }: {
   knowledge: Pick<Knowledge, 'answer' | 'confirm'>;
   awards: Pick<GameAwards, 'round' | 'writeRound' | 'earned'>;
-  analytics: Pick<GameAnalytics, 'abandoned'>;
+  analytics: Pick<GameAnalytics, 'abandoned' | 'pickAnswered'>;
   time: Pick<PlayTime, 'stop' | 'isOut' | 'clocked'>;
   moveOn: Pick<MoveOn, 'later' | 'stop'>;
   finish: FinishGame;
@@ -96,6 +97,15 @@ export function createGameMoves({
     const answered = moved(played && answerRound(played.rules, played.plan, game, given));
     if (answered === undefined) return;
     const round = answered.played.at(-1);
+    const content = played && plannedAt(played.plan.rounds, game.round.number)?.planned.content;
+    if (round?.answer.form === 'pick' && content?.form === 'pick')
+      analytics.pickAnswered({
+        mode: game.modeId,
+        entryId: round.entry.id,
+        keys: content.keys,
+        chosen: round.answer.chosen,
+        right: round.answer.right,
+      });
     const award = round && awards.round(game.modeId, round);
     if (inPlay(answered)) {
       const xpShown = award !== undefined && award.amount > 0 ? award.amount : undefined;

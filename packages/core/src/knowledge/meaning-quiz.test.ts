@@ -7,7 +7,7 @@ import { meaningQuiz } from './meaning-quiz';
 const SEEDS = Array.from({ length: 12 }, (_, index) => 1 + index * 104_729);
 
 const quizzes = (asked: ReturnType<typeof word>, others: readonly ReturnType<typeof word>[]) =>
-  SEEDS.map((seed) => meaningQuiz(asked, others, seededRandom(seed), testComparison));
+  SEEDS.map((seed) => meaningQuiz(asked, others, seededRandom(seed), testComparison)?.quiz);
 
 describe('the Distractors of a meaning quiz', () => {
   const asked = word('w_hand', { gender: 'feminine' });

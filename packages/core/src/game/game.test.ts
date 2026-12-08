@@ -2269,6 +2269,105 @@ describe('the Best result per mode', () => {
   });
 });
 
+// Ticket #2617: the option picked in every pick Round reaches Analytics, by its key.
+describe('the pick Rounds and Analytics', () => {
+  /** A port that keeps the pickAnswered events that reached it. */
+  function picksPort() {
+    const events: unknown[] = [];
+    const port: AnalyticsPort = {
+      track: (event, properties) => {
+        if (event === 'pickAnswered') events.push(properties);
+      },
+      stop: () => undefined,
+    };
+    return { port, events };
+  }
+
+  const pickSwitches: readonly FeatureSwitch[] = [
+    'rarityCeiling',
+    'knowledge',
+    'analytics',
+    'analyticsPickAnswers',
+  ];
+
+  it('sends each pick Round answered with its mode, its Entry, the option keys in order, the pick and whether it was right', async () => {
+    const { port, events } = picksPort();
+    const app = await run({ on: pickSwitches, analytics: port });
+
+    await app.game.start('guess-word');
+    const first = current(app).round;
+    const firstKeys = optionWordsOf(first).map(({ id }) => id);
+    await play(app, true);
+    const second = current(app).round;
+    const secondKeys = optionWordsOf(second).map(({ id }) => id);
+    const wrong = (rightOf(second) + 1) % 4;
+    void app.game.answer({ form: 'pick', option: wrong });
+    await settle();
+
+    expect(events).toEqual([
+      {
+        mode: 'guess-word',
+        entryId: answerOf(first).id,
+        options: firstKeys,
+        chosen: answerOf(first).id,
+        right: true,
+      },
+      {
+        mode: 'guess-word',
+        entryId: answerOf(second).id,
+        options: secondKeys,
+        chosen: secondKeys[wrong],
+        right: false,
+      },
+    ]);
+  });
+
+  it('sends the pick Round of a Game Mode registered through the Extension Point by its own keys', async () => {
+    const { port, events } = picksPort();
+    const app = await run({ on: pickSwitches, analytics: port, gameModes: [lemmaMode] });
+
+    await app.game.start('test-lemma');
+    const asked = current(app).round.prompt;
+    void app.game.answer({ form: 'pick', option: 2 });
+    await settle();
+
+    expect(events).toEqual([
+      {
+        mode: 'test-lemma',
+        entryId: asked,
+        options: [asked, 'one', 'two', 'three'],
+        chosen: 'two',
+        right: false,
+      },
+    ]);
+  });
+
+  it('sends none with analyticsPickAnswers off, the Game events still on', async () => {
+    const { port, events } = picksPort();
+    const app = await run({
+      on: ['rarityCeiling', 'knowledge', 'analytics', 'analyticsGames'],
+      analytics: port,
+    });
+
+    await playGame(app, [2]);
+
+    expect(events).toEqual([]);
+  });
+
+  it('sends none while the reader does not share their anonymous statistics', async () => {
+    const { port, events } = picksPort();
+    const records = new Map<string, string>();
+    for (const [key, value] of userStateRecords.shareCounters.change(false)) {
+      if (value !== undefined) records.set(key, value);
+    }
+    const app = await run({ records, on: pickSwitches, analytics: port });
+
+    await playGame(app, [2]);
+
+    expect(events).toEqual([]);
+  });
+});
+
 /** A Game Mode that asks for a Word's Lemma among three made-up ones, the answer always first. */
 const lemmaMode: GameMode = {
   id: 'test-lemma',
@@ -2282,6 +2381,7 @@ const lemmaMode: GameMode = {
       form: 'pick',
       prompt: answer.id,
       options: [option(answer.lemma), option('one'), option('two'), option('three')],
+      keys: [answer.id, 'one', 'two', 'three'],
       correct: 0,
       sheet: { answer: option(answer.lemma), example: undefined },
     };

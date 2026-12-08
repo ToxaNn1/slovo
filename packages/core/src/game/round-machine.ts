@@ -244,7 +244,7 @@ const spanOf = (some: readonly PlannedRound[]) =>
  * among the planned ones and how many Rounds of the Game come before it in
  * the same pairs grid; nothing past the last.
  */
-function plannedAt(
+export function plannedAt(
   rounds: readonly PlannedRound[],
   number: number,
 ): { planned: PlannedRound; place: number; inGrid: number } | undefined {

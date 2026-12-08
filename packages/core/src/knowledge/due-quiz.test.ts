@@ -5,7 +5,8 @@ import { STRESS_MARK, type FeatureSwitch, type Word } from '@slovo/contracts';
 import { withoutStress } from '../entries/stress';
 import { openComposition, type Composition } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { fakeClock, randomOf, testEdition, word } from '../test-support';
+import type { AnalyticsPort } from '../analytics/analytics';
+import { analyticsInto, fakeClock, randomOf, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const nouns: readonly Word[] = Array.from({ length: 6 }, (_, index) => word(`w_n${String(index)}`));
@@ -23,11 +24,13 @@ async function run({
   on,
   content = words,
   switches = ['knowledge', 'dueQuiz'],
+  analytics,
 }: {
   records: Map<string, string>;
   on: string;
   content?: readonly Word[];
   switches?: readonly FeatureSwitch[];
+  analytics?: AnalyticsPort;
 }): Promise<Composition> {
   const { clock } = fakeClock(morningOf(on));
   return openComposition({
@@ -36,6 +39,7 @@ async function run({
     userState: await openUserState({ port: createMemoryUserStatePort(records) }),
     clock,
     random: randomOf(0.25),
+    ...(analytics === undefined ? {} : { analytics: analyticsInto(analytics) }),
   });
 }
 
@@ -289,5 +293,66 @@ describe('the Due Quiz', () => {
     expect(
       question?.meanings.map((meaning) => meaning.toLowerCase().replaceAll(/\s+/g, ' ')).sort(),
     ).toEqual(['short a.', 'short f.', 'the meaning of h.']);
+  });
+});
+
+// Ticket #2617: the meaning picked in the Due Quiz reaches Analytics, by its Word's id.
+describe('the Due Quiz and Analytics', () => {
+  /** A port that keeps the pickAnswered events that reached it. */
+  function picksPort() {
+    const events: unknown[] = [];
+    const port: AnalyticsPort = {
+      track: (event, properties) => {
+        if (event === 'pickAnswered') events.push(properties);
+      },
+      stop: () => undefined,
+    };
+    return { port, events };
+  }
+
+  const on: readonly FeatureSwitch[] = [
+    'knowledge',
+    'dueQuiz',
+    'analytics',
+    'analyticsPickAnswers',
+  ];
+
+  it('sends the meaning picked with due-quiz, the Word asked and the Words whose meanings it showed', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1']);
+    const { port, events } = picksPort();
+    const app = await run({ records, on: '2026-05-02', switches: on, analytics: port });
+    const [question] = await app.dueQuiz.questions();
+    if (question === undefined) throw new Error('No question');
+    const byMeaning = new Map(words.map((each) => [each.primaryDefinition, each.id]));
+    const keys = question.meanings.map((meaning) => byMeaning.get(meaning));
+    const wrong = (question.right + 1) % question.meanings.length;
+
+    await app.dueQuiz.answer(question, wrong);
+    await settle();
+
+    expect(events).toEqual([
+      { mode: 'due-quiz', entryId: 'w_n1', options: keys, chosen: keys[wrong], right: false },
+    ]);
+    expect(keys[question.right]).toBe('w_n1');
+  });
+
+  it('sends none with analyticsPickAnswers off', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1']);
+    const { port, events } = picksPort();
+    const app = await run({
+      records,
+      on: '2026-05-02',
+      switches: ['knowledge', 'dueQuiz', 'analytics'],
+      analytics: port,
+    });
+    const [question] = await app.dueQuiz.questions();
+    if (question === undefined) throw new Error('No question');
+
+    await app.dueQuiz.answer(question, question.right);
+    await settle();
+
+    expect(events).toEqual([]);
   });
 });

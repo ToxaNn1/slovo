@@ -6,6 +6,12 @@ import { nearlyAlike } from './letters';
 export const ROUND_OPTIONS = 4;
 
 /**
+ * The key Analytics name the asked Entry's own Distractor at `index` of its
+ * list by, from 0: `own-1` to `own-3` (ticket #2617).
+ */
+export const ownDistractorKey = (index: number): string => `own-${String(index + 1)}`;
+
+/**
  * A Distractor a pick may offer: its Comparison Key, which no two options
  * share, and the key of a text that rules it out when an option has it.
  */
@@ -18,6 +24,11 @@ export interface Offer {
 export interface PickedOptions<T> {
   readonly options: readonly T[];
   readonly correct: number;
+}
+
+/** The options of a pick and the key of each, in the same order (see `PickContent.keys`). */
+export interface KeyedOptions<T> extends PickedOptions<T> {
+  readonly keys: readonly string[];
 }
 
 /**

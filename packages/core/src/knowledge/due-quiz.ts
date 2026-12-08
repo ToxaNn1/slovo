@@ -1,8 +1,10 @@
 import type { Word } from '@slovo/contracts';
 
+import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
+import { trackPick } from '../analytics/pick-answered';
 import { todayKey } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import type { Clock, Random } from '../ports';
@@ -54,6 +56,7 @@ export function openDueQuiz({
   comparison,
   clock,
   seeded,
+  analytics,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   knowledge: Pick<Knowledge, 'state' | 'set'>;
@@ -64,7 +67,12 @@ export function openDueQuiz({
   clock: Clock;
   /** The random port of a seed, which orders a Word's meanings the same all its day. */
   seeded: (seed: string) => Random;
+  /** Where each meaning picked goes as `pickAnswered` (ticket #2617). */
+  analytics?: Pick<Analytics, 'track'>;
 }): DueQuiz {
+  /** The key of each meaning of a question asked, which `pickAnswered` names the meanings by. */
+  const keysOf = new WeakMap<DueQuestion, readonly string[]>();
+
   async function questions(): Promise<readonly DueQuestion[]> {
     if (!edition.isFeatureEnabled('dueQuiz')) return [];
     const due = knowledge.state.learning.filter(
@@ -84,22 +92,21 @@ export function openDueQuiz({
     return due.flatMap(({ entryId }) => {
       const word = wordOf.get(entryId);
       if (word === undefined) return [];
-      const quiz = meaningQuiz(
+      const keyed = meaningQuiz(
         word,
         pool.filter((other) => other.id !== word.id),
         seeded(`dueQuiz:${today}:${word.id}`),
         comparison,
       );
-      return quiz === undefined
-        ? []
-        : [
-            {
-              wordId: word.id,
-              lemma: renderStress(word),
-              stressedVowels: stressedVowelsOf(word),
-              ...quiz,
-            },
-          ];
+      if (keyed === undefined) return [];
+      const question: DueQuestion = {
+        wordId: word.id,
+        lemma: renderStress(word),
+        stressedVowels: stressedVowelsOf(word),
+        ...keyed.quiz,
+      };
+      keysOf.set(question, keyed.keys);
+      return [question];
     });
   }
 
@@ -110,6 +117,13 @@ export function openDueQuiz({
     }
     const mark: KnowledgeMark = option === question.right ? 'known' : 'unknown';
     await knowledge.set(question.wordId, mark);
+    trackPick(analytics, {
+      mode: 'due-quiz',
+      entryId: question.wordId,
+      keys: keysOf.get(question) ?? [],
+      chosen: option,
+      right: mark === 'known',
+    });
     return mark;
   }
 

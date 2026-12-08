@@ -10854,6 +10854,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsPickAnswers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "analyticsTaps": {
                           "enum": [
                             "on",
@@ -11533,6 +11541,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsPickAnswers",
                         "analyticsTaps",
                         "analyticsWeeklySnapshot",
                         "analyticsAppOpened",
@@ -12689,6 +12698,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsPickAnswers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "analyticsTaps": {
                           "enum": [
                             "on",
@@ -13368,6 +13385,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsPickAnswers",
                         "analyticsTaps",
                         "analyticsWeeklySnapshot",
                         "analyticsAppOpened",
@@ -14448,6 +14466,14 @@
                           ],
                           "type": "string"
                         },
+                        "analyticsPickAnswers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "analyticsTaps": {
                           "enum": [
                             "on",
@@ -15127,6 +15153,7 @@
                         "analyticsNotificationPermission",
                         "analyticsNps",
                         "analyticsGames",
+                        "analyticsPickAnswers",
                         "analyticsTaps",
                         "analyticsWeeklySnapshot",
                         "analyticsAppOpened",

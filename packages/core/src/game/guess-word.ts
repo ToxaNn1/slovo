@@ -8,7 +8,14 @@ import type {
   Word,
 } from '@slovo/contracts';
 
-import { byEnding, distractorOrder, optionsOf, pickDistractors, pickOptions } from './distractors';
+import {
+  byEnding,
+  distractorOrder,
+  optionsOf,
+  ownDistractorKey,
+  pickDistractors,
+  pickOptions,
+} from './distractors';
 import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
 import { keptPerEntry } from '../kept-per-entry';
 import { shuffled } from '../shuffled';
@@ -185,6 +192,7 @@ function roundOf<T extends Word | Idiom>(
       ? {}
       : { highlight: gap.highlight, gap: gap.highlight, labelKind: 'gap' as const }),
     options: options.map(optionOf),
+    keys: options.map(({ id }) => id),
     correct,
     sheet: { answer: optionOf(answer), example: gap?.example ?? answer.examples[0] },
   };
@@ -244,21 +252,22 @@ function synonymRound(
   function* membersOf() {
     for (const row of rows) {
       const free = freeOf(row);
-      yield free.map((member) => ({ key: textOf(member), member }));
+      yield free.map((member) => ({ key: textOf(member), member, rowId: row.id }));
       const [first] = free;
       if (first !== undefined) taken.add(textOf(first));
     }
   }
   const picked = pickDistractors(textOf(right), membersOf(), { taken });
-  const distractors = picked.map(({ member }) => member);
-  const chosen = optionsOf(right, distractors, random);
+  const distractors = picked.map(({ member, rowId }) => ({ member, rowId }));
+  const chosen = optionsOf({ member: right, rowId: answer.id }, distractors, random);
   if (chosen === undefined) return undefined;
   const { options, correct } = chosen;
   return {
     form: 'pick',
     prompt: rowWordOption(answer.dominant).text,
     labelKind: 'synonymRow',
-    options: options.map(rowWordOption),
+    options: options.map(({ member }) => rowWordOption(member)),
+    keys: options.map(({ rowId }) => rowId),
     correct,
     sheet: { answer: rowWordOption(right), example: answer.example },
   };
@@ -271,15 +280,20 @@ const tipAnswerOption = (text: string): RoundOption => ({ text, stressedVowels: 
  * The Round that is the Tip's own question: its prompt, and its right answer
  * and three wrong ones in a random order (spec #730).
  */
-function tipRound({ gameQuestion, example }: Tip, random: Random): RoundContent {
+function tipRound({ id, gameQuestion, example }: Tip, random: Random): RoundContent {
   const { prompt, rightAnswer, wrongAnswers } = gameQuestion;
-  const options = shuffled([rightAnswer, ...wrongAnswers], random);
+  const right = { text: rightAnswer, key: id };
+  const options = shuffled(
+    [right, ...wrongAnswers.map((text, index) => ({ text, key: ownDistractorKey(index) }))],
+    random,
+  );
   return {
     form: 'pick',
     prompt,
     labelKind: 'tip',
-    options: options.map(tipAnswerOption),
-    correct: options.indexOf(rightAnswer),
+    options: options.map(({ text }) => tipAnswerOption(text)),
+    keys: options.map(({ key }) => key),
+    correct: options.indexOf(right),
     sheet: { answer: tipAnswerOption(rightAnswer), example },
   };
 }

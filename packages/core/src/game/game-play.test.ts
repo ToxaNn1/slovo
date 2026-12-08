@@ -61,15 +61,16 @@ type Build = (answer: Word, input: RoundInput) => RoundContent | undefined;
 
 /** A pick Round about the Word: its Definition, its Lemma among three other eligible Words at `RIGHT`. */
 const pick: Build = (answer, { eligible }) => {
-  const options = eligible
-    .filter(({ id }) => id !== answer.id)
-    .slice(0, 3)
-    .map(({ id }) => option(id.slice(2)));
+  const others = eligible.filter(({ id }) => id !== answer.id).slice(0, 3);
+  const options = others.map(({ id }) => option(id.slice(2)));
   options.splice(RIGHT, 0, option(answer.lemma));
+  const keys = others.map(({ id }) => id);
+  keys.splice(RIGHT, 0, answer.id);
   return {
     form: 'pick',
     prompt: answer.primaryDefinition,
     options,
+    keys,
     correct: RIGHT,
     sheet: sheetOf(answer.lemma),
   };
@@ -1374,6 +1375,19 @@ describe('the Rounds a Game Mode builds', () => {
         form: 'pick',
         prompt: '',
         options: [option('a'), option('b'), option('c')],
+        keys: ['a', 'b', 'c'],
+        correct: 0,
+        sheet,
+      },
+    },
+    {
+      form: 'pick',
+      flaw: 'with no key for each option',
+      round: {
+        form: 'pick',
+        prompt: '',
+        options: [option('a'), option('b'), option('c'), option('d')],
+        keys: ['a', 'b', 'c'],
         correct: 0,
         sheet,
       },
@@ -1385,6 +1399,7 @@ describe('the Rounds a Game Mode builds', () => {
         form: 'pick',
         prompt: '',
         options: [option('a'), option('b'), option('c'), option('d')],
+        keys: ['a', 'b', 'c', 'd'],
         correct: 4,
         sheet,
       },

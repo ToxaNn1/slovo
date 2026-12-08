@@ -105,7 +105,7 @@ export const correctionMode: GameMode = {
       traits: edition.languageTraits,
     });
     if (picked === undefined) return undefined;
-    const { options, correct } = picked;
+    const { options, keys, correct } = picked;
     const right = options[correct] ?? '';
     const { text: prompt, range: highlight } = nonStandardSentenceOf(answer, comparison);
     return {
@@ -113,6 +113,7 @@ export const correctionMode: GameMode = {
       prompt,
       ...(highlight === undefined ? {} : { highlight }),
       options: options.map(optionOf),
+      keys,
       correct,
       sheet: { answer: optionOf(right), example: undefined, explanation: answer.explanation },
     };
