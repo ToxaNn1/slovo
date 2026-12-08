@@ -35,6 +35,13 @@ export {
   type Tab,
 } from './analytics/admin-analytics';
 export type { OnboardingChoices } from './analytics/onboarding-choices';
+export { markKey, type MarkKey } from './analytics/keys/mark-key';
+export { retentionKey, type RetentionKey } from './analytics/keys/retention-key';
+export { settingKey, type SettingKey } from './analytics/keys/setting-key';
+export {
+  notificationHourKey,
+  type NotificationHourKey,
+} from './analytics/keys/notification-hour-key';
 export {
   anonymousReaderKey,
   type AnonymousReaderKeyParts,
