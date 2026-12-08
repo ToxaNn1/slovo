@@ -30,15 +30,15 @@ const scenario = {
 };
 
 describe('normScenario: what the model wrote, as a Scenario the studio can render', () => {
-  it('keeps a well-formed Scenario as the model wrote it', () => {
+  it('keeps a well-formed Scenario and closes it with the closing scene', () => {
     const read = normScenario(scenario);
     expect(ScenarioSchema.parse(read)).toEqual(read);
     expect(read.hashtags).toEqual(['#слово', '#мова']);
-    expect(read.scenes).toEqual([{ text: 'ЛАБАРДАН', sub: '', options: [], dur: 2.6 }]);
+    expect(read.scenes).toEqual([{ text: 'ЛАБАРДАН', sub: '', options: [], dur: 2.6 }, END_SCENE]);
     expect(normScenario(read)).toEqual(read);
   });
 
-  it('turns anything into a valid Scenario, one without scenes closed by the closing scene', () => {
+  it('turns anything into a valid Scenario that ends with the closing scene', () => {
     for (const input of [null, 'text', 42, { scenes: 'many' }, { format: 'other' }]) {
       const read = normScenario(input);
       expect(ScenarioSchema.safeParse(read).success).toBe(true);
@@ -54,7 +54,8 @@ describe('normScenario: what the model wrote, as a Scenario the studio can rende
       scenes: Array.from({ length: 30 }, () => ({ text: 'x', dur: 1 })),
     });
     expect(many.scenes).toHaveLength(14);
-    expect(scenarioSeconds(many)).toBe(14);
+    expect(many.scenes.at(-1)).toEqual(END_SCENE);
+    expect(scenarioSeconds(many)).toBe(13 + 3.2);
   });
 });
 

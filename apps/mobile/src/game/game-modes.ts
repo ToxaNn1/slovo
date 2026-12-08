@@ -1,5 +1,5 @@
 import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/contracts';
-import { GAME_HUB_GROUPS, type GameModeOffer, type OfferedBest } from '@slovo/core';
+import { GAME_HUB_GROUPS, insteadOf, type GameModeOffer, type OfferedBest } from '@slovo/core';
 import type { GameHubMark } from '@slovo/ui';
 
 /** The Edition's texts of the Game. */
@@ -105,22 +105,14 @@ export function chosenGameMode(
   return firstChosenMode(offers);
 }
 
-/** The end of a refusal whose reason is the reader's own Mix, such as `corrections-out-of-mix`. */
-const OUT_OF_MIX = '-out-of-mix';
-
-/** The mode a toast sends the reader to while it can start. */
-const TOAST_MODE = 'stress';
-/** The mode the toast sends the reader to while «Наголос» itself cannot start. */
-const FALLBACK_TOAST_MODE = 'pairs';
-
 /**
- * The toast on a tap of a mode that can't start. When the reader took the
- * mode's kind out of their Mix, it names that reason in the mode's own text
- * («Виправлення вимкнено. …»). Otherwise it is «Пари» ще розминається.
- * Влучай поки в «Наголос»!: it names «Наголос» while it can start; else, in
- * its own words («Спробуй поки „Пари“!»), «Пари» while it can, else the first
- * mode on offer that can (still «Пари» when none can). The reason's text is
- * its version for `mixPlace`.
+ * The toast on a tap of a mode that can't start, in the Edition's texts over
+ * the Core's verdict (`insteadOf`). When the reader took the mode's kind out
+ * of their Mix, it names that reason in the mode's own text («Виправлення
+ * вимкнено. …»), its version for `mixPlace`. Otherwise it names the mode to
+ * suggest instead: «Пари» ще розминається. Влучай поки в «Наголос»! for the
+ * one the Core suggests first, and in other words («Спробуй поки „Пари“!»)
+ * for any other.
  */
 export function gameModeToast(
   offer: GameModeOffer,
@@ -128,21 +120,16 @@ export function gameModeToast(
   strings: GameStrings,
   mixPlace: MixPlace,
 ): string {
-  if ('refusal' in offer && offer.refusal.endsWith(OUT_OF_MIX)) {
-    const refusal = gameModeStrings(strings.modes, offer.modeId).refusals[offer.refusal];
+  const { mixRefusal, suggested } = insteadOf(offer, offers);
+  if (mixRefusal !== undefined) {
+    const refusal = gameModeStrings(strings.modes, offer.modeId).refusals[mixRefusal];
     if (refusal !== undefined) return inMixPlace(refusal, mixPlace);
   }
-  const startable = offers.filter(({ canStart }) => canStart);
   const titleOf = (modeId: string) => gameModeStrings(strings.modes, modeId).title;
-  const mode = titleOf(offer.modeId);
-  if (startable.some(({ modeId }) => modeId === TOAST_MODE)) {
-    return fill(strings.hubToast, { mode, other: titleOf(TOAST_MODE) });
-  }
-  const other =
-    startable.find(({ modeId }) => modeId === FALLBACK_TOAST_MODE)?.modeId ??
-    startable[0]?.modeId ??
-    FALLBACK_TOAST_MODE;
-  return fill(strings.hubToastFallback, { mode, other: titleOf(other) });
+  return fill(suggested.first ? strings.hubToast : strings.hubToastFallback, {
+    mode: titleOf(offer.modeId),
+    other: titleOf(suggested.modeId),
+  });
 }
 
 /** A mode's Best result: out of its Round limit («Найкраще: 12 з 15»), or bare without one («Найкраще: 23»). */

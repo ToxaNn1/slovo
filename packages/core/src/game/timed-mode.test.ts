@@ -11,6 +11,7 @@ import {
   type Schedule,
 } from '../index';
 import { createMemoryContentPort } from '../testing';
+import { answerOutcome, gameEndOutcome } from './game';
 import { fakeClock, optionsOf, seededRandom, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -486,6 +487,30 @@ describe('the end of «На час»', () => {
       right: 3,
       onTarget: false,
     });
+  });
+
+  it('states a win for a time-up on target, none off target, and each answer with no Life to lose', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pick(app, false);
+    expect(answerOutcome(current(app))).toMatchObject({
+      kind: 'wrong',
+      sound: true,
+      lifeLost: false,
+    });
+    await pass(app, time, 60_000);
+    const missed = current(app).end;
+    if (missed === undefined) throw new Error('The Game is in play');
+    expect(gameEndOutcome(missed)).toBeUndefined();
+
+    await app.game.start('timed');
+    await pick(app, true);
+    await pass(app, time, 60_000);
+    const won = current(app).end;
+    if (won === undefined) throw new Error('The Game is in play');
+
+    expect(gameEndOutcome(won)).toEqual({ kind: 'won', of: won });
   });
 
   it('is off target with no answer at all', async () => {

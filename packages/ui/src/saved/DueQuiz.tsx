@@ -1,9 +1,9 @@
-import { stressLabel, type DueQuestion } from '@slovo/core';
+import { askedOutcome, stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
-import { useGameHaptics } from '../game/useGameHaptics';
+import { useGameFeedback } from '../game/useGameFeedback';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
@@ -130,7 +130,7 @@ export function DueQuizSheet({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const texts = strings.learning.dueQuiz;
-  const gameHaptics = useGameHaptics();
+  const playOutcome = useGameFeedback();
   const resultText = useResultText();
   const [place, setPlace] = useState(0);
   const [picked, setPicked] = useState<number | undefined>(undefined);
@@ -152,10 +152,8 @@ export function DueQuizSheet({
     if (question === undefined || picked !== undefined) return;
     setPicked(option);
     const right = option === question.right;
-    if (right) {
-      setKnown((was) => was + 1);
-      gameHaptics.rightAnswer();
-    } else gameHaptics.wrongAnswer();
+    if (right) setKnown((was) => was + 1);
+    playOutcome(askedOutcome({ right }));
     AccessibilityInfo.announceForAccessibility(right ? texts.answered.right : texts.answered.wrong);
     onAnswer(question, option);
   };

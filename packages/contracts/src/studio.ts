@@ -166,15 +166,21 @@ export function normScene(value: unknown): Scene {
   };
 }
 
-/** Any value as a Scenario; what the model wrote goes through here. One without scenes gets a word and `END_SCENE`. */
+/** Any value as a Scenario; what the model wrote goes through here. One not ending in `END_SCENE` gets it (and a word, when it has no scenes). */
 export function normScenario(value: unknown): Scenario {
   const input = record(value);
   // The model of #2238 nested the scenes in a `spec`; it may still.
   const spec = record(input['spec']);
   const given = input['scenes'] ?? spec['scenes'];
-  const scenes = (Array.isArray(given) ? given : []).map(normScene).slice(0, 14);
-  if (scenes.length === 0)
-    scenes.push(normScene({ text: 'Слово' }), { ...END_SCENE, options: [...END_SCENE.options] });
+  const raw: unknown[] = Array.isArray(given) ? given.slice(0, 14) : [];
+  const scenes = raw.map(normScene);
+  // A Scenario stored before #2608 marks its closing scene with `type: 'end'`.
+  const closed = scenes.at(-1)?.text === END_SCENE.text || record(raw.at(-1))['type'] === 'end';
+  if (!closed) {
+    if (scenes.length === 14) scenes.pop();
+    if (scenes.length === 0) scenes.push(normScene({ text: 'Слово' }));
+    scenes.push({ ...END_SCENE, options: [...END_SCENE.options] });
+  }
   return {
     title: text(input['title'], 120) || 'Сценарій',
     format: oneOf(FORMAT_KEYS, input['format'], 'auto'),
