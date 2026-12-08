@@ -15,6 +15,7 @@ import { useSubscribed } from '../opening';
 import { useOpenScreen } from '../use-open-screen';
 import { useOpenEntry } from '../entry-ahead';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { listFeedHref } from '../categories/list-feed-href';
 
 /**
  * A tile of the «SLOVO пропонує» rail or of its grid: marks the collection
@@ -95,7 +96,7 @@ export function useCuratedCollectionScreen(collectionId: string): CuratedCollect
     // The Entry route of Search opens the card through `entryCard`, with the way back named.
     openEntry: (entryId) => {
       if (curatedCollectionFeed) {
-        openScreen(`/curated-collection-feed/${collectionId}?from=${encodeURIComponent(entryId)}`);
+        openScreen(listFeedHref(`/curated-collection-feed/${collectionId}`, entryId));
         return;
       }
       openEntryScreen(entryId, `/search/${entryId}?back=${encodeURIComponent(name)}`);

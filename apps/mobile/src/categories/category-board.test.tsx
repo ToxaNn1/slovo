@@ -11,6 +11,7 @@ import CategoryScreen from '../app/category/[categoryId]';
 import EntryFromSearchScreen from '../app/search/[entryId]';
 import CategoryFeedScreen from '../app/category-feed/[categoryId]';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { EditionTabs } from '../shell/edition-tabs';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
 
@@ -413,6 +414,33 @@ describe("the Category's Feed", () => {
     await layOut();
     expect(screen.queryByTestId('category-feed-error')).not.toBeOnTheScreen();
     expect(cardAt(0).meaning).toHaveTextContent('Значення слова лагідний.');
+  });
+
+  it('opens on the Word tapped next after a way back, as the app keeps its tabs mounted (#2559)', async () => {
+    await open();
+    await renderApp(
+      {
+        _layout: () => <EditionTabs screenOptions={{ headerShown: false }} />,
+        index: () => null,
+        'category/[categoryId]': CategoryScreen,
+        'search/[entryId]': EntryFromSearchScreen,
+        'category-feed/[categoryId]': CategoryFeedScreen,
+      },
+      { shell: shellOf(), initialUrl: '/category/emotions-character' },
+    );
+    await settle();
+    await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_lahidnyi')));
+    await layOut();
+    await swipeUp();
+    expect(screen.getByText(/^Значення слова /)).toHaveTextContent('Значення слова тихий.');
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Емоції' })));
+    await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_sumyrnyi')));
+    await layOut();
+
+    expect(cardAt(0).meaning).toHaveTextContent('Значення слова сумирний.');
+    expect(screen.getByText(/^Значення слова /)).toHaveTextContent('Значення слова сумирний.');
+    expect(cardAt(0).kicker).toHaveTextContent('Категорія\u00a0· Емоції\u00a0· 1\u00a0з\u00a03');
   });
 
   it('leads back to the Category screen by its back tile, named for the Category', async () => {
