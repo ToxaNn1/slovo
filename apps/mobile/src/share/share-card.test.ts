@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ShareCardContent } from '@slovo/core';
+
 import {
   createShareFormatMemory,
+  shareCardFileName,
   shareCardImage,
   type ShareImagePorts,
   type ShareSheetResult,
@@ -120,5 +123,112 @@ describe('the Share Card format of a session', () => {
 
     memory.choose('story');
     expect(memory.format).toBe('story');
+  });
+});
+
+describe('naming the file of a Share Card', () => {
+  const content = (body: ShareCardContent['body']): ShareCardContent => ({
+    shows: 'w_00g2ap',
+    overline: 'СЛОВО ДНЯ',
+    label: '',
+    body,
+  });
+
+  it('names an Entry by its word, never by its id', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({
+        kind: 'word',
+        lemma: 'кунту́ш',
+        grammar: 'ім., ч. р.',
+        definition: 'Верхній одяг.',
+      }),
+    );
+
+    expect(name).toBe('SLOVO — кунтуш');
+  });
+
+  it('names an Idiom, a Correction, a Synonym Row and a Tip by what they show', () => {
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'idiom',
+          expression: 'бити байдики',
+          definition: '',
+          etymology: undefined,
+        }),
+      ),
+    ).toBe('SLOVO — бити байдики');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'correction',
+          nonStandardForm: 'приймати участь',
+          standardForm: 'брати участь',
+        }),
+      ),
+    ).toBe('SLOVO — брати участь');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({ kind: 'synonymRow', dominant: 'гарний', meaning: '', members: '' }),
+      ),
+    ).toBe('SLOVO — гарний');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'tip',
+          title: 'Наголос',
+          nonStandardForm: undefined,
+          standardForm: 'кропива́',
+        }),
+      ),
+    ).toBe('SLOVO — Наголос');
+  });
+
+  it('names a milestone by its headline and a Weekly Recap by its title', () => {
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'milestone',
+          title: 'Новий рівень у SLOVO',
+          headline: 'Рівень 5',
+          detail: 'Знавець',
+        }),
+      ),
+    ).toBe('SLOVO — Рівень 5');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({ kind: 'weeklyRecap', title: 'Мій тиждень у SLOVO', numbers: [] }),
+      ),
+    ).toBe('SLOVO — Мій тиждень у SLOVO');
+  });
+
+  it('names a Correction without its stress marks', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({ kind: 'correction', nonStandardForm: 'ви́падок', standardForm: 'випа́док' }),
+    );
+
+    expect(name).toBe('SLOVO — випадок');
+  });
+
+  it('keeps out the characters a file name cannot hold', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({
+        kind: 'idiom',
+        expression: 'хто/що?  «так: ні»',
+        definition: '',
+        etymology: undefined,
+      }),
+    );
+
+    expect(name).toBe('SLOVO — хто що «так ні»');
   });
 });

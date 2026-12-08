@@ -1,3 +1,4 @@
+import type { ShareCardContent } from '@slovo/core';
 import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
 import { shareImage } from '@slovo/ui/tokens';
 
@@ -12,6 +13,41 @@ export interface ShareImagePorts {
   keepInCache(file: string, name: string): Promise<string>;
   /** Opens the system share sheet with the file and resolves once the reader closes it. */
   openShareSheet(url: string): Promise<ShareSheetResult>;
+}
+
+/** What a Share Card shows, in words: its word, expression, standard form, Synonym Row, Tip, milestone or week. */
+function shownInWords(body: ShareCardContent['body']): string {
+  switch (body.kind) {
+    case 'word':
+      return body.lemma;
+    case 'idiom':
+      return body.expression;
+    case 'correction':
+      return body.standardForm;
+    case 'synonymRow':
+      return body.dominant;
+    case 'tip':
+    case 'weeklyRecap':
+      return body.title;
+    case 'milestone':
+      return body.headline;
+  }
+}
+
+/**
+ * The name of a Share Card's file, without its extension: the brand and what
+ * the card shows in words, e.g. «SLOVO — кунтуш», never an Entry's id (app pass
+ * 07.12). Stress marks drop out and the characters a file name cannot hold become spaces.
+ */
+export function shareCardFileName(brand: string, content: ShareCardContent): string {
+  const shown = shownInWords(content.body)
+    .normalize('NFD')
+    .replace(/\u0301/g, '')
+    .normalize('NFC')
+    .replace(/[/\\:*?"<>|\p{Cc}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${brand} — ${shown}`;
 }
 
 /**

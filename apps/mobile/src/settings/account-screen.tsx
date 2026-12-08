@@ -141,7 +141,11 @@ function AccountContent({
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID="account-scroll"
-        contentContainerStyle={[styles.content, { paddingBottom: bottomRoom }]}
+        contentContainerStyle={[
+          styles.content,
+          state.status === 'signed-in' && styles.contentFillsScreen,
+          { paddingBottom: bottomRoom },
+        ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
@@ -477,8 +481,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
-  // The content fills the screen at least, so the signed-in actions sit at its bottom.
-  content: { flexGrow: 1, paddingHorizontal: space[5] },
+  content: { paddingHorizontal: space[5] },
+  // Signed in, the content fills the screen at least, so the actions sit at its bottom. Signed
+  // out it ends at «НАДІСЛАТИ КОД», so scrolling to its end stops there, not at empty room
+  // that put the email field under the header on an SE (app pass 07.12).
+  contentFillsScreen: { flexGrow: 1 },
   header: { paddingTop: space[2], paddingBottom: space[5] },
   form: { gap: space[4] },
   signedIn: { flexGrow: 1, gap: space[4] },

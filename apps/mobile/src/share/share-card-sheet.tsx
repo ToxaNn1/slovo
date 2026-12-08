@@ -5,7 +5,7 @@ import { ShareSheet } from '@slovo/ui';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import type { ShareCard } from '../shell-value';
-import { sessionShareFormat } from './share-card';
+import { sessionShareFormat, shareCardFileName } from './share-card';
 
 /**
  * The share sheet over the Share Card of `subject`, in the format chosen last
@@ -49,7 +49,7 @@ export function ShareCardSheet({
         sessionShareFormat.choose(format);
       }}
       onShare={(view, format) =>
-        share(view, `share-card-${content.shows.replaceAll(':', '-')}`, format, () => {
+        share(view, shareCardFileName(edition.displayName, content), format, () => {
           void composition.analytics.shareCardShared(kind);
         })
       }
