@@ -2,6 +2,8 @@ import { ONBOARDING_STEPS } from '@slovo/contracts';
 import type { AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
+import { notificationHourKey } from './keys/notification-hour-key';
+import { settingKey } from './keys/setting-key';
 
 /** «Онбординг і налаштування» from PostHog: the funnel, the settings chosen and the NPS. */
 export type OnboardingChoices = Omit<AnalyticsOnboardingChoices, 'fetchedAt'>;
@@ -13,13 +15,11 @@ export type NotificationHour = OnboardingChoices['notificationHours'][number];
 export function notificationHoursOf(rows: readonly AnalyticsRow[]): NotificationHour[] {
   const hours = new Map<number, { word: number; reminder: number }>();
   for (const { key, count } of rows) {
-    const [slot, hour] = key.split(' ');
-    const at = Number(hour);
-    if ((slot !== 'word' && slot !== 'reminder') || !Number.isInteger(at) || at < 0 || at > 23)
-      continue;
-    const counts = hours.get(at) ?? { word: 0, reminder: 0 };
-    counts[slot] += count;
-    hours.set(at, counts);
+    const parsed = notificationHourKey.parse(key);
+    if (parsed === undefined) continue;
+    const counts = hours.get(parsed.hour) ?? { word: 0, reminder: 0 };
+    counts[parsed.slot] += count;
+    hours.set(parsed.hour, counts);
   }
   return [...hours].sort(([a], [b]) => a - b).map(([hour, counts]) => ({ hour, ...counts }));
 }
@@ -111,10 +111,10 @@ export function funnelOf(
 export function settingsOf(rows: readonly AnalyticsRow[]): SettingChoices[] {
   const values = new Map<string, AnalyticsRow[]>();
   for (const { key, count } of rows) {
-    const space = key.indexOf(' ');
-    if (space <= 0) continue;
-    const setting = key.slice(0, space);
-    values.set(setting, [...(values.get(setting) ?? []), { key: key.slice(space + 1), count }]);
+    const parsed = settingKey.parse(key);
+    if (parsed === undefined) continue;
+    const { setting, value } = parsed;
+    values.set(setting, [...(values.get(setting) ?? []), { key: value, count }]);
   }
   return SHOWN_SETTINGS.map((setting) => ({
     setting,

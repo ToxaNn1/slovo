@@ -4,17 +4,16 @@ import {
   FreestyleRequestSchema,
   RatingSchema,
   SIZES,
+  STUDIO_UPLOAD_BYTES,
 } from '@slovo/contracts/studio';
-import { desc, eq } from 'drizzle-orm';
-import { Hono } from 'hono';
+import { desc } from 'drizzle-orm';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
-import { studioFreestyles, studioGenerations } from '../../database/schema';
-import { entryOf, scenarioFreestyle } from '../generation/scenario-video';
+import { studioFreestyles } from '../../database/schema';
 import { bodyOf } from '../request-body';
-import { BROWSER_VIDEO_BYTES } from '../render/render-routes';
-import { createFreestyleSteps } from './freestyle-routes-steps';
+import { createFreestyles, type Repaired } from './freestyle';
 import {
   createFreestyleStore,
   Id,
@@ -32,6 +31,20 @@ const REPAIR_SPENT =
 
 const SizeSchema = z.strictObject({ size: z.enum(SIZES) });
 
+/** A free-style outcome as HTTP: `status` for a step that began. */
+function answer(c: Context, outcome: Repaired, status: 201 | 202) {
+  switch (outcome.kind) {
+    case 'started':
+      return c.json(outcome.item, status);
+    case 'refused':
+      return c.json(outcome.refusal, 429);
+    case 'missing':
+      return c.json(NOT_FOUND, 404);
+    case 'spent':
+      return c.json({ code: 'REPAIR_SPENT', message: REPAIR_SPENT }, 409);
+  }
+}
+
 /**
  * «Нове відео в довільному стилі» (ticket #2256): a prompt becomes one
  * drawing module the model writes, checked before it is stored and run in a
@@ -44,7 +57,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
   const { db } = database;
   const store = createFreestyleStore({ database, ports, queue });
   const { itemOf, rowOf, update } = store;
-  const { start, rewrite, repair } = createFreestyleSteps({ database, ports, steps }, store);
+  const freestyles = createFreestyles({ database, ports, steps }, store);
 
   return (
     new Hono()
@@ -74,52 +87,27 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
       .post('/freestyle', async (c) => {
         const parsed = await bodyOf(c.req.raw, FreestyleRequestSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const answer = await start(parsed.data, null);
-        return c.json(answer.body, answer.status);
+        return answer(c, await freestyles.start(parsed.data), 201);
       })
 
       // A Scenario's video (#2333 parity): the free-style pipeline, the Scenario its prompt.
       .post('/generations/:id/scenarios/:index/video', async (c) => {
-        const index = Number(c.req.param('index'));
-        const id = c.req.param('id');
-        if (!Id.safeParse(id).success || !Number.isInteger(index)) return c.json(NOT_FOUND, 404);
-        const [generation] = await db
-          .select()
-          .from(studioGenerations)
-          .where(eq(studioGenerations.id, id));
-        const subject = generation?.request.subject;
-        const scenario = generation?.scenarios[index];
-        if (generation?.status !== 'ready' || subject?.kind !== 'word' || scenario === undefined)
-          return c.json(NOT_FOUND, 404);
-        const request = scenarioFreestyle({
-          request: generation.request,
-          lemma: subject.lemma,
-          entry: await entryOf(database, subject.wordId),
-          scenario,
-        });
-        const answer = await start(request, { generationId: generation.id, scenario: index });
-        return c.json(answer.body, answer.status);
+        const id = Id.safeParse(c.req.param('id'));
+        if (!id.success) return c.json(NOT_FOUND, 404);
+        const started = await freestyles.fromScenario(id.data, Number(c.req.param('index')));
+        return answer(c, started, 201);
       })
 
       .post('/freestyle/:id/rewrite', async (c) => {
         const parsed = await bodyOf(c.req.raw, FreestyleNoteSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const found = await rowOf(c.req.param('id'));
-        if (found?.status !== 'ready') return c.json(NOT_FOUND, 404);
-        const answer = await rewrite(found, parsed.data.note);
-        return c.json(answer.body, answer.status);
+        return answer(c, await freestyles.rewrite(c.req.param('id'), parsed.data.note), 202);
       })
 
       .post('/freestyle/:id/repair', async (c) => {
         const parsed = await bodyOf(c.req.raw, FreestyleErrorReportSchema);
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const found = await rowOf(c.req.param('id'));
-        if (found?.status !== 'ready') return c.json(NOT_FOUND, 404);
-        if (found.repaired || found.version !== parsed.data.version) {
-          return c.json({ code: 'REPAIR_SPENT', message: REPAIR_SPENT }, 409);
-        }
-        const answer = await repair(found, parsed.data.error);
-        return c.json(answer.body, answer.status);
+        return answer(c, await freestyles.repair(c.req.param('id'), parsed.data), 202);
       })
 
       .post('/freestyle/:id/rating', async (c) => {
@@ -155,7 +143,7 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
       .put(
         '/freestyle/renders/:id/video',
         bodyLimit({
-          maxSize: BROWSER_VIDEO_BYTES,
+          maxSize: STUDIO_UPLOAD_BYTES,
           onError: (c) => c.json({ code: 'TOO_LARGE' }, 413),
         }),
         async (c) => {

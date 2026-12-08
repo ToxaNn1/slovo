@@ -9,22 +9,13 @@ import {
   type Size,
   type Source,
 } from '@slovo/contracts/studio';
-import type { Clock } from '@slovo/server-core';
 import { eq, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { Database } from '../../database/database';
-import {
-  studioFreestyles,
-  studioGenerations,
-  studioRenders,
-  studioSources,
-} from '../../database/schema';
-import { freestyleCaption } from '../freestyle/caption';
+import { studioFreestyles, studioRenders, studioSources } from '../../database/schema';
 import { freestyleVideoOf } from '../freestyle/video';
-import type { StudioLimits } from '../limits/studio-limits';
 import type { StudioPorts } from '../studio-ports';
-import { type FinishedRender, plainCaption, sourceTitle } from '../telegram/group-post';
 
 export type RenderRow = typeof studioRenders.$inferSelect;
 type SourceRow = typeof studioSources.$inferSelect;
@@ -37,9 +28,6 @@ export interface RenderBase {
   readonly createdAt: string;
   readonly state: RenderState;
 }
-
-/** What the group post says of a Render's subject. */
-export type Posted = Omit<FinishedRender, 'size' | 'video'>;
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -56,15 +44,13 @@ export interface Found {
 }
 
 /**
- * What a Render renders, described once per kind: which column names it, what
- * the group post says of it and how the API shows its Render.
+ * What a Render renders, described once per kind: which column names it and
+ * how the API shows its Render.
  */
 export interface RenderSubject<Shown> {
   /** The column naming the subject: set on the rows of this kind only. */
   readonly column: AnyPgColumn;
   readonly idOf: (row: RenderRow) => string | null;
-  /** Undefined once the subject is gone. */
-  readonly posted: (row: RenderRow) => Promise<Posted | undefined>;
   /** Undefined once the subject is gone. */
   readonly shown: (row: RenderRow, base: RenderBase) => Promise<Shown | undefined>;
 }
@@ -80,18 +66,10 @@ export interface RenderableSubject<Ask, Shown> extends RenderSubject<Shown> {
 
 export interface RenderSubjectsDependencies {
   readonly database: Database;
-  readonly clock: Clock;
-  readonly ports: Pick<StudioPorts, 'files' | 'writer'>;
-  /** The month's budget a free-style video's caption is asked within. */
-  readonly limits: Pick<StudioLimits, 'spend'>;
-  /** A page of the studio by its path, for the group post's link. */
-  readonly studioUrl: (path: string) => string;
+  readonly ports: Pick<StudioPorts, 'files'>;
   /** The build of the free-style runtime: part of a free-style Render's revision. */
   readonly freestyleRuntime: string;
 }
-
-/** The longest idea a group post names as its word. */
-const WORD_CHARACTERS = 60;
 
 /** The table's checks keep the size to the contract's values. */
 export const sizeOf = (size: string): Size => SIZES.find((known) => known === size) ?? '9:16';
@@ -121,14 +99,7 @@ function idIn(row: RenderRow, id: string | null): string {
  * with our overlay, a free-style video, and a Scenario, kept only for the
  * done Renders made before a Scenario's video became a free-style one.
  */
-export function renderSubjects({
-  database,
-  clock,
-  ports,
-  limits,
-  studioUrl,
-  freestyleRuntime,
-}: RenderSubjectsDependencies) {
+export function renderSubjects({ database, ports, freestyleRuntime }: RenderSubjectsDependencies) {
   const { db } = database;
 
   const overlay: RenderableSubject<OverlayAsk, OverlayRender> = {
@@ -170,18 +141,6 @@ export function renderSubjects({
         .from(studioSources)
         .where(eq(studioSources.id, idIn(row, row.sourceId)));
       return source === undefined || row.overlay === null ? 0 : overlaySeconds(source, row.overlay);
-    },
-    async posted(row) {
-      const [source] = await db
-        .select({ name: studioSources.name })
-        .from(studioSources)
-        .where(eq(studioSources.id, idIn(row, row.sourceId)));
-      if (source === undefined) return undefined;
-      return {
-        title: sourceTitle(source.name),
-        scenario: plainCaption(row.overlay?.text?.text ?? ''),
-        historyUrl: studioUrl('/overlay'),
-      };
     },
     async shown(row, base) {
       const [source] = await db
@@ -228,55 +187,12 @@ export function renderSubjects({
         .where(eq(studioFreestyles.id, idIn(row, row.freestyleId)));
       return found?.request.seconds ?? 0;
     },
-    async posted(row) {
-      const freestyleId = idIn(row, row.freestyleId);
-      const [found] = await db
-        .select({ request: studioFreestyles.request, caption: studioFreestyles.caption })
-        .from(studioFreestyles)
-        .where(eq(studioFreestyles.id, freestyleId));
-      if (found === undefined) return undefined;
-      const { prompt, post } = found.request;
-      if (post !== null) {
-        // A Reading's video: its title is the prompt's first line, its caption the Reading's.
-        const [title = ''] = prompt.split('\n');
-        return {
-          title: title.slice(0, WORD_CHARACTERS),
-          scenario: post,
-          historyUrl: studioUrl('/history'),
-        };
-      }
-      const title = prompt.slice(0, WORD_CHARACTERS);
-      const ready = await freestyleCaption(
-        { database, writer: ports.writer, now: () => clock.now(), limits },
-        { id: freestyleId, prompt, caption: found.caption },
-      ).catch(() => undefined);
-      return {
-        title,
-        scenario: ready === undefined ? plainCaption(title === prompt ? '' : prompt) : { ready },
-        historyUrl: studioUrl('/history'),
-      };
-    },
     shown: (row, base) => Promise.resolve({ ...base, freestyleId: idIn(row, row.freestyleId) }),
   };
 
   const scenario: RenderSubject<Render> = {
     column: studioRenders.generationId,
     idOf: (row) => row.generationId,
-    async posted(row) {
-      const generationId = idIn(row, row.generationId);
-      const [generation] = await db
-        .select({ request: studioGenerations.request, scenarios: studioGenerations.scenarios })
-        .from(studioGenerations)
-        .where(eq(studioGenerations.id, generationId));
-      const found = row.scenario === null ? undefined : generation?.scenarios[row.scenario];
-      if (generation === undefined || found === undefined) return undefined;
-      const { subject } = generation.request;
-      return {
-        title: subject.kind === 'word' ? subject.lemma : subject.text.slice(0, WORD_CHARACTERS),
-        scenario: found,
-        historyUrl: studioUrl(`/generations/${encodeURIComponent(generationId)}`),
-      };
-    },
     shown: (row, base) =>
       Promise.resolve(
         row.scenario === null

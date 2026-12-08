@@ -10,7 +10,8 @@ import { createRenderLife, type Locked, type Tell } from './render-queue-life';
 import { createRenderKinds, type ListFilter } from './render-queue-renders';
 import { createRenderReport } from './render-queue-report';
 import { createRenderStates } from './render-queue-states';
-import { type RenderRow as Row, renderSubjects } from './render-subjects';
+import type { RenderPost } from './render-post';
+import { renderSubjects } from './render-subjects';
 
 export type { PostAgainRefusal } from './render-queue-group-post';
 export { RENDER_ERRORS } from './render-queue-life';
@@ -20,14 +21,13 @@ export { DEFAULT_RENDER_SECONDS } from './render-queue-states';
 export interface RenderQueueDependencies {
   readonly database: Database;
   readonly clock: Clock;
-  /** The writer writes a free-style video's caption for its group post. */
-  readonly ports: Pick<StudioPorts, 'files' | 'renderer' | 'messenger' | 'writer'>;
+  readonly ports: Pick<StudioPorts, 'files' | 'renderer'>;
   /** The server-render lock and the month's minutes; the owner hears of a failed render through them. */
-  readonly limits: StudioLimits;
+  readonly limits: Pick<StudioLimits, 'serverRender' | 'tell'>;
   /** The URL `studio-render` reports progress and the outcome to. */
   readonly callbackUrl: string;
-  /** A page of the studio by its path, `/generations/<id>` say, for the group post's link. */
-  readonly studioUrl: (path: string) => string;
+  /** The group post (`createRenderPost`): every done Render is handed to it once. */
+  readonly post: RenderPost;
   /**
    * The build of the free-style runtime this deploy renders with
    * (`readRuntimeBuild`): part of a free-style Render's revision, so a
@@ -41,9 +41,10 @@ export interface RenderQueueDependencies {
  * `studio_renders`: one server render at a time, inside every guard. The
  * guards are checked on every call, so a client asking for its Render moves
  * the queue on: a render past 10 minutes is tried once more, then fails and
- * the browser renders it. It only wires its private parts: the Render's life
- * (the one writer of its `status`), the queue moving on, the Renders' states,
- * the group post, the reports and the Renders of each kind.
+ * the browser renders it. It ends at «Render done»: the group post reacts to
+ * that (`post`). It only wires its private parts: the Render's life (the one
+ * writer of its `status`), the queue moving on, the Renders' states, the
+ * hand-over to the group post, the reports and the Renders of each kind.
  */
 export function createRenderQueue({
   database,
@@ -51,21 +52,12 @@ export function createRenderQueue({
   ports,
   limits,
   callbackUrl,
-  studioUrl,
+  post,
   freestyleRuntime,
 }: RenderQueueDependencies) {
-  const subjects = renderSubjects({
-    database,
-    clock,
-    ports,
-    limits,
-    studioUrl,
-    freestyleRuntime,
-  });
+  const subjects = renderSubjects({ database, ports, freestyleRuntime });
   /** The kinds the queue still renders; a Scenario's Render is only shown and posted again. */
   const renderable = [subjects.overlay, subjects.freestyle] as const;
-  const subjectOf = (row: Row) =>
-    [...renderable, subjects.scenario].find((subject) => subject.idOf(row) !== null);
 
   /** Every write of the queue runs one at a time. */
   const locked: Locked = (work) =>
@@ -90,7 +82,7 @@ export function createRenderQueue({
     tell,
   });
   const states = createRenderStates({ database, clock, ports });
-  const groupPost = createRenderGroupPost({ database, ports, subjectOf, states });
+  const groupPost = createRenderGroupPost({ database, post, states });
   const { rendersOf, listOf } = createRenderKinds({
     database,
     clock,

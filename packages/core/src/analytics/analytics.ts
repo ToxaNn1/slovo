@@ -1,5 +1,7 @@
 import {
   FeatureSwitchesSchema,
+  type AnalyticsEventName,
+  type AnalyticsEventProperty,
   type EntryKind,
   type FeatureSwitch,
   type OnboardingStepKind,
@@ -30,8 +32,21 @@ export interface EntryEventProperties {
 /** The Sign-in method of a sign-in: a Sign-in code, Sign in with Google or Sign in with Apple. */
 export type SignInMethod = 'signInCode' | 'google' | 'apple';
 
+/**
+ * The events of the catalogue (`ANALYTICS_EVENT_PROPERTIES` of the contracts),
+ * each with properties of its own list alone: an event or a property renamed
+ * there and not here, or here and not there, fails to compile.
+ */
+type Catalogued<
+  T extends Record<AnalyticsEventName, object> & {
+    readonly [E in keyof T]: E extends AnalyticsEventName
+      ? { readonly [P in keyof T[E]]: P extends AnalyticsEventProperty<E> ? T[E][P] : never }
+      : never;
+  },
+> = T;
+
 /** The Analytics events the Core emits (ADR 0068), each with its properties. */
-export interface AnalyticsEvents {
+export type AnalyticsEvents = Catalogued<{
   readonly seen: EntryEventProperties;
   readonly known: EntryEventProperties;
   readonly unknown: EntryEventProperties;
@@ -177,7 +192,7 @@ export interface AnalyticsEvents {
   };
   /** The app was opened, once per Visit: where from, never what it opened. */
   readonly appOpened: { readonly entryPoint: AppEntryPoint };
-}
+}>;
 
 /** Where the app was opened from: its icon, the widget, a notification or a Collection Link. */
 export type AppEntryPoint = 'icon' | OutsideEntryPoint;
