@@ -1,6 +1,8 @@
 import {
+  BROWSER_FALLBACK_AFTER_SECONDS,
   FreestyleRequestSchema,
   GroupPostResultSchema,
+  RENDER_MAX_SECONDS,
   STUDIO_RENDER_SECRET_HEADER,
   type FreestyleRender,
   type RenderCallback,
@@ -364,6 +366,11 @@ describe('the guards of the server render', () => {
 });
 
 describe('the browser fallback', () => {
+  it('offers the browser render before the server gives a render up', () => {
+    expect(BROWSER_FALLBACK_AFTER_SECONDS).toBeGreaterThan(0);
+    expect(BROWSER_FALLBACK_AFTER_SECONDS).toBeLessThan(RENDER_MAX_SECONDS);
+  });
+
   const mp4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 
   it('keeps the MP4 the browser made, labelled as made in the browser', async () => {
