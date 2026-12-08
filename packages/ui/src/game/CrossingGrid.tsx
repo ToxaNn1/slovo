@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, {
+  Easing,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -24,6 +25,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   crossingCrosswordLayout,
   crosswordLayout,
+  gameMotion,
   minTouchTarget,
   motion,
   offsetShadow,
@@ -223,6 +225,9 @@ const Cell = memo(function Cell({
   const reduceMotion = useReduceMotion();
   const scale = useSharedValue(1);
   const shownSolved = useRef(cell.solved);
+  // How far above its place the letter is, while a hint's letter drops in.
+  const fall = useSharedValue(0);
+  const shownLetter = useRef(cell.letter);
   // A cell smaller than a touch target catches the finger in the gaps around it too, up to
   // half of each gap, so two cells never share a touch.
   const reach = Math.min(crossingCrosswordLayout.cellGap / 2, (minTouchTarget - side) / 2);
@@ -241,12 +246,28 @@ const Cell = memo(function Cell({
       withTiming(1, POP_UP),
     );
   }, [cell.solved, reduceMotion, scale]);
+  // A letter that comes into an open cell is a hint's: it drops in from above (app pass 07.12).
+  useEffect(() => {
+    const before = shownLetter.current;
+    shownLetter.current = cell.letter;
+    if (before !== undefined || cell.letter === undefined || cell.solved || reduceMotion) return;
+    fall.value = -gameMotion.letterDrop.rise;
+    fall.value = withTiming(0, {
+      duration: gameMotion.letterDrop.duration,
+      easing: Easing.out(Easing.quad),
+      reduceMotion: ReduceMotion.Never,
+    });
+  }, [cell.letter, cell.solved, reduceMotion, fall]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const ink = cell.solved ? colors.onAccent : colors.ink;
   const { fontScale } = useWindowDimensions();
   const border = cell.current ? crosswordLayout.ring : 0;
   const digits = cell.number === undefined ? 0 : String(cell.number).length;
   const cellLayout = cellInk(side, letterSize, fontScale, digits, border, radius, numberLeast);
+  const dropStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: fall.value }],
+    opacity: fall.value === 0 ? 1 : 1 + fall.value / gameMotion.letterDrop.rise,
+  }));
   const numberPlace =
     cellLayout.number.kind === 'corner'
       ? { left: cellLayout.number.left, top: cellLayout.number.top }
@@ -273,18 +294,20 @@ const Cell = memo(function Cell({
         ]}
       >
         {/* The number goes last, over the letter, so nothing covers it. */}
-        <Text
-          {...voice}
-          {...roleTextSize('crosswordCellLetter')}
-          style={[
-            typeStyle('crosswordCellLetter', tokens),
-            roleAt('crosswordCellLetter', letterSize),
-            { color: ink },
-            cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
-          ]}
-        >
-          {cell.letter ?? ''}
-        </Text>
+        <Animated.View style={dropStyle}>
+          <Text
+            {...voice}
+            {...roleTextSize('crosswordCellLetter')}
+            style={[
+              typeStyle('crosswordCellLetter', tokens),
+              roleAt('crosswordCellLetter', letterSize),
+              { color: ink },
+              cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
+            ]}
+          >
+            {cell.letter ?? ''}
+          </Text>
+        </Animated.View>
         {cell.number !== undefined && (
           <Text
             {...roleTextSize('crosswordCellNumber')}

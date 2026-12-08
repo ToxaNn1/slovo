@@ -14,6 +14,7 @@ import {
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { DigitText } from '../primitives/DigitText';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /** A place of a Daily Crossword's small grid: dark where no word reads through, else a cell with the letter in it, if any. */
 export type CrosswordMiniCell =
@@ -286,12 +287,13 @@ function SolvedBody({
           ))}
         </View>
         <View style={styles.lines}>
-          <DigitText
+          {/* Whole words even at the largest text: «Розгадан / о» broke (app pass 07.12, A-18). */}
+          <WholeWordsText
             {...roleTextSize('crosswordCardMark')}
+            text={state.mark}
+            typeRole="crosswordCardMark"
             style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
-          >
-            {state.mark}
-          </DigitText>
+          />
           {state.result === undefined ? null : (
             <Text
               {...roleTextSize('crosswordCardLine')}

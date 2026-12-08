@@ -16,10 +16,18 @@ import {
   useTokens,
   useUndoToast,
   XpPill,
+  useRevealInScroll,
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
-import { memo, useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type HostInstance,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
@@ -161,10 +169,15 @@ function ModeScreen({
     setPicked(modeId);
     keepGameMode(modeId);
   }, []);
+  // A mode picked near the screen's edge opens its card past it: the list follows (B-14).
+  const { ref, onScroll, reveal } = useRevealInScroll();
   let place = 0;
   return (
     <View testID="game-modes" style={styles.screen}>
       <ScrollView
+        ref={ref}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.modes}
@@ -199,6 +212,8 @@ function ModeScreen({
                   key={offer.modeId}
                   offer={offer}
                   chosen={offer.modeId === chosen}
+                  revealed={offer.modeId === chosen && offer.modeId === picked}
+                  onReveal={reveal}
                   mixPlace={mixPlace}
                   cascadeIndex={place++}
                   onPick={pick}
@@ -221,6 +236,8 @@ function ModeScreen({
 const HubModeRow = memo(function HubModeRow({
   offer,
   chosen,
+  revealed,
+  onReveal,
   mixPlace,
   cascadeIndex,
   onPick,
@@ -228,26 +245,35 @@ const HubModeRow = memo(function HubModeRow({
 }: {
   offer: GameModeOffer;
   chosen: boolean;
+  /** Chosen by a tap here, so its card scrolls into sight. */
+  revealed: boolean;
+  onReveal: (row: HostInstance | null) => void;
   mixPlace: ReturnType<typeof useShown>['mixPlace'];
   cascadeIndex: number;
   onPick: (modeId: string) => void;
   onPlay: (offer: GameModeOffer) => void;
 }) {
   const row = gameHubMode(offer, strings, mixPlace);
+  const shown = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (revealed) onReveal(shown.current);
+  }, [revealed, onReveal]);
   return (
-    <GameHubMode
-      testID={`game-mode-${offer.modeId}`}
-      {...row}
-      mark={chosen ? 'chosen' : row.mark}
-      play={strings.hubRow.play}
-      cascadeIndex={cascadeIndex}
-      onChoose={() => {
-        onPick(offer.modeId);
-      }}
-      onPlay={() => {
-        onPlay(offer);
-      }}
-    />
+    <View ref={shown} collapsable={false}>
+      <GameHubMode
+        testID={`game-mode-${offer.modeId}`}
+        {...row}
+        mark={chosen ? 'chosen' : row.mark}
+        play={strings.hubRow.play}
+        cascadeIndex={cascadeIndex}
+        onChoose={() => {
+          onPick(offer.modeId);
+        }}
+        onPlay={() => {
+          onPlay(offer);
+        }}
+      />
+    </View>
   );
 });
 

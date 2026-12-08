@@ -497,3 +497,13 @@ export const roundShort = {
   bannerTop: 36,
   bannerBottom: 16,
 } as const;
+
+/**
+ * Motion of the Games (app pass 07.12): the «ФІНІШ» counts its right answers
+ * up from 0 in `countUp`; a crossword hint's letter drops into its square in
+ * `letterDrop`, from `letterDrop.rise` points above.
+ */
+export const gameMotion = {
+  countUp: { duration: 500 },
+  letterDrop: { duration: 180, rise: 10 },
+} as const;

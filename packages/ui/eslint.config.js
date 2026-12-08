@@ -85,6 +85,7 @@ export default [
       'src/game/VowelRound.tsx',
       'src/onboarding/OnboardingStep.tsx',
       'src/onboarding/OnboardingVoiceList.tsx',
+      'src/onboarding/RarityTestMotion.tsx',
       'src/onboarding/SplashOverlay.tsx',
       'src/progress/ActiveDaysCalendar.tsx',
       'src/progress/BadgeStamp.tsx',

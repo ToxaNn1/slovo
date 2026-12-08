@@ -201,11 +201,14 @@ export const onboardingLayout = {
   minHeroHeight: 260,
   /**
    * A window under `below` points tall (iPhone SE, 667): the red top may get
-   * as short as `minHeroHeight`, a step's buttons sit `gap` apart and keep
-   * `bottom` under them, where no home indicator is, so «Рівень» shows its
-   * five answers and «Пізніше» whole (app pass 06.12).
+   * as short as `minHeroHeight`, a step's buttons start `top` under the
+   * question, sit `gap` apart and keep `bottom` under them, where no home
+   * indicator is, so «Рівень» shows its five answers and «Пізніше» whole,
+   * clear of the screen's edge (app pass 06.12, 07.12). «Звідки?» has more
+   * answers than the window holds: they scroll, and the scroll's bar shows
+   * as the step opens so the answers under the edge are seen to be there.
    */
-  short: { below: 700, minHeroHeight: 220, gap: 8, bottom: 16 },
+  short: { below: 700, minHeroHeight: 192, top: 6, gap: 8, bottom: 24 },
   /**
    * The least room a step's dots and question keep between the red top and
    * its pinned buttons: with less (a small phone at the largest text sizes)
@@ -220,9 +223,17 @@ export const onboardingLayout = {
    * puts it there, so its turned left end is never cut by the screen's edge.
    */
   shout: { left: 24, top: 96, turn: -8, flyFrom: -120 },
-  /** The Mascot's corner, less its own padding, and its figure's width. */
-  mascot: { right: 10, top: 270, width: 140 },
-  dot: { height: 8, width: 14, currentWidth: 34, gap: 6, skew: '-20deg' },
+  /**
+   * The Mascot's corner, less its own padding, and its figure's width; a
+   * shout word lowered beside it ends `clear` before it, at the board's size,
+   * so its last letter never meets the horn (app pass 08.12, №28).
+   */
+  mascot: { right: 10, top: 270, width: 140, clear: 24 },
+  /**
+   * The step dots; the current one, wider, fills from left to right in
+   * `fill` ms as its step opens (app pass 07.12).
+   */
+  dot: { height: 8, width: 14, currentWidth: 34, gap: 6, skew: '-20deg', fill: 250 },
   side: 24,
   contentTop: 6,
   gap: 14,
@@ -265,6 +276,13 @@ export const rarityTestLayout = {
   noteWidth: 240,
   /** Where the big number sits, off the card's top right corner, which cuts it. */
   number: { right: -14, top: -40 },
+  /**
+   * The test's motion (app pass 07.12): an answered Word slides out sideways
+   * and the next rises in, in `swap` ms, and the buttons take no tap until it
+   * has, so a quick second tap never answers a Word not yet seen; the result's
+   * bars light one after another, `barStagger` ms apart, each in `barLight` ms.
+   */
+  motion: { swap: 220, barStagger: 60, barLight: 200 },
 } as const;
 
 /**

@@ -40,6 +40,24 @@ import { TimePickerSheet, timePickerAvailable } from '../notifications/time-pick
 const { onboarding: strings } = editionStrings;
 
 /**
+ * The app under the onboarding: VoiceOver skips it while the onboarding is
+ * open, as the onboarding's own modal hides only its siblings (app pass 07.12).
+ */
+export function BehindOnboarding({ children }: { children: ReactNode }) {
+  const { onboarding } = useComposition();
+  const open = useSubscribed(onboarding, (module) => module.state.status !== 'finished');
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      accessibilityElementsHidden={open}
+      importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
  * The onboarding adapter: it draws the step the Core onboarding is
  * on, over the Feed, and passes the taps to it. The Core holds the steps,
  * their order, what each answer sets and the rule that ends them.
@@ -47,6 +65,7 @@ const { onboarding: strings } = editionStrings;
 export function Onboarding() {
   const { onboarding } = useComposition();
   const state = useSubscribed(onboarding, (module) => module.state);
+  const { colors } = useTokens();
   if (state.status === 'finished') return null;
   const { step } = state;
   const next = () => {
@@ -156,8 +175,12 @@ export function Onboarding() {
     );
   }
   return (
-    // Modal, so VoiceOver stays out of the Feed and the tabs behind it.
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+    // Modal, so VoiceOver stays out of the Feed and the tabs behind it. Opaque, as each step after
+    // the first fades in from clear: the Feed and the tabs never show through between two steps.
+    <View
+      style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
+      accessibilityViewIsModal
+    >
       {shown}
     </View>
   );

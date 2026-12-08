@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -12,13 +12,28 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type AnimatedStyle,
+} from 'react-native-reanimated';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { minTouchTarget, onboardingLayout, roleTextSize, space, typeStyle } from '../tokens';
+import {
+  minTouchTarget,
+  onboardingLayout,
+  roleTextSize,
+  space,
+  typeRoles,
+  typeStyle,
+} from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import type { OnboardingStepArtPlace } from './OnboardingStepLayout';
 
 const { shout: shoutAt, dot, side } = onboardingLayout;
@@ -63,18 +78,22 @@ export function OnboardingStepBody({
         {...voice}
         style={styles.dots}
       >
-        {Array.from({ length: total }, (_, index) => (
-          <View
-            key={index}
-            style={[
-              styles.dot,
-              {
-                width: index + 1 === step ? dot.currentWidth : dot.width,
-                backgroundColor: index < step ? colors.accent : colors.silhouette,
-              },
-            ]}
-          />
-        ))}
+        {Array.from({ length: total }, (_, index) =>
+          index + 1 === step ? (
+            <CurrentDot key={`current-${String(step)}`} />
+          ) : (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                {
+                  width: dot.width,
+                  backgroundColor: index < step ? colors.accent : colors.silhouette,
+                },
+              ]}
+            />
+          ),
+        )}
       </View>
       {reveal === undefined ? (
         children
@@ -82,6 +101,28 @@ export function OnboardingStepBody({
         <Animated.View style={[styles.revealed, reveal]}>{children}</Animated.View>
       )}
     </>
+  );
+}
+
+/** The current step's dot, which fills from left to right as its step opens; at once under Reduce Motion. */
+function CurrentDot() {
+  const { colors } = useTokens();
+  const reduceMotion = useReduceMotion();
+  // 1 once the dot is full.
+  const filled = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    filled.value = withTiming(1, {
+      duration: dot.fill,
+      easing: Easing.out(Easing.cubic),
+      reduceMotion: ReduceMotion.Never,
+    });
+  }, [filled, reduceMotion]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${String(filled.value * 100)}%` }));
+  return (
+    <View style={[styles.dot, { width: dot.currentWidth, backgroundColor: colors.silhouette }]}>
+      <Animated.View style={[styles.dotFill, { backgroundColor: colors.accent }, fillStyle]} />
+    </View>
   );
 }
 
@@ -102,6 +143,12 @@ export function OnboardingStepArt({
   const { fontFamilies } = useTokens();
   const inkOnRed = useInkOnRed();
   const mascotShown = useMascotShown();
+  // A short red top lowers the word under «Пропустити» down to the Mascot's
+  // horn: the word then ends before the Mascot (app pass 07.12, B-04).
+  const clearOfMascot =
+    mascotShown &&
+    mascot !== undefined &&
+    at.shoutTop + typeRoles.stepShout.lineHeight > onboardingLayout.mascot.top;
   return (
     <View
       testID="onboarding-art"
@@ -115,7 +162,7 @@ export function OnboardingStepArt({
         onLayout={({ nativeEvent }) => {
           if (nativeEvent.layout.height > 0) onShoutHeight(nativeEvent.layout.height);
         }}
-        style={[styles.shout, { top: at.shoutTop }, flyIn]}
+        style={[styles.shout, { top: at.shoutTop }, clearOfMascot && styles.shoutBeside, flyIn]}
       >
         {/* Scaled down until the whole word fits across the top, never cut. */}
         <WholeWordsText
@@ -225,7 +272,7 @@ export function OnboardingStepFooter({
             short ? onboardingLayout.short.bottom : onboardingLayout.bottom,
           ),
         },
-        short && { gap: onboardingLayout.short.gap },
+        short && { paddingTop: onboardingLayout.short.top, gap: onboardingLayout.short.gap },
         buttons,
       ]}
     >
@@ -246,6 +293,11 @@ const styles = StyleSheet.create({
     transformOrigin: 'top left',
   },
   shout: { position: 'absolute', left: shoutAt.left, right: side },
+  // The word ends before the Mascot's figure, a step clear of it.
+  shoutBeside: {
+    right:
+      onboardingLayout.mascot.right + onboardingLayout.mascot.width + onboardingLayout.mascot.clear,
+  },
   mascot: {
     position: 'absolute',
     right: onboardingLayout.mascot.right,
@@ -262,4 +314,5 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row', alignItems: 'center', gap: dot.gap },
   dot: { height: dot.height, transform: [{ skewX: dot.skew }] },
+  dotFill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
 });

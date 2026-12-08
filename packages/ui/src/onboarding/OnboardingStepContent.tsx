@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { onboardingLayout, space } from '../tokens';
 
@@ -21,6 +21,10 @@ export function OnboardingStepContent({
   onHeight: (height: number) => void;
   children: ReactNode;
 }) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  // Inline buttons may run under the screen's edge: the scroll's bar shows,
+  // and flashes as they are laid out, so the answers below are seen to be there.
+  const flashed = useRef(false);
   if (framed)
     return (
       <View testID="onboarding-content" style={[contentStyles.content, contentStyles.framed]}>
@@ -29,11 +33,16 @@ export function OnboardingStepContent({
     );
   return (
     <ScrollView
-      showsVerticalScrollIndicator={false}
+      ref={scroll}
+      showsVerticalScrollIndicator={inline}
       showsHorizontalScrollIndicator={false}
       testID="onboarding-content"
       onContentSizeChange={(_, contentHeight) => {
         onHeight(contentHeight);
+        if (inline && !flashed.current) {
+          flashed.current = true;
+          scroll.current?.flashScrollIndicators();
+        }
       }}
       style={styles.scroll}
       contentContainerStyle={inline ? undefined : contentStyles.content}

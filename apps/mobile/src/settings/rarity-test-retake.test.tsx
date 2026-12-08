@@ -9,6 +9,7 @@ import {
   type Random,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
+import { rarityTestLayout } from '@slovo/ui/tokens';
 import { Stack } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
@@ -78,6 +79,22 @@ async function settle() {
     await act(async () => {
       await Promise.resolve();
     });
+  }
+}
+
+/**
+ * Answers the Word shown and lets the next one come in, as the test takes no
+ * tap before it has; only that wait runs on fake time.
+ */
+async function answer(known: boolean) {
+  jest.useFakeTimers();
+  try {
+    await fireEvent.press(
+      screen.getByRole('button', { name: known ? knowledge.known : knowledge.unknown }),
+    );
+    await act(() => jest.advanceTimersByTimeAsync(rarityTestLayout.motion.swap));
+  } finally {
+    jest.useRealTimers();
   }
 }
 
@@ -176,9 +193,7 @@ describe('Settings › «Пройти тест ще раз»', () => {
     expect(screen.getByText('1 з 10')).toBeOnTheScreen();
     // One stray «Не знаю» of rarity 2; no Word of rarity 4 or 5 is known.
     for (const known of [true, true, false, true, true, true, false, false, false, false]) {
-      await fireEvent.press(
-        screen.getByRole('button', { name: known ? knowledge.known : knowledge.unknown }),
-      );
+      await answer(known);
     }
     await settle();
 
@@ -214,7 +229,7 @@ describe('Settings › «Пройти тест ще раз»', () => {
     await renderSettings(reopening);
     await open(rarityTest.retake);
     for (let asked = 0; asked < 3; asked++) {
-      await fireEvent.press(screen.getByRole('button', { name: knowledge.known }));
+      await answer(true);
     }
     await settle();
     expect(screen.getByText('4 з 10')).toBeOnTheScreen();
@@ -232,7 +247,7 @@ describe('Settings › «Пройти тест ще раз»', () => {
     await renderSettings();
     await open(rarityTest.retake);
     for (let asked = 0; asked < 10; asked++) {
-      await fireEvent.press(screen.getByRole('button', { name: knowledge.known }));
+      await answer(true);
     }
     await settle();
 

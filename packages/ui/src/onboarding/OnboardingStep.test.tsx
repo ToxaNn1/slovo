@@ -323,7 +323,7 @@ describe('An onboarding step', () => {
   it('packs its buttons closer, with less room under them, on the smallest phone', async () => {
     await renderWelcome(small);
     expect(styleOf('onboarding-footer')['gap']).toBe(8);
-    expect(styleOf('onboarding-footer')['paddingBottom']).toBe(16);
+    expect(styleOf('onboarding-footer')['paddingBottom']).toBe(24);
   });
 
   it("keeps the board's room between and under its buttons on the board's phone", async () => {

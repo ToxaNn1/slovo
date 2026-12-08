@@ -679,7 +679,7 @@ describe('the Game screen', () => {
       await waitFor(() => {
         expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();
       });
-      expect(screen.getByText('3 з 4 влучань')).toBeOnTheScreen();
+      expect(await screen.findByText('3 з 4 влучань')).toBeOnTheScreen();
       expect(screen.getByTestId('game-end-best')).toHaveTextContent('3', { exact: false });
     });
 
@@ -707,7 +707,7 @@ describe('the Game screen', () => {
       });
       expect(screen.getByText('ФІНІШ')).toBeOnTheScreen();
       expect(screen.getByText('НЕ ЗДАВАЙСЯ!')).toBeOnTheScreen();
-      expect(screen.getByText('1 з 3 влучань')).toBeOnTheScreen();
+      expect(await screen.findByText('1 з 3 влучань')).toBeOnTheScreen();
     });
 
     it('stops the timer while the app is in the background, and runs it on from there on return', async () => {

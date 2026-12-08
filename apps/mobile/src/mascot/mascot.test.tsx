@@ -307,22 +307,21 @@ describe('the Mascot’s celebrations', () => {
 
 // Ticket #1649: the new Level screen (p6) replaces the Mascot's overlay for a new Level.
 // Ticket #1647: a Badge earned during a Game toasts; elsewhere it is stamped (board 10.7).
+// Owner decision 08.12: past the Game's play, on its «ФІНІШ», it is stamped too; the
+// toast in play is checked in `game/game-screen-badge-toast.test.tsx`.
 describe('a Badge earned', () => {
   const stamp = editionStrings.settings.profile.badgeStamp;
   const hidden = { includeHiddenElements: true };
 
-  it('toasts in a Game, with the line, and goes after a while', async () => {
+  it('is stamped on a Game’s route with no Game in play, as on its «ФІНІШ»', async () => {
     const composition = await renderCelebrations({ route: '/game/guess-word' });
 
     await winGame(composition);
 
-    expect(screen.getByTestId('badge-toast', hidden)).toBeOnTheScreen();
-    expect(screen.getByText(stamp.line, hidden)).toBeOnTheScreen();
-    expect(screen.queryByText(stamp.kicker, hidden)).toBeNull();
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
   });
 
   it('is stamped outside a Game, and «ГОТОВО» closes the stamp', async () => {
@@ -361,21 +360,19 @@ describe('two Badges earned at once', () => {
     expect(composition.badges.state.filter((badge) => badge.earned && badge.isNew)).toEqual([]);
   });
 
-  it('are toasted in turn in a Game', async () => {
+  it('are stamped in turn on a Game’s «ФІНІШ», never toasted over it', async () => {
     const composition = await renderCelebrations({ route: '/game/correction' });
 
     await winCorrectionsFlawlessly(composition);
 
-    const first = names.find((name) => screen.queryByText(name, hidden) !== null);
+    const first = names.find((name) => screen.queryByText(name) !== null);
     expect(first).toBeDefined();
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
     const second = names.find((name) => name !== first);
-    expect(screen.getByText(second ?? '', hidden)).toBeOnTheScreen();
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(CELEBRATION_MS);
-    });
+    expect(screen.getByText(second ?? '')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
   });
 
@@ -415,7 +412,7 @@ describe('a Badge earned with the crossword Badge stamp on', () => {
     expect(screen.queryByText('7 ПОСПІЛЬ')).toBeNull();
   });
 
-  it('still toasts a Badge earned in a Game', async () => {
+  it('stamps a Badge earned at a Game’s «ФІНІШ» with the usual stamp', async () => {
     const composition = await renderCelebrations({
       crosswordStamp: true,
       route: '/game/guess-word',
@@ -423,8 +420,8 @@ describe('a Badge earned with the crossword Badge stamp on', () => {
 
     await winGame(composition);
 
-    expect(screen.getByTestId('badge-toast', hidden)).toBeOnTheScreen();
-    expect(screen.queryByTestId('badge-stamp', hidden)).toBeNull();
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
   });
 
   it('toasts a Badge of another family earned on the crossword’s screen', async () => {
