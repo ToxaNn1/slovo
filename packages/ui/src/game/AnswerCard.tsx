@@ -1,5 +1,12 @@
-import { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { type ComponentProps, useEffect } from 'react';
+import {
+  AccessibilityInfo,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import {
@@ -123,16 +130,23 @@ export function NextButton({
   label,
   right,
   onPress,
+  size = 'large',
+  style = styles.next,
 }: {
   label: string;
   right: boolean;
   onPress: () => void;
+  /** The button's height: a lower one beside the answer banner's text. */
+  size?: ComponentProps<typeof Button>['size'];
+  /** Where it stands; under the answer card's text by default. */
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={styles.next}>
+    <View style={style}>
       <Button
         testID="game-next"
         label={label}
+        size={size}
         variant={right ? 'onAccent' : 'primary'}
         onPress={onPress}
       />

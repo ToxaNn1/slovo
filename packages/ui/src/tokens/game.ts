@@ -100,12 +100,16 @@ export const roundLayout = {
   promptLines: 4,
   /** The full-width tile of the Word in «Звідки слово» on the ground (board g4). */
   originTileMinHeight: 110,
-  /**
-   * The answer banner's height over its foot with a one-line answer, on a phone and on a short one
-   * (iPhone SE): the room kept under a Round before the Game has measured a banner.
-   */
-  bannerRoom: { regular: 205, short: 194 },
 } as const;
+
+/**
+ * The answer banner of a Round, compact on every phone (owner 08.12: on an iPhone SE «МИМО»
+ * covered the right answer under a four-line question): the room over its verdict, how deep its
+ * slant drops at its left edge, the gap between its lines and between its text and «Далі →», and
+ * its height over its foot with a one-line answer and «Далі →», the room kept under a Round
+ * before the Game has measured a banner.
+ */
+export const roundBanner = { top: 28, slant: 20, gap: 4, buttonGap: 12, room: 84 } as const;
 
 /**
  * The Round's header (board 07): the gap between its row and the timer
@@ -415,7 +419,7 @@ export const gameTypeRoles = {
    * The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title.
    * It grows only to the number cap, so the largest text sizes keep the banner off the options (app pass 07.12, A-17).
    */
-  roundVerdict: withTextSize('number', role('word', '900', 26, 26, -0.5, 'uppercase')),
+  roundVerdict: withTextSize('number', role('word', '900', 22, 22, -0.5, 'uppercase')),
   /**
    * The answer card's verdict, such as «Майже. Наступне вийде.»: the banner title's
    * type, with lines far enough apart that a wrapped line's capital marks,
@@ -424,8 +428,8 @@ export const gameTypeRoles = {
   answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
   /** A Round's explanation, and the Definition under its prompt. */
   roundExplanation: role('ui', '400', 19, 29.6),
-  /** The answer banner's line, the right answer: the explanation's type, growing only to the number cap (A-17). */
-  roundBannerLine: withTextSize('number', role('ui', '400', 19, 29.6)),
+  /** The answer banner's line, the right answer: a line smaller than the explanation, growing only to the number cap (A-17). */
+  roundBannerLine: withTextSize('number', role('ui', '400', 17, 23)),
   /** A round's question when it is a text, such as a Definition to guess the Word by. */
   roundPrompt: role('ui', '500', 26, 34),
   /** A letter in a blank of the typed answer. */
@@ -485,7 +489,7 @@ export const gameTypeRoles = {
 /**
  * A Game on a window under `below` points tall (iPhone SE, 667): the
  * options' least height, the Round's padding and the gap between its parts,
- * and the answer banner's room over and under its text where no home
+ * and the answer banner's room under its text where no home
  * indicator is, so the question, every option and «МИМО» show together
  * (app pass 06.12).
  */
@@ -494,7 +498,6 @@ export const roundShort = {
   optionMinHeight: 54,
   padding: 16,
   gap: 12,
-  bannerTop: 36,
   bannerBottom: 16,
 } as const;
 

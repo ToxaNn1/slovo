@@ -22,7 +22,7 @@ import {
   entryCardFrame,
   motion,
   quickQuestionCard,
-  roundLayout,
+  roundBanner,
   roundMascotWidth,
   roundShort,
   space,
@@ -142,9 +142,7 @@ export function GameRound({
   const short = useShortRound();
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
-  const bannerGuess =
-    (short ? roundLayout.bannerRoom.short : roundLayout.bannerRoom.regular) +
-    bannerFoot(insets.bottom, short);
+  const bannerGuess = roundBanner.room + bannerFoot(insets.bottom, short);
   // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
   const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
