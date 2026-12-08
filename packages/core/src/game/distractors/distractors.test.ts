@@ -1431,10 +1431,10 @@ describe('the Distractors a Round of «Обери правильне» offers, w
 
   const seeds = [1, 2, 3, 4, 5, 6];
 
-  it('are of the part of speech the signs name, whatever the case and Stress marks', () => {
+  it('are of the part of speech the signs name, whatever the case and Stress marks, each opening in the case of the right one', () => {
     const pool = ['РАПТОМ', 'те́пер', 'Загалом', 'Зручний', 'шукати', 'відгук'];
     for (const seed of seeds)
-      expect(distractorsOf('Ле́гко', pool, seed)).toEqual(['РАПТОМ', 'Загалом', 'те́пер'].sort());
+      expect(distractorsOf('Ле́гко', pool, seed)).toEqual(['РАПТОМ', 'Загалом', 'Те́пер'].sort());
   });
 
   it('are nouns of the class the first listed word of each names, whatever its case and Stress marks', () => {
@@ -1448,7 +1448,7 @@ describe('the Distractors a Round of «Обери правильне» offers, w
     ];
     for (const seed of seeds)
       expect(distractorsOf('Ві́дгук', pool, seed)).toEqual(
-        ['ПРИКЛАД', 'знімок екрана', 'щасливий кінець'].sort(),
+        ['ПРИКЛАД', 'Знімок екрана', 'Щасливий кінець'].sort(),
       );
   });
 });

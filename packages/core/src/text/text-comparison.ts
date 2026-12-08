@@ -84,6 +84,8 @@ export interface TextComparison {
   isReflexive(lemma: string): boolean;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
+  /** The text in upper case, by the Edition's locale. */
+  upperCase(text: string): string;
   /** The apostrophe a Comparison Key writes for each the Edition reads as one; none in an Edition that lists none. */
   readonly apostrophe: string | undefined;
 }
@@ -110,6 +112,9 @@ export function createTextComparison({
   const lowerCase = foldsCaseItsOwnWay(sortLocale)
     ? keptPerText((text) => text.toLocaleLowerCase(sortLocale))
     : (text: string) => text.toLowerCase();
+  const upperCase = foldsCaseItsOwnWay(sortLocale)
+    ? (text: string) => text.toLocaleUpperCase(sortLocale)
+    : (text: string) => text.toUpperCase();
   const withApostrophe = (text: string) =>
     Array.from(text, (character) =>
       apostrophe !== undefined && isApostrophe(character) ? apostrophe : character,
@@ -185,6 +190,7 @@ export function createTextComparison({
     isApostrophe,
     isReflexive: (lemma) => reflexiveEndingOf(typedAnswer(lemma)) !== undefined,
     lowerCase,
+    upperCase,
     apostrophe,
   };
 }

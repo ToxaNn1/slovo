@@ -4,7 +4,7 @@ import { keptPerEntry } from '../../kept-per-entry';
 import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
 import type { TextComparison } from '../../text/text-comparison';
-import { mainEquivalentOf, standardFormOf } from './standard-form';
+import { inCaseOf, mainEquivalentOf, standardFormOf } from './standard-form';
 import { grammarOf, type DistractorTraits, type Grammar } from './grammar';
 import {
   optionsOf,
@@ -287,7 +287,8 @@ function candidatesOf(
  * `fitOf`), the same Correction Type breaking a tie, never one alike the
  * right option or one of this Correction's own equivalents, no two options
  * alike, and two options a few letters apart only when no other Distractor
- * is left.
+ * is left. Every option takes the first-letter case of the right one, so
+ * none gives the Round away by a capital (see `inCaseOf`).
  */
 export function correctionOptions({
   answer,
@@ -310,6 +311,7 @@ export function correctionOptions({
         answer.distractors.map((text, index) => ({ text, entryId: ownDistractorKey(index) })),
         random,
       ),
+      comparison,
     );
   const grammar = grammarOf(traits, comparison);
   const { part, nounClass, equivalentKeys, inflected, asWritten } = asAnswerOf(grammar, answer);
@@ -348,18 +350,23 @@ export function correctionOptions({
       picked.map(({ text, entryId }) => ({ text, entryId })),
       random,
     ),
+    comparison,
   );
 }
 
-/** The texts of the options and the key of each: its Correction's id, or its own Distractor's key. */
+/**
+ * The texts of the options, each in the first-letter case of the right one,
+ * and the key of each: its Correction's id, or its own Distractor's key.
+ */
 function keyed(
   picked: PickedOptions<{ readonly text: string; readonly entryId: string }> | undefined,
+  comparison: TextComparison,
 ): KeyedOptions<string> | undefined {
-  return (
-    picked && {
-      options: picked.options.map(({ text }) => text),
-      keys: picked.options.map(({ entryId }) => entryId),
-      correct: picked.correct,
-    }
-  );
+  if (picked === undefined) return undefined;
+  const right = picked.options[picked.correct]?.text ?? '';
+  return {
+    options: picked.options.map(({ text }) => inCaseOf(right, text, comparison)),
+    keys: picked.options.map(({ entryId }) => entryId),
+    correct: picked.correct,
+  };
 }
