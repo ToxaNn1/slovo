@@ -172,7 +172,7 @@ export function GameRound({
       ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
       : undefined,
     // The header has no title: the mode and the Round head the question (board «slogo game last»).
-    questionScrolls: fitted,
+    questionScrolls: fitted ? { round: round.number } : undefined,
     kicker:
       game.roundLimit === undefined
         ? title
@@ -233,6 +233,7 @@ export function GameRound({
         )}
         <ScrollView
           ref={scroll}
+          testID="game-round-scroll"
           onLayout={({ nativeEvent }) => {
             setViewport(nativeEvent.layout.height);
           }}
