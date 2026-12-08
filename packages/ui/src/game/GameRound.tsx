@@ -6,7 +6,13 @@ import type {
   Round,
   RoundAnswer,
 } from '@slovo/core';
-import { answerBannerDelay, sentences } from '@slovo/core';
+import {
+  answerBanner,
+  answerBannerDelay,
+  answerOutcome,
+  askedOutcome,
+  sentences,
+} from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
@@ -15,7 +21,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useTapHold } from '../primitives/useTapHold';
 import {
@@ -43,7 +48,7 @@ import { RoundCard, RoundKicker } from './RoundCard';
 import { RoundLookContext } from './round-look';
 import { askedAs, cardOf, RoundHead, type CardText } from './RoundPrompt';
 import { TypedRound } from './TypedRound';
-import { useGameHaptics } from './useGameHaptics';
+import { useOutcomeFeedback } from './useGameFeedback';
 import { VowelRound } from './VowelRound';
 
 /**
@@ -101,26 +106,8 @@ export function GameRound({
   const mascotShown = useMascotShown();
   const { round } = game;
   const { answer } = round;
-  const gameHaptics = useGameHaptics();
-  const sounds = useInterfaceSounds();
-  // The answer just given: the Round's, or in a timed Game, which moves on at once, the last Round's.
-  const given = game.time === undefined ? answer : game.played.at(-1)?.answer;
-  // The answer shown before, so only the answer given now plays.
-  const shownAnswer = useRef(given);
-
-  useEffect(() => {
-    if (given === shownAnswer.current) return;
-    shownAnswer.current = given;
-    if (given === undefined) return;
-    sounds.play(given.right ? 'right' : 'wrong');
-    if (given.right) gameHaptics.rightAnswer();
-    else {
-      gameHaptics.wrongAnswer();
-      // A wrong answer costs a Life only in a Game with Lives.
-      if (game.lives !== undefined) gameHaptics.lifeLost();
-    }
-    // New haptics or sounds, after a change in Settings, find the answer already played.
-  }, [given, gameHaptics, sounds, game.lives]);
+  // The Core states the outcome of the answer judged last; the sound and the haptics are the adapter's.
+  useOutcomeFeedback(answerOutcome(game));
 
   const [asking, setAsking] = useState(false);
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
@@ -145,11 +132,13 @@ export function GameRound({
   const bannerGuess = roundBanner.room + bannerFoot(insets.bottom, short);
   // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
   const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
-  const bannerShown = game.status === 'answered' && game.banner;
-  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app,
-  // a timed Game too: its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
+  // The Core says whether the banner shows over the answered Round or is still ahead of it: every form
+  // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
+  // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
+  const bannerAt = answerBanner(game);
+  const bannerShown = bannerAt === 'shown';
+  const bannerAhead = bannerAt !== 'none';
   const timed = game.time !== undefined;
-  const bannerAhead = round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
@@ -287,7 +276,7 @@ export function GameRound({
             <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
           )}
         </ScrollView>
-        {bannerShown ? (
+        {game.status === 'answered' && bannerShown ? (
           <AnswerBanner
             key={round.number}
             answered={game.answered}
@@ -429,16 +418,8 @@ export function QuickQuestionRound({
     round.nonStandardForm === undefined
       ? undefined
       : fill(strings.game.round.prompts.instead, { wrong: round.nonStandardForm });
-  const gameHaptics = useGameHaptics();
-  // The answer shown before, so only the answer given now plays, not one kept from an earlier visit.
-  const shownAnswer = useRef(answer);
-  useEffect(() => {
-    if (answer === shownAnswer.current) return;
-    shownAnswer.current = answer;
-    if (answer === undefined) return;
-    if (answer.right) gameHaptics.rightAnswer();
-    else gameHaptics.wrongAnswer();
-  }, [answer, gameHaptics]);
+  // Only the answer given now plays, not one kept from an earlier visit.
+  useOutcomeFeedback(answer && askedOutcome(answer));
   // The sheet explains the answer picked on this card, not one kept from an earlier visit; a card
   // drawn again while the sheet is open shows the same answer, which VoiceOver does not hear again.
   const [picked, setPicked] = useState(false);
