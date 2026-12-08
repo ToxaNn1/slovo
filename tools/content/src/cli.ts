@@ -13,7 +13,8 @@
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
- *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
+ *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
+ *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -28,8 +29,13 @@
  * and reads only its config. `$SLOVO_EDITIONS_DIR` points the tool at another
  * editions folder, as the tests do. `blind-check` asks a solver model, never
  * the writer of the Distractors, whether Corrections' own Distractors give the
- * standard form away (./blind-check.ts), on `$ANTHROPIC_API_KEY`; it writes a
- * Markdown and a JSON report and changes no content.
+ * standard form away (./blind-check.ts); it writes a Markdown and a JSON
+ * report and changes no content. `write-distractors` writes Corrections' own
+ * Distractors, blind-checks them and rewrites the failures
+ * (./write-distractors.ts); it writes drafts and a БУЛО / СТАЛО page per
+ * batch and changes no content. Both ask the models through the Claude
+ * subscription (`claude -p`), or with `--via api` on `$ANTHROPIC_API_KEY`
+ * (./backends.ts).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -70,11 +76,12 @@ import {
   summaryLine,
   WRITER_MODEL,
 } from './blind-check';
-import { createSolver } from './blind-solver';
+import { isVia, modelVia, solverOn, VIA, type Via } from './backends';
 import { formReport } from './forms';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { verifyEntries, type VerifyTargets } from './verify';
+import { writeDistractorsCommand, writerOn } from './write-distractors';
 import { add, check, edit, flag, retire, type Io } from './writes';
 
 const KINDS = RECORD_KINDS.join('|');
@@ -91,7 +98,8 @@ const USAGE = [
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
-  '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
+  '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
+  '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
 ].join('\n');
 
 const terminal: Io = {
@@ -140,6 +148,10 @@ async function main(): Promise<number> {
       seed: { type: 'string' },
       out: { type: 'string' },
       drafts: { type: 'string' },
+      via: { type: 'string' },
+      all: { type: 'boolean' },
+      batch: { type: 'string' },
+      rounds: { type: 'string' },
     },
   });
   const [command, ...rest] = positionals;
@@ -156,6 +168,9 @@ async function main(): Promise<number> {
   }
   if (command === 'blind-check' && !(values.drafts !== undefined && rest.length > 0)) {
     return runBlindCheck(editionId, rest, values);
+  }
+  if (command === 'write-distractors' && rest.length > 0 !== (values.all === true)) {
+    return runWriteDistractors(editionId, rest, values);
   }
   if (command === 'forms' && rest.length === 1 && rest[0] !== undefined) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
@@ -287,31 +302,11 @@ const BLIND_CHECK_OUT = fileURLToPath(
 async function runBlindCheck(
   editionId: string,
   ids: readonly string[],
-  options: {
-    snapshot?: string;
-    solver?: string;
-    writer?: string;
-    seed?: string;
-    out?: string;
-    drafts?: string;
-  },
+  options: ModelOptions & { snapshot?: string; out?: string; drafts?: string },
 ): Promise<number> {
-  const solverModel = options.solver ?? SOLVER_MODEL;
-  const writerModel = options.writer ?? WRITER_MODEL;
-  if (solverModel === writerModel) {
-    console.error(`the solver must not be the writer model ${writerModel}`);
-    return 2;
-  }
-  const apiKey = process.env['ANTHROPIC_API_KEY'];
-  if (apiKey === undefined || apiKey === '') {
-    console.error('ANTHROPIC_API_KEY is not set: the blind check asks the solver on the API.');
-    return 2;
-  }
-  const seed = Number(options.seed ?? '1');
-  if (!Number.isInteger(seed)) {
-    console.error(`--seed must be a whole number, not ${options.seed ?? ''}`);
-    return 2;
-  }
+  const models = modelGuards(options, 'the blind check');
+  if (typeof models === 'number') return models;
+  const { solverModel, seed } = models;
   const items = await blindCheckItems(editionId, ids, options);
   if (typeof items === 'number') return items;
   if (items.length === 0) {
@@ -319,7 +314,7 @@ async function runBlindCheck(
     return 1;
   }
   const run = await blindCheck(items, {
-    solver: createSolver(apiKey, solverModel),
+    solver: models.solver,
     random: seededRandom(seed),
     onResult: (result) => {
       terminal.problem(`${result.item.id}: ${result.verdict}`);
@@ -337,6 +332,133 @@ async function runBlindCheck(
   terminal.print(summaryLine(run, solverModel));
   terminal.print(`Report: ${join(out, `${stamp}.md`)}`);
   return run.results.some((result) => result.verdict === 'error') ? 1 : 0;
+}
+
+interface ModelOptions {
+  solver?: string;
+  writer?: string;
+  seed?: string;
+  via?: string;
+}
+
+/**
+ * The guards both model commands share, before anything is read: the solver
+ * is not the writer, the backend is known, the API key is set on `--via api`,
+ * the seed is whole. The exit code, said why, when one fails.
+ */
+function modelGuards(
+  options: ModelOptions,
+  what: string,
+):
+  | {
+      solverModel: string;
+      writerModel: string;
+      via: Via;
+      apiKey: string;
+      seed: number;
+      solver: ReturnType<typeof solverOn>;
+    }
+  | number {
+  const solverModel = options.solver ?? SOLVER_MODEL;
+  const writerModel = options.writer ?? WRITER_MODEL;
+  if (solverModel === writerModel) {
+    console.error(`the solver must not be the writer model ${writerModel}`);
+    return 2;
+  }
+  const via = options.via ?? 'subscription';
+  if (!isVia(via)) {
+    console.error(`--via must be one of ${VIA.join(', ')}, not ${via}`);
+    return 2;
+  }
+  const apiKey = process.env['ANTHROPIC_API_KEY'] ?? '';
+  if (via === 'api' && apiKey === '') {
+    console.error(
+      `ANTHROPIC_API_KEY is not set: ${what} with --via api asks the models on the API.`,
+    );
+    return 2;
+  }
+  const seed = Number(options.seed ?? '1');
+  if (!Number.isInteger(seed)) {
+    console.error(`--seed must be a whole number, not ${options.seed ?? ''}`);
+    return 2;
+  }
+  return {
+    solverModel,
+    writerModel,
+    via,
+    apiKey,
+    seed,
+    solver: solverOn(modelVia(via, solverModel, apiKey)),
+  };
+}
+
+/** Where `write-distractors` writes unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */
+const WRITE_DISTRACTORS_OUT = fileURLToPath(
+  new URL('../../sourcing/review/write-distractors/', import.meta.url),
+);
+
+/** A whole number of at least `least` for an option, or undefined, said why. */
+function wholeOption(name: string, value: string | undefined, fallback: number, least: number) {
+  const number = Number(value ?? String(fallback));
+  if (Number.isInteger(number) && number >= least) return number;
+  console.error(
+    `--${name} must be a whole number of at least ${String(least)}, not ${value ?? ''}`,
+  );
+  return undefined;
+}
+
+/**
+ * `write-distractors`: the guards, then the Corrections (those named, or
+ * every live one with `--all`) of the content snapshot, and the batches.
+ * It never writes to the content database.
+ */
+async function runWriteDistractors(
+  editionId: string,
+  ids: readonly string[],
+  options: ModelOptions & { snapshot?: string; out?: string; batch?: string; rounds?: string },
+): Promise<number> {
+  const models = modelGuards(options, 'write-distractors');
+  if (typeof models === 'number') return models;
+  const batch = wholeOption('batch', options.batch, 20, 1);
+  const rounds = wholeOption('rounds', options.rounds, 2, 0);
+  if (batch === undefined || rounds === undefined) return 2;
+  const snapshot = await contentSnapshot({
+    editionId,
+    file: options.snapshot === undefined ? undefined : here(options.snapshot),
+    apiUrl: process.env['SLOVO_API_URL'],
+  });
+  if (!snapshot.ok) {
+    console.error(snapshot.error);
+    return 2;
+  }
+  const { corrections } = snapshot.snapshot;
+  const missing = ids.filter((id) => !corrections.some((correction) => correction.id === id));
+  if (missing.length > 0) {
+    console.error(`No Correction ${missing.join(', ')} in the snapshot`);
+    return 1;
+  }
+  const chosen =
+    ids.length > 0
+      ? corrections.filter((correction) => ids.includes(correction.id))
+      : corrections.filter((correction) => !correction.retired);
+  const stamp = new Date()
+    .toISOString()
+    .replaceAll(':', '-')
+    .replace(/\.\d+Z$/, 'Z');
+  return writeDistractorsCommand(
+    chosen.map((correction) => ({ record: correction, origin: correction.id })),
+    {
+      writer: writerOn(modelVia(models.via, models.writerModel, models.apiKey)),
+      solver: models.solver,
+      writerModel: models.writerModel,
+      solverModel: models.solverModel,
+      random: seededRandom(models.seed),
+      rounds,
+      batch,
+      out: options.out === undefined ? join(WRITE_DISTRACTORS_OUT, stamp) : here(options.out),
+      io: terminal,
+    },
+  );
 }
 
 /** The Corrections `blind-check` asks about; the exit code, said why, when they cannot be read. */

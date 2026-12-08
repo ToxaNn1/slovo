@@ -1,0 +1,526 @@
+/**
+ * The writer of Corrections' own Distractors (spec #2615, stage 3): a writer
+ * model writes three, the blind solver checks them (./blind-check.ts), and a
+ * set that fails is rewritten with the verdict, up to `rounds` times. Each
+ * batch leaves a drafts file, which `blind-check --drafts` and `edit` read,
+ * and a БУЛО / СТАЛО page for the owner's «так / ні».
+ *
+ * Nothing is written to the content database: the approved drafts go in
+ * through `edit` after the owner's yes (ADR 0146).
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { parseStandardExample } from '@slovo/contracts';
+import { z } from 'zod';
+
+import type { Model } from './backends';
+import {
+  blindCheck,
+  blindQuestion,
+  costUsd,
+  TEST_LABELS,
+  type BlindQuestion,
+  type CheckedResult,
+  type Random,
+  type Solver,
+  type SolverAnswer,
+  type TokenUsage,
+} from './blind-check';
+import type { Io } from './writes';
+
+/** The owner's writer prompt (08.12), kept as it is: Edition content, so Ukrainian. */
+export const WRITER_SYSTEM = `Ти редактор української мовної гри «Обери правильне». Гравець бачить речення з ненормативним словом чи зворотом і обирає з 4 варіантів літературну заміну. Напиши рівно 3 НЕПРАВИЛЬНІ варіанти (дистрактори).
+Правила:
+1. Кожен варіант природно звучить у стандартному реченні на місці виділеної форми і стоїть у тій самій граматичній формі (відмінок, число, рід, час), що й правильна відповідь.
+2. Але кожен означає НЕ те, що ненормативне слово: підставлений у речення, він змінює зміст.
+3. Жоден варіант не може бути ще одним літературним відповідником (синонімом правильної відповіді чи будь-якого зі списку відповідників), бо тоді він теж правильний.
+4. По одному варіанту кожного типу: (misunderstanding) хибне розуміння ненормативного слова — те, що людина могла б подумати, не знаючи його значення; (same-situation) слово з тієї самої ситуації чи теми, але з іншим значенням; (neutral) нейтральне, доречне в реченні слово.
+5. Ніяких вигаданих, рідкісних, кумедних чи схожих лише звучанням слів; ніяких очевидно безглуздих варіантів. Варіанти приблизно тієї ж довжини й складності, що правильна відповідь.
+6. Регістр першої літери — як у правильної відповіді в реченні.
+Відповідай лише JSON: {"distractors":[{"text":"…","type":"misunderstanding|same-situation|neutral","why":"коротко, чим відрізняється значення"}]}`;
+
+export const DISTRACTOR_TYPES = ['misunderstanding', 'same-situation', 'neutral'] as const;
+export type DistractorType = (typeof DISTRACTOR_TYPES)[number];
+
+/** A Distractor as the writer gives it: its text, its type and why its meaning differs. */
+export interface Written {
+  readonly text: string;
+  readonly type: DistractorType;
+  readonly why: string;
+}
+
+/** What failed in the previous round: its Distractors and each reason, for the rewrite. */
+export interface Feedback {
+  readonly distractors: readonly Written[];
+  readonly problems: readonly string[];
+}
+
+/** One request to the writer: the Correction, and on a rewrite the verdict of the last set. */
+export interface WriterRequest {
+  readonly question: BlindQuestion;
+  readonly nonStandardForm: string;
+  readonly standardSentence: string;
+  readonly standardEquivalents: readonly string[];
+  readonly explanation: string;
+  readonly feedback?: Feedback;
+}
+
+/** The writer port: the real one is a model (`writerOn`), the tests' a script. */
+export interface Writer {
+  write(request: WriterRequest): Promise<SolverAnswer>;
+}
+
+/** The user message of a request: the Correction, and on a rewrite why the last set failed. */
+export function writerPrompt(request: WriterRequest): string {
+  const lines = [
+    `Речення з ненормативною формою: ${request.question.sentence}`,
+    `Ненормативна форма: ${request.question.nonStandardPart} (словникова: ${request.nonStandardForm})`,
+    `Стандартне речення: ${request.standardSentence}`,
+    `Правильна відповідь, як у реченні: ${request.question.standardForm}`,
+    `Усі літературні відповідники: ${request.standardEquivalents.join('; ')}`,
+    `Пояснення: ${request.explanation}`,
+  ];
+  const { feedback } = request;
+  if (feedback !== undefined) {
+    lines.push(
+      '',
+      'Попередні варіанти не пройшли сліпу перевірку; напиши нові 3, уникаючи цих вад:',
+      ...feedback.distractors.map(({ text, type }) => `- «${text}» (${type})`),
+      'Що їх видало:',
+      ...feedback.problems.map((problem) => `- ${problem}`),
+    );
+  }
+  return lines.join('\n');
+}
+
+const WRITER_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    distractors: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          text: { type: 'string' },
+          type: { type: 'string', enum: [...DISTRACTOR_TYPES] },
+          why: { type: 'string' },
+        },
+        required: ['text', 'type', 'why'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['distractors'],
+  additionalProperties: false,
+};
+
+/** The writer on a model, with the owner's prompt and the answer's schema. */
+export function writerOn(model: Model): Writer {
+  return {
+    write: (request) =>
+      model.complete({
+        system: WRITER_SYSTEM,
+        prompt: writerPrompt(request),
+        schema: WRITER_SCHEMA,
+      }),
+  };
+}
+
+const WriterAnswer = z.object({
+  distractors: z
+    .array(
+      z.object({ text: z.string().trim().min(1), type: z.enum(DISTRACTOR_TYPES), why: z.string() }),
+    )
+    .length(3),
+});
+
+/** The option with the first letter in the case the right answer has in the sentence. */
+export function inCaseOf(option: string, rightAnswer: string): string {
+  const first = rightAnswer.charAt(0);
+  const upper = first !== first.toLocaleLowerCase('uk');
+  const head = option.charAt(0);
+  return (upper ? head.toLocaleUpperCase('uk') : head.toLocaleLowerCase('uk')) + option.slice(1);
+}
+
+const same = (a: string, b: string) => a.toLocaleLowerCase('uk') === b.toLocaleLowerCase('uk');
+
+/** What makes a set wrong before any solver reads it: the writer's own rules 3 and 4. */
+function ruleProblems(set: readonly Written[], request: WriterRequest): string[] {
+  const problems: string[] = [];
+  set.forEach(({ text }, index) => {
+    if (same(text, request.question.standardForm)) {
+      problems.push(`«${text}» — це сама правильна відповідь.`);
+    } else if (request.standardEquivalents.some((equivalent) => same(text, equivalent))) {
+      problems.push(`«${text}» — ще один літературний відповідник, тобто теж правильна відповідь.`);
+    }
+    if (set.findIndex((other) => same(other.text, text)) < index) {
+      problems.push(`«${text}» повторюється.`);
+    }
+  });
+  if (new Set(set.map(({ type }) => type)).size !== DISTRACTOR_TYPES.length) {
+    problems.push('Потрібно по одному варіанту кожного типу.');
+  }
+  return problems;
+}
+
+/** The lines the writer gets for a set the blind solver failed. */
+function blindProblems(result: CheckedResult): string[] {
+  return [
+    ...result.outcomes
+      .filter((outcome) => !outcome.passed && outcome.test !== 'distractorAlone')
+      .map((outcome) => `${TEST_LABELS[outcome.test]}: ${outcome.detail}`),
+    ...result.rejected.map(
+      ({ distractor, reason }) =>
+        `${TEST_LABELS.distractorAlone}: «${distractor}» could be right: ${reason}`,
+    ),
+  ];
+}
+
+/** One write of a set and its check. */
+export type Round =
+  | {
+      readonly distractors: readonly Written[];
+      readonly check: 'rules';
+      readonly problems: readonly string[];
+    }
+  | {
+      readonly distractors: readonly Written[];
+      readonly check: 'blind';
+      readonly result: CheckedResult;
+    };
+
+/** A Correction to write for, with the record its draft is made from. */
+export interface Target {
+  readonly record: Record<string, unknown>;
+  readonly before: readonly string[] | undefined;
+  readonly request: WriterRequest;
+}
+
+export type WriteResult = {
+  readonly target: Target;
+  readonly rounds: readonly Round[];
+  readonly writerUsage: TokenUsage;
+  readonly solverUsage: TokenUsage;
+} & (
+  { readonly verdict: 'pass' | 'fail' } | { readonly verdict: 'error'; readonly problem: string }
+);
+
+const NO_USAGE: TokenUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+const addUsage = (a: TokenUsage, b: TokenUsage): TokenUsage => ({
+  input: a.input + b.input,
+  output: a.output + b.output,
+  cacheRead: a.cacheRead + b.cacheRead,
+  cacheWrite: a.cacheWrite + b.cacheWrite,
+});
+
+interface Deps {
+  readonly writer: Writer;
+  readonly solver: Solver;
+  readonly random: Random;
+  readonly rounds: number;
+}
+
+/** Write → blind check → rewrite the failures, up to `rounds` rewrites. */
+async function writeOne(
+  target: Target,
+  { writer, solver, random, rounds }: Deps,
+): Promise<WriteResult> {
+  const done: Round[] = [];
+  let writerUsage = NO_USAGE;
+  let solverUsage = NO_USAGE;
+  let feedback: Feedback | undefined;
+  const error = (problem: string): WriteResult => ({
+    target,
+    rounds: done,
+    writerUsage,
+    solverUsage,
+    verdict: 'error',
+    problem,
+  });
+  for (let round = 0; round <= rounds; round++) {
+    const request = feedback === undefined ? target.request : { ...target.request, feedback };
+    let answer: SolverAnswer;
+    try {
+      answer = await writer.write(request);
+    } catch (thrown) {
+      return error(
+        `the writer failed: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
+      );
+    }
+    writerUsage = addUsage(writerUsage, answer.usage);
+    const parsed = parseWriterAnswer(answer.text);
+    if (parsed === undefined) {
+      const shown = answer.text.length > 120 ? `${answer.text.slice(0, 120)}…` : answer.text;
+      return error(`the writer's answer is not the JSON asked for: ${shown}`);
+    }
+    const set = parsed.map((written) => ({
+      ...written,
+      text: inCaseOf(written.text, target.request.question.standardForm),
+    }));
+    const problems = ruleProblems(set, target.request);
+    if (problems.length > 0) {
+      done.push({ distractors: set, check: 'rules', problems });
+      feedback = { distractors: set, problems };
+      continue;
+    }
+    const [first, second, third] = set;
+    if (first === undefined || second === undefined || third === undefined) continue;
+    const run = await blindCheck(
+      [{ ...target.request.question, distractors: [first.text, second.text, third.text] }],
+      { solver, random, concurrency: 1 },
+    );
+    solverUsage = addUsage(solverUsage, run.usage);
+    const [result] = run.results;
+    if (result === undefined) return error('the blind check gave no result');
+    if (result.verdict === 'error') return error(`the blind check failed: ${result.problem}`);
+    done.push({ distractors: set, check: 'blind', result });
+    if (result.verdict === 'pass') {
+      return { target, rounds: done, writerUsage, solverUsage, verdict: 'pass' };
+    }
+    feedback = { distractors: set, problems: blindProblems(result) };
+  }
+  return { target, rounds: done, writerUsage, solverUsage, verdict: 'fail' };
+}
+
+function parseWriterAnswer(text: string): Written[] | undefined {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  const parsed = WriterAnswer.safeParse(json);
+  return parsed.success ? parsed.data.distractors : undefined;
+}
+
+/** The record as it came, its fields in their order, for its draft. */
+const AnyRecord = z.record(z.string(), z.unknown());
+
+const IncomingTarget = z.object({
+  nonStandardForm: z.string().min(1),
+  standardEquivalents: z.array(z.string().min(1)).min(1),
+  explanation: z.string().min(1),
+  examplePair: z.object({ standard: z.string().min(1) }),
+  distractors: z.array(z.string()).optional(),
+});
+
+/** A record as the writer needs it; a problem, said why, when it does not parse. */
+export function writeTarget(
+  record: unknown,
+  origin: string,
+): { kind: 'target'; target: Target } | { kind: 'problem'; problem: string } {
+  const question = blindQuestion(record, origin);
+  if (question.kind === 'problem') return question;
+  const parsed = IncomingTarget.safeParse(record);
+  if (!parsed.success) {
+    return { kind: 'problem', problem: `${origin}: ${z.prettifyError(parsed.error)}` };
+  }
+  const standard = parseStandardExample(parsed.data.examplePair.standard);
+  if (standard.kind === 'broken')
+    return { kind: 'problem', problem: `${origin}: ${standard.problem}` };
+  return {
+    kind: 'target',
+    target: {
+      record: AnyRecord.parse(record),
+      before: parsed.data.distractors,
+      request: {
+        question: question.question,
+        nonStandardForm: parsed.data.nonStandardForm,
+        standardSentence: standard.segments.map((segment) => segment.text).join(''),
+        standardEquivalents: parsed.data.standardEquivalents,
+        explanation: parsed.data.explanation,
+      },
+    },
+  };
+}
+
+/** Writes for each target, `concurrency` at a time. */
+export async function writeDistractors(
+  targets: readonly Target[],
+  deps: Deps & { concurrency?: number; onResult?: (result: WriteResult) => void },
+): Promise<WriteResult[]> {
+  const results: WriteResult[] = Array.from({ length: targets.length });
+  let next = 0;
+  const worker = async () => {
+    while (next < targets.length) {
+      const index = next++;
+      const target = targets[index];
+      if (target === undefined) continue;
+      const result = await writeOne(target, deps);
+      results[index] = result;
+      deps.onResult?.(result);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, deps.concurrency ?? 4) }, worker));
+  return results;
+}
+
+const lastSet = (result: WriteResult): readonly Written[] | undefined =>
+  result.rounds.at(-1)?.distractors;
+
+const tokens = (usage: TokenUsage, model: string): string => {
+  const cost = costUsd(usage, model);
+  return [
+    `${String(usage.input + usage.cacheRead + usage.cacheWrite)} in, ${String(usage.output)} out,`,
+    cost === undefined ? `no price for ${model}` : `about $${cost.toFixed(4)}`,
+  ].join(' ');
+};
+
+const total = (results: readonly WriteResult[], pick: (result: WriteResult) => TokenUsage) =>
+  results.map(pick).reduce(addUsage, NO_USAGE);
+
+/** One line per batch: the verdicts, then each model's tokens and cost. */
+export function batchLine(
+  name: string,
+  results: readonly WriteResult[],
+  { writerModel, solverModel }: { writerModel: string; solverModel: string },
+): string {
+  const count = (verdict: WriteResult['verdict']) =>
+    results.filter((result) => result.verdict === verdict).length;
+  return [
+    `batch ${name}: ${String(results.length)} written: ${String(count('pass'))} pass, ${String(count('fail'))} fail, ${String(count('error'))} error;`,
+    `writer ${tokens(
+      total(results, (result) => result.writerUsage),
+      writerModel,
+    )};`,
+    `solver ${tokens(
+      total(results, (result) => result.solverUsage),
+      solverModel,
+    )}`,
+  ].join(' ');
+}
+
+/** The drafts of a batch: each record with its last set, an error left out. */
+export function draftsOf(results: readonly WriteResult[]): Record<string, unknown>[] {
+  return results.flatMap((result) => {
+    const set = lastSet(result);
+    if (result.verdict === 'error' || set === undefined) return [];
+    return [{ ...result.target.record, distractors: set.map(({ text }) => text) }];
+  });
+}
+
+const escape = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+function verdictLines(result: WriteResult): string[] {
+  if (result.verdict === 'error') return [`error: ${result.problem}`];
+  const last = result.rounds.at(-1);
+  if (last === undefined) return [];
+  if (last.check === 'rules') return [...last.problems];
+  return [
+    ...last.result.outcomes.map(
+      (outcome) =>
+        `${TEST_LABELS[outcome.test]}: ${outcome.passed ? 'pass' : 'FAIL'}, ${outcome.detail}`,
+    ),
+    ...last.result.rejected.map(({ distractor, reason }) => `rejected «${distractor}»: ${reason}`),
+  ];
+}
+
+/** The БУЛО / СТАЛО page of a batch, numbered for the owner's «так / ні». */
+export function htmlPage(
+  name: string,
+  results: readonly WriteResult[],
+  models: { writerModel: string; solverModel: string },
+): string {
+  const items = results.map((result, index) => {
+    const { request, before } = result.target;
+    const after = lastSet(result) ?? [];
+    const cost =
+      (costUsd(result.writerUsage, models.writerModel) ?? 0) +
+      (costUsd(result.solverUsage, models.solverModel) ?? 0);
+    return `<section class="item ${result.verdict}">
+<h2>${String(index + 1)}. ${escape(request.question.id)} · <span class="verdict">${result.verdict.toUpperCase()}</span></h2>
+<p class="sentence">${escape(request.question.sentence)}</p>
+<p>Правильна відповідь: <b>${escape(request.question.standardForm)}</b></p>
+<div class="pair">
+<div><h3>БУЛО</h3>${
+      before === undefined
+        ? '<p class="muted">своїх дистракторів немає</p>'
+        : `<ul>${before.map((text) => `<li>${escape(text)}</li>`).join('')}</ul>`
+    }</div>
+<div><h3>СТАЛО</h3><ul>${after
+      .map(
+        ({ text, type, why }) =>
+          `<li><b>${escape(text)}</b> <span class="type">${escape(type)}</span><br><span class="why">${escape(why)}</span></li>`,
+      )
+      .join('')}</ul></div>
+</div>
+<details><summary>Перевірка, раундів: ${String(result.rounds.length)}, $${cost.toFixed(4)}</summary><ul>${verdictLines(
+      result,
+    )
+      .map((line) => `<li>${escape(line)}</li>`)
+      .join('')}</ul></details>
+</section>`;
+  });
+  return `<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дистрактори, пакет ${escape(name)}</title>
+<style>
+:root { --bg: #fff; --fg: #1b1b1b; --muted: #6b6b6b; --line: #ddd; --pass: #1d7a3a; --fail: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161616; --fg: #ececec; --muted: #a0a0a0; --line: #333; --pass: #6fd08c; --fail: #ff8a80; } }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 860px; padding: 16px; }
+.item { border-top: 1px solid var(--line); padding: 8px 0 16px; }
+.pass .verdict { color: var(--pass); } .fail .verdict, .error .verdict { color: var(--fail); }
+.pair { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.type, .muted, .why, summary { color: var(--muted); font-size: 14px; }
+.sentence { font-size: 18px; }
+</style></head><body>
+<h1>Дистрактори виправлень: БУЛО / СТАЛО, пакет ${escape(name)}</h1>
+<p>${escape(batchLine(name, results, models))}</p>
+${items.join('\n')}
+</body></html>
+`;
+}
+
+/**
+ * `write-distractors` past its guards: the targets, batch by batch, each
+ * batch's drafts file and page in `out` and its line; exit 1 when a record
+ * does not parse or any Correction gives an error.
+ */
+export async function writeDistractorsCommand(
+  inputs: readonly { record: unknown; origin: string }[],
+  options: Deps & {
+    writerModel: string;
+    solverModel: string;
+    batch: number;
+    out: string;
+    io: Io;
+    concurrency?: number;
+  },
+): Promise<number> {
+  const targets: Target[] = [];
+  const problems: string[] = [];
+  for (const { record, origin } of inputs) {
+    const parsed = writeTarget(record, origin);
+    if (parsed.kind === 'target') targets.push(parsed.target);
+    else problems.push(parsed.problem);
+  }
+  for (const problem of problems) options.io.problem(problem);
+  if (problems.length > 0) return 1;
+  mkdirSync(options.out, { recursive: true });
+  let failed = false;
+  const size = Math.max(1, options.batch);
+  for (let start = 0; start < targets.length; start += size) {
+    const name = String(start / size + 1).padStart(2, '0');
+    const results = await writeDistractors(targets.slice(start, start + size), {
+      ...options,
+      onResult: (result) => {
+        options.io.problem(`${result.target.request.question.id}: ${result.verdict}`);
+      },
+    });
+    failed ||= results.some((result) => result.verdict === 'error');
+    writeFileSync(
+      join(options.out, `batch-${name}.json`),
+      `${JSON.stringify(draftsOf(results), null, 2)}\n`,
+    );
+    writeFileSync(join(options.out, `batch-${name}.html`), htmlPage(name, results, options));
+    options.io.print(batchLine(name, results, options));
+  }
+  options.io.print(`Drafts and pages: ${options.out}`);
+  return failed ? 1 : 0;
+}

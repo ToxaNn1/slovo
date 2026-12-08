@@ -61,14 +61,16 @@ function readDrafts(folder: string, problems: string[]): Incoming[] {
 }
 
 /**
- * The drafts of a folder, or the one draft of a file, as `verify` reads them:
+ * The drafts of a folder, or those of a file (one object or an array), as `verify` reads them:
  * each with its file and the id it carries.
  */
 export function readDraftFiles(
   path: string,
 ): { ok: true; drafts: Draft[] } | { ok: false; problems: string[] } {
   const problems: string[] = [];
-  const drafts = draftsOf(isFolder(path) ? jsonFilesIn(path) : [path], problems);
+  const drafts = isFolder(path)
+    ? draftsOf(jsonFilesIn(path), problems)
+    : draftsOfFile(path, problems);
   return problems.length === 0 ? { ok: true, drafts } : { ok: false, problems };
 }
 
@@ -92,6 +94,23 @@ function draftsOf(files: readonly string[], problems: string[]): Draft[] {
     problems.push(`${file}: Not a JSON object`);
     return [];
   });
+}
+
+/** The drafts of one file: its object, or each object of its array, as `write-distractors` writes them. */
+function draftsOfFile(file: string, problems: string[]): Draft[] {
+  const value = readJson(file, problems);
+  if (value === undefined) return [];
+  if (!Array.isArray(value))
+    return isObject(value) ? [{ draft: value, file }] : notObject(file, problems);
+  return value.flatMap((item: unknown, index) => {
+    const origin = `${file}[${String(index)}]`;
+    return isObject(item) ? [{ draft: item, file: origin }] : notObject(origin, problems);
+  });
+}
+
+function notObject(origin: string, problems: string[]): Draft[] {
+  problems.push(`${origin}: Not a JSON object`);
+  return [];
 }
 
 function readJson(file: string, problems: string[]): unknown {

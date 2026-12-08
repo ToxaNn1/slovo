@@ -88,9 +88,30 @@ Asks a solver model, never the model that wrote the Distractors, whether a Corre
 - c, each Distractor alone: the non-standard sentence and one Distractor; a Distractor the solver takes as a right replacement is rejected, with its reason.
 - d, full question: the non-standard sentence and the four options; it fails when the solver misses the standard form.
 
-The solver is `--solver` (default `claude-sonnet-5-5`); it must not be `--writer` (default `claude-opus-5-5`), else the command exits 2. `$ANTHROPIC_API_KEY` must be set, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
+The solver is `--solver` (default `claude-sonnet-5-5`); it must not be `--writer` (default `claude-opus-5-5`), else the command exits 2. `--via subscription` (the default) asks through the Claude subscription, one `claude -p` per question; `--via api` asks the API and needs `$ANTHROPIC_API_KEY`, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
 
 <!-- /#2621 -->
+
+## Write own Distractors: `write-distractors`
+
+<!-- #2625 -->
+
+```sh
+pnpm content write-distractors --all --edition uk --snapshot snapshot.json
+pnpm content write-distractors c_k3x9qa c_m2p7rd --edition uk --rounds 3
+pnpm content write-distractors --all --edition uk --via api --batch 30
+```
+
+Writes three own Distractors for each Correction named by id, or for every live one with `--all`, from the content snapshot (the `--snapshot <file>`, else the backend's at `$SLOVO_API_URL`). For each: the writer (`--writer`, default `claude-opus-5-5`) writes a set with the owner's prompt (`WRITER_SYSTEM` in `src/write-distractors.ts`), each option's first letter put in the case the right answer has in the sentence; a set that repeats an option, is the right answer or another standard equivalent, or lacks one of the three types is sent back without asking the solver; otherwise `blind-check`'s four tests run on it (`--solver`, default `claude-sonnet-5-5`, never the writer). A set that fails is rewritten with the verdict (which test gave which Distractor away and why), up to `--rounds` times (default 2). The result is `pass`, `fail` with the last verdict, or `error` (an answer that is not the JSON asked for, a failed call).
+
+The Corrections go in batches of `--batch` (default 20). Each batch writes, to `--out` (default `tools/sourcing/review/write-distractors/<time>/`, git-ignored):
+
+- `batch-NN.json`: the drafts, an array of the Corrections with their new `distractors` (an `error` left out), which `blind-check --drafts` reads, and `edit correction` takes one by one after the owner's yes;
+- `batch-NN.html`: the БУЛО / СТАЛО page, numbered: the sentence, the right answer, the Distractors before and after with type and «why», the verdict and the cost.
+
+It prints one line per batch: the verdicts, then the writer's and the solver's tokens and dollars. `--via` works as in `blind-check`; on the subscription the tokens are those `claude -p` reports and the dollars what the API would charge. It exits 1 when any Correction gives an `error`. It never writes to the content database: approved drafts go in through `edit` (ADR 0146).
+
+<!-- /#2625 -->
 
 ## Import a content snapshot: `import --edition --snapshot`
 
