@@ -12,7 +12,14 @@ import { minTouchTarget, reviewMark, space, typeStyle, roleTextSize } from '../t
  * the word. A row neither expands nor opens the Entry; VoiceOver reads its
  * number, its word and whether it was right.
  */
-export function GameReview({ rounds }: { rounds: readonly PlayedRound[] }) {
+export function GameReview({
+  rounds,
+  onTitleLayout,
+}: {
+  rounds: readonly PlayedRound[];
+  /** The height of «Огляд раундів» over the rows, as laid out. */
+  onTitleLayout?: (height: number) => void;
+}) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
@@ -24,6 +31,7 @@ export function GameReview({ rounds }: { rounds: readonly PlayedRound[] }) {
         {...roleTextSize('reviewTitle')}
         accessibilityRole="header"
         {...voice}
+        onLayout={({ nativeEvent }) => onTitleLayout?.(nativeEvent.layout.height)}
         style={[typeStyle('reviewTitle', tokens), styles.title, { color: colors.ink }]}
       >
         {strings.game.finals.review}

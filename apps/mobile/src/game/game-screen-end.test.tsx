@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import {
   mockRouted,
   open,
@@ -118,6 +119,53 @@ describe('the Game screen', () => {
 
       expect(screen.toJSON()).toEqual(before);
       expect(mockRouted).toEqual([]);
+    });
+
+    it('ends the first screen of a short phone on a whole «Огляд раундів» with no arrow over the buttons, the Review wholly below it, and a tap scrolls down to it (owner pass 08.12)', async () => {
+      await open({ corrections: 15 });
+      await renderScreen();
+      await loseSurvival();
+      const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+
+      // iPhone SE: 469 points of scroll over the buttons, the tiles 79 high, «Огляд раундів» 15.
+      const scroll = screen.getByTestId('game-end-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { width: 375, height: 469 } } });
+      await fireEvent(scroll, 'contentSizeChange', 375, 820);
+      await fireEvent(screen.getByRole('header', { name: 'Огляд раундів' }), 'layout', {
+        nativeEvent: { layout: { width: 335, height: 15 } },
+      });
+      await fireEvent(screen.getByTestId('game-end-review'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 487, width: 375, height: 300 } },
+      });
+
+      const link = screen.getByRole('button', { name: 'Огляд раундів' });
+      expect(link).toHaveTextContent('Огляд раундів', { exact: true });
+      expect(link.children).toHaveLength(1);
+      expect(screen.getByTestId('game-end-first-screen')).toHaveStyle({ minHeight: 469 });
+      expect(screen.queryByTestId('game-end-more')).toBeNull();
+
+      await fireEvent.press(link);
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 351, animated: true });
+      scrollTo.mockRestore();
+    });
+
+    it('shows «Огляд раундів» right under the tiles on a tall phone, with no line to it and no arrow over the buttons while more rows lie below (owner, 08.12)', async () => {
+      await open({ corrections: 15 });
+      await renderScreen();
+      await loseSurvival();
+
+      // iPhone 17 Pro Max: 758 points of scroll over the buttons.
+      const scroll = screen.getByTestId('game-end-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { width: 440, height: 758 } } });
+      await fireEvent(scroll, 'contentSizeChange', 440, 1000);
+      await fireEvent(screen.getByRole('header', { name: 'Огляд раундів' }), 'layout', {
+        nativeEvent: { layout: { width: 400, height: 15 } },
+      });
+
+      expect(screen.queryByTestId('game-end-to-review')).toBeNull();
+      expect(screen.queryByTestId('game-end-more')).toBeNull();
+      expect(screen.getByRole('header', { name: 'Огляд раундів' })).toBeOnTheScreen();
     });
   });
 });
