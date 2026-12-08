@@ -2423,7 +2423,10 @@ describe('the Game Mode Extension Point', () => {
       first: false,
     });
     expect(
-      suggested([offer('stress', false), offer('pairs', false), offer('anagram'), offer('timed')], 1),
+      suggested(
+        [offer('stress', false), offer('pairs', false), offer('anagram'), offer('timed')],
+        1,
+      ),
     ).toEqual({ modeId: 'anagram', first: false });
     // No mode can start: «Пари» while on offer.
     expect(suggested([offer('anagram', false), offer('pairs', false)], 0)).toEqual({
@@ -2437,7 +2440,11 @@ describe('the Game Mode Extension Point', () => {
       canStart
         ? { modeId, entryKind: 'word', group: 'new', canStart }
         : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
-    const [riddle, rhyme, tale] = [offer('riddle', false), offer('rhyme', false), offer('tale', true)];
+    const [riddle, rhyme, tale] = [
+      offer('riddle', false),
+      offer('rhyme', false),
+      offer('tale', true),
+    ];
 
     expect(insteadOf(riddle, [riddle, rhyme, tale]).suggested).toEqual({
       modeId: 'tale',
