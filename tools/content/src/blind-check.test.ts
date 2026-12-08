@@ -97,6 +97,19 @@ describe('a Correction with its own Distractors as the blind solver reads it', (
     });
   });
 
+  it('shows each Distractor in the case the right answer has in the sentence, as the game does', () => {
+    const atStart = {
+      ...CORRECTION,
+      examplePair: { nonStandard: '**Виключень** немає.', standard: '**Винятків** немає.' },
+    };
+    const parsed = blindItem(atStart, 'c');
+    expect(parsed.kind === 'item' && parsed.item.distractors).toEqual([
+      'Вилучень',
+      'Випадків',
+      'Вимірів',
+    ]);
+  });
+
   it('skips a Correction without own Distractors and names a broken one', () => {
     const { distractors: _distractors, ...without } = CORRECTION;
     expect(blindItem(without, 'a.json').kind).toBe('skip');

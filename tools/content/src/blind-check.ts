@@ -103,9 +103,32 @@ export function blindItem(record: unknown, origin: string): ParsedItem {
   const { distractors } = parsed.data;
   if (distractors === undefined) return { kind: 'skip' };
   const question = blindQuestion(record, origin);
-  return question.kind === 'question'
-    ? { kind: 'item', item: { ...question.question, distractors } }
-    : question;
+  if (question.kind !== 'question') return question;
+  const { standardForm } = question.question;
+  const [first, second, third] = distractors;
+  return {
+    kind: 'item',
+    item: {
+      ...question.question,
+      distractors: [
+        inCaseOf(first, standardForm),
+        inCaseOf(second, standardForm),
+        inCaseOf(third, standardForm),
+      ],
+    },
+  };
+}
+
+/**
+ * The option with its first letter in the case `model`'s has. The base keeps
+ * options in lower case, like standard equivalents, and the game gives them
+ * the case the right answer has in the sentence (#2624).
+ */
+export function inCaseOf(option: string, model: string): string {
+  const first = model.charAt(0);
+  const upper = first !== first.toLocaleLowerCase('uk');
+  const head = option.charAt(0);
+  return (upper ? head.toLocaleUpperCase('uk') : head.toLocaleLowerCase('uk')) + option.slice(1);
 }
 
 /**
