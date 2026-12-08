@@ -39,7 +39,7 @@ import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
 import { useFirstWeekStreak } from '@/feed/first-week';
-import { useFeedHeaderRows } from '@/feed/feed-page';
+import { useFeedHeaderRows, useFeedPagerHeight } from '@/feed/feed-page';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useGesturesHint } from '@/feed/gestures-hint';
@@ -81,6 +81,7 @@ function FeedScreen() {
   const { colors } = useTokens();
   const inEffect = useEditionInEffect();
   const header = useFeedHeaderRows();
+  const pagerHeight = useFeedPagerHeight();
   const gesturesHint = useGesturesHint(inEffect.isFeatureEnabled('knowledge'));
   // While the hint is open the Feed's own card plays the gestures (board XSwipeV).
   const gesturesDemo = useGesturesDemo(
@@ -138,6 +139,8 @@ function FeedScreen() {
               testID="feed"
               items={cards}
               initialIndex={feed.startPosition}
+              // Its first card is in the Feed's first frame, not only after the layout.
+              expectedHeight={pagerHeight}
               renderPage={renderPage}
               // A card's page stays drawn as it is when a card before it leaves.
               pageKey={pageKey}

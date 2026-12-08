@@ -132,7 +132,7 @@ async function swipeUp() {
 }
 
 /** The app on the Feed over five Words, past the onboarding and its gestures hint. */
-async function openApp() {
+async function openApp({ layOut = true }: { layOut?: boolean } = {}) {
   editionInEffect = loadEdition(activeEditionFiles.config);
   userState = await seedUserState(
     { onboardingFinished: '2026-09-01T09:00:00.000Z', gesturesHintShown: true },
@@ -163,12 +163,21 @@ async function openApp() {
   });
   await renderApp({ index: HideableFeed }, { shell });
   await settle();
-  // The pager lays its pages out once it knows its height.
+  if (!layOut) return;
+  // The pager lays its pages out at its measured height.
   await fireEvent(screen.getByTestId('feed'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
   });
   await settle();
 }
+
+describe('the Feed opened afresh', () => {
+  it('draws its first card before the pager is laid out, so no frame shows an empty screen', async () => {
+    await openApp({ layOut: false });
+
+    expect(screen.getByTestId(`feed-card-${String(composition.feed.position)}`)).toBeTruthy();
+  });
+});
 
 describe('the Feed screen on a swipe (perf pass, 19.11)', () => {
   it('renders once when the swipe brings the Feed a new card, and not at all otherwise', async () => {

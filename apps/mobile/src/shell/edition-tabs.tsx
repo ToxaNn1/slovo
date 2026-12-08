@@ -154,7 +154,7 @@ function barStates(style: TabOptions['tabBarStyle']) {
 }
 
 /** The tab bar's height: the tabs, and the room under them over the home indicator. */
-function useTabBarHeight(): number {
+export function useTabBarHeight(): number {
   const { bottom } = useSafeAreaInsets();
   return tabBar.height + Math.max(0, bottom - tabBar.homeIndicatorOverlap);
 }
