@@ -13,15 +13,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
-import { Icon } from '../primitives/Icon';
-import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import {
   blockGap,
   gameMotion,
   minTouchTarget,
   pressedFade,
   resultLayout,
-  scrollMoreHint,
   space,
   typeRoles,
   typeStyle,
@@ -50,11 +47,12 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * «До ігор» across under it; no «До стрічки» (owner, 15.11). A Game on target arrives with the success haptic.
  * The right answers count up from 0 (app pass 07.12). The panel gives up its
  * board height on a short screen so the XP and Best result tiles show whole
- * over the buttons, and while more lies below, a fading sign says so (A-11, A-22).
- * When «Огляд раундів» and its first row do not fit whole under the tiles, the first
- * screen ends on the line «Огляд раундів ↓» right over the buttons instead, the panel
- * giving up its height for it, and the Review starts wholly below the fold; a tap on the
- * line scrolls down to it (owner pass 08.12: no title peeking cut under an arrow).
+ * over the buttons (A-11, A-22). No arrow stands over the buttons: it read as «tap
+ * Ще раз!» (owner, 08.12). When «Огляд раундів» and its first row do not fit whole
+ * under the tiles, the first screen ends on the line «Огляд раундів» right over the
+ * buttons instead, the panel giving up its height for it, and the Review starts wholly
+ * below the fold; a tap on the line scrolls down to it (owner pass 08.12: no title
+ * peeking cut).
  * The stamp stands over the title beside the Mascot, in the room the Mascot
  * leaves there; when the panel's foot still leaves «ФІНІШ» less than its
  * height, «ФІНІШ» shrinks to the height left, never under the result title's
@@ -100,7 +98,6 @@ export function GameEndPoster({
   }, [onTarget, gameHaptics]);
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
-  const scrollMore = useScrollMore(space[5]);
   const reduceMotion = useReduceMotion();
   const scroll = useRef<ScrollViewInstance>(null);
   // The scroll's height, its content's and the tiles' under the panel, as laid out.
@@ -225,17 +222,13 @@ export function GameEndPoster({
           showsHorizontalScrollIndicator={false}
           testID="game-end-scroll"
           contentContainerStyle={styles.scrolled}
-          scrollEventThrottle={16}
           onLayout={(event) => {
-            scrollMore.onLayout(event);
             const { height } = event.nativeEvent.layout;
             setRoom((now) => (now === height ? now : height));
           }}
-          onContentSizeChange={(width, height) => {
-            scrollMore.onContentSizeChange(width, height);
+          onContentSizeChange={(_, height) => {
             setContentHeight(height);
           }}
-          onScroll={scrollMore.onScroll}
         >
           <View testID="game-end-first-screen" style={toReview ? { minHeight: room } : null}>
             {panel}
@@ -287,9 +280,6 @@ export function GameEndPoster({
                   >
                     {words.finals.review}
                   </Text>
-                  <View style={styles.arrow}>
-                    <Icon name="up" color={colors.ink} size={scrollMoreHint.arrow} />
-                  </View>
                 </Pressable>
               ) : null}
             </View>
@@ -312,12 +302,6 @@ export function GameEndPoster({
             </View>
           ) : null}
         </ScrollView>
-        <ScrollMoreHint
-          more={scrollMore.more && !toReview}
-          color={colors.background}
-          ink={colors.ink}
-          testID="game-end-more"
-        />
       </View>
       {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11),
           under the poster as it scrolls, so a short screen shows both (app pass 06.12). */}
@@ -339,19 +323,15 @@ const styles = StyleSheet.create({
   scroller: { flex: 1 },
   scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: blockGap },
-  // The first screen's rest under the panel, so «Огляд раундів ↓» stands at its foot.
+  // The first screen's rest under the panel, so «Огляд раундів» stands at its foot.
   fold: { flexGrow: 1 },
-  // «Огляд раундів ↓» across the foot of the first screen, a whole tap target.
+  // «Огляд раундів» across the foot of the first screen, a whole tap target.
   toReview: {
     marginTop: 'auto',
     minHeight: minTouchTarget,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space[2],
   },
-  // The «up» arrow turned over.
-  arrow: { transform: [{ rotate: '180deg' }] },
   review: { paddingHorizontal: space[5] },
   reviewUnderTiles: { marginTop: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },

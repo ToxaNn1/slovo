@@ -121,7 +121,7 @@ describe('the Game screen', () => {
       expect(mockRouted).toEqual([]);
     });
 
-    it('ends the first screen of a short phone on a whole «Огляд раундів ↓» over the buttons, the Review wholly below it, and a tap scrolls down to it (owner pass 08.12)', async () => {
+    it('ends the first screen of a short phone on a whole «Огляд раундів» with no arrow over the buttons, the Review wholly below it, and a tap scrolls down to it (owner pass 08.12)', async () => {
       await open({ corrections: 15 });
       await renderScreen();
       await loseSurvival();
@@ -139,7 +139,8 @@ describe('the Game screen', () => {
       });
 
       const link = screen.getByRole('button', { name: 'Огляд раундів' });
-      expect(link).toHaveTextContent('Огляд раундів');
+      expect(link).toHaveTextContent('Огляд раундів', { exact: true });
+      expect(link.children).toHaveLength(1);
       expect(screen.getByTestId('game-end-first-screen')).toHaveStyle({ minHeight: 469 });
       expect(screen.queryByTestId('game-end-more')).toBeNull();
 
@@ -149,20 +150,21 @@ describe('the Game screen', () => {
       scrollTo.mockRestore();
     });
 
-    it('shows «Огляд раундів» right under the tiles on a tall phone, with no line to it', async () => {
+    it('shows «Огляд раундів» right under the tiles on a tall phone, with no line to it and no arrow over the buttons while more rows lie below (owner, 08.12)', async () => {
       await open({ corrections: 15 });
       await renderScreen();
       await loseSurvival();
 
       // iPhone 17 Pro Max: 758 points of scroll over the buttons.
-      await fireEvent(screen.getByTestId('game-end-scroll'), 'layout', {
-        nativeEvent: { layout: { width: 440, height: 758 } },
-      });
+      const scroll = screen.getByTestId('game-end-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { width: 440, height: 758 } } });
+      await fireEvent(scroll, 'contentSizeChange', 440, 1000);
       await fireEvent(screen.getByRole('header', { name: 'Огляд раундів' }), 'layout', {
         nativeEvent: { layout: { width: 400, height: 15 } },
       });
 
       expect(screen.queryByTestId('game-end-to-review')).toBeNull();
+      expect(screen.queryByTestId('game-end-more')).toBeNull();
       expect(screen.getByRole('header', { name: 'Огляд раундів' })).toBeOnTheScreen();
     });
   });
