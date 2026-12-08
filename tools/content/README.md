@@ -71,6 +71,27 @@ It prints one line per Entry, `<outcome>\t<id>\t<file>[\t<detail>]`, then the co
 
 <!-- /#1626 -->
 
+## Blind check of own Distractors: `blind-check`
+
+<!-- #2621 -->
+
+```sh
+pnpm content blind-check --edition uk --snapshot snapshot.json
+pnpm content blind-check c_k3x9qa c_m2p7rd --edition uk
+pnpm content blind-check --drafts tools/sourcing/review/corrections/drafts --edition uk
+```
+
+Asks a solver model, never the model that wrote the Distractors, whether a Correction's own Distractors give the standard form away. It checks every live Correction with own Distractors of the content snapshot (the `--snapshot <file>`, else the backend's at `$SLOVO_API_URL`), the Corrections named by id, or a file or folder of drafts (`--drafts`). Corrections without own Distractors are skipped. Four tests, each option list shuffled with `--seed` (default 1), so a run repeats:
+
+- a, options only: the four options with no sentence, three shuffles; it fails when the solver picks the standard form 2 times of 3.
+- b, gap: the standard sentence with a gap; it fails when the solver picks the standard form with confidence 0.8 or more.
+- c, each Distractor alone: the non-standard sentence and one Distractor; a Distractor the solver takes as a right replacement is rejected, with its reason.
+- d, full question: the non-standard sentence and the four options; it fails when the solver misses the standard form.
+
+The solver is `--solver` (default `claude-sonnet-5-5`); it must not be `--writer` (default `claude-opus-5-5`), else the command exits 2. `$ANTHROPIC_API_KEY` must be set, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
+
+<!-- /#2621 -->
+
 ## Import a content snapshot: `import --edition --snapshot`
 
 ```sh
