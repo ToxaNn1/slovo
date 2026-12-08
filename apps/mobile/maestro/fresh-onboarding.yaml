@@ -1,4 +1,4 @@
-# A fresh install of the app on the onboarding's welcome, step 1 of 8: its
+# A fresh install of the app on the onboarding's welcome, step 1 of 9: its
 # state cleared, the development client opened on Metro and the welcome waited
 # for. The flows of the onboarding's steps run it first.
 appId: ${APP_ID || 'app.slovo.uk'}

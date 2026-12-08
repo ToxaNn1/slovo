@@ -17,6 +17,7 @@ import { useMixState } from '../mix/mix';
 import { useOpenScreen } from '../use-open-screen';
 import { useOpenEntry } from '../entry-ahead';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { listFeedHref } from './list-feed-href';
 
 const { toasts } = editionStrings.dashboard.category;
 /** What the Mix screen says under a list whose last Category can't be taken out. */
@@ -102,7 +103,7 @@ export function useCategoryScreen(of: CategoryKind, category: Category): Categor
     // The Entry route of Search opens the card through `entryCard`, with the way back named.
     openEntry: (entryId) => {
       if (of === 'word' && categoryFeed) {
-        openScreen(`/category-feed/${category.id}?from=${encodeURIComponent(entryId)}`);
+        openScreen(listFeedHref(`/category-feed/${category.id}`, entryId));
         return;
       }
       openEntryScreen(entryId, `/search/${entryId}?back=${encodeURIComponent(name)}`);
