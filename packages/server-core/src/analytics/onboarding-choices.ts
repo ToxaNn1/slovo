@@ -104,16 +104,26 @@ export function funnelOf(
   const readers = new Map(steps.map(({ key, count }) => [key, count]));
   const finishedReaders = finished.reduce((sum, { count }) => sum + count, 0);
   const skipped = finished.find(({ key }) => key === 'true')?.count ?? 0;
-  const line = ONBOARDING_STEPS.filter((step) => readers.has(step));
-  const ordered: FunnelStep[] = line.flatMap((step, index) => {
-    const here = readers.get(step) ?? 0;
-    const next =
-      index + 1 < line.length ? (readers.get(line[index + 1] ?? '') ?? 0) : finishedReaders;
+  const seen = ONBOARDING_STEPS.filter((step) => readers.has(step));
+  const count = (step: string | undefined) => (step === undefined ? 0 : (readers.get(step) ?? 0));
+  // A step seen by fewer readers than a later one is missing from older app versions (as
+  // «Звідки» was): it stays off the line, so no one counts as lost before it or found after it.
+  const line = seen.filter((step, index) =>
+    seen.slice(index + 1).every((later) => count(later) <= count(step)),
+  );
+  const ordered: FunnelStep[] = seen.flatMap((step) => {
+    const here = count(step);
+    const at = line.indexOf(step);
+    const next = at < 0 ? undefined : at + 1 < line.length ? count(line[at + 1]) : finishedReaders;
     const sides = [...SIDE_STEPS]
       .filter(([side, from]) => from === step && readers.has(side))
       .map(([side]) => ({ step: side, readers: readers.get(side) ?? 0, lostPercent: null }));
     return [
-      { step, readers: here, lostPercent: percentOf(Math.max(0, here - next), here) },
+      {
+        step,
+        readers: here,
+        lostPercent: next === undefined ? null : percentOf(Math.max(0, here - next), here),
+      },
       ...sides,
     ];
   });

@@ -112,12 +112,15 @@ function Reader({
   const modeNames = new Map(
     (cards.data ?? []).flatMap(({ gameModes }) => gameModes.map(({ id, name }) => [id, name])),
   );
-  // A control tapped on a Category keeps the Category's name, so its rows tell apart.
-  const categoryNames = new Map(
-    (cards.data ?? []).flatMap(({ categories, correctionCategories }) =>
-      [...categories, ...correctionCategories].map(({ id, displayName }) => [id, displayName]),
+  // A control tapped on a Category or a Game Mode keeps its name, so its rows tell apart.
+  const categoryNames = new Map([
+    ...(cards.data ?? []).flatMap(({ categories, correctionCategories }) =>
+      [...categories, ...correctionCategories].map(
+        ({ id, displayName }) => [id, displayName] as const,
+      ),
     ),
-  );
+    ...modeNames,
+  ]);
   // A tap with a screen or a control Аналітика has no name of reads as it came, muted.
   const taps = reader.taps.map(({ screen, control, count }) => {
     const screenLabel = screenName(screen);
@@ -147,7 +150,8 @@ function Reader({
         </p>
       </div>
       <div role="region" aria-label="Підсумок" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Відвідини" value={String(reader.visitPage.total)} gradient="violet" />
+        {/* The Відвідини the reader began, as the readers' list counts them. */}
+        <StatTile label="Відвідини" value={String(reader.visits)} gradient="violet" />
         <StatTile label="Перегляди екранів" value={String(sum(reader.screens))} gradient="sky" />
         <StatTile label="Натискання" value={String(sum(reader.taps))} gradient="peach" />
         <StatTile
@@ -165,6 +169,11 @@ function Reader({
               </li>
             ))}
           </ul>
+          {reader.visitPage.total < reader.visits && (
+            <p className="text-[12px] text-muted-foreground">
+              {`Тривалість відома для ${String(reader.visitPage.total)} з ${String(reader.visits)}: решта ще тривали або обірвалися`}
+            </p>
+          )}
           <Pager
             label="Сторінки відвідин"
             page={page}

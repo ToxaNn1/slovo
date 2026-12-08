@@ -577,12 +577,15 @@ function ScreensTab() {
   const data = screens.data;
   useReadTime(data?.fetchedAt);
   const taps = new Map((data?.taps ?? []).map((screen) => [screen.screen, screen]));
-  // A control tapped on a Category keeps the Category's name, so its rows tell apart.
+  // A control tapped on a Category or a Game Mode keeps its name, so its rows tell apart.
   const cards = useEditionCards(edition);
   const categoryNames = new Map(
-    (cards.data ?? []).flatMap(({ categories, correctionCategories }) =>
-      [...categories, ...correctionCategories].map(({ id, displayName }) => [id, displayName]),
-    ),
+    (cards.data ?? []).flatMap(({ categories, correctionCategories, gameModes }) => [
+      ...[...categories, ...correctionCategories].map(
+        ({ id, displayName }) => [id, displayName] as const,
+      ),
+      ...gameModes.map(({ id, name }) => [id, name] as const),
+    ]),
   );
   return (
     <>

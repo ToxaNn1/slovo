@@ -103,7 +103,10 @@ test('each Edition opens with tiles of the reader, the Level as a bar to the nex
     'Добірки',
   ]);
   expect(tile('XP').getByText('20')).toBeDefined();
-  expect(await tile('XP').findByText('Рівень 0 · Новачок')).toBeDefined();
+  // The level and its name wrap as whole words on a narrow tile, never cut.
+  expect(await tile('XP').findByText('Рівень 0 ·')).toBeDefined();
+  expect(tile('XP').getByText('Новачок').className).toContain('whitespace-nowrap');
+  expect(tile('XP').getByText('Рівень 0 ·').parentElement?.className).not.toContain('truncate');
   expect(tile('XP').getByRole('meter', { name: 'До рівня 1' })).toBeDefined();
   expect(tile('Обране').getByText('1')).toBeDefined();
   expect(tile('Добірки').getByText('1')).toBeDefined();
