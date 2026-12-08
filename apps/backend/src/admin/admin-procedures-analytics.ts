@@ -1,5 +1,11 @@
 import { ALL_EDITIONS, type AnalyticsReaders } from '@slovo/contracts/admin-api';
-import type { AdminAnalytics, AnalyticsScope, Edition, EditionRegistry } from '@slovo/server-core';
+import type {
+  AdminAnalytics,
+  AnalyticsScope,
+  Edition,
+  EditionRegistry,
+  PostHogRead,
+} from '@slovo/server-core';
 
 import { countriesOf, timeZonesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
@@ -57,315 +63,154 @@ export function analyticsProcedures({
     return [...new Set(features)];
   }
 
+  /** A PostHog read as its tab answers it, or ANALYTICS_UNAVAILABLE while PostHog can't answer. */
+  async function postHogTab<T>(
+    read: Promise<PostHogRead<T>>,
+    errors: { ANALYTICS_UNAVAILABLE: () => Error },
+  ): Promise<T & { fetchedAt: string }> {
+    const answer = await read;
+    if (!answer.ok) throw errors.ANALYTICS_UNAVAILABLE();
+    return { ...answer.value, fetchedAt: answer.fetchedAt.toISOString() };
+  }
+
+  /** The names the Editions read give their Badges, Moods, Categories or Narrator Voices. */
+  function namesOf(
+    editionIds: readonly string[],
+    named: (config: Edition['config']) => readonly (readonly [string, string])[],
+  ): ReadonlyMap<string, string> {
+    return new Map(
+      served
+        .filter(({ config }) => editionIds.includes(config.id))
+        .flatMap(({ config }) => named(config)),
+    );
+  }
+
+  /** The rows with each key by its name; a key no Edition read names keeps its id. */
+  const named = <Row extends { key: string }>(names: ReadonlyMap<string, string>, rows: Row[]) =>
+    rows.map((row) => ({ ...row, key: names.get(row.key) ?? row.key }));
+
   return {
-    analyticsOverview: os.analyticsOverview.handler(async ({ input, errors }) => {
-      const read = await analytics.overview(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { activeByDay, visitsByDay, medianVisitSeconds, minutesByDay, minutesPerReader } =
-        read.value;
-      return {
-        activeByDay: [...activeByDay],
-        visitsByDay: [...visitsByDay],
-        medianVisitSeconds,
-        minutesByDay: [...minutesByDay],
-        minutesPerReader,
-        retention: [...read.value.retention],
-        entriesPerVisit: read.value.entriesPerVisit,
-        entriesPerVisitByDay: [...read.value.entriesPerVisitByDay],
-        openings: [...read.value.openings],
-        fetchedAt: read.fetchedAt.toISOString(),
-      };
-    }),
+    analyticsOverview: os.analyticsOverview.handler(({ input, errors }) =>
+      postHogTab(analytics.overview(scopeOf(input, errors)), errors),
+    ),
 
     analyticsAudience: os.analyticsAudience.handler(async ({ input, errors }) => {
-      const read = await analytics.audience(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const audience = await postHogTab(analytics.audience(scopeOf(input, errors)), errors);
       return {
-        devices: [...read.value.devices],
-        appVersions: [...read.value.appVersions],
-        languages: [...read.value.languages],
-        timeZones: [...timeZonesOf(read.value.timeZones)],
-        countries: [...countriesOf(read.value.timeZones)],
-        osVersions: [...read.value.osVersions],
-        screenSizes: [...read.value.screenSizes],
-        signIns: [...read.value.signIns],
-        notificationPermission: read.value.notificationPermission,
-        notificationsOpened: [...read.value.notificationsOpened],
-        fetchedAt: read.fetchedAt.toISOString(),
+        ...audience,
+        // The helpers answer readonly rows, which the contract's arrays don't take.
+        timeZones: [...timeZonesOf(audience.timeZones)],
+        countries: [...countriesOf(audience.timeZones)],
       };
     }),
 
-    analyticsGames: os.analyticsGames.handler(async ({ input, errors }) => {
-      const read = await analytics.games(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      return { games: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
-    }),
+    analyticsGames: os.analyticsGames.handler(({ input, errors }) =>
+      postHogTab(analytics.games(scopeOf(input, errors)), errors),
+    ),
 
-    analyticsScreens: os.analyticsScreens.handler(async ({ input, errors }) => {
-      const read = await analytics.screens(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { screens, features, taps } = read.value;
-      return {
-        screens: [...screens],
-        features: [...features],
-        taps: taps.map(({ screen, count, controls }) => ({
-          screen,
-          count,
-          controls: [...controls],
-        })),
-        fetchedAt: read.fetchedAt.toISOString(),
-      };
-    }),
+    analyticsScreens: os.analyticsScreens.handler(({ input, errors }) =>
+      postHogTab(analytics.screens(scopeOf(input, errors)), errors),
+    ),
 
     analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
       const scope = scopeOf(input, errors);
-      const read = await analytics.habits(scope);
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { quickQuestions, ...rows } = read.value;
+      const habits = await postHogTab(analytics.habits(scope), errors);
       // A Badge or a Mood by its name in the Editions read; one they no longer have keeps its id.
-      const configs = served
-        .filter(({ config }) => scope.editionIds.includes(config.id))
-        .map(({ config }) => config);
-      const badgeNames = new Map(
-        configs.flatMap(({ badges }) => badges.map(({ id, name }) => [id, name])),
+      const badges = namesOf(scope.editionIds, ({ badges }) =>
+        badges.map(({ id, name }) => [id, name] as const),
       );
-      const moodNames = new Map(
-        configs.flatMap(({ moods }) => moods.map(({ id, name }) => [id, name])),
+      const moods = namesOf(scope.editionIds, ({ moods }) =>
+        moods.map(({ id, name }) => [id, name] as const),
       );
-      const named = <Row extends { key: string }>(
-        names: ReadonlyMap<string, string>,
-        counts: readonly Row[],
-      ) => counts.map((row) => ({ ...row, key: names.get(row.key) ?? row.key }));
       return {
-        dailyGoalsChosen: [...rows.dailyGoalsChosen],
-        dailyGoalsMetByDay: [...rows.dailyGoalsMetByDay],
-        streaksBrokenByDay: [...rows.streaksBrokenByDay],
-        freezesUsedByDay: [...rows.freezesUsedByDay],
-        breaksStartedByDay: [...rows.breaksStartedByDay],
-        levelsReached: [...rows.levelsReached],
-        badgesEarned: named(badgeNames, rows.badgesEarned),
-        dailyCrosswordsByDay: [...rows.dailyCrosswordsByDay],
-        dailyCrosswordTime:
-          rows.dailyCrosswordTime === null ? null : { ...rows.dailyCrosswordTime },
-        reviewAnswers: [...rows.reviewAnswers],
-        quickQuestions: quickQuestions === null ? null : { ...quickQuestions },
-        moodsChosen: named(moodNames, rows.moodsChosen),
-        moodsUnpickedByDay: [...rows.moodsUnpickedByDay],
-        moodsSkippedByDay: [...rows.moodsSkippedByDay],
-        fetchedAt: read.fetchedAt.toISOString(),
+        ...habits,
+        badgesEarned: named(badges, habits.badgesEarned),
+        moodsChosen: named(moods, habits.moodsChosen),
       };
     }),
 
-    analyticsSnapshots: os.analyticsSnapshots.handler(async ({ input, errors }) => {
-      const read = await analytics.snapshots(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { streak, level, favorites, collections, known } = read.value;
-      return {
-        streak: [...streak],
-        level: [...level],
-        favorites: [...favorites],
-        collections: [...collections],
-        known: [...known],
-        fetchedAt: read.fetchedAt.toISOString(),
-      };
-    }),
+    analyticsSnapshots: os.analyticsSnapshots.handler(({ input, errors }) =>
+      postHogTab(analytics.snapshots(scopeOf(input, errors)), errors),
+    ),
 
     analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
       const scope = scopeOf(input, errors);
-      const { editionIds } = scope;
-      const read = await analytics.contentUse(scope);
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      const contentUse = await postHogTab(analytics.contentUse(scope), errors);
       // A Category or a Correction Category by its name in the Editions read; one they no
       // longer have keeps its id.
-      const names = new Map(
-        served
-          .filter(({ config }) => editionIds.includes(config.id))
-          .flatMap(({ config }) =>
-            [...config.categories, ...config.correctionCategories].map(({ id, displayName }) => [
-              id,
-              displayName,
-            ]),
-          ),
+      const categories = namesOf(scope.editionIds, (config) =>
+        [...config.categories, ...config.correctionCategories].map(
+          ({ id, displayName }) => [id, displayName] as const,
+        ),
       );
-      const voiceNames = new Map(
-        served
-          .filter(({ config }) => editionIds.includes(config.id))
-          .flatMap(({ config }) => config.narratorVoices.voices.map(({ id, name }) => [id, name])),
+      // A Narrator Voice by the name the Edition card gives it; one no Edition read has keeps its id.
+      const voices = namesOf(scope.editionIds, ({ narratorVoices }) =>
+        narratorVoices.voices.map(({ id, name }) => [id, name] as const),
       );
-      const { marksByCategory, ...cards } = read.value;
       return {
-        marksByRarity: [...cards.marksByRarity],
-        marksByCategory: marksByCategory.map((row) => ({
-          ...row,
-          key: names.get(row.key) ?? row.key,
-        })),
-        marksByEntryKind: [...cards.marksByEntryKind],
-        pronunciations: [...cards.pronunciations],
-        // A Narrator Voice by the name the Edition card gives it; one no Edition read has keeps its id.
-        pronunciationsByNarratorVoice: cards.pronunciationsByNarratorVoice.map((row) => ({
-          ...row,
-          key: voiceNames.get(row.key) ?? row.key,
-        })),
-        historyOpens: [...cards.historyOpens],
-        favoritesAdded: [...cards.favoritesAdded],
-        favoritesRemoved: [...cards.favoritesRemoved],
-        shares: [...cards.shares],
-        searchesWithoutResult: [...cards.searchesWithoutResult],
-        fetchedAt: read.fetchedAt.toISOString(),
+        ...contentUse,
+        marksByCategory: named(categories, contentUse.marksByCategory),
+        pronunciationsByNarratorVoice: named(voices, contentUse.pronunciationsByNarratorVoice),
       };
     }),
 
-    variantResults: os.variantResults.handler(async ({ input, errors }) => {
-      const read = await analytics.variants(
-        { editionIds: editionIdsOf(input.editionId, errors), readers: input.readers },
-        input.feature,
-      );
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      return { variants: [...read.value], fetchedAt: read.fetchedAt.toISOString() };
-    }),
+    variantResults: os.variantResults.handler(({ input, errors }) =>
+      postHogTab(
+        analytics.variants(
+          { editionIds: editionIdsOf(input.editionId, errors), readers: input.readers },
+          input.feature,
+        ),
+        errors,
+      ),
+    ),
 
-    analyticsContent: os.analyticsContent.handler(async ({ input, errors }) => {
-      const { totals, top, entries, hardest, countedFrom } = await analytics.content(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
-      return {
-        ...totals,
-        top: { known: [...top.known], unknown: [...top.unknown], saved: [...top.saved] },
-        entries: {
-          seen: [...entries.seen],
-          listened: [...entries.listened],
-          shared: [...entries.shared],
-        },
-        hardest: [...hardest],
-        countedFrom: countedFrom ?? null,
-      };
-    }),
+    analyticsContent: os.analyticsContent.handler(({ input, errors }) =>
+      analytics.content(editionIdsOf(input.editionId, errors), periodOf(input)),
+    ),
 
-    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(async ({ input, errors }) => {
-      const read = await analytics.onboardingChoices(scopeOf(input, errors));
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const { funnel, settings, nps, notificationHours } = read.value;
-      return {
-        funnel: funnel === null ? null : { ...funnel, steps: [...funnel.steps] },
-        settings: settings.map(({ setting, values }) => ({ setting, values: [...values] })),
-        nps: nps === null ? null : { ...nps, scores: [...nps.scores] },
-        notificationHours: notificationHours.map((hour) => ({ ...hour })),
-        fetchedAt: read.fetchedAt.toISOString(),
-      };
-    }),
+    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(({ input, errors }) =>
+      postHogTab(analytics.onboardingChoices(scopeOf(input, errors)), errors),
+    ),
 
-    analyticsOnboarding: os.analyticsOnboarding.handler(async ({ input, errors }) => {
-      const { answers, countedFrom } = await analytics.onboarding(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
-      return { answers: [...answers], countedFrom: countedFrom ?? null };
-    }),
+    analyticsOnboarding: os.analyticsOnboarding.handler(({ input, errors }) =>
+      analytics.onboarding(editionIdsOf(input.editionId, errors), periodOf(input)),
+    ),
 
-    analyticsFavoritesAdds: os.analyticsFavoritesAdds.handler(async ({ input, errors }) => {
-      const weeks = await analytics.favoritesAdds(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
-      return { weeks: weeks.map(({ week, words }) => ({ week, words: [...words] })) };
-    }),
+    analyticsFavoritesAdds: os.analyticsFavoritesAdds.handler(({ input, errors }) =>
+      analytics.favoritesAdds(editionIdsOf(input.editionId, errors), periodOf(input)),
+    ),
 
-    analyticsSearchNotFound: os.analyticsSearchNotFound.handler(async ({ input, errors }) => {
-      const words = await analytics.searchNotFound(
-        editionIdsOf(input.editionId, errors),
-        periodOf(input),
-      );
-      return { words: [...words] };
-    }),
+    analyticsSearchNotFound: os.analyticsSearchNotFound.handler(({ input, errors }) =>
+      analytics.searchNotFound(editionIdsOf(input.editionId, errors), periodOf(input)),
+    ),
 
     // Never logged: reads are not (ADR 0088). Over every Edition served, by
     // the Install id alone: nothing here leads to an Account.
-    anonymousReaders: os.anonymousReaders.handler(async ({ input, errors }) => {
-      const read = await analytics.anonymousReaders(
-        editionIdsOf(ALL_EDITIONS, errors),
-        input.page ?? 1,
-      );
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      return {
-        readers: read.value.readers.map((reader) => ({
-          installId: reader.installId,
-          editionIds: [...reader.editionIds],
-          firstSeenAt: reader.firstSeenAt.toISOString(),
-          lastSeenAt: reader.lastSeenAt.toISOString(),
-          visits: reader.visits,
-          events: reader.events,
-        })),
-        total: read.value.total,
-        fetchedAt: read.fetchedAt.toISOString(),
-      };
-    }),
+    anonymousReaders: os.anonymousReaders.handler(({ input, errors }) =>
+      postHogTab(
+        analytics.anonymousReaders(editionIdsOf(ALL_EDITIONS, errors), input.page ?? 1),
+        errors,
+      ),
+    ),
 
     // Never logged, like the list. One reader by the Install id over every
     // Edition served; nothing here reads or answers an Account.
     anonymousReader: os.anonymousReader.handler(async ({ input, errors }) => {
       const editionIds = editionIdsOf(ALL_EDITIONS, errors);
-      const read = await analytics.anonymousReader(
-        editionIds,
-        input.installId,
-        await variantFeaturesOf(editionIds),
-        input.page ?? 1,
+      return postHogTab(
+        analytics.anonymousReader(
+          editionIds,
+          input.installId,
+          await variantFeaturesOf(editionIds),
+          input.page ?? 1,
+        ),
+        errors,
       );
-      if (!read.ok) throw errors.ANALYTICS_UNAVAILABLE();
-      const reader = read.value;
-      const fetchedAt = read.fetchedAt.toISOString();
-      if (reader === undefined) return { reader: null, fetchedAt };
-      const { device } = reader;
-      return {
-        reader: {
-          installId: reader.installId,
-          editionIds: [...reader.editionIds],
-          firstSeenAt: reader.firstSeenAt.toISOString(),
-          lastSeenAt: reader.lastSeenAt.toISOString(),
-          visits: reader.visits,
-          events: reader.events,
-          visitPage: {
-            visits: reader.visitPage.visits.map(({ beganAt, seconds }) => ({
-              beganAt: beganAt.toISOString(),
-              seconds,
-            })),
-            total: reader.visitPage.total,
-          },
-          screens: [...reader.screens],
-          taps: [...reader.taps],
-          games: [...reader.games],
-          eventsByDay: [...reader.eventsByDay],
-          device:
-            device === undefined
-              ? null
-              : {
-                  device: device.device ?? null,
-                  osVersion: device.osVersion ?? null,
-                  appVersion: device.appVersion ?? null,
-                  language: device.language ?? null,
-                  timeZone: device.timeZone ?? null,
-                  screenSize: device.screenSize ?? null,
-                },
-          variants: [...reader.variants],
-        },
-        fetchedAt,
-      };
     }),
 
-    collectionLinks: os.collectionLinks.handler(async ({ input, errors }) => {
-      const { links, total } = await analytics.collectionLinks(
-        editionIdsOf(input.editionId, errors),
-        input.page ?? 1,
-      );
-      return {
-        links: links.map(({ name, entries, createdAt }) => ({
-          name,
-          entries,
-          createdAt: createdAt.toISOString(),
-        })),
-        total,
-      };
-    }),
+    collectionLinks: os.collectionLinks.handler(({ input, errors }) =>
+      analytics.collectionLinks(editionIdsOf(input.editionId, errors), input.page ?? 1),
+    ),
 
     readerCounts: os.readerCounts.handler(async ({ input, errors }) => {
       return analytics.readers(editionIdsOf(input.editionId, errors), periodOf(input));

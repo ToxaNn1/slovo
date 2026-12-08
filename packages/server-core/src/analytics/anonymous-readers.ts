@@ -1,25 +1,20 @@
-import type { AnalyticsRow } from '../ports';
+import type { AnonymousReader } from '@slovo/contracts/admin-api';
 
-/**
- * One reader as PostHog keeps them, by the Install id alone: no Account id,
- * no email, no Session.
- */
-export interface AnonymousReader {
-  readonly installId: string;
-  /** The Editions the reader's events came from, in order. */
-  readonly editionIds: readonly string[];
-  readonly firstSeenAt: Date;
-  readonly lastSeenAt: Date;
-  /** The Відвідини the reader began. */
-  readonly visits: number;
-  /** Every Analytics event of the reader. */
-  readonly events: number;
-}
+import type { AnalyticsRow } from '../ports';
 
 /** One page of the anonymous readers, newest last seen first, with how many there are in all. */
 export interface AnonymousReadersPage {
-  readonly readers: readonly AnonymousReader[];
+  readonly readers: AnonymousReader[];
   readonly total: number;
+}
+
+/** What a reader's key holds: the head of the reader without its events, its times as times. */
+export interface AnonymousReaderKeyParts {
+  readonly installId: string;
+  readonly editionIds: readonly string[];
+  readonly firstSeenAt: Date;
+  readonly lastSeenAt: Date;
+  readonly visits: number;
 }
 
 const seconds = (date: Date) => String(Math.floor(date.getTime() / 1000));
@@ -29,7 +24,7 @@ const seconds = (date: Date) => String(Math.floor(date.getTime() / 1000));
  * the same way: the Install id, the Editions by commas, the first and last
  * event in Unix seconds and the Відвідини, one space apart.
  */
-export const anonymousReaderKey = (reader: Omit<AnonymousReader, 'events'>): string =>
+export const anonymousReaderKey = (reader: AnonymousReaderKeyParts): string =>
   [
     reader.installId,
     reader.editionIds.join(','),
@@ -49,8 +44,8 @@ export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefi
   return {
     installId,
     editionIds: editions === '' ? [] : editions.split(',').sort(),
-    firstSeenAt: new Date(Number(first) * 1000),
-    lastSeenAt: new Date(Number(last) * 1000),
+    firstSeenAt: new Date(Number(first) * 1000).toISOString(),
+    lastSeenAt: new Date(Number(last) * 1000).toISOString(),
     visits: Number(visits),
     events: count,
   };
@@ -67,7 +62,8 @@ export function anonymousReadersOf(
     .filter((reader) => reader !== undefined)
     .sort(
       (a, b) =>
-        b.lastSeenAt.getTime() - a.lastSeenAt.getTime() || a.installId.localeCompare(b.installId),
+        Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt) ||
+        a.installId.localeCompare(b.installId),
     );
   return {
     readers: readers.slice((page - 1) * pageSize, page * pageSize),

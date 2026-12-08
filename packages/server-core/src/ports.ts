@@ -791,14 +791,14 @@ export interface CounterStore {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
     limit: number,
-  ): Promise<readonly WordNotFound[]>;
+  ): Promise<WordNotFound[]>;
   /**
    * The sums of the deltas of the Editions' Entries on the Kyiv days of the
    * period, each Entry's never below zero.
    */
   totals(editionIds: readonly string[], period: AnalyticsPeriod): Promise<CounterTotals>;
   /** The count of each questionnaire answer of the Editions on the days of the period, summed over them, in any order. */
-  answers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<readonly AnswerCount[]>;
+  answers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnswerCount[]>;
   /**
    * The first Kyiv day the Editions' Community Counters deltas, or their
    * questionnaire answers, were counted by day; none before the first.
@@ -837,7 +837,7 @@ export interface CounterStore {
     period: AnalyticsPeriod,
     minAnswers: number,
     limit: number,
-  ): Promise<readonly GameAnswers[]>;
+  ): Promise<GameAnswers[]>;
   /**
    * The Editions' Words most added to Favorites in each ISO week whose
    * Monday `YYYY-MM-DD` is from `fromWeek` to `toWeek`, summed over the
@@ -849,7 +849,7 @@ export interface CounterStore {
     fromWeek: string,
     toWeek: string,
     perWeek: number,
-  ): Promise<readonly WeekAdds[]>;
+  ): Promise<WeekAdds[]>;
 }
 
 /** A Word among the most added to Favorites in a week. */
@@ -862,7 +862,7 @@ export interface AddedWord {
 /** The Words most added to Favorites in an ISO week, by its Monday `YYYY-MM-DD`. */
 export interface WeekAdds {
   readonly week: string;
-  readonly words: readonly AddedWord[];
+  readonly words: AddedWord[];
 }
 
 /** A Word among the most counted of a mark. */
@@ -880,9 +880,9 @@ export interface WordNotFound {
 }
 
 export interface TopWords {
-  readonly known: readonly TopWord[];
-  readonly unknown: readonly TopWord[];
-  readonly saved: readonly TopWord[];
+  readonly known: TopWord[];
+  readonly unknown: TopWord[];
+  readonly saved: TopWord[];
 }
 
 /** An Entry of any kind among the most used one way, named by its text as the content database keeps it. */
@@ -894,9 +894,9 @@ export interface TopEntry {
 
 /** The Entries most seen, listened to and shared. */
 export interface TopEntries {
-  readonly seen: readonly TopEntry[];
-  readonly listened: readonly TopEntry[];
-  readonly shared: readonly TopEntry[];
+  readonly seen: TopEntry[];
+  readonly listened: TopEntry[];
+  readonly shared: TopEntry[];
 }
 
 /** A Word's right and wrong Game answers. */

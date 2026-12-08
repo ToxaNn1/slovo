@@ -4,31 +4,40 @@ import {
   COLLECTION_LINKS_PAGE_SIZE,
   FAVORITES_ADDS_PER_WEEK,
   SNAPSHOT_BANDS,
-  type SnapshotNumber,
+  type AdminApiOutputs,
+  type AnalyticsAudience,
+  type AnalyticsContent,
+  type AnalyticsContentUse,
+  type AnalyticsFavoritesAdds,
+  type AnalyticsGames,
+  type AnalyticsHabits,
+  type AnalyticsOnboarding,
+  type AnalyticsOverview,
+  type AnalyticsScreens,
+  type AnalyticsSnapshots,
+  type CollectionLinksPage,
+  type GameModeCounts,
+  type MarkCounts,
+  type ReaderCounts,
+  type ScreenTaps,
+  type VariantResults,
 } from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
   AnalyticsQuery,
   AnalyticsRow,
   AnalyticsScope,
-  AnswerCount,
   Authenticator,
   Clock,
-  CollectionLinkRow,
   CollectionLinkStore,
   CounterStore,
-  CounterTotals,
   PostHogPort,
-  TopEntries,
-  TopWords,
   UserRecords,
-  WeekAdds,
-  WordNotFound,
 } from '../ports';
 import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
-import { anonymousReaderOf, type AnonymousReaderDetail } from './anonymous-reader';
-import { anonymousReadersOf, type AnonymousReadersPage } from './anonymous-readers';
+import { anonymousReaderOf } from './anonymous-reader';
+import { anonymousReadersOf } from './anonymous-readers';
 import { createQueryQueue, type Wait } from './query-queue';
 import { createSourceCache } from './source-cache';
 import {
@@ -46,182 +55,8 @@ export const POSTHOG_FRESH_FOR_MS = 10 * 60_000;
 const POSTHOG_CONCURRENCY = 3;
 const POSTHOG_PER_MINUTE = 239;
 
-/** «Огляд» of some Editions over a period: aggregates only. */
-export interface AnalyticsOverview {
-  readonly activeByDay: readonly AnalyticsRow[];
-  readonly visitsByDay: readonly AnalyticsRow[];
-  /** The median length of a Відвідини, in whole seconds; 0 when none. */
-  readonly medianVisitSeconds: number;
-  /** The whole minutes in the app on each day, from the ended Відвідини. */
-  readonly minutesByDay: readonly AnalyticsRow[];
-  /** The minutes in the app per active reader per day, to a tenth; none without time or readers. */
-  readonly minutesPerReader: number | null;
-  /** The first-Visit weeks of the period, oldest first; none while no Відвідини started. */
-  readonly retention: readonly RetentionCohort[];
-  /**
-   * The Entries seen per Відвідини, to a tenth: events carry no Visit id, so
-   * it is the Entries seen over the Відвідини started. None while no Entry was seen.
-   */
-  readonly entriesPerVisit: number | null;
-  /** The same on every day of the period, a day without Відвідини as 0; none while no Entry was seen. */
-  readonly entriesPerVisitByDay: readonly DayAverage[];
-  /** The openings of the app by entry point, the most first; none while the event never came. */
-  readonly openings: readonly AnalyticsRow[];
-}
-
-/** The readers whose first Відвідини was in one week, and the share of them active later. */
-export interface RetentionCohort {
-  /** The week's Monday. */
-  readonly week: string;
-  readonly readers: number;
-  /** The share active on that day after their first Відвідини, in whole percent; none before every reader reached it. */
-  readonly day1: number | null;
-  readonly day7: number | null;
-  readonly day30: number | null;
-}
-
-/** An average of one day. */
-export interface DayAverage {
-  readonly key: string;
-  readonly average: number;
-}
-
-/** «Аудиторія» of some Editions over a period. */
-export interface AnalyticsAudience {
-  readonly devices: readonly AnalyticsRow[];
-  readonly appVersions: readonly AnalyticsRow[];
-  /** The readers of each language, time zone, OS version and screen size, the most first. */
-  readonly languages: readonly AnalyticsRow[];
-  readonly timeZones: readonly AnalyticsRow[];
-  readonly osVersions: readonly AnalyticsRow[];
-  readonly screenSizes: readonly AnalyticsRow[];
-  /** The readers who signed in by each Sign-in method, the most first. */
-  readonly signIns: readonly AnalyticsRow[];
-  /** Of the readers who answered the notification permission, how many allowed; none when none answered. */
-  readonly notificationPermission: NotificationPermission | null;
-  /** The notifications opened, by kind, the most first. */
-  readonly notificationsOpened: readonly AnalyticsRow[];
-}
-
-/** The readers who answered the notification permission, and those of them who allowed it. */
-export interface NotificationPermission {
-  readonly allowed: number;
-  readonly answered: number;
-}
-
-/** «Екрани» of some Editions over a period. */
-export interface AnalyticsScreens {
-  /** The most viewed screens, the most first, at most {@link TOP_SCREENS}. */
-  readonly screens: readonly AnalyticsRow[];
-  /** The most used Feature Switch screens, the most first, at most {@link TOP_SCREENS}. */
-  readonly features: readonly AnalyticsRow[];
-  /** The screens with the most taps of named controls, each with its most tapped controls. */
-  readonly taps: readonly ScreenTaps[];
-}
-
-/** The taps of one screen: all of them, and its most tapped controls, the most first. */
-export interface ScreenTaps {
-  readonly screen: string;
-  readonly count: number;
-  /** At most {@link TOP_CONTROLS}, keyed by the control's id. */
-  readonly controls: readonly AnalyticsRow[];
-}
-
-/** The Games of one Game Mode over a period. */
-export interface GameModeCounts {
-  readonly mode: string;
-  readonly started: number;
-  readonly finished: number;
-  /** Started and not finished; never below 0. */
-  readonly unfinished: number;
-  /** The share of the finished Games won, in whole percent; none when none finished. */
-  readonly wonPercent: number | null;
-  /** The median length of a finished Game, in whole seconds; none when none finished. */
-  readonly medianSeconds: number | null;
-  /** The seconds of the finished and the abandoned Games together. */
-  readonly totalSeconds: number;
-  /** The seconds of the Games left before their end. */
-  readonly abandonedSeconds: number;
-}
-
-/** The Known and Unknown marks of one Rarity, Category or Entry kind. */
-export interface MarkCounts {
-  /** The Rarity, the Category id or the Entry kind; empty for an Entry without it. */
-  readonly key: string;
-  readonly known: number;
-  readonly unknown: number;
-  /** The share of the marks that are Known, in whole percent. */
-  readonly knownPercent: number;
-}
-
-/**
- * How readers mark, use and share Entries on «Вміст» over a period: counts of
- * events only. A card with no event in the period has no row.
- */
-export interface AnalyticsContentUse {
-  /** By Rarity, the lowest first, an Entry without a Rarity last. */
-  readonly marksByRarity: readonly MarkCounts[];
-  /** By Category id, the most marked first. */
-  readonly marksByCategory: readonly MarkCounts[];
-  /** By Entry kind, the most marked first. */
-  readonly marksByEntryKind: readonly MarkCounts[];
-  /** By Entry kind, the most first. */
-  readonly pronunciations: readonly AnalyticsRow[];
-  /** By the Narrator Voice's id, the most first; a play sent without its voice left out. */
-  readonly pronunciationsByNarratorVoice: readonly AnalyticsRow[];
-  readonly historyOpens: readonly AnalyticsRow[];
-  readonly favoritesAdded: readonly AnalyticsRow[];
-  readonly favoritesRemoved: readonly AnalyticsRow[];
-  /** The Share Cards shared, by card kind, the most first. */
-  readonly shares: readonly AnalyticsRow[];
-  /** The searches with no result, by query length, the shortest first. */
-  readonly searchesWithoutResult: readonly AnalyticsRow[];
-}
-
 /** How many screens and features the Аналітика names. */
 const TOP_SCREENS = 15;
-
-/**
- * «Звички й поступ» of some Editions over a period. A card whose event never
- * came in the period has no rows, never a 0.
- */
-export interface AnalyticsHabits {
-  /** The readers of each Daily Goal chosen, `none` (no goal) first, then the smallest goal. */
-  readonly dailyGoalsChosen: readonly AnalyticsRow[];
-  readonly dailyGoalsMetByDay: readonly AnalyticsRow[];
-  readonly streaksBrokenByDay: readonly AnalyticsRow[];
-  readonly freezesUsedByDay: readonly AnalyticsRow[];
-  readonly breaksStartedByDay: readonly AnalyticsRow[];
-  /** The readers who reached each Level, the lowest first. */
-  readonly levelsReached: readonly AnalyticsRow[];
-  /** The readers who earned each Badge, the most first. */
-  readonly badgesEarned: readonly AnalyticsRow[];
-  readonly dailyCrosswordsByDay: readonly AnalyticsRow[];
-  /** The Solve time of the Daily Crosswords solved; none while none was solved with one. */
-  readonly dailyCrosswordTime: DailyCrosswordTime | null;
-  /** The Review answers of each mark, `known` first. */
-  readonly reviewAnswers: readonly AnalyticsRow[];
-  /** The Quick Question answers and the share right, in whole percent; none without answers. */
-  readonly quickQuestions: { readonly answered: number; readonly rightPercent: number } | null;
-  /** The times each Mood was chosen, the most first. */
-  readonly moodsChosen: readonly AnalyticsRow[];
-  readonly moodsUnpickedByDay: readonly AnalyticsRow[];
-  readonly moodsSkippedByDay: readonly AnalyticsRow[];
-}
-
-/**
- * The weekly snapshots on «Звички й поступ»: the readers by fixed band of each
- * number, from each reader's newest snapshot in the period. A number no
- * snapshot came with has no rows, never a 0.
- */
-export type AnalyticsSnapshots = Readonly<Record<SnapshotNumber, readonly AnalyticsRow[]>>;
-/** The median Solve time of the Daily Crosswords solved and its spread, the middle half, in whole seconds. */
-export interface DailyCrosswordTime {
-  readonly solves: number;
-  readonly medianSeconds: number;
-  readonly lowerSeconds: number;
-  readonly upperSeconds: number;
-}
 
 /** How many screens the taps name, and how many controls of each. */
 const TOP_TAPPED_SCREENS = 10;
@@ -232,6 +67,15 @@ const TAP_ROWS = 500;
 
 /** The most rows a card of one reader's page reads from PostHog. */
 const READER_ROWS = 10_000;
+
+/** The parts of the tabs some reads build on their own. */
+type RetentionCohort = AnalyticsOverview['retention'][number];
+type DayAverage = AnalyticsOverview['entriesPerVisitByDay'][number];
+type NotificationPermission = NonNullable<AnalyticsAudience['notificationPermission']>;
+type DailyCrosswordTime = NonNullable<AnalyticsHabits['dailyCrosswordTime']>;
+
+/** A PostHog tab's answer as the contract gives it, before the time it was read. */
+export type Tab<Answer extends { readonly fetchedAt: string }> = Omit<Answer, 'fetchedAt'>;
 
 /** A read from PostHog, with when its oldest part was read, or that PostHog can't answer. */
 export type PostHogRead<T> =
@@ -249,75 +93,29 @@ const TOP_ENTRIES = 10;
 /** The Game answers a Word needs in the period to be among the hardest. */
 const HARDEST_MIN_ANSWERS = 10;
 
-/** A Word among the hardest in Games: its answers and the share right, in whole percent. */
-export interface HardWord {
-  readonly entryId: string;
-  readonly lemma: string;
-  readonly right: number;
-  readonly wrong: number;
-  readonly rightPercent: number;
-}
-
-/** «Вміст»: the Community Counters sums and top Words of some Editions, over a period. */
-export interface AnalyticsContent {
-  readonly totals: CounterTotals;
-  readonly top: TopWords;
-  /** The Entries most seen, listened to and shared. */
-  readonly entries: TopEntries;
-  /** The Words hardest in Games, the lowest share of right answers first. */
-  readonly hardest: readonly HardWord[];
-  /** The first Kyiv day counted by day; none before any was. */
-  readonly countedFrom: string | undefined;
-}
-
-/** «Онбординг і налаштування»: the questionnaire answers of some Editions, over a period. */
-export interface AnalyticsOnboarding {
-  readonly answers: readonly AnswerCount[];
-  /** The first Kyiv day counted by day; none before any was. */
-  readonly countedFrom: string | undefined;
-}
-
-/** One page of the Collection Links, newest first, with how many there are in all. */
-export interface CollectionLinksRead {
-  readonly links: readonly CollectionLinkRow[];
-  readonly total: number;
-}
-
-/**
- * How many people read the Editions (ADR 0163): the Accounts, of every
- * Edition; the people active on the newest day of the period beyond them, a
- * lower estimate, none while PostHog can't answer; the switch-offs of
- * anonymous statistics over the period.
- */
-export interface ReaderCounts {
-  readonly registered: number;
-  readonly unregisteredAtLeast: number | null;
-  readonly statisticsOff: number;
-  /** The Accounts with Sync records in the Editions, which follows the Edition filter. */
-  readonly syncing: number;
-}
-
 /**
  * The admin's Аналітика reads (ADR 0088), one per tab, each running only the
  * queries of its own cards: PostHog through a cache and a queue, the Counters
  * from the store.
  */
 export interface AdminAnalytics {
-  overview(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsOverview>>;
-  audience(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsAudience>>;
+  overview(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsOverview>>>;
+  /** The time zones as PostHog counts them; the backend estimates the countries from them. */
+  audience(scope: AnalyticsScope): Promise<PostHogRead<Omit<Tab<AnalyticsAudience>, 'countries'>>>;
   /** The Games of each Game Mode, the most started first. */
-  games(scope: AnalyticsScope): Promise<PostHogRead<readonly GameModeCounts[]>>;
-  screens(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsScreens>>;
-  habits(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsHabits>>;
+  games(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsGames>>>;
+  screens(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsScreens>>>;
+  /** Badges and Moods by their ids; the backend names them. */
+  habits(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsHabits>>>;
   /** The readers by band of each number of the weekly snapshot, on «Звички й поступ». */
-  snapshots(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsSnapshots>>;
+  snapshots(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsSnapshots>>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
     scope: Pick<AnalyticsScope, 'editionIds' | 'readers'>,
     feature: string,
-  ): Promise<PostHogRead<readonly AnalyticsRow[]>>;
-  /** How readers mark, use and share Entries, for «Вміст». */
-  contentUse(scope: AnalyticsScope): Promise<PostHogRead<AnalyticsContentUse>>;
+  ): Promise<PostHogRead<Tab<VariantResults>>>;
+  /** How readers mark, use and share Entries, for «Вміст»; Categories and Narrator Voices by their ids. */
+  contentUse(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsContentUse>>>;
   content(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsContent>;
   /** The onboarding funnel, the settings chosen and the NPS, for «Онбординг і налаштування». */
   onboardingChoices(scope: AnalyticsScope): Promise<PostHogRead<OnboardingChoices>>;
@@ -328,19 +126,19 @@ export interface AdminAnalytics {
   favoritesAdds(
     editionIds: readonly string[],
     period: AnalyticsPeriod,
-  ): Promise<readonly WeekAdds[]>;
+  ): Promise<AnalyticsFavoritesAdds>;
   /** The page, from 1, of the Collection Links, newest first. */
-  collectionLinks(editionIds: readonly string[], page: number): Promise<CollectionLinksRead>;
+  collectionLinks(editionIds: readonly string[], page: number): Promise<CollectionLinksPage>;
   /** The words Search found nothing for in the period, the most first, for «Вміст». */
   searchNotFound(
     editionIds: readonly string[],
     period: AnalyticsPeriod,
-  ): Promise<readonly WordNotFound[]>;
+  ): Promise<AdminApiOutputs['analyticsSearchNotFound']>;
   /** The page, from 1, of the readers PostHog keeps by their Install id, newest last seen first, for Безпека. */
   anonymousReaders(
     editionIds: readonly string[],
     page: number,
-  ): Promise<PostHogRead<AnonymousReadersPage>>;
+  ): Promise<PostHogRead<Tab<AdminApiOutputs['anonymousReaders']>>>;
   /**
    * One reader's page by the Install id, with the page, from 1, of its
    * Відвідини and the Variant it is in of each A/B feature, for Безпека; none
@@ -351,7 +149,7 @@ export interface AdminAnalytics {
     installId: string,
     features: readonly string[],
     visitPage: number,
-  ): Promise<PostHogRead<AnonymousReaderDetail | undefined>>;
+  ): Promise<PostHogRead<Tab<AdminApiOutputs['anonymousReader']>>>;
 }
 
 /** PostHog answered that it can't answer now. */
@@ -477,8 +275,8 @@ export function createAdminAnalytics({
           rows({ kind: 'notificationsOpened', ...scope }),
         ]);
         return {
-          devices,
-          appVersions,
+          devices: [...devices],
+          appVersions: [...appVersions],
           languages: byCount(languages),
           timeZones: byCount(timeZones),
           osVersions: byCount(osVersions),
@@ -499,7 +297,7 @@ export function createAdminAnalytics({
           rows({ kind: 'gameTotalSeconds', ...scope }),
           rows({ kind: 'gameAbandonedSeconds', ...scope }),
         ]);
-        return gamesOf({ started, finished, won, medians, totals, abandoned });
+        return { games: gamesOf({ started, finished, won, medians, totals, abandoned }) };
       }),
 
     screens: (scope) =>
@@ -582,7 +380,9 @@ export function createAdminAnalytics({
       }),
 
     variants: ({ editionIds, readers }, feature) =>
-      guarded((rows) => rows({ kind: 'variants', editionIds, readers, feature })),
+      guarded(async (rows) => ({
+        variants: [...(await rows({ kind: 'variants', editionIds, readers, feature }))],
+      })),
 
     contentUse: (scope) =>
       guarded(async (rows) => {
@@ -642,7 +442,7 @@ export function createAdminAnalytics({
         ...word,
         rightPercent: Math.round((100 * word.right) / (word.right + word.wrong)),
       }));
-      return { totals, top, entries, hardest, countedFrom };
+      return { ...totals, top, entries, hardest, countedFrom: countedFrom ?? null };
     },
 
     onboardingChoices: (scope) =>
@@ -667,22 +467,37 @@ export function createAdminAnalytics({
         counters.answers(editionIds, period),
         counters.countedFrom(editionIds, 'answers'),
       ]);
-      return { answers, countedFrom };
+      return { answers, countedFrom: countedFrom ?? null };
     },
 
-    searchNotFound: (editionIds, period) =>
-      counters.searchNotFound(editionIds, period, WORDS_NOT_FOUND),
+    searchNotFound: async (editionIds, period) => ({
+      words: await counters.searchNotFound(editionIds, period, WORDS_NOT_FOUND),
+    }),
 
-    favoritesAdds: (editionIds, { from, to }) =>
-      counters.weeklyAdds(
+    favoritesAdds: async (editionIds, { from, to }) => ({
+      weeks: await counters.weeklyAdds(
         editionIds,
         isoWeekOf(new Date(`${from}T00:00:00Z`)),
         isoWeekOf(new Date(`${to}T00:00:00Z`)),
         FAVORITES_ADDS_PER_WEEK,
       ),
+    }),
 
-    collectionLinks: (editionIds, page) =>
-      links.page(editionIds, (page - 1) * COLLECTION_LINKS_PAGE_SIZE, COLLECTION_LINKS_PAGE_SIZE),
+    async collectionLinks(editionIds, page) {
+      const { links: rows, total } = await links.page(
+        editionIds,
+        (page - 1) * COLLECTION_LINKS_PAGE_SIZE,
+        COLLECTION_LINKS_PAGE_SIZE,
+      );
+      return {
+        links: rows.map(({ name, entries, createdAt }) => ({
+          name,
+          entries,
+          createdAt: createdAt.toISOString(),
+        })),
+        total,
+      };
+    },
 
     anonymousReaders: (editionIds, page) =>
       guarded(async (rows) =>
@@ -697,7 +512,7 @@ export function createAdminAnalytics({
       guarded(async (rows) => {
         const reader = { editionIds, installId };
         const seen = await rows({ kind: 'readerSeen', ...reader, limit: 1 });
-        if (seen.length === 0) return undefined;
+        if (seen.length === 0) return { reader: null };
         const [visits, screens, taps, games, eventsByDay, device, variants] = await Promise.all([
           rows({ kind: 'readerVisits', ...reader, limit: READER_ROWS }),
           rows({ kind: 'readerScreens', ...reader, limit: READER_ROWS }),
@@ -709,11 +524,12 @@ export function createAdminAnalytics({
             ? Promise.resolve([])
             : rows({ kind: 'readerVariants', ...reader, features: [...features].sort() }),
         ]);
-        return anonymousReaderOf(
+        const detail = anonymousReaderOf(
           { seen, visits, screens, taps, games, eventsByDay, device, variants },
           visitPage,
           ANONYMOUS_READER_VISITS_PAGE_SIZE,
         );
+        return { reader: detail ?? null };
       }),
 
     async readers(editionIds, period) {
@@ -902,7 +718,7 @@ function tapsOf(rows: readonly AnalyticsRow[]): ScreenTaps[] {
 }
 
 /** Readers most first, then by key. */
-const byCount = (rows: readonly AnalyticsRow[]): readonly AnalyticsRow[] =>
+const byCount = (rows: readonly AnalyticsRow[]): AnalyticsRow[] =>
   [...rows].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
 /** The readers by their last answer (`true`, `false`), as who allowed of who answered. */

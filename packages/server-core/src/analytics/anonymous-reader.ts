@@ -1,50 +1,13 @@
+import type { AnonymousReaderDetail } from '@slovo/contracts/admin-api';
+
 import type { AnalyticsRow } from '../ports';
-import { readerOf, type AnonymousReader } from './anonymous-readers';
+import { readerOf } from './anonymous-readers';
 
 /** One Відвідини of a reader: when it began and how long it lasted. */
-export interface ReaderVisit {
-  readonly beganAt: Date;
-  readonly seconds: number;
-}
+export type ReaderVisit = AnonymousReaderDetail['visitPage']['visits'][number];
 
-/** The facts of a reader's newest event, each absent when the event lacked it. */
-export interface ReaderDevice {
-  readonly device: string | undefined;
-  readonly osVersion: string | undefined;
-  readonly appVersion: string | undefined;
-  readonly language: string | undefined;
-  readonly timeZone: string | undefined;
-  readonly screenSize: string | undefined;
-}
-
-/**
- * One anonymous reader's page, by the Install id alone: the head, then a card
- * each of the reader's path. No Account id, no email, no Session.
- */
-export interface AnonymousReaderDetail extends AnonymousReader {
-  /** The page of the Відвідини asked, newest first, and how many there are. */
-  readonly visitPage: { readonly visits: readonly ReaderVisit[]; readonly total: number };
-  readonly screens: readonly { readonly screen: string; readonly count: number }[];
-  readonly taps: readonly {
-    readonly screen: string;
-    readonly control: string;
-    readonly count: number;
-  }[];
-  readonly games: readonly {
-    readonly mode: string;
-    readonly started: number;
-    readonly finished: number;
-    readonly won: number;
-  }[];
-  /** The newest day first, then by the event's name. */
-  readonly eventsByDay: readonly {
-    readonly day: string;
-    readonly event: string;
-    readonly count: number;
-  }[];
-  readonly device: ReaderDevice | undefined;
-  readonly variants: readonly { readonly feature: string; readonly variant: string }[];
-}
+/** The facts of a reader's newest event, each null when the event lacked it. */
+export type ReaderDevice = NonNullable<AnonymousReaderDetail['device']>;
 
 /** The rows of each card of a reader's page. */
 export interface ReaderRows {
@@ -78,13 +41,11 @@ function visitsOf(rows: readonly AnalyticsRow[]): ReaderVisit[] {
     .flatMap(({ key, count }) => {
       const [ended = '', seconds = '', ...rest] = key.split(' ');
       if (rest.length > 0 || !COUNT.test(ended) || !COUNT.test(seconds)) return [];
-      const visit = {
-        beganAt: new Date((Number(ended) - Number(seconds)) * 1000),
-        seconds: Number(seconds),
-      };
+      const visit = { began: (Number(ended) - Number(seconds)) * 1000, seconds: Number(seconds) };
       return Array.from({ length: Math.max(1, count) }, () => visit);
     })
-    .sort((a, b) => b.beganAt.getTime() - a.beganAt.getTime());
+    .sort((a, b) => b.began - a.began)
+    .map(({ began, seconds }) => ({ beganAt: new Date(began).toISOString(), seconds }));
 }
 
 function gamesOf(rows: readonly AnalyticsRow[]): AnonymousReaderDetail['games'] {
@@ -116,15 +77,15 @@ const FACTS = {
 
 const isFact = (name: string): name is keyof typeof FACTS => Object.hasOwn(FACTS, name);
 
-function deviceOf(rows: readonly AnalyticsRow[]): ReaderDevice | undefined {
-  if (rows.length === 0) return undefined;
-  const facts: Record<(typeof FACTS)[keyof typeof FACTS], string | undefined> = {
-    device: undefined,
-    osVersion: undefined,
-    appVersion: undefined,
-    language: undefined,
-    timeZone: undefined,
-    screenSize: undefined,
+function deviceOf(rows: readonly AnalyticsRow[]): ReaderDevice | null {
+  if (rows.length === 0) return null;
+  const facts: ReaderDevice = {
+    device: null,
+    osVersion: null,
+    appVersion: null,
+    language: null,
+    timeZone: null,
+    screenSize: null,
   };
   for (const { key } of rows) {
     const [name, value] = headAndRest(key) ?? [key, ''];
