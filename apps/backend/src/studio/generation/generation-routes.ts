@@ -37,7 +37,7 @@ import {
   type RatingLesson,
   type ReferenceImage,
 } from './ask';
-import { generationOf, type GenerationRow } from './generation-row';
+import { GENERATIONS, generationOf, type GenerationRow } from './generation-row';
 import { referenceFrameKey } from './references';
 import { entryOf } from './scenario-video';
 
@@ -203,7 +203,7 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
                 createdAt: now,
                 request,
                 wordId: request.subject.kind === 'word' ? request.subject.wordId : null,
-                status: 'generating',
+                ...GENERATIONS.generating,
               })
               .returning({ id: studioGenerations.id });
             if (created === undefined) throw new Error('the Generation was not stored');
@@ -216,8 +216,8 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
             row: await update(
               id,
               answer.kind === 'answered'
-                ? { ...totalsOf(spent), status: 'ready', ...answer.value }
-                : { ...totalsOf(spent), status: 'failed', error: failureOf(answer).message },
+                ? { ...totalsOf(spent), ...GENERATIONS.ready, ...answer.value }
+                : { ...totalsOf(spent), ...GENERATIONS.broken(failureOf(answer).message) },
             ),
           }),
         });

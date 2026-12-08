@@ -1,8 +1,9 @@
 import type { Clock } from '@slovo/server-core';
-import { and, eq, gt } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import type { Database } from '../database/database';
-import { studioFreestyles, studioGenerations, studioModelCalls } from '../database/schema';
+import { studioModelCalls } from '../database/schema';
 import { NO_USAGE, addUsage, costUsd, paidUsage } from './generation/pricing';
 import type { SpendRefusal, StudioLimits } from './limits/studio-limits';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from './studio-ports';
@@ -225,24 +226,53 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
 
 export type ModelSteps = ReturnType<typeof createModelSteps>;
 
+/** Where a paid step's row is: its model call running, or ended. */
+export type StepStatus = 'generating' | 'ready' | 'failed';
+
+/** A row's stored status as the wire shows it. */
+export const statusOf = (status: string): StepStatus =>
+  status === 'ready' || status === 'failed' ? status : 'generating';
+
 /**
- * Settles the steps a stopped process left `generating`: their model call
- * ran in that process only, so none of them can finish. A new Generation or
- * free-style video fails; a rewritten or repaired one keeps its last module,
- * as when its call crashes. The studio runs it once, before it answers.
+ * The table whose rows an owner's paid steps take from `generating` to
+ * `ready` or `failed`, declared once by the owner, with the writes of that
+ * life. A step that breaks fails a new row; a row it reworks, one that was
+ * ready before, goes back to `ready` and keeps what it had.
  */
-export async function settleCutOffSteps({ db }: Database): Promise<void> {
-  const generating = eq(studioFreestyles.status, 'generating');
-  await db
-    .update(studioFreestyles)
-    .set({ status: 'failed', error: MODEL_FAILED })
-    .where(and(generating, eq(studioFreestyles.version, 0)));
-  await db
-    .update(studioFreestyles)
-    .set({ status: 'ready', error: MODEL_FAILED })
-    .where(and(generating, gt(studioFreestyles.version, 0)));
-  await db
-    .update(studioGenerations)
-    .set({ status: 'failed', error: MODEL_FAILED })
-    .where(eq(studioGenerations.status, 'generating'));
+export function stepTable(
+  table: PgTable & { readonly status: PgColumn; readonly error: PgColumn },
+  reworked?: SQL,
+) {
+  const broken =
+    reworked === undefined
+      ? 'failed'
+      : sql<string>`case when ${reworked} then 'ready' else 'failed' end`;
+  return {
+    table,
+    /** A row whose step has begun. */
+    generating: { status: 'generating', error: null },
+    /** A row whose step came to what it asked for. */
+    ready: { status: 'ready' },
+    /** A row whose step came to nothing, with why. */
+    broken: (error: string) => ({ status: broken, error }),
+    /** A row whose step broke unexpectedly or was cut off by a restart. */
+    cutOff: { status: broken, error: MODEL_FAILED },
+  } as const;
+}
+
+export type StepTable = ReturnType<typeof stepTable>;
+
+/**
+ * Settles the steps a stopped process left `generating` in the owners'
+ * tables: their model call ran in that process only, so none of them can
+ * finish, and each ends as cut off. The studio runs it once, before it
+ * answers.
+ */
+export async function settleCutOffSteps(
+  { db }: Database,
+  tables: readonly StepTable[],
+): Promise<void> {
+  for (const { table, cutOff } of tables) {
+    await db.update(table).set(cutOff).where(eq(table.status, 'generating'));
+  }
 }

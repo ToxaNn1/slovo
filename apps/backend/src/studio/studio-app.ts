@@ -13,7 +13,9 @@ import type { Database } from '../database/database';
 import type { StudioAuth } from './auth/studio-auth';
 import { studioAuthRoutes, type StudioEnv } from './auth/studio-auth-routes';
 import { freestyleRoutes } from './freestyle/freestyle-routes';
+import { FREESTYLES } from './freestyle/freestyle-routes-store';
 import { generationRoutes } from './generation/generation-routes';
+import { GENERATIONS } from './generation/generation-row';
 import { createModelSteps, settleCutOffSteps } from './model-step';
 import { referenceRoutes } from './generation/references';
 import { studioLibraryApi } from './library/library-api';
@@ -122,7 +124,7 @@ export function studioApp({
   // that stopped reporting.
   let settled: Promise<void> | undefined;
   const settle = () =>
-    (settled ??= settleCutOffSteps(database).catch((cause: unknown) => {
+    (settled ??= settleCutOffSteps(database, [GENERATIONS, FREESTYLES]).catch((cause: unknown) => {
       settled = undefined;
       throw cause;
     }));
