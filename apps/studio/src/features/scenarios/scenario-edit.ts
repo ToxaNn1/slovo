@@ -27,17 +27,6 @@ export function sceneDuration(typed: string): number {
   return Math.min(9, Math.max(1, Math.round(seconds * 2) / 2));
 }
 
-const SOUND_ID = /^[a-z0-9-]{1,40}$/;
-
-/** A scene's sounds as typed: up to 4 ids of our sounds, the rest dropped. */
-export function readSounds(typed: string): string[] {
-  return typed
-    .toLowerCase()
-    .split(/[\s,;]+/)
-    .filter((id) => SOUND_ID.test(id))
-    .slice(0, 4);
-}
-
 /** Hashtags as typed: each with its #, 2 to 41 characters, no repeats, up to 12. */
 export function readHashtags(typed: string): string[] {
   const tags = typed
