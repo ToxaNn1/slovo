@@ -112,7 +112,7 @@ describe('the Notification times', () => {
     expect(records.has('notifications.times')).toBe(false);
   });
 
-  it('switch off, for the next app run too, and back on at the Edition defaults', async () => {
+  it('switch off, for the next app run too, and back on at the times it had', async () => {
     const records = stored(['07:00', '22:00']);
     const { notifications } = await run({ records });
 
@@ -123,6 +123,25 @@ describe('the Notification times', () => {
     expect((await run({ records })).notifications.state.times).toEqual({ kind: 'off' });
 
     await notifications.setOn(true);
+    expect(notifications.state.times).toEqual({ kind: 'on', word: '07:00', reminder: '22:00' });
+  });
+
+  it('bring the times back on the next app run after a switch off', async () => {
+    const records = stored(['10:00']);
+    await (await run({ records })).notifications.setOn(false);
+
+    const { notifications } = await run({ records });
+    await notifications.setOn(true);
+
+    expect(notifications.state.times).toEqual({ kind: 'on', word: '10:00', reminder: undefined });
+  });
+
+  it('switch on at the Edition defaults when no switch off kept a time', async () => {
+    const records = stored([]);
+    const { notifications } = await run({ records });
+
+    await notifications.setOn(true);
+
     expect(notifications.state.times).toEqual({ kind: 'on', word: '09:00', reminder: '19:00' });
   });
 

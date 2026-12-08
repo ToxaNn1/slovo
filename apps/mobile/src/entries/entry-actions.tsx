@@ -23,7 +23,7 @@ import { useFavorite } from '../saved/favorites';
 import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { keep } from '../keep';
-import { sessionShareFormat } from '../share/share-card';
+import { sessionShareFormat, shareCardFileName } from '../share/share-card';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -270,17 +270,18 @@ function EntryShareSheet({
   onClose: () => void;
 }) {
   const composition = useComposition();
+  const content = buildShareCardContent({ card }, editionStrings, edition.locale, deviceClock);
   return (
     <ShareSheet
       visible={visible}
-      content={buildShareCardContent({ card }, editionStrings, edition.locale, deviceClock)}
+      content={content}
       watermark={edition.displayName}
       initialFormat={sessionShareFormat.format}
       onFormatChange={(format) => {
         sessionShareFormat.choose(format);
       }}
       onShare={(view, format) =>
-        share(view, card.entryId, format, () => {
+        share(view, shareCardFileName(edition.displayName, content), format, () => {
           void composition.analytics.shareCardShared('entry', card.entryId);
         })
       }

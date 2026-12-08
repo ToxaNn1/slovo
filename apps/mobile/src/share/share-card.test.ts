@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ShareCardContent } from '@slovo/core';
+
 import {
   createShareFormatMemory,
+  shareCardFileName,
   shareCardImage,
   type ShareImagePorts,
   type ShareSheetResult,
@@ -21,7 +24,7 @@ describe('sharing a Share Card as an image', () => {
   it('makes a 1080×1920 PNG of a Story, keeps it in the cache and opens the share sheet with its file URL', async () => {
     const ports = fakePorts();
 
-    const outcome = await shareCardImage(ports, 'w_00g2ap', 'story', vi.fn());
+    const outcome = await shareCardImage(ports, 'share-card-w_00g2ap', 'story', vi.fn());
 
     expect(ports.capture).toHaveBeenCalledWith({ width: 1080, height: 1920 });
     expect(ports.keepInCache).toHaveBeenCalledWith(
@@ -35,9 +38,9 @@ describe('sharing a Share Card as an image', () => {
   it('makes a 1080×1080 PNG of a Square', async () => {
     const ports = fakePorts();
 
-    expect(await shareCardImage(ports, 'c_0003kq', 'square', vi.fn())).toBe('closed');
+    expect(await shareCardImage(ports, 'SLOVO — мій тиждень', 'square', vi.fn())).toBe('closed');
     expect(ports.capture).toHaveBeenCalledWith({ width: 1080, height: 1080 });
-    expect(ports.openShareSheet).toHaveBeenCalledWith('file:///caches/share-card-c_0003kq.png');
+    expect(ports.openShareSheet).toHaveBeenCalledWith('file:///caches/SLOVO — мій тиждень.png');
   });
 
   it('takes a cancelled share sheet for no failure', async () => {
@@ -120,5 +123,112 @@ describe('the Share Card format of a session', () => {
 
     memory.choose('story');
     expect(memory.format).toBe('story');
+  });
+});
+
+describe('naming the file of a Share Card', () => {
+  const content = (body: ShareCardContent['body']): ShareCardContent => ({
+    shows: 'w_00g2ap',
+    overline: 'СЛОВО ДНЯ',
+    label: '',
+    body,
+  });
+
+  it('names an Entry by its word, never by its id', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({
+        kind: 'word',
+        lemma: 'кунту́ш',
+        grammar: 'ім., ч. р.',
+        definition: 'Верхній одяг.',
+      }),
+    );
+
+    expect(name).toBe('SLOVO — кунтуш');
+  });
+
+  it('names an Idiom, a Correction, a Synonym Row and a Tip by what they show', () => {
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'idiom',
+          expression: 'бити байдики',
+          definition: '',
+          etymology: undefined,
+        }),
+      ),
+    ).toBe('SLOVO — бити байдики');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'correction',
+          nonStandardForm: 'приймати участь',
+          standardForm: 'брати участь',
+        }),
+      ),
+    ).toBe('SLOVO — брати участь');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({ kind: 'synonymRow', dominant: 'гарний', meaning: '', members: '' }),
+      ),
+    ).toBe('SLOVO — гарний');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'tip',
+          title: 'Наголос',
+          nonStandardForm: undefined,
+          standardForm: 'кропива́',
+        }),
+      ),
+    ).toBe('SLOVO — Наголос');
+  });
+
+  it('names a milestone by its headline and a Weekly Recap by its title', () => {
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({
+          kind: 'milestone',
+          title: 'Новий рівень у SLOVO',
+          headline: 'Рівень 5',
+          detail: 'Знавець',
+        }),
+      ),
+    ).toBe('SLOVO — Рівень 5');
+    expect(
+      shareCardFileName(
+        'SLOVO',
+        content({ kind: 'weeklyRecap', title: 'Мій тиждень у SLOVO', numbers: [] }),
+      ),
+    ).toBe('SLOVO — Мій тиждень у SLOVO');
+  });
+
+  it('names a Correction without its stress marks', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({ kind: 'correction', nonStandardForm: 'ви́падок', standardForm: 'випа́док' }),
+    );
+
+    expect(name).toBe('SLOVO — випадок');
+  });
+
+  it('keeps out the characters a file name cannot hold', () => {
+    const name = shareCardFileName(
+      'SLOVO',
+      content({
+        kind: 'idiom',
+        expression: 'хто/що?  «так: ні»',
+        definition: '',
+        etymology: undefined,
+      }),
+    );
+
+    expect(name).toBe('SLOVO — хто що «так ні»');
   });
 });

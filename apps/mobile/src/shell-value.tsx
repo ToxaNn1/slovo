@@ -72,7 +72,7 @@ export interface OpenedSettings {
 /** Shares a Share Card drawn in `view`, named by what it shows, through the iOS share sheet. */
 export type ShareCard = (
   view: HostInstance,
-  cardId: string,
+  fileName: string,
   format: ShareCardFormat,
   onShared: () => void,
 ) => Promise<ShareSheetOutcome>;

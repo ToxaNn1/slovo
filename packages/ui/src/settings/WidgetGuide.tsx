@@ -128,9 +128,12 @@ export function SampleWidget({
       ]}
     >
       <View style={lock ? undefined : [styles.sticker, { backgroundColor: colors.accent }]}>
+        {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
         <Text
           {...roleTextSize('widgetMode')}
-          numberOfLines={1}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           style={[
             typeStyle('widgetMode', tokens),
             { color: lock ? colors.muted : colors.onAccent },

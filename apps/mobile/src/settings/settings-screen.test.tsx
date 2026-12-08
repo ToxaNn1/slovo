@@ -62,6 +62,19 @@ jest.mock('expo-application', () => ({
   nativeBuildVersion: '42',
 }));
 jest.mock('expo-updates', () => ({ updateId: null }));
+// The device's haptic motor, so a test can tell which haptic a tap played.
+const mockSelection = jest.fn();
+jest.mock('../game/haptics', () => ({
+  hapticEngine: {
+    selection: () => {
+      mockSelection();
+    },
+    impactLight: () => undefined,
+    impactMedium: () => undefined,
+    success: () => undefined,
+    warning: () => undefined,
+  },
+}));
 
 /** The Recording of the sample Word in each Narrator Voice, as the audio module gets it. */
 const sampleRecordings: Record<string, number> = {
@@ -221,6 +234,17 @@ describe('Settings, as the board', () => {
     ).toBeOnTheScreen();
   });
 
+  it('ticks once when another Theme is picked, and stays still on the Theme in effect', async () => {
+    await renderSettings();
+    mockSelection.mockClear();
+
+    await fireEvent.press(screen.getByTestId('settings-theme-dark'));
+    expect(mockSelection).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId('settings-theme-dark'));
+    expect(mockSelection).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the value of a row beside its chevron: the first Notification time', async () => {
     await renderSettings();
 
@@ -273,15 +297,15 @@ describe('Settings, as the board', () => {
 });
 
 describe('Settings › the text size', () => {
-  it('opens «Шрифт і розмір» from its row: the sample «Заграва» and the three sizes, «Як у системі» chosen', async () => {
+  it('opens «Розмір тексту» from its row: the sample «Заграва» and the three sizes, «Як у системі» chosen', async () => {
     await renderSettings();
-    await fireEvent.press(screen.getByRole('button', { name: 'Шрифт і розмір, Як у системі' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Розмір тексту, Як у системі' }));
 
     const sizeScreen = await screen.findByTestId('text-size-screen');
-    expect(within(sizeScreen).getByRole('header', { name: 'Шрифт і розмір' })).toBeOnTheScreen();
+    expect(within(sizeScreen).getByRole('header', { name: 'Розмір тексту' })).toBeOnTheScreen();
     expect(
       within(screen.getByTestId('text-size-list')).queryByRole('header', {
-        name: 'Шрифт і розмір',
+        name: 'Розмір тексту',
       }),
     ).toBeNull();
     const sample = within(sizeScreen).getByTestId('text-size-sample');
@@ -324,7 +348,7 @@ describe('Settings › the text size', () => {
     await fireEvent.press(screen.getByTestId('text-size-back'));
 
     expect(
-      await screen.findByRole('button', { name: 'Шрифт і розмір, Найбільший' }),
+      await screen.findByRole('button', { name: 'Розмір тексту, Найбільший' }),
     ).toBeOnTheScreen();
   });
 });

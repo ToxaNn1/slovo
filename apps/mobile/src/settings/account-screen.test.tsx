@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { describe, expect, it, jest } from '@jest/globals';
 import {
   createMemorySessionStore,
@@ -103,7 +104,7 @@ async function renderScreen({
   );
   await opening.opened();
   const edition = editionWith({ googleSignIn, signInWithApple });
-  await renderInGestureRoot(
+  const tree = (
     // The SLOVO ID screen's confirmation dialog is a bottom sheet, which reads the safe area.
     <SafeAreaProvider initialMetrics={metrics}>
       <EditionProvider edition={edition} strings={editionStrings}>
@@ -119,9 +120,17 @@ async function renderScreen({
           />
         </OfflinePlateProvider>
       </EditionProvider>
-    </SafeAreaProvider>,
+    </SafeAreaProvider>
   );
+  const view = await renderInGestureRoot(<Fragment key="opened">{tree}</Fragment>);
   await settle();
+  return {
+    /** Leaves the screen and opens it again over the same Account. */
+    reopen: async () => {
+      await view.rerender(<Fragment key="reopened">{tree}</Fragment>);
+      await settle();
+    },
+  };
 }
 
 const googleButton = () => screen.queryByRole('button', { name: strings.signInWithGoogle });
@@ -396,6 +405,18 @@ describe('«Увійти через Apple» on the SLOVO ID screen', () => {
     expect(screen.queryByText(problems.unexpected)).not.toBeOnTheScreen();
   });
 
+  it('says Apple could not sign in, and offers the email, when the sheet fails otherwise', async () => {
+    const appleSheet = createFakeAppleSignInSheet();
+    appleSheet.fails('unexpected');
+    await renderScreen({ appleSheet });
+
+    await signInWithApple();
+
+    expect(screen.getByTestId('account-apple-problem')).toHaveTextContent(strings.appleFailed);
+    expect(screen.queryByText(problems.unexpected)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('account-email-problem')).not.toBeOnTheScreen();
+  });
+
   it('says so when the backend refuses the token, and stays signed out', async () => {
     const appleSheet = createFakeAppleSignInSheet();
     appleSheet.signsIn('anna@mail.com', { expired: true });
@@ -403,7 +424,8 @@ describe('«Увійти через Apple» on the SLOVO ID screen', () => {
 
     await signInWithApple();
 
-    expect(screen.getByText(problems.refused)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-apple-problem')).toHaveTextContent(problems.refused);
+    expect(screen.queryByTestId('account-email-problem')).not.toBeOnTheScreen();
     expect(appleButton()).toBeOnTheScreen();
     expect(screen.queryByTestId('account-signed-in-email')).not.toBeOnTheScreen();
   });
@@ -463,6 +485,18 @@ describe('the email problem on the Account screen', () => {
 
     await send();
     expect(screen.getByText(problems['invalid-email'])).toBeOnTheScreen();
+  });
+
+  it('leaves the field once the screen is left, as the address it was about is gone', async () => {
+    const { reopen } = await renderScreen();
+
+    await fireEvent.changeText(screen.getByTestId('account-email'), 'abc');
+    await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
+    expect(screen.getByText(problems['invalid-email'])).toBeOnTheScreen();
+
+    await reopen();
+
+    expect(screen.queryByText(problems['invalid-email'])).not.toBeOnTheScreen();
   });
 
   it('takes no press on «НАДІСЛАТИ КОД» until an address is typed', async () => {

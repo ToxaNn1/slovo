@@ -143,6 +143,8 @@ export const SettingsStringsSchema = z.strictObject({
       title: TextSchema,
       subtitle: TextSchema,
       fileTitle: TextSchema,
+      /** The file's name without its extension, as the place it is sent to shows it, e.g. «SLOVO — мої дані». */
+      fileName: TextSchema,
       failed: TextSchema,
     }),
   }),

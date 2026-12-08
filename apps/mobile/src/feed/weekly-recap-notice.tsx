@@ -104,7 +104,7 @@ export function WeeklyRecapNotice({
             sessionShareFormat.choose(format);
           }}
           onShare={(view, format) =>
-            share(view, 'weekly-recap', format, () => {
+            share(view, editionStrings.share.weeklyRecap.fileName, format, () => {
               void composition.analytics.shareCardShared('weeklyRecap');
             })
           }

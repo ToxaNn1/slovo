@@ -71,6 +71,8 @@ export const AccountStringsSchema = z.strictObject({
   codeLabel: TextSchema,
   /** The divider above the email field, under the sign-in buttons. */
   orByEmail: TextSchema,
+  /** The line under the email field when Apple's sheet fails otherwise than by a dismissal. */
+  appleFailed: TextSchema,
   /** The line above the code cells. Takes `{email}`, the address the code went to. */
   codeSent: templateOf('email'),
   /** The button that sends a new code, once it may. */

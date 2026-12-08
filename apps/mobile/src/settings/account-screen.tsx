@@ -23,8 +23,16 @@ import {
   AppleAuthenticationButtonStyle,
   AppleAuthenticationButtonType,
 } from 'expo-apple-authentication';
-import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deviceClock } from '../device/device-clock';
@@ -92,6 +100,22 @@ function AccountContent({
   const { colors } = useTokens();
   // Over a home indicator the actions sit close above it (owner, 07.12); on a phone without one they keep a margin.
   const bottomRoom = useSafeAreaInsets().bottom > 0 ? space[2] : space[5];
+  // Signed out, the keyboard and a problem line under the email field never cover
+  // «НАДІСЛАТИ КОД»: the form scrolls to its end (app pass 07.12, B-25: on an SE it went under).
+  const scroll = useRef<ScrollViewInstance>(null);
+  const signedOut = state.status === 'signed-out';
+  useEffect(() => {
+    if (!signedOut) return undefined;
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      scroll.current?.scrollToEnd({ animated: true });
+    });
+    return () => {
+      shown.remove();
+    };
+  }, [signedOut]);
+  useEffect(() => {
+    if (signedOut && problem !== undefined) scroll.current?.scrollToEnd({ animated: true });
+  }, [signedOut, problem]);
   return (
     <SafeAreaView
       testID="account"
@@ -113,10 +137,15 @@ function AccountContent({
         />
       </View>
       <ScrollView
+        ref={scroll}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID="account-scroll"
-        contentContainerStyle={[styles.content, { paddingBottom: bottomRoom }]}
+        contentContainerStyle={[
+          styles.content,
+          state.status === 'signed-in' && styles.contentFillsScreen,
+          { paddingBottom: bottomRoom },
+        ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
@@ -168,13 +197,25 @@ function SignIn({
 }) {
   const [email, setEmail] = useState('');
   // The state whose problem the reader has edited the address since: that problem leaves the field.
-  const [editedSince, setEditedSince] = useState<AccountState>();
+  // It starts at the state the screen opens on, whose problem was about an address no longer
+  // typed (app pass 07.12, B-27).
+  const [editedSince, setEditedSince] = useState<AccountState>(state);
+  // Whether the last sign-in tried was Apple's, whose failure says so (app pass 07.12, B-38).
+  const [triedApple, setTriedApple] = useState(false);
   const [code, setCode] = useState('');
   const tokens = useTokens();
   const { voice } = useEdition();
 
   if (state.status === 'signed-out') {
+    // A failed Apple sign-in is said under Apple's button, never on the email field it is not about (owner, 08.12).
+    const appleProblem =
+      !triedApple || editedSince === state || problem === undefined
+        ? undefined
+        : state.problem === 'unexpected'
+          ? strings.appleFailed
+          : problem;
     const send = () => {
+      setTriedApple(false);
       void keep('the Account', account.requestCode(email));
     };
     return (
@@ -189,10 +230,12 @@ function SignIn({
             busy={state.inFlight === 'signInWithApple'}
             disabled={state.inFlight !== undefined}
             onPress={() => {
+              setTriedApple(true);
               void keep('the Account', account.signInWithApple());
             }}
           />
         )}
+        <ProblemLine testID="account-apple-problem" problem={appleProblem} cause={state} />
         {withGoogle && (
           <GoogleSignInButton
             testID="account-google"
@@ -200,6 +243,7 @@ function SignIn({
             busy={state.inFlight === 'signInWithGoogle'}
             disabled={state.inFlight !== undefined}
             onPress={() => {
+              setTriedApple(false);
               void keep('the Account', account.signInWithGoogle());
             }}
           />
@@ -213,7 +257,7 @@ function SignIn({
             setEmail(typed);
             setEditedSince(state);
           }}
-          problem={editedSince === state ? undefined : problem}
+          problem={editedSince === state || triedApple ? undefined : problem}
           problemCause={state}
           keyboardType="email-address"
           textContentType="emailAddress"
@@ -439,8 +483,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
-  // The content fills the screen at least, so the signed-in actions sit at its bottom.
-  content: { flexGrow: 1, paddingHorizontal: space[5] },
+  content: { paddingHorizontal: space[5] },
+  // Signed in, the content fills the screen at least, so the actions sit at its bottom. Signed
+  // out it ends at «НАДІСЛАТИ КОД», so scrolling to its end stops there, not at empty room
+  // that put the email field under the header on an SE (app pass 07.12).
+  contentFillsScreen: { flexGrow: 1 },
   header: { paddingTop: space[2], paddingBottom: space[5] },
   form: { gap: space[4] },
   signedIn: { flexGrow: 1, gap: space[4] },

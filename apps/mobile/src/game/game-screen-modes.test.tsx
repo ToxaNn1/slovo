@@ -123,7 +123,7 @@ describe('the Game screen', () => {
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `The meaning of test${word.slice('слово'.length)}.`,
@@ -173,7 +173,7 @@ describe('the Game screen', () => {
     await fireEvent.press(screen.getByTestId(`pairs-definition-${String((definition + 1) % 4)}`));
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
   });
@@ -244,7 +244,7 @@ describe('the Game screen', () => {
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       /^The meaning of test\d+\.$/,
@@ -325,7 +325,7 @@ describe('the Game screen', () => {
     await assemble(Array.from(word).reverse().join(''));
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `The meaning of test${word.slice('слово'.length)}.`,
@@ -381,7 +381,7 @@ describe('the Game screen', () => {
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `Чому ${standard} краще.`,
@@ -437,7 +437,7 @@ describe('the Game screen', () => {
     await assembleWords(words.toReversed());
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       /^The sense of idiom\d+\.$/,
@@ -520,7 +520,7 @@ describe('the Game screen', () => {
     await fireEvent.press(wrong);
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `Чому ${standard} краще.`,
@@ -573,7 +573,7 @@ describe('the Game screen', () => {
     await fireEvent.press(wrong);
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(meaning);
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
@@ -603,7 +603,7 @@ describe('the Game screen', () => {
       const right = !mistakes.includes(round);
       await answerSurvivalRound(right);
       expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-        right ? 'Влучно!' : 'Майже. Наступне вийде.',
+        right ? 'Влучно!' : 'Майже. Наступного разу вийде.',
       );
       const lives = 3 - mistakes.filter((at) => at <= round).length;
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName(`Життів: ${String(lives)} з 3`);
@@ -797,7 +797,7 @@ describe('the Game screen', () => {
     await fireEvent.press(wrong);
 
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступне вийде.',
+      'Майже. Наступного разу вийде.',
     );
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(`Від test${String(n)}.`);
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');

@@ -155,8 +155,8 @@ describe('the onboarding', () => {
     await press('onboarding-later');
     expect(composition.mix.state).toBe(weights);
 
-    // #2495: «Звідки ви дізналися про SLOVO?» with the eight options in the approved order, skippable.
-    expect(screen.getByText('Звідки ви дізналися про SLOVO?')).toBeTruthy();
+    // #2495: «Звідки ти знаєш про SLOVO?» with the eight options in the approved order, skippable.
+    expect(screen.getByText('Звідки ти знаєш про SLOVO?')).toBeTruthy();
     const sources = [
       'Instagram',
       'TikTok',

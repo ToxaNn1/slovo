@@ -1,3 +1,4 @@
+import type { ShareCardContent } from '@slovo/core';
 import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
 import { shareImage } from '@slovo/ui/tokens';
 
@@ -14,24 +15,59 @@ export interface ShareImagePorts {
   openShareSheet(url: string): Promise<ShareSheetResult>;
 }
 
+/** What a Share Card shows, in words: its word, expression, standard form, Synonym Row, Tip, milestone or week. */
+function shownInWords(body: ShareCardContent['body']): string {
+  switch (body.kind) {
+    case 'word':
+      return body.lemma;
+    case 'idiom':
+      return body.expression;
+    case 'correction':
+      return body.standardForm;
+    case 'synonymRow':
+      return body.dominant;
+    case 'tip':
+    case 'weeklyRecap':
+      return body.title;
+    case 'milestone':
+      return body.headline;
+  }
+}
+
+/**
+ * The name of a Share Card's file, without its extension: the brand and what
+ * the card shows in words, e.g. «SLOVO — кунтуш», never an Entry's id (app pass
+ * 07.12). Stress marks drop out and the characters a file name cannot hold become spaces.
+ */
+export function shareCardFileName(brand: string, content: ShareCardContent): string {
+  const shown = shownInWords(content.body)
+    .normalize('NFD')
+    .replace(/\u0301/g, '')
+    .normalize('NFC')
+    .replace(/[/\\:*?"<>|\p{Cc}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${brand} — ${shown}`;
+}
+
 /**
  * Shares a Share Card as an image: captures it as a PNG of its format
  * (1080×1920 for a Story, 1080×1080 for a Square), keeps the file in the cache
- * directory under the name of what it shows (an Entry's id, or
- * `weekly-recap`), so a new share of the same card replaces it, and opens the system share sheet with the file. Resolves to
+ * directory as `fileName` and the PNG extension, named by what it shows, so a
+ * new share of the same card replaces it, and opens the system share sheet with the file. Resolves to
  * `closed` once the system share sheet closes, shared or cancelled alike, or to
  * `failed` when a step fails, so the reader can try again. Calls `onShared`
  * only when the reader sent the image somewhere. Writes no user state.
  */
 export async function shareCardImage(
   ports: ShareImagePorts,
-  cardId: string,
+  fileName: string,
   format: ShareCardFormat,
   onShared: () => void,
 ): Promise<ShareSheetOutcome> {
   try {
     const file = await ports.capture(shareImage[format]);
-    const url = await ports.keepInCache(file, `share-card-${cardId}.png`);
+    const url = await ports.keepInCache(file, `${fileName}.png`);
     if ((await ports.openShareSheet(url)) === 'shared') onShared();
     return 'closed';
   } catch {

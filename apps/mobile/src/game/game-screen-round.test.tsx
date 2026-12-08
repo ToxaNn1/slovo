@@ -78,11 +78,13 @@ describe('the Game screen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Вийти з гри' }));
     expect(screen.getByText('Вийти з гри?')).toBeOnTheScreen();
-    expect(screen.getByText('Пройдені раунди пропадуть, а рекорд не оновиться.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Гру не буде зараховано в рекорд. Зароблений досвід лишиться.'),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Грати далі' }));
     await waitFor(() => {
       expect(
-        screen.queryByText('Пройдені раунди пропадуть, а рекорд не оновиться.'),
+        screen.queryByText('Гру не буде зараховано в рекорд. Зароблений досвід лишиться.'),
       ).not.toBeOnTheScreen();
     });
     expect(screen.getByTestId('game-round')).toBeOnTheScreen();

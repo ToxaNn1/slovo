@@ -70,7 +70,7 @@ export function PrivacyScreen() {
       .dataExport()
       .then((exported) =>
         share({
-          name: `slovo-${exported.edition}-data.json`,
+          name: `${privacy.dataExport.fileName}.json`,
           text: JSON.stringify(exported, null, 2),
           title: privacy.dataExport.fileTitle,
         }),
