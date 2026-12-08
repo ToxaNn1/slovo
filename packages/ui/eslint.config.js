@@ -78,6 +78,7 @@ export default [
       'src/game/PickRound.tsx',
       'src/game/RoundCard.tsx',
       'src/game/TracedCrosswordGrid.tsx',
+      'src/game/ToReviewLine.tsx',
       'src/game/TypedRound.tsx',
       'src/game/useAnswerMotion.ts',
       'src/game/useTraceDrag.ts',
