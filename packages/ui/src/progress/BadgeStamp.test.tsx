@@ -1,7 +1,8 @@
 import { BadgeStamp, EditionProvider, ReduceMotionProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Text, View } from 'react-native';
+import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
 /** The stamp, with «Менше руху» on or off. */
@@ -17,7 +18,7 @@ async function draw(reduceMotion: boolean, onClose: () => void) {
           line="A new Badge, yours for good."
           ribbon="YOURS NOW"
           doneLabel="DONE"
-          mascot={<Text testID="mascot">mascot</Text>}
+          mascot={() => <Text testID="mascot">mascot</Text>}
           onClose={onClose}
         />
       </ReduceMotionProvider>
@@ -95,5 +96,56 @@ describe('BadgeStamp', () => {
     await draw(false, onClose);
     await fireEvent.press(screen.getByTestId('badge-stamp-done'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The smallest phone: iPhone SE (3rd generation). */
+const small: Metrics = {
+  frame: { x: 0, y: 0, width: 375, height: 667 },
+  insets: { top: 20, left: 0, right: 0, bottom: 0 },
+};
+
+// App pass 08.12: on iPhone SE the stamp's «ЗАБРАТИ» stood below the screen's foot.
+describe('BadgeStamp on a phone shorter than the board', () => {
+  async function drawSmall() {
+    await render(
+      <SafeAreaProvider initialMetrics={small}>
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <BadgeStamp
+            shape="hexagon"
+            symbol="7"
+            name="A week"
+            kicker="BADGE"
+            line="A new Badge, yours for good."
+            ribbon="YOURS NOW"
+            doneLabel="DONE"
+            mascot={(width) => <View testID="figure" style={{ width }} />}
+            onClose={() => undefined}
+          />
+        </EditionProvider>
+      </SafeAreaProvider>,
+    );
+  }
+
+  it('pins its ribbon and button under the content, which scrolls, so the button is never pushed off', async () => {
+    await drawSmall();
+    const content = screen.getByTestId('badge-stamp-content');
+    expect(within(content).getByRole('header', { name: 'A week' })).toBeOnTheScreen();
+    expect(within(content).getByTestId('figure')).toBeOnTheScreen();
+    expect(within(content).queryByTestId('badge-stamp-done')).toBeNull();
+    expect(within(content).queryByText('YOURS NOW')).toBeNull();
+    expect(
+      within(screen.getByTestId('badge-stamp')).getByTestId('badge-stamp-done'),
+    ).toBeOnTheScreen();
+  });
+
+  it('draws its gaps, mark and Mascot smaller by the ratio of the heights', async () => {
+    await drawSmall();
+    const fit = 667 / 844;
+    expect(screen.getByTestId('badge-stamp')).toHaveStyle({
+      paddingTop: Math.round(90 * fit),
+      paddingBottom: Math.round(40 * fit),
+    });
+    expect(screen.getByTestId('figure')).toHaveStyle({ width: Math.round(130 * fit) });
   });
 });

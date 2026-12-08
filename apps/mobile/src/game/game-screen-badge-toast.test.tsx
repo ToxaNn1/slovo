@@ -5,7 +5,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { composition, editionInEffect, open, resetGameScreen, startMode } from './test-support';
 
 import GameScreen from '../app/game';
-import { CELEBRATION_MS, MascotCelebrations } from '../mascot/mascot';
+import { CELEBRATION_MS, MascotCelebrations, POSTER_BEAT_MS } from '../mascot/mascot';
 import { editionStrings } from '../edition/edition';
 import { renderApp } from '../shell/test-app';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
@@ -95,6 +95,90 @@ describe('a Badge earned in a Game with the answer banner', () => {
       await advance(950);
     }
     expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+  });
+
+  /** Plays the Game out to its «ФІНІШ», each right answer moving on once its banner has gone. */
+  async function playOut() {
+    for (let round = 1; round <= 15; round += 1) {
+      const answer = screen.queryByRole('button', { name: 'о, третя літера' });
+      if (answer === null) break;
+      await fireEvent.press(answer);
+      await advance(950);
+      const next = screen.queryByTestId('game-next');
+      if (next !== null) await fireEvent.press(next);
+      await advance(0);
+    }
+    expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+  }
+
+  // Owner decision 08.12 (app pass 07.12, №4): the toast covered «ФІНІШ» on the poster.
+  it('stamps a Badge earned at the «ФІНІШ» over the poster, with no toast', async () => {
+    await renderGameWithCelebrations();
+    await startMode('stress');
+    await playOut();
+
+    await act(async () => {
+      composition.xpLog
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await advance(POSTER_BEAT_MS);
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+    expect(screen.getByTestId('badge-stamp')).toBeOnTheScreen();
+
+    // The award earns several Badges at once: each is stamped in turn.
+    while (screen.queryByTestId('badge-stamp') !== null) {
+      expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+      await fireEvent.press(screen.getByTestId('badge-stamp-done'));
+      await advance(0);
+    }
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+    expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+  });
+
+  it('stamps a Badge earned on the last answer only once the poster has had its beat', async () => {
+    await renderGameWithCelebrations();
+    await startMode('stress');
+    for (let round = 1; round < 15; round += 1) {
+      await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+      await advance(950);
+      const next = screen.queryByTestId('game-next');
+      if (next !== null) await fireEvent.press(next);
+      await advance(0);
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+    await act(async () => {
+      composition.xpLog
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await advance(950);
+    const next = screen.queryByTestId('game-next');
+    if (next !== null) await fireEvent.press(next);
+    await advance(0);
+
+    expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+    expect(screen.queryByTestId('badge-stamp')).toBeNull();
+    expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
+    await advance(POSTER_BEAT_MS);
+    expect(screen.getByTestId('badge-stamp')).toBeOnTheScreen();
+  });
+
+  it('stamps a Badge whose toast is still waiting when the Game ends, never toasting it over the poster', async () => {
+    await renderGameWithCelebrations();
+    await startMode('stress');
+    await act(async () => {
+      composition.xpLog
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId('badge-toast', hidden)).toBeOnTheScreen();
+
+    await playOut();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
   });
 

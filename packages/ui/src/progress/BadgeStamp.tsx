@@ -3,7 +3,7 @@
 
 import type { BadgeShape } from '@slovo/contracts';
 import { useEffect, type ReactNode } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -13,13 +13,21 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { badgeStamp, capitalMarkRoom, motion, typeStyle, roleTextSize } from '../tokens';
+import {
+  badgeStamp,
+  capitalMarkRoom,
+  mascotWidth,
+  motion,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { StampHalftone } from './StampHalftone';
 import { bezier, REDUCED_FADE } from '../primitives/timing';
@@ -47,7 +55,9 @@ function turned(degrees: number) {
  * button comes in. Under Reduce Motion the whole stamp fades in at rest,
  * with no ring, shake or ribbon flight. The kicker, the Mascot and the
  * ribbon are each left out when not given, as on the stamp after the Daily
- * Crossword (board 08.2).
+ * Crossword (board 08.2). On a phone shorter than the board its gaps, mark and
+ * Mascot are drawn smaller; the ribbon and the button stay pinned above the
+ * home indicator and anything still taller (large text) scrolls above them.
  */
 export function BadgeStamp({
   shape,
@@ -72,7 +82,8 @@ export function BadgeStamp({
   /** The ink ribbon over the button; left out, none. */
   ribbon?: string;
   doneLabel: string;
-  mascot?: ReactNode;
+  /** The Mascot, drawn at the width it is given. */
+  mascot?: (width: number) => ReactNode;
   /** The Badge is opened for the first time: its mark carries the cream «НОВА» tag. */
   isNew?: boolean;
   onClose: () => void;
@@ -84,6 +95,11 @@ export function BadgeStamp({
   // Every red face carries the light Theme's ink and cream, in both Themes.
   const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
+  const { height } = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const fit = Math.min(1, height / badgeStamp.boardHeight);
+  const gap = (board: number) => Math.round(board * fit);
+  const ringSide = gap(badgeStamp.ring.side);
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = reduceMotion
@@ -162,12 +178,22 @@ export function BadgeStamp({
           {kicker}
         </Text>
       )}
-      <View style={styles.mark}>
+      <View
+        style={[
+          styles.mark,
+          { marginTop: gap(badgeStamp.markTop), width: ringSide, height: ringSide },
+        ]}
+      >
         {!reduceMotion && (
           <Animated.View
             testID={`${testID}-ring`}
             pointerEvents="none"
-            style={[styles.ring, { borderColor: key.ink }, ringStyle]}
+            style={[
+              styles.ring,
+              { width: ringSide, height: ringSide, borderRadius: ringSide / 2 },
+              { borderColor: key.ink },
+              ringStyle,
+            ]}
           />
         )}
         <Animated.View style={markStyle}>
@@ -178,7 +204,7 @@ export function BadgeStamp({
             symbol={symbol}
             state={{ kind: 'earned', isNew }}
             onRed
-            size={badgeStamp.markSide}
+            size={gap(badgeStamp.markSide)}
           />
         </Animated.View>
       </View>
@@ -186,28 +212,46 @@ export function BadgeStamp({
         {...roleTextSize('screenTitle')}
         {...voice}
         accessibilityRole="header"
-        style={[typeStyle('screenTitle', tokens), styles.name, { color: key.ink }]}
+        style={[
+          typeStyle('screenTitle', tokens),
+          styles.name,
+          { marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'), color: key.ink },
+        ]}
       >
         {name}
       </Text>
       <Text
         {...roleTextSize('stampName')}
         {...voice}
-        style={[typeStyle('stampName', tokens), styles.line, { color: key.ink }]}
+        style={[
+          typeStyle('stampName', tokens),
+          styles.line,
+          { marginTop: gap(badgeStamp.lineTop), color: key.ink },
+        ]}
       >
         {line}
       </Text>
       <View style={styles.spring} />
-      {mascotShown && mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
+      {mascotShown && mascot !== undefined && (
+        <View style={styles.mascot}>{mascot(gap(mascotWidth))}</View>
+      )}
+    </>
+  );
+  const ribbonTop = { marginTop: gap(badgeStamp.ribbon.top) };
+  const foot = (
+    <>
       {ribbon !== undefined &&
         (reduceMotion ? (
-          <View style={styles.ribbonPlace}>{ribbonView(ribbon)}</View>
+          <View style={[styles.ribbonPlace, ribbonTop]}>{ribbonView(ribbon)}</View>
         ) : (
-          <Animated.View testID={`${testID}-ribbon-flight`} style={[styles.ribbonPlace, flight]}>
+          <Animated.View
+            testID={`${testID}-ribbon-flight`}
+            style={[styles.ribbonPlace, ribbonTop, flight]}
+          >
             {ribbonView(ribbon)}
           </Animated.View>
         ))}
-      <Animated.View style={[styles.done, lastFrame]}>
+      <Animated.View style={[styles.done, ribbonTop, lastFrame]}>
         <Button variant="onAccent" testID={`${testID}-done`} label={doneLabel} onPress={onClose} />
       </Animated.View>
     </>
@@ -231,16 +275,33 @@ export function BadgeStamp({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Animated.View
         testID={testID}
-        style={[styles.ground, { backgroundColor: tokens.colors.accent }, faded]}
+        style={[
+          styles.ground,
+          {
+            backgroundColor: tokens.colors.accent,
+            paddingTop: Math.max(insets.top, gap(badgeStamp.padding.top)),
+            paddingBottom: Math.max(insets.bottom, gap(badgeStamp.padding.bottom)),
+          },
+          faded,
+        ]}
       >
         <StampHalftone id={`${testID}-halftone`} />
-        {reduceMotion ? (
-          <View style={styles.content}>{content}</View>
-        ) : (
-          <Animated.View testID={`${testID}-shake`} style={[styles.content, shaken]}>
+        <Animated.View
+          {...(reduceMotion ? {} : { testID: `${testID}-shake` })}
+          style={reduceMotion ? styles.shake : [styles.shake, shaken]}
+        >
+          <ScrollView
+            testID={`${testID}-content`}
+            style={styles.content}
+            contentContainerStyle={styles.contentInner}
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
             {content}
-          </Animated.View>
-        )}
+          </ScrollView>
+          {foot}
+        </Animated.View>
       </Animated.View>
     </Modal>
   );
@@ -249,45 +310,38 @@ export function BadgeStamp({
 const styles = StyleSheet.create({
   ground: {
     flex: 1,
-    paddingTop: badgeStamp.padding.top,
     paddingHorizontal: badgeStamp.padding.horizontal,
-    paddingBottom: badgeStamp.padding.bottom,
     overflow: 'hidden',
   },
-  content: { flex: 1, alignItems: 'center' },
+  shake: { flex: 1 },
+  content: { flex: 1, overflow: 'visible' },
+  contentInner: { flexGrow: 1, alignItems: 'center' },
   kicker: {
     alignSelf: 'stretch',
     textAlign: 'center',
     transform: [{ rotate: turned(badgeStamp.turn) }],
   },
   mark: {
-    marginTop: badgeStamp.markTop,
-    width: badgeStamp.ring.side,
-    height: badgeStamp.ring.side,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ring: {
     position: 'absolute',
-    width: badgeStamp.ring.side,
-    height: badgeStamp.ring.side,
-    borderRadius: badgeStamp.ring.side / 2,
     borderWidth: badgeStamp.ring.width,
     borderStyle: 'dotted',
   },
   name: {
-    marginTop: badgeStamp.nameTop - capitalMarkRoom('screenTitle'),
     textAlign: 'center',
     textTransform: 'uppercase',
   },
-  line: { marginTop: badgeStamp.lineTop, textAlign: 'center' },
+  line: { textAlign: 'center' },
   spring: { flex: 1 },
   mascot: { alignSelf: 'flex-start' },
-  ribbonPlace: { alignSelf: 'flex-start', marginTop: badgeStamp.ribbon.top },
+  ribbonPlace: { alignSelf: 'flex-start' },
   ribbon: {
     paddingVertical: badgeStamp.ribbon.padding.vertical,
     paddingHorizontal: badgeStamp.ribbon.padding.horizontal,
     transform: [{ rotate: turned(badgeStamp.ribbon.turn) }],
   },
-  done: { alignSelf: 'stretch', marginTop: badgeStamp.ribbon.top },
+  done: { alignSelf: 'stretch' },
 });

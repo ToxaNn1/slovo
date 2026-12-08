@@ -76,7 +76,7 @@ const places: readonly { name: string; view: ReactNode; mascot: string }[] = [
         kicker="BADGE"
         line="A new Badge."
         doneLabel="DONE"
-        mascot={slot}
+        mascot={slotAt}
         onClose={jest.fn()}
       />
     ),

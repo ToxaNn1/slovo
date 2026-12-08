@@ -134,6 +134,12 @@ export const badgeStamp = {
   },
   /** The depth of the hard ink edge under the stamped mark. */
   drop: 6,
+  /**
+   * The height of the board's phone. On a shorter screen the vertical gaps,
+   * the mark and its ring and the Mascot are drawn smaller by the ratio, so
+   * «ЗАБРАТИ» stays on screen; the rest scrolls above it at large text.
+   */
+  boardHeight: 844,
   padding: { top: 90, horizontal: 28, bottom: 40 },
   /** The ring round the mark overlaps the giant word's foot. */
   markTop: -18,

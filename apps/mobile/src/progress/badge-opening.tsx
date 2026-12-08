@@ -144,7 +144,7 @@ export function useBadgeOpening(): {
           line={stamp.line}
           ribbon={stamp.ribbon}
           doneLabel={stamp.done}
-          mascot={<MascotAs state="celebrates" onRed />}
+          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
           isNew={opened.badge.isNew}
           onClose={() => {
             take(opened.badge);
