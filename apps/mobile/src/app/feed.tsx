@@ -27,7 +27,7 @@ import {
 } from '@slovo/ui';
 import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { edition, editionStrings } from '@/edition/edition';
 import { useEntrySlots } from '@/entries/entry-actions';
@@ -39,7 +39,8 @@ import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
 import { useFirstWeekStreak } from '@/feed/first-week';
-import { useFeedHeaderRows, useFeedPagerHeight } from '@/feed/feed-page';
+import { useFeedHeaderRows } from '@/feed/feed-page';
+import { useTabBarHeight } from '@/shell/edition-tabs';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useGesturesHint } from '@/feed/gestures-hint';
@@ -81,7 +82,8 @@ function FeedScreen() {
   const { colors } = useTokens();
   const inEffect = useEditionInEffect();
   const header = useFeedHeaderRows();
-  const pagerHeight = useFeedPagerHeight();
+  // The pager's height before its layout: the window over the tabs' bar.
+  const pagerHeight = useWindowDimensions().height - useTabBarHeight();
   const gesturesHint = useGesturesHint(inEffect.isFeatureEnabled('knowledge'));
   // While the hint is open the Feed's own card plays the gestures (board XSwipeV).
   const gesturesDemo = useGesturesDemo(
