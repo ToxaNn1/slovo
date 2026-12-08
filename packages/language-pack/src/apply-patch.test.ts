@@ -181,7 +181,10 @@ describe('applying a Patch', () => {
     const [correction] = snapshot.corrections;
     if (!correction) throw new Error('The UA snapshot has a Correction');
     const { distractors: _none, ...plain } = correction;
-    const withOwn = { ...plain, distractors: ['перший', 'другий', 'третій'] satisfies [string, string, string] };
+    const withOwn = {
+      ...plain,
+      distractors: ['перший', 'другий', 'третій'] satisfies [string, string, string],
+    };
 
     await applyPatch(pack.writer, patchOf({ corrections: [withOwn] }), '"next"');
     expect(await pack.getEntries([correction.id])).toEqual([withOwn]);
