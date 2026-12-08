@@ -40,19 +40,19 @@ describe("an Entry card's kind plate (board XEntry2)", () => {
 });
 
 describe("a card kicker's line breaks", () => {
-  it('cuts the kicker into parts that each end with their dot, to break only after one', () => {
+  it('cuts the kicker into parts that open with their dot, so no line ends with one', () => {
     expect(kickerParts('Category · Nature and weather · 2 of 4')).toEqual([
-      'Category\u00A0·\u00A0',
-      'Nature and weather\u00A0·\u00A0',
-      '2 of 4',
+      'Category\u00A0',
+      '·\u00A0Nature and weather\u00A0',
+      '·\u00A02 of 4',
     ]);
   });
 
   it('also cuts where the Edition holds the space before a dot with a no-break space', () => {
     expect(kickerParts('Category\u00A0· Home and life\u00A0· 1\u00A0of\u00A09')).toEqual([
-      'Category\u00A0·\u00A0',
-      'Home and life\u00A0·\u00A0',
-      '1\u00A0of\u00A09',
+      'Category\u00A0',
+      '·\u00A0Home and life\u00A0',
+      '·\u00A01\u00A0of\u00A09',
     ]);
   });
 });
