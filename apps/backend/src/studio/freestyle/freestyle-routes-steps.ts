@@ -3,21 +3,33 @@
  * a new video, a rewrite by the owner's note, and the one repair of a
  * runtime error the Player met.
  */
-import type { FreestyleRequest } from '@slovo/contracts/studio';
+import type { FreestyleItem, FreestyleRequest } from '@slovo/contracts/studio';
 
 import { studioFreestyles } from '../../database/schema';
+import type { SpendRefusal } from '../limits/studio-limits';
 import type { PaidStep } from '../model-step';
 import { freestyleAsk, freestyleRepairAsk, freestyleRewriteAsk } from './ask';
 import { reviewed, writeModule, failure } from './freestyle-routes-module';
 import {
   FREESTYLES,
-  NOT_FOUND,
   costOf,
   type FreestyleDependencies,
   type FreestyleStore,
   type FreestyleUpdate,
 } from './freestyle-routes-store';
 import { screenshotKeys, type FreestyleRow } from './video';
+
+/**
+ * What starting a step came to: the video, the caps' refusal, or nothing to
+ * start, when another call took the video first.
+ */
+export type Started =
+  | { readonly kind: 'started'; readonly item: FreestyleItem }
+  | {
+      readonly kind: 'refused';
+      readonly refusal: { readonly code: SpendRefusal; readonly message: string };
+    }
+  | { readonly kind: 'missing' };
 
 export function createFreestyleSteps(
   { database, ports, steps }: Pick<FreestyleDependencies, 'database' | 'ports' | 'steps'>,
@@ -39,11 +51,11 @@ export function createFreestyleSteps(
     );
   }
 
-  /** The answer of a route that started a step: the video, or why no step began. */
-  async function answerOf(begun: Awaited<ReturnType<typeof step<unknown>>>, status: 201 | 202) {
-    if (begun.kind === 'refused') return { body: begun.refusal, status: 429 } as const;
-    if (begun.kind === 'taken') return { body: NOT_FOUND, status: 404 } as const;
-    return { body: await itemOf(begun.owner), status } as const;
+  /** What a step's start came to: the video, or why no step began. */
+  async function outcomeOf(begun: Awaited<ReturnType<typeof step<unknown>>>): Promise<Started> {
+    if (begun.kind === 'refused') return { kind: 'refused', refusal: begun.refusal };
+    if (begun.kind === 'taken') return { kind: 'missing' };
+    return { kind: 'started', item: await itemOf(begun.owner) };
   }
 
   /**
@@ -88,7 +100,7 @@ export function createFreestyleSteps(
             : { ...costOf(spent), ...FREESTYLES.broken(failure(result)) },
         ),
     });
-    return answerOf(begun, 201);
+    return outcomeOf(begun);
   }
 
   /** The ready video rewritten by the owner's note. */
@@ -123,7 +135,7 @@ export function createFreestyleSteps(
             : { ...costOf(spent), ...FREESTYLES.broken(failure(result)) },
         ),
     });
-    return answerOf(begun, 202);
+    return outcomeOf(begun);
   }
 
   /** The one repair of the ready video for a runtime error the Player met. */
@@ -160,7 +172,7 @@ export function createFreestyleSteps(
       },
       { repaired: true },
     );
-    return answerOf(begun, 202);
+    return outcomeOf(begun);
   }
 
   return { start, rewrite, repair };
