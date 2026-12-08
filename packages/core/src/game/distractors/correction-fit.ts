@@ -257,7 +257,9 @@ function candidatesOf(
 
 /**
  * The options of a pick for a Correction (`answer`), and the place of the
- * right one, among other Corrections that play: the right option is the
+ * right one. A Correction with Distractors of its own offers its standard
+ * form, as its standard sentence marks it, among those three (ADR 0228).
+ * Else among other Corrections that play: the right option is the
  * Correction's standard form as its standard example sentence marks it, in
  * the form the sentence needs, while three Distractors take that form (see
  * `standingOf`); else its main standard equivalent as written, so all four
@@ -291,6 +293,8 @@ export function correctionOptions({
   readonly comparison: TextComparison;
   readonly traits: DistractorTraits;
 }): PickedOptions<string> | undefined {
+  if (answer.distractors !== undefined)
+    return optionsOf(standardFormOf(answer, comparison), answer.distractors, random);
   const grammar = grammarOf(traits, comparison);
   const { part, nounClass, equivalentKeys, inflected, asWritten } = asAnswerOf(grammar, answer);
   const fitting = others.filter((entry) => {

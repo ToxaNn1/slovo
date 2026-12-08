@@ -116,6 +116,7 @@
           "url": "https://example.org/tvir"
         }
       ],
+      "distractors": ["ніколи", "інколи", "рідко"],
       "retired": false
     },
     {

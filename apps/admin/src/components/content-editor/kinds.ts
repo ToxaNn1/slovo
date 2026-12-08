@@ -286,6 +286,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
           field('standard', 'Нормативний приклад', TEXT),
         ),
       ),
+      field('distractors', 'Хибні варіанти («Обери правильне»)', TEXTS),
       field('categoryId', 'Категорія', { type: 'category', of: 'correctionCategories' }),
       rarityField(CORRECTION_RARITY_LINES),
       SOURCES,

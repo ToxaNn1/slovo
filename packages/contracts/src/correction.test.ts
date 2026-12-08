@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ExamplePairSchema, parseNonStandardExample, parseStandardExample } from './correction';
+import {
+  CorrectionSchema,
+  ExamplePairSchema,
+  parseNonStandardExample,
+  parseStandardExample,
+} from './correction';
 
 const pair = (standard: string) => ({ nonStandard: 'Ми приймаємо участь у конкурсі.', standard });
 
@@ -136,5 +141,43 @@ describe("a Correction's non-standard example sentence", () => {
   it('tells a sentence with no mark apart from a broken one', () => {
     expect(parseNonStandardExample('Ми приймаємо участь.')).toEqual({ kind: 'unmarked' });
     expect(parseNonStandardExample('Ми **приймаємо участь.').kind).toBe('broken');
+  });
+});
+
+describe("a Correction's own Distractors", () => {
+  const coffee = {
+    id: 'c_coffee',
+    nonStandardForm: 'кофе',
+    correctionType: 'surzhyk',
+    standardEquivalents: ['кава'],
+    explanation: 'Українською — кава.',
+    examplePair: { nonStandard: 'Я п’ю **кофе**.', standard: 'Я п’ю **каву**.' },
+    categoryId: 'everyday',
+    sources: [{ title: 'Власна лексикографічна редакція' }],
+  };
+
+  it('may be left out', () => {
+    const result = CorrectionSchema.safeParse(coffee);
+
+    expect(result.success).toBe(true);
+    expect(result.data?.distractors).toBeUndefined();
+  });
+
+  it('takes exactly three distinct texts, in order', () => {
+    expect(
+      CorrectionSchema.parse({ ...coffee, distractors: ['чай', 'какао', 'компот'] }).distractors,
+    ).toEqual(['чай', 'какао', 'компот']);
+  });
+
+  it.each([
+    ['two', ['чай', 'какао']],
+    ['four', ['чай', 'какао', 'компот', 'сік']],
+    ['a repeat', ['чай', 'чай', 'компот']],
+    ['an empty one', ['чай', '', 'компот']],
+  ])('refuses %s, naming the field', (_, distractors) => {
+    const result = CorrectionSchema.safeParse({ ...coffee, distractors });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path[0]).toBe('distractors');
   });
 });

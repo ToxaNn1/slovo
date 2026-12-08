@@ -81,8 +81,9 @@ export function standardSentenceOf(correction: Correction): MarkedSentence {
  * Corrections on: a Round shows a Correction's «people often say» sentence,
  * its non-standard form highlighted as the content marks it (found as
  * written in a sentence that marks nothing, see `nonStandardSentenceOf`), and
- * four standard forms, the right one and three Distractors as the Distractor
- * fit offers them (see `correctionOptions`).
+ * four options, the right standard form and three Distractors: the
+ * Correction's own when it has them, else other Corrections' standard forms
+ * as the Distractor fit offers them (see `correctionOptions`).
  * It asks about no stress trap and offers none. Its sheet shows the right
  * option and the Correction's explanation.
  */

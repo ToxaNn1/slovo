@@ -46695,6 +46695,24 @@
                                     },
                                     "default": []
                                   },
+                                  "distractors": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    ],
+                                    "minItems": 3
+                                  },
                                   "rarity": {
                                     "enum": [
                                       1,
@@ -47934,6 +47952,24 @@
                               ]
                             },
                             "default": []
+                          },
+                          "distractors": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            ],
+                            "minItems": 3
                           },
                           "rarity": {
                             "enum": [

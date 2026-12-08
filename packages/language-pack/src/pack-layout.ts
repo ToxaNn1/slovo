@@ -130,6 +130,14 @@ CREATE TABLE correction_equivalents (
   PRIMARY KEY (correction_id, position)
 ) WITHOUT ROWID;
 
+-- A Correction's own Distractors, three or none (ADR 0228); a build before it never reads the table.
+CREATE TABLE correction_distractors (
+  correction_id TEXT NOT NULL REFERENCES corrections (id),
+  position INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  PRIMARY KEY (correction_id, position)
+) WITHOUT ROWID;
+
 -- Real uses of a Correction's standard form in literature, in the card's order.
 CREATE TABLE correction_literary_uses (
   correction_id TEXT NOT NULL REFERENCES corrections (id),
@@ -349,7 +357,8 @@ CREATE TABLE media_illustrations (
  * the format stays; `openPack` refuses a pack of format 14 without the column
  * (ADR 0211); the Word's `replaced_by` column came the same way (ADR 0214),
  * and the `rarity` column of Corrections, Idioms, Synonym Rows and Tips
- * (ADR 0217), and the Word's `aspect` column.
+ * (ADR 0217), and the Word's `aspect` column, and the table
+ * `correction_distractors` (ADR 0228), which `openPack` requires alike.
  */
 export const PACK_FORMAT = 14;
 

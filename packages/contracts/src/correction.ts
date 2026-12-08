@@ -202,6 +202,16 @@ const correctionShape = (
   sources: z.array(source).min(1),
   /** Real uses of the standard form in literature, in the order the card shows them. */
   literaryUses: z.array(literaryUse).max(3).default([]),
+  /**
+   * The Correction's own Distractors: three wrong options «Обери правильне»
+   * offers beside its standard form, each in the grammatical form its
+   * standard sentence needs and plausible there, though clearly wrong in it.
+   * Left out, a Round takes other Corrections' standard forms (ADR 0228).
+   */
+  distractors: z
+    .tuple([EntryTextSchema, EntryTextSchema, EntryTextSchema])
+    .refine(hasNoRepeats, 'Distractors must not repeat')
+    .optional(),
   rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });

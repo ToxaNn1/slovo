@@ -208,7 +208,30 @@ function checkRecord(
   // The rules of one Entry alone give the other records what they gave before, so only the record's run.
   const before = new Set(checkSet(config, set, today, () => false).map(keyOf));
   const after = checkSet(config, withRecord(set, record), today, (file) => file === record.file);
-  return after.filter((refusal) => refusal.file === record.file || !before.has(keyOf(refusal)));
+  return [
+    ...after.filter((refusal) => refusal.file === record.file || !before.has(keyOf(refusal))),
+    ...writtenCorrectionRarity(record),
+  ];
+}
+
+/**
+ * A live Correction is written of rarity 2 or more: SLOVO does not teach the
+ * mistakes everyone knows (owner, 08.12). Only a write checks it, a new or
+ * edited Correction, so the Corrections of rarity 1 already in the content
+ * still build until they are retired.
+ */
+function writtenCorrectionRarity(record: AuthoredRecord): Refusal[] {
+  if (record.kind !== 'correction' || record.entry.rarity !== 1 || record.entry.retired) return [];
+  return [
+    {
+      rule: 'correction-rarity',
+      file: record.file,
+      entryId: record.entry.id,
+      field: 'rarity',
+      message:
+        'Not allowed: a Correction of rarity 1 is one everyone knows; raise its rarity or retire it',
+    },
+  ];
 }
 
 function keyOf({ rule, file, entryId, field }: Refusal): string {

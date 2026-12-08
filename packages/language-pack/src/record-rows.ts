@@ -65,6 +65,7 @@ const SQL = {
       retired = excluded.retired, rarity = excluded.rarity
   `,
   equivalent: 'INSERT INTO correction_equivalents (correction_id, position, text) VALUES (?, ?, ?)',
+  distractor: 'INSERT INTO correction_distractors (correction_id, position, text) VALUES (?, ?, ?)',
   literaryUse: `
     INSERT INTO correction_literary_uses (
       correction_id, position, text, author, work, author_death_year, work_year, url
@@ -137,6 +138,7 @@ const CHILD_TABLES = {
   ],
   correction: [
     ['correction_equivalents', 'correction_id'],
+    ['correction_distractors', 'correction_id'],
     ['correction_literary_uses', 'correction_id'],
     ['sources', 'entry_id'],
   ],
@@ -200,6 +202,9 @@ export function correctionRows(correction: Correction): Statement[] {
     ),
     ...correction.standardEquivalents.map((text, position) =>
       statement(SQL.equivalent, correction.id, position, text),
+    ),
+    ...(correction.distractors ?? []).map((text, position) =>
+      statement(SQL.distractor, correction.id, position, text),
     ),
     ...correction.literaryUses.map((use, position) =>
       statement(
