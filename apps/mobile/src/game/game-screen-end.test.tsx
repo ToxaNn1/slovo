@@ -29,8 +29,8 @@ async function loseSurvival({ fromCard = true } = {}) {
 
 describe('the Game screen', () => {
   describe('the end posters', () => {
-    it('ends a whole «Наголос» on «ФІНІШ», «ВЛУЧНО!», with its XP, the new record stamp and the glad Mascot, and «До ігор» opens the Games hub', async () => {
-      await open({});
+    it('ends a whole «Наголос» on «ФІНІШ», «ВЛУЧНО!», with its XP, the new record stamp over the record before and the glad Mascot, and «До ігор» opens the Games hub', async () => {
+      await open({ best: { stress: 10 } });
       await renderScreen();
 
       await startMode('stress');
@@ -63,6 +63,16 @@ describe('the Game screen', () => {
 
       expect(screen.getByTestId('game-modes')).toBeOnTheScreen();
       expect(mockRouted).toEqual([]);
+    });
+
+    it('sets no «НОВИЙ РЕКОРД!» stamp on the first Game of a mode, though it keeps its result as the record (owner, 08.12)', async () => {
+      await open({ corrections: 15 });
+      await renderScreen();
+      await loseSurvival();
+
+      expect(screen.getByText('НЕ ЗДАВАЙСЯ!')).toBeOnTheScreen();
+      expect(screen.queryByTestId('game-end-new-best')).toBeNull();
+      expect(screen.getByTestId('game-end-best')).toHaveTextContent('Рекорд2');
     });
 
     it('ends «Виживання» on its third mistake on «ФІНІШ» and «НЕ ЗДАВАЙСЯ!» with the tiles (board «slogo game last»)', async () => {
@@ -148,6 +158,41 @@ describe('the Game screen', () => {
 
       expect(scrollTo).toHaveBeenLastCalledWith({ y: 351, animated: true });
       scrollTo.mockRestore();
+    });
+
+    it('hides the line «Огляд раундів» while the Review heading is on screen, and brings it back once the heading leaves it (owner, 08.12)', async () => {
+      await open({ corrections: 15 });
+      await renderScreen();
+      await loseSurvival();
+
+      // iPhone SE, as above: the Review starts at 487, under 469 points of scroll.
+      const scroll = screen.getByTestId('game-end-scroll');
+      await fireEvent(scroll, 'layout', { nativeEvent: { layout: { width: 375, height: 469 } } });
+      await fireEvent(scroll, 'contentSizeChange', 375, 820);
+      await fireEvent(screen.getByRole('header', { name: 'Огляд раундів' }), 'layout', {
+        nativeEvent: { layout: { width: 335, height: 15 } },
+      });
+      await fireEvent(screen.getByTestId('game-end-review'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 487, width: 375, height: 300 } },
+      });
+      const scrollBy = (y: number) =>
+        fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y } } });
+      expect(screen.getByRole('button', { name: 'Огляд раундів' })).toBeOnTheScreen();
+
+      await scrollBy(351);
+      expect(screen.queryByRole('button', { name: 'Огляд раундів' })).toBeNull();
+      expect(
+        screen.getByTestId('game-end-to-review-line', { includeHiddenElements: true }),
+      ).toHaveProp('pointerEvents', 'none');
+
+      // The heading still on screen: the line stays away.
+      await scrollBy(40);
+      expect(screen.queryByRole('button', { name: 'Огляд раундів' })).toBeNull();
+
+      // The heading under the fold again.
+      await scrollBy(0);
+      expect(screen.getByRole('button', { name: 'Огляд раундів' })).toBeOnTheScreen();
+      expect(screen.getByTestId('game-end-to-review-line')).toHaveProp('pointerEvents', 'auto');
     });
 
     it('shows «Огляд раундів» right under the tiles on a tall phone, with no line to it and no arrow over the buttons while more rows lie below (owner, 08.12)', async () => {

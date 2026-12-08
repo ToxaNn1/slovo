@@ -3346,7 +3346,7 @@ describe('the end of a Game', () => {
     expect(current(app).end).toBeUndefined();
   });
 
-  it('is `finished` at the Round limit, with the Rounds played, right answers, the XP the Game earned and a new Best result', async () => {
+  it('is `finished` at the Round limit, with the Rounds played, right answers, the XP the Game earned and whether it beat a Best result', async () => {
     const app = await run({ on: ['rarityCeiling', 'knowledge', 'xpLog'] });
     const before = app.xpLog.state.total;
 
@@ -3357,7 +3357,7 @@ describe('the end of a Game', () => {
       played: 15,
       right: 13,
       xp: app.xpLog.state.total - before,
-      newBest: true,
+      newBest: false,
       onTarget: true,
     });
     expect(current(app).end?.xp).toBeGreaterThan(0);
@@ -3371,17 +3371,28 @@ describe('the end of a Game', () => {
     expect(current(app).end).toMatchObject({ kind: 'lives-over', played: 8, right: 5 });
   });
 
-  it('says a new Best result only when the Game beats the one before', async () => {
+  // Owner 08.12: a mode's first Game sets its first Best result but beats none, so no «НОВИЙ РЕКОРД!».
+  it('says a new Best result only when the Game beats the one before, never on the first Game of a mode', async () => {
     const app = await run();
 
     await playGame(app, [3, 4, 5]);
-    expect(current(app).end?.newBest).toBe(true);
+    expect(current(app).end?.newBest).toBe(false);
 
     await playGame(app, [3, 4, 5]);
     expect(current(app).end?.newBest).toBe(false);
 
     await playGame(app, [4, 5, 6]);
     expect(current(app).end?.newBest).toBe(true);
+  });
+
+  it('says a new Best result for a Game that beats a Best result of 0', async () => {
+    const app = await run();
+
+    await playGame(app, [1, 2, 3]);
+    expect(current(app).end).toMatchObject({ right: 0, newBest: false });
+
+    await playGame(app, [2, 3, 4]);
+    expect(current(app).end).toMatchObject({ right: 1, newBest: true });
   });
 
   it('says no new Best result for a first Game with no Round passed', async () => {

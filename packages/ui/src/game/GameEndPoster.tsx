@@ -1,7 +1,6 @@
 import { gameEndOutcome, type CurrentGame, type GameEnd } from '@slovo/core';
 import { type ReactNode, useRef, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -17,7 +16,6 @@ import {
   blockGap,
   gameMotion,
   minTouchTarget,
-  pressedFade,
   resultLayout,
   space,
   typeRoles,
@@ -27,6 +25,7 @@ import {
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { ResultNumber, ResultPanel } from './ResultPanel';
+import { ToReviewLine } from './ToReviewLine';
 import { GameReview } from './GameReview';
 import { FlyIn } from './FlyIn';
 import { useCountUp } from './useCountUp';
@@ -52,7 +51,7 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * under the tiles, the first screen ends on the line «Огляд раундів» right over the
  * buttons instead, the panel giving up its height for it, and the Review starts wholly
  * below the fold; a tap on the line scrolls down to it (owner pass 08.12: no title
- * peeking cut).
+ * peeking cut). The line fades out while the Review's heading is on screen (owner, 08.12).
  * The stamp stands over the title beside the Mascot, in the room the Mascot
  * leaves there; when the panel's foot still leaves «ФІНІШ» less than its
  * height, «ФІНІШ» shrinks to the height left, never under the result title's
@@ -104,6 +103,8 @@ export function GameEndPoster({
   const [reviewTitleHeight, setReviewTitleHeight] = useState<number | undefined>(undefined);
   const [linkHeight, setLinkHeight] = useState<number>(minTouchTarget);
   const [reviewTop, setReviewTop] = useState(0);
+  // How far the poster is scrolled, as the line «Огляд раундів» needs it.
+  const [scrolled, setScrolled] = useState(0);
   const { top } = useSafeAreaInsets();
 
   // The height «ФІНІШ» has left in the panel once the rest is laid out, and the size that fills it
@@ -199,6 +200,11 @@ export function GameEndPoster({
     />
   );
 
+  // Whether the Review's heading «Огляд раундів», at its top, is on screen scrolled `y` down.
+  const inSightAt = (y: number) => room !== undefined && reviewTop < y + room;
+  // While it is, the line that leads to it fades out (owner, 08.12).
+  const headingInSight = toReview && inSightAt(scrolled);
+
   const scrollToReview = () => {
     const bottom = Math.max(0, contentHeight - (room ?? 0));
     scroll.current?.scrollTo({ y: Math.min(reviewTop, bottom), animated: !reduceMotion });
@@ -219,6 +225,12 @@ export function GameEndPoster({
           onLayout={(event) => {
             const { height } = event.nativeEvent.layout;
             setRoom((now) => (now === height ? now : height));
+          }}
+          scrollEventThrottle={16}
+          onScroll={({ nativeEvent }) => {
+            // Only whether the heading is in sight matters, so a scroll that keeps it renders nothing.
+            const { y } = nativeEvent.contentOffset;
+            setScrolled((now) => (inSightAt(now) === inSightAt(y) ? now : y));
           }}
           onContentSizeChange={(_, height) => {
             setContentHeight(height);
@@ -255,26 +267,13 @@ export function GameEndPoster({
                 </View>
               ) : null}
               {toReview ? (
-                <Pressable
-                  testID="game-end-to-review"
-                  accessibilityRole="button"
-                  accessibilityLabel={words.finals.review}
-                  {...voice}
+                <ToReviewLine
+                  shown={!headingInSight}
                   onPress={scrollToReview}
-                  onLayout={({ nativeEvent }) => {
-                    const { height } = nativeEvent.layout;
+                  onHeight={(height) => {
                     setLinkHeight((now) => (now === height ? now : height));
                   }}
-                  style={({ pressed }) => [styles.toReview, { opacity: pressed ? pressedFade : 1 }]}
-                >
-                  <Text
-                    {...roleTextSize('eyebrow')}
-                    numberOfLines={1}
-                    style={[typeStyle('eyebrow', tokens), { color: colors.ink }]}
-                  >
-                    {words.finals.review}
-                  </Text>
-                </Pressable>
+                />
               ) : null}
             </View>
           </View>
@@ -319,13 +318,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space[5], gap: blockGap },
   // The first screen's rest under the panel, so «Огляд раундів» stands at its foot.
   fold: { flexGrow: 1 },
-  // «Огляд раундів» across the foot of the first screen, a whole tap target.
-  toReview: {
-    marginTop: 'auto',
-    minHeight: minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   review: { paddingHorizontal: space[5] },
   reviewUnderTiles: { marginTop: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },
