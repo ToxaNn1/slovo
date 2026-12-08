@@ -189,7 +189,7 @@ export { totalFor, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
 export { type WeeklyRecapModel } from './feed/weekly-recap';
 export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';
-export { insteadOf, type InsteadOfMode } from './game/game-offers';
+export { insteadOf } from './game/game-offers';
 export {
   categoryTarget,
   categoryPlace,
@@ -200,7 +200,6 @@ export {
   type HideOption,
   type HideTarget,
   type MixChip,
-  type MixGroupToggle,
   type MixScreen,
   type MixState,
   type OutOfMix,
