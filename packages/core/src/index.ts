@@ -70,8 +70,13 @@ export {
   type YesterdayQuiz,
 } from './feed/feed-notices';
 export {
+  answerBanner,
   answerBannerDelay,
+  answerOutcome,
+  askedOutcome,
+  gameEndOutcome,
   type GameModeOffer,
+  type GameOutcome,
   type GameState,
   type OfferedBest,
 } from './game/game';
