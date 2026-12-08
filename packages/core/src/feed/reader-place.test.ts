@@ -29,23 +29,25 @@ function fakePager(): FeedPager & { page?: number; turned: number[] } {
 
 /**
  * The Feed's screen as the app's shell runs it over the place: drawn, it
- * tells the Feed seen and whether it is in sight, takes a turn asked, shows
- * the reader's card and lands a landing asked; each change of the Feed's
- * cards draws it again. Out of focus it is hidden and draws nothing.
+ * lands a landing asked before the reader sees it, then tells the Feed seen
+ * and whether it is in sight, takes a turn asked and shows the reader's
+ * card; each change of the Feed's cards draws it again. Out of focus it is
+ * hidden and draws nothing.
  */
 function screenOf(place: ReaderPlace, clock: Clock, open: () => Feed) {
   const pager = fakePager();
   let drawn: { feed: Feed; stop: () => void } | undefined;
   let inSight = true;
-  const draw = () => {
-    place.cardsChanged(pager);
-    void place.land(() => pager, clock);
-  };
   function show() {
     const feed = open();
+    const draw = () => {
+      place.land(feed, pager, clock);
+      place.cardsChanged(pager);
+    };
+    place.land(feed, pager, clock);
     place.see(feed, inSight);
     place.takeTurn(pager);
-    draw();
+    place.cardsChanged(pager);
     drawn = { feed, stop: feed.subscribe(draw) };
   }
   function hide() {
@@ -89,16 +91,24 @@ function screenOf(place: ReaderPlace, clock: Clock, open: () => Feed) {
       place.askTurn(position);
       place.takeTurn(pager);
     },
-    /** The «Слово дня» intent asks the landing, and the screen draws it; resolves once it landed. */
-    async askLanding() {
+    /** The «Слово дня» intent asks the landing, and the screen draws it. */
+    askLanding() {
       place.landing.ask('link');
-      if (drawn !== undefined) await place.land(() => pager, clock);
+      if (drawn !== undefined) place.land(drawn.feed, pager, clock);
     },
   };
 }
 
-/** The app over 10 Words and the user state kept from before, on `clock`, with its Feed's screen on the place. */
-async function openApp(clock: Clock, kept: UserStateFacts = {}) {
+/**
+ * The app over 10 Words and the user state kept from before, on `clock`, with
+ * its Feed's screen on the place; `beforeScreen` runs on the place before the
+ * screen is first drawn.
+ */
+async function openApp(
+  clock: Clock,
+  kept: UserStateFacts = {},
+  beforeScreen?: (place: ReaderPlace) => void,
+) {
   const userState: UserState = await seedUserState({
     onboardingFinished: '2026-10-01T09:00:00Z',
     ...kept,
@@ -116,6 +126,7 @@ async function openApp(clock: Clock, kept: UserStateFacts = {}) {
       return kept;
     },
   });
+  beforeScreen?.(place);
   const screen = screenOf(place, clock, () => app.composition.feed);
   await vi.waitFor(() => {
     expect(app.composition.feed.cards.length).toBeGreaterThan(1);
@@ -155,7 +166,7 @@ describe('the landing on the Word of the Day', () => {
     });
     expect(feed().startPosition).toBe(1);
 
-    await screen.askLanding();
+    screen.askLanding();
 
     await vi.waitFor(() => {
       expect(pager.page).toBe(0);
@@ -170,6 +181,49 @@ describe('the landing on the Word of the Day', () => {
     expect(place.cardInFront()).toBe(feed().cards[0]);
   });
 
+  it('opens the Feed on its card when asked while the Feed waits hidden, such as from the Dashboard', async () => {
+    const { clock } = fakeClock('2026-10-26T09:00:00Z');
+    const { feed, pager, place, screen } = await openApp(clock, {
+      wordOfTheDay: { entryId: 'w_3', date: '2026-10-26' },
+      feedPosition: { entryId: 'w_5', date: '2026-10-26' },
+    });
+    expect(pager.page).toBe(1);
+    screen.leave();
+
+    place.landing.ask('dashboard');
+    screen.comeBack();
+
+    // At once, as the screen draws: the reader never sees the card they left.
+    expect(pager.page).toBe(0);
+    expect(wordOfTheDayOn(feed().cards[0])).toBe('2026-10-26');
+    expect(place.landing.asked()).toBeUndefined();
+    expect(place.cardInFront()).toBe(feed().cards[0]);
+    await vi.waitFor(() => {
+      expect(feed().position).toBe(0);
+    });
+  });
+
+  it("opens a Feed the place hasn't seen yet on its card, such as on a cold start", async () => {
+    const { clock } = fakeClock('2026-10-26T09:00:00Z');
+    // The «Слово дня» App Intent launched the app: the ask is there before the Feed's screen.
+    const { feed, pager, place } = await openApp(
+      clock,
+      {
+        wordOfTheDay: { entryId: 'w_3', date: '2026-10-26' },
+        feedPosition: { entryId: 'w_5', date: '2026-10-26' },
+      },
+      (asking) => {
+        asking.landing.ask('dashboard');
+      },
+    );
+
+    expect(pager.page).toBe(0);
+    expect(wordOfTheDayOn(feed().cards[0])).toBe('2026-10-26');
+    expect(place.landing.asked()).toBeUndefined();
+    expect(place.cardInFront()).toBe(feed().cards[0]);
+    expect(feed().position).toBe(0);
+  });
+
   it("on a cold start on a new day lands on today's Word of the Day, not yesterday's", async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { feed, pager, place, screen } = await openApp(clock, {
@@ -177,7 +231,7 @@ describe('the landing on the Word of the Day', () => {
       feedPosition: { entryId: 'w_5', date: '2026-10-25' },
     });
 
-    await screen.askLanding();
+    screen.askLanding();
 
     await vi.waitFor(() => {
       expect(pager.page).toBe(0);
@@ -193,7 +247,7 @@ describe('the landing on the Word of the Day', () => {
 
     screen.sight(false);
     time.set('2026-10-26T06:00:00Z');
-    await screen.askLanding();
+    screen.askLanding();
     // The Feed still holds yesterday's Word of the Day: the ask waits.
     expect(place.landing.asked()).toBeDefined();
     await app.composition.resume();
@@ -217,7 +271,7 @@ describe('the landing on the Word of the Day', () => {
     }
     const read = entryIds(feed().cards.slice(0, 5));
 
-    await screen.askLanding();
+    screen.askLanding();
 
     await vi.waitFor(() => {
       expect(pager.page).toBe(4);
@@ -239,11 +293,11 @@ describe('the landing on the Word of the Day', () => {
   it('lands each time it is asked', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { pager, screen } = await openApp(clock);
-    await screen.askLanding();
+    screen.askLanding();
     expect(pager.page).toBe(0);
 
     screen.swipe(1);
-    await screen.askLanding();
+    screen.askLanding();
 
     await vi.waitFor(() => {
       expect(pager.page).toBe(0);
@@ -253,7 +307,7 @@ describe('the landing on the Word of the Day', () => {
   it('keeps the reader on the card they read on to when they switch tabs and come back', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { feed, pager, screen } = await openApp(clock);
-    await screen.askLanding();
+    screen.askLanding();
     expect(pager.page).toBe(0);
     screen.swipe(2);
 
@@ -269,7 +323,7 @@ describe('the landing on the Word of the Day', () => {
   it('keeps the reader on the card they read on to when the composition reopens (ADR 0013)', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { feed, pager, screen, reopen } = await openApp(clock);
-    await screen.askLanding();
+    screen.askLanding();
     expect(pager.page).toBe(0);
     screen.swipe(2);
     await vi.waitFor(() => {

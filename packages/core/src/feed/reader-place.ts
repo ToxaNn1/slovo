@@ -83,13 +83,15 @@ export interface ReaderPlace {
   /** The landing on today's Word of the Day, which the outside links ask for. */
   readonly landing: WordOfTheDayLanding;
   /**
-   * Tells that `pager` is drawn with the Feed's cards: a landing asked
-   * lands, once, when the Feed has today's Word of the Day card by `clock`.
-   * The Feed puts the card right before the reader's card
-   * (`Feed.landOnWordOfTheDay`), the pager shows it and the reader is on it.
-   * Resolves once landed, or at once when nothing lands.
+   * Tells that `pager` is drawn with the cards of `feed`, before the reader
+   * sees it: a landing asked lands, once, when the Feed has today's Word of
+   * the Day card by `clock`. The Feed puts the card right before the
+   * reader's card (`Feed.landOnWordOfTheDay`), the pager shows it at once
+   * and the reader is on it, so a Feed that comes into sight for the landing
+   * opens on that card, never on the card the reader left. `feed` may be one
+   * the place hasn't seen yet, such as on a cold start.
    */
-  readonly land: (pager: () => FeedPager | null, clock: Clock) => Promise<void>;
+  readonly land: (feed: PlacedFeed, pager: FeedPager | null, clock: Clock) => void;
 }
 
 /**
@@ -184,17 +186,17 @@ export function createReaderPlace({
       landed,
       subscribe,
     },
-    land: async (pager, clock) => {
-      const feed = seen?.feed;
-      if (landingAsked === undefined || feed === undefined) return;
+    land: (feed, pager, clock) => {
+      if (landingAsked === undefined) return;
       // The ask waits until the Feed has today's Word of the Day card.
       if (!feed.cards.some((card) => card.kind === 'word' && isTodaysWordOfTheDay(card, clock)))
         return;
       landed();
-      const at = await kept('the landing on the Word of the Day', feed.landOnWordOfTheDay());
+      const at = feed.landOnWordOfTheDay();
       if (at === undefined) return;
-      pager()?.showPage(at);
-      turn(at);
+      pager?.showPage(at);
+      // A Feed not seen yet is told its own place, where the landing put the reader, once it is.
+      if (seen?.feed === feed) turn(at);
     },
   };
 }

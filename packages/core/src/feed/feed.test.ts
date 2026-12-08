@@ -2544,11 +2544,14 @@ describe('landing on the Word of the Day', () => {
     const read = entryIdsOf(feed.cards.slice(0, 5));
     const today = read[0];
 
-    expect(await feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.landOnWordOfTheDay()).toBe(4);
 
-    expect(feed.position).toBe(4);
     expect(wordOfTheDayOf(feed.cards[4])).toEqual({ year: 2026, month: 10, day: 11 });
     expect(entryIdsOf(feed.cards.slice(0, 6))).toEqual([...read.slice(0, 4), today, read[4]]);
+    // The reader stays on their card until the page landed on is reported.
+    expect(feed.cards[feed.position]?.entryId).toBe(read[4]);
+    await feed.show(4);
+    expect(feed.position).toBe(4);
     await feed.show(5);
     expect(feed.cards[feed.position]?.entryId).toBe(read[4]);
   });
@@ -2556,7 +2559,7 @@ describe('landing on the Word of the Day', () => {
   it('takes its card away once the reader leaves it, so the Feed holds no second one', async () => {
     const feed = await readOn(4);
     const read = entryIdsOf(feed.cards.slice(0, 5));
-    await feed.landOnWordOfTheDay();
+    await feed.show(feed.landOnWordOfTheDay());
 
     await feed.show(5);
 
@@ -2571,7 +2574,7 @@ describe('landing on the Word of the Day', () => {
   it('takes its card away when the reader swipes back from it too', async () => {
     const feed = await readOn(4);
     const read = entryIdsOf(feed.cards.slice(0, 5));
-    await feed.landOnWordOfTheDay();
+    await feed.show(feed.landOnWordOfTheDay());
 
     await feed.show(3);
 
@@ -2585,7 +2588,7 @@ describe('landing on the Word of the Day', () => {
     const read = entryIdsOf(feed.cards.slice(0, 5));
     await feed.show(undefined);
 
-    expect(await feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.landOnWordOfTheDay()).toBe(4);
     expect(feed.position).toBe(4);
 
     await feed.show(4);
@@ -2597,21 +2600,40 @@ describe('landing on the Word of the Day', () => {
 
   it('lands on the card it put there when asked again on it', async () => {
     const feed = await readOn(4);
-    await feed.landOnWordOfTheDay();
+    await feed.show(feed.landOnWordOfTheDay());
     const cards = feed.cards;
 
-    expect(await feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.landOnWordOfTheDay()).toBe(4);
     expect(feed.cards).toBe(cards);
+  });
+
+  it('tells the position at once, while a change of the cards is still under way', async () => {
+    const feed = await readOn(4);
+    const read = entryIdsOf(feed.cards.slice(0, 5));
+    await feed.show(undefined);
+    // The next card is being got ready: the landing never waits for it.
+    const next = feed.next();
+
+    expect(feed.landOnWordOfTheDay()).toBe(4);
+    expect(feed.position).toBe(4);
+    expect(wordOfTheDayOf(feed.cards[4])).toEqual({ year: 2026, month: 10, day: 11 });
+
+    const added = await next;
+    expect(feed.cards.at(-1)).toBe(added);
+    expect(feed.position).toBe(4);
+    expect(entryIdsOf(feed.cards.slice(0, 4))).toEqual(read.slice(0, 4));
+    expect(feed.cards[5]?.entryId).toBe(read[4]);
   });
 
   it('lands on its own card when the reader is on it or on the card right after it', async () => {
     const feed = await readOn(0);
-    expect(await feed.landOnWordOfTheDay()).toBe(0);
+    expect(feed.landOnWordOfTheDay()).toBe(0);
     expect(feed.position).toBe(0);
 
     await feed.show(1);
     const cards = feed.cards;
-    expect(await feed.landOnWordOfTheDay()).toBe(0);
+    expect(feed.landOnWordOfTheDay()).toBe(0);
+    await feed.show(0);
 
     expect(feed.position).toBe(0);
     expect(feed.cards).toBe(cards);
@@ -2658,7 +2680,7 @@ describe("the reader's place after the app reopens", () => {
     const records = new Map<string, string>();
     const first = await swipeTo(10, records);
     const shown = entryIdsOf(first.cards);
-    await first.landOnWordOfTheDay();
+    await first.show(first.landOnWordOfTheDay());
 
     const reopened = await run({
       records,
