@@ -1,21 +1,34 @@
 import type { CurrentGame, GameEnd } from '@slovo/core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
+import { Icon } from '../primitives/Icon';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import {
   blockGap,
   gameMotion,
+  minTouchTarget,
+  pressedFade,
   resultLayout,
+  scrollMoreHint,
   space,
   typeRoles,
   typeStyle,
   roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import { ResultNumber, ResultPanel } from './ResultPanel';
 import { GameReview } from './GameReview';
 import { FlyIn } from './FlyIn';
@@ -38,6 +51,10 @@ const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
  * The right answers count up from 0 (app pass 07.12). The panel gives up its
  * board height on a short screen so the XP and Best result tiles show whole
  * over the buttons, and while more lies below, a fading sign says so (A-11, A-22).
+ * When «Огляд раундів» and its first row do not fit whole under the tiles, the first
+ * screen ends on the line «Огляд раундів ↓» right over the buttons instead, the panel
+ * giving up its height for it, and the Review starts wholly below the fold; a tap on the
+ * line scrolls down to it (owner pass 08.12: no title peeking cut under an arrow).
  * The stamp stands over the title beside the Mascot, in the room the Mascot
  * leaves there; when the panel's foot still leaves «ФІНІШ» less than its
  * height, «ФІНІШ» shrinks to the height left, never under the result title's
@@ -84,16 +101,19 @@ export function GameEndPoster({
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
   const scrollMore = useScrollMore(space[5]);
-  // The scroll's height and the tiles' under the panel, as laid out.
+  const reduceMotion = useReduceMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
+  // The scroll's height, its content's and the tiles' under the panel, as laid out.
   const [room, setRoom] = useState<number | undefined>(undefined);
+  const [contentHeight, setContentHeight] = useState(0);
   const [tilesHeight, setTilesHeight] = useState(0);
   // The panel's foot as laid out, which does not depend on the size of «ФІНІШ».
   const [footHeight, setFootHeight] = useState<number | undefined>(undefined);
+  // «Огляд раундів» over the rows, the line that leads to it and where the Review starts, as laid out.
+  const [reviewTitleHeight, setReviewTitleHeight] = useState<number | undefined>(undefined);
+  const [linkHeight, setLinkHeight] = useState<number>(minTouchTarget);
+  const [reviewTop, setReviewTop] = useState(0);
   const { top } = useSafeAreaInsets();
-  const panelHeight =
-    room === undefined
-      ? undefined
-      : Math.max(0, Math.min(resultLayout.panelHeight, room - tilesHeight - blockGap - space[5]));
 
   // The height «ФІНІШ» has left in the panel once the rest is laid out, and the size that fills it
   // at the scale the phone's text size draws it at.
@@ -103,6 +123,31 @@ export function GameEndPoster({
     'maxFontSizeMultiplier' in finishRule
       ? Math.min(fontScale, finishRule.maxFontSizeMultiplier)
       : 1;
+
+  const xp = fill(words.finish.xpCount, { count: String(end.xp) });
+  // A record of 0, as after a first Game with no right answer, is no record: no «РЕКОРД 0» tile (app pass 07.12).
+  const best = bestResult === undefined || bestResult === 0 ? undefined : bestResult;
+  const numbers = end.xp > 0 || best !== undefined;
+  const reviewed = review && game.played.length > 0;
+  const tilesRoom = numbers ? tilesHeight + blockGap : 0;
+  // The panel at the board's height, or taller for its text, with the tiles, «Огляд раундів»
+  // and one row under it: whether they all fit the first screen. None of it depends on which way
+  // the screen ends, so the choice never flips back once made.
+  const boardPanel = Math.max(
+    resultLayout.panelHeight,
+    top + FINISH_SIZE * finishScale + (footHeight ?? 0),
+  );
+  const toReview =
+    reviewed &&
+    room !== undefined &&
+    reviewTitleHeight !== undefined &&
+    boardPanel + tilesRoom + space[4] + reviewTitleHeight + space[1] + minTouchTarget > room;
+  const panelHeight =
+    room === undefined
+      ? undefined
+      : toReview
+        ? Math.max(0, Math.min(resultLayout.panelHeight, room - tilesRoom - linkHeight))
+        : Math.max(0, Math.min(resultLayout.panelHeight, room - tilesHeight - blockGap - space[5]));
   const finishSize =
     panelHeight === undefined || footHeight === undefined
       ? FINISH_SIZE
@@ -163,10 +208,10 @@ export function GameEndPoster({
     />
   );
 
-  const xp = fill(finish.xpCount, { count: String(end.xp) });
-  // A record of 0, as after a first Game with no right answer, is no record: no «РЕКОРД 0» tile (app pass 07.12).
-  const best = bestResult === undefined || bestResult === 0 ? undefined : bestResult;
-  const numbers = end.xp > 0 || best !== undefined;
+  const scrollToReview = () => {
+    const bottom = Math.max(0, contentHeight - (room ?? 0));
+    scroll.current?.scrollTo({ y: Math.min(reviewTop, bottom), animated: !reduceMotion });
+  };
 
   return (
     <View
@@ -175,6 +220,7 @@ export function GameEndPoster({
     >
       <View style={styles.scroller}>
         <ScrollView
+          ref={scroll}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           testID="game-end-scroll"
@@ -185,43 +231,89 @@ export function GameEndPoster({
             const { height } = event.nativeEvent.layout;
             setRoom((now) => (now === height ? now : height));
           }}
-          onContentSizeChange={scrollMore.onContentSizeChange}
+          onContentSizeChange={(width, height) => {
+            scrollMore.onContentSizeChange(width, height);
+            setContentHeight(height);
+          }}
           onScroll={scrollMore.onScroll}
         >
-          {panel}
-          <View style={styles.body}>
-            {/* A Game that earned no XP shows no «+0 XP» tile (app pass 06.12). */}
-            {numbers ? (
-              <View
-                style={styles.numbers}
-                onLayout={({ nativeEvent }) => {
-                  const { height } = nativeEvent.layout;
-                  setTilesHeight((now) => (now === height ? now : height));
-                }}
-              >
-                {end.xp > 0 ? (
-                  <ResultNumber
-                    testID="game-end-xp"
-                    value={xp}
-                    label={finish.xp}
-                    spoken={`${finish.xp}: ${xp}`}
-                  />
-                ) : null}
-                {best === undefined ? null : (
-                  <ResultNumber
-                    testID="game-end-best"
-                    value={String(best)}
-                    label={finish.best}
-                    spoken={`${finish.best}: ${String(best)}`}
-                  />
-                )}
-              </View>
-            ) : null}
-            {review && game.played.length > 0 ? <GameReview rounds={game.played} /> : null}
+          <View testID="game-end-first-screen" style={toReview ? { minHeight: room } : null}>
+            {panel}
+            <View style={[styles.body, toReview ? styles.fold : null]}>
+              {/* A Game that earned no XP shows no «+0 XP» tile (app pass 06.12). */}
+              {numbers ? (
+                <View
+                  style={styles.numbers}
+                  onLayout={({ nativeEvent }) => {
+                    const { height } = nativeEvent.layout;
+                    setTilesHeight((now) => (now === height ? now : height));
+                  }}
+                >
+                  {end.xp > 0 ? (
+                    <ResultNumber
+                      testID="game-end-xp"
+                      value={xp}
+                      label={finish.xp}
+                      spoken={`${finish.xp}: ${xp}`}
+                    />
+                  ) : null}
+                  {best === undefined ? null : (
+                    <ResultNumber
+                      testID="game-end-best"
+                      value={String(best)}
+                      label={finish.best}
+                      spoken={`${finish.best}: ${String(best)}`}
+                    />
+                  )}
+                </View>
+              ) : null}
+              {toReview ? (
+                <Pressable
+                  testID="game-end-to-review"
+                  accessibilityRole="button"
+                  accessibilityLabel={words.finals.review}
+                  {...voice}
+                  onPress={scrollToReview}
+                  onLayout={({ nativeEvent }) => {
+                    const { height } = nativeEvent.layout;
+                    setLinkHeight((now) => (now === height ? now : height));
+                  }}
+                  style={({ pressed }) => [styles.toReview, { opacity: pressed ? pressedFade : 1 }]}
+                >
+                  <Text
+                    {...roleTextSize('eyebrow')}
+                    numberOfLines={1}
+                    style={[typeStyle('eyebrow', tokens), { color: colors.ink }]}
+                  >
+                    {words.finals.review}
+                  </Text>
+                  <View style={styles.arrow}>
+                    <Icon name="up" color={colors.ink} size={scrollMoreHint.arrow} />
+                  </View>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
+          {reviewed ? (
+            <View
+              testID="game-end-review"
+              style={[styles.review, numbers ? styles.reviewUnderTiles : null]}
+              onLayout={({ nativeEvent }) => {
+                const { y } = nativeEvent.layout;
+                setReviewTop((now) => (now === y ? now : y));
+              }}
+            >
+              <GameReview
+                rounds={game.played}
+                onTitleLayout={(height) => {
+                  setReviewTitleHeight((now) => (now === height ? now : height));
+                }}
+              />
+            </View>
+          ) : null}
         </ScrollView>
         <ScrollMoreHint
-          more={scrollMore.more}
+          more={scrollMore.more && !toReview}
           color={colors.background}
           ink={colors.ink}
           testID="game-end-more"
@@ -247,6 +339,21 @@ const styles = StyleSheet.create({
   scroller: { flex: 1 },
   scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: blockGap },
+  // The first screen's rest under the panel, so «Огляд раундів ↓» stands at its foot.
+  fold: { flexGrow: 1 },
+  // «Огляд раундів ↓» across the foot of the first screen, a whole tap target.
+  toReview: {
+    marginTop: 'auto',
+    minHeight: minTouchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+  },
+  // The «up» arrow turned over.
+  arrow: { transform: [{ rotate: '180deg' }] },
+  review: { paddingHorizontal: space[5] },
+  reviewUnderTiles: { marginTop: blockGap },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: resultLayout.numbersGap },
   // The huge «ФІНІШ» over the title, at the panel's left.
   banner: { paddingHorizontal: space[5], alignItems: 'flex-start' },
