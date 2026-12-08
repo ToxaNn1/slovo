@@ -338,8 +338,7 @@ export function categoryPlace(
 /**
  * The Categories of `chosen` that taking them out of the Mix takes out: those
  * `inMix` has, all but the last of them when none would be left (the Mix keeps
- * one Category). A screen draws a group taken out with it, so it shows what
- * the Mix will have.
+ * one Category).
  */
 export function categoriesTakenOut(
   inMix: readonly string[],
@@ -348,6 +347,52 @@ export function categoriesTakenOut(
   // Each Category once, so the one kept is never only a repeat of one taken out.
   const out = [...new Set(chosen)].filter((id) => inMix.includes(id));
   return inMix.every((id) => out.includes(id)) ? out.slice(0, -1) : out;
+}
+
+/**
+ * A group of Categories on the Mix screen, as its toggle shows it and as a
+ * tap of the toggle changes it.
+ */
+export interface MixGroupToggle {
+  /** How many of the group's Categories are in the Mix. */
+  readonly selected: number;
+  /** How many Categories the group has. */
+  readonly total: number;
+  /**
+   * What a tap chooses: every Category of the group in while one is out;
+   * while they all are in, those taken out, which leaves out the one the Mix
+   * keeps (`keepsLast`) when the group holds every Category still in.
+   */
+  readonly tap:
+    | { readonly inMix: true; readonly categoryIds: readonly string[] }
+    | {
+        readonly inMix: false;
+        readonly categoryIds: readonly string[];
+        readonly keepsLast: boolean;
+      };
+}
+
+/**
+ * The toggle of the group of Categories among the chips of one list, such as
+ * the Chosen Mix's `screen.categories`: a Category the chips don't have is no
+ * part of the group.
+ */
+export function mixGroupToggle(
+  chips: readonly MixChip[],
+  categoryIds: readonly string[],
+): MixGroupToggle {
+  const inMix = chips.filter(({ place }) => place !== 'out').map(({ category }) => category.id);
+  const group = [...new Set(categoryIds)].filter((id) =>
+    chips.some(({ category }) => category.id === id),
+  );
+  const selected = group.filter((id) => inMix.includes(id)).length;
+  const counts = { selected, total: group.length };
+  if (selected < group.length) return { ...counts, tap: { inMix: true, categoryIds: group } };
+  const out = categoriesTakenOut(inMix, group);
+  return {
+    ...counts,
+    tap: { inMix: false, categoryIds: out, keepsLast: out.length < group.length },
+  };
 }
 
 /** Where a Category the list has stands in it. */

@@ -95,8 +95,9 @@ export function shownRound(content: RoundForm, answered: readonly RoundAnswer[])
   );
 }
 
-/** Whether the answer shows the answer banner, as its form says. */
-export const showsBanner = (answer: RoundAnswer): boolean => formOf(answer.form).bannerAfterAnswer;
+/** Whether an answer in the form shows the answer banner, as the form says. */
+export const showsBanner = ({ form }: { readonly form: FormName }): boolean =>
+  formOf(form).bannerAfterAnswer;
 
 /**
  * The Round with «Відкрити літеру», as its form opens a letter. Nothing when

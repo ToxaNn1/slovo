@@ -6,8 +6,8 @@ import {
   type QuickQuestionEvery,
 } from '@slovo/contracts';
 import {
-  categoriesTakenOut,
   featureOfKind,
+  mixGroupToggle,
   type MixChip,
   type MixKind,
   type MixScreen,
@@ -505,21 +505,18 @@ function CategoryGroups({ model }: { model: MixScreen }) {
     },
     [openScreen],
   );
-  /** Each Category as chosen on screen, kept by the Mix or not yet. */
+  /** Each Category as chosen on screen, kept by the Mix or not yet, where the Chosen Mix says it stands. */
   const chips = model.categories.map(({ category: { id, displayName }, place }) => ({
     id,
     name: displayName,
-    on: place !== 'out',
+    place,
   }));
-  const shownOn = ({ on }: { on: boolean }) => on;
-  // The last Category shown in takes no tap, as the Mix keeps the last one in (`categoryPlace`).
-  const lastShown = chips.filter(shownOn).length === 1;
   const showToast = useUndoToast();
   /** Says, at a tap that would take out the Mix's last Category, that one always stays. */
   const refuse = useCallback(() => {
     showToast({ message: strings.lastCategoryHint });
   }, [showToast]);
-  const places = new Map(chips.map((chip, place) => [chip.id, { chip, place }]));
+  const places = new Map(chips.map((chip, order) => [chip.id, { chip, order }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
     name,
     members: categories.flatMap((id) => places.get(id) ?? []),
@@ -537,8 +534,11 @@ function CategoryGroups({ model }: { model: MixScreen }) {
   return (
     <View style={styles.groups}>
       {groups.map(({ name, members }, group) => {
-        const all = members.every(({ chip }) => shownOn(chip));
-        const ids = members.map(({ chip }) => chip.id);
+        // What the toggle shows and what its tap chooses is the Core's (`mixGroupToggle`).
+        const { selected, total, tap } = mixGroupToggle(
+          model.categories,
+          members.map(({ chip }) => chip.id),
+        );
         const size = members.length <= drawing.twoColumnsUpTo ? 'two' : 'three';
         const columns = size === 'two' ? 2 : 3;
         return (
@@ -562,12 +562,9 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                   accessibilityRole="button"
                   style={styles.groupToggle}
                   onPress={() => {
-                    // Drawn as the Core will leave it: a group that holds the Mix's last Categories keeps one lit.
-                    const inMix = chips.filter(shownOn).map(({ id }) => id);
-                    const takenOut = all ? categoriesTakenOut(inMix, ids) : ids;
                     // A group that keeps the Mix's last Category says why, never a silent tap (app pass 06.12).
-                    if (all && takenOut.length < ids.length) refuse();
-                    choose(takenOut, !all);
+                    if (!tap.inMix && tap.keepsLast) refuse();
+                    choose(tap.categoryIds, tap.inMix);
                   }}
                 >
                   <Text
@@ -577,9 +574,9 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                     style={[typeStyle('headerAction', tokens), { color: colors.muted }]}
                   >
                     {fill(strings.group.toggle, {
-                      selected: String(members.filter(({ chip }) => shownOn(chip)).length),
-                      total: String(members.length),
-                      action: all ? strings.group.none : strings.group.all,
+                      selected: String(selected),
+                      total: String(total),
+                      action: tap.inMix ? strings.group.all : strings.group.none,
                     })}
                   </Text>
                 </Pressable>
@@ -591,20 +588,21 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                   {Array.from({ length: columns }, (_, column) => {
                     const member = row[column];
                     if (member === undefined) return <View key={column} style={styles.cell} />;
-                    const { chip, place } = member;
+                    const { chip, order } = member;
                     const inGroup = at * columns + column;
                     return (
                       <View key={chip.id} style={styles.cell}>
                         <CoverCell
                           id={chip.id}
                           name={chip.name}
-                          place={place}
+                          order={order}
                           inGroup={inGroup}
                           // Every cover on the one sunken ground, quiet or not (owner 02.12).
                           tone="tile"
                           size={size}
-                          on={shownOn(chip)}
-                          kept={lastShown && shownOn(chip)}
+                          on={chip.place !== 'out'}
+                          // The last Category in takes no tap, as the Mix keeps it in.
+                          kept={chip.place === 'last'}
                           onToggle={onToggle}
                           onRefused={refuse}
                           onOpen={onOpen}
@@ -626,7 +624,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
 const CoverCell = memo(function CoverCell({
   id,
   name,
-  place,
+  order,
   inGroup,
   tone,
   size,
@@ -638,7 +636,8 @@ const CoverCell = memo(function CoverCell({
 }: {
   id: string;
   name: string;
-  place: number;
+  /** Where the Category stands among the Edition's Categories, which picks its pictogram. */
+  order: number;
   inGroup: number;
   tone: MixCoverTone;
   size: 'two' | 'three';
@@ -654,7 +653,7 @@ const CoverCell = memo(function CoverCell({
     <MixCategoryCover
       testID={`mix-chip-${id}`}
       name={name}
-      place={place}
+      place={order}
       inGroup={inGroup}
       tone={tone}
       size={size}
@@ -662,7 +661,7 @@ const CoverCell = memo(function CoverCell({
       kept={kept}
       accessibilityHint={strings.lastCategoryHint}
       onPress={() => {
-        // The last Category shown in stays in: its choice is drawn at once, before the Mix could refuse it.
+        // The last Category in stays in: its tap says why, and asks the Mix for nothing.
         if (kept) onRefused();
         else onToggle(id, !on);
       }}

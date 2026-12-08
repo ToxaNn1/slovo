@@ -1,5 +1,5 @@
-import type { CurrentGame, GameEnd } from '@slovo/core';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { gameEndOutcome, type CurrentGame, type GameEnd } from '@slovo/core';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -30,7 +30,7 @@ import { ResultNumber, ResultPanel } from './ResultPanel';
 import { GameReview } from './GameReview';
 import { FlyIn } from './FlyIn';
 import { useCountUp } from './useCountUp';
-import { useGameHaptics } from './useGameHaptics';
+import { useOutcomeFeedback } from './useGameFeedback';
 
 /** The huge «ФІНІШ» on the red panel (board 06): the result title's face, over twice its size. */
 const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
@@ -86,16 +86,10 @@ export function GameEndPoster({
   const { strings, voice, form } = useEdition();
   const keyInk = useSchemeColors('light').ink;
   const words = strings.game;
-  const onTarget = end.kind !== 'lives-over' && end.onTarget;
-  const gameHaptics = useGameHaptics();
-  // Whether the success has played, so only the poster's arrival plays it.
-  const played = useRef(false);
-
-  useEffect(() => {
-    if (!onTarget || played.current) return;
-    played.current = true;
-    gameHaptics.win();
-  }, [onTarget, gameHaptics]);
+  // The Core says whether the Game was won on target; the win plays once, as the poster arrives.
+  const won = gameEndOutcome(end);
+  const onTarget = won !== undefined;
+  useOutcomeFeedback(won);
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
   const reduceMotion = useReduceMotion();
