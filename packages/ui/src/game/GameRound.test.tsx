@@ -1175,6 +1175,16 @@ describe('GameRound', () => {
       expect(screen.queryByTestId('game-next')).not.toBeOnTheScreen();
     });
 
+    // Owner pass 08.12 (iPhone SE): «Мимо» covered the right answer, the 4th option, in «На час».
+    it('keeps the banner’s room under its options from the Round’s start, as an untimed Round does', async () => {
+      await render(<TimedRound game={timed} timeLeft={60_000} />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 600));
+      });
+
+      expect(getAnimatedStyle(screen.getByTestId('game-banner-room')).height).toBeGreaterThan(0);
+    });
+
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
       impactMedium.mockClear();
       const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);

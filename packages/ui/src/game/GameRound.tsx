@@ -146,11 +146,10 @@ export function GameRound({
   // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
   const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
   const bannerShown = game.status === 'answered' && game.banner;
-  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app.
-  // A timed Game moves on at once, with no banner.
+  // Every form but pairs answers with the banner when the Game moves on by itself, as it does in the app,
+  // a timed Game too: its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
   const timed = game.time !== undefined;
-  const bannerAhead =
-    !timed && round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
+  const bannerAhead = round.form !== 'pairs' && (game.status !== 'answered' || game.banner);
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
