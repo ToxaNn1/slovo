@@ -301,6 +301,47 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(html).toContain('PASS');
   });
 
+  it('skips a stress trap and an anglicism before asking any model, one line each with the reason', async () => {
+    const stress = {
+      ...CORRECTION,
+      id: 'c_stress03',
+      correctionType: 'wrongStress',
+      distractors: undefined,
+    };
+    const anglicism = { ...CORRECTION, id: 'c_angl04', correctionType: 'anglicism' };
+    const writer = fakeWriter({ c_vykl01: [answer(['вилучень', 'пропусків', 'змін'])] });
+    const solver = fakeSolver();
+    const { run, out, printed, problems } = command(
+      [stress, CORRECTION, anglicism],
+      writer,
+      solver,
+    );
+    expect(await run).toBe(0);
+    expect(writer.asked.map((request) => request.question.id)).toEqual(['c_vykl01']);
+    expect(solver.asked).toHaveLength(8);
+    expect(printed).toContain(
+      'c_stress03: skipped, a stress trap (wrongStress): the server refuses own Distractors on it',
+    );
+    expect(printed).toContain(
+      'c_angl04: skipped, an anglicism: the owner writes no own Distractors for it',
+    );
+    expect(problems.join('\n')).not.toMatch(/c_stress03|c_angl04/);
+    expect(drafts(out, 'batch-01.json').map((draft) => draft['id'])).toEqual(['c_vykl01']);
+    expect(printed.join('\n')).toMatch(/batch 01: 1 written: 1 pass/);
+  });
+
+  it('asks no model and writes no batch when every Correction is skipped', async () => {
+    const writer = fakeWriter({});
+    const solver = fakeSolver();
+    const stress = { ...CORRECTION, correctionType: 'wrongStress' };
+    const { run, out, printed } = command([stress], writer, solver);
+    expect(await run).toBe(0);
+    expect(writer.asked).toEqual([]);
+    expect(solver.asked).toEqual([]);
+    expect(readdirSync(out)).toEqual([]);
+    expect(printed[0]).toMatch(/^c_vykl01: skipped, a stress trap/);
+  });
+
   it('escapes the text it puts on the page', async () => {
     const writer = fakeWriter({ c_vykl01: [answer(['<b>вилучень</b>', 'пропусків', 'змін'])] });
     const { run, out } = command([CORRECTION], writer, fakeSolver());
@@ -333,6 +374,26 @@ describe('what the writer is shown', () => {
     expect(WRITER_SYSTEM).toMatch(/малої літери/);
     expect(WRITER_SYSTEM).toContain('\u02BC');
     expect(WRITER_SYSTEM).not.toMatch(/як у правильної відповіді в реченні/);
+  });
+  it("carries the owner's review lessons (#2625): gaps, near-copies, short options, the old set", () => {
+    expect(WRITER_SYSTEM).toContain('«…»');
+    expect(WRITER_SYSTEM).toContain('«щоб не»');
+    expect(WRITER_SYSTEM).toContain('«там»');
+    expect(WRITER_SYSTEM).toContain('«доти»');
+    expect(WRITER_SYSTEM).toMatch(/старого набору/);
+  });
+  it('shows the writer the old set, so it repeats none of it', () => {
+    const parsed = blindItem(CORRECTION, 'c');
+    if (parsed.kind !== 'item') throw new Error('does not parse');
+    const prompt = writerPrompt({
+      question: parsed.item,
+      nonStandardForm: 'виключення',
+      standardSentence: 'Це правило без винятків.',
+      standardEquivalents: ['виняток', 'вийняток'],
+      explanation: 'Пояснення.',
+      oldSet: ['вилучень', 'випадків', 'вимірів'],
+    });
+    expect(prompt).toContain('Старий набір: вилучень; випадків; вимірів');
   });
 });
 
