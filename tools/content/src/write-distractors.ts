@@ -498,12 +498,10 @@ ${items.join('\n')}
 
 /**
  * The Correction Types no own Distractors are written for, each with why:
- * the server refuses them on a stress trap, the owner rejects them on an
- * anglicism (#2625).
+ * the server refuses them on a stress trap. An anglicism gets its own (#2625).
  */
 const SKIPPED_TYPES: Readonly<Partial<Record<CorrectionType, string>>> = {
   wrongStress: 'a stress trap (wrongStress): the server refuses own Distractors on it',
-  anglicism: 'an anglicism: the owner writes no own Distractors for it',
 };
 
 const Typed = z.object({ correctionType: CorrectionTypeSchema });
@@ -517,8 +515,8 @@ function skipReason(record: unknown): string | undefined {
 
 /**
  * `write-distractors` past its guards: the targets, batch by batch, each
- * batch's drafts file and page in `out` and its line; a stress trap or an
- * anglicism is skipped first, one line each; exit 1 when a record does not
+ * batch's drafts file and page in `out` and its line; a stress trap is
+ * skipped first, one line each; exit 1 when a record does not
  * parse or any Correction gives an error.
  */
 export async function writeDistractorsCommand(

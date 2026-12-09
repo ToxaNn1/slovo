@@ -301,7 +301,7 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(html).toContain('PASS');
   });
 
-  it('skips a stress trap and an anglicism before asking any model, one line each with the reason', async () => {
+  it('skips a stress trap before asking any model, with the reason, and writes for an anglicism', async () => {
     const stress = {
       ...CORRECTION,
       id: 'c_stress03',
@@ -309,7 +309,10 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
       distractors: undefined,
     };
     const anglicism = { ...CORRECTION, id: 'c_angl04', correctionType: 'anglicism' };
-    const writer = fakeWriter({ c_vykl01: [answer(['вилучень', 'пропусків', 'змін'])] });
+    const writer = fakeWriter({
+      c_vykl01: [answer(['вилучень', 'пропусків', 'змін'])],
+      c_angl04: [answer(['вилучень', 'пропусків', 'змін'])],
+    });
     const solver = fakeSolver();
     const { run, out, printed, problems } = command(
       [stress, CORRECTION, anglicism],
@@ -317,17 +320,19 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
       solver,
     );
     expect(await run).toBe(0);
-    expect(writer.asked.map((request) => request.question.id)).toEqual(['c_vykl01']);
-    expect(solver.asked).toHaveLength(8);
+    expect(writer.asked.map((request) => request.question.id)).toEqual(['c_vykl01', 'c_angl04']);
+    expect(solver.asked).toHaveLength(16);
     expect(printed).toContain(
       'c_stress03: skipped, a stress trap (wrongStress): the server refuses own Distractors on it',
     );
-    expect(printed).toContain(
-      'c_angl04: skipped, an anglicism: the owner writes no own Distractors for it',
-    );
-    expect(problems.join('\n')).not.toMatch(/c_stress03|c_angl04/);
-    expect(drafts(out, 'batch-01.json').map((draft) => draft['id'])).toEqual(['c_vykl01']);
-    expect(printed.join('\n')).toMatch(/batch 01: 1 written: 1 pass/);
+    expect(printed.join('\n')).not.toMatch(/c_angl04: skipped/);
+    expect(problems.join('\n')).not.toMatch(/c_stress03/);
+    expect(problems).toContain('c_angl04: pass');
+    expect(drafts(out, 'batch-01.json').map((draft) => draft['id'])).toEqual([
+      'c_vykl01',
+      'c_angl04',
+    ]);
+    expect(printed.join('\n')).toMatch(/batch 01: 2 written: 2 pass/);
   });
 
   it('asks no model and writes no batch when every Correction is skipped', async () => {
