@@ -15,7 +15,14 @@ import {
 } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
@@ -432,8 +439,12 @@ export function QuickQuestionRound({
   const explained = picked ? answer : undefined;
   // A toast raised over the card spans it, just above the tab bar (owner, 09.12).
   const frameRef = useOverCardFrameRef();
+  const fit = useQuickQuestionFit();
   return (
-    <View testID="quick-question" style={styles.quickQuestion}>
+    <View
+      testID="quick-question"
+      style={[styles.quickQuestion, fit.stretched && styles.quickQuestionStretched]}
+    >
       <View
         ref={frameRef}
         testID="quick-question-card"
@@ -446,6 +457,8 @@ export function QuickQuestionRound({
         <PagerScrollView
           testID="quick-question-scroll"
           contentContainerStyle={styles.quickQuestionContent}
+          onLayout={fit.onViewLayout}
+          onContentSizeChange={fit.onContentSize}
         >
           <View
             testID="quick-question-tag"
@@ -473,7 +486,11 @@ export function QuickQuestionRound({
             quickQuestion={{ instead }}
           />
           {/* The options stand at the card's foot; a question too long for that pushes them down (owner 06.12). */}
-          <View testID="quick-question-room" style={styles.quickQuestionRoom} />
+          <View
+            testID="quick-question-room"
+            style={styles.quickQuestionRoom}
+            onLayout={fit.onRoomLayout}
+          />
           <AnswerOptions
             options={round.options}
             answer={answer}
@@ -496,6 +513,39 @@ export function QuickQuestionRound({
   );
 }
 
+/** The room a Quick Question's card leaves under it at the Word card's height. */
+const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
+
+/**
+ * Whether a Quick Question's card stretches down over the room it leaves under
+ * it: only when its question and options would not fit the Word card's height,
+ * so a short one keeps the Feed's card height and a long one scrolls only once
+ * the full height is not enough (owner 09.12). By what the content needs, the
+ * room over the options left out, so the card never swings between the two.
+ */
+function useQuickQuestionFit() {
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const [room, setRoom] = useState(0);
+  const [stretched, setStretched] = useState(false);
+  const needed = content - room;
+  const normal = view - (stretched ? QUICK_QUESTION_ROOM : 0);
+  const shouldStretch = view > 0 && content > 0 && needed > normal + 0.5;
+  if (view > 0 && content > 0 && shouldStretch !== stretched) setStretched(shouldStretch);
+  return {
+    stretched,
+    onViewLayout: (event: LayoutChangeEvent) => {
+      setView(event.nativeEvent.layout.height);
+    },
+    onContentSize: (_width: number, height: number) => {
+      setContent(height);
+    },
+    onRoomLayout: (event: LayoutChangeEvent) => {
+      setRoom(event.nativeEvent.layout.height);
+    },
+  };
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Half the room the question of a pick Round leaves, over it; the other half under it.
@@ -505,7 +555,9 @@ const styles = StyleSheet.create({
   // The Feed's page frames the Quick Question's card as it does a Word card (owner 16.11).
   // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
   // and its offset shadow, so both cards in the Feed are the same height (owner 21.11).
-  quickQuestion: { flex: 1, paddingBottom: swipeStampLayout.room + entryCardFrame.shadow },
+  quickQuestion: { flex: 1, paddingBottom: QUICK_QUESTION_ROOM },
+  // A question and options too long for that take the room under the card too (owner 09.12).
+  quickQuestionStretched: { paddingBottom: 0 },
   quickQuestionCard: {
     flex: 1,
     borderRadius: quickQuestionCard.radius,
