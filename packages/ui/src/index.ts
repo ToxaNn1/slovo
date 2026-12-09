@@ -245,7 +245,6 @@ export { WedgeLoader } from './primitives/WedgeLoader';
 export {
   ClearOfToasts,
   UndoToastProvider,
-  useOverCardContentRef,
   useOverCardFrameRef,
   useUndoToast,
   type PlateToastContent,

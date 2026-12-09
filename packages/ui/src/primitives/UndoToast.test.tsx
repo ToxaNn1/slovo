@@ -3,7 +3,6 @@ import {
   EditionProvider,
   HapticsProvider,
   UndoToastProvider,
-  useOverCardContentRef,
   useOverCardFrameRef,
   useUndoToast,
   VerticalPager,
@@ -13,7 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useEffect, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
@@ -99,7 +98,7 @@ describe('UndoToast', () => {
     jest.restoreAllMocks();
   });
 
-  it("raised by an Entry card's action spans the card at its foot", async () => {
+  it("raised by an Entry card's action spans the card just above the tab bar", async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <UndoToastProvider>
@@ -122,11 +121,11 @@ describe('UndoToast', () => {
 
     await fireEvent.press(screen.getByTestId('open-Marked'));
     // The card's own inset on its page, from edge to edge of its outline,
-    // at the card's foot, above the page's bottom air.
+    // just above the tab bar (owner, 09.12).
     expect(screen.getByTestId('undo-toast')).toHaveStyle({
       left: space[3],
       right: space[3],
-      bottom: space[6] + space[2],
+      bottom: space[2],
     });
 
     // Review 1128 (5): a page with no card, as the Weekly Recap's, keeps the usual place.
@@ -139,27 +138,21 @@ describe('UndoToast', () => {
     });
   });
 
-  it("raised by an Entry card's side swipe that lands on a Quick Question stays clear of its options", async () => {
+  it("raised by an Entry card's side swipe that lands on a Quick Question spans it just above the tab bar, never over its top", async () => {
     // Jest measures no view, and its views share one measureLayout: the question's card
-    // sits 12 in and 100 down its screen, its question and options 120 down and 300 high.
+    // sits 12 in and 100 down its screen; its options run down to its foot (owner, 09.12).
     jest
       .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
       .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
         if (this.props?.testID === 'question-card') done(12, 100, 366, 600);
-        if (this.props?.testID === 'question-content') done(0, 120, 342, 300);
       });
     const pager = createRef<VerticalPagerHandle>();
     /** The Entry card's own way to raise a toast, kept for the test to call once the pager has turned. */
     const entry: { show?: (toast: ToastContent) => void } = {};
-    /** A card without a tab bar, as the Quick Question's: its options run down to where a tab bar would be. */
+    /** A card without a tab bar, as the Quick Question's. */
     function QuestionCard() {
       return (
         <View ref={useOverCardFrameRef()} testID="question-card">
-          <View
-            ref={useOverCardContentRef()}
-            testID="question-content"
-            style={StyleSheet.absoluteFill}
-          />
           <Text>Remember yesterday?</Text>
         </View>
       );
@@ -202,12 +195,13 @@ describe('UndoToast', () => {
       await Promise.resolve();
     });
 
-    // The card's width, its top just below the question and its options.
+    // The card's width, just above the tab bar, as on an Entry card.
     expect(screen.getByTestId('undo-toast')).toHaveStyle({
       left: 12,
       width: 366,
-      top: 120 + 300 + space[2],
+      bottom: space[2],
     });
+    expect(screen.getByTestId('undo-toast')).not.toHaveStyle({ top: 100 + space[2] });
   });
 
   it('goes once the pager turns from the card it was raised over', async () => {
