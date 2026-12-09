@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated or gesture code: the React Compiler skips this module.
 
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -80,8 +80,13 @@ export function useVerticalPagerPlace<Item>(
       setTakenInPlace({ item: now });
     }
   }
+  /** The follow the UI thread already took. */
+  const taken = useRef<typeof followed>(undefined);
+  // Once each: back in sight from a hidden Activity the effect runs again, and
+  // a page turned since the follow stays on screen (09.12).
   useLayoutEffect(() => {
-    if (followed === undefined) return;
+    if (followed === undefined || taken.current === followed) return;
+    taken.current = followed;
     turnedTo.value = followed.to;
     position.value = followed.to;
   }, [followed, turnedTo, position]);

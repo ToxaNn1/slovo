@@ -2,7 +2,7 @@ import type { Haptics } from '@slovo/core';
 import { HapticsProvider, useFeedPage, VerticalPager, type VerticalPagerHandle } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { createRef, type Ref } from 'react';
+import { Activity, createRef, type Ref } from 'react';
 import { AccessibilityInfo, Text } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -36,8 +36,11 @@ async function renderPager({
   pages = PAGES,
   ref = null,
   onRender = () => undefined,
+  pageKey,
 }: {
   initialIndex?: number;
+  /** The key of a page, by its item, as the Feed's; by index without one. */
+  pageKey?: (page: string) => string;
   pages?: readonly string[];
   ref?: Ref<VerticalPagerHandle>;
   /** Hears of each page the pager renders. */
@@ -54,21 +57,25 @@ async function renderPager({
     success: jest.fn(),
     warning: jest.fn(),
   };
-  const pager = (items: readonly string[]) => (
+  // Out of sight the pager waits in a hidden Activity, as the Feed's tab does.
+  const pager = (items: readonly string[], hidden = false) => (
     <HapticsProvider haptics={haptics}>
-      <VerticalPager
-        testID="pager"
-        items={items}
-        initialIndex={initialIndex}
-        onIndexChange={onIndexChange}
-        onIndexSettled={onIndexSettled}
-        renderPage={(page) => {
-          onRender(page);
-          return <TurnablePage page={page} />;
-        }}
-        turnActionLabels={TURN_LABELS}
-        ref={ref}
-      />
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <VerticalPager
+          testID="pager"
+          items={items}
+          {...(pageKey === undefined ? {} : { pageKey })}
+          initialIndex={initialIndex}
+          onIndexChange={onIndexChange}
+          onIndexSettled={onIndexSettled}
+          renderPage={(page) => {
+            onRender(page);
+            return <TurnablePage page={page} />;
+          }}
+          turnActionLabels={TURN_LABELS}
+          ref={ref}
+        />
+      </Activity>
     </HapticsProvider>
   );
   await render(pager(pages));
@@ -76,9 +83,9 @@ async function renderPager({
   await fireEvent(screen.getByTestId('pager'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: HEIGHT } },
   });
-  /** Gives the pager other pages, as its owner does when pages leave. */
-  return async (items: readonly string[]) => {
-    await screen.rerender(pager(items));
+  /** Gives the pager other pages, as its owner does when pages leave, and hides it out of sight. */
+  return async (items: readonly string[], { hidden = false } = {}) => {
+    await screen.rerender(pager(items, hidden));
   };
 }
 
@@ -359,6 +366,26 @@ describe('VerticalPager', () => {
     await setPages(['First', 'Second']);
 
     expect(screen.getByText('Second')).toBeTruthy();
+  });
+
+  it('stays on its page when it comes back in sight after it followed its page (09.12)', async () => {
+    const setPages = await renderPager({
+      pages: ['First', 'Second', 'Third', 'Fourth'],
+      initialIndex: 2,
+      pageKey: (page) => page,
+    });
+    // The pages before it leave: the pager follows «Third» to the first page.
+    await setPages(['Third', 'Fourth']);
+    await swipe(-HEIGHT / 2, -3000);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    await setPages(['Third', 'Fourth'], { hidden: true });
+    await setPages(['Third', 'Fourth']);
+    const frames = await pageOver('Fourth', 100);
+
+    expect(frames.every(({ y }) => y === 0)).toBe(true);
   });
 
   it('turns the page with the VoiceOver actions of the current page', async () => {
