@@ -90,6 +90,8 @@ export function standardSentenceOf(correction: Correction): MarkedSentence {
 export const correctionMode: GameMode = {
   id: 'correction',
   group: 'meaning',
+  // A sentence and the forms to put in it read in one weight, whatever their length (board g5).
+  presentation: { questionFace: 'text', optionFace: 'text' },
   entryKind: 'correction',
   isOn: (edition) => edition.isFeatureEnabled('gameCorrection'),
   buildRound({ answer, eligible, random, edition, comparison }) {
