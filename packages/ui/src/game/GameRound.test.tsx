@@ -59,7 +59,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
-import { roundShort, space, typeRoles } from '../tokens';
+import { entryCardFrame, roundShort, space, swipeStampLayout, typeRoles } from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
@@ -2082,6 +2082,56 @@ describe('QuickQuestionRound', () => {
         </GestureHandlerRootView>
       </EditionProvider>,
     );
+
+  describe('the card’s height', () => {
+    const ROOM = swipeStampLayout.room + entryCardFrame.shadow;
+    const layout = (height: number) => ({
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height } },
+    });
+    const lay = async ({
+      view,
+      content,
+      room,
+    }: {
+      view: number;
+      content: number;
+      room: number;
+    }) => {
+      await fireEvent(screen.getByTestId('quick-question-scroll'), 'layout', layout(view));
+      await fireEvent(
+        screen.getByTestId('quick-question-scroll'),
+        'contentSizeChange',
+        300,
+        content,
+      );
+      await fireEvent(screen.getByTestId('quick-question-room'), 'layout', layout(room));
+    };
+    const roomUnder = () =>
+      (StyleSheet.flatten(screen.getByTestId('quick-question').props['style']) as ViewStyle)
+        .paddingBottom;
+
+    it('keeps the Word card’s height while the question and options fit it', async () => {
+      await renderTip(tip);
+      await lay({ view: 500, content: 500, room: 120 });
+
+      expect(roomUnder()).toBe(ROOM);
+    });
+
+    it('takes the room under the card once they would scroll at that height', async () => {
+      await renderTip(tip);
+      await lay({ view: 500, content: 560, room: 0 });
+
+      expect(roomUnder()).toBe(0);
+    });
+
+    it('stays stretched once the taller card fits them, so it never swings back', async () => {
+      await renderTip(tip);
+      await lay({ view: 500, content: 530, room: 0 });
+      await lay({ view: 500 + ROOM, content: 500 + ROOM, room: 500 + ROOM - 530 });
+
+      expect(roomUnder()).toBe(0);
+    });
+  });
 
   it('asks a Tip its own question under the Tip’s label, not the mode’s', async () => {
     await renderTip(tip);
