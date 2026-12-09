@@ -35,7 +35,6 @@ import {
   roundShort,
   space,
   typeStyle,
-  type TypeRole,
   roleTextSize,
 } from '../tokens';
 import { RoundCard, type RoundFace } from './RoundCard';
@@ -138,7 +137,9 @@ export function PickRound({
 /**
  * The options of a pick Round, one under another, as a Game's Round and a
  * Quick Question show them; a new set of options takes a new `key`. In a
- * Quick Question's card (board f3) a tile is lower and a Word on it smaller.
+ * Quick Question's card (board f3) a tile is lower and every option, a Word
+ * too, reads in the text face, so one Quick Question reads as heavy as the
+ * next (owner, 09.12).
  * In a Round on the ground they sit at the bottom of the screen
  * and rise in one after another, at once with Reduce Motion.
  */
@@ -157,7 +158,7 @@ export function AnswerOptions({
 }) {
   const keys = Array.from(useEdition().strings.game.round.optionKeys);
   const { onGround, optionStamp, optionFace } = useRoundLook();
-  const tier = setTier(options, optionStamp, optionFace);
+  const tier = setTier(options, optionStamp, inQuickQuestion ? 'text' : optionFace);
   const reduceMotion = useReduceMotion();
   const cascade = onGround && !reduceMotion;
   return (
@@ -271,8 +272,6 @@ function AnswerOption({
     };
   });
   const testID = `game-option-${String(place)}`;
-  const role: TypeRole =
-    inQuickQuestion && tier === 'roundOptionWord' ? 'quickQuestionOptionWord' : tier;
   return (
     <Animated.View testID={`${testID}-motion`} style={optionMotion} {...voice}>
       <PressedTile
@@ -331,7 +330,7 @@ function AnswerOption({
         <View style={styles.optionText}>
           <WholeWordsText
             text={option.text}
-            typeRole={role}
+            typeRole={tier}
             // The replacement an option of «Англіцизми» puts in its sentence (board g5); a wrong one stays crossed out whole.
             highlight={
               option.highlight === undefined || look === 'wrong'
@@ -345,7 +344,7 @@ function AnswerOption({
                   }
             }
             style={[
-              typeStyle(role, tokens),
+              typeStyle(tier, tokens),
               { color: look === 'right' ? keyInk : look === 'wrong' ? colors.muted : colors.ink },
               optionStamp &&
                 look === 'wrong' && {
