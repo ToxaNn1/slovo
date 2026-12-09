@@ -11,7 +11,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { parseStandardExample } from '@slovo/contracts';
+import { CorrectionTypeSchema, parseStandardExample, type CorrectionType } from '@slovo/contracts';
 import { z } from 'zod';
 
 import type { Model } from './backends';
@@ -41,6 +41,10 @@ export const WRITER_SYSTEM = `Ти редактор української мо�
 6. Стандартне речення не повинно саме підказувати відповідь: якщо контекст речення вказує на правильну відповідь (наприклад, хто зазвичай отримує рушник), кожен варіант мусить пасувати до цього контексту так само добре, як правильна відповідь.
 7. Пиши варіанти з малої літери, як літературні відповідники (власні назви — як завжди); регістр у реченні ставить гра.
 8. Апостроф пиши лише як ʼ (U+02BC), не ' і не ’.
+9. Коли правильна відповідь — одне слово, жоден варіант не має пропусків «…»: лише цілі слова.
+10. Жоден варіант не може бути майже тим самим, що правильна відповідь, з одним доданим чи зміненим словом («щоб не» поруч із «щоб»).
+11. Жоден варіант не може бути помітно коротшим за правильну відповідь: поруч із «доти» не годяться «там», «тут», «тихо».
+12. Не повторюй жодного варіанта зі старого набору виправлення, якщо його дано: напиши нові.
 Відповідай лише JSON: {"distractors":[{"text":"…","type":"misunderstanding|same-situation|neutral","why":"коротко, чим відрізняється значення"}]}`;
 
 export const DISTRACTOR_TYPES = ['misunderstanding', 'same-situation', 'neutral'] as const;
@@ -66,6 +70,8 @@ export interface WriterRequest {
   readonly standardSentence: string;
   readonly standardEquivalents: readonly string[];
   readonly explanation: string;
+  /** The Correction's own Distractors so far, which the new set must not repeat. */
+  readonly oldSet?: readonly string[];
   readonly feedback?: Feedback;
 }
 
@@ -84,6 +90,9 @@ export function writerPrompt(request: WriterRequest): string {
     `Усі літературні відповідники: ${request.standardEquivalents.join('; ')}`,
     `Пояснення: ${request.explanation}`,
   ];
+  if (request.oldSet !== undefined && request.oldSet.length > 0) {
+    lines.push(`Старий набір: ${request.oldSet.join('; ')}`);
+  }
   const { feedback } = request;
   if (feedback !== undefined) {
     lines.push(
@@ -339,6 +348,7 @@ export function writeTarget(
         standardSentence: standard.segments.map((segment) => segment.text).join(''),
         standardEquivalents: parsed.data.standardEquivalents,
         explanation: parsed.data.explanation,
+        ...(parsed.data.distractors === undefined ? {} : { oldSet: parsed.data.distractors }),
       },
     },
   };
@@ -487,9 +497,29 @@ ${items.join('\n')}
 }
 
 /**
+ * The Correction Types no own Distractors are written for, each with why:
+ * the server refuses them on a stress trap, the owner rejects them on an
+ * anglicism (#2625).
+ */
+const SKIPPED_TYPES: Readonly<Partial<Record<CorrectionType, string>>> = {
+  wrongStress: 'a stress trap (wrongStress): the server refuses own Distractors on it',
+  anglicism: 'an anglicism: the owner writes no own Distractors for it',
+};
+
+const Typed = z.object({ correctionType: CorrectionTypeSchema });
+const WithId = z.object({ id: z.string() });
+
+/** Why a record is skipped before any model is asked, or undefined when it is written for. */
+function skipReason(record: unknown): string | undefined {
+  const typed = Typed.safeParse(record);
+  return typed.success ? SKIPPED_TYPES[typed.data.correctionType] : undefined;
+}
+
+/**
  * `write-distractors` past its guards: the targets, batch by batch, each
- * batch's drafts file and page in `out` and its line; exit 1 when a record
- * does not parse or any Correction gives an error.
+ * batch's drafts file and page in `out` and its line; a stress trap or an
+ * anglicism is skipped first, one line each; exit 1 when a record does not
+ * parse or any Correction gives an error.
  */
 export async function writeDistractorsCommand(
   inputs: readonly { record: unknown; origin: string }[],
@@ -505,6 +535,12 @@ export async function writeDistractorsCommand(
   const targets: Target[] = [];
   const problems: string[] = [];
   for (const { record, origin } of inputs) {
+    const skipped = skipReason(record);
+    if (skipped !== undefined) {
+      const withId = WithId.safeParse(record);
+      options.io.print(`${withId.success ? withId.data.id : origin}: skipped, ${skipped}`);
+      continue;
+    }
     const parsed = writeTarget(record, origin);
     if (parsed.kind === 'target') targets.push(parsed.target);
     else problems.push(parsed.problem);
