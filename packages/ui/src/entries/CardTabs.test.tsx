@@ -9,6 +9,7 @@ import { CardGroundContext, CardTabs } from './CardTabs';
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { testStrings } from '../test-strings';
+import { ExampleMark } from './ExampleMark';
 import { WordHistory } from './WordCard';
 import { entryCardFrame, typeRoles } from '../tokens';
 
@@ -500,6 +501,91 @@ describe("an Entry card's clamped tab at its limits", () => {
       },
     });
     expect(sign()).toBeNull();
+  });
+});
+
+// Owner's phone, «Осавул»: the quote's closing mark drew a line taller than its box, from over
+// the quote's last line to under the next Example, so no cut fell under the quote and the tab
+// stopped at its fifth line with half the room empty.
+describe("an Entry card's clamped tab under a quote's closing mark", () => {
+  it('shows the whole quote with its closing mark before More, never cutting above the mark', async () => {
+    // Where each part sits in the content: the quote's five lines of 27 from 39 down to 174, the
+    // closing mark's box (26) from 191, its glyph drawn on a line of 67 from 17 over the box, and
+    // the next Example from 231, its lines 231–259 and 259–287.
+    const places: Record<string, readonly [number, number]> = {
+      quote: [0, 39],
+      'close-mark-box': [0, 191],
+      'close-mark': [300, 174],
+      next: [0, 231],
+    };
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: { props?: { testID?: string } }, _content, done) {
+        const [left, top] = places[this.props?.testID ?? ''] ?? [0, 0];
+        done(left, top, 300, 28);
+      });
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider
+          edition={{ locale: 'en' }}
+          strings={testStrings({
+            wordCard: { tabMore: 'More', tabLess: 'Less', example: '«{text}»' },
+          })}
+        >
+          <CardGroundContext value={ground}>
+            <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
+              {() => (
+                <>
+                  <WholeLinesText testID="quote">Quote</WholeLinesText>
+                  <ExampleMark testID="close-mark" edge="close" />
+                  <WholeLinesText testID="next">Next</WholeLinesText>
+                </>
+              )}
+            </CardTabs>
+          </CardGroundContext>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+    const layout = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    };
+    const textLayout = async (testID: string, lines: readonly (readonly [number, number])[]) => {
+      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'textLayout', {
+        nativeEvent: { lines: lines.map(([y, height]) => ({ x: 0, y, width: 40, height })) },
+      });
+    };
+    // A room of 270 leaves 270 − 16 − 8 = 246 over the link: room for the quote and its mark, not
+    // for the next Example's first line.
+    await layout('word-tab-panel', 270);
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', 2000);
+    await layout('word-tab-more', 16);
+    // The device lays out every part, the mark's box and its glyph's one line included.
+    await textLayout(
+      'quote',
+      [0, 27, 54, 81, 108].map((y) => [y, 27] as const),
+    );
+    await layout('close-mark-box', typeRoles.exampleMark.lineHeight);
+    await textLayout('close-mark', [[0, 67]]);
+    await textLayout('next', [
+      [0, 28],
+      [28, 28],
+    ]);
+
+    expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
+    // The cut falls under the mark's box and the glyph hanging under it, above the next Example.
+    // The glyph stands on the font's baseline, 0.995 em under its line's top, which rises
+    // (1.24 − 0.6) / 2 em over the box: it hangs that far under the box's 26.
+    const { size, lineHeight } = typeRoles.exampleMark;
+    const hang = ((0.6 - 1.24) * size) / 2 + 0.995 * size - lineHeight;
+    expect(StyleSheet.flatten(screen.getByTestId('word-tab-clip').props['style'])).toMatchObject({
+      height: expect.closeTo(191 + lineHeight + hang, 3),
+    });
+    // Still above the next Example's first line, at 231.
+    expect(191 + lineHeight + hang).toBeLessThanOrEqual(231);
+    // The mark ends what shows, so no line fades.
+    expect(screen.queryByTestId('word-tab-fade', { includeHiddenElements: true })).toBeNull();
   });
 });
 
