@@ -8,7 +8,7 @@
  * Nothing is written to the content database: the approved drafts go in
  * through `edit` after the owner's yes (ADR 0146).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CorrectionTypeSchema, parseStandardExample, type CorrectionType } from '@slovo/contracts';
@@ -519,11 +519,44 @@ function skipReason(record: unknown): string | undefined {
   return typed.success ? SKIPPED_TYPES[typed.data.correctionType] : undefined;
 }
 
+const BATCH_FILE = /^batch-(\d+)\.json$/u;
+const DoneDrafts = z.array(z.object({ id: z.string() }).loose());
+
+/** The batch files already in `out`: each written id with its file, and the last batch number. */
+function writtenBefore(
+  out: string,
+):
+  | { kind: 'done'; files: Map<string, string>; last: number }
+  | { kind: 'problem'; problem: string } {
+  const files = new Map<string, string>();
+  let last = 0;
+  if (!existsSync(out)) return { kind: 'done', files, last };
+  for (const file of readdirSync(out).sort()) {
+    const number = BATCH_FILE.exec(file)?.[1];
+    if (number === undefined) continue;
+    let json: unknown;
+    try {
+      json = JSON.parse(readFileSync(join(out, file), 'utf8'));
+    } catch {
+      json = undefined;
+    }
+    const parsed = DoneDrafts.safeParse(json);
+    if (!parsed.success) {
+      return { kind: 'problem', problem: `${join(out, file)}: not a drafts file to resume from` };
+    }
+    for (const { id } of parsed.data) files.set(id, file);
+    last = Math.max(last, Number(number));
+  }
+  return { kind: 'done', files, last };
+}
+
 /**
  * `write-distractors` past its guards: the targets, batch by batch, each
- * batch's drafts file and page in `out` and its line; a stress trap is
- * skipped first, one line each; exit 1 when a record does not
- * parse or any Correction gives an error.
+ * batch's drafts file and page in `out`, rewritten after every finished
+ * Correction so a stopped run keeps them, and its line; a stress trap and a
+ * Correction already in a batch file of `out` (a resumed run) are skipped
+ * first, one line each, and the new batches number on after the old; exit 1
+ * when a record does not parse or any Correction gives an error.
  */
 export async function writeDistractorsCommand(
   inputs: readonly { record: unknown; origin: string }[],
@@ -536,13 +569,24 @@ export async function writeDistractorsCommand(
     concurrency?: number;
   },
 ): Promise<number> {
+  const before = writtenBefore(options.out);
+  if (before.kind === 'problem') {
+    options.io.problem(before.problem);
+    return 1;
+  }
   const targets: Target[] = [];
   const problems: string[] = [];
   for (const { record, origin } of inputs) {
+    const withId = WithId.safeParse(record);
+    const id = withId.success ? withId.data.id : origin;
     const skipped = skipReason(record);
     if (skipped !== undefined) {
-      const withId = WithId.safeParse(record);
-      options.io.print(`${withId.success ? withId.data.id : origin}: skipped, ${skipped}`);
+      options.io.print(`${id}: skipped, ${skipped}`);
+      continue;
+    }
+    const file = withId.success ? before.files.get(withId.data.id) : undefined;
+    if (file !== undefined) {
+      options.io.print(`${id}: skipped, already in ${file}`);
       continue;
     }
     const parsed = writeTarget(record, origin);
@@ -555,19 +599,25 @@ export async function writeDistractorsCommand(
   let failed = false;
   const size = Math.max(1, options.batch);
   for (let start = 0; start < targets.length; start += size) {
-    const name = String(start / size + 1).padStart(2, '0');
+    const name = String(before.last + start / size + 1).padStart(2, '0');
+    const save = (results: readonly WriteResult[]) => {
+      writeFileSync(
+        join(options.out, `batch-${name}.json`),
+        `${JSON.stringify(draftsOf(results), null, 2)}\n`,
+      );
+      writeFileSync(join(options.out, `batch-${name}.html`), htmlPage(name, results, options));
+    };
+    const finished: WriteResult[] = [];
     const results = await writeDistractors(targets.slice(start, start + size), {
       ...options,
       onResult: (result) => {
+        finished.push(result);
+        save(finished);
         options.io.problem(`${result.target.request.question.id}: ${result.verdict}`);
       },
     });
     failed ||= results.some((result) => result.verdict === 'error');
-    writeFileSync(
-      join(options.out, `batch-${name}.json`),
-      `${JSON.stringify(draftsOf(results), null, 2)}\n`,
-    );
-    writeFileSync(join(options.out, `batch-${name}.html`), htmlPage(name, results, options));
+    save(results);
     options.io.print(batchLine(name, results, options));
   }
   options.io.print(`Drafts and pages: ${options.out}`);

@@ -127,9 +127,9 @@ function command(
   corrections: readonly { readonly id: string }[],
   writer: Writer,
   solver: Solver,
-  options: { rounds?: number; batch?: number } = {},
+  options: { rounds?: number; batch?: number; out?: string; concurrency?: number } = {},
 ) {
-  const out = mkdtempSync(join(tmpdir(), 'write-distractors-'));
+  const out = options.out ?? mkdtempSync(join(tmpdir(), 'write-distractors-'));
   const printed: string[] = [];
   const problems: string[] = [];
   const run = writeDistractorsCommand(
@@ -143,6 +143,7 @@ function command(
       rounds: options.rounds ?? 2,
       batch: options.batch ?? 20,
       out,
+      ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
       io: {
         print: (line) => printed.push(line),
         problem: (line) => problems.push(line),
@@ -375,6 +376,55 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     const { run, out } = command([CORRECTION], writer, fakeSolver());
     await run;
     expect(readFileSync(join(out, 'batch-01.html'), 'utf8')).toContain('&lt;b&gt;вилучень');
+  });
+});
+
+describe('a stopped run keeps its work, and the next one resumes', () => {
+  it('writes each finished Correction to its batch files at once, before the next is done', async () => {
+    let seen: unknown;
+    let out = '';
+    const scripted = fakeWriter({
+      c_vykl01: [answer(['вилучень', 'пропусків', 'змін'])],
+      c_pryiom02: [answer(['Даємо', 'Беремо участь', 'Маємо'])],
+    });
+    const writer: Writer = {
+      write(request) {
+        if (request.question.id === 'c_pryiom02' && seen === undefined) {
+          seen = {
+            json: drafts(out, 'batch-01.json').map((draft) => draft['id']),
+            html: readFileSync(join(out, 'batch-01.html'), 'utf8').includes('c_vykl01'),
+          };
+        }
+        return scripted.write(request);
+      },
+    };
+    const started = command([CORRECTION, AT_START], writer, fakeSolver(), { concurrency: 1 });
+    out = started.out;
+    await started.run;
+    expect(seen).toEqual({ json: ['c_vykl01'], html: true });
+  });
+
+  it('skips the Corrections already in the batch files of --out and numbers on after them', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'write-distractors-'));
+    const done = [{ ...CORRECTION, distractors: ['вилучень', 'пропусків', 'змін'] }];
+    writeFileSync(join(out, 'batch-01.json'), JSON.stringify(done));
+    const writer = fakeWriter({ c_pryiom02: [answer(['Даємо', 'Робимо', 'Маємо'])] });
+    const { run, printed } = command([CORRECTION, AT_START], writer, fakeSolver(), { out });
+    expect(await run).toBe(0);
+    expect(writer.asked.map((request) => request.question.id)).toEqual(['c_pryiom02']);
+    expect(drafts(out, 'batch-01.json')).toEqual(done);
+    expect(drafts(out, 'batch-02.json').map((draft) => draft['id'])).toEqual(['c_pryiom02']);
+    expect(printed.join('\n')).toMatch(/c_vykl01: skipped, already in batch-01\.json/);
+  });
+
+  it('asks no model when every Correction is already written', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'write-distractors-'));
+    writeFileSync(join(out, 'batch-01.json'), JSON.stringify([CORRECTION]));
+    const writer = fakeWriter({});
+    const { run } = command([CORRECTION], writer, fakeSolver(), { out });
+    expect(await run).toBe(0);
+    expect(writer.asked).toHaveLength(0);
+    expect(readdirSync(out).sort()).toEqual(['batch-01.json']);
   });
 });
 
