@@ -10,6 +10,8 @@ import { createContext, useContext, type ReactNode } from 'react';
  */
 /** Which face a question on the ground takes; see `RoundLook.questionFace`. */
 export type QuestionFace = NonNullable<RoundPresentation['questionFace']>;
+/** Which face the options take; see `RoundLook.optionFace`. */
+export type OptionFace = NonNullable<RoundPresentation['optionFace']>;
 
 export interface RoundLook {
   /** Whether the question stands on the background, its options at the bottom, cascading in: always in a Game's Round, never in a Quick Question. */
@@ -24,6 +26,12 @@ export interface RoundLook {
    * a long one, as the Definition of «Анаграми» (`display`).
    */
   readonly questionFace: QuestionFace;
+  /**
+   * The face of the options: the large word tier for short ones by the
+   * Round's longest (`byLength`), or never the word tier (`text`), as the
+   * forms to put in a «Обери правильне» sentence.
+   */
+  readonly optionFace: OptionFace;
   /**
    * Whether the question stands under its label as an ink heading of its own
    * on the ground (board 06 «Наголос», g3, g4), such as «Де наголос?», in
@@ -46,6 +54,7 @@ export const RoundLookContext = createContext<RoundLook>({
   onGround: false,
   optionStamp: false,
   questionFace: 'byLength',
+  optionFace: 'byLength',
   inkHeaded: false,
   mascot: undefined,
   kicker: undefined,

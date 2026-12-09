@@ -2,6 +2,7 @@ import {
   anagramMode,
   anglicismMode,
   byLettersMode,
+  correctionMode,
   guessWord,
   originMode,
   pairsMode,
@@ -693,6 +694,49 @@ describe('GameRound', () => {
         expect(
           within(screen.getByTestId(`game-option-${String(place)}`)).getByText(text),
         ).toHaveStyle({ fontSize, fontFamily, fontWeight });
+      });
+    },
+  );
+
+  it.each([
+    [
+      'a short sentence with one-word options',
+      'He was the chair.',
+      ['was', 'seemed', 'got', 'sat'],
+    ],
+    [
+      'a long sentence with longer options',
+      'The new rules take effect from the first day of the month.',
+      ['come into force', 'get stricter', 'go away', 'stay the same'],
+    ],
+  ] as const)(
+    'sets every Round of a Correction mode in the text face, its question and its options: %s',
+    async (_, prompt, texts) => {
+      const { round } = highlightRound;
+      if (round.form !== 'pick') throw new Error('The highlighted Round is a pick Round');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...highlightRound,
+        ...inMode(correctionMode),
+        round: {
+          ...round,
+          prompt,
+          highlight: { start: 0, end: 2 },
+          options: texts.map((text) => ({ text, stressedVowels: [] })),
+        },
+      });
+
+      const question = typeStyle('roundPrompt', coreTokens);
+      expect(
+        within(screen.getByTestId('game-prompt')).getByText(prompt.slice(2), { exact: false }),
+      ).toHaveStyle({
+        fontFamily: question.fontFamily,
+        fontWeight: question.fontWeight,
+      });
+      const option = typeStyle('roundOptionSentence', coreTokens);
+      texts.forEach((text, place) => {
+        expect(
+          within(screen.getByTestId(`game-option-${String(place)}`)).getByText(text),
+        ).toHaveStyle({ fontFamily: option.fontFamily, fontWeight: option.fontWeight });
       });
     },
   );

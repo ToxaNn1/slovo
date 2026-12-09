@@ -59,6 +59,13 @@ export interface RoundPresentation {
    */
   readonly questionFace?: 'byLength' | 'text' | 'display';
   /**
+   * The face of the options: the large display face for short ones and the
+   * text face for longer ones, by the Round's longest (`byLength`, the
+   * default), or the text face whatever their length (`text`), so every
+   * Round of a sentence mode reads in one weight.
+   */
+  readonly optionFace?: 'byLength' | 'text';
+  /**
    * How the card shows its prompt: as it is (`plain`, the default), the
    * prompt as a Word on a tile of its own, unmarked (`word`), the marked part
    * named over the prompt as the form it replaces (`instead`), or the marked

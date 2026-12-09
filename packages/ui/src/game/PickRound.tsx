@@ -40,7 +40,7 @@ import {
 } from '../tokens';
 import { RoundCard, type RoundFace } from './RoundCard';
 import { useShortRound } from './round-short';
-import { useRoundLook } from './round-look';
+import { type OptionFace, useRoundLook } from './round-look';
 import { RIGHT_FILL, WRONG_FILL } from './round-motion';
 
 /** The answer to a Round of the pick form. */
@@ -76,10 +76,17 @@ function optionTier(text: string, optionStamp: boolean): OptionTier {
 /**
  * The one tier all the options of a Round take, so none reads bolder than
  * the others (owner, 16.11): the tier of the option whose text needs the largest.
+ * Options in the text face never take the word tier, so every Round of the
+ * mode reads in one weight (owner, 09.12).
  */
-function setTier(options: readonly RoundOption[], optionStamp: boolean): OptionTier {
+function setTier(
+  options: readonly RoundOption[],
+  optionStamp: boolean,
+  optionFace: OptionFace,
+): OptionTier {
   const tiers = options.map((option) => OPTION_TIERS.indexOf(optionTier(option.text, optionStamp)));
-  return OPTION_TIERS[Math.max(0, ...tiers)] ?? 'roundOptionWord';
+  const least = optionFace === 'text' ? OPTION_TIERS.indexOf('roundOptionSentence') : 0;
+  return OPTION_TIERS[Math.max(least, ...tiers)] ?? 'roundOptionWord';
 }
 
 /**
@@ -149,8 +156,8 @@ export function AnswerOptions({
   onPick: (option: number) => void;
 }) {
   const keys = Array.from(useEdition().strings.game.round.optionKeys);
-  const { onGround, optionStamp } = useRoundLook();
-  const tier = setTier(options, optionStamp);
+  const { onGround, optionStamp, optionFace } = useRoundLook();
+  const tier = setTier(options, optionStamp, optionFace);
   const reduceMotion = useReduceMotion();
   const cascade = onGround && !reduceMotion;
   return (

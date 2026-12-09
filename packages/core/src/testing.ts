@@ -51,6 +51,7 @@ export { type GameHubGroup, type GameMode } from './game/game-mode';
 export { anagramMode } from './game/anagram-mode';
 export { anglicismMode } from './game/anglicism-mode';
 export { byLettersMode } from './game/by-letters-mode';
+export { correctionMode } from './game/correction-mode';
 export { guessWord } from './game/guess-word';
 export { originMode } from './game/origin-mode';
 export { pairsMode } from './game/pairs-mode';

@@ -149,13 +149,19 @@ export function GameRound({
   const [questionTop, setQuestionTop] = useState<number>();
   const roundPadding = short ? roundShort.padding : space[6];
   const exit = strings.game.exit;
-  const { head = 'label', questionFace = 'byLength', card: cardLook } = game.presentation;
+  const {
+    head = 'label',
+    questionFace = 'byLength',
+    optionFace = 'byLength',
+    card: cardLook,
+  } = game.presentation;
   const asked = askedAs(round, label, strings.game.round);
   const card = cardOf(cardLook, round, asked.prompt, strings.game.round.prompts);
   const look = {
     onGround: true,
     optionStamp: true,
     questionFace,
+    optionFace,
     inkHeaded: head === 'ink',
     mascot: mascotShown
       ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
