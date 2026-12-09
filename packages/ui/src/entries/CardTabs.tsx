@@ -282,12 +282,17 @@ function FitPanel({
           : clamped || (drawn?.at === drawnAt && drawn.height <= room)
             ? Number.POSITIVE_INFINITY
             : 0;
+  // The content stays unseen until its size settles: it fits the room, is clamped at the floor
+  // or opened, so a tab switch never shows each size it tries (owner's phone 09.12).
+  const settled =
+    open ||
+    (room !== undefined && drawn?.at === drawnAt && (fitNow.clamped || drawn.height <= room));
   const content = (
     <WholeLinesView
       key={drawnAt}
       report={report}
       testID={`${testID}-tab-content`}
-      style={open ? styles.content : [styles.content, styles.overlay]}
+      style={[styles.content, !open && styles.overlay, !settled && styles.unseen]}
       onLayout={({ nativeEvent }) => {
         setDrawn({ at: drawnAt, height: nativeEvent.layout.height });
       }}
@@ -472,4 +477,6 @@ const styles = StyleSheet.create({
   scrolled: { paddingRight: entryCardFrame.scrollGutter },
   // While it fits, the content takes no room of its own, so the frame keeps its height.
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
+  // Laid out and measured, but not seen until its size settles.
+  unseen: { opacity: 0 },
 });
