@@ -74,8 +74,6 @@ const PLATE_OUT = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
-/** A toast's height on one line with its undo button: the room a toast below a card's content needs. */
-const TOAST_HEIGHT = 2 * (space[3] + 2) + undoToast.undoHeight;
 /** The share of its width the toast's right edge slants in by at the bottom. */
 const TAIL = '4%';
 
@@ -115,23 +113,16 @@ export interface PlateToastContent {
 /** What one toast says: with an undo, a message alone, or on the plate of board 09. */
 export type ToastContent = UndoToastContent | MessageToastContent | PlateToastContent;
 
-/**
- * The views of a card a toast raised over it measures: the card's outline
- * and, on a card without a tab bar, what the reader acts on, such as a Quick
- * Question's options.
- */
+/** The view of a card a toast raised over it measures: the card's outline. */
 interface CardAnchor {
   card: HostInstance | null;
-  content: HostInstance | null;
 }
 
-/**
- * Where a toast over a card sits on its screen: the card's width, at its
- * foot, or on a card without a tab bar below what the reader acts on.
- */
-type OverCardPlace =
-  | { readonly left: number; readonly width: number; readonly bottom: number }
-  | { readonly left: number; readonly width: number; readonly top: number };
+/** Where a toast over a card sits on its screen: the card's width, just above the tab bar. */
+interface OverCardPlace {
+  readonly left: number;
+  readonly width: number;
+}
 
 /** Hears which card is on the pager's current page: a toast raised over a card goes over that one. */
 type CurrentCard = (anchor: CardAnchor, current: boolean) => void;
@@ -144,10 +135,9 @@ const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 
 /**
  * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
- * toast the actions of the card on it raise spans the card. On an Entry card it sits at the card's foot
- * (owner, 06.12); on a card without one, such as a Quick Question, it sits
- * below what the reader acts on, or over the card's top when there is no
- * room. A toast raised over a card the pager then turns away from, such as a
+ * toast the actions of the card on it raise spans the card and sits just
+ * above the tab bar, on every card alike, a Quick Question too (owner,
+ * 09.12). A toast raised over a card the pager then turns away from, such as a
  * side swipe's, goes over the card on the page the pager stands on. A toast
  * raised elsewhere on that screen, such as by the Weekly Recap's page, keeps
  * the usual place.
@@ -173,7 +163,7 @@ function framed(anchor: CardAnchor | undefined): CardAnchor | undefined {
 }
 
 function newAnchor(): CardAnchor {
-  return { card: null, content: null };
+  return { card: null };
 }
 
 /** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside a pager's page. */
@@ -188,37 +178,14 @@ export function useOverCardFrameRef(): ((node: HostInstance | null) => void) | u
 }
 
 /**
- * The ref for what the reader acts on in a card without a tab bar, such as a
- * Quick Question's options, which a toast over the card stays clear of; none
- * outside a pager's page.
- */
-export function useOverCardContentRef(): ((node: HostInstance | null) => void) | undefined {
-  const anchor = useContext(OverCardContext);
-  return useCallback(
-    (node: HostInstance | null) => {
-      if (anchor !== undefined) anchor.content = node;
-    },
-    [anchor],
-  );
-}
-
-/**
- * Wraps a card with no tab bar whose page it fills, such as a Feed Notice: a
- * toast raised over another card that lands on it keeps clear of all of it
- * and sits over the top of its page. It fills its place as the card it wraps
- * would.
+ * Wraps a card with no outlined frame whose page it fills, such as a Feed
+ * Notice: a toast raised over another card that lands on it spans it. It
+ * fills its place as the card it wraps would.
  */
 export function ClearOfToasts({ children }: { children: ReactNode }) {
   const frameRef = useOverCardFrameRef();
-  const contentRef = useOverCardContentRef();
   return (
-    <View
-      ref={(node) => {
-        frameRef?.(node);
-        contentRef?.(node);
-      }}
-      style={styles.fill}
-    >
+    <View ref={frameRef} style={styles.fill}>
       {/* A toast the card raises itself, such as the Weekly Recap's, keeps the usual place (review 1128). */}
       <OverCardContext value={undefined}>{children}</OverCardContext>
     </View>
@@ -226,40 +193,21 @@ export function ClearOfToasts({ children }: { children: ReactNode }) {
 }
 
 /**
- * Measures where a toast over a card goes on the provider's view, by layout,
- * so a page still turning or a card still flying puts it where the card rests:
- * the card's outline across, at the card's foot. On a card without a tab bar
- * it goes below what the reader acts on while it fits above the screen's
- * usual toast room, and over the card's top when it doesn't.
+ * Measures the card a toast goes over on the provider's view, by layout, so a
+ * page still turning or a card still flying puts it where the card rests: the
+ * card's outline across, just above the tab bar.
  */
 function placeOverCard(
   anchor: CardAnchor,
   host: HostInstance | null,
-  hostHeight: number,
   onPlaced: (place: OverCardPlace) => void,
 ) {
-  const { card, content } = anchor;
+  const { card } = anchor;
   if (host === null || card === null) return;
   card.measureLayout(
     host,
-    (left, top, width, height) => {
-      if (content !== null) {
-        const overTop = () => {
-          onPlaced({ left, width, top: top + space[2] });
-        };
-        content.measureLayout(
-          host,
-          (_x, contentTop, _width, contentHeight) => {
-            const below = contentTop + contentHeight + space[2];
-            if (below + TOAST_HEIGHT <= hostHeight - styles.place.bottom)
-              onPlaced({ left, width, top: below });
-            else overTop();
-          },
-          overTop,
-        );
-        return;
-      }
-      onPlaced({ left, width, bottom: hostHeight - (top + height) + space[2] });
+    (left, _top, width) => {
+      onPlaced({ left, width });
     },
     noPlace,
   );
@@ -291,7 +239,6 @@ export function UndoToastProvider({
   }>();
   const lastId = useRef(0);
   const host = useRef<HostInstance>(null);
-  const hostHeight = useRef(0);
   /** The card on the pager's current page, once that card gave its frame. */
   const currentCard = useRef<CardAnchor>(undefined);
   const hearCurrentCard = useCallback<CurrentCard>((anchor, current) => {
@@ -305,9 +252,9 @@ export function UndoToastProvider({
     // A page whose card gave no frame, such as the end of the cycle, takes no part.
     const anchor =
       raisedOver === undefined ? undefined : (framed(currentCard.current) ?? raisedOver);
-    setToast({ id, content, overCard: anchor?.content === null });
+    setToast({ id, content, overCard: anchor !== undefined });
     if (anchor === undefined) return;
-    placeOverCard(anchor, host.current, hostHeight.current, (place) => {
+    placeOverCard(anchor, host.current, (place) => {
       setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
     });
   }, []);
@@ -321,14 +268,7 @@ export function UndoToastProvider({
     <UndoToastContext value={show}>
       <CurrentCardContext value={hearCurrentCard}>
         <CloseUndoToastContext value={close}>
-          <View
-            ref={host}
-            testID="undo-toast-screen"
-            style={styles.fill}
-            onLayout={(event) => {
-              hostHeight.current = event.nativeEvent.layout.height;
-            }}
-          >
+          <View ref={host} testID="undo-toast-screen" style={styles.fill}>
             {children}
             {toast !== undefined && (
               <UndoToast
@@ -525,10 +465,7 @@ function UndoToast({
       style={[
         styles.place,
         overCard && styles.overCard,
-        place !== undefined &&
-          ('top' in place
-            ? { ...place, right: undefined, bottom: undefined }
-            : { ...place, right: undefined }),
+        place !== undefined && { ...place, right: undefined },
         inStyle,
       ]}
     >
@@ -744,11 +681,11 @@ const styles = StyleSheet.create({
     right: space[3] + 2,
     bottom: space[8] + space[2],
   },
-  // An Entry card's page: the card's inset and outline, at the card's foot.
+  // A card's page in a pager: the card's inset and outline, just above the tab bar.
   overCard: {
     left: space[3],
     right: space[3],
-    bottom: space[6] + space[2],
+    bottom: space[2],
   },
   face: {
     flexDirection: 'row',
