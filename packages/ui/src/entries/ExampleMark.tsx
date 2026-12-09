@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { WholeLinesText } from '../primitives/WholeLines';
+import { useWholeBlock } from '../primitives/WholeLines';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { typeRoles, typeStyle, roleTextSize } from '../tokens';
@@ -14,8 +14,11 @@ const role = typeRoles.exampleMark;
  * board's half-leading the « lands where the board puts it, inside the tab.
  */
 const BOARD_LINE = 0.6;
-const FONT_LINE = 0.995 + 0.245;
+const ASCENT = 0.995;
+const FONT_LINE = ASCENT + 0.245;
 const lift = ((BOARD_LINE - FONT_LINE) * role.size) / 2;
+/** How far the glyph, which stands on its baseline, hangs under its box. */
+const HANG = Math.max(0, lift + ASCENT * role.size - role.lineHeight);
 /**
  * The room between a mark and the Example, the same over it and under it
  * (owner 02.12): over it from the text's capitals, under it from its baseline.
@@ -30,21 +33,27 @@ const CLOSE_RISE = -13;
  * 14.11), or nothing when that quote has no such mark. The Word card and the
  * Idiom card share it. A line set tighter than the font cut the glyph's top
  * on iOS and the tab clipped what rose over it, leaving two skewed bars.
+ * A clamped tab keeps the mark whole as its box and the glyph's hang under
+ * it: the glyph's own line, far taller than the box, reached over the
+ * Example's last line and under the next one, so no cut fell under the quote
+ * («Осавул» on the owner's phone stopped at its fifth line).
  */
 export function ExampleMark({ testID, edge }: { testID: string; edge: 'open' | 'close' }) {
   const tokens = useTokens();
+  const whole = useWholeBlock(HANG);
   const { strings } = useEdition();
   const [opening = '', closing = ''] = strings.wordCard.example.split('{text}');
   const mark = edge === 'open' ? opening : closing;
   if (mark === '') return null;
   return (
     <View
+      {...whole}
       testID={`${testID}-box`}
       style={[styles.box, edge === 'open' ? styles.openBox : styles.closeBox]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <WholeLinesText
+      <Text
         {...roleTextSize('exampleMark')}
         testID={testID}
         style={[
@@ -55,7 +64,7 @@ export function ExampleMark({ testID, edge }: { testID: string; edge: 'open' | '
         ]}
       >
         {mark}
-      </WholeLinesText>
+      </Text>
     </View>
   );
 }
