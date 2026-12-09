@@ -407,8 +407,6 @@ export const gameTypeRoles = {
   quickQuestionPrompt: role('word', '900', 26, 28.6),
   /** The non-standard form a Quick Question's Tip replaces, under its prompt (board f3): «замість «скіко»». */
   quickQuestionInstead: role('ui', '500', 15, 21),
-  /** A Quick Question's option on its tile when it is a Word (board f3). */
-  quickQuestionOptionWord: role('word', '800', 15, 18.8),
   /** A Round's option on its tile when it is a Word. */
   roundOptionWord: role('word', '800', 19, 23.2),
   /** A Round's option on its tile when it is a long text. */

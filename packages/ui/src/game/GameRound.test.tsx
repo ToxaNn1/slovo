@@ -2119,6 +2119,17 @@ describe('QuickQuestionRound', () => {
     });
   });
 
+  it('sets one-word options in the text face, as heavy as options of several words', async () => {
+    await renderTip(tip);
+
+    const option = typeStyle('roundOptionSentence', coreTokens);
+    OPTIONS.forEach((text, place) => {
+      expect(
+        within(screen.getByTestId(`game-option-${String(place)}`)).getByText(text),
+      ).toHaveStyle({ fontFamily: option.fontFamily, fontWeight: option.fontWeight });
+    });
+  });
+
   it('names the non-standard form a Tip replaces under its question', async () => {
     await renderTip({ ...tip, nonStandardForm: 'frank' });
 
