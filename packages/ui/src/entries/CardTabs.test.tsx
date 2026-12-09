@@ -172,6 +172,69 @@ describe("an Entry card's tab on the three-step ladder", () => {
     await layout('word-tab-content', 2000);
     expect(screen.getByTestId('drawn-at')).toHaveTextContent('system');
   });
+
+  // Owner's phone 09.12: on a tab switch the text jumped through every size it tried.
+  it('hides the content while it tries sizes and shows it once one fits', async () => {
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider
+          edition={{ locale: 'en' }}
+          strings={testStrings({ wordCard: { tabMore: 'More', tabLess: 'Less' } })}
+        >
+          <FontSizeProvider size={'largest'}>
+            <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
+              {() => <DrawnAt />}
+            </CardTabs>
+          </FontSizeProvider>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+    const layout = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    };
+    const content = () => screen.getByTestId('word-tab-content', { includeHiddenElements: true });
+    // Before the room and the drawn height are known, nothing shows.
+    expect(content()).toHaveStyle({ opacity: 0 });
+    await layout('word-tab-panel', 200);
+    expect(content()).toHaveStyle({ opacity: 0 });
+    // Too tall: the next size is tried, still unseen.
+    await layout('word-tab-content', 2000);
+    expect(screen.getByTestId('drawn-at', { includeHiddenElements: true })).toHaveTextContent(
+      'larger',
+    );
+    expect(content()).toHaveStyle({ opacity: 0 });
+    // It fits: it shows.
+    await layout('word-tab-content', 150);
+    expect(content()).not.toHaveStyle({ opacity: 0 });
+
+    // Another tab starts over, unseen until it fits.
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    expect(content()).toHaveStyle({ opacity: 0 });
+    await layout('word-tab-panel', 200);
+    await layout('word-tab-content', 150);
+    expect(content()).not.toHaveStyle({ opacity: 0 });
+  });
+
+  it('shows the content once it is clamped at the floor', async () => {
+    await renderTabs();
+    const layout = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    };
+    await layout('word-tab-panel', 200);
+    for (let size = 0; size < 4 && screen.queryByTestId('word-tab-more') === null; size++)
+      await layout('word-tab-content', 2000);
+    expect(screen.getByTestId('word-tab-content', { includeHiddenElements: true })).toHaveStyle({
+      opacity: 0,
+    });
+    // The clamped content is drawn anew, and the device reports it.
+    await layout('word-tab-content', 2000);
+    expect(screen.getByTestId('word-tab-more')).toBeOnTheScreen();
+    expect(screen.getByTestId('word-tab-content')).not.toHaveStyle({ opacity: 0 });
+  });
 });
 
 describe("an Entry card's clamped tab (owner 13.11)", () => {
