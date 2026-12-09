@@ -5,6 +5,7 @@
  * subscription only). Answers are JSON text, parsed where they are used.
  */
 import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -79,16 +80,17 @@ export function apiModel(apiKey: string, model: string): Model {
   };
 }
 
-/** Runs a command with the input on stdin; injected so the tests run no CLI. */
+/** Runs a command in `cwd` with the input on stdin; injected so the tests run no CLI. */
 export type Run = (
   command: string,
   args: readonly string[],
   input: string,
+  options: { cwd: string },
 ) => Promise<{ status: number | null; stdout: string; stderr: string }>;
 
-const spawnRun: Run = (command, args, input) =>
+const spawnRun: Run = (command, args, input, { cwd }) =>
   new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
@@ -115,9 +117,24 @@ const ClaudeResult = z.object({
 const FENCED = /^```(?:json)?\s*([\s\S]*?)\s*```$/;
 
 /**
- * A model on the Claude subscription: one `claude -p` per call, the system
- * prompt as its own flag and the JSON schema in the prompt, as the CLI holds
- * no answer to a schema. The tokens are those the CLI reports.
+ * What keeps `claude -p` lean: no tools, MCP servers, slash commands, settings
+ * or hooks. With them, and run from the repo with its CLAUDE.md, every call
+ * cost about 57k input tokens; without, under 1k (#2625).
+ */
+const LEAN = [
+  '--strict-mcp-config',
+  '--tools',
+  '',
+  '--disable-slash-commands',
+  '--setting-sources',
+  '',
+] as const;
+
+/**
+ * A model on the Claude subscription: one lean `claude -p` per call, run from
+ * the temp dir so no CLAUDE.md is read, the system prompt as its own flag and
+ * the JSON schema in the prompt, as the CLI holds no answer to a schema. The
+ * tokens are those the CLI reports.
  */
 export function subscriptionModel(model: string, run: Run = spawnRun): Model {
   return {
@@ -128,8 +145,9 @@ export function subscriptionModel(model: string, run: Run = spawnRun): Model {
       ].join('\n\n');
       const { status, stdout, stderr } = await run(
         'claude',
-        ['-p', '--model', model, '--output-format', 'json', '--system-prompt', system],
+        ['-p', '--model', model, '--output-format', 'json', '--system-prompt', system, ...LEAN],
         input,
+        { cwd: tmpdir() },
       );
       if (status !== 0) {
         throw new Error(`claude -p exited ${String(status)}: ${stderr.trim() || stdout.trim()}`);

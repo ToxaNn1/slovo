@@ -88,7 +88,7 @@ Asks a solver model, never the model that wrote the Distractors, whether a Corre
 - c, each Distractor alone: the non-standard sentence and one Distractor; a Distractor the solver takes as a right replacement is rejected, with its reason.
 - d, full question: the non-standard sentence and the four options; it fails when the solver misses the standard form.
 
-The solver is `--solver` (default `claude-sonnet-5-5`); it must not be `--writer` (default `claude-opus-5-5`), else the command exits 2. `--via subscription` (the default) asks through the Claude subscription, one `claude -p` per question; `--via api` asks the API and needs `$ANTHROPIC_API_KEY`, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
+The solver is `--solver` (default `claude-sonnet-5-5`); it must not be `--writer` (default `claude-opus-5-5`), else the command exits 2. `--via subscription` (the default) asks through the Claude subscription, one `claude -p` per question, run lean from the temp dir: no tools, MCP servers, slash commands, settings, hooks or `CLAUDE.md` (`--strict-mcp-config --tools "" --disable-slash-commands --setting-sources ""`), so a call costs under 1k input tokens of overhead, not about 57k; `--via api` asks the API and needs `$ANTHROPIC_API_KEY`, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
 
 <!-- /#2621 -->
 
@@ -108,6 +108,8 @@ The Corrections go in batches of `--batch` (default 20). Each batch writes, to `
 
 - `batch-NN.json`: the drafts, an array of the Corrections with their new `distractors` (an `error` left out), which `blind-check --drafts` reads, and `edit correction` takes one by one after the owner's yes;
 - `batch-NN.html`: the БУЛО / СТАЛО page, numbered: the sentence, the right answer, the Distractors before and after with type and «why», the verdict and the cost.
+
+Both files are rewritten after every finished Correction, so a stopped run keeps what it finished. Run it again with the same `--out` to resume: a Correction already in a `batch-NN.json` there is skipped (one printed line, `<id>: skipped, already in batch-NN.json`) and the new batches number on after the old. An `error` is in no drafts file, so a resumed run writes it again.
 
 It prints one line per batch: the verdicts, then the writer's and the solver's tokens and dollars. `--via` works as in `blind-check`; on the subscription the tokens are those `claude -p` reports and the dollars what the API would charge. It exits 1 when any Correction gives an `error`. It never writes to the content database: approved drafts go in through `edit` (ADR 0146).
 

@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+
 import { describe, expect, it } from 'vitest';
 
 import { subscriptionModel, type Run } from './backends';
@@ -8,10 +10,10 @@ const SCHEMA = { type: 'object', properties: { fits: { type: 'boolean' } } };
 function fakeClaude(
   stdout: string,
   status = 0,
-): Run & { calls: { args: string[]; input: string }[] } {
-  const calls: { args: string[]; input: string }[] = [];
-  const run = (command: string, args: readonly string[], input: string) => {
-    calls.push({ args: [command, ...args], input });
+): Run & { calls: { args: string[]; input: string; cwd: string }[] } {
+  const calls: { args: string[]; input: string; cwd: string }[] = [];
+  const run: Run = (command, args, input, { cwd }) => {
+    calls.push({ args: [command, ...args], input, cwd });
     return Promise.resolve({ status, stdout, stderr: status === 0 ? '' : 'boom' });
   };
   return Object.assign(run, { calls });
@@ -55,6 +57,29 @@ describe('the subscription backend: claude -p', () => {
     expect(call?.args).toContain('Ти суддя.');
     expect(call?.input).toContain('Чи підходить?');
     expect(call?.input).toContain(JSON.stringify(SCHEMA));
+  });
+
+  it('runs lean: no tools, MCP servers, slash commands or settings, from the temp dir', async () => {
+    const claude = fakeClaude(result('{"fits": true}'));
+    await subscriptionModel('m', claude).complete({ system: 'S', prompt: 'P', schema: SCHEMA });
+    const [call] = claude.calls;
+    expect(call?.args).toEqual([
+      'claude',
+      '-p',
+      '--model',
+      'm',
+      '--output-format',
+      'json',
+      '--system-prompt',
+      'S',
+      '--strict-mcp-config',
+      '--tools',
+      '',
+      '--disable-slash-commands',
+      '--setting-sources',
+      '',
+    ]);
+    expect(call?.cwd).toBe(tmpdir());
   });
 
   it('takes the JSON out of a fenced block', async () => {
