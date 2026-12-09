@@ -225,12 +225,35 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(writer.asked[1]?.feedback?.problems.join(' ')).toMatch(/винятків.*вийняток/);
   });
 
-  it('gives an error, never a pass, when the writer answers no JSON, and exits 1', async () => {
-    const writer = fakeWriter({ c_vykl01: ['Ось варіанти: вилучень, пропусків, змін'] });
+  it('gives an error, never a pass, when the writer answers no JSON twice, and exits 1', async () => {
+    const malformed = `Ось варіанти: ${'вилучень, пропусків, змін; '.repeat(8)}кінець`;
+    const writer = fakeWriter({ c_vykl01: [malformed, malformed] });
     const { run, out, printed } = command([CORRECTION], writer, fakeSolver());
     expect(await run).toBe(1);
+    expect(writer.asked).toHaveLength(2);
     expect(printed.join('\n')).toMatch(/0 pass, 0 fail, 1 error/);
+    expect(readFileSync(join(out, 'batch-01.html'), 'utf8')).toContain(malformed);
     expect(drafts(out, 'batch-01.json')).toEqual([]);
+  });
+
+  it('reads the JSON out of text and a ```json fence around it', async () => {
+    const writer = fakeWriter({
+      c_vykl01: [
+        `Ось три варіанти:\n\`\`\`json\n${answer(['вилучень', 'пропусків', 'змін'])}\n\`\`\`\nСподіваюся, підійде.`,
+      ],
+    });
+    const { run } = command([CORRECTION], writer, fakeSolver());
+    expect(await run).toBe(0);
+    expect(writer.asked).toHaveLength(1);
+  });
+
+  it('asks the writer again once when its answer is malformed, and goes on with the second', async () => {
+    const writer = fakeWriter({
+      c_vykl01: ['{"distractors": [', answer(['вилучень', 'пропусків', 'змін'])],
+    });
+    const { run } = command([CORRECTION], writer, fakeSolver());
+    expect(await run).toBe(0);
+    expect(writer.asked).toHaveLength(2);
   });
 
   it('keeps each option in the case of the first standard equivalent, as the game sets the case', async () => {

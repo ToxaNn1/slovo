@@ -317,19 +317,39 @@ const FitsAnswer = z.object({ fits: z.boolean(), reason: z.string() });
 /** An answer that is not the JSON a test asked for: an error, never a pass. */
 export class MalformedAnswer extends Error {}
 
-function parseAnswer<T>(schema: z.ZodType<T>, text: string, test: TestName): T {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    json = undefined;
+/**
+ * The first balanced JSON object in a model's answer: a model without an
+ * enforced schema may put text, or a ```json fence, around it. Braces inside
+ * the object's strings do not count; undefined when no object parses.
+ */
+export function firstJsonObject(text: string): unknown {
+  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let index = start; index < text.length; index++) {
+      const char = text[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === '\\') escaped = true;
+        else if (char === '"') inString = false;
+      } else if (char === '"') inString = true;
+      else if (char === '{') depth++;
+      else if (char === '}' && --depth === 0) {
+        try {
+          return JSON.parse(text.slice(start, index + 1));
+        } catch {
+          break;
+        }
+      }
+    }
   }
-  const parsed = schema.safeParse(json);
-  if (parsed.success) return parsed.data;
-  const shown = text.length > 120 ? `${text.slice(0, 120)}…` : text;
-  throw new MalformedAnswer(
-    `test ${test}: the solver's answer is not the JSON asked for: ${shown}`,
-  );
+  return undefined;
+}
+
+function parseAnswer<T>(schema: z.ZodType<T>, text: string): T | undefined {
+  const parsed = schema.safeParse(firstJsonObject(text));
+  return parsed.success ? parsed.data : undefined;
 }
 
 /** How often test a may pick the standard form before it fails: 2 of 3 is clearly above chance. */
@@ -432,11 +452,22 @@ async function checkOne(
 ): Promise<BlindResult> {
   const isStandard = (options: readonly string[], choice: number) =>
     options[choice - 1] === item.standardForm;
+  /** A malformed answer gets its question asked once more, then an error with its whole text. */
+  const answerTo = async <T>(schema: z.ZodType<T>, question: SolverQuestion): Promise<T> => {
+    const first = parseAnswer(schema, await ask(question));
+    if (first !== undefined) return first;
+    const text = await ask(question);
+    const second = parseAnswer(schema, text);
+    if (second !== undefined) return second;
+    throw new MalformedAnswer(
+      `test ${question.test}: the solver's answer is not the JSON asked for: ${text}`,
+    );
+  };
   try {
     let hits = 0;
     for (const options of optionsOnly) {
-      const text = await ask({ test: 'optionsOnly', options });
-      if (isStandard(options, parseAnswer(ChoiceAnswer, text, 'optionsOnly').choice)) hits++;
+      const answer = await answerTo(ChoiceAnswer, { test: 'optionsOnly', options });
+      if (isStandard(options, answer.choice)) hits++;
     }
     const a: TestOutcome = {
       test: 'optionsOnly',
@@ -444,11 +475,11 @@ async function checkOne(
       detail: `picked the standard form ${String(hits)} of ${String(optionsOnly.length)}`,
     };
 
-    const gapAnswer = parseAnswer(
-      ChoiceAnswer,
-      await ask({ test: 'gap', gappedSentence: item.gappedSentence, options: gap }),
-      'gap',
-    );
+    const gapAnswer = await answerTo(ChoiceAnswer, {
+      test: 'gap',
+      gappedSentence: item.gappedSentence,
+      options: gap,
+    });
     const gapHit = isStandard(gap, gapAnswer.choice);
     const b: TestOutcome = {
       test: 'gap',
@@ -458,16 +489,12 @@ async function checkOne(
 
     const rejected: Rejected[] = [];
     for (const candidate of item.distractors) {
-      const answer = parseAnswer(
-        FitsAnswer,
-        await ask({
-          test: 'distractorAlone',
-          sentence: item.sentence,
-          nonStandardPart: item.nonStandardPart,
-          candidate,
-        }),
-        'distractorAlone',
-      );
+      const answer = await answerTo(FitsAnswer, {
+        test: 'distractorAlone',
+        sentence: item.sentence,
+        nonStandardPart: item.nonStandardPart,
+        candidate,
+      });
       if (answer.fits) rejected.push({ distractor: candidate, reason: answer.reason });
     }
     const c: TestOutcome = {
@@ -476,16 +503,12 @@ async function checkOne(
       detail: `${String(rejected.length)} of ${String(item.distractors.length)} could be right`,
     };
 
-    const fullAnswer = parseAnswer(
-      ChoiceAnswer,
-      await ask({
-        test: 'full',
-        sentence: item.sentence,
-        nonStandardPart: item.nonStandardPart,
-        options: full,
-      }),
-      'full',
-    );
+    const fullAnswer = await answerTo(ChoiceAnswer, {
+      test: 'full',
+      sentence: item.sentence,
+      nonStandardPart: item.nonStandardPart,
+      options: full,
+    });
     const d: TestOutcome = {
       test: 'full',
       passed: isStandard(full, fullAnswer.choice),

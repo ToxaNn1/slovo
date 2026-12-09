@@ -206,9 +206,40 @@ describe('the four blind tests', () => {
     }
   });
 
-  it('counts the tokens of every call, those of a malformed answer too', async () => {
+  it('reads the JSON out of text around it, a ```json fence or braces in its strings', async () => {
+    const { result } = await check({
+      gap: (options) => `Ось відповідь:\n\`\`\`json\n${right(options, 0.5)}\n\`\`\`\nГотово.`,
+      full: (options) =>
+        `${JSON.stringify({ choice: options.indexOf('винятків') + 1, confidence: 0.9, reason: 'дужки } { у поясненні' })}\n\nПояснення: «винятків» {норма}.`,
+    });
+    expect(result.verdict).toBe('pass');
+  });
+
+  it('asks a question again once when its answer is malformed, and goes on with the second', async () => {
+    let fullCalls = 0;
+    const { result, solver } = await check({
+      full: (options) => {
+        fullCalls++;
+        return fullCalls === 1
+          ? '{"choice": 3, "confidence": 0.8, "reason": "Дієслово «бракувати» вимагає "чого""}'
+          : right(options);
+      },
+    });
+    expect(result.verdict).toBe('pass');
+    expect(solver.asked.filter((question) => question.test === 'full')).toHaveLength(2);
+  });
+
+  it('gives an error with the whole answer when the second one is malformed too', async () => {
+    const long = `{"choice": 3, "reason": "${'Дієслово «бракувати» вимагає родового відмінка. '.repeat(5)}" кінець`;
+    const { result, solver } = await check({ full: () => long });
+    expect(solver.asked.filter((question) => question.test === 'full')).toHaveLength(2);
+    expect(result.verdict).toBe('error');
+    if (result.verdict === 'error') expect(result.problem).toContain(long);
+  });
+
+  it('counts the tokens of every call, those of a malformed answer and its retry too', async () => {
     const { run } = await check({ full: () => 'не JSON' });
-    expect(run.usage).toEqual({ input: 800, output: 160, cacheRead: 0, cacheWrite: 0 });
+    expect(run.usage).toEqual({ input: 900, output: 180, cacheRead: 0, cacheWrite: 0 });
   });
 });
 

@@ -20,6 +20,7 @@ import {
   blindQuestion,
   inCaseOf,
   costUsd,
+  firstJsonObject,
   TEST_LABELS,
   type BlindQuestion,
   type CheckedResult,
@@ -258,10 +259,21 @@ async function writeOne(
       );
     }
     writerUsage = addUsage(writerUsage, answer.usage);
-    const parsed = parseWriterAnswer(answer.text);
+    let parsed = parseWriterAnswer(answer.text);
     if (parsed === undefined) {
-      const shown = answer.text.length > 120 ? `${answer.text.slice(0, 120)}…` : answer.text;
-      return error(`the writer's answer is not the JSON asked for: ${shown}`);
+      // A malformed answer gets the same request once more, then an error with its whole text.
+      try {
+        answer = await writer.write(request);
+      } catch (thrown) {
+        return error(
+          `the writer failed: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
+        );
+      }
+      writerUsage = addUsage(writerUsage, answer.usage);
+      parsed = parseWriterAnswer(answer.text);
+    }
+    if (parsed === undefined) {
+      return error(`the writer's answer is not the JSON asked for: ${answer.text}`);
     }
     const set = parsed.map((written) => ({
       ...written,
@@ -302,13 +314,7 @@ async function writeOne(
 }
 
 function parseWriterAnswer(text: string): Written[] | undefined {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const parsed = WriterAnswer.safeParse(json);
+  const parsed = WriterAnswer.safeParse(firstJsonObject(text));
   return parsed.success ? parsed.data.distractors : undefined;
 }
 
