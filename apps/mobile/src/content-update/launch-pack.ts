@@ -19,39 +19,30 @@ export interface LaunchPack<R> {
 }
 
 /**
- * The patched pack is missing, refused (another Edition, a pack format the
- * app does not read) or broken, so the bundled pack is copied over it; any
- * other failure to open it leaves it as it is.
+ * The SQLite failures of the moment: a locked or busy database, a failed read
+ * or write, a full disk (`SQLITE_BUSY`, `SQLITE_LOCKED`, `SQLITE_IOERR`,
+ * `SQLITE_FULL`). The pack with its Patches outlives them.
  */
-export class UnusablePackError extends Error {
-  override readonly name = 'UnusablePackError';
-}
+const transientFailure =
+  /database (?:table )?is locked|database is busy|disk I\/O error|database or disk is full|SQLITE_(?:BUSY|LOCKED|IOERR|FULL)/i;
 
 /**
- * The SQLite failures that mean the pack itself is unusable: a file that is
- * no database or a malformed one (`SQLITE_NOTADB`, `SQLITE_CORRUPT`), or a
- * database with no pack in it, as SQLite makes an empty one for a missing file.
+ * Whether a failure to open the patched pack is one of the moment, after
+ * which the pack stays for the next try. Every other failure (no pack, another
+ * Edition, a broken file, metadata it cannot read) means the pack is unusable.
  */
-const unusablePack =
-  /not a database|disk image is malformed|SQLITE_(?:CORRUPT|NOTADB)|no such table/i;
-
-/**
- * Whether a failure to open the patched pack means the pack is missing or
- * broken, and not a failure of the moment such as a busy database, a full
- * disk or a failed read, after which the pack with its Patches stays.
- */
-export function packIsUnusable(error: unknown): boolean {
-  return error instanceof Error && unusablePack.test(error.message);
+export function packFailureIsTransient(error: unknown): boolean {
+  return error instanceof Error && transientFailure.test(error.message);
 }
 
 /**
  * Opens the Language Pack of the app run: the patched pack the runs before
  * left, which takes Patches while it is open (ADR 0090). The bundled pack is
- * copied over it first when there is none yet, when it is refused (another
- * Edition, a pack format the app does not read) or broken
- * (`UnusablePackError`), or when the bundled one is newer, as after an app
- * update. Any other failure to open it rejects and leaves it, with its
- * Patches, for the next try. Content updates are on when the Edition
+ * copied over it first when it fails to open for any reason but one of the
+ * moment (`packFailureIsTransient`): none yet, another Edition, a pack format
+ * the app does not read, a broken file or metadata; and when the bundled one
+ * is newer, as after an app update. A failure of the moment rejects and leaves
+ * the pack, with its Patches, for the next try. Content updates are on when the Edition
  * switches them on. A pack that fails to open after the copy rejects too.
  */
 export async function openLaunchPack<R>({
@@ -65,10 +56,7 @@ export async function openLaunchPack<R>({
   edition: Pick<Edition, 'isFeatureEnabled'>;
   /** The content version of the pack bundled with the app, which the build records. */
   bundledContentVersion: number;
-  /**
-   * Opens the patched pack; it rejects with an `UnusablePackError` when there
-   * is none or it refuses or cannot read the pack.
-   */
+  /** Opens the patched pack; it rejects when there is none or it refuses or cannot read the pack. */
   openPatched: () => Promise<OpenedPack<R>>;
   /** Copies the bundled pack over the patched one. */
   replaceWithBundled: () => Promise<void>;
@@ -76,8 +64,8 @@ export async function openLaunchPack<R>({
   onError: (error: unknown) => void;
 }): Promise<LaunchPack<R>> {
   let patched: OpenedPack<R> | undefined = await openPatched().catch((error: unknown) => {
-    if (error instanceof UnusablePackError) return undefined;
-    throw error;
+    if (packFailureIsTransient(error)) throw error;
+    return undefined;
   });
   if (patched !== undefined && patched.version.contentVersion < bundledContentVersion) {
     await patched.close().catch(onError);

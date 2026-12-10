@@ -123,6 +123,23 @@ describe('the foreground reports', () => {
     ]);
   });
 
+  it('tells a listener the launch and then the background when the app launched in the background', async () => {
+    const appState = fakeAppState('background');
+    const reports = reportForeground({ clock, appState: appState.source });
+    const account = heldOpening('the Account');
+    const heard: string[] = [];
+    reports.listen(account.opening, (value, moment) => heard.push(`${moment}: ${value}`));
+
+    await account.open();
+    appState.change('active');
+
+    expect(heard).toEqual([
+      'launch: the Account',
+      'background: the Account',
+      'return: the Account',
+    ]);
+  });
+
   it('tells the launch after a retry opens an opening that failed', async () => {
     const reports = reportForeground({ clock, appState: fakeAppState().source });
     const composition = heldOpening('the composition');

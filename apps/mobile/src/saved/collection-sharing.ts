@@ -65,7 +65,7 @@ export function useCollectionShareSheet(): {
   available: boolean;
   /** Whether a link is on the way from the backend, a tap away from the share sheet or the toast. */
   busy: boolean;
-  /** Asks for a Collection's link; a share while a link is on its way, from any button or menu, asks nothing. */
+  /** Asks for a Collection's link; a share of a Collection whose link is on its way, from any button or menu, asks nothing. */
   share: (collectionId: string) => void;
   sheet: CollectionShareSheetProps;
 } {
@@ -81,19 +81,24 @@ export function useCollectionShareSheet(): {
   /** The message for the system share sheet, once the share sheet has slid away. */
   const toShare = useRef<string>(undefined);
   const [busy, setBusy] = useState(false);
-  /** A link on its way, read at the tap: a second share before the render after the first asks nothing. */
-  const inFlight = useRef(false);
+  /** The Collections whose link is on its way, read at the tap: a second share of one before the render after the first asks nothing. */
+  const inFlight = useRef(new Set<string>());
   const share = useCallback(
     (collectionId: string) => {
-      if (inFlight.current) return;
-      inFlight.current = true;
+      const asking = inFlight.current;
+      if (asking.has(collectionId)) return;
+      asking.add(collectionId);
       setBusy(true);
-      void latest.current.share(collectionId, strings).then((made) => {
-        inFlight.current = false;
-        setBusy(false);
-        if (made.ok) setShared({ url: made.url, message: made.message });
-        else sayRefused(made.reason);
-      });
+      void latest.current
+        .share(collectionId, strings)
+        .then((made) => {
+          if (made.ok) setShared({ url: made.url, message: made.message });
+          else sayRefused(made.reason);
+        })
+        .finally(() => {
+          asking.delete(collectionId);
+          setBusy(asking.size > 0);
+        });
     },
     [sayRefused],
   );

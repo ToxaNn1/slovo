@@ -187,6 +187,22 @@ describe('«Поділитися посиланням» in the menu a long press
     );
   });
 
+  it('asks for the link of another Collection while the first is on its way', async () => {
+    const autumn = await collection('Осінь', ['w_kvasha']);
+    const winter = await collection('Зима', ['w_kvasha']);
+    const release = api.hold();
+    await openMenuOf(autumn);
+    await shareFromMenu();
+    await fireEvent(screen.getByTestId(`collection-card-${winter}`), 'longPress');
+    await settle();
+    await shareFromMenu();
+
+    release();
+    await settle();
+
+    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(2);
+  });
+
   it('is disabled on an empty Collection and shares nothing', async () => {
     const empty = await collection('Порожня');
     await openMenuOf(empty);

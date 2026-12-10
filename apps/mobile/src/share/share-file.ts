@@ -1,3 +1,4 @@
+import { logError } from '../diagnostics/log';
 import type { SharedFile } from '../shell-value';
 
 /** What sharing a text file needs from the device: the cache, and the share sheet. */
@@ -13,7 +14,8 @@ export interface ShareFilePorts {
  * Writes a file to the cache and hands it to the share sheet, then deletes it
  * once the sheet closes, shared, cancelled or failed, or once the write fails
  * part way: the Data export holds the reader's data in plain text, so no copy
- * stays behind on the device.
+ * stays behind on the device. A failed delete is logged and never stands in
+ * for the share's answer or its own failure.
  */
 export async function shareTextFile(
   ports: ShareFilePorts,
@@ -23,6 +25,10 @@ export async function shareTextFile(
     const url = await ports.writeToCache(name, text);
     return await ports.openShareSheet(url, title);
   } finally {
-    ports.deleteFromCache(name);
+    try {
+      ports.deleteFromCache(name);
+    } catch (error) {
+      logError('Could not delete a shared file from the cache', error);
+    }
   }
 }

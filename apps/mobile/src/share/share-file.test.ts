@@ -68,4 +68,25 @@ describe('sharing a text file', () => {
     expect(ports.openShareSheet).not.toHaveBeenCalled();
     expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
   });
+
+  it('passes the write failure on when deleting the file fails too', async () => {
+    const { ports } = fakePorts({
+      writeToCache: vi.fn(() => Promise.reject(new Error('disk full'))),
+      deleteFromCache: vi.fn(() => {
+        throw new Error('no such file');
+      }),
+    });
+
+    await expect(shareTextFile(ports, file)).rejects.toThrow('disk full');
+  });
+
+  it('answers the share when only deleting the file fails', async () => {
+    const { ports } = fakePorts({
+      deleteFromCache: vi.fn(() => {
+        throw new Error('no such file');
+      }),
+    });
+
+    expect(await shareTextFile(ports, file)).toBe('shared');
+  });
 });

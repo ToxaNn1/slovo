@@ -4,9 +4,10 @@ import { createContentUpdate, systemRandom, type Edition } from '@slovo/core';
 import { createFakeBackend, createMemoryContentStore, loadEdition } from '@slovo/core/testing';
 import { PACK_FORMAT } from '@slovo/language-pack/reader';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { ukrainian, ukrainianFolder } from '../test-support';
-import { openLaunchPack, packIsUnusable, UnusablePackError } from './launch-pack';
+import { openLaunchPack, packFailureIsTransient } from './launch-pack';
 
 /** The UA Edition with its `contentUpdates` Feature Switch off. */
 function withContentUpdatesOff(): Edition {
@@ -37,7 +38,7 @@ function device({
   bundled: number;
   patched?: PackFile;
   /** A failure opening the patched pack meets once, such as a busy database, in place of reading it. */
-  failing?: Error;
+  failing?: Error | undefined;
 }) {
   let onDevice = patched;
   let failure = failing;
@@ -56,9 +57,8 @@ function device({
           return Promise.reject(error);
         }
         const file = onDevice;
-        if (file === undefined) return Promise.reject(new UnusablePackError('No pack'));
-        if (file.editionId !== 'uk')
-          return Promise.reject(new UnusablePackError('Another Edition'));
+        if (file === undefined) return Promise.reject(new Error('no such table: metadata'));
+        if (file.editionId !== 'uk') return Promise.reject(new Error('Another Edition'));
         return Promise.resolve({
           reader: nameOf(file),
           version: { contentVersion: file.contentVersion, packFormat: PACK_FORMAT },
@@ -134,47 +134,59 @@ describe('openLaunchPack', () => {
     expect(phone.errors).toEqual([]);
   });
 
-  it('puts the bundled pack over a patched pack that is broken', async () => {
+  it.each([
+    ['a malformed database', () => new Error('database disk image is malformed')],
+    [
+      'metadata it cannot parse',
+      () => z.object({ contentVersion: z.number() }).safeParse({}).error,
+    ],
+    ['no metadata at all', () => new Error('The pack read no metadata')],
+  ])('puts the bundled pack over a patched pack with %s', async (_, failure) => {
     const phone = device({
       bundled: 9,
       patched: { editionId: 'uk', contentVersion: 12 },
-      failing: new UnusablePackError('database disk image is malformed'),
+      failing: failure(),
     });
 
     expect((await phone.launch()).reader).toBe('uk v9');
     expect(phone.copies()).toBe(1);
   });
 
-  it('keeps the patched pack, and rejects, when it fails to open for another reason', async () => {
+  it.each([
+    'database is locked',
+    'Error code 5: database is locked',
+    'database table is locked',
+    'SQLITE_BUSY: database is busy',
+    'disk I/O error',
+    'database or disk is full',
+  ])('keeps the patched pack, and rejects, when it fails to open with «%s»', async (message) => {
     const phone = device({
       bundled: 9,
       patched: { editionId: 'uk', contentVersion: 12 },
-      failing: new Error('database is locked'),
+      failing: new Error(message),
     });
 
-    await expect(phone.launch()).rejects.toThrow('database is locked');
+    await expect(phone.launch()).rejects.toThrow(message);
     expect(phone.copies()).toBe(0);
     // The next try opens the patched pack with its Patches.
     expect((await phone.launch()).reader).toBe('uk v12');
   });
 });
 
-describe('packIsUnusable', () => {
-  it.each([
-    'Error code 26: file is not a database',
-    'database disk image is malformed',
-    'Call to function NativeStatement.finalizeAsync has been rejected. Caused by: Error code 11: database disk image is malformed',
-    'no such table: metadata',
-  ])('reads «%s» as a missing or broken pack', (message) => {
-    expect(packIsUnusable(new Error(message))).toBe(true);
-  });
+describe('packFailureIsTransient', () => {
+  it.each(['database is locked', 'disk I/O error', 'database or disk is full', 'SQLITE_BUSY'])(
+    'reads «%s» as a failure of the moment',
+    (message) => {
+      expect(packFailureIsTransient(new Error(message))).toBe(true);
+    },
+  );
 
   it.each([
-    'database is locked',
-    'disk I/O error',
-    'out of memory',
-    'unable to open database file',
-  ])('reads «%s» as a failure of the moment, not of the pack', (message) => {
-    expect(packIsUnusable(new Error(message))).toBe(false);
+    'file is not a database',
+    'no such table: metadata',
+    'The pack read no metadata',
+    'Another Edition',
+  ])('reads «%s» as a pack that is missing or broken', (message) => {
+    expect(packFailureIsTransient(new Error(message))).toBe(false);
   });
 });

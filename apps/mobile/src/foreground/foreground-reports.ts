@@ -60,8 +60,9 @@ export function reportForeground({
   let stopWaiting = everyNextLocalDay(clock, newDay);
   // Away from the foreground: in the background, or not yet in the foreground at all.
   let away = appState.currentState !== 'active';
-  // Told the background and no return since: a listener whose opening opens now hears the background after its launch.
-  let inBackground = false;
+  // In the background, told or launched there, and no return since: a listener whose opening opens now
+  // hears the background after its launch.
+  let inBackground = appState.currentState === 'background';
   const subscription = appState.addEventListener('change', (next) => {
     if (next === 'active' && away) {
       away = false;

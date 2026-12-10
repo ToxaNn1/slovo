@@ -19,8 +19,8 @@ import {
   useTokens,
   useUndoToast,
 } from '@slovo/ui';
-import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -115,18 +115,23 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   const { bottom } = useSafeAreaInsets();
   const shareShown = sharingAvailable && shown.length > 0 && collection !== undefined;
   const { list: listRef, onScroll } = scroll;
-  const leave = () => {
+  const leave = useCallback(() => {
     if (router.canDismiss()) router.back();
     else router.replace('/saved/collections');
-  };
+  }, [router]);
+  // The Collections are open in memory behind the composition's gate, a copy just made among them,
+  // so an id they lack is one the reader has not: the screen leaves as «Назад» does, so no second
+  // Collections lands over the ones it was opened from.
+  const gone = collection === undefined && !deleted;
+  useEffect(() => {
+    if (gone) leave();
+  }, [gone, leave]);
   const choose = (chosen: (collection: Collection) => void) => () => {
     if (collection !== undefined) chosen(collection);
     setMenuOpen(false);
   };
 
-  // The Collections are open in memory behind the composition's gate, a copy just made among them,
-  // so an id they lack is one the reader has not.
-  if (collection === undefined && !deleted) return <Redirect href="/saved/collections" />;
+  if (gone) return null;
 
   return (
     <SafeAreaView

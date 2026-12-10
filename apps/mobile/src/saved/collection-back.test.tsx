@@ -146,4 +146,20 @@ describe('«Назад» on a Collection', () => {
     expect(app.pathname()).toBe('/saved/collections');
     expect(screen.getByText('Collections')).toBeOnTheScreen();
   });
+
+  it('leaves for the Collections it was opened from, with no second one, once the Collection is deleted elsewhere', async () => {
+    const created = await composition.collections.create('Осінь', 'w_one');
+    if (!created.ok) throw new Error(`The Collection was refused: ${created.reason}`);
+    const app = await openApp('/saved/collections');
+    await settle(() => {
+      router.push(`/saved/collections/${created.collection.id}`);
+    });
+
+    await settle(() => composition.collections.delete(created.collection.id));
+
+    expect(app.pathname()).toBe('/saved/collections');
+    expect(screen.getByText('Collections')).toBeOnTheScreen();
+    // The Collections the Collection was opened from, not a second copy over them.
+    expect(router.canDismiss()).toBe(false);
+  });
 });
