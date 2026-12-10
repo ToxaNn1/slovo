@@ -1,23 +1,63 @@
 import type { DueQuestion } from '@slovo/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { z } from 'zod';
 
 import { useComposition } from '../composition';
 import { logError } from '../diagnostics/log';
+import type { AppStore } from '../edition/active-edition';
+import { deviceAppStore } from '../edition/device-app-store';
 import { useSubscribed } from '../opening';
+
+/** A pick of the reader's in the Due Quiz, not yet marked. */
+interface HeldPick {
+  readonly question: DueQuestion;
+  readonly option: number;
+}
+
+/** The key of the picks held in the app-level store, so a pick survives an app kill. */
+const HELD = 'dueQuiz.held';
+
+const heldPicks = z.array(
+  z.object({
+    question: z.object({
+      wordId: z.string(),
+      lemma: z.string(),
+      stressedVowels: z.array(z.string()),
+      meanings: z.array(z.string()),
+      right: z.number().int(),
+    }),
+    option: z.number().int(),
+  }),
+);
+
+/** The picks a run before held and never marked; none when they can't be read. */
+function readHeld(store: AppStore): HeldPick[] {
+  const kept = store.get(HELD);
+  if (kept === undefined) return [];
+  try {
+    const parsed = heldPicks.safeParse(JSON.parse(kept));
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The Due Quiz «Перевір себе» over the «Вчу» list: the questions
  * of today, asked again with every Knowledge Mark and every new local day, so
  * an answered Word leaves them. `answer` holds the reader's pick and `settle`
- * marks the Words of every pick held, in the order given; the picks held are
- * settled too when the app leaves the foreground or the list goes away. A
- * Knowledge Mark redraws every screen that reads the marks, so the sheet asks
- * its Words without one on each tap (owner's screen recording, 10.12: a pick
- * and «Далі» answered ~70 ms late). No questions with the `dueQuiz` Feature
+ * marks the Words of every pick held as one change, in the order given, so
+ * the list redraws once (a mark at a time redrew it as a cascade, 10.12); the
+ * picks held are settled too when the app leaves the foreground or the list
+ * goes away. A Knowledge Mark redraws every screen that reads the marks, so
+ * the sheet asks its Words without one on each tap (owner's screen recording,
+ * 10.12: a pick and «Далі» answered ~70 ms late). Each pick held is kept in
+ * the app-level store as well, so a pick the app was killed before marking is
+ * marked once the list opens again. No questions with the `dueQuiz` Feature
  * Switch off.
  */
-export function useDueQuiz(): {
+export function useDueQuiz(store: AppStore = deviceAppStore): {
   questions: readonly DueQuestion[];
   answer: (question: DueQuestion, option: number) => void;
   settle: () => void;
@@ -40,7 +80,9 @@ export function useDueQuiz(): {
     };
   }, [dueQuiz, marks]);
 
-  const held = useRef<{ question: DueQuestion; option: number }[]>([]);
+  // The picks a run killed before marking them come first.
+  const [killed] = useState(() => readHeld(store));
+  const held = useRef<HeldPick[]>(killed);
   // The Due Quiz of the opening drawn now: an opening reopened meanwhile marks the Words in its own.
   const quiz = useRef(dueQuiz);
   useLayoutEffect(() => {
@@ -48,22 +90,20 @@ export function useDueQuiz(): {
   }, [dueQuiz]);
   const settle = useCallback(() => {
     const picks = held.current;
+    if (picks.length === 0) return;
     held.current = [];
-    // One after another, as the reader picked them.
-    void picks.reduce(
-      (before, { question, option }) =>
-        before.then(() =>
-          quiz.current.answer(question, option).then(
-            () => undefined,
-            (error: unknown) => {
-              logError('Could not mark a Word from the Due Quiz', error);
-            },
-          ),
-        ),
-      Promise.resolve(),
-    );
-  }, []);
+    void quiz.current
+      .answerAll(picks)
+      .catch((error: unknown) => {
+        logError('Could not mark the Words from the Due Quiz', error);
+      })
+      .finally(() => {
+        // Kept until marked, so an app killed meanwhile marks them on its next run.
+        store.set(HELD, JSON.stringify(held.current));
+      });
+  }, [store]);
   useEffect(() => {
+    settle();
     const leaving = AppState.addEventListener('change', (state) => {
       if (state !== 'active') settle();
     });
@@ -73,7 +113,8 @@ export function useDueQuiz(): {
     };
   }, [settle]);
   const answer = (question: DueQuestion, option: number) => {
-    held.current.push({ question, option });
+    held.current = [...held.current, { question, option }];
+    store.set(HELD, JSON.stringify(held.current));
   };
   return { questions, answer, settle };
 }

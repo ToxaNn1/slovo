@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import type { UserStateFacts } from '@slovo/core';
 
 import { renderOverComposition, settled } from '../hook-test/test-support';
 import { useDueQuiz } from './due-quiz';
@@ -36,6 +37,52 @@ describe('the Due Quiz hook', () => {
 
     expect(hook.result.current.questions).toEqual([]);
     expect(composition.knowledge.state.due).toEqual([]);
+  });
+
+  it('marks the Words of every pick held as one change, so the list redraws once', async () => {
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: {
+        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+      },
+    });
+    await settled(() => undefined);
+    const { questions } = hook.result.current;
+    expect(questions).toHaveLength(2);
+    let told = 0;
+    composition.knowledge.subscribe(() => {
+      told += 1;
+    });
+
+    await settled(() => {
+      for (const question of questions) hook.result.current.answer(question, question.right);
+    });
+    await settled(() => {
+      hook.result.current.settle();
+    });
+
+    expect(told).toBe(1);
+    expect(composition.knowledge.state.due).toEqual([]);
+  });
+
+  it('keeps a pick held through an app kill and marks its Word on the next run', async () => {
+    const facts: UserStateFacts = {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    };
+    const killed = await renderOverComposition(() => useDueQuiz(), facts);
+    await settled(() => undefined);
+    const [question] = killed.hook.result.current.questions;
+    await settled(() => {
+      if (question !== undefined) killed.hook.result.current.answer(question, question.right);
+    });
+    expect(killed.composition.knowledge.state.due).toEqual(['w_one']);
+
+    // The next run opens over the user state as it was before the pick was settled.
+    const next = await renderOverComposition(() => useDueQuiz(), facts);
+    await settled(() => undefined);
+
+    expect(next.composition.knowledge.state.due).toEqual([]);
+    expect(next.composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
   it('settles the picks held when the list goes away', async () => {
