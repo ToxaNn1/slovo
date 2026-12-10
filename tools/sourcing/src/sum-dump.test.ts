@@ -2,7 +2,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { parseSumDumpArticles, SUM_11_SOURCE, sumArticleIndex } from './sum-dump';
+import {
+  parseSumDumpArticles,
+  SUM_11_SOURCE,
+  sumArticleIndex,
+  sumCrossReference,
+} from './sum-dump';
 
 /** Lines copied from the pinned СУМ-11 tab file. */
 const article = sumArticleIndex(
@@ -97,5 +102,18 @@ describe('parseSumDumpArticles', () => {
 
   it('reads no article whose headword is not the Lemma', () => {
     expect(parseSumDumpArticles(article('коса') ?? '', 'косар')).toEqual([]);
+  });
+});
+
+describe('sumCrossReference', () => {
+  it('gives the reference of a Lemma whose every article only points at another', () => {
+    expect(sumCrossReference(article, 'бевзь')).toBe('Те саме, що бе́взень.');
+    expect(sumCrossReference(article, 'віконце')).toBe('Зменш.-пестл. до вікно́ 1, 2.');
+    expect(sumCrossReference(article, 'бідарка')).toBe('Жін. до біда́р.');
+  });
+
+  it('gives nothing for a Lemma that explains itself or that the dump lacks', () => {
+    expect(sumCrossReference(article, 'гарба')).toBeUndefined();
+    expect(sumCrossReference(article, 'мжичка')).toBeUndefined();
   });
 });

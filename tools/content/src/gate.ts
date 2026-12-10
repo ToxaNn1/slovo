@@ -7,7 +7,8 @@
  *   cites. After the rewrite the source is the Edition's own, with no page.
  * - on rewritten drafts, `forms`, `check`, `games` and `have`: an
  *   unambiguous aspect or plural-only mark is set in the draft file before
- *   the content rules read it; the rest of each check is a flag.
+ *   the content rules read it; the rest of each check is a flag, as is each
+ *   break of ADR 0146 on the Examples (./examples.ts).
  *
  * Each draft is `pass`, `fix` with the flags a writer acts on, or `drop` with
  * the reason. The verdicts go to `gate.json` (`GateReport`), which the model
@@ -24,6 +25,7 @@ import type { ContentSnapshot } from '@slovo/contracts/api';
 import { plainText, quoteOf, squash } from '@slovo/content-rules';
 import { SUM_11_SOURCE, type PoliteClient, type SumArticle } from '@slovo/sourcing';
 
+import { exampleFlags } from './examples';
 import { formAction, type Suggest } from './forms';
 import { draftGames, optionLines, type WordGameOptions } from './games';
 import { readDraftFiles, withoutId, type Draft } from './input';
@@ -301,6 +303,8 @@ function rewrittenVerdicts(
   for (const { file, word, options } of games.words) {
     byFile.get(file)?.flags.push(...gameFlags(word, options, config.locale));
   }
+  const year = request.today.getUTCFullYear();
+  for (const one of kept) one.flags.push(...exampleFlags(one.draft.draft['examples'], year));
   return gated.map(({ names, applied, flags, notes, dropped }) => {
     const common = { ...names, notes, applied };
     if (dropped !== undefined) return { ...common, verdict: 'drop', reason: dropped, retry: false };

@@ -64,7 +64,7 @@ function rewriteAnswer(more: Record<string, unknown> = {}) {
     primaryDefinition: 'Ремісник, який вичиняв сирі шкури й робив із них м’яку шкіру.',
     extraDefinitions: [],
     keptExamples: [0],
-    ownExample: 'Дід розповідав, що його прадід був кожум’якою на Подолі.',
+    ownExamples: ['Дід розповідав, що його прадід був кожум’якою на Подолі.'],
     etymology: 'Слово складене з «кожа» та «м’якити», тобто той, хто м’якшить шкури.',
     ...more,
   });
@@ -175,7 +175,7 @@ describe('the model step, pass 1: the rewrite of sourced drafts', () => {
 
   it('refuses an answer that breaks its schema, and one that is no JSON', async () => {
     writeDrafts(sourced('w_000001'), sourced('w_000002'));
-    const model = fakeModel(rewriteAnswer({ ownExample: undefined }), 'Ось переписане слово.');
+    const model = fakeModel(rewriteAnswer({ ownExamples: undefined }), 'Ось переписане слово.');
 
     const result = await rewrite(model);
 
@@ -191,6 +191,34 @@ describe('the model step, pass 1: the rewrite of sourced drafts', () => {
 
     expect(result.outcomes[0]?.outcome).toBe('refused');
     expect(readDraft('w_000001')).toEqual(sourced('w_000001'));
+  });
+
+  it('keeps up to two own Examples after the quoted ones', async () => {
+    writeDrafts(sourced('w_000001'));
+    const own = [
+      'Дід розповідав, що його прадід був кожум’якою на Подолі.',
+      'Кожум’як вичинив шкуру за тиждень.',
+    ];
+
+    await rewrite(fakeModel(rewriteAnswer({ keptExamples: [], ownExamples: own })));
+
+    expect(readDraft('w_000001')).toHaveProperty(
+      'examples',
+      own.map((text) => ({ text })),
+    );
+  });
+
+  it('states the owner’s rules on Examples in the system prompt', async () => {
+    writeDrafts(sourced('w_000001'));
+    const model = fakeModel(rewriteAnswer());
+
+    await rewrite(model);
+
+    const system = model.calls[0]?.system ?? '';
+    expect(system).toContain('2 або 3 приклади');
+    expect(system).toContain('[…]');
+    expect(system).toContain('«..»');
+    expect(system).toContain('Франко');
   });
 
   it('refuses keeping an Example that has no author to quote', async () => {
@@ -363,7 +391,7 @@ describe('the model step, pass 2: the fix of what the gate flagged', () => {
     writeDrafts(rewrittenDraft('w_000001', { gender: 'feminine' }));
     const model = fakeModel(
       JSON.stringify({
-        changes: { gender: 'masculine', ownExample: 'Кожум’як вичинив шкуру за тиждень.' },
+        changes: { gender: 'masculine', ownExamples: ['Кожум’як вичинив шкуру за тиждень.'] },
       }),
     );
 
@@ -382,6 +410,36 @@ describe('the model step, pass 2: the fix of what the gate flagged', () => {
         examples: [{ text: 'Кожум’як вичинив шкуру за тиждень.' }],
       }),
     );
+  });
+
+  it('lets an examples flag drop a quoted Example and replace the own ones', async () => {
+    writeDrafts(
+      rewrittenDraft('w_000001', {
+        examples: [
+          { text: 'Кожум’яки мили шкури в річці.', author: 'Марко Вовчок' },
+          { text: 'Кожум’як прийшов до міста.', author: 'Олесь Гончар' },
+          { text: 'Дід розповідав, що його прадід був кожум’якою на Подолі.' },
+        ],
+      }),
+    );
+    const model = fakeModel(
+      JSON.stringify({
+        changes: { keptExamples: [0], ownExamples: ['Кожум’як вичинив шкуру за тиждень.'] },
+      }),
+    );
+
+    const result = await rewrite(
+      model,
+      fixGate(
+        'examples: Example 1 is by Олесь Гончар, whom the public-domain table does not know: drop the Example (keptExamples) or write the Edition’s own',
+      ),
+    );
+
+    expect(result.outcomes[0]?.outcome).toBe('fixed');
+    expect(readDraft('w_000001')).toHaveProperty('examples', [
+      { text: 'Кожум’яки мили шкури в річці.', author: 'Марко Вовчок' },
+      { text: 'Кожум’як вичинив шкуру за тиждень.' },
+    ]);
   });
 
   it('refuses a fix that sets a Category needing a Word History', async () => {

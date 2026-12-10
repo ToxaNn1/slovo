@@ -22,6 +22,7 @@ import type { SourcingResult } from './pipeline';
 import { HostUnreachableError, type Clock, type Fetch, PoliteClient } from './polite-client';
 import { sourceWords } from './source-words';
 import type { SumArticle } from './sum-dump';
+import { formSuggester } from './word-forms';
 import { zipfOf } from './wordfreq';
 
 export interface ConveyorSourceOptions {
@@ -49,7 +50,10 @@ export interface ConveyorSources {
   pick(
     request: LemmaPick,
   ): Promise<{ ok: true; list: string } | { ok: false; errors: readonly string[] }>;
-  /** `source:words` on a list into `outDir/words`, with Грінченко once its index is built. */
+  /**
+   * `source:words` on a list into `outDir/words`, with Грінченко once its
+   * index is built and a verb's aspect from the headword list when no article names it.
+   */
   source(request: {
     readonly list: string;
     readonly outDir: string;
@@ -78,6 +82,12 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
   );
   const zipf = (lemma: string) => zipfOf(frequencies, lemma);
   const hrinchenko = cachedHrinchenko(options.cacheDir) ?? new Map();
+  const suggest = formSuggester(headwords);
+  // A verb's aspect from dict_uk's tags when no article names it; a doubt leaves it open.
+  const aspectOf = (lemma: string) => {
+    const suggestion = suggest({ lemma, partOfSpeech: 'verb' });
+    return 'aspect' in suggestion ? suggestion.aspect : undefined;
+  };
   const inEsum = async (lemma: string) => {
     try {
       const page = await fetchGoroh(client, 'Етимологія', lemma, { keepNotFound: true });
@@ -119,6 +129,7 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
         hrinchenko,
         zipf,
         sumArticle,
+        aspectOf,
       });
     },
   };

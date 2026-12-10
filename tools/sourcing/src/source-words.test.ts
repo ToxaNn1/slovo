@@ -1377,6 +1377,57 @@ describe('СУМ-11 from the pinned dump', () => {
     });
   });
 
+  describe('a verb no dictionary article gives an aspect', () => {
+    /** СУМ-11 with no aspect label, goroh's inflection naming it a verb. */
+    const article = () =>
+      '<div style="margin-left:1em"><font color="maroon"><b>ГАРКА́ВИТИ</b></font>, влю, виш. Вимовляти нечітко окремі звуки.</div>';
+    const inflection =
+      '<div class="article-block"><h2 class="page__sub-header">гарка́вити</h2><div class="taglist"><a class="tag">дієслово</a></div></div>';
+
+    function verbSetup(aspectOf: SourcingOptions['aspectOf']) {
+      const setupResult = setup({
+        lemmaList: 'гаркавити language-speech 2\n',
+        sumArticle: article,
+        ...(aspectOf === undefined ? {} : { aspectOf }),
+      });
+      const { fetch } = setupResult.options;
+      setupResult.options = {
+        ...setupResult.options,
+        fetch: (url, options) =>
+          decodeURI(url) === `${GOROH}Словозміна/гаркавити`
+            ? Promise.resolve({ status: 200, body: inflection })
+            : fetch(url, options),
+      };
+      return setupResult;
+    }
+
+    it('takes the aspect from the headword list when it names one', async () => {
+      const { options } = verbSetup((lemma) => (lemma === 'гаркавити' ? 'both' : undefined));
+
+      const result = await sourceWords(options);
+
+      const [draft] = readDrafts(options.outDir);
+      expect(draft).toMatchObject({ lemma: 'гаркавити', partOfSpeech: 'verb', aspect: 'both' });
+      const flags = flagsOf(result, 'гаркавити');
+      expect(flags.map(({ kind }) => kind)).not.toContain('missing-data');
+      expect(flags).toContainEqual({
+        kind: 'check',
+        message: 'No dictionary article names the aspect; the headword list (dict_uk) gives "both"',
+      });
+    });
+
+    it('keeps the aspect missing when the headword list leaves it open', async () => {
+      const { options } = verbSetup(() => undefined);
+
+      const result = await sourceWords(options);
+
+      expect(flagsOf(result, 'гаркавити')).toContainEqual({
+        kind: 'missing-data',
+        message: 'No source names the aspect',
+      });
+    });
+  });
+
   it('asks goroh «Тлумачення» for a Lemma the dump lacks', async () => {
     const { options, net } = setup({
       lemmaList: 'ятір nature-weather 3\n',

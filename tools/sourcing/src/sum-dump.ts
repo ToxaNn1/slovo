@@ -17,6 +17,7 @@ import type { ArticleDefinition, ArticleExample, DictionaryArticle } from './art
 import { PLAIN_LABELS } from './goroh';
 import { sumKey } from './sum-registry';
 import { squeeze, SUM_11_SHORT_NAME } from './text';
+import { isCrossReference } from './word-filters';
 
 /** How a draft cites an article read from the dump: by the dictionary, never the file. */
 export const SUM_11_SOURCE: Source = {
@@ -96,6 +97,24 @@ export function sumArticleIndex(path: string): SumArticle {
       closeSync(reader);
     }
   };
+}
+
+/**
+ * The first Definition of a Lemma whose every СУМ-11 article in the dump
+ * only points at another («Те саме, що…», «Див.…», «Пестл. до…»), read with
+ * no request; `undefined` when an article explains it or the dump lacks it.
+ */
+export function sumCrossReference(sumArticle: SumArticle, lemma: string): string | undefined {
+  const html = sumArticle(lemma);
+  if (html === undefined) return undefined;
+  const references = parseSumDumpArticles(html, lemma).map(
+    (article) => article.definitions[0]?.text,
+  );
+  if (references.length === 0) return undefined;
+  const pointing = references.filter(
+    (text): text is string => text !== undefined && isCrossReference(text),
+  );
+  return pointing.length === references.length ? pointing[0] : undefined;
 }
 
 /** The labels of СУМ-11 by their abbreviations, without the final full stop, by their full names. */

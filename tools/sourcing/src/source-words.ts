@@ -65,6 +65,11 @@ export type SourcingOptions = PipelineOptions & {
   readonly hrinchenko?: HrinchenkoIndex;
   /** СУМ-11 read offline from the pinned tab file, asked before goroh's «Тлумачення» (ADR 0229). */
   readonly sumArticle?: SumArticle;
+  /**
+   * A verb's aspect by the headword list (dict_uk), asked only when no
+   * dictionary article names it; `undefined` when the list leaves it open.
+   */
+  readonly aspectOf?: (lemma: string) => Aspect | undefined;
 };
 
 /**
@@ -85,6 +90,7 @@ export function sourceWords(options: SourcingOptions): Promise<SourcingResult> {
       hrinchenko: options.hrinchenko ?? new Map(),
       zipf: options.zipf ?? (() => 0),
       sumArticle: options.sumArticle ?? (() => undefined),
+      aspectOf: options.aspectOf ?? (() => undefined),
     }),
   );
 }
@@ -102,11 +108,13 @@ function wordsKind({
   hrinchenko,
   zipf,
   sumArticle,
+  aspectOf,
 }: {
   sumAccess: SumAccess;
   hrinchenko: HrinchenkoIndex;
   zipf: (lemma: string) => number;
   sumArticle: SumArticle;
+  aspectOf: (lemma: string) => Aspect | undefined;
 }): SourcingKind<WordRequest> {
   return {
     entryKind: 'word',
@@ -120,6 +128,7 @@ function wordsKind({
         hrinchenko,
         zipf,
         sumArticle,
+        aspectOf,
         wordLemmas: new Set(
           draftContext.edition
             .entryTexts()
@@ -195,6 +204,7 @@ interface Context extends DraftContext {
   readonly hrinchenko: HrinchenkoIndex;
   readonly zipf: (lemma: string) => number;
   readonly sumArticle: SumArticle;
+  readonly aspectOf: (lemma: string) => Aspect | undefined;
   /** The Lemmas of the Edition's Words, Retired ones too. */
   readonly wordLemmas: ReadonlySet<string>;
 }
@@ -567,7 +577,7 @@ function draftArticle(
     .filter((part) => part !== undefined)
     .join(' ');
   const stress = draftStress(article, goroh, lemma);
-  const grammar = draftGrammar(article, goroh, isHomonym);
+  const grammar = draftGrammar(article, goroh, isHomonym, () => context.aspectOf(lemma));
   const definitions = draftDefinitions(article);
   const examples = draftExamples(article);
   const synonyms = draftSynonyms(goroh, lemma, isHomonym);
@@ -724,13 +734,14 @@ function draftStress(
 /**
  * Part of speech and gender: the article's own labels first, then goroh's
  * entries for the same word (same Stress, when the article marks it). A
- * verb's aspect comes from the article's labels alone; without one the draft
- * is flagged for `pnpm content forms`.
+ * verb's aspect comes from the article's labels, else from the headword list
+ * when it names one; without either the draft is flagged for `pnpm content forms`.
  */
 function draftGrammar(
   article: DictionaryArticle,
   goroh: GorohEntry,
   isHomonym: boolean,
+  listedAspect: () => Aspect | undefined,
 ): Step<{
   partOfSpeech: PartOfSpeech | undefined;
   gender: Gender | undefined;
@@ -790,9 +801,17 @@ function draftGrammar(
       );
     }
   }
-  const aspect = partOfSpeech === 'verb' ? sumGrammar.aspect : undefined;
+  let aspect = partOfSpeech === 'verb' ? sumGrammar.aspect : undefined;
   if (partOfSpeech === 'verb' && aspect === undefined) {
-    flags.push(flagOf('missing-data', 'No source names the aspect'));
+    aspect = listedAspect();
+    flags.push(
+      aspect === undefined
+        ? flagOf('missing-data', 'No source names the aspect')
+        : flagOf(
+            'check',
+            `No dictionary article names the aspect; the headword list (dict_uk) gives "${aspect}"`,
+          ),
+    );
   }
   return { partOfSpeech, gender, aspect, usedInflections, flags };
 }
