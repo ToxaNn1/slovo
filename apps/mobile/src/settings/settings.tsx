@@ -153,3 +153,12 @@ export function useColorSchemeInEffect(): ColorScheme {
   const device = useColorScheme();
   return colorSchemeFor(theme, device === 'light' || device === 'dark' ? device : undefined);
 }
+
+/**
+ * The status bar's text for the Theme in effect: light over the dark Theme,
+ * dark over the light one. Each screen sets it, as iOS asks the screen, so it
+ * follows a Theme changed in Settings at once (QA 10.12).
+ */
+export function useStatusBarStyleInEffect(): 'light' | 'dark' {
+  return useColorSchemeInEffect() === 'dark' ? 'light' : 'dark';
+}

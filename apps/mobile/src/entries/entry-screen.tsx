@@ -1,7 +1,6 @@
 import type { AnyEntryCard, Composition, EntryLinkSource } from '@slovo/core';
 import { EntryDetails, UndoToastProvider, useTokens } from '@slovo/ui';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -108,7 +107,7 @@ export function EntryScreen({
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
         {/* The status bar sits on the red panel in both Themes. */}
-        <StatusBar style="dark" />
+        <Stack.Screen options={{ statusBarStyle: 'dark' }} />
         {reading.status === 'failed' && (
           <ReadFailed
             back={{ testID: 'entry-back', label: back }}
