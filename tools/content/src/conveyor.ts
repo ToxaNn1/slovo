@@ -221,6 +221,12 @@ export type ConveyorResult =
 
 export const LOCK_FILE = 'conveyor.lock';
 
+/** Pick rounds per chunk before it goes on with fewer clean candidates than its count. */
+const PICK_ROUNDS = 4;
+
+/** How much of a Lemma's СУМ-11 article the obvious check reads. */
+const HINT_LENGTH = 160;
+
 /**
  * The flags of a ready draft that keep it from the model step: its text
  * explains nothing or a field no source gave is missing.
@@ -433,47 +439,91 @@ class Lanes {
     return { kind: 'ready', chunk, drafts: drafts.length };
   }
 
+  /**
+   * Picks in rounds until the chunk holds its count of clean candidates: a
+   * round's cross-references and obvious Lemmas are dropped before any
+   * request, and the next round picks past them. A round is written only
+   * once both checks are done, so a stopped pick resumes without checking twice.
+   */
   private async pick(chunk: number): Promise<LaneA | undefined> {
-    const snapshot = await this.snapshot();
-    if (isStop(snapshot)) return snapshot;
-    const picked = await this.ports.pick({
-      count: this.header.chunk,
-      pos: this.header.pos ?? undefined,
-      rarity: this.header.rarity ?? undefined,
-      exclude: pickedLemmas(this.request.reviewDir),
-      snapshot,
-    });
-    if (!picked.ok) return { kind: 'stop', reason: 'tool', message: picked.errors.join('; ') };
-    const lines = picked.list
-      .split('\n')
-      .filter((line) => line.replace(/#.*/, '').trim() !== '')
-      .map((line) => ({ lemma: line.trim().split(/\s+/)[0] ?? '', line }));
-    if (lines.length === 0) return { kind: 'no-candidates' };
-    for (const { lemma, line } of lines) this.write({ kind: 'picked', chunk, lemma, line });
-    const filtered = await this.ports.prefilter(lines);
-    for (const { lemma, reason } of filtered.dropped) {
-      this.write({ kind: 'dropped', chunk, lemma, stage: 'prefilter', reason });
+    for (let round = 1; round <= PICK_ROUNDS; round += 1) {
+      const need = this.header.chunk - this.cleanLines(chunk).length;
+      if (need <= 0) break;
+      const stop = this.interrupted();
+      if (stop !== undefined) return stop;
+      const snapshot = await this.snapshot();
+      if (isStop(snapshot)) return snapshot;
+      const picked = await this.ports.pick({
+        count: need,
+        pos: this.header.pos ?? undefined,
+        rarity: this.header.rarity ?? undefined,
+        exclude: pickedLemmas(this.request.reviewDir),
+        snapshot,
+      });
+      if (!picked.ok) return { kind: 'stop', reason: 'tool', message: picked.errors.join('; ') };
+      const lines = picked.list
+        .split('\n')
+        .filter((line) => line.replace(/#.*/, '').trim() !== '')
+        .map((line) => ({ lemma: line.trim().split(/\s+/)[0] ?? '', line }));
+      if (lines.length === 0) break;
+      const filtered = await this.ports.prefilter(lines);
+      const obvious = await obviousLemmas(
+        this.limited.model,
+        filtered.kept.map(({ lemma, line }) => ({ lemma, hint: this.hint(lemma, line) })),
+      );
+      const limit = this.limited.hit();
+      if (limit !== undefined) return limitStop(limit);
+      if (!obvious.ok)
+        return { kind: 'stop', reason: 'tool', message: `obvious: ${obvious.reason}` };
+      for (const { lemma, line } of lines) this.write({ kind: 'picked', chunk, lemma, line });
+      for (const { lemma, reason } of filtered.dropped) {
+        this.write({ kind: 'dropped', chunk, lemma, stage: 'prefilter', reason });
+      }
+      for (const [lemma, reason] of obvious.found) {
+        this.write({ kind: 'dropped', chunk, lemma, stage: 'obvious', reason });
+      }
+      this.log(
+        chunk,
+        `picked ${String(lines.length)}: ${String(filtered.dropped.length)} cross-reference(s), ${String(obvious.found.size)} obvious`,
+      );
     }
+    if ((this.state().picked.get(chunk) ?? []).length === 0) return { kind: 'no-candidates' };
     this.write({ kind: 'stage', chunk, stage: 'picked' });
-    this.log(
-      chunk,
-      `picked ${String(lines.length)}, ${String(filtered.kept.length)} after the pre-filter`,
-    );
+    this.log(chunk, `${String(this.cleanLines(chunk).length)} clean candidate(s) to source`);
     return undefined;
   }
 
-  /** `source:words` on the chunk's list; a chunk that mostly failed to fetch stops the run unsourced. */
-  private async sourceChunk(chunk: number): Promise<Stop | undefined> {
-    const prefiltered = new Set(
+  /** The chunk's picked lines neither the pre-filter nor the obvious check dropped. */
+  private cleanLines(chunk: number): string[] {
+    const dropped = new Set(
       readState(this.runDir).flatMap((line) =>
-        line.kind === 'dropped' && line.chunk === chunk && line.stage === 'prefilter'
+        line.kind === 'dropped' &&
+        line.chunk === chunk &&
+        (line.stage === 'prefilter' || line.stage === 'obvious')
           ? [line.lemma]
           : [],
       ),
     );
-    const lines = (this.state().picked.get(chunk) ?? []).filter(
-      (line) => !prefiltered.has(line.trim().split(/\s+/)[0] ?? ''),
+    return (this.state().picked.get(chunk) ?? []).filter(
+      (line) => !dropped.has(line.trim().split(/\s+/)[0] ?? ''),
     );
+  }
+
+  /** What the obvious check reads besides the Lemma: its part of speech and the start of its СУМ-11 article. */
+  private hint(lemma: string, line: string): string {
+    const pos = /#\s*([^,]+)/u.exec(line)?.[1]?.trim() ?? '';
+    const article = this.ports.sumArticle?.(lemma);
+    if (article === undefined) return pos;
+    const text = article
+      .replace(/<[^>]*>/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim();
+    return `${pos}; СУМ-11: ${text.slice(0, HINT_LENGTH)}`;
+  }
+
+  /** `source:words` on the chunk's list; a chunk that mostly failed to fetch stops the run unsourced. */
+  private async sourceChunk(chunk: number): Promise<Stop | undefined> {
+    const lines = this.cleanLines(chunk);
     if (lines.length === 0) {
       this.write({ kind: 'stage', chunk, stage: 'sourced' });
       return undefined;
@@ -600,8 +650,6 @@ class Lanes {
   private async rewrite(chunk: number): Promise<Stop | undefined> {
     const drafts = this.drafts(chunk);
     if (!Array.isArray(drafts)) return drafts;
-    const obvious = await this.dropObvious(chunk, drafts);
-    if (obvious !== undefined) return obvious;
     if (drafts.length > 0) {
       const result = await rewriteWords({
         folder: this.draftsDir(chunk),
@@ -626,27 +674,6 @@ class Lanes {
       );
     }
     this.write({ kind: 'stage', chunk, stage: 'rewritten' });
-    return undefined;
-  }
-
-  /**
-   * Drops the chunk's obvious Lemmas before the rewrite pays for them; the
-   * drafts left are the ones `drafts` still holds.
-   */
-  private async dropObvious(chunk: number, drafts: Draft[]): Promise<Stop | undefined> {
-    const fresh = drafts.filter((draft) => !isOwn(draft.draft));
-    if (fresh.length === 0) return undefined;
-    const result = await obviousLemmas(this.limited.model, fresh);
-    const limit = this.limited.hit();
-    if (limit !== undefined) return limitStop(limit);
-    if (!result.ok) return { kind: 'stop', reason: 'tool', message: `obvious: ${result.reason}` };
-    for (const draft of fresh) {
-      const reason = result.found.get(basename(draft.file));
-      if (reason === undefined) continue;
-      this.drop(chunk, draft, 'obvious', reason);
-      drafts.splice(drafts.indexOf(draft), 1);
-    }
-    if (result.found.size > 0) this.log(chunk, `obvious: ${String(result.found.size)} dropped`);
     return undefined;
   }
 

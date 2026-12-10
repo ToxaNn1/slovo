@@ -503,9 +503,11 @@ describe('the Word conveyor', () => {
     const { model } = fakeModel();
     const watching: Model = {
       async complete(call) {
-        // Take a while to answer, as a real model call does, so the other lane runs.
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        sourcedDuringModel.push(lists.length);
+        // A model-step call takes a while to answer, as a real one does, so the other lane runs.
+        if (call.system !== OBVIOUS_SYSTEM) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          sourcedDuringModel.push(lists.length);
+        }
         return model.complete(call);
       },
     };
@@ -514,7 +516,7 @@ describe('the Word conveyor', () => {
       request(ports({ api, pick: picker, source: sourcer, model: watching }), { chunk: 2 }),
     );
 
-    // The model call of chunk 1 saw chunk 2 sourced already.
+    // The first model-step call of chunk 1 saw chunk 2 sourced already.
     expect(sourcedDuringModel[0]).toBe(2);
   });
 
@@ -794,10 +796,10 @@ describe('the Word conveyor', () => {
     ]);
   });
 
-  it('drops an obvious Lemma before the rewrite, with the model’s reason', async () => {
+  it('drops an obvious Lemma before sourcing it, with the model’s reason', async () => {
     const { api } = fakeBackend();
     const { picker } = fakePicker(['ковадло', 'молот']);
-    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
     const writer = fakeModel({ checks: { obvious: ['молот'] } });
 
     const result = await conveyWords(
@@ -808,9 +810,73 @@ describe('the Word conveyor', () => {
     expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
       { chunk: 1, lemma: 'молот', stage: 'obvious', reason: 'Це слово знає кожен.' },
     ]);
+    expect(lists.join('\n')).not.toContain('молот');
     expect(rewrites(writer.calls).some(({ prompt }) => prompt.includes('"lemma": "молот"'))).toBe(
       false,
     );
+  });
+
+  it('picks again past the cross-references and obvious Lemmas until the chunk is full', async () => {
+    const { api } = fakeBackend();
+    const { picker, excluded } = fakePicker(['ковадло', 'молот', 'кліщі'], ['обух', 'горно']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', обух: 'ready', горно: 'ready' });
+    const writer = fakeModel({ checks: { obvious: ['кліщі'] } });
+    const dump = (lemma: string) =>
+      lemma === 'молот'
+        ? '<div style="margin-left:1em"><font color="maroon"><b>МО́ЛОТ</b></font>, а, <i>ч.</i> Те саме, що <b>моло́ток</b>.</div>'
+        : undefined;
+
+    await conveyWords(
+      request(
+        ports({
+          api,
+          pick: picker,
+          source: sourcer,
+          model: writer.model,
+          prefilter: crossReferencePrefilter(dump),
+        }),
+        { target: 3 },
+      ),
+    );
+
+    expect(excluded[1]).toEqual(['ковадло', 'кліщі', 'молот'].toSorted());
+    expect(
+      lists[0]
+        ?.split('\n')
+        .filter(Boolean)
+        .map((line) => line.split(' ')[0]),
+    ).toEqual(['ковадло', 'обух', 'горно']);
+  });
+
+  it('resumes a pick stopped by a failed obvious check without writing its round', async () => {
+    const { api } = fakeBackend();
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const failing = fakeModel({
+      fail: (call) =>
+        call.system === OBVIOUS_SYSTEM ? new Error('the subscription is busy') : undefined,
+    });
+
+    const stopped = await conveyWords(
+      request(
+        ports({
+          api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: sourcer,
+          model: failing.model,
+        }),
+        { target: 1 },
+      ),
+    );
+    expect(stopped).toMatchObject({ outcome: 'stopped' });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([]);
+
+    const { picker, excluded } = fakePicker(['ковадло', 'молот']);
+    const resumed = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer }), { target: 1 }),
+    );
+
+    expect(resumed).toMatchObject({ outcome: 'done', held: 2 });
+    expect(excluded[0]).toEqual([]);
   });
 
   it('sends an Example in another sense to a fix round, which rewrites it', async () => {

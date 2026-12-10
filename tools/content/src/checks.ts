@@ -1,8 +1,8 @@
 /**
  * The Word conveyor's two model checks (#2672), the ones a deterministic
- * gate cannot make, each one call per chunk:
+ * gate cannot make, each one call per pick round or chunk:
  *
- * - `obviousLemmas`, before the rewrite: which sourced Lemmas an ordinary
+ * - `obviousLemmas`, on a pick before any request: which Lemmas an ordinary
  *   adult speaker knows and uses, too obvious for a rare-word collection;
  * - `senseFlags`, after each gate round: which Examples of a rewritten draft
  *   show a sense none of its Definitions gives, as `sense:` flags the fix
@@ -125,16 +125,21 @@ async function ask<T>(
   }
 }
 
-/** The obvious Lemmas of a chunk's sourced drafts: draft file → the model's reason. */
+/** A picked Lemma the obvious check sees: the Lemma and what tells its sense apart, e.g. its part of speech and СУМ-11 article. */
+export interface Candidate {
+  readonly lemma: string;
+  readonly hint: string;
+}
+
+/** The obvious Lemmas of a pick, before any request: Lemma → the model's reason. */
 export async function obviousLemmas(
   model: Model,
-  drafts: readonly Draft[],
+  candidates: readonly Candidate[],
 ): Promise<CheckResult<string>> {
-  if (drafts.length === 0) return { ok: true, found: new Map() };
-  const lines = drafts.map((draft, index) => {
-    const { lemma, primaryDefinition } = textOf(draft);
-    return `${String(index + 1)}. ${lemma} — ${primaryDefinition ?? ''}`;
-  });
+  if (candidates.length === 0) return { ok: true, found: new Map() };
+  const lines = candidates.map(
+    ({ lemma, hint }, index) => `${String(index + 1)}. ${lemma} — ${hint}`,
+  );
   const asked = await ask(
     model,
     {
@@ -152,8 +157,8 @@ export async function obviousLemmas(
   if (!asked.ok) return asked;
   const found = new Map<string, string>();
   for (const { n, obvious, reason } of asked.value.words) {
-    const draft = drafts[n - 1];
-    if (obvious && draft !== undefined) found.set(basename(draft.file), reason);
+    const candidate = candidates[n - 1];
+    if (obvious && candidate !== undefined) found.set(candidate.lemma, reason);
   }
   return { ok: true, found };
 }
