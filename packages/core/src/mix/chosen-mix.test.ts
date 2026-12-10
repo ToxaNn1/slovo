@@ -275,6 +275,25 @@ describe('the Categories of Words chosen on «Теми»', () => {
     expect(places(app)['mind']).toBe('in');
   });
 
+  it('say once that a change carrying several taps could not be kept', async () => {
+    const time = fakeSchedule();
+    const { app, writes } = await open({ schedule: time.schedule });
+    writes.failing = true;
+    const failures: unknown[] = [];
+
+    for (const [id, inMix] of [
+      ['mind', false],
+      ['home', false],
+      ['mind', true],
+    ] as const) {
+      app.chosenMix.chooseCategories([id], inMix).catch((error: unknown) => failures.push(error));
+    }
+    await time.pass();
+
+    expect(failures).toHaveLength(1);
+    expect(app.mix.state.categoryIds).toEqual(['body', 'mind', 'home']);
+  });
+
   it('settle a choice of no Categories at once, changing nothing in the Mix', async () => {
     const time = fakeSchedule();
     const { app, told } = await open({ schedule: time.schedule });

@@ -43,13 +43,12 @@ export const collectionMarks = [
 
 /**
  * The spacing of the Profile's blocks above the reader's name (`SlovoApp`
- * profile): the head's top and bottom, how far the cards reach past the 20
+ * profile): the head's bottom (its top is `tabTitleTop`), how far the cards reach past the 20
  * of the rest (a card stands 16 from the edge), the Streak's top, the lift of
  * the words beside it, the calendar's top, the Badges' top and the gap from
  * their heading to the first family.
  */
 export const profileScreen = {
-  headTop: 10,
   headBottom: 16,
   cardOutdent: 4,
   streakTop: 24,
@@ -650,6 +649,10 @@ export const profileTypeRoles = {
   ladderCaption: withTextSize('number', role('ui', '600', 12, 14)),
   /** The Profile's giant red Streak, set solid as on `SlovoApp` profile (60/.9). */
   profileStreak: withTextSize('fixed', role('word', '900', 60, 54, -2)),
+  /** The Best Streak's number in its tile beside the giant Streak: `screenTitle` that keeps its size, so the tile keeps its box. */
+  profileRecordNumber: withTextSize('fixed', role('word', '900', 26, 26, -1, 'uppercase')),
+  /** «РЕКОРД» under the Best Streak's number: `eyebrow` that keeps its size inside the tile. */
+  profileRecordLabel: withTextSize('fixed', role('word', '700', 12, 14.2, 2, 'uppercase')),
   /** «Відзнаки» over the Profile's Badges (`SlovoApp` profile). */
   profileBadgesHeading: role('word', '800', 15, 15),
   /** The words beside the Profile's giant Streak. */

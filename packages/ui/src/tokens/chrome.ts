@@ -86,10 +86,16 @@ export const chipDrawing = {
   fillDuration: 200,
 } as const;
 
+/**
+ * The space over a tab's title, under the status bar: the first screen of
+ * every tab (the Games, the Mix, Saved, the Profile) sets the top of its
+ * title this far down, as a screen with a `BackHeader` does, so the title
+ * stays at one height as the reader moves between the tabs.
+ */
+export const tabTitleTop = space[2];
+
 /** The Saved screen's header (board 09, screen 72): title, search field and tabs. */
 export const savedHeader = {
-  /** The space over the title, under the status bar. */
-  top: 6,
   /** The gap between the title, the search field and the tabs. */
   gap: 12,
   /** How wide the tab row fades out at its right edge. */

@@ -28,7 +28,8 @@ const CATEGORY_TAPS_SETTLE_MS = 600;
  * «Теми» (`enter`), the Cycle, the plan, the Feed and the Game, none of them on
  * screen, follow the Mix only once the reader leaves.
  *
- * Each choice resolves once the Mix kept it, and rejects when it could not.
+ * Each choice resolves once the Mix kept it, and rejects when it could not;
+ * of the Categories of Words kept in one change, only the first tap rejects.
  */
 export interface ChosenMix {
   /** What «Теми» draws: the Mix's screen with every choice standing; one object per change. */
@@ -186,8 +187,12 @@ export function openChosenMix({
         waiting.set(id, inMix);
         shown.set(id, inMix);
       }
+      // One change, one failure: the first tap a change carries hears that it could
+      // not be kept, and the taps after it settle with it, so a caller that logs a
+      // failure logs it once however many taps the change carries.
+      const first = asked === undefined;
       asked ??= deferred();
-      const { promise } = asked;
+      const promise = first ? asked.promise : asked.promise.catch(() => undefined);
       changed();
       cancelWait?.();
       if (schedule === undefined) void keepWaiting();

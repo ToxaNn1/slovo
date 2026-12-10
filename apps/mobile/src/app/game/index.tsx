@@ -9,7 +9,7 @@ import {
   GameRound,
   GamesTitle,
   gameHub,
-  rowPadding,
+  tabTitleTop,
   space,
   tightLineDrop,
   UndoToastProvider,
@@ -305,7 +305,7 @@ function TotalXp() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  modes: { paddingTop: rowPadding, paddingBottom: space[8] },
+  modes: { paddingTop: tabTitleTop, paddingBottom: space[8] },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
