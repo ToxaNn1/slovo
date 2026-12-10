@@ -43,7 +43,12 @@ import {
   loadWordfreq,
 } from './lemma-sources';
 import { defaultCacheDir, fetchBytes, fetchPage, systemClock } from './node-ports';
-import { HostUnreachableError, POLITE_INTERVAL_MS, PoliteClient } from './polite-client';
+import {
+  HostUnreachableError,
+  POLITE_INTERVAL_ENV,
+  PoliteClient,
+  politeInterval,
+} from './polite-client';
 import { contentSnapshot } from './snapshot';
 import { SOURCE_LANGUAGE } from './text';
 import { zipfOf } from './wordfreq';
@@ -129,7 +134,7 @@ async function main(): Promise<number> {
     fetchPage,
     systemClock,
     sources.cacheDir,
-    POLITE_INTERVAL_MS,
+    politeInterval(process.env[POLITE_INTERVAL_ENV]),
     log,
   );
   const inEsum = async (lemma: string) => {
