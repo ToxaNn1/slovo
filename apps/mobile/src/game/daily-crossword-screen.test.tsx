@@ -541,6 +541,19 @@ describe('the crossing Daily Crossword', () => {
     );
   });
 
+  // QA 10.12: a day solved with a Hint said a plain «Розгадано!».
+  it('heads a day solved with a Hint «Розгадано з підказками» on the solved screen', async () => {
+    await renderGame({
+      on: ['crosswordSolvedScreen', 'crosswordSolveTime'],
+      solvedElsewhere: { solveSeconds: 222, hinted: true },
+    });
+
+    await openFromCard();
+
+    expect(screen.getByText('Розгадано з підказками')).toBeOnTheScreen();
+    expect(screen.queryByText('Розгадано!')).toBeNull();
+  });
+
   it('shows «Розгадано!» and every letter for today solved on another device, with the solved screen off', async () => {
     await renderGame({ solvedElsewhere: { hinted: true } });
     await openFromCard();

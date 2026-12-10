@@ -163,7 +163,8 @@ describe('a Badge earned in a Game with the answer banner', () => {
     expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
     expect(screen.queryByTestId('badge-stamp')).toBeNull();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
-    await advance(POSTER_BEAT_MS);
+    // QA 10.12: a stamp 1.5 s in came down over the reader's first tap on «До ігор»; it lands within 0.6 s.
+    await advance(600);
     expect(screen.getByTestId('badge-stamp')).toBeOnTheScreen();
   });
 

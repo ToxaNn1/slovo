@@ -243,7 +243,7 @@ describe('the Quick Question on the Feed', () => {
     // A Definition of exactly 236 characters, its own for each Word.
     const definition = (index: number) =>
       `${String(index)} `
-        .concat('Той, хто довго й уважно добирає слова. '.repeat(7))
+        .concat('Той, хто довго й уважно добирає вирази. '.repeat(7))
         .slice(0, longest);
     // A draw that walks through the Quick Question's sources rather than always taking the first.
     let draws = 0;

@@ -105,7 +105,12 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
   const texts = strings.dailyCrossword;
   const inEffect = useEditionInEffect();
   const solvedScreen = inEffect.isFeatureEnabled('crosswordSolvedScreen');
-  const solvedText = solvedScreen ? texts.solvedScreen.title : texts.solved;
+  // A day solved with a Hint says so (QA 10.12).
+  const solvedText = solvedScreen
+    ? solve?.hinted === true
+      ? texts.solvedScreen.titleHinted
+      : texts.solvedScreen.title
+    : texts.solved;
 
   useEffect(() => {
     if (!solved) return;
@@ -149,8 +154,8 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
 }
 
 /**
- * The solved screen of the crossing Daily Crossword: «Розгадано!»
- * with the Solve time and the Mascot celebrating, the grid with no letter and
+ * The solved screen of the crossing Daily Crossword: «Розгадано!», or
+ * «Розгадано з підказками» after a Hint, with the Solve time and the Mascot celebrating, the grid with no letter and
  * the share line. «Поділитися» opens the share sheet with the share line and
  * the grid in squares, then says «Скопійовано. Жодної літери — тільки клини.»;
  * «До ігор» goes to the Games hub.
@@ -176,6 +181,7 @@ function CrossingCrosswordSolved({
     >
       <CrosswordSolvedPoster
         time={share.time}
+        hinted={solve.hinted}
         grid={share.grid}
         share={share}
         onShare={() => {

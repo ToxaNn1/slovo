@@ -145,7 +145,13 @@ export function RoundCard({
   // A long question, such as a Definition to guess the Word by, takes the text face at its full
   // size in a Quick Question too, and scrolls in its card, rather than shrink the display face.
   const long = Array.from(prompt).length > DISPLAY_MOST;
-  const promptRole: TypeRole =
+  // The Round whose question ran past its room in the scroll: it takes the smaller face from then on.
+  const [overflowed, setOverflowed] = useState<number>();
+  const tight =
+    look.questionScrolls !== undefined &&
+    quickQuestion === undefined &&
+    overflowed === look.questionScrolls.round;
+  const fullRole: TypeRole =
     quickQuestion !== undefined
       ? long
         ? 'roundPrompt'
@@ -153,6 +159,9 @@ export function RoundCard({
       : look.questionFace === 'text' || (look.questionFace === 'byLength' && long)
         ? 'roundPrompt'
         : 'roundQuestion';
+  // A question in the text face too tall for its room, such as a long Definition on iPhone SE,
+  // steps down to the long options' face, so it reads whole or nearly so before it scrolls (QA 10.12).
+  const promptRole: TypeRole = tight && fullRole === 'roundPrompt' ? 'roundOptionLong' : fullRole;
   // A short question takes two lines at most and a longer one three, so it never towers over the options.
   const promptLines =
     promptRole === 'roundQuestion'
@@ -195,8 +204,8 @@ export function RoundCard({
             typeRole={promptRole}
             // A prompt too big for its lines takes a lower step of the cards' one title
             // scale; on the ground the text face already sets a long one.
-            lines={promptRole === 'roundPrompt' ? undefined : promptLines}
-            stepped={promptRole !== 'roundPrompt'}
+            lines={fullRole === 'roundPrompt' ? undefined : promptLines}
+            stepped={fullRole !== 'roundPrompt'}
             {...roleTextSize(promptRole)}
             style={[
               typeStyle(promptRole, tokens),
@@ -259,14 +268,25 @@ export function RoundCard({
   );
   if (look.questionScrolls === undefined || quickQuestion !== undefined) return drawn;
   // A new Round's question is a new scroll, so it starts at its top, whatever the one before scrolled to.
-  return <QuestionScroll key={look.questionScrolls.round}>{drawn}</QuestionScroll>;
+  const { round } = look.questionScrolls;
+  return (
+    <QuestionScroll
+      key={round}
+      onOverflow={() => {
+        setOverflowed(round);
+      }}
+    >
+      {drawn}
+    </QuestionScroll>
+  );
 }
 
 /**
  * A question as tall as itself, down to the room the Round leaves it over the options. One taller
- * than its room flashes the scroll indicator once as it shows, so the reader sees there is more.
+ * than its room says so once, to step down its face, and flashes the scroll indicator once as it
+ * shows, so the reader sees there is more.
  */
-function QuestionScroll({ children }: { children: ReactNode }) {
+function QuestionScroll({ children, onOverflow }: { children: ReactNode; onOverflow: () => void }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [room, setRoom] = useState(0);
   const [content, setContent] = useState(0);
@@ -275,8 +295,9 @@ function QuestionScroll({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!overflows || flashed.current) return;
     flashed.current = true;
+    onOverflow();
     scroll.current?.flashScrollIndicators();
-  }, [overflows]);
+  }, [overflows, onOverflow]);
   return (
     <ScrollView
       ref={scroll}

@@ -65,10 +65,11 @@ export const CELEBRATION_MS = 4000;
 
 /**
  * How long a Game's «ФІНІШ» poster stands alone before a Badge earned in the
- * Game is stamped over it: its entrance and a beat to read it (owner decision
- * 08.12).
+ * Game is stamped over it: its entrance and a short beat (owner decision
+ * 08.12), short enough that the stamp lands before the reader reaches for
+ * «До ігор» and never takes that tap (QA 10.12).
  */
-export const POSTER_BEAT_MS = 1500;
+export const POSTER_BEAT_MS = 600;
 
 /** The state the Mascot is drawn in at each moment it shows in. */
 const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
