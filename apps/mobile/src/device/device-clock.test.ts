@@ -1,15 +1,16 @@
 import { systemClock } from '@slovo/core';
-import { getCalendars } from 'expo-localization';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deviceClock, shiftDeviceClock } from './device-clock';
 
-vi.mock('expo-localization', () => ({ getCalendars: vi.fn() }));
+/**
+ * The calendars the device reports. Typed wider than `getCalendars`, which
+ * promises one at least: the device is not held to that promise.
+ */
+const getCalendars = vi.hoisted(() => vi.fn<() => readonly { timeZone: string | null }[]>());
+vi.mock('expo-localization', () => ({ getCalendars }));
 
-const calendars = (timeZone: string | null) =>
-  vi
-    .mocked(getCalendars)
-    .mockReturnValue([{ timeZone } as ReturnType<typeof getCalendars>[number]]);
+const calendars = (timeZone: string | null) => getCalendars.mockReturnValue([{ timeZone }]);
 
 /** Each test starts an hour after the one before, so no zone read by another stands. */
 let start = Date.UTC(2026, 9, 22, 9);
@@ -24,7 +25,7 @@ describe('the device clock', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     start += 60 * 60 * 1000;
     at(0);
-    vi.mocked(getCalendars).mockClear();
+    getCalendars.mockClear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -61,6 +62,11 @@ describe('the device clock', () => {
 
   it('falls back to the system clock when the device reports no time zone', () => {
     calendars(null);
+    expect(deviceClock.timeZone()).toBe(systemClock.timeZone());
+  });
+
+  it('falls back to the system clock when the device reports no calendar', () => {
+    getCalendars.mockReturnValue([]);
     expect(deviceClock.timeZone()).toBe(systemClock.timeZone());
   });
 

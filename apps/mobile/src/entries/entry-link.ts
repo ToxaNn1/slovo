@@ -5,11 +5,11 @@ import { EDITION_PARAM } from '../edition/edition-link';
 import { APP_INTENT_PARAM, APP_INTENT_ROUTES, APP_INTENTS, type AppIntent } from './app-intents';
 
 /**
- * The path of an Entry on any of its routes: from a link, the Game, Favorites,
- * History, Learning or a Collection.
+ * The path of an Entry on any of its routes: from a link, the Game, Search,
+ * Favorites, History, Learning, the Word of the Day archive or a Collection.
  */
 const entryPath =
-  /^\/(?:entry|game|saved\/(?:favorites|history|learning)|saved\/collections\/[^/]+)\/[^/]+$/;
+  /^\/(?:entry|game|search|saved\/(?:favorites|history|learning|words-of-the-day)|saved\/collections\/[^/]+)\/[^/]+$/;
 
 /** A path under `/c`, where a Collection Link opens as `/c/<id>`. */
 const collectionLinksPath = /^\/c(?:\/|$)/;

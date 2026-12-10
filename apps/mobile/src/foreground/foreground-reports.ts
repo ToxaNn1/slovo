@@ -17,7 +17,9 @@ export interface ForegroundReports {
   /**
    * Tells `hear` each moment with what `opening` opened: `launch` once it is
    * open, after any retries, and every moment after, with what it reopened
-   * once a reopen ends. Nothing is told before: the launch covers it. A
+   * once a reopen ends. Nothing is told before: the launch covers it, and
+   * a launch in the background, after the app went there, is followed by
+   * the background, so each launch or return has its background. A
    * reopen is no moment: whoever reopens does what the launch did. Each
    * listener picks the moments it acts on; `hear` must not throw.
    */
@@ -58,15 +60,20 @@ export function reportForeground({
   let stopWaiting = everyNextLocalDay(clock, newDay);
   // Away from the foreground: in the background, or not yet in the foreground at all.
   let away = appState.currentState !== 'active';
+  // In the background, told or launched there, and no return since: a listener whose opening opens now
+  // hears the background after its launch.
+  let inBackground = appState.currentState === 'background';
   const subscription = appState.addEventListener('change', (next) => {
     if (next === 'active' && away) {
       away = false;
+      inBackground = false;
       tell('return');
       // Timers stop in the background, so the foreground starts the wait again.
       stopWaiting();
       stopWaiting = everyNextLocalDay(clock, newDay);
     } else if (next === 'background' && !away) {
       away = true;
+      inBackground = true;
       tell('background');
     }
   });
@@ -82,6 +89,8 @@ export function reportForeground({
           if (state.status === 'ready') hear(state.value, moment);
         });
         hear(value, 'launch');
+        // The background came before the opening opened: tell it, so the launch has its end.
+        if (inBackground) hear(value, 'background');
       });
     },
     stop() {

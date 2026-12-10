@@ -9,6 +9,8 @@ import EntryFromLinkScreen from '../app/entry/[entryId]';
 import FavoriteEntryScreen from '../app/saved/favorites/[entryId]';
 import HistoryEntryScreen from '../app/saved/history/[entryId]';
 import LearningEntryScreen from '../app/saved/learning/[entryId]';
+import WordOfTheDayEntryScreen from '../app/saved/words-of-the-day/[entryId]';
+import SearchEntryScreen from '../app/search/[entryId]';
 import { editionStrings } from '../edition/edition';
 import { APP_INTENT_ROUTES } from './app-intents';
 import { createOutsideLinks } from './entry-link';
@@ -116,6 +118,8 @@ async function renderApp({
       'saved/favorites/[entryId]': FavoriteEntryScreen,
       'saved/history/[entryId]': HistoryEntryScreen,
       'saved/learning/[entryId]': LearningEntryScreen,
+      'saved/words-of-the-day/[entryId]': WordOfTheDayEntryScreen,
+      'search/[entryId]': SearchEntryScreen,
       // The recipient sheet needs the composition; its own test draws it.
       'c/[linkId]': () => <Text>Recipient sheet</Text>,
     },
@@ -179,12 +183,25 @@ describe('a link from outside the app', () => {
     ['Favorites', 'saved/favorites', editionStrings.favorites.title],
     ['History', 'saved/history', editionStrings.history.title],
     ['Learning', 'saved/learning', editionStrings.learning.title],
+    [
+      'the Word of the Day archive',
+      'saved/words-of-the-day',
+      editionStrings.wordOfTheDayArchive.title,
+    ],
   ])('to an Entry of %s opens it without the label it names', async (_, route, title) => {
     const app = await renderApp();
     await app.open(`slovo://${route}/w_bevz/?back=Вхід&from=widget`);
 
     expect(app.pathname()).toBe(`/${route}/w_bevz`);
     expect(entryScreen()).toBe(`${title} | inside`);
+  });
+
+  it('to an Entry of Search opens it without the label it names', async () => {
+    const app = await renderApp();
+    await app.open('slovo://search/w_bevz?back=Вхід');
+
+    expect(app.pathname()).toBe('/search/w_bevz');
+    expect(entryScreen()).toBe(`${editionStrings.search.title} | search`);
   });
 
   it('from the widget, with the key of its snapshot, opens the Entry as from the widget', async () => {

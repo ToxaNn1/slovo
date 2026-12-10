@@ -44,7 +44,11 @@ async function evictRetiredMedia(
   }
 }
 
-/** Opens a pack, refusing one of another Edition than the app; a refused pack is closed. */
+/**
+ * Opens a pack, refusing one of another Edition than the app; a refused pack
+ * is closed. `openLaunchPack` tells a failure of the moment from a pack that is
+ * missing or broken.
+ */
 async function open(name: string): Promise<OpenedPack<PackReader>> {
   const db = await openDatabaseAsync(name);
   try {

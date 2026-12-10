@@ -345,6 +345,22 @@ describe('a Collection in the board style', () => {
     expect(app.pathname()).toBe('/saved/collections');
   });
 
+  it('goes to Collections for a Collection the reader has not', async () => {
+    const app = await renderCollection('c_unknown');
+
+    expect(app.pathname()).toBe('/saved/collections');
+    expect(screen.getByText('Collections')).toBeOnTheScreen();
+  });
+
+  it('goes to Collections once the Collection is deleted elsewhere', async () => {
+    const id = await collectionOf(['w_one']);
+    const app = await renderCollection(id);
+
+    await settle(() => composition.collections.delete(id));
+
+    expect(app.pathname()).toBe('/saved/collections');
+  });
+
   it('says an empty Collection is empty, with no share at the foot', async () => {
     const id = await collectionOf([]);
     await renderCollection(id);

@@ -19,7 +19,7 @@ function deviceTimeZone(): string {
   if (lastRead !== undefined && Math.abs(at - lastRead.at) < TIME_ZONE_STANDS_MS) {
     return lastRead.timeZone;
   }
-  const timeZone = getCalendars()[0].timeZone ?? systemClock.timeZone();
+  const timeZone = getCalendars().at(0)?.timeZone ?? systemClock.timeZone();
   lastRead = { timeZone, at };
   return timeZone;
 }
@@ -47,7 +47,7 @@ export function shiftDeviceClock(ms: number): void {
  * The clock the app runs on: the system time, and the time zone from the
  * device's calendar settings (`expo-localization`), so the local day follows
  * the zone the device is in. It falls back to the system clock's zone when
- * the device reports none. A development build can shift it
+ * the device reports none, or no calendar at all. A development build can shift it
  * (`shiftDeviceClock`).
  */
 export const deviceClock: Clock = {
