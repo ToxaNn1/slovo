@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { testComparison } from '../../test-support';
-import { holdsRootOf, lengthsFit, nearlySame, sharesRoot } from './kinship';
+import { holdsRootOf, lengthsFit, looksAlike, nearlySame, sharesRoot } from './kinship';
 
 describe('two words that share a root', () => {
   it.each([
@@ -20,6 +20,26 @@ describe('two words that share a root', () => {
     ['байдикувати', 'мандрівка'],
   ])('«%s» and «%s» share none', (one, other) => {
     expect(sharesRoot(testComparison, one, other)).toBe(false);
+  });
+});
+
+describe('two words that look alike (QA 10.12)', () => {
+  it.each([
+    ['відсіля', 'відтіля'],
+    ['Відсіля', 'відтіля'],
+    ['невдача', 'невдаха'],
+    ['кобза', 'кобзи'],
+  ])('«%s» and «%s» look alike', (one, other) => {
+    expect(looksAlike(testComparison, one, other)).toBe(true);
+  });
+
+  it.each([
+    ['відсіля', 'вирій'],
+    ['кобза', 'оброк'],
+    ['мов', 'мох'],
+    ['відтіля', 'звідусіль'],
+  ])('«%s» and «%s» do not', (one, other) => {
+    expect(looksAlike(testComparison, one, other)).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { TextComparison } from '../../text/text-comparison';
+import { nearlyAlike } from './letters';
 
 /** What the kinship of two texts reads of the Edition's text comparison. */
 export type KinshipComparison = Pick<TextComparison, 'lowerCase'>;
@@ -33,6 +34,21 @@ function longestSharedRun(one: string, other: string): number {
 export function sharesRoot(comparison: KinshipComparison, one: string, other: string): boolean {
   const run = longestSharedRun(comparison.lowerCase(one), comparison.lowerCase(other));
   return run >= ROOT_LETTERS && run * 2 >= Math.min(one.length, other.length);
+}
+
+/** The fewest letters of the shorter word for a letter or two apart to read as a look-alike, not as two short words. */
+const LOOK_ALIKE_LETTERS = 5;
+
+/**
+ * Whether two words look alike: in lower case, of five letters or more, a
+ * few letters apart at most (see `nearlyAlike`), a root of their own shared
+ * or not («відсіля», «відтіля»). A reader tells the right one by its look,
+ * so a Round only puts two such words side by side when nothing else is
+ * left (QA 10.12).
+ */
+export function looksAlike(comparison: KinshipComparison, one: string, other: string): boolean {
+  if (Math.min(one.length, other.length) < LOOK_ALIKE_LETTERS) return false;
+  return nearlyAlike(comparison.lowerCase(one), comparison.lowerCase(other));
 }
 
 /** The words of a text, in lower case: its runs of letters and marks. */

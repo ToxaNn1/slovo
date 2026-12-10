@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { SynonymRow } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
-import { seededRandom, synonymRow, testComparison, testEdition, tip, word } from '../test-support';
+import {
+  idiom,
+  seededRandom,
+  synonymRow,
+  testComparison,
+  testEdition,
+  tip,
+  word,
+} from '../test-support';
 import type { RoundContent } from './game-mode';
 import { guessWord } from './guess-word';
 import { survivalMode } from './survival-mode';
@@ -53,6 +61,18 @@ describe('a Word Round of «Вгадай слово»', () => {
 
     expect(content.prompt).toBe('A string instrument.');
     expect(content.labelKind).toBeUndefined();
+  });
+
+  it('lets the gap end a sentence with no period of its own after it (QA 10.12)', () => {
+    const last = word('w_кобза', {
+      examples: [{ text: 'Над усе він любив свою кобза.' }],
+      primaryDefinition: 'A string instrument.',
+    });
+
+    expect(roundFor(last, [last, bandura, ...fillers], { round: 6 })).toMatchObject({
+      prompt: 'Над усе він любив свою …',
+      gap: { start: 23, end: 24 },
+    });
   });
 
   it('puts a gap in the first Example that holds the Lemma once and no other word of its root', () => {
@@ -153,6 +173,52 @@ describe('the Word Distractors that share a root (QA 10.12)', () => {
     const answer = word('w_ойконім');
     for (const seed of SEEDS)
       expect(textsOf(roundFor(answer, [answer, ...kin], { seed }))).toHaveLength(4);
+  });
+});
+
+describe('the Word Distractors that look like an option (QA 10.12)', () => {
+  /** The options' texts without their Stress marks. */
+  const plainOf = (content: RoundContent | undefined) =>
+    textsOf(content).map((text) => text.replaceAll('\u0301', ''));
+
+  it('offer none a letter apart from the answer while others are left', () => {
+    const answer = word('w_відсіля');
+    const alike = word('w_відтіля');
+    for (const seed of SEEDS) {
+      const texts = plainOf(roundFor(answer, [answer, alike, ...fillers], { seed }));
+      expect(texts.some((text) => text.includes('відт'))).toBe(false);
+    }
+  });
+
+  it('offer no two a letter apart from each other while others are left', () => {
+    const answer = word('w_кобза');
+    const pair = ['w_відсіля', 'w_відтіля'].map((id) => word(id));
+    for (const seed of SEEDS) {
+      const texts = plainOf(roundFor(answer, [answer, ...pair, ...fillers], { seed }));
+      expect(texts.filter((text) => text.startsWith('від')).length).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('an idiom Round of «Вгадай слово» (QA 10.12)', () => {
+  const asked = idiom('i_ladan', {
+    expression: 'на ладан дихати',
+    primaryDefinition: 'Бути при смерті.',
+  });
+  const idioms = [
+    asked,
+    idiom('i_byk', { expression: 'Брати бика за роги', primaryDefinition: 'Діяти рішуче.' }),
+    idiom('i_vukha', { expression: 'Вуха вʼянуть', primaryDefinition: 'Гидко слухати.' }),
+    idiom('i_kashi', { expression: 'Каші не звариш', primaryDefinition: 'Не домовишся.' }),
+  ];
+
+  it('opens every option with a capital, so case gives no answer away', () => {
+    for (const seed of SEEDS) {
+      const content = pickOf(roundFor(asked, idioms, { seed }));
+      for (const { text } of content.options)
+        expect(text.charAt(0)).toBe(text.charAt(0).toUpperCase());
+      expect(content.options[content.correct]?.text).toBe('На ладан дихати');
+    }
   });
 });
 

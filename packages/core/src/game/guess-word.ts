@@ -18,6 +18,7 @@ import {
   ownDistractorKey,
   pickDistractors,
   pickOptions,
+  looksAlike,
   sharesRoot,
 } from './distractors';
 import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
@@ -133,11 +134,18 @@ const wordOptions = {
   keyOf: ({ lemma }: Word) => lemma,
 };
 
-/** An idiom's option, its expression, which carries no Stress. */
-const idiomOptions = {
-  optionOf: ({ expression }: Idiom): RoundOption => ({ text: expression, stressedVowels: [] }),
+/**
+ * An idiom's option, its expression opening with a capital, which carries no
+ * Stress: the content writes some in lower case, and the one option that
+ * opens in another case gives the answer away (QA 10.12).
+ */
+const idiomOptionsOf = (comparison: TextComparison) => ({
+  optionOf: ({ expression }: Idiom): RoundOption => ({
+    text: comparison.upperCase(expression.charAt(0)) + expression.slice(1),
+    stressedVowels: [],
+  }),
   keyOf: ({ expression }: Idiom) => expression,
-};
+});
 
 /** An idiom proper: a place name never plays. */
 const isIdiomProper = (entry: Entry): entry is Idiom =>
@@ -185,8 +193,10 @@ function gapIn(
     // The Lemma once more, or another word of its root, would show the answer (QA 10.12).
     const rest = `${text.slice(0, found.start)} ${text.slice(found.end)}`;
     if (holdsRootOf(comparison, rest, word.lemma)) continue;
+    // The gap's own dots end the sentence: a period after them would read as a fourth (QA 10.12).
+    const after = text.slice(found.end).replace(/^\.(?!\.)/u, '');
     return {
-      prompt: `${text.slice(0, found.start)}${GAP}${text.slice(found.end)}`,
+      prompt: `${text.slice(0, found.start)}${GAP}${after}`,
       highlight: { start: found.start, end: found.start + GAP.length },
       example,
     };
@@ -381,9 +391,13 @@ export const guessWord: GameMode = {
         readAsFitting(asked, readingOf(comparison, word)),
       );
       const gap = gapIn(answer, round, comparison);
-      // A Lemma of the answer's root, of another option's or of the sentence asked reads as a hint.
+      // A Lemma of the answer's root or like it, of another option's or of the sentence asked reads as a hint.
       const shunned = (other: Word, picked: readonly Word[]) =>
-        [answer, ...picked].some(({ lemma }) => sharesRoot(comparison, lemma, other.lemma)) ||
+        [answer, ...picked].some(
+          ({ lemma }) =>
+            sharesRoot(comparison, lemma, other.lemma) ||
+            looksAlike(comparison, lemma, other.lemma),
+        ) ||
         (gap !== undefined && holdsRootOf(comparison, gap.prompt, other.lemma));
       return roundOf(
         answer,
@@ -402,7 +416,7 @@ export const guessWord: GameMode = {
         isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition),
     );
     // Two idioms of one meaning would leave the reader two right answers to choose from.
-    return roundOf(answer, shuffled(others, random), idiomOptions, random, {
+    return roundOf(answer, shuffled(others, random), idiomOptionsOf(comparison), random, {
       shunned: (other, picked) =>
         [answer, ...picked].some(({ primaryDefinition }) =>
           nearlySame(comparison, primaryDefinition, other.primaryDefinition),

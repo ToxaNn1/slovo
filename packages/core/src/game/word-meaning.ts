@@ -10,6 +10,7 @@ import {
   nearlySame,
   optionsOf,
   pickDistractors,
+  looksAlike,
   sharesRoot,
 } from './distractors';
 import type { RoundContent, RoundOption } from './game-mode';
@@ -95,6 +96,7 @@ export function wordMeaningRound({
   const shunned = (offer: { shown: string; lemma: string }, picked: readonly { shown: string }[]) =>
     !lengthsFit(right, offer.shown) ||
     sharesRoot(comparison, answer.lemma, offer.lemma) ||
+    looksAlike(comparison, answer.lemma, offer.lemma) ||
     holdsRootOf(comparison, offer.shown, answer.lemma) ||
     [right, ...picked.map(({ shown }) => shown)].some((option) =>
       nearlySame(comparison, option, offer.shown),
