@@ -135,72 +135,106 @@ async function shareFromMenu() {
   await settle();
 }
 
+const sheetStrings = editionStrings.collections.shareSheet;
+
+/** Taps «Поділитися» on the share sheet. */
+async function shareOnSheet() {
+  await fireEvent.press(screen.getByTestId('collections-share-sheet-share'));
+}
+
 /** The toast's message, waited for while the tries go on, since it leaves 4 s after it shows. */
 async function toast() {
-  await fireEvent.press(screen.getByTestId('collections-menu-share'));
+  await shareFromMenu();
+  await shareOnSheet();
   return screen.findByTestId('undo-toast-message', {}, { timeout: 10_000 });
 }
 
 describe('«Поділитися посиланням» in the menu a long press on a Collection’s card opens', () => {
-  it('opens the share sheet with the new link, whose «Поділитися» shares «Колекція «Осінь» у SLOVO: …»', async () => {
+  it('opens the share sheet at once and makes no link', async () => {
     const autumn = await collection('Осінь', ['w_kvasha', 'w_buzok']);
     await openMenuOf(autumn);
 
     expect(screen.getByRole('button', { name: strings.share })).toBeEnabled();
     await shareFromMenu();
 
-    expect(api.collectionLinks.made).toEqual([
-      { edition: 'uk', name: 'Осінь', entryIds: ['w_buzok', 'w_kvasha'] },
-    ]);
-    expect(screen.getByTestId('collections-share-sheet-link')).toHaveTextContent(
-      'slovo.example/uk/c/link000001',
-    );
-    await fireEvent.press(
-      screen.getByRole('button', { name: editionStrings.collections.shareSheet.share }),
-    );
-    // The share sheet slides away first, then the system Share opens.
+    expect(screen.getByText(sheetStrings.snapshot)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: sheetStrings.share })).toBeEnabled();
+    expect(api.calls).toHaveLength(0);
+    expect(api.collectionLinks.made).toEqual([]);
+  });
+
+  it('makes no link when the sheet is cancelled', async () => {
+    const autumn = await collection('Осінь', ['w_kvasha']);
+    await openMenuOf(autumn);
+    await shareFromMenu();
+
+    await fireEvent.press(screen.getByRole('button', { name: sheetStrings.cancel }));
+    await settle();
+
+    expect(screen.queryByText(sheetStrings.snapshot)).not.toBeOnTheScreen();
+    expect(api.calls).toHaveLength(0);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('makes one link on «Поділитися» and shares «Колекція «Осінь» у SLOVO: …» once the sheet has slid away', async () => {
+    const autumn = await collection('Осінь', ['w_kvasha', 'w_buzok']);
+    await openMenuOf(autumn);
+    await shareFromMenu();
+
+    await shareOnSheet();
+    // The link comes, the share sheet slides away, then the system Share opens.
     await settle();
     await settle();
 
+    expect(api.collectionLinks.made).toEqual([
+      { edition: 'uk', name: 'Осінь', entryIds: ['w_buzok', 'w_kvasha'] },
+    ]);
     expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({
       message: 'Колекція «Осінь» у SLOVO: https://slovo.example/uk/c/link000001',
     });
+    expect(screen.queryByText(sheetStrings.snapshot)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
   });
 
-  it('asks for one link while the first is on its way, however often the menu shares', async () => {
+  it('keeps «Поділитися» busy and asks for one link while it is on its way, however often it is tapped', async () => {
     const autumn = await collection('Осінь', ['w_kvasha']);
     const release = api.hold();
     await openMenuOf(autumn);
     await shareFromMenu();
-    await fireEvent(screen.getByTestId(`collection-card-${autumn}`), 'longPress');
+
+    await shareOnSheet();
     await settle();
-    await shareFromMenu();
+    expect(screen.getByTestId('collections-share-sheet-share')).toBeBusy();
+    expect(screen.getByTestId('collections-share-sheet-share')).toBeDisabled();
+    await shareOnSheet();
+    await settle();
 
     release();
+    await settle();
     await settle();
 
     expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(1);
-    expect(screen.getByTestId('collections-share-sheet-link')).toHaveTextContent(
-      'slovo.example/uk/c/link000001',
-    );
+    expect(share).toHaveBeenCalledTimes(1);
   });
 
-  it('asks for the link of another Collection while the first is on its way', async () => {
+  it('drops the link that comes after the sheet was cancelled', async () => {
     const autumn = await collection('Осінь', ['w_kvasha']);
-    const winter = await collection('Зима', ['w_kvasha']);
     const release = api.hold();
     await openMenuOf(autumn);
     await shareFromMenu();
-    await fireEvent(screen.getByTestId(`collection-card-${winter}`), 'longPress');
+    await shareOnSheet();
     await settle();
-    await shareFromMenu();
 
+    await fireEvent.press(screen.getByRole('button', { name: sheetStrings.cancel }));
+    await settle();
     release();
     await settle();
+    await settle();
 
-    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(2);
+    expect(screen.queryByText(sheetStrings.snapshot)).not.toBeOnTheScreen();
+    expect(share).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
   });
 
   it('is disabled on an empty Collection and shares nothing', async () => {
@@ -220,10 +254,12 @@ describe('«Поділитися посиланням» in the menu a long press
     api.online = false;
     await openMenuOf(autumn);
 
-    await fireEvent.press(screen.getByTestId('collections-menu-share'));
+    await shareFromMenu();
+    await shareOnSheet();
     const plate = await screen.findByTestId('offline-plate', {}, { timeout: 10_000 });
 
     expect(plate).toHaveTextContent('Немає зʼєднання. Спробуй пізніше.');
+    expect(screen.queryByText(sheetStrings.snapshot)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
     expect(api.collectionLinks.made).toEqual([]);
     expect(share).not.toHaveBeenCalled();

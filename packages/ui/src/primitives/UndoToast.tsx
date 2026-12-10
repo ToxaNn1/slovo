@@ -68,6 +68,12 @@ const PLATE_IN = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
+/** A toast with an undo fades out in place, so its undo stays under the finger. */
+const UNDO_OUT = {
+  duration: undoToast.leaves,
+  easing: Easing.linear,
+  reduceMotion: ReduceMotion.Never,
+};
 /** The plate sinks back as it fades out. */
 const PLATE_OUT = {
   duration: plateToast.leaves,
@@ -323,7 +329,9 @@ function noClose() {
  * slanting in. It comes in from the left, straightening as it comes. The
  * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s,
  * then sinks back as it fades out and keeps its place a moment longer, so a
- * late tap meant for its action never opens the row under it. A toast with
+ * late tap meant for its action never opens the row under it; the ink toast
+ * with an undo fades out in place and holds the same way. While a finger is
+ * down on its action, it waits for the finger to lift. A toast with
  * an action shows a bar along its foot that runs down while it stays. With
  * Reduce Motion either fades in place and out, with no bar. With VoiceOver on, VoiceOver moves to it and reads it, and a toast with
  * an undo or an action stays until the reader takes it or dismisses the toast with the
@@ -357,12 +365,29 @@ function UndoToast({
   const left = useSharedValue(1);
   /** Whether the bar runs: not with VoiceOver, which keeps an action's toast until it is taken. */
   const [counting, setCounting] = useState(false);
-  /** Whether the plate is sinking away on time. */
+  /** Whether the toast is fading or sinking away on time. */
   const [leaving, setLeaving] = useState(false);
+  /** 1 while it shows, 0 once an ink toast with an undo has faded away. */
+  const staying = useSharedValue(1);
+  /** Whether a finger is down on its action, and whether its time ran out meanwhile. */
+  const held = useRef({ down: false, due: false });
   function close() {
     onDismiss(id);
   }
-  const closeEvent = useEffectEvent(close);
+  /** Closes on time, or once the finger held on its action lifts. */
+  function closeOnTime() {
+    if (held.current.down) held.current.due = true;
+    else close();
+  }
+  const closeEvent = useEffectEvent(closeOnTime);
+  const hold = () => {
+    held.current.down = true;
+  };
+  // The press, if the finger lifted on the action, comes right after; the close waits a turn for it.
+  const lift = () => {
+    held.current.down = false;
+    if (held.current.due) schedule(close, 0);
+  };
   // Read when the toast comes in; a later change of Reduce Motion moves nothing.
   const plate = 'look' in content;
   const comeIn = useEffectEvent(() => {
@@ -371,8 +396,8 @@ function UndoToast({
   const hasAction = 'onUndo' in content || (plate && content.action !== undefined);
   const lasts = plate ? plateToast.lasts : 'brief' in content ? BRIEF_TOAST_MS : TOAST_MS;
   const timeOut = useEffectEvent(() => {
-    if (plate) setLeaving(true);
-    else close();
+    if (plate || hasAction) setLeaving(true);
+    else closeOnTime();
   });
   const startCountdown = useEffectEvent(() => {
     if (!hasAction || reduceMotion) return;
@@ -384,7 +409,8 @@ function UndoToast({
     });
   });
   const sinkAway = useEffectEvent(() => {
-    shown.value = withTiming(0, reduceMotion ? REDUCED_FADE : PLATE_OUT);
+    if (plate) shown.value = withTiming(0, reduceMotion ? REDUCED_FADE : PLATE_OUT);
+    else staying.value = withTiming(0, reduceMotion ? REDUCED_FADE : UNDO_OUT);
   });
 
   useEffect(() => {
@@ -420,11 +446,14 @@ function UndoToast({
   useEffect(() => {
     if (!leaving) return;
     sinkAway();
-    // Its action stays live while it sinks and holds, so a late tap undoes instead of opening what lies under it.
-    return schedule(() => {
-      closeEvent();
-    }, plateToast.leaves + plateToast.holds);
-  }, [leaving, schedule]);
+    // Its action stays live while it leaves and holds, so a late tap undoes instead of opening what lies under it.
+    return schedule(
+      () => {
+        closeEvent();
+      },
+      plate ? plateToast.leaves + plateToast.holds : undoToast.leaves + undoToast.holds,
+    );
+  }, [leaving, plate, schedule]);
 
   const tokens = useTokens();
   const key = useSchemeColors('light');
@@ -450,7 +479,7 @@ function UndoToast({
       return { opacity: shown.value, transform: [{ translateY: away * plateToast.rise }] };
     }
     return {
-      opacity: reduceMotion ? shown.value : 1,
+      opacity: (reduceMotion ? shown.value : 1) * staying.value,
       transform: [
         { translateX: away * undoToast.start.across * windowWidth },
         { skewX: `${String(away * undoToast.start.lean)}deg` },
@@ -474,11 +503,15 @@ function UndoToast({
           content={content}
           messageRef={messageRef}
           onAction={close}
+          onHold={hold}
+          onLift={lift}
           countdown={countdown}
         />
       ) : (
         <ToastFace message={content.message} messageRef={messageRef} countdown={countdown}>
-          {'onUndo' in content && <UndoButton {...content} onPress={close} />}
+          {'onUndo' in content && (
+            <UndoButton {...content} onPress={close} onHold={hold} onLift={lift} />
+          )}
         </ToastFace>
       )}
     </Animated.View>
@@ -554,11 +587,16 @@ function PlateFace({
   content,
   messageRef,
   onAction,
+  onHold,
+  onLift,
   countdown,
 }: {
   content: PlateToastContent;
   messageRef: Ref<HostInstance>;
   onAction: () => void;
+  /** A finger came down on the action, and lifted from it. */
+  onHold: () => void;
+  onLift: () => void;
   countdown: ReactNode;
 }) {
   const tokens = useTokens();
@@ -604,6 +642,8 @@ function PlateFace({
           accessibilityRole="button"
           accessibilityLabel={action.label}
           {...voice}
+          onPressIn={onHold}
+          onPressOut={onLift}
           onPress={() => {
             action.onPress();
             onAction();
@@ -632,7 +672,13 @@ function withQuotesHeld(message: string): string {
 }
 
 /** The toast's undo button: undoes what just happened, then closes the toast. */
-function UndoButton({ undoLabel, onUndo, onPress }: UndoToastContent & { onPress: () => void }) {
+function UndoButton({
+  undoLabel,
+  onUndo,
+  onPress,
+  onHold,
+  onLift,
+}: UndoToastContent & { onPress: () => void; onHold: () => void; onLift: () => void }) {
   const tokens = useTokens();
   const key = useSchemeColors('light');
   const { voice } = useEdition();
@@ -642,6 +688,8 @@ function UndoButton({ undoLabel, onUndo, onPress }: UndoToastContent & { onPress
       accessibilityRole="button"
       accessibilityLabel={undoLabel}
       {...voice}
+      onPressIn={onHold}
+      onPressOut={onLift}
       onPress={() => {
         onUndo();
         onPress();

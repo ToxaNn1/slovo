@@ -316,13 +316,6 @@ export const collectionMenu = {
   rowPaddingHorizontal: 16,
 } as const;
 
-/** The box of the Collection Link on its share sheet (board 09): height, corner, side padding. */
-export const collectionLinkBox = {
-  height: 56,
-  radius: 14,
-  paddingHorizontal: 16,
-} as const;
-
 /**
  * The name sheet of a Collection (board 09): the field's height, corner,
  * border and side padding, the gap between the input and the counter, the
@@ -585,8 +578,6 @@ export const profileTypeRoles = {
   collectionSheetMessage: role('ui', '500', 15, 21.6),
   /** The muted line of a Collection's share sheet (board 09). */
   collectionSheetNote: role('ui', '500', 15, 22),
-  /** The Collection Link in its box on the share sheet (board 09). */
-  collectionLink: role('ui', '600', 15, 15),
   /** The «soon» tag of a Settings row that a later version brings. */
   soonTag: withTextSize('number', role('ui', '700', 12, 14.2, 1.5, 'uppercase')),
   /** A Badge's symbol on its mark, at a 156-wide mark; the mark scales it to a third of its side. */

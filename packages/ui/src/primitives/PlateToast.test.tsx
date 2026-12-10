@@ -148,6 +148,26 @@ describe('the plate toast', () => {
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
+  it('waits for a finger held on its action, and runs it when the finger lifts', async () => {
+    const onPress = jest.fn();
+    const clock = handSchedule();
+    await openToast(
+      { look: 'plate', message: 'Deleted.', action: { label: 'Undo', onPress } },
+      clock.schedule,
+    );
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await fireEvent(undo, 'pressIn');
+    await clock.runAll();
+    await clock.runAll();
+
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+    await fireEvent(undo, 'pressOut');
+    await fireEvent.press(undo);
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
   it('runs a countdown bar down along its foot while its action waits', async () => {
     reduceMotion(false);
     await openToast(

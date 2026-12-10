@@ -129,12 +129,9 @@ describe('RailScreenCard', () => {
     expect(screen.getByLabelText(/^harbour, A safe place for ships\..* Known$/)).toBeTruthy();
   });
 
-  it('draws a Correction as its non-standard form, its Correction Type without bars and its standard forms', async () => {
+  it('draws a Correction without bars', async () => {
     await renderRow(correction, false);
 
-    expect(screen.getByText('shoby')).toBeTruthy();
-    expect(screen.getByText('Surzhyk')).toBeTruthy();
-    expect(screen.getByText('shchob · aby')).toBeTruthy();
     expect(screen.queryAllByTestId(/^row-bar-/)).toEqual([]);
     expect(screen.queryByTestId('row-known')).toBeNull();
   });
@@ -143,6 +140,15 @@ describe('RailScreenCard', () => {
     await renderRow(correction, true);
 
     expect(screen.getByTestId('row-known')).toHaveTextContent('Known');
+  });
+
+  it('shows a Correction as its row in a Collection does: the standard forms over «instead of» the non-standard one, its Correction Type between', async () => {
+    await renderRow(correction, false);
+
+    expect(screen.getByText('shchob · aby')).toBeTruthy();
+    expect(screen.getByText('Surzhyk')).toBeTruthy();
+    expect(screen.getByText('instead of shoby')).toBeTruthy();
+    expect(screen.queryByText('shoby')).toBeNull();
   });
 
   it('shows a Correction’s one standard form alone', async () => {

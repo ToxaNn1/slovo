@@ -56,7 +56,11 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
   const scroll = useListScroll<FlatList<Cell>>();
   const { list: listRef, onScroll } = scroll;
   const { create, rename, remove } = useCollectionChanges();
-  const { available: sharingAvailable, share, sheet: shareSheet } = useCollectionShareSheet();
+  const {
+    available: sharingAvailable,
+    open: openShareSheet,
+    sheet: shareSheet,
+  } = useCollectionShareSheet();
   const showToast = useUndoToast();
   const showUndo = useDeleteUndoToast();
   const haptics = useHaptics();
@@ -92,7 +96,7 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
       },
       remove: setDeleting,
       share: ({ id }) => {
-        share(id);
+        openShareSheet(id);
       },
     }),
   );

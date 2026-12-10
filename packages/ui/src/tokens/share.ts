@@ -82,6 +82,12 @@ export const shareCardDrawing = {
   /** Secondary text over the card: the reading text and the watermark. */
   subOpacity: 0.9,
   watermarkOpacity: 0.8,
+  /**
+   * The giant glyph behind the text, at this opacity: a faint mark, as the
+   * share board's subdued glyph, so the reading text that runs over it keeps
+   * its contrast (QA 10.12, «ліщина»).
+   */
+  giantAlpha: 0.22,
   /** A stat's chip, over red and over the dark ground. */
   chipAlpha: { light: 0.55, dark: 0.1 },
   chipRadius: 9,

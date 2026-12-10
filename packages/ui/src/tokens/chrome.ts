@@ -306,12 +306,17 @@ export const actionMenu = {
 
 /**
  * The undo toast: where it starts, in widths of the window, and how far it
- * leans; its red mark; its undo button, from the design, whose tap area is taller.
+ * leans; its red mark; its undo button, from the design, whose tap area is
+ * taller. A toast with an undo fades out in place over `leaves` milliseconds
+ * once its time is up and holds its place `holds` milliseconds more, its undo
+ * live, so a late tap undoes rather than lands on the row under it.
  */
 export const undoToast = {
   start: { across: -1.2, lean: -12 },
   mark: { width: 12, height: 22 },
   undoHeight: 38,
+  leaves: 400,
+  holds: 300,
 } as const;
 
 /** The Search button's size, the Stats pill's height beside it. */

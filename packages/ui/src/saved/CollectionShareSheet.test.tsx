@@ -17,12 +17,11 @@ const copy = {
   cancel: 'Cancel',
 };
 
-const URL = 'https://slovoapp.org/uk/c/abc123defg';
-
 async function renderSheet({
   canCopy = true,
-  url = URL,
-}: { canCopy?: boolean; url?: string } = {}) {
+  visible = true,
+  busy,
+}: { canCopy?: boolean; visible?: boolean; busy?: 'copy' | 'share' } = {}) {
   const onCopy = jest.fn();
   const onShare = jest.fn();
   const onClose = jest.fn();
@@ -30,7 +29,8 @@ async function renderSheet({
     <SafeAreaProvider initialMetrics={metrics}>
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <CollectionShareSheet
-          url={url}
+          visible={visible}
+          busy={busy}
           copy={copy}
           onCopy={canCopy ? onCopy : undefined}
           onShare={onShare}
@@ -43,12 +43,12 @@ async function renderSheet({
 }
 
 describe('CollectionShareSheet', () => {
-  it('shows the Collection Link without its scheme under the snapshot line', async () => {
+  it('shows its title and the snapshot line, with no link before one is asked for', async () => {
     await renderSheet();
 
     expect(screen.getByText('Share a link')).toBeOnTheScreen();
     expect(screen.getByText('As it was when shared.')).toBeOnTheScreen();
-    expect(screen.getByText('slovoapp.org/uk/c/abc123defg')).toBeOnTheScreen();
+    expect(screen.queryByText(/slovoapp\.org/)).toBeNull();
   });
 
   it('copies on its copy button', async () => {
@@ -84,8 +84,39 @@ describe('CollectionShareSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shows nothing with no link', async () => {
-    await renderSheet({ url: '' });
+  it('keeps the copy button busy while the link is asked for, and both actions take no tap', async () => {
+    const { onCopy, onShare } = await renderSheet({ busy: 'copy' });
+
+    const copyButton = screen.getByRole('button', { name: 'Copy the link' });
+    const shareButton = screen.getByRole('button', { name: 'Share' });
+    expect(copyButton).toBeBusy();
+    expect(shareButton).not.toBeBusy();
+    expect(copyButton).toBeDisabled();
+    expect(shareButton).toBeDisabled();
+    await fireEvent.press(copyButton);
+    await fireEvent.press(shareButton);
+
+    expect(onCopy).not.toHaveBeenCalled();
+    expect(onShare).not.toHaveBeenCalled();
+  });
+
+  it('keeps the share button busy while the link is asked for it', async () => {
+    await renderSheet({ busy: 'share' });
+
+    expect(screen.getByRole('button', { name: 'Share' })).toBeBusy();
+    expect(screen.getByRole('button', { name: 'Copy the link' })).not.toBeBusy();
+  });
+
+  it('still closes on the cancel button while the link is asked for', async () => {
+    const { onClose } = await renderSheet({ busy: 'share' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing while it is not visible', async () => {
+    await renderSheet({ visible: false });
 
     expect(screen.queryByText('As it was when shared.')).toBeNull();
   });
