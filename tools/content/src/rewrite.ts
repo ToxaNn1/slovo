@@ -29,6 +29,7 @@ import {
 import { z } from 'zod';
 
 import type { Model } from './backends';
+import { PUBLIC_DOMAIN_NAMES } from './examples';
 import { firstJsonObject, type TokenUsage } from './blind-check';
 import type { GateReport } from './gate';
 import { readDraftFiles, type Draft } from './input';
@@ -47,12 +48,13 @@ export const REWRITER_SYSTEM = `Ти редактор української к�
 Правила:
 1. Основне тлумачення (primaryDefinition) — одне повне речення-фраза на 35–80 знаків, яке пояснює значення так, щоб читач без словника зрозумів. Без самої леми та її спільнокореневих слів, без словникових скорочень («перев.», «заст.», «розм.»), без дужок, без «Те саме, що…», «Див.…», «Зменш. до…».
 2. Додаткові тлумачення (extraDefinitions) лише для справді інших значень з чернетки, кожне за тими самими правилами; для слова з одним значенням — порожній список.
-3. Власний приклад (ownExample) — одне природне сучасне речення без автора, з лемою в якійсь її формі, контекст якого показує значення. Не грубе, не похмуре.
-4. Приклади з чернетки, що мають автора, лишаються дослівно лише тоді, коли автор помер 70 і більше років тому (суспільне надбання) і речення доречне: назви їхні номери (з 0) у keptExamples. Приклади без автора не лишай.
-5. Етимологію (etymology) пиши одним-двома реченнями, які зрозуміє читач без мовознавства: без дужок, посилань, скорочень мов («псл.», «дінд.»). Коли певних даних немає, поверни null — нічого не вигадуй.
-6. Категорію (categoryId) обирай лише зі списку, за справжнім значенням слова; якщо жодна не пасує, поверни "none". Коли категорію вже задано, поверни саме її.
-7. Не змінюй значення слова і не додавай фактів, яких немає в чернетці.
-8. Апостроф пиши лише як ʼ (U+02BC).
+3. Власні приклади (ownExamples) — одне або два природні сучасні речення без автора, з лемою в якійсь її формі, контекст яких показує значення. Не грубі, не похмурі.
+4. Приклади з чернетки, що мають автора, лишаються дослівно лише тоді, коли автор у суспільному надбанні (помер понад 70 повних років тому; рік смерті відомих колекції авторів: ${PUBLIC_DOMAIN_NAMES}; авторів поза цим списком не лишай) і речення доречне: назви їхні номери (з 0) у keptExamples. Приклади без автора не лишай.
+5. Усього у слова 2 або 3 приклади (залишені авторські разом із власними), щонайменше один власний без автора. Жоден приклад не має редакторських дужок […] і скорочень «..» чи «…»: приклад із ними не лишай.
+6. Етимологію (etymology) пиши одним-двома реченнями, які зрозуміє читач без мовознавства: без дужок, посилань, скорочень мов («псл.», «дінд.»). Коли певних даних немає, поверни null — нічого не вигадуй.
+7. Категорію (categoryId) обирай лише зі списку, за справжнім значенням слова; якщо жодна не пасує, поверни "none". Коли категорію вже задано, поверни саме її.
+8. Не змінюй значення слова і не додавай фактів, яких немає в чернетці.
+9. Апостроф пиши лише як ʼ (U+02BC).
 Коли тобі дають прапорці перевірки (виправлення), змінюй лише поля, які вони називають, і лише так, щоб прапорець зник; варіанти ігор у прапорці показують, що бачить гравець: тлумачення не має виділятися довжиною чи видавати слово.`;
 
 /** The Categories a model may assign: the Edition's, but none that needs a Word History. */
@@ -60,7 +62,11 @@ function assignable(config: EditionConfig): EditionConfig['categories'] {
   return config.categories.filter(({ id }) => !config.categoriesRequiringHistory.includes(id));
 }
 
-/** The fields a fix may change, as the model names them: `ownExample` stands for the Example without an author. */
+/**
+ * The fields a fix may change, as the model names them: `ownExamples` stand
+ * for the Examples without an author, `keptExamples` for the numbers of the
+ * authored ones the draft keeps.
+ */
 const FixChanges = z.strictObject({
   categoryId: z.string().min(1),
   partOfSpeech: PartOfSpeechSchema,
@@ -68,7 +74,8 @@ const FixChanges = z.strictObject({
   aspect: AspectSchema,
   primaryDefinition: z.string().trim().min(1),
   extraDefinitions: z.array(z.string().trim().min(1)),
-  ownExample: z.string().trim().min(1),
+  ownExamples: z.array(z.string().trim().min(1)).min(1).max(3),
+  keptExamples: z.array(z.int().nonnegative()),
   etymology: z.string().trim().min(1),
   synonyms: z.array(z.string().trim().min(1)),
 });
@@ -81,7 +88,8 @@ function isFixField(field: string): field is FixField {
   return FIX_FIELDS.has(field);
 }
 
-const TEXT_FIELDS: readonly FixField[] = ['primaryDefinition', 'extraDefinitions', 'ownExample'];
+const TEXT_FIELDS: readonly FixField[] = ['primaryDefinition', 'extraDefinitions', 'ownExamples'];
+const EXAMPLE_FIELDS: readonly FixField[] = ['keptExamples', 'ownExamples'];
 const FORM_FIELDS: readonly FixField[] = ['partOfSpeech', 'gender', 'aspect'];
 
 /**
@@ -93,9 +101,10 @@ export function flaggedFields(flag: string): readonly FixField[] {
   if (flag.startsWith('check: ')) {
     const path = /^check: REFUSED [^\s(:]+ \(([^)]+)\):/u.exec(flag)?.[1];
     const top = path?.split(/[.[]/u)[0];
-    const field = top === 'examples' ? 'ownExample' : top;
-    return field !== undefined && isFixField(field) ? [field] : TEXT_FIELDS;
+    if (top === 'examples') return EXAMPLE_FIELDS;
+    return top !== undefined && isFixField(top) ? [top] : TEXT_FIELDS;
   }
+  if (flag.startsWith('examples: ')) return EXAMPLE_FIELDS;
   if (flag.startsWith('forms: ')) {
     if (flag.startsWith('forms: aspect')) return ['aspect'];
     if (flag.startsWith('forms: gender')) return ['gender'];
@@ -279,7 +288,7 @@ function rewriteSchema(config: EditionConfig): Record<string, unknown> {
       primaryDefinition: text,
       extraDefinitions: { type: 'array', items: text },
       keptExamples: { type: 'array', items: { type: 'integer' } },
-      ownExample: text,
+      ownExamples: { type: 'array', items: text, minItems: 1, maxItems: 2 },
       etymology: { anyOf: [text, { type: 'null' }] },
     },
     required: [
@@ -287,7 +296,7 @@ function rewriteSchema(config: EditionConfig): Record<string, unknown> {
       'primaryDefinition',
       'extraDefinitions',
       'keptExamples',
-      'ownExample',
+      'ownExamples',
       'etymology',
     ],
     additionalProperties: false,
@@ -299,7 +308,7 @@ const RewriteAnswer = z.object({
   primaryDefinition: z.string().trim().min(1),
   extraDefinitions: z.array(z.string().trim().min(1)),
   keptExamples: z.array(z.int().nonnegative()),
-  ownExample: z.string().trim().min(1),
+  ownExamples: z.array(z.string().trim().min(1)).min(1).max(2),
   etymology: z.string().trim().min(1).nullable(),
 });
 
@@ -353,7 +362,7 @@ async function rewrite(draft: Draft, { config, model }: RewriteRequest): Promise
     ...(answer.extraDefinitions.length === 0
       ? {}
       : { extraDefinitions: answer.extraDefinitions.map(nfc) }),
-    examples: [...quoted, { text: nfc(answer.ownExample) }],
+    examples: [...quoted, ...answer.ownExamples.map((text) => ({ text: nfc(text) }))],
     ...(answer.etymology === null ? {} : { etymology: nfc(answer.etymology) }),
     categoryId,
     sources: [{ title: OWN_SOURCE }],
@@ -374,7 +383,7 @@ function fixPrompt(
     'Прапорці перевірки, які треба зняти:',
     ...flags.map((flag) => `- ${flag}`),
     '',
-    `Змінювати можна лише ці поля: ${fields.join(', ')} (ownExample — власний приклад без автора). Поверни {"changes": {…}} лише з тими полями, які змінюєш.`,
+    `Змінювати можна лише ці поля: ${fields.join(', ')} (ownExamples — усі власні приклади без автора; keptExamples — номери (з 0) авторських прикладів чернетки, які лишаються). Поверни {"changes": {…}} лише з тими полями, які змінюєш.`,
     ...(fields.includes('categoryId') ? ['', 'Категорії колекції:', ...categoryLines(config)] : []),
   ].join('\n');
 }
@@ -386,7 +395,8 @@ const FIX_SCHEMA_OF: Readonly<Record<FixField, Record<string, unknown>>> = {
   aspect: { type: 'string', enum: [...AspectSchema.options] },
   primaryDefinition: { type: 'string' },
   extraDefinitions: { type: 'array', items: { type: 'string' } },
-  ownExample: { type: 'string' },
+  ownExamples: { type: 'array', items: { type: 'string' } },
+  keptExamples: { type: 'array', items: { type: 'integer' } },
   etymology: { type: 'string' },
   synonyms: { type: 'array', items: { type: 'string' } },
 };
@@ -428,7 +438,7 @@ async function fix(
       reason: `the answer breaks its schema: ${issues(parsed.error)}`,
     };
   }
-  const { ownExample, ...changes } = parsed.data.changes;
+  const { ownExamples, keptExamples, ...changes } = parsed.data.changes;
   const unflagged = Object.keys(parsed.data.changes).filter(
     (field) => !fields.some((allowed) => allowed === field),
   );
@@ -448,12 +458,27 @@ async function fix(
     if (refusal !== undefined) return { ...names, usage, outcome: 'refused', reason: refusal };
   }
   const next: Record<string, unknown> = { ...draft.draft, ...normalized(changes) };
-  if (ownExample !== undefined) {
-    const examples = SourcedDraft.shape.examples.safeParse(draft.draft['examples']);
-    const quoted = (examples.success ? examples.data : []).filter(
-      ({ author }) => author !== undefined,
-    );
-    next['examples'] = [...quoted, { text: nfc(ownExample) }];
+  if (ownExamples !== undefined || keptExamples !== undefined) {
+    const parsedExamples = SourcedDraft.shape.examples.safeParse(draft.draft['examples']);
+    const examples = parsedExamples.success ? parsedExamples.data : [];
+    const kept =
+      keptExamples === undefined
+        ? examples.filter(({ author }) => author !== undefined)
+        : keptExamples.map((index) => examples[index]);
+    const quoted = kept.flatMap((example) => (example?.author === undefined ? [] : [example]));
+    if (quoted.length !== kept.length) {
+      return {
+        ...names,
+        usage,
+        outcome: 'refused',
+        reason: 'keptExamples names an Example with no author to quote',
+      };
+    }
+    const own =
+      ownExamples === undefined
+        ? examples.filter(({ author }) => author === undefined)
+        : ownExamples.map((text) => ({ text: nfc(text) }));
+    next['examples'] = [...quoted, ...own];
   }
   return written(draft, next, { ...names, usage }, 'fixed');
 }

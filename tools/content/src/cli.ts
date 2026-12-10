@@ -99,7 +99,12 @@ import { isVia, modelVia, solverOn, subscriptionModel, VIA, type Via } from './b
 import { formReport } from './forms';
 import { gate, readGateReport } from './gate';
 import { gameReport } from './games';
-import { conveyWords, noPrefilter, type ConveyorResult } from './conveyor';
+import {
+  conveyWords,
+  countRequests,
+  crossReferencePrefilter,
+  type ConveyorResult,
+} from './conveyor';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
@@ -379,10 +384,12 @@ async function runConveyor(
     terminal.problem(line);
   };
   const cacheDir = defaultCacheDir();
+  // Every page request of the run, sourcing and verify alike, is counted for its metrics.
+  const counted = countRequests(fetchPage);
   const sources = await conveyorSources({
     cacheDir,
     download: fetchBytes,
-    fetch: fetchPage,
+    fetch: counted.fetch,
     clock: systemClock,
     minIntervalMs: POLITE_INTERVAL_MS,
     log,
@@ -404,7 +411,8 @@ async function runConveyor(
     reviewDir: CONVEYOR_REVIEW,
     ports: {
       clock: systemClock,
-      fetch: fetchPage,
+      fetch: counted.fetch,
+      requests: counted.counts,
       cacheDir,
       minIntervalMs: POLITE_INTERVAL_MS,
       model: subscriptionModel(WRITER_MODEL),
@@ -423,7 +431,7 @@ async function runConveyor(
           alphabet: edition.config.languageTraits.alphabet,
           seed: Math.floor(Math.random() * 2 ** 31),
         }),
-      prefilter: noPrefilter,
+      prefilter: crossReferencePrefilter(sources.sumArticle),
       sumArticle: sources.sumArticle,
       source: ({ list, outDir, snapshot }) =>
         sources.source({

@@ -43,6 +43,10 @@ function word(id: string, lemma: string, primaryDefinition: string, more = {}) {
     primaryDefinition,
     categoryId: 'household-crafts',
     rarity: 3,
+    examples: [
+      { text: 'Біля кузні лежало старе залізо.', author: 'І. Франко' },
+      { text: `Майстер довго говорив про ${lemma}.` },
+    ],
     sources: [{ title: 'Власна лексикографічна редакція' }],
     ...more,
   };
@@ -321,6 +325,27 @@ describe('the gate of rewritten drafts', () => {
       'forms: aspect "perfective", the dictionary says "imperfective": confirm one',
     );
     expect(readDraft('w_new005')).toHaveProperty('aspect', 'perfective');
+  });
+
+  it('flags Examples that break ADR 0146: their count, no own one, brackets, cuts, authors', async () => {
+    writeDrafts(
+      word('w_new011', 'ковадло', 'Залізна підставка, на якій коваль кує розпечений метал.', {
+        gender: 'neuter',
+        examples: [{ text: 'Ковадло [у кузні] дзвеніло..', author: 'О. Довженко' }],
+      }),
+    );
+
+    await rewritten();
+
+    const [entry] = written().drafts;
+    expect(
+      entry?.verdict === 'fix' && entry.flags.filter((flag) => flag.startsWith('examples: ')),
+    ).toEqual([
+      'examples: 1 Example(s); a Word has 2 or 3, at least one the Edition’s own without an author',
+      'examples: Example 0 has an editorial bracket […]: «Ковадло [у кузні] дзвеніло..»',
+      'examples: Example 0 has a «..» or «…» cut: «Ковадло [у кузні] дзвеніло..»',
+      'examples: Example 0 is by О. Довженко, who died in 1956 and is not in the public domain in 2026: drop the Example (keptExamples) or write the Edition’s own',
+    ]);
   });
 
   it('flags each refusal of the content rules', async () => {

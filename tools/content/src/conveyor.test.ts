@@ -12,7 +12,10 @@ import type { Fetch, SourcingResult } from '@slovo/sourcing';
 import type { Model, ModelCall } from './backends';
 import {
   conveyWords,
+  countRequests,
+  crossReferencePrefilter,
   noPrefilter,
+  runMetrics,
   runSummary,
   type ConveyorPorts,
   type ConveyorRequest,
@@ -272,7 +275,7 @@ function fakeModel(options: { fail?: (call: ModelCall) => Error | undefined } = 
           primaryDefinition: candidate.own === 'none' ? 'Нічого.' : candidate.own,
           extraDefinitions: [],
           keptExamples: [0],
-          ownExample: `Коваль поклав ${candidate.lemma} біля горна.`,
+          ownExamples: [`Коваль поклав ${candidate.lemma} біля горна.`],
           etymology: null,
         }),
         usage: USAGE,
@@ -641,6 +644,108 @@ describe('the Word conveyor', () => {
 
     expect(result).toMatchObject({ outcome: 'done', held: 1 });
     expect(existsSync(join(cacheDir, 'conveyor.lock'))).toBe(false);
+  });
+
+  it('drops a Lemma whose СУМ-11 dump article only points at another before sourcing it', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const dump = (lemma: string) =>
+      lemma === 'молот'
+        ? '<div style="margin-left:1em"><font color="maroon"><b>МО́ЛОТ</b></font>, а, <i>ч.</i> Те саме, що <b>моло́ток</b>.</div>'
+        : undefined;
+
+    const result = await conveyWords(
+      request(
+        ports({ api, pick: picker, source: sourcer, prefilter: crossReferencePrefilter(dump) }),
+        { target: 1 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(lists[0]).not.toContain('молот');
+    expect(runSummary(join(reviewDir, RUN)).dropped).toContainEqual({
+      chunk: 1,
+      lemma: 'молот',
+      stage: 'prefilter',
+      reason:
+        'cross-reference: the СУМ-11 dump article only points at another: «Те саме, що моло́ток.»',
+    });
+  });
+
+  it('counts the run’s requests by page kind and its drops by stage and reason, prints and keeps them', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі', 'обух']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready', обух: 'ready' });
+    const counted = countRequests(fakeFetch().fetch);
+    const lines: string[] = [];
+
+    await conveyWords(
+      request(
+        ports({
+          api,
+          pick: picker,
+          source: sourcer,
+          fetch: counted.fetch,
+          requests: counted.counts,
+          log: (line) => lines.push(line),
+        }),
+        { chunk: 4 },
+      ),
+    );
+
+    const metrics = runMetrics(join(reviewDir, RUN));
+    expect(metrics).toEqual({
+      requests: { 'goroh Тлумачення': 3 },
+      dropped: {
+        'rewrite: no Category of the Edition fits it': 1,
+        'source: no-entry: СУМ-11 has no article': 1,
+      },
+    });
+    expect(lines).toContain('Requests: goroh Тлумачення 3');
+    expect(lines).toContain(
+      'Dropped: 2 (rewrite: no Category of the Edition fits it 1; source: no-entry: СУМ-11 has no article 1)',
+    );
+  });
+
+  it('stops the fix rounds when a round changes no draft', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+    const calls: ModelCall[] = [];
+    const stubborn: Model = {
+      complete(call) {
+        calls.push(call);
+        // A rewrite with a cut the gate flags; the same answer to every fix, which changes nothing.
+        return Promise.resolve({
+          text: JSON.stringify({
+            categoryId: 'household-crafts',
+            primaryDefinition: CANDIDATES['ковадло']?.own,
+            extraDefinitions: [],
+            keptExamples: [0],
+            ownExamples: ['Коваль поклав ковадло біля горна…'],
+            etymology: null,
+          }),
+          usage: USAGE,
+        });
+      },
+    };
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: stubborn }), { rounds: 3 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 0 });
+    expect(calls).toHaveLength(2);
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      {
+        chunk: 1,
+        lemma: 'ковадло',
+        stage: 'gate',
+        reason:
+          'fix round 1 changed nothing: examples: Example 1 has a «..» or «…» cut: «Коваль поклав ковадло біля горна…»',
+      },
+    ]);
   });
 
   it('ends when no candidates are left', async () => {

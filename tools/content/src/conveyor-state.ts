@@ -67,6 +67,17 @@ const StateLineSchema = z.discriminatedUnion('kind', [
     id: z.string(),
     at,
   }),
+  /**
+   * What one session of the run cost, written when it ends or stops: its
+   * network requests by page kind (goroh's section, else the host).
+   */
+  z.object({
+    kind: z.literal('metrics'),
+    requests: z.record(z.string(), z.int().nonnegative()),
+    /** The run's drops so far by stage and reason, as `runMetrics` counts them. */
+    dropped: z.record(z.string(), z.int().nonnegative()),
+    at,
+  }),
   /** The run's last line: it reached its target or ran out of candidates. */
   z.object({
     kind: z.literal('end'),
@@ -215,4 +226,45 @@ export function pickedLemmas(reviewDir: string): Set<string> {
     for (const line of readState(dir)) if (line.kind === 'picked') lemmas.add(line.lemma);
   }
   return lemmas;
+}
+
+/** A run's cost: its requests over every session and its drops by `<stage>: <reason>`. */
+export interface RunMetrics {
+  readonly requests: Readonly<Record<string, number>>;
+  readonly dropped: Readonly<Record<string, number>>;
+}
+
+/**
+ * A drop's reason without what names one Lemma: cut before the first quote
+ * or bracket or `; `, ids and numbers left out, so drops of one kind count together.
+ */
+export function reasonKind(reason: string): string {
+  return (
+    reason
+      .split(/[«"(]|; /u)[0]
+      ?.replace(/\bw_\w+/gu, '<id>')
+      .replace(/(?<![\p{L}\d-])\d+/gu, 'N')
+      .replace(/[\s:;,.]+$/u, '') ?? reason
+  );
+}
+
+/** The run's requests summed over its `metrics` lines, its drops counted from the summary. */
+export function runMetrics(runDir: string): RunMetrics {
+  const requests: Record<string, number> = {};
+  for (const line of readState(runDir)) {
+    if (line.kind !== 'metrics') continue;
+    for (const [kind, count] of Object.entries(line.requests))
+      requests[kind] = (requests[kind] ?? 0) + count;
+  }
+  return { requests, dropped: dropCounts(runSummary(runDir).dropped) };
+}
+
+/** Drops by `<stage>: <reason kind>`. */
+export function dropCounts(dropped: RunSummary['dropped']): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { stage, reason } of dropped) {
+    const key = `${stage}: ${reasonKind(reason)}`;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
 }

@@ -4,7 +4,7 @@
  * implementer session and no manual step.
  *
  * Per chunk: pick (`source:lemmas`, leaving out every Lemma an earlier run
- * picked) → the pre-filter hook (a no-op until #2663) → `source:words` with
+ * picked) → the pre-filter (СУМ-11 dump cross-references dropped offline) → `source:words` with
  * the Category `?` → `verify` (the sourced gate) → the model step → the gate
  * of the rewritten drafts → back to the model step for its `fix` drafts, at
  * most `rounds` times → one held Batch, `conveyor <run> chunk <k>`.
@@ -39,6 +39,7 @@ import {
   type Fetch,
   type Flag,
   type SourcingResult,
+  sumCrossReference,
   type SumArticle,
 } from '@slovo/sourcing';
 
@@ -50,7 +51,10 @@ import { readDraftFiles, withoutId, type Draft } from './input';
 import { OWN_SOURCE, rewriteWords } from './rewrite';
 import {
   appendState,
+  runMetrics,
   CHUNK_STAGES,
+  dropCounts,
+  runSummary as summaryOf,
   pickedLemmas,
   readState,
   runDirs,
@@ -61,7 +65,7 @@ import {
   type RunState,
 } from './conveyor-state';
 
-export { runSummary, type RunSummary } from './conveyor-state';
+export { runMetrics, runSummary, type RunMetrics, type RunSummary } from './conveyor-state';
 
 /** Picks a chunk's candidates as `source:lemmas` does: its list text, `<lemma> ? <rarity>` per line. */
 export type Picker = (request: {
@@ -85,8 +89,58 @@ export interface PickedLine {
   readonly line: string;
 }
 
-/** The pre-filter until research picks one: keeps every Lemma. */
+/** The pre-filter that keeps every Lemma, for a run without the dump. */
 export const noPrefilter: Prefilter = (lines) => Promise.resolve({ kept: lines, dropped: [] });
+
+/**
+ * The pre-filter of the cross-references: a Lemma whose every СУМ-11 dump
+ * article only points at another explains nothing on a card, so it is
+ * dropped before any request. A Lemma the dump lacks goes on to goroh.
+ */
+export function crossReferencePrefilter(sumArticle: SumArticle): Prefilter {
+  return (lines) => {
+    const kept: PickedLine[] = [];
+    const dropped: { lemma: string; reason: string }[] = [];
+    for (const line of lines) {
+      const reference = sumCrossReference(sumArticle, line.lemma);
+      if (reference === undefined) kept.push(line);
+      else {
+        dropped.push({
+          lemma: line.lemma,
+          reason: `cross-reference: the СУМ-11 dump article only points at another: «${reference}»`,
+        });
+      }
+    }
+    return Promise.resolve({ kept, dropped });
+  };
+}
+
+/** The kind of page a request asks for: goroh's section, else the host. */
+function pageKind(url: string): string {
+  try {
+    const { host, pathname } = new URL(url);
+    if (host !== 'goroh.pp.ua') return host;
+    return `goroh ${decodeURIComponent(pathname.split('/')[1] ?? '')}`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** The fetch port, counting the requests that reach the network by page kind. */
+export function countRequests(fetch: Fetch): {
+  readonly fetch: Fetch;
+  readonly counts: () => Readonly<Record<string, number>>;
+} {
+  const counts: Record<string, number> = {};
+  return {
+    fetch: (url, options) => {
+      const kind = pageKind(url);
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      return fetch(url, options);
+    },
+    counts: () => ({ ...counts }),
+  };
+}
 
 /** `source:words` on a list, writing `words/drafts` and `words/incomplete` into `outDir`. */
 export type Sourcer = (request: {
@@ -121,6 +175,8 @@ export interface ConveyorPorts {
   readonly source: Sourcer;
   /** СУМ-11 from the pinned dump, which the sourced gate verifies dump-read Definitions against. */
   readonly sumArticle?: SumArticle;
+  /** The session's network requests by page kind (`countRequests`), for the run's metrics. */
+  readonly requests?: () => Readonly<Record<string, number>>;
   readonly log: (line: string) => void;
   /** Ctrl-C: the current stage finishes, the state is written and the run stops. */
   readonly stopRequested: () => boolean;
@@ -191,10 +247,32 @@ export async function conveyWords(request: ConveyorRequest): Promise<ConveyorRes
   const lock = takeLock(ports.cacheDir, ports.clock.now());
   if (!lock.ok) return { outcome: 'locked', message: lock.message };
   try {
-    return await convey(request);
+    const result = await convey(request);
+    if (result.outcome !== 'locked') metrics(request, join(request.reviewDir, result.run));
+    return result;
   } finally {
     lock.release();
   }
+}
+
+/** Appends the session's metrics to the run's state and prints the run's. */
+function metrics(request: ConveyorRequest, runDir: string) {
+  const { ports } = request;
+  const dropped = dropCounts(summaryOf(runDir).dropped);
+  appendState(
+    runDir,
+    { kind: 'metrics', requests: { ...ports.requests?.() }, dropped },
+    ports.clock.now(),
+  );
+  const run = runMetrics(runDir);
+  const list = (counts: Readonly<Record<string, number>>, separator: string) =>
+    Object.entries(counts)
+      .toSorted(([a, x], [b, y]) => y - x || a.localeCompare(b))
+      .map(([kind, count]) => `${kind} ${String(count)}`)
+      .join(separator);
+  ports.log(`Requests: ${list(run.requests, ', ') || 'none'}`);
+  const total = Object.values(run.dropped).reduce((sum, count) => sum + count, 0);
+  ports.log(`Dropped: ${String(total)}${total === 0 ? '' : ` (${list(run.dropped, '; ')})`}`);
 }
 
 async function convey(request: ConveyorRequest): Promise<ConveyorResult> {
@@ -593,6 +671,7 @@ class Lanes {
       }
       const stop = this.interrupted();
       if (stop !== undefined) return stop;
+      const before = drafts.map((draft) => readFileSync(draft.file, 'utf8'));
       const fixed = await rewriteWords({
         folder: this.draftsDir(chunk),
         config: edition.config,
@@ -603,6 +682,25 @@ class Lanes {
       const limit = this.limited.hit();
       if (limit !== undefined) return limitStop(limit);
       this.write({ kind: 'round', chunk, round });
+      const changed = drafts.some(
+        (draft, index) =>
+          !existsSync(draft.file) || readFileSync(draft.file, 'utf8') !== before[index],
+      );
+      if (!changed) {
+        // The same answers again would loop: the fix drafts are dropped now.
+        const byFile = new Map(drafts.map((draft) => [basename(draft.file), draft]));
+        for (const entry of report.drafts) {
+          const draft = byFile.get(entry.file);
+          if (entry.verdict !== 'fix' || draft === undefined) continue;
+          this.drop(
+            chunk,
+            draft,
+            'gate',
+            `fix round ${String(round)} changed nothing: ${entry.flags[0] ?? ''}`,
+          );
+        }
+        break;
+      }
     }
     this.write({ kind: 'stage', chunk, stage: 'gated' });
     return undefined;
