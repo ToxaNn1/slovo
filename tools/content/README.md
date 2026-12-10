@@ -37,6 +37,68 @@ pnpm content forms <drafts folder | draft> --edition uk [--cache <dir>]
 
 Looks up each verb and noun draft's Lemma in the dict_uk dictionary (downloaded once into the cache) and prints one line per draft to act on: `set aspect "<aspect>"` for a verb without one, `set gender "plural-only"` for a noun the dictionary knows only in the plural, `confirm one` when the draft and the dictionary disagree, and `check by hand on goroh.pp.ua` when the dictionary has no answer or more than one. A last line counts them. It writes nothing: the agent sets the field in the draft, and the content rules refuse a verb without an aspect.
 
+## One verdict per Word draft: `gate`
+
+<!-- #2659 -->
+
+```sh
+pnpm content gate tools/sourcing/review/words/drafts --edition uk --sourced
+pnpm content gate <rewritten drafts folder> --edition uk [--snapshot <file>] [--cache <dir>] [--out <file>]
+```
+
+Runs the deterministic checks of a Words wave on a drafts folder and gives each draft one verdict, `pass`, `fix` or `drop`, with no language model. It writes the verdicts to `gate.json` beside the folder (`--out` names another file) and prints one line per draft that does not pass, `<verdict>\t<file>\t<lemma>\t<reason or first flag>`, then the counts. It exits 0 whatever the verdicts; 1 on a draft that is no JSON, 2 on a missing folder or snapshot.
+
+- `--sourced`, on the drafts as `source:words` wrote them, their Category maybe still `?`: `verify` alone, the quote on the page the first source cites. `miss`, `llm` and a first source without a page are `drop`; `fetch-failed` is `drop` with `retry: true`, to try in a later run. After the rewrite the source is «Власна лексикографічна редакція», with no page to verify.
+- Without it, on rewritten drafts, against the content snapshot (`--snapshot <file>`, else the backend's at `$SLOVO_API_URL`):
+  - `have`: a live Word with the draft's Lemma in the same part of speech drops it, «вже є: <id>»; one of another part of speech is a homonym, a `notes` line.
+  - `forms`: an unambiguous `set aspect` or `set gender "plural-only"` is written into the draft file and listed in `applied`; `confirm one` and `check by hand` are flags.
+  - `check`: each refusal of the content rules is a flag, `check: REFUSED <rule> (<field>): <message>`.
+  - `games`: «Значення слова» cannot ask it (`НЕ ПИТАЄТЬСЯ`), «Вгадай слово» has no options, no option ends like the Lemma (a wrong form field), or the primary Definition is not 35–80 characters like the collection's. Each flag ends with the options the reader would see, `; слово: …; значення: …`.
+
+Pages come only through the sourcing tool's polite client and its shared cache, as for `verify`.
+
+`gate.json` (`GateReportSchema` in `src/gate.ts`, read back with `readGateReport`):
+
+```json
+{
+  "mode": "sourced | rewritten",
+  "counts": { "pass": 1, "fix": 1, "drop": 1 },
+  "drafts": [
+    {
+      "file": "w_k3x9qa.json",
+      "id": "w_k3x9qa",
+      "lemma": "…",
+      "verdict": "pass",
+      "notes": [],
+      "applied": []
+    },
+    {
+      "file": "…",
+      "id": "…",
+      "lemma": "…",
+      "verdict": "fix",
+      "flags": ["forms: …", "check: REFUSED …", "games: …"],
+      "notes": [],
+      "applied": ["set aspect \"imperfective\""]
+    },
+    {
+      "file": "…",
+      "id": "…",
+      "lemma": "…",
+      "verdict": "drop",
+      "reason": "вже є: w_m2p7rd",
+      "retry": false,
+      "notes": [],
+      "applied": []
+    }
+  ]
+}
+```
+
+One entry per draft, in file order: `flags` only on `fix`, `reason` and `retry` only on `drop`.
+
+<!-- /#2659 -->
+
 ## What the Edition has: `have` and `counts`
 
 ```sh

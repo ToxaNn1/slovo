@@ -12,6 +12,7 @@
  *   pnpm content check <kind> <array.json | drafts folder> --edition <id>
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]
+ *   pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
@@ -25,7 +26,9 @@
  * prints the verb aspect and plural-only mark the dictionary suggests for
  * each Word draft, for the agent to confirm (./forms.ts). `games` prints the
  * options the games would give each Word draft among the live Words
- * (./games.ts). `verify`
+ * (./games.ts). `gate` gives each Word draft of a folder one verdict,
+ * `pass`, `fix` or `drop`, from verify (`--sourced`) or from forms, check,
+ * games and have, and writes them to `gate.json` (./gate.ts). `verify`
  * checks quotes against their source pages (./verify.ts): the records of the
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
@@ -41,8 +44,8 @@
  * (./backends.ts).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -82,6 +85,7 @@ import {
 } from './blind-check';
 import { isVia, modelVia, solverOn, VIA, type Via } from './backends';
 import { formReport } from './forms';
+import { gate } from './gate';
 import { gameReport } from './games';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
@@ -102,6 +106,7 @@ const USAGE = [
   `       pnpm content check ${KINDS} <array.json | drafts folder> --edition <id>`,
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]',
+  '       pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
@@ -158,6 +163,7 @@ async function main(): Promise<number> {
       all: { type: 'boolean' },
       batch: { type: 'string' },
       rounds: { type: 'string' },
+      sourced: { type: 'boolean' },
     },
   });
   const [command, ...rest] = positionals;
@@ -215,6 +221,9 @@ async function main(): Promise<number> {
     for (const line of lines) terminal.print(line);
     return 0;
   }
+  if (command === 'gate' && rest.length === 1 && rest[0] !== undefined) {
+    return runGate(editionId, rest[0], values);
+  }
   if (command === 'verify' && rest.length > 0 !== (values.changed !== undefined)) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
     // Drafts alone need no records: the Edition opens from its config, with no snapshot.
@@ -232,15 +241,7 @@ async function main(): Promise<number> {
       edition,
       targets,
       bookFile: values.book === undefined ? undefined : resolve(cwd, values.book),
-      client: new PoliteClient(
-        fetchPage,
-        systemClock,
-        values.cache === undefined ? defaultCacheDir() : resolve(cwd, values.cache),
-        POLITE_INTERVAL_MS,
-        (line) => {
-          terminal.problem(line);
-        },
-      ),
+      client: politeClient(values.cache),
       cwd,
       print: (line) => {
         terminal.print(line);
@@ -312,6 +313,97 @@ async function main(): Promise<number> {
     return check(api, { editionId, kind, path, config: edition.config, today }, terminal);
   }
   return usage();
+}
+
+/** The polite client of the sourcing tool, over its shared cache or the `--cache` named. */
+function politeClient(cache: string | undefined): PoliteClient {
+  return new PoliteClient(
+    fetchPage,
+    systemClock,
+    cache === undefined ? defaultCacheDir() : here(cache),
+    POLITE_INTERVAL_MS,
+    (line) => {
+      terminal.problem(line);
+    },
+  );
+}
+
+/**
+ * `gate`: one verdict per Word draft of the folder, to `gate.json` beside
+ * the folder unless `--out` names another file. Sourced drafts are verified
+ * against their pages; rewritten ones go through forms, check, games and have
+ * against the content snapshot. It exits 0 whatever the verdicts, 1 or 2 on
+ * a tool error.
+ */
+async function runGate(
+  editionId: string,
+  folder: string,
+  options: { sourced?: boolean; snapshot?: string; cache?: string; out?: string },
+): Promise<number> {
+  const drafts = here(folder);
+  if (!existsSync(drafts) || !statSync(drafts).isDirectory()) {
+    console.error(`${folder}: not a drafts folder`);
+    return 2;
+  }
+  const out = options.out === undefined ? join(dirname(drafts), 'gate.json') : here(options.out);
+  if (options.sourced === true) {
+    const result = await gate({
+      mode: 'sourced',
+      folder: drafts,
+      out,
+      client: politeClient(options.cache),
+    });
+    return printGate(result);
+  }
+  const cwd = process.env['INIT_CWD'] ?? process.cwd();
+  const snapshot = await contentSnapshot({
+    editionId,
+    file: options.snapshot === undefined ? undefined : here(options.snapshot),
+    apiUrl: process.env['SLOVO_API_URL'],
+  });
+  if (!snapshot.ok) {
+    console.error(snapshot.error);
+    return 2;
+  }
+  const edition = opened(() =>
+    openEditionWithSnapshot(
+      process.env['SLOVO_EDITIONS_DIR'] ?? EDITIONS_DIR,
+      editionId,
+      snapshot.snapshot,
+    ),
+  );
+  if (typeof edition === 'number') return edition;
+  const headwords = await loadHeadwords({
+    cacheDir: options.cache === undefined ? defaultCacheDir() : resolve(cwd, options.cache),
+    download: fetchBytes,
+    log: (line) => {
+      terminal.problem(line);
+    },
+  });
+  const result = await gate({
+    mode: 'rewritten',
+    folder: drafts,
+    out,
+    config: edition.config,
+    // The Core reads the config as authored, before its contract fills it in.
+    edition: inEffectWithoutRules(
+      loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+    ),
+    snapshot: snapshot.snapshot,
+    suggest: formSuggester(headwords),
+    today: new Date(),
+  });
+  return printGate(result);
+}
+
+/** The gate's summary, or the problems that kept it from reading the drafts. */
+function printGate(result: Awaited<ReturnType<typeof gate>>): number {
+  if (!result.ok) {
+    for (const problem of result.problems) terminal.problem(problem);
+    return 1;
+  }
+  for (const line of result.summary) terminal.print(line);
+  return 0;
 }
 
 /** Where the reports go unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */
