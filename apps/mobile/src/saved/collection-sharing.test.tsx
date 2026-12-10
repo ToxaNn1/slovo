@@ -169,6 +169,24 @@ describe('«Поділитися посиланням» in the menu a long press
     expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
   });
 
+  it('asks for one link while the first is on its way, however often the menu shares', async () => {
+    const autumn = await collection('Осінь', ['w_kvasha']);
+    const release = api.hold();
+    await openMenuOf(autumn);
+    await shareFromMenu();
+    await fireEvent(screen.getByTestId(`collection-card-${autumn}`), 'longPress');
+    await settle();
+    await shareFromMenu();
+
+    release();
+    await settle();
+
+    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(1);
+    expect(screen.getByTestId('collections-share-sheet-link')).toHaveTextContent(
+      'slovo.example/uk/c/link000001',
+    );
+  });
+
   it('is disabled on an empty Collection and shares nothing', async () => {
     const empty = await collection('Порожня');
     await openMenuOf(empty);

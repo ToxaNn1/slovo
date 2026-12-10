@@ -105,6 +105,24 @@ describe('the foreground reports', () => {
     expect(heard).toEqual(['launch: the Account', 'background: the Account']);
   });
 
+  it('tells a listener whose opening opens in the background the launch and then the background', async () => {
+    const appState = fakeAppState();
+    const reports = reportForeground({ clock, appState: appState.source });
+    const account = heldOpening('the Account');
+    const heard: string[] = [];
+    reports.listen(account.opening, (value, moment) => heard.push(`${moment}: ${value}`));
+
+    appState.change('background');
+    await account.open();
+    appState.change('active');
+
+    expect(heard).toEqual([
+      'launch: the Account',
+      'background: the Account',
+      'return: the Account',
+    ]);
+  });
+
   it('tells the launch after a retry opens an opening that failed', async () => {
     const reports = reportForeground({ clock, appState: fakeAppState().source });
     const composition = heldOpening('the composition');

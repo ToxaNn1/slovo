@@ -19,7 +19,7 @@ import {
   useTokens,
   useUndoToast,
 } from '@slovo/ui';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +46,9 @@ const { toasts } = collectionStrings;
  * toast offers the undo); a rename says so in a toast, and so does the Collection just
  * made (`created`). A tap on a row opens the Entry screen; a swipe takes the
  * Entry out of this Collection only, its row folding away, with a toast whose
- * «Скасувати» puts it back. An empty Collection says so.
+ * «Скасувати» puts it back. An empty Collection says so. A Collection the
+ * reader has not, by a link to one never made or one deleted elsewhere,
+ * goes to Collections; the one this screen deletes stays drawn as it leaves.
  */
 export function CollectionBoardScreen({
   collectionId,
@@ -83,6 +85,8 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   /** Whether the rename's toast waits for the name sheet to slide away, which would cover it (owner 15.11). */
   const toastAfterRename = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  /** Whether this screen deleted its Collection and is leaving: no redirect while it goes. */
+  const [deleted, setDeleted] = useState(false);
   /** What the menu chose runs once the menu has slid away: two modals do not show together. */
   const [afterMenu] = useState(() =>
     createMenuFollowUp<Collection>({
@@ -119,6 +123,10 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
     if (collection !== undefined) chosen(collection);
     setMenuOpen(false);
   };
+
+  // The Collections are open in memory behind the composition's gate, a copy just made among them,
+  // so an id they lack is one the reader has not.
+  if (collection === undefined && !deleted) return <Redirect href="/saved/collections" />;
 
   return (
     <SafeAreaView
@@ -253,6 +261,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         onDelete={() => {
           haptics.impactMedium();
           setDeleting(false);
+          setDeleted(true);
           void remove(collectionId).then((deleted) => {
             if (deleted !== undefined) handDeleteUndo(deleted);
           });

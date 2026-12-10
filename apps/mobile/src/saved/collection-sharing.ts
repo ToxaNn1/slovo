@@ -65,6 +65,7 @@ export function useCollectionShareSheet(): {
   available: boolean;
   /** Whether a link is on the way from the backend, a tap away from the share sheet or the toast. */
   busy: boolean;
+  /** Asks for a Collection's link; a share while a link is on its way, from any button or menu, asks nothing. */
   share: (collectionId: string) => void;
   sheet: CollectionShareSheetProps;
 } {
@@ -80,10 +81,15 @@ export function useCollectionShareSheet(): {
   /** The message for the system share sheet, once the share sheet has slid away. */
   const toShare = useRef<string>(undefined);
   const [busy, setBusy] = useState(false);
+  /** A link on its way, read at the tap: a second share before the render after the first asks nothing. */
+  const inFlight = useRef(false);
   const share = useCallback(
     (collectionId: string) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
       setBusy(true);
       void latest.current.share(collectionId, strings).then((made) => {
+        inFlight.current = false;
         setBusy(false);
         if (made.ok) setShared({ url: made.url, message: made.message });
         else sayRefused(made.reason);

@@ -85,8 +85,8 @@ export const shareFileOnDevice: ShareFile | undefined =
               const { action } = await Share.share({ url, title });
               return action === Share.sharedAction ? 'shared' : 'cancelled';
             },
-            deleteFromCache(url) {
-              const cached = new fileSystem.File(url);
+            deleteFromCache(name) {
+              const cached = new fileSystem.File(fileSystem.Paths.cache, name);
               if (cached.exists) cached.delete();
             },
           },

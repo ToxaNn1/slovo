@@ -14,7 +14,13 @@ import { storeMedia } from '../media/store-media';
 import { openOnce, type Opening } from '../opening';
 import type { EditionSwitches } from '../shell-value';
 import { openDeviceContentUpdate } from './device-content-updates';
-import { openLaunchPack, type LaunchPack, type OpenedPack } from './launch-pack';
+import {
+  openLaunchPack,
+  packIsUnusable,
+  UnusablePackError,
+  type LaunchPack,
+  type OpenedPack,
+} from './launch-pack';
 import { openPackContentStore } from './pack-content-store';
 
 /** The copy of the bundled pack builds before made on every launch to read its version. */
@@ -44,13 +50,28 @@ async function evictRetiredMedia(
   }
 }
 
-/** Opens a pack, refusing one of another Edition than the app; a refused pack is closed. */
+/** A failure to open a pack, as an `UnusablePackError` when it means the pack is missing or broken. */
+function asOpenFailure(error: unknown): unknown {
+  return packIsUnusable(error) ? new UnusablePackError(String(error), { cause: error }) : error;
+}
+
+/**
+ * Opens a pack, refusing one of another Edition than the app; a refused pack
+ * is closed. A pack refused, missing or broken rejects with an
+ * `UnusablePackError`, any other failure as it came.
+ */
 async function open(name: string): Promise<OpenedPack<PackReader>> {
-  const db = await openDatabaseAsync(name);
+  const db = await openDatabaseAsync(name).catch((error: unknown) => {
+    throw asOpenFailure(error);
+  });
   try {
     // The one app carries no Edition in its native config (ADR 0065): the pack must be the active Edition's.
-    const opening = await openPack(db, { bundle: activeEditionId, native: undefined });
-    if (!opening.ok) throw new Error(opening.reason);
+    const opening = await openPack(db, { bundle: activeEditionId, native: undefined }).catch(
+      (error: unknown) => {
+        throw asOpenFailure(error);
+      },
+    );
+    if (!opening.ok) throw new UnusablePackError(opening.reason);
     return {
       reader: opening.reader,
       version: opening.metadata,

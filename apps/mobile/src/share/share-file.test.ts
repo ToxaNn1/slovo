@@ -14,8 +14,8 @@ function fakePorts(overrides: Partial<ShareFilePorts> = {}) {
       calls.push(`share ${url}`);
       return Promise.resolve<'shared' | 'cancelled'>('shared');
     }),
-    deleteFromCache: vi.fn((url: string) => {
-      calls.push(`delete ${url}`);
+    deleteFromCache: vi.fn((name: string) => {
+      calls.push(`delete ${name}`);
     }),
     ...overrides,
   } satisfies ShareFilePorts;
@@ -37,7 +37,7 @@ describe('sharing a text file', () => {
     expect(calls).toEqual([
       'write slovo-uk-data.json',
       'share file:///caches/slovo-uk-data.json',
-      'delete file:///caches/slovo-uk-data.json',
+      'delete slovo-uk-data.json',
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('sharing a text file', () => {
     });
 
     expect(await shareTextFile(ports, file)).toBe('cancelled');
-    expect(ports.deleteFromCache).toHaveBeenCalledWith('file:///caches/slovo-uk-data.json');
+    expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
   });
 
   it('deletes the file when the share sheet fails, and passes the failure on', async () => {
@@ -56,6 +56,16 @@ describe('sharing a text file', () => {
     });
 
     await expect(shareTextFile(ports, file)).rejects.toThrow('no sheet');
-    expect(ports.deleteFromCache).toHaveBeenCalledWith('file:///caches/slovo-uk-data.json');
+    expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
+  });
+
+  it('deletes what was written when the write fails, and opens no share sheet', async () => {
+    const { ports } = fakePorts({
+      writeToCache: vi.fn(() => Promise.reject(new Error('disk full'))),
+    });
+
+    await expect(shareTextFile(ports, file)).rejects.toThrow('disk full');
+    expect(ports.openShareSheet).not.toHaveBeenCalled();
+    expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
   });
 });
