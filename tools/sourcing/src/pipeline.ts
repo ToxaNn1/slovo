@@ -133,6 +133,7 @@ export async function runSourcing<R>(
   kind: SourcingKind<R>,
 ): Promise<SourcingResult> {
   const { edition } = options;
+  const startedAt = options.clock.now();
   const takenIds = readTakenIds(edition);
   if (!takenIds.ok) return { ok: false, errors: takenIds.errors };
   const { locale } = edition.config;
@@ -218,7 +219,11 @@ export async function runSourcing<R>(
       lemmas.push({ lemma: text, line, drafts, flags: outcome.flags });
     }
 
-    return { lemmas, requests: { ...client.stats, unreachable: { ...client.stats.unreachable } } };
+    return {
+      lemmas,
+      requests: { ...client.stats, unreachable: { ...client.stats.unreachable } },
+      durationMs: options.clock.now() - startedAt,
+    };
   }
 }
 

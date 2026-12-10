@@ -27,8 +27,11 @@ export const CANDIDATE_RARITIES = [2, 3, 4, 5] as const;
 export type CandidateRarity = (typeof CANDIDATE_RARITIES)[number];
 export type Rarity = 1 | CandidateRarity;
 
-/** The Category every line gets: the writer fills it in before `source:words` runs. */
-const CATEGORY_PLACEHOLDER = '?';
+/**
+ * The Category every line gets: `source:words` drafts such a line without a
+ * Category, and the writer assigns one to the drafts that came through.
+ */
+export const CATEGORY_PLACEHOLDER = '?';
 
 const DEFAULT_COUNT = 100;
 const DEFAULT_POS_SHARES = 'noun:55,adj:20,verb:20,adv:5';
@@ -240,7 +243,7 @@ export async function sourceLemmas(input: LemmaSourcingInput): Promise<LemmaSour
 
   picked.sort((a, b) => a.lemma.localeCompare(b.lemma, 'uk'));
   const list = [
-    `# Word candidates from source:lemmas: fill in each Category in place of "${CATEGORY_PLACEHOLDER}" before source:words.`,
+    `# Word candidates from source:lemmas: "${CATEGORY_PLACEHOLDER}" may stay; assign the Category to the drafts source:words makes.`,
     '# <lemma> <category> <rarity>  # part of speech, Zipf in wordfreq (uk), evidence',
     ...picked.map(({ lemma, pos, zipf, rarity, evidence }) =>
       [

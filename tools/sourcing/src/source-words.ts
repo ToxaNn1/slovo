@@ -40,14 +40,17 @@ import {
 } from './pipeline';
 import type { Flag, FlagKind } from './review-report';
 import type { DictionaryArticle } from './article';
-import { rarityBand } from './lemma-candidates';
+import { CATEGORY_PLACEHOLDER, rarityBand } from './lemma-candidates';
 import { esumSigla, regionOfSigla, type SiglumPlace } from './regions';
 import { SumDictionary, type SumAccess } from './sum';
 import { matchKey, readStress, unstressed, withoutHomonymIndexes } from './text';
 import { crossReferenceTarget, filterWord, isCrossReference } from './word-filters';
 
 export type SourcingOptions = PipelineOptions & {
-  /** The Lemmas to draft, one per line: `<lemma> <category id> <rarity>`; `#` starts a comment. */
+  /**
+   * The Lemmas to draft, one per line: `<lemma> <category id> <rarity>`, the
+   * Category `?` when the writer assigns it after sourcing; `#` starts a comment.
+   */
   readonly lemmaList: string;
   /** СУМ-11 on sum.in.ua or the Wayback Machine, asked only when the run says so: `off` by default. */
   readonly sumAccess?: SumAccess;
@@ -83,7 +86,8 @@ export function sourceWords(options: SourcingOptions): Promise<SourcingResult> {
 
 interface WordRequest {
   readonly lemma: string;
-  readonly categoryId: string;
+  /** The line's Category; `undefined` for `?`, which the writer assigns after sourcing. */
+  readonly categoryId: string | undefined;
   readonly rarity: Rarity;
 }
 
@@ -115,12 +119,31 @@ function wordsKind({
             .map((entry) => entry.text),
         ),
       };
-      return (request) => draftLemma(request, context);
+      return async (request) => {
+        const outcome = await draftLemma(request, context);
+        return request.categoryId === undefined ? withCategoryUnassigned(outcome) : outcome;
+      };
     },
   };
 }
 
-/** Reads `<lemma> <category id> <rarity>`. */
+/**
+ * Every draft of an outcome flagged `category-unassigned`: its line left the
+ * Category as `?`, so the draft has none and `content check` refuses it until
+ * the writer assigns one.
+ */
+function withCategoryUnassigned(outcome: KindOutcome): KindOutcome {
+  const flag: Flag = {
+    kind: 'category-unassigned',
+    message: 'The list left the Category as "?": assign one before `content check`',
+  };
+  return {
+    ...outcome,
+    drafts: outcome.drafts.map((draft) => ({ ...draft, flags: [...draft.flags, flag] })),
+  };
+}
+
+/** Reads `<lemma> <category id> <rarity>`, the Category `?` when it is assigned after sourcing. */
 function parseLemmaLine(content: string, edition: EditionFolder): ParsedLine<WordRequest> {
   const fields = content.split(/\s+/);
   const [lemma, categoryId, rarityText] = fields;
@@ -134,16 +157,29 @@ function parseLemmaLine(content: string, edition: EditionFolder): ParsedLine<Wor
   }
   const errors: string[] = [];
   if (lemma !== unstressed(lemma)) errors.push(`Write the Lemma "${lemma}" without stress marks`);
-  if (!edition.config.categories.some((category) => category.id === categoryId)) {
-    errors.push(`Unknown Category "${categoryId}"`);
-  } else if (edition.config.categoriesRequiringHistory.includes(categoryId)) {
-    errors.push(`Category "${categoryId}" requires a Word History, which the tool does not source`);
+  if (categoryId !== CATEGORY_PLACEHOLDER) {
+    // `?` is assigned by the writer after sourcing, to the drafts that came through.
+    if (!edition.config.categories.some((category) => category.id === categoryId)) {
+      errors.push(`Unknown Category "${categoryId}"`);
+    } else if (edition.config.categoriesRequiringHistory.includes(categoryId)) {
+      errors.push(
+        `Category "${categoryId}" requires a Word History, which the tool does not source`,
+      );
+    }
   }
   const rarity = RaritySchema.safeParse(Number(rarityText));
   if (!rarity.success) errors.push(`Rarity "${rarityText}" is not a whole number from 1 to 5`);
   const text = lemma.normalize('NFC');
   if (!rarity.success || errors.length > 0) return { ok: false, text, errors };
-  return { ok: true, text, request: { lemma: text, categoryId, rarity: rarity.data } };
+  return {
+    ok: true,
+    text,
+    request: {
+      lemma: text,
+      categoryId: categoryId === CATEGORY_PLACEHOLDER ? undefined : categoryId,
+      rarity: rarity.data,
+    },
+  };
 }
 
 interface Context extends DraftContext {
@@ -159,11 +195,17 @@ const COMMON_ZIPF = 2.5;
 
 /**
  * A Word as drafted: the authored shape, except that the sources may leave the
- * part of speech and the primary Definition open. A draft without them fails
- * the schema and goes to the incomplete folder.
+ * part of speech and the primary Definition open, and the list the Category.
+ * A draft without the first two fails the schema and goes to the incomplete
+ * folder; one without a Category is checked as if it had one.
  */
-type WordDraft = Omit<WordInput, 'partOfSpeech' | 'primaryDefinition'> &
-  Partial<Pick<WordInput, 'partOfSpeech' | 'primaryDefinition'>>;
+type WordDraft = Omit<WordInput, 'partOfSpeech' | 'primaryDefinition' | 'categoryId'> &
+  Partial<Pick<WordInput, 'partOfSpeech' | 'primaryDefinition' | 'categoryId'>>;
+
+/** The draft's Category field: none when the list left it as `?`. */
+function categoryOf(request: WordRequest): Pick<WordDraft, 'categoryId'> {
+  return request.categoryId === undefined ? {} : { categoryId: request.categoryId };
+}
 
 /** One group of Synonyms for one sense of the word. */
 interface GorohSynonymGroup {
@@ -400,7 +442,7 @@ async function draftFromEsum(
   const word: WordDraft = {
     id: context.newId(),
     lemma,
-    categoryId: request.categoryId,
+    ...categoryOf(request),
     rarity: request.rarity,
     sources: [
       {
@@ -429,7 +471,12 @@ async function draftFromEsum(
           'sources: no normative dictionary has the Lemma yet; cite one that proves the Word',
         ],
         flags: [writeFresh],
-        summary: { text: lemma, group: request.categoryId, examples: 0, definition: '' },
+        summary: {
+          text: lemma,
+          group: request.categoryId ?? CATEGORY_PLACEHOLDER,
+          examples: 0,
+          definition: '',
+        },
       },
     ],
     flags,
@@ -455,7 +502,7 @@ function draftFromHrinchenko(
     id: context.newId(),
     lemma: request.lemma,
     ...grammar,
-    categoryId: request.categoryId,
+    ...categoryOf(request),
     rarity: request.rarity,
     sources: [{ ...HRINCHENKO_SOURCE }],
   };
@@ -474,7 +521,12 @@ function draftFromHrinchenko(
         headword: article.headword,
         issues: checkDraft(word, context.edition),
         flags: [writeFresh],
-        summary: { text: request.lemma, group: request.categoryId, examples: 0, definition: '' },
+        summary: {
+          text: request.lemma,
+          group: request.categoryId ?? CATEGORY_PLACEHOLDER,
+          examples: 0,
+          definition: '',
+        },
       },
     ],
     flags,
@@ -535,7 +587,7 @@ function draftArticle(
     ...(etymology.etymology === undefined ? {} : { etymology: etymology.etymology }),
     ...(definitions.registers.length === 0 ? {} : { registers: definitions.registers }),
     ...(region.region === undefined ? {} : { region: region.region }),
-    categoryId: request.categoryId,
+    ...categoryOf(request),
     rarity: request.rarity,
     sources,
   };
@@ -562,7 +614,7 @@ function draftArticle(
     flags,
     summary: {
       text: lemma,
-      group: request.categoryId,
+      group: request.categoryId ?? CATEGORY_PLACEHOLDER,
       examples: examples.examples.length,
       definition: word.primaryDefinition ?? '',
     },
@@ -946,10 +998,17 @@ function draftEtymology(
 /**
  * The schema's verdict, then the build's own checks against the Edition's
  * content, as `field: message`. The build checks need a Word that passed the
- * schema, so they run once it does.
+ * schema, so they run once it does. A draft without a Category is checked
+ * with the Edition's first Category that needs no Word History in its place:
+ * the writer assigns the real one, and `content check` checks it then.
  */
 function checkDraft(word: WordDraft, edition: EditionFolder): string[] {
-  return draftIssues(WordSchema, (valid) => edition.checkNewWords([valid]), '(word)', word);
+  const stand = edition.config.categories.find(
+    (category) => !edition.config.categoriesRequiringHistory.includes(category.id),
+  );
+  const checked =
+    word.categoryId === undefined && stand !== undefined ? { ...word, categoryId: stand.id } : word;
+  return draftIssues(WordSchema, (valid) => edition.checkNewWords([valid]), '(word)', checked);
 }
 
 /** СУМ-11 spells ґ as г, so its headwords are matched with the two letters merged. */
