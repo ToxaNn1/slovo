@@ -220,26 +220,18 @@ describe('the Notification times', () => {
   });
 
   // Spec #1553, ticket #1559: the onboarding's «Коли нагадати?».
-  it("keep the time chosen on the onboarding as the Word's, with the default Reminder after it", async () => {
+  it("keep the time chosen on the onboarding as the Word's alone, with no Reminder (ADR 0230)", async () => {
     const records = new Map<string, string>();
     const { notifications } = await run({ records });
 
-    await notifications.chooseOnboardingTime('13:00');
+    await notifications.chooseOnboardingTime('09:00');
 
-    expect(notifications.state.times).toEqual({ kind: 'on', word: '13:00', reminder: '19:00' });
+    expect(notifications.state.times).toEqual({ kind: 'on', word: '09:00', reminder: undefined });
     expect((await run({ records })).notifications.state.times).toEqual({
       kind: 'on',
-      word: '13:00',
-      reminder: '19:00',
+      word: '09:00',
+      reminder: undefined,
     });
-  });
-
-  it('keep no Reminder when the time chosen on the onboarding is at or after the default one', async () => {
-    const { notifications } = await run();
-
-    await notifications.chooseOnboardingTime('20:30');
-
-    expect(notifications.state.times).toEqual({ kind: 'on', word: '20:30', reminder: undefined });
   });
 
   it('refuse an onboarding time that is not a local time `HH:MM`, and keep the times', async () => {

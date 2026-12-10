@@ -33,8 +33,8 @@ export interface NotificationsEdition extends PlanEdition {
 /**
  * The two Notification times (ADR 0200), local times `HH:MM`: off, or on with
  * the Word's time and the Reminder's after it. A reader with no Reminder (one
- * time kept from before ADR 0200, or an onboarding time at or after the
- * Edition's Reminder) gets the Word alone until they set one.
+ * time kept from before ADR 0200, or a time chosen on the onboarding, ADR
+ * 0230) gets the Word alone until they set one.
  */
 export type NotificationTimes =
   | { readonly kind: 'off' }
@@ -92,8 +92,8 @@ export interface Notifications {
   setOn(on: boolean): Promise<void>;
   /**
    * The reader's answer to the onboarding's «Коли нагадати?»: `time` becomes
-   * the Word's, with the Edition's default Reminder when that comes after it
-   * and no Reminder otherwise, or with nothing («Без нагадувань»)
+   * the Word's alone, with no Reminder until the reader sets one (ADR 0230),
+   * or with nothing («Без нагадувань»)
    * notifications are off. Either answer is the ask, so the Feed's explainer never comes; a
    * time then asks for permission to notify, as `askPermission` does; a
    * device that fails to ask leaves the time kept and the ask unanswered.
@@ -298,15 +298,8 @@ export async function openNotifications({
 
   async function chooseOnboardingTime(time: string | undefined): Promise<void> {
     if (time !== undefined) TimeOfDaySchema.parse(time);
-    const reminder = defaults.kind === 'on' ? defaults.reminder : undefined;
     await writeTimes(
-      time === undefined
-        ? { kind: 'off' }
-        : {
-            kind: 'on',
-            word: time,
-            reminder: reminder !== undefined && earlier(time, reminder) ? reminder : undefined,
-          },
+      time === undefined ? { kind: 'off' } : { kind: 'on', word: time, reminder: undefined },
       staged(notificationAsk.change({ step: 'onboarding' })),
     );
     // A device that fails to ask keeps the time and the reader going on.
