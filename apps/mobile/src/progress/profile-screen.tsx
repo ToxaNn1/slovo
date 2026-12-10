@@ -146,6 +146,9 @@ function ProfileBlocks() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
+        // The name sheet opens inside it, and a touch in a sheet reaches the scroll views around
+        // it: left at 'never', this one took the first tap on «Зберегти» to close the keyboard (QA 10.12).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
         {/* The Profile tab's head, as the board: the title, and the tile that opens Settings. */}

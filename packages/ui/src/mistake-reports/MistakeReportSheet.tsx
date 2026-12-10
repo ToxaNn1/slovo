@@ -56,8 +56,8 @@ export interface MistakeReportSheetDraft {
  * written. With the keyboard up the field stops at four lines and scrolls,
  * its return key «Готово» closes the keyboard, as do a drag of the sheet and
  * a tap on a type, and «Надіслати» stays below the content that scrolls, so
- * it is never out of reach. Once the keyboard is up, the content scrolls to
- * its end, so the field and what is typed in it stay on screen. The caller turns `visible` off in both callbacks. Needs a
+ * it is never out of reach. The title stays above the content that scrolls.
+ * Once the keyboard is up, the content scrolls to its end, so the field and what is typed in it stay on screen. The caller turns `visible` off in both callbacks. Needs a
  * `SafeAreaProvider` above it.
  */
 export function MistakeReportSheet({
@@ -95,6 +95,8 @@ export function MistakeReportSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
+      {/* Above the scroll, so the title stays in sight while the keyboard is up (QA 10.12). */}
+      <SheetTitle>{sheet.action}</SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -106,7 +108,6 @@ export function MistakeReportSheet({
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <SheetTitle>{sheet.action}</SheetTitle>
         <View accessibilityRole="radiogroup">
           {TYPES.map((key, index) => {
             const chosen = key === type;
