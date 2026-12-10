@@ -48,15 +48,17 @@ export function createDeviceBackend({
   return createApiClient({ url, fetch: timed(fetch, schedule) });
 }
 
+/** The real clock, as `systemSchedule` of `@slovo/ui`, which this module can't import outside React Native. */
+export const deviceSchedule: Schedule = (run, delay) => {
+  const timer = setTimeout(run, delay);
+  return () => {
+    clearTimeout(timer);
+  };
+};
+
 /** The Backend port of this device. */
 export const backend: Backend = createDeviceBackend({
   url: API_URL,
   fetch: (request) => globalThis.fetch(request),
-  // The real clock, as `systemSchedule` of `@slovo/ui`, which this module can't import outside React Native.
-  schedule: (run, delay) => {
-    const timer = setTimeout(run, delay);
-    return () => {
-      clearTimeout(timer);
-    };
-  },
+  schedule: deviceSchedule,
 });
