@@ -45,8 +45,9 @@ import {
 
 import { refusalLines } from './api';
 import type { Model } from './backends';
+import { obviousLemmas, senseFlags } from './checks';
 import type { Suggest } from './forms';
-import { gate, type GateReport, type GateRequest } from './gate';
+import { gate, type GateReport, type GateRequest, type GateVerdict } from './gate';
 import { readDraftFiles, withoutId, type Draft } from './input';
 import { OWN_SOURCE, rewriteWords } from './rewrite';
 import {
@@ -599,6 +600,8 @@ class Lanes {
   private async rewrite(chunk: number): Promise<Stop | undefined> {
     const drafts = this.drafts(chunk);
     if (!Array.isArray(drafts)) return drafts;
+    const obvious = await this.dropObvious(chunk, drafts);
+    if (obvious !== undefined) return obvious;
     if (drafts.length > 0) {
       const result = await rewriteWords({
         folder: this.draftsDir(chunk),
@@ -626,6 +629,68 @@ class Lanes {
     return undefined;
   }
 
+  /**
+   * Drops the chunk's obvious Lemmas before the rewrite pays for them; the
+   * drafts left are the ones `drafts` still holds.
+   */
+  private async dropObvious(chunk: number, drafts: Draft[]): Promise<Stop | undefined> {
+    const fresh = drafts.filter((draft) => !isOwn(draft.draft));
+    if (fresh.length === 0) return undefined;
+    const result = await obviousLemmas(this.limited.model, fresh);
+    const limit = this.limited.hit();
+    if (limit !== undefined) return limitStop(limit);
+    if (!result.ok) return { kind: 'stop', reason: 'tool', message: `obvious: ${result.reason}` };
+    for (const draft of fresh) {
+      const reason = result.found.get(basename(draft.file));
+      if (reason === undefined) continue;
+      this.drop(chunk, draft, 'obvious', reason);
+      drafts.splice(drafts.indexOf(draft), 1);
+    }
+    if (result.found.size > 0) this.log(chunk, `obvious: ${String(result.found.size)} dropped`);
+    return undefined;
+  }
+
+  /**
+   * The gate's report with the model's sense check on the drafts it passed:
+   * a pass with an Example in another sense becomes a fix with its flags.
+   */
+  private async withSense(
+    chunk: number,
+    drafts: readonly Draft[],
+    report: GateReport,
+    round: number,
+  ): Promise<GateReport | Stop> {
+    const passed = new Set(
+      report.drafts.flatMap((entry) => (entry.verdict === 'pass' ? [entry.file] : [])),
+    );
+    const result = await senseFlags(
+      this.limited.model,
+      drafts.filter((draft) => passed.has(basename(draft.file))),
+    );
+    const limit = this.limited.hit();
+    if (limit !== undefined) return limitStop(limit);
+    if (!result.ok) return { kind: 'stop', reason: 'tool', message: `sense: ${result.reason}` };
+    if (result.found.size === 0) return report;
+    writeFileSync(
+      join(this.chunkDir(chunk), `sense-${String(round)}.json`),
+      `${JSON.stringify(Object.fromEntries(result.found), null, 2)}\n`,
+    );
+    const entries = report.drafts.map((entry) => {
+      const flags = result.found.get(entry.file);
+      return entry.verdict === 'pass' && flags !== undefined
+        ? { ...entry, verdict: 'fix' as const, flags }
+        : entry;
+    });
+    const count = (verdict: GateVerdict['verdict']) =>
+      entries.filter((entry) => entry.verdict === verdict).length;
+    this.log(chunk, `sense ${String(round)}: ${String(result.found.size)} fix`);
+    return {
+      ...report,
+      counts: { pass: count('pass'), fix: count('fix'), drop: count('drop') },
+      drafts: entries,
+    };
+  }
+
   /** The gate of the rewritten drafts and the fix rounds of the model step. */
   private async gateRounds(chunk: number): Promise<Stop | undefined> {
     const { rounds } = this.header;
@@ -647,8 +712,9 @@ class Lanes {
         today: new Date(this.ports.clock.now()),
       });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
-      const { report } = result;
-      this.dropByGate(chunk, drafts, report, 'gate');
+      this.dropByGate(chunk, drafts, result.report, 'gate');
+      const report = await this.withSense(chunk, drafts, result.report, round);
+      if (isStop(report)) return report;
       const { pass, fix, drop } = report.counts;
       this.log(
         chunk,

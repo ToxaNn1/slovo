@@ -10,6 +10,7 @@ import { ukrainianSnapshot } from '@slovo/language-pack/test-support';
 import type { Fetch, SourcingResult } from '@slovo/sourcing';
 
 import type { Model, ModelCall } from './backends';
+import { OBVIOUS_SYSTEM, SENSE_SYSTEM } from './checks';
 import {
   conveyWords,
   countRequests,
@@ -257,14 +258,55 @@ function fakeFetch() {
   return { fetch, asked };
 }
 
+/** What the model's two checks find: the obvious Lemmas, and the Examples in another sense. */
+interface Checks {
+  readonly obvious?: readonly string[];
+  readonly offSense?: (lemma: string, example: string) => boolean;
+}
+
+/** The answer to a check's call (./checks.ts), read off its numbered prompt; none for a rewrite. */
+function checkAnswer(call: ModelCall, checks: Checks = {}): string | undefined {
+  if (call.system === OBVIOUS_SYSTEM) {
+    const words = [...call.prompt.matchAll(/^(\d+)\. (\S+) — /gmu)].map(([, n, lemma]) => ({
+      n: Number(n),
+      obvious: checks.obvious?.includes(lemma ?? '') ?? false,
+      reason: 'Це слово знає кожен.',
+    }));
+    return JSON.stringify({ words });
+  }
+  if (call.system === SENSE_SYSTEM) {
+    const examples = call.prompt.split('\n\n').flatMap((block) => {
+      const head = /^(\d+)\. (\S+)$/mu.exec(block);
+      if (head === null) return [];
+      return [...block.matchAll(/^Приклад (\d+): (.+)$/gmu)].map(([, example, text]) => ({
+        n: Number(head[1]),
+        example: Number(example),
+        fits: !(checks.offSense?.(head[2] ?? '', text ?? '') ?? false),
+        reason: 'Інше значення.',
+      }));
+    });
+    return JSON.stringify({ examples });
+  }
+  return undefined;
+}
+
+/** Only the rewrite calls of a model's calls, without the checks'. */
+function rewrites(calls: readonly ModelCall[]) {
+  return calls.filter(({ system }) => system !== OBVIOUS_SYSTEM && system !== SENSE_SYSTEM);
+}
+
 /** The model, rewriting each draft from `CANDIDATES` by the Lemma in its prompt. */
-function fakeModel(options: { fail?: (call: ModelCall) => Error | undefined } = {}) {
+function fakeModel(
+  options: { fail?: (call: ModelCall) => Error | undefined; checks?: Checks } = {},
+) {
   const calls: ModelCall[] = [];
   const model: Model = {
     complete(call) {
       calls.push(call);
       const failure = options.fail?.(call);
       if (failure !== undefined) return Promise.reject(failure);
+      const checked = checkAnswer(call, options.checks);
+      if (checked !== undefined) return Promise.resolve({ text: checked, usage: USAGE });
       const candidate = Object.values(CANDIDATES).find(({ lemma }) =>
         call.prompt.includes(`"lemma": "${lemma}"`),
       );
@@ -587,7 +629,9 @@ describe('the Word conveyor', () => {
     );
 
     expect(again).toMatchObject({ outcome: 'done', held: 2 });
-    expect(writer.calls.map(({ prompt }) => prompt.includes('"lemma": "молот"'))).toEqual([true]);
+    expect(rewrites(writer.calls).map(({ prompt }) => prompt.includes('"lemma": "молот"'))).toEqual(
+      [true],
+    );
   });
 
   it('finishes the current stage on Ctrl-C and resumes from the next', async () => {
@@ -716,6 +760,8 @@ describe('the Word conveyor', () => {
     const stubborn: Model = {
       complete(call) {
         calls.push(call);
+        const checked = checkAnswer(call);
+        if (checked !== undefined) return Promise.resolve({ text: checked, usage: USAGE });
         // A rewrite with a cut the gate flags; the same answer to every fix, which changes nothing.
         return Promise.resolve({
           text: JSON.stringify({
@@ -736,7 +782,7 @@ describe('the Word conveyor', () => {
     );
 
     expect(result).toMatchObject({ outcome: 'done', held: 0 });
-    expect(calls).toHaveLength(2);
+    expect(rewrites(calls)).toHaveLength(2);
     expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
       {
         chunk: 1,
@@ -746,6 +792,104 @@ describe('the Word conveyor', () => {
           'fix round 1 changed nothing: examples: Example 1 has a «..» or «…» cut: «Коваль поклав ковадло біля горна…»',
       },
     ]);
+  });
+
+  it('drops an obvious Lemma before the rewrite, with the model’s reason', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const writer = fakeModel({ checks: { obvious: ['молот'] } });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: writer.model }), { target: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      { chunk: 1, lemma: 'молот', stage: 'obvious', reason: 'Це слово знає кожен.' },
+    ]);
+    expect(rewrites(writer.calls).some(({ prompt }) => prompt.includes('"lemma": "молот"'))).toBe(
+      false,
+    );
+  });
+
+  it('sends an Example in another sense to a fix round, which rewrites it', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+    let fixed = false;
+    const writer = fakeModel({
+      checks: { offSense: (_lemma, example) => !fixed && example.startsWith('Коваль поклав') },
+    });
+    const model: Model = {
+      async complete(call) {
+        const answer = await writer.model.complete(call);
+        if (!call.prompt.includes('sense: Example')) return answer;
+        fixed = true;
+        const text = JSON.stringify({
+          changes: { ownExamples: ['Коваль бʼє молотом по ковадлу.'] },
+        });
+        return { ...answer, text };
+      },
+    };
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model }), { target: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    const fixes = rewrites(writer.calls).filter(({ prompt }) => prompt.includes('sense: Example'));
+    expect(fixes).toHaveLength(1);
+    expect(fixes[0]?.prompt).toContain('«Коваль поклав ковадло біля горна.»');
+  });
+
+  it('drops a Word whose Example stays in another sense after the fix rounds', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+    const writer = fakeModel({ checks: { offSense: (lemma) => lemma === 'ковадло' } });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: writer.model }), { rounds: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 0 });
+    const { dropped } = runSummary(join(reviewDir, RUN));
+    expect(dropped.map(({ lemma, stage }) => ({ lemma, stage }))).toEqual([
+      { lemma: 'ковадло', stage: 'gate' },
+    ]);
+    expect(dropped[0]?.reason).toContain(
+      'sense: Example 1 shows a sense none of the Definitions gives',
+    );
+  });
+
+  it('stops when a check answers outside its schema, and checks again on resume', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+    const writer = fakeModel();
+    const broken: Model = {
+      complete(call) {
+        if (call.system === SENSE_SYSTEM)
+          return Promise.resolve({ text: '{"examples": 3}', usage: USAGE });
+        return writer.model.complete(call);
+      },
+    };
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: broken })),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'tool' });
+    expect(result.outcome === 'stopped' && result.message).toMatch(
+      /^sense: the answer breaks its schema/u,
+    );
+
+    const again = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: writer.model })),
+    );
+
+    expect(again).toMatchObject({ outcome: 'done', held: 1 });
   });
 
   it('ends when no candidates are left', async () => {
