@@ -55,7 +55,7 @@ The coordinator only launches the implementers and reads their reports: nothing 
 - **Politeness.** goroh is one small site that every implementer reads at once; the sourcing tool's client (one request per host every two seconds, back-off) and its shared cache are the only way to its pages, never `curl` loops.
 - **Context budget.** A printed Content snapshot or a whole page costs every later step; the brief's context line keeps implementers to `grep`, `sed -n` and `tail`.
 - **Cross-references.** Definitions such as «Зменш. до…», «Див.…», «Те саме, що…» explain nothing on an Entry card; `source:words` flags them `cross-reference`.
-- **Dialect Words.** A dialect Word without a Region is refused by the build; `source:words` flags it `region-missing`, and lists leave dialect Words out.
+- **Dialect Words.** A dialect Word without a Region is refused by the build. `source:words` sets the Region from the Грінченко and ЕСУМ sigla (`region-sourced`, to check) and flags the rest `region-missing`; lists no longer leave dialect Words out. Before a wave, the coordinator shows the owner the sourced Regions on one page (Word, Region, sigla) and drops what he refuses.
 - **No shared `FETCH_HEAD`.** Parallel waiters fetching into one `FETCH_HEAD` read each other's branch; each waiter now has its own ref.
 - **`${b}`.** `$b:refs` in a waiter ate part of the branch name; branch variables are always braced.
 - **Paths through symlinks.** On macOS the temp folder `/var` is `/private/var`; compare paths after `realpath` / `pwd -P`, as `verify` and the launcher do.
