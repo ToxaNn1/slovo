@@ -273,7 +273,9 @@ function articleOf(
 }
 
 function withoutSuperscript(headword: string): string {
-  return Array.from(headword).filter((character) => !SUPERSCRIPT_DIGITS.includes(character)).join('');
+  return Array.from(headword)
+    .filter((character) => !SUPERSCRIPT_DIGITS.includes(character))
+    .join('');
 }
 
 /** A set phrase or a term: its paragraph opens with bold text or a phrase mark. */
