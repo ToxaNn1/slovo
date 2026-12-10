@@ -56,6 +56,7 @@ export type FlagKind =
   | 'cross-reference'
   | 'followed-reference'
   | 'region-missing'
+  | 'region-sourced'
   | 'write-fresh'
   | 'check';
 
