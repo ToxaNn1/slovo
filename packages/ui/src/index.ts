@@ -223,6 +223,7 @@ export {
   rowPadding,
   gameHub,
   savedHeader,
+  tabTitleTop,
   accountCardRadius,
   signInButtonHeight,
   scrollToTopRoom,

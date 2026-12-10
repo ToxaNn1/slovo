@@ -43,13 +43,12 @@ export const collectionMarks = [
 
 /**
  * The spacing of the Profile's blocks above the reader's name (`SlovoApp`
- * profile): the head's top and bottom, how far the cards reach past the 20
+ * profile): the head's bottom (its top is `tabTitleTop`), how far the cards reach past the 20
  * of the rest (a card stands 16 from the edge), the Streak's top, the lift of
  * the words beside it, the calendar's top, the Badges' top and the gap from
  * their heading to the first family.
  */
 export const profileScreen = {
-  headTop: 10,
   headBottom: 16,
   cardOutdent: 4,
   streakTop: 24,

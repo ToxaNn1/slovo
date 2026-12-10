@@ -1,6 +1,7 @@
 import {
   fill,
   savedHeader,
+  tabTitleTop,
   SavedTabs,
   ScreenTitle,
   SearchLink,
@@ -190,7 +191,7 @@ export default function SavedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { gap: savedHeader.gap, paddingTop: savedHeader.top, paddingBottom: space[2] },
+  header: { gap: savedHeader.gap, paddingTop: tabTitleTop, paddingBottom: space[2] },
   inset: { paddingHorizontal: space[5] },
   tool: { alignItems: 'flex-end', paddingHorizontal: space[5] },
 });

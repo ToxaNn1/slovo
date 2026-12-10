@@ -33,7 +33,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { profileScreen } from '@slovo/ui/tokens';
+import { iconButton, profileScreen, roleSize, tabTitleTop } from '@slovo/ui/tokens';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAccountInEffect, useSignedOut } from '../account/account';
@@ -151,14 +151,16 @@ function ProfileBlocks() {
         {/* The Profile tab's head, as the board: the title, and the tile that opens Settings. */}
         <View style={styles.head}>
           <ScreenTitle>{strings.title}</ScreenTitle>
-          <IconButton
-            testID="profile-settings"
-            icon="settings"
-            accessibilityLabel={editionStrings.settings.title}
-            onPress={() => {
-              router.push('/settings');
-            }}
-          />
+          <View style={styles.settings}>
+            <IconButton
+              testID="profile-settings"
+              icon="settings"
+              accessibilityLabel={editionStrings.settings.title}
+              onPress={() => {
+                router.push('/settings');
+              }}
+            />
+          </View>
         </View>
         {shown.xpBar && level !== undefined && (
           <View style={styles.card}>
@@ -536,11 +538,13 @@ function ProfileLadder({ level }: { level: LevelState }) {
 const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
-    alignItems: 'center',
+    // The title hangs from the tabs' one title line; the settings tile centres on its first line.
+    alignItems: 'flex-start',
     gap: space[3],
-    paddingTop: profileScreen.headTop,
+    paddingTop: tabTitleTop,
     paddingBottom: profileScreen.headBottom,
   },
+  settings: { marginTop: (roleSize('screenTitle').lineHeight - iconButton.side) / 2 },
   card: { marginHorizontal: -profileScreen.cardOutdent },
   streak: {
     flexDirection: 'row',
