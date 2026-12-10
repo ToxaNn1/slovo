@@ -22,7 +22,15 @@ export const CHUNK_STAGES = [
 export type ChunkStage = (typeof CHUNK_STAGES)[number];
 
 /** Where a Lemma or a draft was dropped. */
-export const LEMMA_STAGES = ['prefilter', 'source', 'verify', 'rewrite', 'gate', 'add'] as const;
+export const LEMMA_STAGES = [
+  'prefilter',
+  'source',
+  'verify',
+  'obvious',
+  'rewrite',
+  'gate',
+  'add',
+] as const;
 export type LemmaStage = (typeof LEMMA_STAGES)[number];
 
 const at = z.string();

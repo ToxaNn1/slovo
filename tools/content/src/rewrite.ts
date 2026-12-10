@@ -104,7 +104,7 @@ export function flaggedFields(flag: string): readonly FixField[] {
     if (top === 'examples') return EXAMPLE_FIELDS;
     return top !== undefined && isFixField(top) ? [top] : TEXT_FIELDS;
   }
-  if (flag.startsWith('examples: ')) return EXAMPLE_FIELDS;
+  if (flag.startsWith('examples: ') || flag.startsWith('sense: ')) return EXAMPLE_FIELDS;
   if (flag.startsWith('forms: ')) {
     if (flag.startsWith('forms: aspect')) return ['aspect'];
     if (flag.startsWith('forms: gender')) return ['gender'];
