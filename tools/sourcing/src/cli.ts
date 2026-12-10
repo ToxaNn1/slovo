@@ -5,7 +5,8 @@
  *                     [--sum off|auto|direct|wayback]
  *
  * The list has one Lemma per line, `<lemma> <category id> <rarity>`, with
- * `#` comments. Drafts, incomplete drafts and `review-report.md` go to the
+ * `#` comments; a Category `?` drafts the Word without one, flagged
+ * `category-unassigned`, for the writer to assign after sourcing. Drafts, incomplete drafts and `review-report.md` go to the
  * `words/` folder of the review folder, `tools/sourcing/review/` (git-ignored). Fetched pages go to one cache shared by every worktree and
  * run on the machine: `--cache`, else `$SLOVO_SOURCING_CACHE`, else
  * `$XDG_CACHE_HOME/slovo-sourcing` or `~/.cache/slovo-sourcing`. goroh.pp.ua

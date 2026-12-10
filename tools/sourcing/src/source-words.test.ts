@@ -992,7 +992,7 @@ describe('the review report', () => {
       .sort((a, b) => a.lemma.localeCompare(b.lemma, 'uk'));
     expect(ready.length).toBeGreaterThan(0);
     const report = readFileSync(join(options.outDir, 'words', 'review-report.md'), 'utf8');
-    const list = report.slice(report.indexOf('## Ready drafts'));
+    const list = report.slice(report.indexOf('## Ready drafts'), report.indexOf('## Run metrics'));
     expect(list.trimEnd().split('\n')).toEqual([
       '## Ready drafts',
       '',
@@ -1170,6 +1170,42 @@ describe('the filters of source:words', () => {
       ],
     });
     expect(net.requests).toEqual([]);
+  });
+});
+
+describe('a line whose Category is left as ?', () => {
+  it('drafts the Word ready but without a Category, flagged category-unassigned', async () => {
+    const { options } = setup({ lemmaList: 'мжичка ? 2\n' });
+
+    const result = await sourceWords(options);
+
+    const [draft, ...others] = readDrafts(options.outDir);
+    expect(others).toEqual([]);
+    expect(draft).toMatchObject({ lemma: 'мжичка', rarity: 2 });
+    expect(draft).not.toHaveProperty('categoryId');
+    const [outcome] = lemmaOutcome(result, 'мжичка').drafts;
+    expect(outcome?.ready).toBe(true);
+    expect(outcome?.issues).toEqual([]);
+    expect(outcome?.flags).toContainEqual(expect.objectContaining({ kind: 'category-unassigned' }));
+    // `content check` and `add` read a draft with the Word schema, which still needs the Category.
+    expect(WordSchema.safeParse(draft).success).toBe(false);
+    expect(
+      WordSchema.safeParse({ ...FieldsSchema.parse(draft), categoryId: 'nature-weather' }).success,
+    ).toBe(true);
+    const report = readFileSync(join(options.outDir, 'words', 'review-report.md'), 'utf8');
+    expect(report).toMatch(/\| мжичка \| \? \| Examples: 3 \|/);
+  });
+
+  it('keeps a draft that misses other data in incomplete/, flagged category-unassigned too', async () => {
+    const { options } = setup({ lemmaList: 'завжди ? 1\n' }, { gorohEmpty: true });
+
+    const result = await sourceWords(options);
+
+    expect(readDrafts(options.outDir)).toEqual([]);
+    const [outcome] = lemmaOutcome(result, 'завжди').drafts;
+    expect(outcome?.ready).toBe(false);
+    expect(outcome?.issues).toEqual(['stress: Required: the Edition marks Stress']);
+    expect(outcome?.flags.map((flag) => flag.kind)).toContain('category-unassigned');
   });
 });
 

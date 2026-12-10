@@ -13,7 +13,7 @@ Every command checks its drafts against the Edition's existing records, read fro
 
 ## Run it
 
-Write a Lemma list, one Lemma per line, with the Category and rarity you chose for it. `#` starts a comment.
+Write a Lemma list, one Lemma per line, with the Category and rarity you chose for it, or `?` for a Category you assign after sourcing. `#` starts a comment.
 
 ```text
 # lemma     category id      rarity
@@ -46,24 +46,29 @@ Each kind of Entry writes into its own folder of the review folder; Words go to 
 
 - `review/words/drafts/<id>.json`: drafts that pass the Word schema and the Language Pack build's own checks (Stress, alphabet, Category, Correction links, duplicate Lemma) against the Edition's existing content. Each has a new opaque `w_` id that the Edition doesn't use yet.
 - `review/words/incomplete/<id>.json`: drafts that lack required data (for example, no source marks the Stress), and drafts whose Lemma is already a Word of the Edition, Retired or not. The report says what is missing.
-- `review/words/review-report.md`: everything a human must decide, per Lemma and per draft. It ends with the «Ready drafts» list, one line per ready draft: id, Lemma, Category, Example count and the first 55 characters of the primary Definition.
+- `review/words/review-report.md`: everything a human must decide, per Lemma and per draft. Then the «Ready drafts» list, one line per ready draft: id, Lemma, Category (`?` when unassigned), Example count and the first 55 characters of the primary Definition. It ends with the «Run metrics», which the CLI prints too: lines read, ready drafts, the yield (ready drafts per line read), requests to the network and from the cache per ready draft, and the wall-clock minutes of the run.
 
-| Flag                | Meaning                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `no-entry`          | СУМ-11 has no article for the Lemma (the addresses tried are listed). No draft is written.                                       |
-| `fetch-failed`      | goroh kept refusing or rate-limiting after the last back-off; run again later.                                                   |
-| `homonym`           | СУМ has several articles; each became its own draft. Synonyms and etymology are left to assign.                                  |
-| `needs-assignment`  | Synonym groups or ЕСУМ articles the tool can't tie to one draft.                                                                 |
-| `several-stresses`  | The Lemma has more than one valid Stress; all are kept.                                                                          |
-| `stress-unresolved` | No source marks the Stress, or goroh lists different ones.                                                                       |
-| `sources-disagree`  | СУМ and goroh differ on Stress, part of speech or gender.                                                                        |
-| `missing-data`      | No source names the part of speech or the gender.                                                                                |
-| `plural-only`       | A noun with no singular; its gender is `plural-only`.                                                                            |
-| `unmarked-examples` | СУМ prints the Examples without italics; they are left out and the Definition is cut.                                            |
-| `other-labels`      | СУМ labels with no register to map to, and labels of the other meanings, listed so nothing is lost silently.                     |
-| `spelling-differs`  | СУМ-11 spells the headword differently (it predates the letter ґ).                                                               |
-| `existing-entry`    | The Lemma is already a Word of the Edition (its ids are listed, Retired ones marked); the draft goes to `incomplete/`.           |
-| `check`             | Something worth a glance, e.g. an etymology taken from the ЕСУМ article of a related word (the source title names that article). |
+### Category after sourcing
+
+A line whose Category is `?` is drafted as usual, without a Category: about four in five candidates fail in the dictionaries, so the writer categorises only what came through. A draft that is otherwise ready goes to `drafts/` flagged `category-unassigned`; its build checks run with a stand-in Category that needs no Word History. `pnpm content check` and `add` refuse it until the writer sets `categoryId` (a Category that requires a Word History needs one written by hand).
+
+| Flag                  | Meaning                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `no-entry`            | СУМ-11 has no article for the Lemma (the addresses tried are listed). No draft is written.                                       |
+| `fetch-failed`        | goroh kept refusing or rate-limiting after the last back-off; run again later.                                                   |
+| `homonym`             | СУМ has several articles; each became its own draft. Synonyms and etymology are left to assign.                                  |
+| `needs-assignment`    | Synonym groups or ЕСУМ articles the tool can't tie to one draft.                                                                 |
+| `category-unassigned` | The list left the Category as `?`: the draft has none, and `content check` refuses it until the writer sets one.                 |
+| `several-stresses`    | The Lemma has more than one valid Stress; all are kept.                                                                          |
+| `stress-unresolved`   | No source marks the Stress, or goroh lists different ones.                                                                       |
+| `sources-disagree`    | СУМ and goroh differ on Stress, part of speech or gender.                                                                        |
+| `missing-data`        | No source names the part of speech or the gender.                                                                                |
+| `plural-only`         | A noun with no singular; its gender is `plural-only`.                                                                            |
+| `unmarked-examples`   | СУМ prints the Examples without italics; they are left out and the Definition is cut.                                            |
+| `other-labels`        | СУМ labels with no register to map to, and labels of the other meanings, listed so nothing is lost silently.                     |
+| `spelling-differs`    | СУМ-11 spells the headword differently (it predates the letter ґ).                                                               |
+| `existing-entry`      | The Lemma is already a Word of the Edition (its ids are listed, Retired ones marked); the draft goes to `incomplete/`.           |
+| `check`               | Something worth a glance, e.g. an etymology taken from the ЕСУМ article of a related word (the source title names that article). |
 
 ## Filters of `source:words`
 
@@ -127,7 +132,7 @@ pnpm source:lemmas --edition uk --count 200 --letters абв --out scripts/conte
 
 The comment ends with the Lemma's evidence, if any: `arch`, `Wiktionary`, `ЕСУМ`.
 
-The Category is a placeholder, `?`: the writer fills in each one (and may move the rarity ±1, or lower an absent Word the reader knows, ADR 0146) before `source:words`, which refuses `?`.
+The Category is a placeholder, `?`, and may stay: `source:words` drafts such a line without a Category (see [Category after sourcing](#category-after-sourcing)), so the writer assigns Categories only to the drafts that came through. The writer may still move the rarity ±1, or lower an absent Word the reader knows (ADR 0146), before the run.
 
 **Productive derivatives are left out** before a writer sees them: verbal nouns in `-ння`/`-ття`, `-ість` nouns, `-о` adverbs and `-ся` verbs whose base is a Word or at least as frequent; compounds with `взаємо-`, `енерго-`, `макро-`, `міні-` and the like; adjectives of place names in `-ський`, `-цький`, `-зький`; and an archaic Lemma that is a live Lemma in an old spelling (ґ as г, е/є, і/ї/и). The count of those left out goes to standard error.
 

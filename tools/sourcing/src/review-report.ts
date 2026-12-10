@@ -3,6 +3,8 @@ import type { RequestStats } from './polite-client';
 export interface ReviewReport {
   readonly lemmas: readonly LemmaOutcome[];
   readonly requests: RequestStats;
+  /** The wall-clock time of the run, by the injected clock. */
+  readonly durationMs: number;
 }
 
 export interface LemmaOutcome {
@@ -49,6 +51,7 @@ export type FlagKind =
   | 'sources-disagree'
   | 'missing-data'
   | 'needs-assignment'
+  | 'category-unassigned'
   | 'unmarked-examples'
   | 'other-labels'
   | 'spelling-differs'
