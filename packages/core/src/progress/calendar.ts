@@ -32,7 +32,7 @@ interface CalendarDays {
   frozen: ReadonlySet<string>;
   /**
    * The days the Breaks pause the Streak on: the length in days by the local
-   * date each pause starts, a Break's first day kept as an Active Day left out.
+   * date each pause starts, from the day after a Break started on an Active Day.
    */
   breaks: ReadonlyMap<string, number>;
   /** The local date `YYYY-MM-DD` of today. */

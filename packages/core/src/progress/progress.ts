@@ -56,7 +56,8 @@ export interface ProgressState {
 export interface Progress {
   /**
    * The progress as it stands. A change never edits it: it makes a new one and
-   * tells the subscribers, so it stays the same object until a number changes.
+   * tells the subscribers, so it stays the same object until a number or the
+   * calendar's Break or frozen days change.
    */
   readonly state: ProgressState;
   /**
@@ -156,11 +157,21 @@ export function openProgress({
     today: todayKey(clock),
   });
 
-  /** Makes the state again on today's local date, and tells the subscribers when a number changed. */
+  /** The Break and frozen days as of now, which the calendar draws but no number of the state counts. */
+  const markedDays = () =>
+    JSON.stringify([[...activeDays.paused].sort(), [...activeDays.frozen].sort()]);
+  let marked = markedDays();
+
+  /**
+   * Makes the state again on today's local date, and tells the subscribers when
+   * a number or the calendar's Break or frozen days changed.
+   */
   function follow(): void {
     const next = stateOf();
-    if (sameState(next, state)) return;
+    const nextMarked = markedDays();
+    if (sameState(next, state) && nextMarked === marked) return;
     state = next;
+    marked = nextMarked;
     subscribers.tell();
   }
 

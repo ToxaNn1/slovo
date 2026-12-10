@@ -106,8 +106,8 @@ export interface XpLogFold {
   readonly breaks: ReadonlyMap<string, number>;
   /**
    * The days each Break pauses the Streak on, by the local date the pause
-   * starts: its days, less a first day that was already an Active Day when
-   * the Break started, which keeps counting.
+   * starts: its days from the day it started, or from the day after when
+   * that day was already an Active Day, which keeps counting.
    */
   readonly paused: ReadonlyMap<string, number>;
   /** The Daily Crosswords solved, by their date, with the Solve time in seconds where it was kept. */
@@ -404,13 +404,24 @@ export function foldXpLog(
     return false;
   }
 
-  /** The Breaks as they pause the Streak: one that started on an Active Day pauses from the day after. */
-  function pausedOf(breaks: ReadonlyMap<string, number>): Map<string, number> {
+  /**
+   * The Breaks as they pause the Streak: one that started on an Active Day
+   * pauses its days from the day after, so the days chosen are the days
+   * paused; an early end stops the pause the day before it.
+   */
+  function pausedOf(): Map<string, number> {
     const paused = new Map<string, number>();
-    for (const [start, days] of breaks) {
-      const at = started.get(start)?.at;
-      if (at === undefined || !activeBefore(start, at)) paused.set(start, days);
-      else if (days > 1) paused.set(dateKeyOf(localDateAfter(parseLocalDate(start), 1)), days - 1);
+    for (const [start, { days, at }] of started) {
+      const startNumber = dayNumber(parseLocalDate(start));
+      const shift = activeBefore(start, at) ? 1 : 0;
+      const first = startNumber + shift;
+      const end = ended.get(start);
+      const stop =
+        end === undefined || end.startedAt < at
+          ? first + days
+          : Math.min(first + days, dayNumber(parseLocalDate(end.date)));
+      if (stop > first)
+        paused.set(dateKeyOf(localDateAfter(parseLocalDate(start), shift)), stop - first);
     }
     return paused;
   }
@@ -441,7 +452,7 @@ export function foldXpLog(
       return breaksOf(started, ended);
     },
     get paused() {
-      return pausedOf(breaksOf(started, ended));
+      return pausedOf();
     },
     solves,
     milestones: { wins, rightByMode, flawless, answers, rightRarities, crosswords, badges, opened },

@@ -68,8 +68,8 @@ export function deriveStreak({
   frozen: ReadonlySet<string>;
   /**
    * The days the Breaks pause the Streak on: the length in days by the local
-   * date each pause starts. A Break's first day that was already an Active
-   * Day when it started is no pause day, so it keeps counting.
+   * date each pause starts. A Break started on a day already an Active Day
+   * pauses from the day after, so that day keeps counting.
    */
   breaks: ReadonlyMap<string, number>;
   today: string;

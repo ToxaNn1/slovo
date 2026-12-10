@@ -389,20 +389,56 @@ describe('the Break', () => {
     expect(app.progress.lastWeek().at(-1)).toMatchObject({ state: 'today', active: true });
     const state = app.streakBreak.state;
     if (state.kind !== 'running') throw new Error('The Break does not run');
-    expect(state).toMatchObject({ firstDay: '2026-10-14', lastDay: '2026-10-18', daysLeft: 5 });
-    expect(state.strip.slice(-6).map(({ day, state }) => [day, state])).toEqual([
+    // QA 10.12: the 5 days chosen run from tomorrow, and the days left count those same days.
+    expect(state).toMatchObject({ firstDay: '2026-10-15', lastDay: '2026-10-19', daysLeft: 5 });
+    expect(state.strip.slice(-7).map(({ day, state }) => [day, state])).toEqual([
       [14, 'today'],
       [15, 'break'],
       [16, 'break'],
       [17, 'break'],
       [18, 'break'],
-      [19, 'future'],
+      [19, 'break'],
+      [20, 'future'],
     ]);
 
-    // 15 to 18 October bridge the 4 Streak days of 11 to 14 October and add none.
-    const after = await openOn(records, '2026-10-19', BREAK_ON);
+    const inside = await openOn(records, '2026-10-17', BREAK_ON);
+    expect(inside.app.streakBreak.state).toMatchObject({
+      kind: 'running',
+      firstDay: '2026-10-15',
+      lastDay: '2026-10-19',
+      daysLeft: 3,
+      nextStart: '2026-10-20',
+    });
+
+    // 15 to 19 October bridge the 4 Streak days of 11 to 14 October and add none.
+    const after = await openOn(records, '2026-10-20', BREAK_ON);
     expect(after.app.progress.state).toMatchObject({ streak: 4, bestStreak: 4, freezesHeld: 2 });
     expect(frozenDays(records)).toEqual([]);
+    // Its 5 days are what it spends of the 7 in any 30 days.
+    expect(after.app.streakBreak.state).toEqual({ kind: 'available', longest: 2 });
+  });
+
+  // QA 10.12: the Profile calendar drew the days of a Break just started as days still to come.
+  it('tells Progress subscribers once it starts, so the calendar shows its days', async () => {
+    const records = earned(new Map<string, string>(), 5, ...october(11, 13));
+    const { app, time } = await openOn(records, '2026-10-14', [...BREAK_ON, 'activeDaysCalendar']);
+    await earnRounds(app, 5, records);
+    time.advance(60_000);
+    const before = app.progress.state;
+    let told = 0;
+    app.progress.subscribe(() => {
+      told += 1;
+    });
+
+    expect(await app.streakBreak.start(3)).toBe('started');
+    expect(told).toBeGreaterThan(0);
+    expect(app.progress.state).not.toBe(before);
+    const days = app.progress.calendar().flat();
+    expect(
+      ['2026-10-15', '2026-10-16', '2026-10-17'].map(
+        (date) => days.find((day) => day.date === date)?.state,
+      ),
+    ).toEqual(['break', 'break', 'break']);
   });
 
   it('gives both dates and the 14-day strip at once while it runs, across a month', async () => {

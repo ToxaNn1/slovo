@@ -90,7 +90,7 @@ export function BreakCard({
       <Text
         {...roleTextSize('breakNext')}
         {...voice}
-        style={[typeStyle('breakNext', tokens), styles.next, { color: colors.muted }]}
+        style={[typeStyle('breakNext', tokens), { color: colors.muted }]}
       >
         {next}
       </Text>
@@ -128,5 +128,4 @@ const styles = StyleSheet.create({
     gap: breakCard.strip.gap,
   },
   week: { flexDirection: 'row', gap: breakCard.strip.gap },
-  next: { paddingHorizontal: breakCard.nextInset },
 });
