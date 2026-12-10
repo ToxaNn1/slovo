@@ -336,8 +336,8 @@ export function foldXpLog(
         switch (record.source) {
           case 'game-finished': {
             finished += 1;
-            const { mode, right: rightOf, played } = record;
-            if (mode === undefined) break;
+            const { mode, right: rightOf, played, won } = record;
+            if (mode === undefined || won === false) break;
             wins.add(mode);
             if (played !== undefined && played > 0 && rightOf === played) flawless.add(mode);
             break;

@@ -47,6 +47,8 @@ const StoredXpRecordSchema = z.discriminatedUnion('kind', [
     /** A finished Game's right answers and Rounds played, for the Badges; left out before them. */
     right: z.number().int().nonnegative().optional(),
     played: z.number().int().nonnegative().optional(),
+    /** `false` for a finished Game that is no win for a Badge (`winsBadge`); left out, a win. */
+    won: z.literal(false).optional(),
     /** A Daily Crossword solve's Solve time in seconds; left out before it, read as no time. */
     solveSeconds: z.number().int().nonnegative().optional(),
     /** Whether a Daily Crossword solve used the Crossword Hint; left out, no hint. */

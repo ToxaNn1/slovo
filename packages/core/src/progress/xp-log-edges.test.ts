@@ -197,7 +197,8 @@ describe('the XP log’s awards and appends', () => {
     const { xpLog } = await open();
 
     expect(
-      xpLog.award({ source: 'game-finished', mode: 'definition', right: 2, played: 4 }).amount,
+      xpLog.award({ source: 'game-finished', mode: 'definition', right: 2, played: 4, won: true })
+        .amount,
     ).toBe(5);
   });
 

@@ -3,7 +3,7 @@ import type { GameAwards, RoundAward } from './game-awards';
 import type { GameMode } from './game-mode';
 import { offeredBest } from './game-offers';
 import type { GameSession } from './game-session';
-import { countsAsWon, type GameEnd, type GameOver } from './game-state';
+import { countsAsWon, onTarget, type GameEnd, type GameOver } from './game-state';
 import type { EndedGame, PlayingGame } from './round-machine';
 
 /**
@@ -12,8 +12,11 @@ import type { EndedGame, PlayingGame } from './round-machine';
  */
 function endOf(ended: EndedGame, counts: Omit<GameEnd, 'kind' | 'onTarget'>): GameEnd {
   if (!countsAsWon(ended)) return { kind: 'lives-over', ...counts };
-  const onTarget = counts.played > 0 && counts.right * 5 >= counts.played * 3;
-  return { kind: ended.status === 'time-up' ? 'time-up' : 'finished', onTarget, ...counts };
+  return {
+    kind: ended.status === 'time-up' ? 'time-up' : 'finished',
+    onTarget: onTarget(counts),
+    ...counts,
+  };
 }
 
 /**

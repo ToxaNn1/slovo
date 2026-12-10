@@ -120,7 +120,9 @@ describe('the XP log as records are appended', () => {
     await append(xpLog.award({ source: 'game-round', mode: 'definition', rarity: 2 }));
     await append(xpLog.answeredWrong('definition'));
     time.advance(60_000);
-    await append(xpLog.award({ source: 'game-finished', mode: 'definition', right: 5, played: 5 }));
+    await append(
+      xpLog.award({ source: 'game-finished', mode: 'definition', right: 5, played: 5, won: true }),
+    );
     for (const entryId of ['w_01', 'w_02', 'w_03'])
       await append(xpLog.award({ source: 'review-answer', entryId }));
     await append(xpLog.award({ source: 'daily-crossword', date: '2026-10-14', solveSeconds: 61 }));

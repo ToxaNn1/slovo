@@ -342,7 +342,8 @@ describe('the Badges', () => {
       ? { kind: 'xp', date: '2026-10-14', at: time, source: 'game-round', amount: 1, mode }
       : { kind: 'wrong-answer', date: '2026-10-14', at: time, mode };
   };
-  const finished = (mode: string, right: number, played: number): XpRecord => ({
+  const finished = (mode: string, right: number, played: number, won?: false): XpRecord => ({
+    ...(won === undefined ? {} : { won }),
     kind: 'xp',
     date: '2026-10-14',
     at: at('2026-10-14'),
@@ -354,6 +355,21 @@ describe('the Badges', () => {
   });
   const earnedWith = async (catalogue: readonly Badge[], ...records: readonly XpRecord[]) =>
     earned((await run({ records: await readerWith(...records), catalogue })).app);
+
+  it('earns no gameWin with a Game kept as no win, lost with its last Life before its Round limit', async () => {
+    const win: Badge = {
+      id: 'win-words',
+      name: 'First win',
+      symbol: '1',
+      family: 'f',
+      conditionText: 'A condition',
+      condition: { kind: 'gameWin', modes: ['guess-word'] },
+    };
+    expect(await earnedWith([win], finished('guess-word', 4, 7, false))).toEqual({});
+    expect(await earnedWith([win], finished('guess-word', 4, 7))).toEqual({
+      'win-words': '2026-10-14',
+    });
+  });
 
   it('earns flawlessGame with a Game right in every Round in a named mode only', async () => {
     expect(await earnedWith([flawless], finished('anglicism', 15, 15))).toEqual({
