@@ -41,6 +41,7 @@ import {
 import type { Flag, FlagKind } from './review-report';
 import type { DictionaryArticle } from './article';
 import { rarityBand } from './lemma-candidates';
+import { esumSigla, regionOfSigla, type SiglumPlace } from './regions';
 import { SumDictionary, type SumAccess } from './sum';
 import { matchKey, readStress, unstressed, withoutHomonymIndexes } from './text';
 import { crossReferenceTarget, filterWord, isCrossReference } from './word-filters';
@@ -504,11 +505,16 @@ function draftArticle(
   const examples = draftExamples(article);
   const synonyms = draftSynonyms(goroh, lemma, isHomonym);
   const etymology = draftEtymology(goroh, lemma, isHomonym);
+  const region = definitions.registers.includes('dialectal')
+    ? draftRegion({ goroh, lemma, isHomonym, hrinchenko: context.hrinchenko })
+    : { region: undefined, sources: [], flags: [] };
 
   const sources: Source[] = [article.source];
   if (stress.usedInflections || grammar.usedInflections)
     sources.push({ title: 'Горох: словозміна', url: gorohUrl('Словозміна', lemma) });
   sources.push(...synonyms.sources, ...etymology.sources);
+  for (const source of region.sources)
+    if (!sources.some((known) => known.url === source.url)) sources.push(source);
 
   // Empty lists and missing values are left out, so drafts read like authored content.
   const word: WordDraft = {
@@ -528,6 +534,7 @@ function draftArticle(
     ...(synonyms.synonyms.length === 0 ? {} : { synonyms: synonyms.synonyms }),
     ...(etymology.etymology === undefined ? {} : { etymology: etymology.etymology }),
     ...(definitions.registers.length === 0 ? {} : { registers: definitions.registers }),
+    ...(region.region === undefined ? {} : { region: region.region }),
     categoryId: request.categoryId,
     rarity: request.rarity,
     sources,
@@ -541,6 +548,7 @@ function draftArticle(
     ...examples.flags,
     ...synonyms.flags,
     ...etymology.flags,
+    ...region.flags,
   ];
   const filtered = filterWord(word);
   flags.push(...filtered.flags);
@@ -825,6 +833,69 @@ function draftSynonyms(
     );
   }
   return { synonyms, sources, flags };
+}
+
+/**
+ * A dialect Word's Region from the sigla of its one Грінченко article and the
+ * gloss of its one ЕСУМ article; a homonym's is assigned by hand.
+ */
+function draftRegion({
+  goroh,
+  lemma,
+  isHomonym,
+  hrinchenko,
+}: {
+  goroh: GorohEntry;
+  lemma: string;
+  isHomonym: boolean;
+  hrinchenko: HrinchenkoIndex;
+}): Cited<{ region: string | undefined }> {
+  if (isHomonym) return { region: undefined, sources: [], flags: [] };
+  const articles = hrinchenko.get(matchKey(lemma)) ?? [];
+  const { entries, underOtherHeadword } = matchingEtymologies(goroh.etymologies, lemma);
+  const [esum] = entries;
+  const esumGloss =
+    entries.length !== 1 || esum === undefined
+      ? undefined
+      : underOtherHeadword
+        ? esum.variantGlosses[lemma]
+        : esum.gloss;
+  const finding = regionOfSigla({
+    hrinchenko: articles.length === 1 ? (articles[0]?.sigla ?? []) : [],
+    esum: esumGloss === undefined ? [] : esumSigla(esumGloss),
+  });
+  const named = finding.places.map(describePlace).join(', ');
+  if (finding.kind === 'found') {
+    const sources: Source[] = [];
+    if (finding.places.some((place) => place.source === 'Грінченко'))
+      sources.push({ ...HRINCHENKO_SOURCE });
+    if (finding.places.some((place) => place.source === 'ЕСУМ'))
+      sources.push({
+        title: 'Горох: етимологія (Етимологічний словник української мови)',
+        url: gorohUrl('Етимологія', lemma),
+      });
+    return {
+      region: finding.region,
+      sources,
+      flags: [flagOf('region-sourced', `Region «${finding.region}» from ${named}: check it`)],
+    };
+  }
+  const flags =
+    finding.places.length === 0
+      ? []
+      : [
+          flagOf(
+            'check',
+            finding.kind === 'unclear'
+              ? `The sigla point at places far apart: ${named}; pick the Region by hand`
+              : `The sigla name places the Edition has no Region for: ${named}`,
+          ),
+        ];
+  return { region: undefined, sources: [], flags };
+}
+
+function describePlace({ siglum, source, place }: SiglumPlace): string {
+  return `${source} «${siglum}» (${place})`;
 }
 
 /** The etymology of the one ЕСУМ article about the Lemma; a homonym's is assigned by hand. */

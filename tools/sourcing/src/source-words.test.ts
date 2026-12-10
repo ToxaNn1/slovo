@@ -1115,6 +1115,46 @@ describe('the filters of source:words', () => {
     });
   });
 
+  it('gives a dialect Word the Region of its Грінченко siglum, citing Грінченко, flagged to check', async () => {
+    const gloss = 'ри, ж. Возъ. Ой поїхав на фірі. Шух. I. 76.';
+    const { options } = setup({
+      lemmaList: 'фіра household-crafts 3\n',
+      hrinchenko: new Map([['фіра', [{ headword: 'фіра', gloss, sigla: ['Шух. I. 76.'] }]]]),
+    });
+
+    const result = await sourceWords(options);
+
+    const [file, ...others] = readDrafts(options.outDir);
+    expect(others).toEqual([]);
+    expect(file).toMatchObject({ lemma: 'фіра', registers: ['dialectal'], region: 'Гуцульщина' });
+    expect(file).toHaveProperty('sources', expect.arrayContaining([HRINCHENKO_SOURCE]));
+    const [draft] = lemmaOutcome(result, 'фіра').drafts;
+    expect(draft?.ready).toBe(true);
+    expect(draft?.flags).toContainEqual({
+      kind: 'region-sourced',
+      message: 'Region «Гуцульщина» from Грінченко «Шух. I. 76.» (Гуцульщина): check it',
+    });
+  });
+
+  it('leaves a dialect Word whose sigla name no live Region without one, naming the places', async () => {
+    const gloss = 'ри, ж. Возъ. Черниг. у.';
+    const { options } = setup({
+      lemmaList: 'фіра household-crafts 3\n',
+      hrinchenko: new Map([['фіра', [{ headword: 'фіра', gloss, sigla: ['Черниг. у.'] }]]]),
+    });
+
+    const result = await sourceWords(options);
+
+    expect(readDrafts(options.outDir)).toEqual([]);
+    const [draft] = lemmaOutcome(result, 'фіра').drafts;
+    expect(draft?.flags).toContainEqual({
+      kind: 'check',
+      message:
+        'The sigla name places the Edition has no Region for: Грінченко «Черниг. у.» (Чернігівщина)',
+    });
+    expect(draft?.flags).toContainEqual(expect.objectContaining({ kind: 'region-missing' }));
+  });
+
   it('refuses a line whose Category requires a Word History, naming the line, before fetching', async () => {
     const { options, net } = setup({
       lemmaList: 'мжичка nature-weather 2\nпідсобник repressed-words 4\nфіра chameleon-words 3\n',
