@@ -29,7 +29,8 @@ const { learning: strings } = editionStrings;
  * Core's own: it has no rename, delete or swipe action, and an Entry leaves it
  * once it is Learned or its mark is removed. Over the rows, while Words are
  * due today, the Due Quiz card «Перевір себе» opens its sheet, which asks the
- * questions as they were when it opened and ends with a toast.
+ * questions as they were when it opened, marks the Words once it has slid
+ * away and ends with a toast.
  */
 export function LearningList({ header }: { header: ListHeader }) {
   return (
@@ -123,9 +124,11 @@ function Learning({ header }: { header: ListHeader }) {
           onClose={() => {
             setVisible(false);
           }}
-          // The result shows once the sheet has slid away: a toast raised under the closing
-          // sheet was never seen (app pass 06.12).
+          // The answers mark their Words and the result shows once the sheet has slid away: a
+          // toast raised under the closing sheet was never seen (app pass 06.12), and the marks
+          // redraw the list, which held up every tap of the sheet (screen recording, 10.12).
           onDismissed={() => {
+            dueQuiz.settle();
             const message = result.current;
             result.current = undefined;
             if (message !== undefined) showToast({ look: 'plate', message });

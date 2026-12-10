@@ -31,8 +31,8 @@ export type QuizOptionLook = 'rest' | 'right' | 'wrong' | 'dimmed';
  * Yesterday (board f5) and the Due Quiz (board 09): the right one lit red
  * with a check, the wrong pick ink, struck through with a cross and sunk, the
  * rest faded; before that, its `mark` («А») on the right, when it has one. A
- * look it turns to plays its motion once: the right one pops, the wrong one
- * shakes; under Reduce Motion neither.
+ * look it turns to plays its motion once: the right one pops, slightly, the
+ * wrong one shakes; under Reduce Motion neither.
  */
 export function QuizOption({
   meaning,
@@ -74,8 +74,12 @@ export function QuizOption({
     if (reduceMotion) return;
     if (look === 'right')
       scale.value = withSequence(
-        withTiming(pop.from, { duration: 0, ...still }),
-        withTiming(pop.peak, { duration: pop.duration * pop.peakAt, easing: popEasing, ...still }),
+        withTiming(pop.from, { duration: pop.duration * pop.dipAt, easing: popEasing, ...still }),
+        withTiming(pop.peak, {
+          duration: pop.duration * (pop.peakAt - pop.dipAt),
+          easing: popEasing,
+          ...still,
+        }),
         withTiming(1, { duration: pop.duration * (1 - pop.peakAt), easing: popEasing, ...still }),
       );
     if (look === 'wrong')

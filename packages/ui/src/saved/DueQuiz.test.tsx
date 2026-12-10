@@ -1,10 +1,12 @@
 import { STRESS_MARK, type DueQuestion, type Haptics } from '@slovo/core';
 import { DueQuizCard, DueQuizSheet, EditionProvider, HapticsProvider } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
+import { dueQuiz } from '../tokens';
 
 const strings = testStrings({
   learning: {
@@ -201,7 +203,7 @@ describe('DueQuizSheet', () => {
     wait(HOLD);
     await press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 of 2')).toBeVisible();
-    expect(screen.getByRole('header', { name: 'Gaunt' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Gaunt' })).toBeOnTheScreen();
 
     wait(HOLD);
     await press(screen.getByLabelText('A, Lean and haggard.'));
@@ -209,6 +211,73 @@ describe('DueQuizSheet', () => {
     await press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Checked: 1 of 2.');
+  });
+
+  /** How opaque a fade of the sheet is drawn now, on the UI thread. */
+  function opacityOf(testID: string): number {
+    const { opacity } = getAnimatedStyle(
+      screen.getByTestId(testID, { includeHiddenElements: true }),
+    ) as { opacity: number };
+    return opacity;
+  }
+
+  /** Lets `ms` of the motion run, the frames on the faked timers. */
+  async function lasts(ms: number) {
+    await act(() => {
+      jest.advanceTimersByTime(ms);
+    });
+  }
+
+  it('draws the next Word unseen beside the one asked, and cross-fades them on «Next»', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderSheet();
+
+      // Drawn already, so «Next» only swaps what is shown, but neither seen nor read.
+      expect(opacityOf('due-quiz-word-w2')).toBe(0);
+      expect(screen.queryByRole('header', { name: 'Gaunt' })).toBeNull();
+      expect(screen.queryByLabelText('A, Lean and haggard.')).toBeNull();
+
+      await press(screen.getByLabelText('A, A cloud.'));
+      await lasts(HOLD);
+      await press(screen.getByRole('button', { name: 'Next' }));
+      await lasts(dueQuiz.fade.duration / 2);
+
+      // Halfway: no frame swaps the Words at once.
+      expect(opacityOf('due-quiz-word-w2')).toBeGreaterThan(0);
+      expect(opacityOf('due-quiz-word-w2')).toBeLessThan(1);
+      expect(opacityOf('due-quiz-word-w1')).toBeGreaterThan(0);
+
+      await lasts(dueQuiz.fade.duration);
+      expect(opacityOf('due-quiz-word-w2')).toBe(1);
+      expect(opacityOf('due-quiz-word-w1')).toBe(0);
+      expect(screen.getByRole('header', { name: 'Gaunt' })).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Meek' })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('fades «Next» in once a meaning is picked, in the room it kept', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderSheet();
+
+      expect(opacityOf('due-quiz-next-fade')).toBe(0);
+      expect(
+        screen.getByTestId('due-quiz-next', { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+      await press(screen.getByLabelText('A, A cloud.'));
+      await lasts(dueQuiz.fade.duration / 2);
+      expect(opacityOf('due-quiz-next-fade')).toBeGreaterThan(0);
+      expect(opacityOf('due-quiz-next-fade')).toBeLessThan(1);
+
+      await lasts(dueQuiz.fade.duration);
+      expect(opacityOf('due-quiz-next-fade')).toBe(1);
+      expect(screen.getByRole('button', { name: 'Next' })).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('praises every answer right', async () => {
