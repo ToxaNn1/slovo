@@ -6,7 +6,7 @@ import { ADMIN_SESSION_COOKIE, ADMIN_WRITE_HEADER } from '@slovo/contracts/admin
 import type { AdminAccess, AdminSignIn, SignedInAdmin } from '@slovo/server-core';
 
 /** Who may be declared a caller of an admin procedure (ADRs 0088 and 0198). */
-export type AdminCallerKind = 'owner' | 'admin' | 'agent' | 'ci' | 'sign-in';
+export type AdminCallerKind = 'owner' | 'admin' | 'agent' | 'batch-reader' | 'ci' | 'sign-in';
 
 /**
  * One admin procedure's admission (ADR 0198): who may call it, and whether it
@@ -19,6 +19,11 @@ export type Admission =
       readonly callers:
         readonly ['owner'] | readonly ['owner', 'admin'] | readonly ['owner', 'admin', 'agent'];
       readonly access: 'read' | 'write';
+    }
+  | {
+      /** Власник and Адмін, and the Агент tokens that read every Агент Batch. */
+      readonly callers: readonly ['owner', 'admin', 'batch-reader'];
+      readonly access: 'read';
     }
   | {
       /** CI by its history token; anyone stepping through a sign-in, with the header. */
@@ -36,6 +41,7 @@ type AdmissionTable<Router> = {
 const OWNER = ['owner'] as const;
 const PEOPLE = ['owner', 'admin'] as const;
 const WRITERS = ['owner', 'admin', 'agent'] as const;
+const BATCH_READERS = ['owner', 'admin', 'batch-reader'] as const;
 
 const read = <Callers extends typeof OWNER | typeof PEOPLE | typeof WRITERS>(callers: Callers) =>
   ({ callers, access: 'read' }) as const;
@@ -134,7 +140,7 @@ const ADMISSION = {
 
   // The Content queue is the Admin users' own (ADR 0088), but for reading a batch's records.
   contentQueue: {
-    batches: read(PEOPLE),
+    batches: { callers: BATCH_READERS, access: 'read' },
     // A returned Draft stays readable for the Агент to redo (ADR 0220).
     batchRecords: read(WRITERS),
     review: write(PEOPLE),
@@ -156,6 +162,19 @@ const ADMISSION = {
   ciHistory: read(PEOPLE),
   pushCiRun: { callers: ['ci'], access: 'write' },
 } as const satisfies AdmissionTable<typeof apiContract.admin>;
+
+/**
+ * The Агент tokens that read every Агент Batch of the Content queue and its
+ * records, as an Admin user does, to see what the last waves added: the
+ * `batch-reader` callers. Their writes stay those of any Агент. A token name
+ * is never issued twice.
+ */
+const BATCH_READER_AGENTS: ReadonlySet<string> = new Set(['local-mac']);
+
+/** Whether the caller reads every Агент Batch: an Admin user, or a Batch reader token. */
+export function readsEveryBatch(caller: Caller): boolean {
+  return caller.kind === 'agent' ? BATCH_READER_AGENTS.has(caller.name) : true;
+}
 
 /** An Admin user calling by their admin session. */
 export type AdminUserCaller = {
@@ -281,7 +300,8 @@ export function admission({
     if (token !== undefined) {
       const name = await admin.agentOf(token);
       if (name === undefined) throw refuse('UNAUTHORIZED');
-      if (!admits(callers, 'agent')) throw refuse('FORBIDDEN');
+      const batchReader = admits(callers, 'batch-reader') && BATCH_READER_AGENTS.has(name);
+      if (!admits(callers, 'agent') && !batchReader) throw refuse('FORBIDDEN');
       return { kind: 'agent', name };
     }
     const session = sessionTokenOf(headers);
