@@ -99,6 +99,44 @@ One entry per draft, in file order: `flags` only on `fix`, `reason` and `retry` 
 
 <!-- /#2659 -->
 
+## The model step: `rewrite`
+
+<!-- #2660 -->
+
+```sh
+pnpm content rewrite <drafts folder> --edition uk [--gate <gate.json>] [--writer <model>]
+```
+
+The only stage of the Word conveyor that asks a language model, on ready Word drafts only. It runs on the subscription through the lean `claude -p` of `subscriptionModel` (`src/backends.ts`: no tools, MCP, settings or CLAUDE.md, run from the temp dir), with the writer model unless `--writer` names another. Each draft it changes is written back in place.
+
+- **Pass 1, the rewrite.** Without `--gate`, every draft not yet in the Edition's own words (its `sources` other than «Власна лексикографічна редакція»); with a sourced `gate.json`, only the drafts it passed. The model gets the draft and the Edition's Categories with their one-line descriptions, without those in `categoriesRequiringHistory`, and answers `categoryId` (`none` drops the draft), the Definitions (a full phrase of 35–80 characters without the Lemma), the indexes of the Examples by public-domain authors to keep as quoted, one own Example and the etymology (`null` leaves it out). A Category the list already gave is kept. `sources` becomes «Власна лексикографічна редакція».
+- **Pass 2+, the fix.** With a rewritten `gate.json`, only its `fix` drafts: the model gets the draft and the gate's flags, with the options the games showed, and answers `{"changes": {…}}`. A change may touch only the fields the flags name: a content rule's field, the aspect or gender `forms` doubts, the primary Definition or the form fields the games point at; the text fields for a flag that names none.
+
+Every answer is parsed with its schema and refused if it breaks it, names a Category that is not the Edition's or needs a Word History, keeps an Example with no author, changes an unflagged field, or makes a draft the Word schema refuses; a refused answer or a failed call leaves the draft as it was. The system prompt, the owner's rules for a Word's own text, is the one constant `REWRITER_SYSTEM` in `src/rewrite.ts`.
+
+It prints one line per draft, `<outcome>\t<file>\t<lemma>\ttokens <in> in, <out> out[\t<reason>]` (`rewritten`, `fixed`, `dropped` or `refused`; the tokens as `claude -p` reports them), then the counts and the tokens in all. It exits 0 whatever the outcomes; 1 on a draft that is no JSON, 2 on a missing folder or an unknown Edition.
+
+<!-- /#2660 -->
+
+## The Word conveyor: `conveyor words`
+
+<!-- #2661 -->
+
+```sh
+pnpm content conveyor words --edition uk --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2]
+```
+
+One local command on the Mac, from candidate Lemmas to held Batches in the Content queue (`src/conveyor.ts`). Per chunk of `--chunk` Lemmas: the pick of `source:lemmas` (its defaults, leaving out every Lemma an earlier conveyor run picked) → the pre-filter hook (a no-op until #2663) → `source:words` with the Category `?` → `gate --sourced` → `rewrite` → `gate` → `rewrite` of the `fix` drafts, at most `--rounds` times (a draft still flagged is dropped) → one held Batch, `conveyor <run> chunk <k>`. While the model works on chunk k, chunk k+1 is fetched; only one chunk is fetched at a time, so the shared throttle of the polite client is the only fetch rate.
+
+- **State.** Each run is a folder under `tools/sourcing/review/conveyor/<run>/` (git-ignored): `state.jsonl`, an append-only line per Lemma per stage (picked, dropped with its stage and reason, added with its record id), and one `chunk-<k>/` folder of drafts, `dropped/` drafts and gate reports. A run that has not ended is resumed by the same command: each chunk goes on after the last stage it reached, nothing is fetched (the cache answers), rewritten or added twice; before it adds, a chunk reads its Batch's records, so a crash between an add and its state line writes nothing again.
+- **One per machine.** `conveyor.lock` in the shared sourcing cache; a lock whose process is gone is taken over.
+- **Stops.** Ctrl-C finishes the current stage and stops (a second Ctrl-C quits at once); `UNAUTHORIZED` from the API, `fetch-failed` on more than half of a chunk, or the subscription's limit stop the run too. Each stop prints why and the command that resumes it.
+- **Keys.** `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` come from the environment, else from `~/projects/SLOVO/.env`. The model step runs on the subscription (`claude -p`, the writer model).
+
+It never writes the Edition folder, makes no branch or commit and publishes nothing: every Word is a Draft of a held Batch the owner publishes (ADR 0220). It exits 0 when the target is held or no candidates are left, 1 when it stopped, 2 on bad input or when another conveyor holds the lock.
+
+<!-- /#2661 -->
+
 ## What the Edition has: `have` and `counts`
 
 ```sh
