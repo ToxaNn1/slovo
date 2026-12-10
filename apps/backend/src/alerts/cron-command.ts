@@ -1,7 +1,8 @@
 // `pnpm cron`: one run of the Cron service, hourly at :00 on Railway
 // (.railway/railway.ts): the alert checks (the Services' limits included), the
 // daily digest after 09:00 Kyiv, then the messages to the owner's Telegram
-// chat; then the studio's cleanup of its невдалі videos in R2. A run then exits.
+// chat; then the cleanup of expired Sign-in codes and their emails, and the
+// studio's cleanup of its невдалі videos in R2. A run then exits.
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -13,6 +14,7 @@ import {
   type OpenBatches,
 } from '@slovo/server-core';
 
+import { cleanUpSignInCodes } from '../account/authenticator';
 import { createPostHogClient, unavailablePostHog } from '../analytics/posthog-client';
 import { CronConfigSchema, readConfig } from '../config';
 import { createContentQueue } from '../content/content-queue';
@@ -90,6 +92,9 @@ async function main(): Promise<number> {
         logger.error({ err: error }, message);
       },
     }).run();
+    // better-auth reads the system clock, so the codes expire by it.
+    const cleaned = await cleanUpSignInCodes(database, new Date());
+    logger.info(cleaned, 'sign-in codes cleaned up');
     if (config.r2 !== undefined) {
       const { deleted } = await cleanUpStudioVideos({
         database,

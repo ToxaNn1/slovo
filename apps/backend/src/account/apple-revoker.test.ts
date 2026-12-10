@@ -147,6 +147,29 @@ describe('revoking SLOVO at Apple with an authorization code', () => {
     );
   });
 
+  it('gives up on Apple when it does not answer in time', async () => {
+    const { key } = await appleKey();
+    // Apple never answers: the request ends only when its signal aborts it.
+    const silent: typeof globalThis.fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        const signal = init?.signal;
+        if (signal === undefined || signal === null) return;
+        signal.addEventListener('abort', () => {
+          reject(signal.reason as Error);
+        });
+      });
+
+    const revoked = await createAppleRevoker({ key, fetch: silent, clock, timeoutMs: 20 }).revoke(
+      'code-1',
+      UK_BUNDLE_ID,
+    );
+
+    expect(revoked).toMatchObject({ ok: false, reason: 'failed' });
+    expect(revoked.ok || revoked.reason !== 'failed' ? '' : revoked.error.message).toBe(
+      "Apple's token endpoint could not be reached: TimeoutError",
+    );
+  });
+
   it('asks Apple nothing without a Sign in with Apple key', async () => {
     const apple = appleEndpoints();
 

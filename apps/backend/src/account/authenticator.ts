@@ -11,7 +11,21 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { bearer, emailOTP } from 'better-auth/plugins';
-import { count, countDistinct, desc, eq, gte, inArray, like, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  like,
+  lte,
+  notExists,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import type { Database } from '../database/database';
@@ -79,6 +93,54 @@ export async function keptSignInCode(
     .orderBy(desc(signInCodes.createdAt))
     .limit(1);
   return row === undefined ? undefined : { id: row.id, hash: readValue(row.value).hash };
+}
+
+/**
+ * Deletes what is kept of Sign-in codes that no longer sign in: every expired
+ * code, then the Edition kept for an email no live code waits for, so no
+ * email outlives its code (privacy policy: only an Account's email is kept).
+ * Only the email `identifier` names, or every email when none is named.
+ * better-auth reads the system clock, so `now` is the system time.
+ */
+async function deleteDeadCodes(db: Database['db'], now: Date, identifier?: string) {
+  const ofIdentifier = (column: SQLWrapper) =>
+    identifier === undefined ? undefined : eq(column, identifier);
+  const codes = await db
+    .delete(signInCodes)
+    .where(and(lte(signInCodes.expiresAt, now), ofIdentifier(signInCodes.identifier)))
+    .returning({ id: signInCodes.id });
+  const editions = await db
+    .delete(signInCodeEditions)
+    .where(
+      and(
+        ofIdentifier(signInCodeEditions.identifier),
+        notExists(
+          db
+            .select({ id: signInCodes.id })
+            .from(signInCodes)
+            .where(
+              and(
+                eq(signInCodes.identifier, signInCodeEditions.identifier),
+                gt(signInCodes.expiresAt, now),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ identifier: signInCodeEditions.identifier });
+  return { codes: codes.length, editions: editions.length };
+}
+
+/**
+ * One run of the cleanup of Sign-in codes, for the hourly Cron: deletes every
+ * expired code and every Edition kept for an email no live code waits for,
+ * the rows kept before this cleanup existed included. Gives how many of each.
+ */
+export function cleanUpSignInCodes(
+  { db }: Database,
+  now: Date,
+): Promise<{ readonly codes: number; readonly editions: number }> {
+  return deleteDeadCodes(db, now, undefined);
 }
 
 /** How long a Session's expiry stays put before a use moves it on (better-auth's default). */
@@ -249,6 +311,40 @@ export function createAuthenticator(
     return { token: signedToken(session.token, secret), account: accountRecord(user) };
   }
 
+  /** Checks the code against the one waiting for the email, as better-auth does. */
+  async function checkWaitingCode(email: string, code: string): Promise<CodeCheck> {
+    // A spent code stays spent, even for the right code, until a new one is sent.
+    const spent = await triesSpent(email);
+    if (spent === undefined) return codeExpired;
+    if (spent >= SIGN_IN_CODE.tries) return tooManyTries;
+    try {
+      const { headers, response } = await auth.api.signInEmailOTP({
+        body: { email, otp: code },
+        returnHeaders: true,
+      });
+      // The bearer plugin gives the signed token here.
+      const token = headers.get('set-auth-token');
+      if (token === null) throw new Error('better-auth gave no Session token');
+      return { ok: true, token, account: accountRecord(response.user) };
+    } catch (error) {
+      if (!(error instanceof APIError)) throw error;
+      switch (error.body?.code) {
+        case 'OTP_EXPIRED':
+          return codeExpired;
+        case 'TOO_MANY_ATTEMPTS':
+          return tooManyTries;
+        case 'INVALID_OTP': {
+          const spentNow = await triesSpent(email);
+          if (spentNow === undefined) return codeExpired;
+          const triesLeft = SIGN_IN_CODE.tries - spentNow;
+          return triesLeft > 0 ? { ok: false, reason: 'wrong-code', triesLeft } : tooManyTries;
+        }
+        default:
+          throw error;
+      }
+    }
+  }
+
   return {
     async createCode(email, editionId) {
       const { internalAdapter } = await auth.$context;
@@ -271,36 +367,13 @@ export function createAuthenticator(
     },
 
     async checkCode(email, code) {
-      // A spent code stays spent, even for the right code, until a new one is sent.
-      const spent = await triesSpent(email);
-      if (spent === undefined) return codeExpired;
-      if (spent >= SIGN_IN_CODE.tries) return tooManyTries;
-      try {
-        const { headers, response } = await auth.api.signInEmailOTP({
-          body: { email, otp: code },
-          returnHeaders: true,
-        });
-        // The bearer plugin gives the signed token here.
-        const token = headers.get('set-auth-token');
-        if (token === null) throw new Error('better-auth gave no Session token');
-        return { ok: true, token, account: accountRecord(response.user) };
-      } catch (error) {
-        if (!(error instanceof APIError)) throw error;
-        switch (error.body?.code) {
-          case 'OTP_EXPIRED':
-            return codeExpired;
-          case 'TOO_MANY_ATTEMPTS':
-            return tooManyTries;
-          case 'INVALID_OTP': {
-            const spentNow = await triesSpent(email);
-            if (spentNow === undefined) return codeExpired;
-            const triesLeft = SIGN_IN_CODE.tries - spentNow;
-            return triesLeft > 0 ? { ok: false, reason: 'wrong-code', triesLeft } : tooManyTries;
-          }
-          default:
-            throw error;
-        }
+      const check = await checkWaitingCode(email, code);
+      // A code that signed in or expired waits no more, so nothing of its
+      // email is kept (the hourly cleanup takes the spent ones once expired).
+      if (check.ok || check.reason === 'code-expired') {
+        await deleteDeadCodes(database.db, new Date(), codeIdentifier(email));
       }
+      return check;
     },
 
     signInWithGoogle: (identity) => signInWith(GOOGLE, identity),

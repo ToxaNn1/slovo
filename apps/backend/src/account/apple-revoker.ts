@@ -8,6 +8,9 @@ const APPLE = 'https://appleid.apple.com';
 /** How long a client secret holds, in seconds: one deletion's two requests need a few. */
 const CLIENT_SECRET_SECONDS = 300;
 
+/** How long one request to Apple may take before the deletion goes on without it. */
+const APPLE_TIMEOUT_MS = 10_000;
+
 /**
  * SLOVO's Sign in with Apple key, as the owner creates it in the Apple
  * Developer portal: the team's id, the key's id and its private key.
@@ -70,6 +73,7 @@ export function createAppleRevoker({
   key,
   fetch = globalThis.fetch,
   clock,
+  timeoutMs = APPLE_TIMEOUT_MS,
 }: {
   /** SLOVO's Sign in with Apple key; none while the environment lacks it. */
   readonly key: AppleKey | undefined;
@@ -77,6 +81,8 @@ export function createAppleRevoker({
   readonly fetch?: typeof globalThis.fetch;
   /** The time the client secret is issued at. */
   readonly clock: Clock;
+  /** How long one request to Apple may take; 10 seconds unless given. */
+  readonly timeoutMs?: number;
 }): AppleRevoker {
   /** Posts the form to Apple's endpoint, or answers why it could not. */
   async function post(
@@ -88,6 +94,7 @@ export function createAppleRevoker({
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(form).toString(),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       const name = error instanceof Error ? error.name : 'NonError';
