@@ -1,0 +1,38 @@
+---
+import IndexNav from '../../components/IndexNav.astro';
+import WordIndexPage from '../../components/WordIndexPage.astro';
+import { landingEdition } from '../../landing-edition';
+import { siteWords } from '../../site-words';
+import { WORDS, countOf } from '../../word-index';
+import { indexNav } from '../../word-index-nav';
+
+/** Every live Word, by letter and by Category, at /slovo. */
+const { words, pathOf } = await siteWords();
+const { categories } = await landingEdition();
+const nav = indexNav(words, categories);
+---
+
+<WordIndexPage
+  title="Рідкісні українські слова: словник від А до Я | SLOVO"
+  heading="Усі слова"
+  lead={`${countOf(words.length, ['рідкісне і забуте українське слово', 'рідкісні й забуті українські слова', 'рідкісних і забутих українських слів'])} із тлумаченнями, наголосами й прикладами. Обери літеру або тему.`}
+  description={`Словник рідкісних українських слів: ${countOf(words.length, WORDS)} із тлумаченням, наголосом і прикладами, за абеткою і за темами.`}
+  path="/slovo"
+  crumbs={[{ name: 'Слова', path: '/slovo' }]}
+  words={[]}
+  pathOf={pathOf}
+>
+  <IndexNav letters={nav.letters} categories={nav.categories} />
+  <section class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+    {nav.categories.map((category) => (
+      <a
+        href={`/slovo/tema/${category.id}`}
+        class="flex flex-col gap-2 rounded-[18px] bg-tile p-6 text-ink no-underline shadow-[0_5px_0_var(--edge)] hover:text-ink"
+      >
+        <span class="font-word text-2xl font-black tracking-[-0.02em]">{category.displayName}</span>
+        <span class="text-[15px]">{category.description}</span>
+        <span class="text-sm font-bold">{countOf(category.count, WORDS)}</span>
+      </a>
+    ))}
+  </section>
+</WordIndexPage>

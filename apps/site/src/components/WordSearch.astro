@@ -1,0 +1,176 @@
+---
+import { sitePath } from '../site-path';
+
+/**
+ * The dictionary pages' Word search: a field whose suggestions open under it
+ * as the reader types, the Words found by their Lemma first and then «за
+ * значенням» (word-search.ts). The index is fetched on the first touch of the
+ * field. Arrow keys move through the suggestions, Enter opens the marked one
+ * or the first, Escape closes them.
+ */
+---
+
+<div class="relative w-full wide:w-[min(340px,40vw)]" data-word-search>
+  <label for="word-search" class="sr-only">
+    Пошук слова
+  </label>
+  <input
+    id="word-search"
+    type="search"
+    role="combobox"
+    aria-expanded="false"
+    aria-controls="word-search-list"
+    aria-autocomplete="list"
+    autocomplete="off"
+    spellcheck="false"
+    enterkeyhint="go"
+    placeholder="Пошук слова чи значення"
+    data-index={sitePath('slovo/poshuk.json')}
+    data-pages={sitePath('slovo/')}
+    class="h-12 w-full rounded-xl border-0 bg-paper px-4 font-ui text-base font-semibold text-coal shadow-[0_4px_0_var(--coal)] outline-none placeholder:text-paper-mute [&::-webkit-search-cancel-button]:appearance-none focus-visible:ring-2 focus-visible:ring-coal"
+  />
+  <ul
+    id="word-search-list"
+    role="listbox"
+    aria-label="Підказки"
+    hidden
+    class="absolute inset-x-0 top-[calc(100%+10px)] z-20 m-0 max-h-[min(420px,60vh)] list-none overflow-y-auto rounded-xl bg-paper p-1.5 text-coal shadow-[0_6px_0_var(--coal),0_16px_40px_rgb(0_0_0/0.25)]"
+  ></ul>
+</div>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  import { suggest, type SearchIndex, type Suggestion } from '../word-search';
+
+  // The client router swaps the header's field in with every page: each new
+  // field is set up when its page shows, and the old one's watch on the page
+  // ends with the swap.
+  document.addEventListener('astro:page-load', () => {
+    const page = new AbortController();
+    document.addEventListener('astro:before-swap', () => page.abort(), { once: true });
+    for (const root of document.querySelectorAll<HTMLElement>('[data-word-search]')) {
+      const input = root.querySelector('input');
+      const list = root.querySelector('ul');
+      if (input === null || list === null) continue;
+      const field = input;
+      const box = list;
+      const pages = field.dataset['pages'] ?? '/slovo/';
+      let index: Promise<SearchIndex | undefined> | undefined;
+      let shown: Suggestion[] = [];
+      let marked = -1;
+      /** The slugs shown last, so only a newly found Word rises in. */
+      let before = new Set<string>();
+
+      /** The index, fetched once; a failed fetch is tried again on the next key press. */
+      const load = () =>
+        (index ??= fetch(field.dataset['index'] ?? '')
+          .then((response) => (response.ok ? (response.json() as Promise<SearchIndex>) : undefined))
+          .catch(() => undefined)
+          .then((loaded) => {
+            if (loaded === undefined) index = undefined;
+            return loaded;
+          }));
+
+      const close = () => {
+        box.hidden = true;
+        before = new Set();
+        field.setAttribute('aria-expanded', 'false');
+        field.removeAttribute('aria-activedescendant');
+        marked = -1;
+      };
+
+      const mark = (at: number) => {
+        marked = at;
+        box.querySelectorAll('[role=option]').forEach((option, i) => {
+          option.setAttribute('aria-selected', String(i === at));
+        });
+        if (at >= 0) {
+          field.setAttribute('aria-activedescendant', `word-search-${String(at)}`);
+          box.querySelector(`#word-search-${String(at)}`)?.scrollIntoView({ block: 'nearest' });
+        } else field.removeAttribute('aria-activedescendant');
+      };
+
+      const option = (found: Suggestion, at: number) => {
+        const item = document.createElement('li');
+        item.id = `word-search-${String(at)}`;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', 'false');
+        item.className = 'rounded-lg aria-selected:bg-paper-sunk';
+        if (!before.has(found.slug)) {
+          item.dataset['enter'] = '';
+          item.style.setProperty('--enter-i', String(at));
+        }
+        const link = document.createElement('a');
+        link.href = `${pages}${found.slug}`;
+        link.tabIndex = -1;
+        link.className =
+          'flex flex-col gap-0.5 rounded-lg px-3 py-2 text-coal no-underline hover:bg-paper-sunk hover:text-coal';
+        const lemma = document.createElement('span');
+        lemma.className = 'font-word text-lg font-black tracking-[-0.02em]';
+        lemma.textContent = found.lemma;
+        const definition = document.createElement('span');
+        definition.className = 'line-clamp-2 text-sm text-paper-mute';
+        definition.textContent =
+          found.by === 'meaning' ? `за значенням: ${found.definition}` : found.definition;
+        link.append(lemma, definition);
+        item.append(link);
+        return item;
+      };
+
+      const show = async () => {
+        const query = field.value;
+        const loaded = await load();
+        if (field.value !== query) return;
+        box.replaceChildren();
+        if (query.trim() === '') {
+          shown = [];
+          close();
+          return;
+        }
+        shown = loaded === undefined ? [] : suggest(loaded, query);
+        if (shown.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'px-3 py-2 text-[15px] font-semibold text-paper-mute';
+          empty.textContent =
+            loaded === undefined ? 'Пошук зараз недоступний' : 'Нічого не знайдено';
+          box.append(empty);
+        } else box.append(...shown.map(option));
+        if (box.hidden) box.dataset['enter'] = '';
+        else delete box.dataset['enter'];
+        before = new Set(shown.map(({ slug }) => slug));
+        box.hidden = false;
+        field.setAttribute('aria-expanded', 'true');
+        mark(-1);
+      };
+
+      field.addEventListener('focus', () => {
+        void load();
+        if (field.value.trim() !== '') void show();
+      });
+      field.addEventListener('input', () => void show());
+      field.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          if (shown.length === 0) return;
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          // Past the last suggestion the field itself is marked again, then the first.
+          const next = marked + step;
+          mark(next >= shown.length ? -1 : next < -1 ? shown.length - 1 : next);
+        } else if (event.key === 'Enter') {
+          const chosen = shown[Math.max(marked, 0)];
+          if (chosen === undefined) return;
+          event.preventDefault();
+          void navigate(`${pages}${chosen.slug}`);
+        } else if (event.key === 'Escape') close();
+      });
+      document.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (event.target instanceof Node && !root.contains(event.target)) close();
+        },
+        { signal: page.signal },
+      );
+    }
+  });
+</script>

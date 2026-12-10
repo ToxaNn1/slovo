@@ -1,0 +1,115 @@
+---
+import { renderStress, type Word } from '@slovo/contracts';
+
+import Footer from './Footer.astro';
+import Header from './Header.astro';
+import WordSearch from './WordSearch.astro';
+import Base from '../layouts/Base.astro';
+import { jsonLd } from '../json-ld';
+import { sitePath } from '../site-path';
+
+/** A page that lists Words: the index of all Words, one Category's or one letter's. */
+interface Props {
+  title: string;
+  heading: string;
+  lead: string;
+  description: string;
+  path: string;
+  /** The crumbs between SLOVO and this page, the last one this page. */
+  crumbs: { name: string; path: string }[];
+  words: Word[];
+  pathOf: (word: Pick<Word, 'id'>) => string;
+}
+
+const { title, heading, lead, description, path, crumbs, words, pathOf } = Astro.props;
+const home = new URL('/', Astro.site).href;
+const structuredData = jsonLd({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: heading,
+      description,
+      url: new URL(path, Astro.site).href,
+      inLanguage: 'uk',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [{ name: 'SLOVO', path: '/' }, ...crumbs].map((crumb, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: crumb.name,
+        item: i === 0 ? home : new URL(crumb.path, Astro.site).href,
+      })),
+    },
+  ],
+});
+const headingStyle =
+  'font-word font-black tracking-[-0.03em] origin-left [transform:rotate(-3deg)_skewX(-6deg)]';
+---
+
+<Base title={title} description={description} lang="uk">
+  <Fragment slot="head">
+    <meta property="og:title" content={heading} />
+    <meta property="og:description" content={description} />
+    <script type="application/ld+json" set:html={structuredData} />
+  </Fragment>
+  <Header />
+  <section class="bg-red text-coal">
+    <div class="mx-auto flex max-w-[1312px] flex-col gap-[clamp(24px,3vw,40px)] px-[clamp(20px,4vw,56px)] pt-[clamp(24px,3vw,40px)] pb-[clamp(48px,6vw,88px)]">
+      <div class="flex flex-col-reverse gap-4 wide:flex-row wide:items-center wide:justify-between">
+        <nav aria-label="Хлібні крихти" class="flex flex-wrap gap-2 text-[15px] font-semibold">
+          <a href={sitePath()} class="text-coal decoration-coal hover:text-coal">
+            SLOVO
+          </a>
+          {crumbs.map((crumb, i) => (
+            <>
+              <span>›</span>
+              {i === crumbs.length - 1 ? (
+                <span aria-current="page">{crumb.name}</span>
+              ) : (
+                <a
+                  href={sitePath(crumb.path.replace(/^\//, ''))}
+                  class="text-coal decoration-coal hover:text-coal"
+                >
+                  {crumb.name}
+                </a>
+              )}
+            </>
+          ))}
+        </nav>
+        <WordSearch />
+      </div>
+      <h1
+        class:list={[
+          headingStyle,
+          'm-0 text-[clamp(40px,7vw,96px)] leading-[0.95] hyphens-auto [overflow-wrap:break-word]',
+        ]}
+      >
+        {heading}
+      </h1>
+      <p class="m-0 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] font-medium">{lead}</p>
+    </div>
+  </section>
+  <main class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,72px)] pb-[clamp(72px,9vw,136px)]">
+    <slot />
+    {words.length > 0 && (
+      <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-x-3.5 gap-y-[18px] p-0">
+        {words.map((word) => (
+          <li>
+            <a
+              href={pathOf(word)}
+              class="flex h-full flex-col gap-1.5 rounded-[14px] bg-tile p-[18px] text-ink no-underline shadow-[0_5px_0_var(--edge)] transition-[translate,box-shadow] duration-[120ms] ease-out hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_7px_0_var(--edge)]"
+            >
+              <span class="font-word text-xl font-black tracking-[-0.02em] [overflow-wrap:anywhere]">
+                {renderStress(word)}
+              </span>
+              <span class="line-clamp-2 text-sm">{word.primaryDefinition}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </main>
+  <Footer />
+</Base>
