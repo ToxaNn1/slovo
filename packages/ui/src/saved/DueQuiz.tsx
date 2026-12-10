@@ -1,6 +1,6 @@
 import { askedOutcome, stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
 import { useGameFeedback } from '../game/useGameFeedback';
@@ -109,7 +109,10 @@ function useResultText(): (known: number, count: number) => string {
  * right one lit too; then «Далі» fades in, or «Готово» after the last Word,
  * which hands `onDone` the toast's text. The next Word cross-fades in where
  * the answered one fades out, drawn already beside it, and the sheet keeps
- * its height. «Скасувати» asks `onClose`; the answers given stay. It asks
+ * its height. «Скасувати» asks `onClose`; the answers given stay. On a short
+ * screen «Далі» stands last, where «Скасувати» was, and «Скасувати» is an X
+ * at the top right. The right meaning pops by the quiz's own `dueQuiz.pop`,
+ * slighter than Yesterday's. It asks
  * `questions` as they were when it opened.
  */
 export function DueQuizSheet({
@@ -173,6 +176,27 @@ export function DueQuizSheet({
   // so «Далі» only swaps what is shown.
   const firstLayer = Math.max(place - 1, 0);
   const layers = questions.slice(firstLayer, place + 2);
+  // On a short screen «Далі» stands where «Скасувати» was, clear of the content's fade, and
+  // «Скасувати» is an X at the top (owner, 10.12: on iPhone SE «Далі» was cut under the fade).
+  const short = useWindowDimensions().height < dueQuiz.shortBelow;
+  /* «Далі» keeps its room before the answer too, so the sheet never grows under the finger
+     (owner, 07.12), and fades in (screen recording, 10.12). */
+  const nextButton =
+    question === undefined ? undefined : (
+      <DueQuizFade shown={picked !== undefined} testID="due-quiz-next-fade">
+        <Button
+          variant="inverse"
+          label={last ? texts.done : texts.next}
+          onPress={(event) => {
+            holdNext(() => {
+              nextTouchedAt.current = event.nativeEvent.timestamp;
+              next();
+            });
+          }}
+          testID="due-quiz-next"
+        />
+      </DueQuizFade>
+    );
 
   return (
     <TitledSheet
@@ -183,6 +207,7 @@ export function DueQuizSheet({
       onDismissed={onDismissed}
       testID="due-quiz"
       topKey={place}
+      footer={short ? nextButton : undefined}
       aside={
         question === undefined ? undefined : (
           <DigitText
@@ -240,21 +265,7 @@ export function DueQuizSheet({
               );
             })}
           </DueQuizStack>
-          {/* «Далі» keeps its room before the answer too, so the sheet never grows under the finger
-              (owner, 07.12), and fades in (screen recording, 10.12). */}
-          <DueQuizFade shown={picked !== undefined} testID="due-quiz-next-fade">
-            <Button
-              variant="inverse"
-              label={last ? texts.done : texts.next}
-              onPress={(event) => {
-                holdNext(() => {
-                  nextTouchedAt.current = event.nativeEvent.timestamp;
-                  next();
-                });
-              }}
-              testID="due-quiz-next"
-            />
-          </DueQuizFade>
+          {!short && nextButton}
         </>
       )}
     </TitledSheet>
@@ -327,6 +338,7 @@ function DueQuestionFace({
             picked={option === picked}
             mark={marks[option]}
             minHeight={dueQuiz.optionHeight}
+            pop={dueQuiz.pop}
             inert={!asked || picked !== undefined}
             accessibilityLabel={optionLabel(
               fill(texts.optionLabel, { option: marks[option] ?? '', meaning }),

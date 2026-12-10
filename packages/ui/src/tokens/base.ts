@@ -673,11 +673,11 @@ export const quizOption = {
   cross: 13,
   dimmedOpacity: 0.5,
   /**
-   * The right meaning's pop once picked: it eases down to `from` of its size by `dipAt` of
-   * `duration`, up to `peak` by `peakAt`, then back. Slight, never a jump: a pop from 0.6 in no
-   * time showed a tile shrunk to ~2/3 for a frame (owner's screen recording, 10.12).
+   * The right meaning's pop once picked, Yesterday's: it eases down to `from` of its size by
+   * `dipAt` of `duration` (at once, here), up to `peak` by `peakAt`, then back. The Due Quiz pops
+   * by its own, slighter `dueQuiz.pop`.
    */
-  pop: { duration: 320, from: 0.97, peak: 1.03, dipAt: 0.2, peakAt: 0.6 },
+  pop: { duration: 350, from: 0.6, peak: 1.12, dipAt: 0, peakAt: 0.6 },
   wrong: { sink: 3, shake: [-8, 7, -4, 3, 0], duration: 400 },
 } as const;
 

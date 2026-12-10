@@ -351,10 +351,7 @@ describe('the Yesterday card', () => {
     expect(motionOf(0).translateX).toBeLessThan(0);
 
     await moveFor(400);
-    // The right one dips slightly before it pops.
-    await moveFor(40);
     expect(motionOf(1).scale).toBeLessThan(1);
-    expect(motionOf(1).scale).toBeGreaterThanOrEqual(0.97);
   });
 
   it('under Reduce Motion neither shakes nor pops', async () => {

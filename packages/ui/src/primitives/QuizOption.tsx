@@ -19,7 +19,7 @@ import { motion, quizOption, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile } from './PressedTile';
 import { bezier } from './timing';
 
-const { pop, wrong } = quizOption;
+const { wrong } = quizOption;
 const popEasing = bezier(motion.pop.easing);
 const still = { reduceMotion: ReduceMotion.Never } as const;
 
@@ -31,8 +31,8 @@ export type QuizOptionLook = 'rest' | 'right' | 'wrong' | 'dimmed';
  * Yesterday (board f5) and the Due Quiz (board 09): the right one lit red
  * with a check, the wrong pick ink, struck through with a cross and sunk, the
  * rest faded; before that, its `mark` («А») on the right, when it has one. A
- * look it turns to plays its motion once: the right one pops, slightly, the
- * wrong one shakes; under Reduce Motion neither.
+ * look it turns to plays its motion once: the right one pops as `pop` says,
+ * the wrong one shakes; under Reduce Motion neither.
  */
 export function QuizOption({
   meaning,
@@ -41,6 +41,7 @@ export function QuizOption({
   mark,
   minHeight = quizOption.height,
   inert = false,
+  pop = quizOption.pop,
   accessibilityLabel,
   onPress,
   testID,
@@ -54,6 +55,8 @@ export function QuizOption({
   minHeight?: number;
   /** Whether it takes no press, as an option of a question answered for good: VoiceOver reads it dimmed. */
   inert?: boolean;
+  /** How the right one pops once picked: Yesterday's own by default, the Due Quiz's slighter one. */
+  pop?: { duration: number; from: number; peak: number; dipAt: number; peakAt: number };
   /** What VoiceOver reads, in the Edition's language. */
   accessibilityLabel: string;
   onPress: (event: GestureResponderEvent) => void;
@@ -88,7 +91,7 @@ export function QuizOption({
           withTiming(to, { duration: wrong.duration / wrong.shake.length, ...still }),
         ),
       );
-  }, [look, reduceMotion, scale, shake]);
+  }, [look, pop, reduceMotion, scale, shake]);
   const optionMotion = useAnimatedStyle(() => ({
     transform: [{ translateX: shake.value }, { scale: scale.value }],
   }));
