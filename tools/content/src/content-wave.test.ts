@@ -33,8 +33,8 @@ function launch(plan: string, args: string[] = ['--dry-run']) {
 const samplePlan = `# The 07.11 wave
 wave content/1107-wave 90
 
-content/1107-words-a   words     lists/words-a.txt  15
-content/1107-idioms    idioms    lists/idioms.txt   10 # one implementer per line
+content/1107-words-a   words     drafts/words-a  15
+content/1107-idioms    idioms    drafts/idioms   10 # one implementer per line
 `;
 
 describe('launch.sh --dry-run', () => {
@@ -45,23 +45,23 @@ describe('launch.sh --dry-run', () => {
     expect(run.status).toBe(0);
     const words = run.stdout.split('== content/1107-idioms')[0] ?? '';
     const idioms = run.stdout.split('== content/1107-idioms')[1] ?? '';
-    expect(words).toContain('== content/1107-words-a: 15 words from lists/words-a.txt');
+    expect(words).toContain('== content/1107-words-a: 15 words from drafts/words-a');
     expect(words).toContain('git checkout -b content/1107-words-a origin/content/1107-wave');
     expect(words).toContain(
       'Grant: push ONLY content/1107-words-a, with the report commit alone; no commit of content, no PR',
     );
-    expect(words).toContain('pnpm source:words lists/words-a.txt --edition uk');
-    expect(words).toContain(
-      'pnpm content add word tools/sourcing/review/words/drafts --edition uk',
-    );
-    expect(words).toContain(
-      'pnpm content check word tools/sourcing/review/words/drafts --edition uk',
-    );
+    expect(words).toContain('no sourcing');
+    expect(words).not.toContain('pnpm source:');
+    expect(words).toContain('pnpm content verify drafts/words-a --edition uk');
+    expect(words).toContain('pnpm content check word drafts/words-a --edition uk');
+    expect(words).toContain('pnpm content forms drafts/words-a --edition uk');
+    // The games check runs on the drafts before they are added.
+    expect(words.indexOf('pnpm content games drafts/words-a --edition uk')).toBeGreaterThan(-1);
+    expect(words.indexOf('pnpm content games')).toBeLessThan(words.indexOf('pnpm content add'));
+    expect(words).toContain('pnpm content add word drafts/words-a --edition uk');
     expect(words).toContain('chore: DONE content/1107-words-a');
-    expect(idioms).toContain('pnpm source:idioms lists/idioms.txt --edition uk');
-    expect(idioms).toContain(
-      'pnpm content add idiom tools/sourcing/review/idioms/drafts --edition uk',
-    );
+    expect(idioms).toContain('pnpm content add idiom drafts/idioms --edition uk');
+    expect(idioms).not.toContain('pnpm content games');
     expect(idioms).not.toContain('words-a');
   });
 
@@ -101,7 +101,7 @@ describe('launch.sh --dry-run', () => {
   });
 
   it('refuses an unknown kind by its line before printing anything', () => {
-    const run = launch('wave content/1107-wave 90\ncontent/1107-tips tips lists/tips.txt 5\n');
+    const run = launch('wave content/1107-wave 90\ncontent/1107-tips tips drafts/tips 5\n');
 
     expect(run.status).toBe(2);
     expect(run.stdout).toBe('');
@@ -109,16 +109,16 @@ describe('launch.sh --dry-run', () => {
   });
 
   it('refuses a plan without its wave line', () => {
-    const run = launch('content/1107-words-a words lists/words-a.txt 15\n');
+    const run = launch('content/1107-words-a words drafts/words-a 15\n');
 
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('line 1: expected «wave <branch> <minutes>» first');
   });
 
   it('refuses a count that is not a whole number', () => {
-    const run = launch('wave content/1107-wave 90\ncontent/1107-words-a words lists/w.txt many\n');
+    const run = launch('wave content/1107-wave 90\ncontent/1107-words-a words drafts/w many\n');
 
     expect(run.status).toBe(2);
-    expect(run.stderr).toContain('line 2: expected «<branch> <kind> <list file> <count>»');
+    expect(run.stderr).toContain('line 2: expected «<branch> <kind> <drafts folder> <count>»');
   });
 });

@@ -7,12 +7,13 @@ How the coordinator runs a content wave: new Entries from the sourcing tool (rew
 - **Kinds.** Words (`pnpm source:words`), Idioms (`pnpm source:idioms`), Corrections (`pnpm source:corrections`) and Synonym Rows (`pnpm source:synonyms`). Tips, Word Histories, Literary Uses and place-name Idioms have no sourcing command: an agent quotes them from a cited source and `pnpm content verify --book` checks a Tip against its book.
 - **Where the Edition is short.** `pnpm content counts --edition uk` shows Words per Category and rarity and Corrections per Category against the content targets, each gap marked. `pnpm content have --edition uk [--kind <kind>]` lists what the Edition already has; a list line whose text is there is wasted.
 - **Word lists come from `pnpm source:lemmas`** (the sourcing README), never from an agent's memory: it picks Lemmas from an open headword list by part of speech and rarity, leaves out the Edition's Words and earlier lists (`--exclude`), and writes `<lemma> ? <rarity>` lines; the coordinator splits them per implementer (`--letters`, or one run per list with `--exclude` of the others) and fills in each Category in place of `?`.
-- **Lists.** One list file per implementer, in the format its command reads (the sourcing README): a Lemma list `<lemma> <category> <rarity>` for Words, `<lemma> [idiom|proverb]` for Idioms, `<non-standard form> <correction type> <category id>` for Corrections, `<dominant>[:<sense>]` for Synonym Rows. Leave out Categories that require a Word History (`source:words` refuses them) and dialect Words (no source gives their Region). Write about a third more lines than the count: some drafts end incomplete.
+- **Lists.** One list per implementer, in the format its command reads (the sourcing README): a Lemma list `<lemma> <category> <rarity>` for Words, `<lemma> [idiom|proverb]` for Idioms, `<non-standard form> <correction type> <category id>` for Corrections, `<dominant>[:<sense>]` for Synonym Rows. Leave out Categories that require a Word History (`source:words` refuses them) and dialect Words (no source gives their Region). Write about a third more lines than the count: some drafts end incomplete.
+- **Sourcing on the Mac.** The coordinator runs the sourcing command for every list on the Mac, where the page cache `~/.cache/slovo-sourcing` is shared by every run, so no cloud session fetches the dictionary pages again. It copies each list's ready drafts (`drafts/`, never `incomplete/`) to `scripts/content-wave/drafts/<implementer>/` on the wave branch and pushes it.
 - **Size.** About 15 Entries per implementer, one kind each.
 
 ## Branches
 
-- The wave branch `content/<issue>-wave`, cut from `origin/main` and pushed, carries the lists in `scripts/content-wave/lists/`; it is never merged.
+- The wave branch `content/<issue>-wave`, cut from `origin/main` and pushed, carries the lists in `scripts/content-wave/lists/` and the drafts in `scripts/content-wave/drafts/`; it is never merged.
 - One implementer branch per plan line, `content/<issue>-<kind>[-<letter>]`, cut from the wave branch by the implementer; it carries only the report commit.
 
 ## Launcher
@@ -21,24 +22,25 @@ How the coordinator runs a content wave: new Entries from the sourcing tool (rew
 
 ```text
 wave content/1107-wave 90
-content/1107-words-a    words        scripts/content-wave/lists/words-a.txt    15
-content/1107-idioms     idioms       scripts/content-wave/lists/idioms.txt     10
+content/1107-words-a    words        scripts/content-wave/drafts/words-a    15
+content/1107-idioms     idioms       scripts/content-wave/drafts/idioms     10
 ```
 
-The first line names the wave branch and the minutes each implementer has before its waiter gives up. Each further line is one implementer: branch, kind (`words`, `idioms`, `corrections` or `synonyms`), list file from the repository root, count.
+The first line names the wave branch and the minutes each implementer has before its waiter gives up. Each further line is one implementer: branch, kind (`words`, `idioms`, `corrections` or `synonyms`), drafts folder from the repository root, count.
 
 - `--dry-run` prints, per implementer, the filled brief, the cloud start command and the waiter, and starts nothing. Read it before every real run; its test is `tools/content/src/content-wave.test.ts`.
-- A real run checks that every list is on `origin/<wave branch>`, writes each brief to `<temp>/slovo-wave-<wave>/<branch>.brief`, starts each session as `waves.md` prescribes (`script -q <log> claude --cloud "<brief>"`; the log holds the session URL), then starts one waiter per implementer and prints a line as each ends. Run it in one background Bash: its exit is the notification. It exits 1 unless every implementer is `DONE`.
-- The brief template per kind lives in the launcher, so the dry run is the template: the same lines for every kind, with the kind's sourcing command, review folder (`tools/sourcing/review/<kind>/`) and `pnpm content add` kind (`word`, `idiom`, `correction`, `synonymRow`).
+- A real run checks that every drafts folder is on `origin/<wave branch>`, writes each brief to `<temp>/slovo-wave-<wave>/<branch>.brief`, starts each session as `waves.md` prescribes (`script -q <log> claude --cloud "<brief>"`; the log holds the session URL), then starts one waiter per implementer and prints a line as each ends. Run it in one background Bash: its exit is the notification. It exits 1 unless every implementer is `DONE`.
+- The brief template per kind lives in the launcher, so the dry run is the template: the same lines for every kind, with the drafts folder and the `pnpm content add` kind (`word`, `idiom`, `correction`, `synonymRow`); a Words brief adds `forms` and `games`.
 - One waiter per implementer: it fetches the branch into its own ref `refs/wave/<branch>` with `--no-write-fetch-head`, reads the last commit subject and ends on `chore: DONE`, `FAILED` or `STUCK`, or prints `STALE <branch>` at the deadline. For a single relaunched implementer, run the launcher with a one-line plan.
 
 ## Implementer
 
 What the brief points at; the brief itself carries the grant, the branch and the steps.
 
-- Source with the kind's command; it checks drafts against the content snapshot, read from the backend at `SLOVO_API_URL` or from `--snapshot <file>`. Take only the ready drafts in `drafts/`, never `incomplete/`, and keep at most the count. Flags such as `cross-reference`, `region-missing`, `missing-data` and `stress-unresolved` mean the draft is not taken; say how many in the report.
+- No sourcing: the drafts are on the wave branch, sourced on the Mac. Keep at most the count and rewrite each in the Edition's own words. A draft that carries a flag such as `cross-reference`, `region-missing`, `missing-data` or `stress-unresolved` is not taken; say how many in the report.
 - Before `add`, `pnpm content verify tools/sourcing/review/<kind>/drafts --edition uk` must print no `miss`, `llm` or `fetch-failed`: a name that is a file or folder is read as drafts, each verified as the Entry its id prefix names, and drafts alone need no snapshot; `pnpm content check <kind> <drafts> --edition uk` runs the shared content rules locally and sends nothing.
-- For Words, `pnpm content forms tools/sourcing/review/word/drafts --edition uk` suggests each verb's `aspect` and marks plural-only nouns (gender `plural-only`): set what it says, confirm a disagreement by the Definition and check a doubtful one on goroh.pp.ua before `add`.
+- For Words, `pnpm content forms <drafts> --edition uk` suggests each verb's `aspect` and marks plural-only nouns (gender `plural-only`): set what it says, confirm a disagreement by the Definition and check a doubtful one on goroh.pp.ua before `add`.
+- For Words, `pnpm content games <drafts> --edition uk` prints, per draft, the three Lemmas «Вгадай слово» offers beside it and the three other Definitions of «Значення слова», by the Core's own Distractor order against the live Words (`--snapshot <file>` or the backend's). An option with the wrong ending, a give-away or a silly answer means a wrong form field, a missing synonym or a Definition unlike the collection's (a full phrase of 35–80 characters without the Lemma): fix the draft before `add`. `НЕ ПИТАЄТЬСЯ` means «Значення слова» cannot ask it.
 - Right before `add`, `pnpm content have --edition uk --kind <kind>` lists the live Entries: a draft whose Lemma is live there with the same sense is dropped and reported «вже є: <id>», a homonym may be added and is named in the report. The sourcing check reads the snapshot of sourcing time, so this is what keeps a rerun over a session that already wrote its Entries from writing them twice.
 - `pnpm content add <kind> <drafts> --edition uk` writes the drafts through the write API in one held batch, with `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` from the cloud environment, and prints each id and record version as held, or the rule that refused it; `--description <text>` names the batch on its card in the Черга контенту.
 - A Word's Definitions and Word History are written in the Edition's own words from the draft, Examples by public-domain authors plus one own sentence, `sources` «Власна лексикографічна редакція» (ADR 0146); the other kinds follow their rules in ADR 0146; no article goroh marks «Велика мовна модель». The CLI never writes the Edition folder; no content commit, no version bump, no PR.
@@ -48,7 +50,7 @@ What the brief points at; the brief itself carries the grant, the branch and the
 
 ## After the wave
 
-The coordinator only launches the implementers and reads their reports: nothing is merged, recorded or opened as a PR. Each run's batch waits held in the Черга контенту, where the owner publishes the ticked Drafts and returns the rest; a returned Draft is redone in a new run. `FAILED`, `STUCK` or `STALE`: relaunch from the report on the same branch with a one-line plan, or drop the line; a draft `add` refused is fixed and added again in a new run.
+The coordinator only launches the implementers and reads their reports: nothing is merged, recorded or opened as a PR. Once every batch of the wave is published or returned, the coordinator deletes the wave branch and the implementer branches on origin (`git push origin --delete <branch>…`): they carry dictionary text that is not ours to keep. Each run's batch waits held in the Черга контенту, where the owner publishes the ticked Drafts and returns the rest; a returned Draft is redone in a new run. `FAILED`, `STUCK` or `STALE`: relaunch from the report on the same branch with a one-line plan, or drop the line; a draft `add` refused is fixed and added again in a new run.
 
 ## Lessons of the 06.11 wave
 

@@ -10,6 +10,7 @@
   "references": [
     { "path": "../../packages/content-rules" },
     { "path": "../../packages/contracts" },
+    { "path": "../../packages/core" },
     { "path": "../../packages/language-pack" },
     { "path": "../sourcing" }
   ]

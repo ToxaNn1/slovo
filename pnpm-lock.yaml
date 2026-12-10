@@ -1196,6 +1196,9 @@ importers:
       '@slovo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@slovo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@slovo/language-pack':
         specifier: workspace:*
         version: link:../../packages/language-pack

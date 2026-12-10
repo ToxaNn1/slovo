@@ -11,6 +11,7 @@
  *   pnpm content counts --edition <id>
  *   pnpm content check <kind> <array.json | drafts folder> --edition <id>
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
+ *   pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
@@ -22,7 +23,9 @@
  * content snapshot and the content report (./have.ts). `check` runs the
  * shared content rules on the input locally and sends nothing. `forms`
  * prints the verb aspect and plural-only mark the dictionary suggests for
- * each Word draft, for the agent to confirm (./forms.ts). `verify`
+ * each Word draft, for the agent to confirm (./forms.ts). `games` prints the
+ * options the games would give each Word draft among the live Words
+ * (./games.ts). `verify`
  * checks quotes against their source pages (./verify.ts): the records of the
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
@@ -38,7 +41,7 @@
  * (./backends.ts).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -51,6 +54,7 @@ import {
   type EditionFolder,
 } from '@slovo/language-pack/edition';
 import type { ContentSnapshot } from '@slovo/contracts/api';
+import { inEffectWithoutRules, loadShippedEdition } from '@slovo/core';
 import { readSnapshotFile } from '@slovo/language-pack';
 import {
   contentSnapshot,
@@ -78,6 +82,7 @@ import {
 } from './blind-check';
 import { isVia, modelVia, solverOn, VIA, type Via } from './backends';
 import { formReport } from './forms';
+import { gameReport } from './games';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { verifyEntries, type VerifyTargets } from './verify';
@@ -96,6 +101,7 @@ const USAGE = [
   '       pnpm content counts --edition <id>',
   `       pnpm content check ${KINDS} <array.json | drafts folder> --edition <id>`,
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
+  '       pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
@@ -187,6 +193,26 @@ async function main(): Promise<number> {
       },
     });
     for (const line of formReport(read.drafts, formSuggester(headwords))) terminal.print(line);
+    return 0;
+  }
+  if (command === 'games' && rest.length === 1 && rest[0] !== undefined) {
+    const cwd = process.env['INIT_CWD'] ?? process.cwd();
+    const read = readDraftFiles(resolve(cwd, rest[0]));
+    if (!read.ok) {
+      for (const problem of read.problems) terminal.problem(problem);
+      return 1;
+    }
+    const edition = await editionWithSnapshot(editionId, values.snapshot, cwd);
+    if (typeof edition === 'number') return edition;
+    const lines = gameReport({
+      drafts: read.drafts,
+      live: edition.entries().words.map(({ entry }) => entry),
+      // The Core reads the config as authored, before its contract fills it in.
+      edition: inEffectWithoutRules(
+        loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+      ),
+    });
+    for (const line of lines) terminal.print(line);
     return 0;
   }
   if (command === 'verify' && rest.length > 0 !== (values.changed !== undefined)) {
