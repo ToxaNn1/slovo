@@ -95,10 +95,13 @@ export function noticesOf(content: FeedNoticeContent): readonly FeedNotice[] {
  * What gives the Feed Notices another feature makes for a local day, in any
  * order. `forDay` only reads; `shown`, if any, keeps that one of them came
  * on screen on its local day, such as an offer that spends its day there.
+ * `stale`, if any, tells that one of them, got ready before, no longer
+ * comes, such as a question the reader has answered elsewhere since.
  */
 export interface FeedNotices {
   forDay(day: LocalDate): Promise<readonly FeedNoticeContent[]>;
   shown?(content: FeedNoticeContent, day: LocalDate): Promise<void>;
+  stale?(content: FeedNoticeContent): boolean;
 }
 
 /** No Feed Notice on any day, as long as no feature makes one. */

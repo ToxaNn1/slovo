@@ -1,6 +1,7 @@
 import type { Cycle } from './cycle';
 import type { FeedCard } from './feed-card';
 import { isEmptyPage, type FeedNoticeCards } from './feed-notice-cards';
+import type { FeedNoticeQueue } from './feed-notices';
 import type { FeedCards, InTurn } from './feed-parts';
 import type { FeedScreen } from './feed-screen';
 import type { FeedSeen } from './feed-seen';
@@ -9,7 +10,9 @@ import type { EntryCardLinks } from './entry-card-links';
 /**
  * The Feed following eligibility: the cards whose Entry the Cycle no longer
  * covers leave it, and the dropped ones it covers again come back, as the
- * page of a Weekly Recap folded with nothing left under it does.
+ * page of a Weekly Recap folded with nothing left under it does. A Feed
+ * Notice got ready ahead that went stale leaves too, never from the
+ * reader's screen, which a swipe closes.
  */
 export interface FeedEligibility {
   /** Follows `eligibility`: drops and puts back the cards, then the Word cards' links follow. */
@@ -24,6 +27,7 @@ export function createFeedEligibility({
   links,
   seen,
   noticeCards,
+  notices,
   cards: { session },
   inTurn,
 }: {
@@ -32,6 +36,7 @@ export function createFeedEligibility({
   links: Pick<EntryCardLinks, 'refresh'>;
   seen: Pick<FeedSeen, 'inTurnTelling'>;
   noticeCards: Pick<FeedNoticeCards, 'fold'>;
+  notices: Pick<FeedNoticeQueue, 'stale'>;
   cards: FeedCards;
   inTurn: InTurn;
 }): FeedEligibility {
@@ -45,6 +50,7 @@ export function createFeedEligibility({
     const out = new Set(
       session.all.filter((card) => {
         if (isEmptyPage(card)) return true;
+        if (card.kind === 'notice') return card !== session.readerCard && notices.stale(card);
         const entryId = card.entryId;
         return entryId !== undefined && !cycle.covers(entryId);
       }),

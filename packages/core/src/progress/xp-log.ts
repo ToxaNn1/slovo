@@ -218,6 +218,8 @@ export async function openXpLog({
     changes.change();
   });
 
+  // Every getter comes before the spreads: Babel's object spread, as the app
+  // builds it, reads a getter written after a spread once and keeps its value.
   return {
     get state() {
       return changes.derived.state;
@@ -228,19 +230,19 @@ export async function openXpLog({
     get milestones() {
       return changes.derived.milestones;
     },
+    get dailyGoalChosen() {
+      return log.folded.wordGoals.length > 0;
+    },
+    get resetMarker() {
+      return log.folded.marker;
+    },
     ...awards,
     ...marks,
     ...goalWords,
     subscribe: changes.subscribe,
     dayOf: days.dayOf,
-    get dailyGoalChosen() {
-      return log.folded.wordGoals.length > 0;
-    },
     subscribeGoalMet: changes.subscribeGoalMet,
     onLevelReached: changes.onLevelReached,
-    get resetMarker() {
-      return log.folded.marker;
-    },
     reset,
   };
 }

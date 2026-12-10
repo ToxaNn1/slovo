@@ -75,6 +75,13 @@ export interface FeedNoticeQueue {
   restore(date: string): Promise<UserStateChanges>;
   /** Sends the meaning `option` picked in the quiz of `yesterday` to Analytics as `pickAnswered` (ticket #2617). */
   quizAnswered(yesterday: YesterdayContent, option: number): void;
+  /**
+   * Whether `content`, got ready before, no longer comes: the Daily Goal
+   * question once the reader chose a Daily Goal elsewhere, as in Settings.
+   */
+  stale(content: FeedNoticeContent): boolean;
+  /** Calls `listener` after each change that may leave a Feed Notice stale. Returns the call that stops it. */
+  subscribeStale(listener: () => void): () => void;
 }
 
 const {
@@ -413,6 +420,9 @@ export function openFeedNotices({
       if (!offered.includes(date))
         await userState.write(saveProgressOffered.change([...offered, date]));
     },
+    stale: (content) => sources.some((source) => source.stale?.(content) ?? false),
+    // The Daily Goal, the only answer given elsewhere, is a record of the XP log.
+    subscribeStale: (listener) => xpLog.subscribe(listener),
     close: (content, date) => closeNotice(userState, content, date),
     fold: (date) => closedChange(userState, date, (notices) => notices.add('weeklyRecap')),
     restore: (date) => closedChange(userState, date, (notices) => notices.delete('weeklyRecap')),

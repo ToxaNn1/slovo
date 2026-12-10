@@ -1,35 +1,9 @@
 import { createGesturesHint, type GesturesHint } from '@slovo/core';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { logError } from '../diagnostics/log';
 import { keep } from '../keep';
 import { useShell } from '../shell-value';
-
-/**
- * How many times «Показати підказку жестів» was tapped this run: the Feed tab
- * stays mounted, so it reads the hint afresh on each tap.
- */
-let shownAgain = 0;
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-/**
- * «Показати підказку жестів» in Settings: forgets that the hint was shown and
- * has the Feed show it once more (owner 16.11).
- */
-export function useShowGesturesHintAgain(): () => Promise<void> {
-  const { userState } = useShell();
-  return useCallback(async () => {
-    await createGesturesHint({ userState: await userState.opened() }).showAgain();
-    shownAgain += 1;
-    for (const listener of listeners) listener();
-  }, [userState]);
-}
 
 /**
  * The Feed's gestures hint sheet, «ГОРТАЙ ПАЛЬЦЕМ», shown once on this
@@ -46,10 +20,9 @@ export function useGesturesHint(on: boolean): {
 } {
   /** The hint, once it is known to be due. */
   const [due, setDue] = useState<GesturesHint>();
-  /** The count of «Показати підказку жестів» at which the reader dismissed the hint. */
-  const [dismissedAt, setDismissedAt] = useState<number>();
+  /** Whether the reader dismissed the hint with «ЗРОЗУМІЛО». */
+  const [dismissed, setDismissed] = useState(false);
   const { userState } = useShell();
-  const again = useSyncExternalStore(subscribe, () => shownAgain);
 
   useEffect(() => {
     if (!on) return;
@@ -66,13 +39,13 @@ export function useGesturesHint(on: boolean): {
     return () => {
       active = false;
     };
-  }, [on, userState, again]);
+  }, [on, userState]);
 
   const markShown = useCallback(() => {
     if (due !== undefined) void keep('the gestures hint', due.markShown());
   }, [due]);
   const dismiss = useCallback(() => {
-    setDismissedAt(again);
-  }, [again]);
-  return { visible: on && due !== undefined && dismissedAt !== again, markShown, dismiss };
+    setDismissed(true);
+  }, []);
+  return { visible: on && due !== undefined && !dismissed, markShown, dismiss };
 }

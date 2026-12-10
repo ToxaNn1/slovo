@@ -376,3 +376,29 @@ describe('the Feed Notices on the Feed', () => {
     ).toBeTruthy();
   });
 });
+
+describe('the Daily Goal later question on the Feed (QA 10.12)', () => {
+  /** Whether the page the pager rests on holds `testID`: only its page is there for touches. */
+  const onScreen = (testID: string) => screen.queryByTestId(testID) !== null;
+
+  it('turns past the question on one tap of «Пізніше»', async () => {
+    await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
+    await openApp();
+    await swipeTo(screen.getByTestId('feed-notice-wordGoalChoice', hidden));
+    expect(onScreen('feed-notice-wordGoalChoice')).toBe(true);
+
+    await settle(() => fireEvent.press(screen.getByTestId('later-question-wordGoalChoice-later')));
+
+    expect(onScreen('feed-notice-wordGoalChoice')).toBe(false);
+  });
+
+  it('leaves the question once the reader chose a Daily Goal while it waited in the Feed', async () => {
+    await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
+    await openApp();
+    expect(screen.getByTestId('feed-notice-wordGoalChoice', hidden)).toBeTruthy();
+
+    await settle(() => composition.xpLog.setDailyGoal(10));
+
+    expect(screen.queryByTestId('feed-notice-wordGoalChoice', hidden)).toBeNull();
+  });
+});

@@ -310,6 +310,7 @@ export async function openFeed({
     links,
     seen: feedSeen,
     noticeCards,
+    notices,
     cards,
     inTurn,
   });
@@ -328,6 +329,10 @@ export async function openFeed({
   const startPosition = restoredAt ?? Math.max(session.cards.length - 1, 0);
   session.moveTo(session.placeOf(startPosition));
   eligibility.subscribe(eligible.follow);
+  notices.subscribeStale(() => {
+    const stale = (card: FeedCard) => card.kind === 'notice' && notices.stale(card);
+    if (session.cards.some(stale)) eligible.follow().catch(() => undefined);
+  });
   dayTurned.subscribe(async (turned) => {
     await day.turn(turned);
     await screen.followDayTurn();
