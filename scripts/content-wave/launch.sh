@@ -7,8 +7,9 @@
 #
 # Plan file, `#` comments, blank lines ignored:
 #   wave <wave branch> <minutes per implementer>
-#   <branch> <kind> <list file> <count>      one line per implementer
-# Kinds: words, idioms, corrections, synonyms. List files are paths from the
+#   <branch> <kind> <drafts folder> <count>  one line per implementer
+# Kinds: words, idioms, corrections, synonyms. The coordinator sources the
+# drafts on the Mac (shared page cache); each drafts folder is a path from the
 # repository root and must be on the wave branch on origin.
 #
 # --dry-run prints every brief and command and starts nothing. Otherwise the
@@ -32,13 +33,13 @@ fail() {
   exit 2
 }
 
-# Kind -> sourcing command, review folder, Content CLI kind.
+# Kind -> Content CLI kind.
 kind_of() {
   case $1 in
-    words) echo 'source:words words word' ;;
-    idioms) echo 'source:idioms idioms idiom' ;;
-    corrections) echo 'source:corrections corrections correction' ;;
-    synonyms) echo 'source:synonyms synonyms synonymRow' ;;
+    words) echo 'word' ;;
+    idioms) echo 'idiom' ;;
+    corrections) echo 'correction' ;;
+    synonyms) echo 'synonymRow' ;;
     *) return 1 ;;
   esac
 }
@@ -58,7 +59,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     continue
   fi
   if [ "${#f[@]}" -ne 4 ] || ! [[ ${f[3]} =~ ^[1-9][0-9]*$ ]]; then
-    fail "line $n: expected «<branch> <kind> <list file> <count>»"
+    fail "line $n: expected «<branch> <kind> <drafts folder> <count>»"
   fi
   kind_of "${f[1]}" >/dev/null || fail "line $n: unknown kind «${f[1]}»"
   branches+=("${f[0]}") kinds+=("${f[1]}") lists+=("${f[2]}") counts+=("${f[3]}")
@@ -69,15 +70,17 @@ done <"$plan"
 # Through symlinks: on macOS the temp folder /var is /private/var.
 logs="$(cd "${TMPDIR:-/tmp}" && pwd -P)/slovo-wave-${wave//\//-}"
 
-brief() { # <branch> <kind> <list> <count>
-  local b=$1 list=$3 count=$4 cmd dir ikind
-  read -r cmd dir ikind <<<"$(kind_of "$2")"
-  local review="tools/sourcing/review/$dir"
+brief() { # <branch> <kind> <drafts folder> <count>
+  local b=$1 drafts=$3 count=$4 ikind words=''
+  ikind=$(kind_of "$2")
+  if [ "$2" = words ]; then
+    words="pnpm content forms ${drafts} --edition uk, set what it says; pnpm content games ${drafts} --edition uk, fix give-aways and silly options; "
+  fi
   cat <<EOF
-SLOVO cloud content implementer, wave ${wave}, branch ${b}: ${count} ${2} from ${list}. Follow docs/agents/content-wave.md («Implementer»).
+SLOVO cloud content implementer, wave ${wave}, branch ${b}: ${count} ${2} from the drafts in ${drafts} (sourced on the Mac). Follow docs/agents/content-wave.md («Implementer»).
 First: git fetch origin; git checkout -b ${b} origin/${wave} (if on origin: check it out, go on from its last commit body).
 Grant: push ONLY ${b}, with the report commit alone; no commit of content, no PR, no merge, no EAS.
-Steps: pnpm install --frozen-lockfile; pnpm ${cmd} ${list} --edition uk (snapshot from SLOVO_API_URL); tail ${review}/review-report.md; keep at most ${count} drafts, never incomplete/; pnpm content verify ${review}/drafts --edition uk; pnpm content check ${ikind} ${review}/drafts --edition uk; pnpm content have --edition uk --kind ${ikind}; drop drafts already live («вже є: <id>»); pnpm content add ${ikind} ${review}/drafts --edition uk (SLOVO_AGENT_TOKEN, SLOVO_API_URL).
+Steps: pnpm install --frozen-lockfile; no sourcing; keep at most ${count} drafts; rewrite each in own words; pnpm content verify ${drafts} --edition uk; pnpm content check ${ikind} ${drafts} --edition uk; ${words}pnpm content have --edition uk --kind ${ikind}; drop live ones («вже є: <id>»); pnpm content add ${ikind} ${drafts} --edition uk (SLOVO_AGENT_TOKEN, SLOVO_API_URL).
 Rules: own words, never verbatim (ADR 0146); no article goroh marks «Велика мовна модель»; never write the Edition folder; pages only via the sourcing tool (cached), no curl loops.
 Context: <=10 lookups (grep/sed -n), output through tail -20, never print a content folder; STUCK at ~140k.
 Finish: one empty commit «chore: DONE ${b}» (or FAILED/STUCK), body: report in Ukrainian, <=25 lines: added (add's lines), refused, dropped and why, problems. Owner's identity; no Co-Authored-By, no AI attribution.
@@ -119,7 +122,7 @@ cd "$(dirname "$0")/../.."
 git fetch -q --no-write-fetch-head origin "+refs/heads/${wave}:refs/wave/${wave}"
 for i in "${!lists[@]}"; do
   git cat-file -e "refs/wave/${wave}:${lists[$i]}" 2>/dev/null ||
-    fail "${lists[$i]} is not on origin/$wave; commit and push it first"
+    fail "${lists[$i]} is not on origin/$wave; commit and push the drafts first"
 done
 mkdir -p "$logs"
 for i in "${!branches[@]}"; do

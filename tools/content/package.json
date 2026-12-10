@@ -14,6 +14,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@slovo/content-rules": "workspace:*",
     "@slovo/contracts": "workspace:*",
+    "@slovo/core": "workspace:*",
     "@slovo/language-pack": "workspace:*",
     "@slovo/server-core": "workspace:*",
     "@slovo/sourcing": "workspace:*",
