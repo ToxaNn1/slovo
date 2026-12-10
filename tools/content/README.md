@@ -118,6 +118,25 @@ It prints one line per draft, `<outcome>\t<file>\t<lemma>\ttokens <in> in, <out>
 
 <!-- /#2660 -->
 
+## The Word conveyor: `conveyor words`
+
+<!-- #2661 -->
+
+```sh
+pnpm content conveyor words --edition uk --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2]
+```
+
+One local command on the Mac, from candidate Lemmas to held Batches in the Content queue (`src/conveyor.ts`). Per chunk of `--chunk` Lemmas: the pick of `source:lemmas` (its defaults, leaving out every Lemma an earlier conveyor run picked) → the pre-filter hook (a no-op until #2663) → `source:words` with the Category `?` → `gate --sourced` → `rewrite` → `gate` → `rewrite` of the `fix` drafts, at most `--rounds` times (a draft still flagged is dropped) → one held Batch, `conveyor <run> chunk <k>`. While the model works on chunk k, chunk k+1 is fetched; only one chunk is fetched at a time, so the shared throttle of the polite client is the only fetch rate.
+
+- **State.** Each run is a folder under `tools/sourcing/review/conveyor/<run>/` (git-ignored): `state.jsonl`, an append-only line per Lemma per stage (picked, dropped with its stage and reason, added with its record id), and one `chunk-<k>/` folder of drafts, `dropped/` drafts and gate reports. A run that has not ended is resumed by the same command: each chunk goes on after the last stage it reached, nothing is fetched (the cache answers), rewritten or added twice; before it adds, a chunk reads its Batch's records, so a crash between an add and its state line writes nothing again.
+- **One per machine.** `conveyor.lock` in the shared sourcing cache; a lock whose process is gone is taken over.
+- **Stops.** Ctrl-C finishes the current stage and stops (a second Ctrl-C quits at once); `UNAUTHORIZED` from the API, `fetch-failed` on more than half of a chunk, or the subscription's limit stop the run too. Each stop prints why and the command that resumes it.
+- **Keys.** `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` come from the environment, else from `~/projects/SLOVO/.env`. The model step runs on the subscription (`claude -p`, the writer model).
+
+It never writes the Edition folder, makes no branch or commit and publishes nothing: every Word is a Draft of a held Batch the owner publishes (ADR 0220). It exits 0 when the target is held or no candidates are left, 1 when it stopped, 2 on bad input or when another conveyor holds the lock.
+
+<!-- /#2661 -->
+
 ## What the Edition has: `have` and `counts`
 
 ```sh

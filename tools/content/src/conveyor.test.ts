@@ -1,0 +1,653 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { WordSchema } from '@slovo/contracts';
+import { inEffectWithoutRules, loadShippedEdition } from '@slovo/core';
+import { EDITIONS_DIR, openEditionWithSnapshot } from '@slovo/language-pack/edition';
+import { ukrainianSnapshot } from '@slovo/language-pack/test-support';
+import type { Fetch, SourcingResult } from '@slovo/sourcing';
+
+import type { Model, ModelCall } from './backends';
+import {
+  conveyWords,
+  noPrefilter,
+  runSummary,
+  type ConveyorPorts,
+  type ConveyorRequest,
+  type Picker,
+  type Sourcer,
+} from './conveyor';
+import { BATCH, backend, refused, type Call } from './test-support';
+
+const seed = ukrainianSnapshot();
+const ukrainian = openEditionWithSnapshot(EDITIONS_DIR, 'uk', seed);
+const GAMES = inEffectWithoutRules(
+  loadShippedEdition(JSON.parse(readFileSync(ukrainian.path('config'), 'utf8'))),
+);
+/** 10.12.2026 21:30 UTC: the run is named by it. */
+const NOW = Date.UTC(2026, 11, 10, 21, 30);
+const RUN = '20261210-2130';
+
+const GOROH = 'https://goroh.pp.ua/Тлумачення/';
+const SUM = 'Тлумачний словник української мови в 11 томах';
+const OWN = 'Власна лексикографічна редакція';
+const USAGE = { input: 900, output: 120, cacheRead: 0, cacheWrite: 0 };
+
+/** A Word as the rewrite leaves it: own Definition, own source. */
+function live(id: string, lemma: string, primaryDefinition: string, more = {}) {
+  return WordSchema.parse({
+    id,
+    lemma,
+    stress: [1],
+    partOfSpeech: 'noun',
+    gender: 'masculine',
+    primaryDefinition,
+    categoryId: 'household-crafts',
+    rarity: 3,
+    sources: [{ title: OWN }],
+    ...more,
+  });
+}
+
+/** The live Words every chunk is gated against. */
+const LIVE = [
+  live('w_live01', 'якір', 'Важкий гак на ланцюзі, що тримає судно на одному місці.'),
+  live('w_live02', 'бакен', 'Плавучий знак на воді, що показує безпечний шлях суднам.'),
+  live('w_live03', 'штурвал', 'Колесо з руків’ями, яким стерновий повертає кермо судна.'),
+  live('w_live04', 'кабестан', 'Лебідка з вертикальним валом, якою на судні тягнуть якір.'),
+  live('w_live05', 'трюм', 'Нижнє приміщення судна, де возять вантаж через море.'),
+  live('w_live06', 'шкот', 'Снасть, якою тягнуть нижній кут вітрила до вітру.'),
+  live('w_live08', 'весло', 'Довга жердина з лопаттю, якою гребуть, щоб рухати човен.', {
+    gender: 'neuter',
+  }),
+  live('w_live09', 'кермо', 'Пристрій на кормі, яким повертають судно в потрібний бік.', {
+    gender: 'neuter',
+  }),
+];
+const SNAPSHOT = { ...seed, words: LIVE };
+
+/** What the dictionary says, and what the model writes, of each candidate. */
+interface Candidate {
+  readonly lemma: string;
+  readonly gender: string;
+  /** The quote `source:words` takes from the page. */
+  readonly quote: string;
+  /** The model's own Definition; `none` answers no Category. */
+  readonly own: string;
+}
+
+const CANDIDATES: Readonly<Record<string, Candidate>> = {
+  ковадло: {
+    lemma: 'ковадло',
+    gender: 'neuter',
+    quote: 'Залізна підставка, на якій кують метал.',
+    own: 'Залізна підставка, на якій коваль кує розпечений метал.',
+  },
+  молот: {
+    lemma: 'молот',
+    gender: 'masculine',
+    quote: 'Великий важкий молоток для кування.',
+    own: 'Великий важкий інструмент, яким коваль б’є по розпеченому залізу.',
+  },
+  обух: {
+    lemma: 'обух',
+    gender: 'masculine',
+    quote: 'Тупий бік сокири.',
+    own: 'none',
+  },
+  весло: {
+    lemma: 'весло',
+    gender: 'neuter',
+    quote: 'Жердина з лопаттю.',
+    own: 'Довга жердина з широкою лопаттю, якою гребуть у човні.',
+  },
+};
+
+/** A Word draft as `source:words` writes it, its Category left as `?`. */
+function sourcedDraft(id: string, { lemma, gender, quote }: Candidate) {
+  return {
+    id,
+    lemma,
+    stress: [1],
+    partOfSpeech: 'noun',
+    gender,
+    primaryDefinition: quote,
+    examples: [{ text: `Біля кузні лежав ${lemma}.`, author: 'Іван Франко' }],
+    rarity: 3,
+    sources: [{ title: 'Горох: тлумачення (СУМ-11)', url: `${GOROH}${lemma}` }],
+  };
+}
+
+/** A goroh page that holds the quote in one dictionary block. */
+function page(quote: string) {
+  return (
+    `<html><body><div class="article-block"><h2><span class="uppercase">слово</span></h2>` +
+    `<div class="article-body">${quote}</div><div class="source-info">${SUM}</div></div></body></html>`
+  );
+}
+
+let workDir: string;
+let reviewDir: string;
+let cacheDir: string;
+
+beforeEach(() => {
+  workDir = mkdtempSync(join(tmpdir(), 'slovo-conveyor-'));
+  reviewDir = join(workDir, 'review', 'conveyor');
+  cacheDir = join(workDir, 'cache');
+});
+
+afterEach(() => {
+  rmSync(workDir, { recursive: true, force: true });
+});
+
+/** What a fake sourcing run does with each Lemma of its list. */
+type Sourced = 'ready' | 'no-entry' | 'fetch-failed' | 'cross-reference';
+
+/**
+ * A sourcing run of saved results: for each Lemma of the list it writes the
+ * draft `source:words` would, or reports the flag. It never runs twice at once.
+ */
+function fakeSourcer(outcomes: Readonly<Record<string, Sourced>>) {
+  const lists: string[] = [];
+  let running = 0;
+  let next = 0;
+  const sourcer: Sourcer = async ({ list, outDir }) => {
+    running += 1;
+    if (running > 1) throw new Error('two sourcing runs at once');
+    lists.push(list);
+    await Promise.resolve();
+    const words = join(outDir, 'words');
+    rmSync(words, { recursive: true, force: true });
+    for (const folder of ['drafts', 'incomplete'])
+      mkdirSync(join(words, folder), { recursive: true });
+    const lemmas = list
+      .split('\n')
+      .map((line) => line.replace(/#.*/, '').trim())
+      .filter((line) => line !== '')
+      .map((line, index) => {
+        const lemma = line.split(/\s+/)[0] ?? '';
+        const outcome = outcomes[lemma] ?? 'no-entry';
+        const candidate = CANDIDATES[lemma];
+        if ((outcome === 'ready' || outcome === 'cross-reference') && candidate !== undefined) {
+          const id = `w_src${String(++next).padStart(3, '0')}`;
+          writeFileSync(
+            join(words, 'drafts', `${id}.json`),
+            JSON.stringify(sourcedDraft(id, candidate)),
+          );
+          const flags =
+            outcome === 'cross-reference'
+              ? [{ kind: 'cross-reference' as const, message: 'Те саме, що молоток' }]
+              : [{ kind: 'category-unassigned' as const, message: 'assign one' }];
+          return {
+            lemma,
+            line: index + 1,
+            flags: [],
+            drafts: [
+              {
+                id,
+                file: `drafts/${id}.json`,
+                ready: true,
+                headword: lemma.toUpperCase(),
+                issues: [],
+                flags,
+                summary: { text: lemma, group: '?', examples: 1, definition: candidate.quote },
+              },
+            ],
+          };
+        }
+        return {
+          lemma,
+          line: index + 1,
+          drafts: [],
+          flags: [
+            outcome === 'fetch-failed'
+              ? { kind: 'fetch-failed' as const, message: 'goroh kept refusing' }
+              : { kind: 'no-entry' as const, message: 'СУМ-11 has no article' },
+          ],
+        };
+      });
+    running -= 1;
+    const result: SourcingResult = {
+      ok: true,
+      report: {
+        lemmas,
+        requests: { network: 0, cached: 0, backoffs: 0, unreachable: {} },
+        durationMs: 0,
+      },
+      reportFile: join(words, 'review-report.md'),
+    };
+    return result;
+  };
+  return { sourcer, lists };
+}
+
+/** A picker of saved lists, one per chunk; it records what it was told to leave out. */
+function fakePicker(...lists: string[][]) {
+  const excluded: string[][] = [];
+  const picker: Picker = ({ count, exclude }) => {
+    excluded.push([...exclude].toSorted());
+    const lemmas = (lists.shift() ?? []).slice(0, count);
+    return Promise.resolve({
+      ok: true,
+      list: lemmas.map((lemma) => `${lemma} ? 3 # noun, Zipf 0`).join('\n'),
+    });
+  };
+  return { picker, excluded };
+}
+
+/** Saved goroh pages: every candidate's quote is on its page. A page not saved answers 404. */
+function fakeFetch() {
+  const asked: string[] = [];
+  const fetch: Fetch = (url) => {
+    asked.push(url);
+    const candidate = Object.values(CANDIDATES).find(
+      ({ lemma }) => encodeURI(`${GOROH}${lemma}`) === url,
+    );
+    return Promise.resolve(
+      candidate === undefined
+        ? { status: 404, body: '' }
+        : { status: 200, body: page(candidate.quote) },
+    );
+  };
+  return { fetch, asked };
+}
+
+/** The model, rewriting each draft from `CANDIDATES` by the Lemma in its prompt. */
+function fakeModel(options: { fail?: (call: ModelCall) => Error | undefined } = {}) {
+  const calls: ModelCall[] = [];
+  const model: Model = {
+    complete(call) {
+      calls.push(call);
+      const failure = options.fail?.(call);
+      if (failure !== undefined) return Promise.reject(failure);
+      const candidate = Object.values(CANDIDATES).find(({ lemma }) =>
+        call.prompt.includes(`"lemma": "${lemma}"`),
+      );
+      if (candidate === undefined) return Promise.reject(new Error('no such draft'));
+      return Promise.resolve({
+        text: JSON.stringify({
+          categoryId: candidate.own === 'none' ? 'none' : 'household-crafts',
+          primaryDefinition: candidate.own === 'none' ? 'Нічого.' : candidate.own,
+          extraDefinitions: [],
+          keptExamples: [0],
+          ownExample: `Коваль поклав ${candidate.lemma} біля горна.`,
+          etymology: null,
+        }),
+        usage: USAGE,
+      });
+    },
+  };
+  return { model, calls };
+}
+
+/** The backend: the content snapshot, held Batches and their records, as the server keeps them. */
+function fakeBackend(
+  options: { create?: (input: Record<string, unknown>, count: number) => unknown } = {},
+) {
+  const held: { lemma: string; primaryDefinition: string; id: string }[] = [];
+  let ids = 0;
+  const { api, calls } = backend(
+    {
+      openBatch: () => ({ batchId: BATCH }),
+      create: (input) => {
+        const record = isRecord(input['fields']) ? input['fields'] : {};
+        const id = `w_new${String(++ids).padStart(3, '0')}`;
+        const custom = options.create?.(input, ids);
+        held.push({
+          lemma: String(record['lemma']),
+          primaryDefinition: String(record['primaryDefinition']),
+          id,
+        });
+        if (custom instanceof Error) throw custom;
+        return {
+          status: 'held',
+          id,
+          recordVersion: 1,
+          contentVersion: 41,
+          batchId: BATCH,
+        };
+      },
+      batchRecords: () => ({
+        records: held.map(({ lemma, primaryDefinition, id }) => ({
+          kind: 'word',
+          id,
+          label: lemma,
+          line: primaryDefinition,
+          fields: { lemma, primaryDefinition },
+          outcome: 'held',
+          change: 'added',
+          before: null,
+        })),
+      }),
+    },
+    { content: { snapshot: () => SNAPSHOT } },
+  );
+  return { api, calls, held };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function procedures(calls: readonly Call[]) {
+  return calls.map(({ procedure }) => procedure).filter((name) => !name.startsWith('/'));
+}
+
+function request(ports: ConveyorPorts, more: Partial<ConveyorRequest> = {}): ConveyorRequest {
+  return {
+    editionId: 'uk',
+    target: 2,
+    chunk: 3,
+    rounds: 2,
+    pos: undefined,
+    rarity: undefined,
+    reviewDir,
+    ports,
+    ...more,
+  };
+}
+
+function ports(parts: Partial<ConveyorPorts> & Pick<ConveyorPorts, 'api'>): ConveyorPorts {
+  return {
+    clock: { now: () => NOW, sleep: () => Promise.resolve() },
+    fetch: fakeFetch().fetch,
+    cacheDir,
+    minIntervalMs: 0,
+    model: fakeModel().model,
+    edition: { config: ukrainian.config, games: GAMES, suggest: () => ({}) },
+    pick: fakePicker().picker,
+    prefilter: noPrefilter,
+    source: fakeSourcer({}).sourcer,
+    log: () => undefined,
+    stopRequested: () => false,
+    ...parts,
+  };
+}
+
+describe('the Word conveyor', () => {
+  it('takes a chunk from candidate Lemmas to one held Batch with its description', async () => {
+    const { api, calls, held } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+
+    const result = await conveyWords(request(ports({ api, pick: picker, source: sourcer })));
+
+    expect(result).toMatchObject({ outcome: 'done', run: RUN, held: 2 });
+    expect(procedures(calls)).toEqual(['openBatch', 'batchRecords', 'create', 'create']);
+    expect(calls.find(({ procedure }) => procedure === 'openBatch')?.input).toEqual({
+      editionId: 'uk',
+      description: `conveyor ${RUN} chunk 1`,
+    });
+    expect(held.map(({ lemma }) => lemma)).toEqual(['ковадло', 'молот']);
+    const created = calls.filter(({ procedure }) => procedure === 'create');
+    expect(created.map(({ input }) => input['fields'])).toEqual([
+      expect.objectContaining({
+        lemma: 'ковадло',
+        categoryId: 'household-crafts',
+        primaryDefinition: CANDIDATES['ковадло']?.own,
+        sources: [{ title: OWN }],
+      }),
+      expect.objectContaining({ lemma: 'молот', sources: [{ title: OWN }] }),
+    ]);
+    expect(created.every(({ input }) => input['batchId'] === BATCH)).toBe(true);
+    expect(runSummary(join(reviewDir, RUN)).held).toEqual([
+      { chunk: 1, lemma: 'ковадло', id: 'w_new001' },
+      { chunk: 1, lemma: 'молот', id: 'w_new002' },
+    ]);
+  });
+
+  it('keeps every dropped Lemma with its stage and reason', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'обух', 'кліщі']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'cross-reference', обух: 'ready' });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer }), { target: 1, chunk: 4 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      { chunk: 1, lemma: 'молот', stage: 'source', reason: 'cross-reference: Те саме, що молоток' },
+      { chunk: 1, lemma: 'кліщі', stage: 'source', reason: 'no-entry: СУМ-11 has no article' },
+      { chunk: 1, lemma: 'обух', stage: 'rewrite', reason: 'no Category of the Edition fits it' },
+    ]);
+  });
+
+  it('drops a live Lemma at the gate «вже є» and never adds it', async () => {
+    const { api, held } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'весло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', весло: 'ready' });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer }), { target: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(held.map(({ lemma }) => lemma)).toEqual(['ковадло']);
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      { chunk: 1, lemma: 'весло', stage: 'gate', reason: 'вже є: w_live08' },
+    ]);
+  });
+
+  it('runs chunks until the target is held, leaving out every Lemma picked before', async () => {
+    const { api, calls } = fakeBackend();
+    const { picker, excluded } = fakePicker(['ковадло', 'кліщі'], ['молот', 'обценьки']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer }), { chunk: 2 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 2 });
+    expect(lists).toHaveLength(2);
+    expect(excluded[1]).toEqual(['кліщі', 'ковадло']);
+    expect(
+      calls
+        .filter(({ procedure }) => procedure === 'openBatch')
+        .map(({ input }) => input['description']),
+    ).toEqual([`conveyor ${RUN} chunk 1`, `conveyor ${RUN} chunk 2`]);
+  });
+
+  it('sources the next chunk while the model step works on this one, one sourcing run at a time', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'кліщі'], ['молот', 'обценьки']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const sourcedDuringModel: number[] = [];
+    const { model } = fakeModel();
+    const watching: Model = {
+      async complete(call) {
+        // Take a while to answer, as a real model call does, so the other lane runs.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        sourcedDuringModel.push(lists.length);
+        return model.complete(call);
+      },
+    };
+
+    await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: watching }), { chunk: 2 }),
+    );
+
+    // The model call of chunk 1 saw chunk 2 sourced already.
+    expect(sourcedDuringModel[0]).toBe(2);
+  });
+
+  it('resumes a stopped run without fetching, rewriting or adding twice', async () => {
+    const first = fakeBackend({
+      // The server keeps the second record, then the answer is lost.
+      create: (_input, count) => (count === 2 ? new Error('connection reset') : undefined),
+    });
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const pages = fakeFetch();
+    const writer = fakeModel();
+
+    const stopped = await conveyWords(
+      request(
+        ports({
+          api: first.api,
+          pick: picker,
+          source: sourcer,
+          fetch: pages.fetch,
+          model: writer.model,
+        }),
+      ),
+    );
+
+    expect(stopped).toMatchObject({ outcome: 'stopped', reason: 'api', held: 1 });
+    expect(stopped.outcome === 'stopped' && stopped.resume).toContain(
+      'pnpm content conveyor words --edition uk',
+    );
+    const asked = pages.asked.length;
+    const modelCalls = writer.calls.length;
+
+    // The same backend, which holds both records of the Batch.
+    const again = await conveyWords(
+      request(
+        ports({
+          api: first.api,
+          pick: picker,
+          source: sourcer,
+          fetch: pages.fetch,
+          model: writer.model,
+        }),
+      ),
+    );
+
+    expect(again).toMatchObject({ outcome: 'done', run: RUN, held: 2 });
+    expect(first.held.map(({ lemma }) => lemma)).toEqual(['ковадло', 'молот']);
+    expect(procedures(first.calls).filter((name) => name === 'openBatch')).toHaveLength(1);
+    expect(lists).toHaveLength(1);
+    expect(pages.asked).toHaveLength(asked);
+    expect(writer.calls).toHaveLength(modelCalls);
+  });
+
+  it('stops on UNAUTHORIZED and says how to resume', async () => {
+    const { api } = backend(
+      {
+        openBatch: () => {
+          throw refused('UNAUTHORIZED', 401);
+        },
+      },
+      { content: { snapshot: () => SNAPSHOT } },
+    );
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+
+    const result = await conveyWords(request(ports({ api, pick: picker, source: sourcer })));
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'unauthorized', held: 0 });
+    expect(result.outcome === 'stopped' && result.message).toMatch(/SLOVO_AGENT_TOKEN/);
+  });
+
+  it('stops when more than half of a chunk fails to fetch, and sources it again on resume', async () => {
+    const { api, calls } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі']);
+    const failing = fakeSourcer({ ковадло: 'fetch-failed', молот: 'fetch-failed', кліщі: 'ready' });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: failing.sourcer })),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'fetch-failed' });
+    expect(procedures(calls)).toEqual([]);
+
+    const healthy = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const again = await conveyWords(request(ports({ api, pick: picker, source: healthy.sourcer })));
+
+    expect(again).toMatchObject({ outcome: 'done', held: 2 });
+    expect(healthy.lists[0]).toContain('ковадло');
+  });
+
+  it('stops on the subscription limit and rewrites only what is left on resume', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const limited = fakeModel({
+      fail: (call) =>
+        call.prompt.includes('"lemma": "молот"')
+          ? new Error("claude -p: You've hit your limit · resets 3am")
+          : undefined,
+    });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: limited.model })),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'subscription-limit' });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([]);
+
+    const writer = fakeModel();
+    const again = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model: writer.model })),
+    );
+
+    expect(again).toMatchObject({ outcome: 'done', held: 2 });
+    expect(writer.calls.map(({ prompt }) => prompt.includes('"lemma": "молот"'))).toEqual([true]);
+  });
+
+  it('finishes the current stage on Ctrl-C and resumes from the next', async () => {
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот']);
+    const { sourcer, lists } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    let stop = false;
+    const pick: Picker = async (asked) => {
+      const picked = await picker(asked);
+      stop = true;
+      return picked;
+    };
+
+    const result = await conveyWords(
+      request(ports({ api, pick, source: sourcer, stopRequested: () => stop })),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'interrupted', held: 0 });
+    expect(lists).toHaveLength(0);
+
+    const again = await conveyWords(request(ports({ api, pick: picker, source: sourcer })));
+
+    expect(again).toMatchObject({ outcome: 'done', run: RUN, held: 2 });
+  });
+
+  it('refuses a second conveyor on the machine', async () => {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(
+      join(cacheDir, 'conveyor.lock'),
+      JSON.stringify({ pid: process.pid, run: 'other' }),
+    );
+    const { api, calls } = fakeBackend();
+
+    const result = await conveyWords(request(ports({ api })));
+
+    expect(result).toMatchObject({ outcome: 'locked' });
+    expect(calls).toEqual([]);
+    expect(existsSync(reviewDir)).toBe(false);
+  });
+
+  it('takes over the lock of a conveyor that is no longer running', async () => {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(
+      join(cacheDir, 'conveyor.lock'),
+      JSON.stringify({ pid: 2 ** 22 + 7, run: 'old' }),
+    );
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready' });
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer }), { target: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(existsSync(join(cacheDir, 'conveyor.lock'))).toBe(false);
+  });
+
+  it('ends when no candidates are left', async () => {
+    const { api } = fakeBackend();
+
+    const result = await conveyWords(request(ports({ api, pick: fakePicker().picker })));
+
+    expect(result).toMatchObject({ outcome: 'done', reason: 'no-candidates', held: 0 });
+  });
+});

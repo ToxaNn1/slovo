@@ -48,3 +48,9 @@ export type { SumAccess } from './sum';
 export { contentSnapshot, type SnapshotResult } from './snapshot';
 export { formSuggester, type FormSuggestion } from './word-forms';
 export { loadHeadwords } from './lemma-sources';
+export {
+  conveyorSources,
+  type ConveyorSourceOptions,
+  type ConveyorSources,
+  type LemmaPick,
+} from './conveyor-sources';

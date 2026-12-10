@@ -18,6 +18,7 @@
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
+ *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2]
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -47,13 +48,17 @@
  * (./write-distractors.ts); it writes drafts and a БУЛО / СТАЛО page per
  * batch and changes no content. Both ask the models through the Claude
  * subscription (`claude -p`), or with `--via api` on `$ANTHROPIC_API_KEY`
- * (./backends.ts).
+ * (./backends.ts). `conveyor words` runs the Word conveyor (./conveyor.ts):
+ * pick, source, verify, the model step, the gate and one held Batch per
+ * chunk, until `--target` Words are held; it reads `SLOVO_AGENT_TOKEN` and
+ * `SLOVO_API_URL` from `~/projects/SLOVO/.env` when the environment lacks them.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { homedir } from 'node:os';
+import { parseArgs, parseEnv } from 'node:util';
 
 import {
   EDITIONS_DIR,
@@ -67,6 +72,7 @@ import { inEffectWithoutRules, loadShippedEdition } from '@slovo/core';
 import { readSnapshotFile } from '@slovo/language-pack';
 import {
   contentSnapshot,
+  conveyorSources,
   defaultCacheDir,
   fetchBytes,
   fetchPage,
@@ -93,6 +99,7 @@ import { isVia, modelVia, solverOn, subscriptionModel, VIA, type Via } from './b
 import { formReport } from './forms';
 import { gate, readGateReport } from './gate';
 import { gameReport } from './games';
+import { conveyWords, noPrefilter, type ConveyorResult } from './conveyor';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
@@ -119,6 +126,7 @@ const USAGE = [
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
   '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
+  '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2]',
 ].join('\n');
 
 const terminal: Io = {
@@ -173,6 +181,10 @@ async function main(): Promise<number> {
       rounds: { type: 'string' },
       sourced: { type: 'boolean' },
       gate: { type: 'string' },
+      target: { type: 'string' },
+      chunk: { type: 'string' },
+      pos: { type: 'string' },
+      rarity: { type: 'string' },
     },
   });
   const [command, ...rest] = positionals;
@@ -192,6 +204,9 @@ async function main(): Promise<number> {
   }
   if (command === 'write-distractors' && rest.length > 0 !== (values.all === true)) {
     return runWriteDistractors(editionId, rest, values);
+  }
+  if (command === 'conveyor' && rest.length === 1 && rest[0] === 'words') {
+    return runConveyor(editionId, values);
   }
   if (command === 'forms' && rest.length === 1 && rest[0] !== undefined) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
@@ -325,6 +340,108 @@ async function main(): Promise<number> {
     return check(api, { editionId, kind, path, config: edition.config, today }, terminal);
   }
   return usage();
+}
+
+/** The git-ignored folder of the conveyor's runs, beside the sourcing tool's other review output. */
+const CONVEYOR_REVIEW = fileURLToPath(new URL('../../sourcing/review/conveyor/', import.meta.url));
+
+/** The keys file of the machine: the conveyor reads its token and backend URL from it. */
+const KEYS_FILE = join(homedir(), 'projects', 'SLOVO', '.env');
+
+/**
+ * `conveyor words`: the Word conveyor until `--target` Words are held in the
+ * Content queue. Ctrl-C finishes the current stage and stops; a second
+ * Ctrl-C quits at once. It exits 0 when done, 1 when it stopped (it printed
+ * how to resume), 2 on bad input or when another conveyor holds the lock.
+ */
+async function runConveyor(
+  editionId: string,
+  options: { target?: string; chunk?: string; rounds?: string; pos?: string; rarity?: string },
+): Promise<number> {
+  const target = wholeOption('target', options.target, 0, 1);
+  const chunk = wholeOption('chunk', options.chunk, 25, 1);
+  const rounds = wholeOption('rounds', options.rounds, 2, 0);
+  if (target === undefined || chunk === undefined || rounds === undefined) return 2;
+  if (existsSync(KEYS_FILE)) {
+    for (const [key, value] of Object.entries(parseEnv(readFileSync(KEYS_FILE, 'utf8')))) {
+      if (['SLOVO_AGENT_TOKEN', 'SLOVO_API_URL'].includes(key) && process.env[key] === undefined) {
+        process.env[key] = value;
+      }
+    }
+  }
+  const api = apiFromEnv((line) => {
+    terminal.problem(line);
+  });
+  if (api === undefined) return 2;
+  const edition = openedEdition(editionId);
+  if (typeof edition === 'number') return edition;
+  const log = (line: string) => {
+    terminal.problem(line);
+  };
+  const cacheDir = defaultCacheDir();
+  const sources = await conveyorSources({
+    cacheDir,
+    download: fetchBytes,
+    fetch: fetchPage,
+    clock: systemClock,
+    minIntervalMs: POLITE_INTERVAL_MS,
+    log,
+  });
+  let stop = false;
+  process.on('SIGINT', () => {
+    if (stop) process.exit(130);
+    stop = true;
+    log('Ctrl-C: the current stage finishes, then the run stops (Ctrl-C again quits at once).');
+  });
+  const editionsDir = process.env['SLOVO_EDITIONS_DIR'] ?? EDITIONS_DIR;
+  const result: ConveyorResult = await conveyWords({
+    editionId,
+    target,
+    chunk,
+    rounds,
+    pos: options.pos,
+    rarity: options.rarity,
+    reviewDir: CONVEYOR_REVIEW,
+    ports: {
+      clock: systemClock,
+      fetch: fetchPage,
+      cacheDir,
+      minIntervalMs: POLITE_INTERVAL_MS,
+      model: subscriptionModel(WRITER_MODEL),
+      api,
+      edition: {
+        config: edition.config,
+        // The Core reads the config as authored, before its contract fills it in.
+        games: inEffectWithoutRules(
+          loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+        ),
+        suggest: formSuggester(sources.headwords),
+      },
+      pick: (request) =>
+        sources.pick({
+          ...request,
+          alphabet: edition.config.languageTraits.alphabet,
+          seed: Math.floor(Math.random() * 2 ** 31),
+        }),
+      prefilter: noPrefilter,
+      source: ({ list, outDir, snapshot }) =>
+        sources.source({
+          list,
+          outDir,
+          edition: openEditionWithSnapshot(editionsDir, editionId, snapshot),
+        }),
+      log,
+      stopRequested: () => stop,
+    },
+  });
+  if (result.outcome === 'locked') {
+    terminal.problem(result.message);
+    return 2;
+  }
+  terminal.print(
+    `Run ${result.run}: ${result.outcome === 'done' ? result.reason : `stopped (${result.reason})`}, ${String(result.held)} Word(s) held.`,
+  );
+  return result.outcome === 'done' ? 0 : 1;
 }
 
 /** The polite client of the sourcing tool, over its shared cache or the `--cache` named. */
