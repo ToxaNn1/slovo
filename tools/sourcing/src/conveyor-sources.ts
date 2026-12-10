@@ -40,6 +40,10 @@ export interface LemmaPick {
   readonly rarity: string | undefined;
   /** Lemmas to leave out besides the Edition's own, e.g. every earlier conveyor pick. */
   readonly exclude: ReadonlySet<string>;
+  /** Lists of Lemmas held on other machines, as `source:lemmas --exclude` reads them. */
+  readonly excludeLists?: readonly string[];
+  /** The letters a Lemma may start with, so waves on several machines pick apart; all by default. */
+  readonly letters?: string | undefined;
   readonly snapshot: ContentSnapshot;
   readonly alphabet: readonly string[];
   readonly seed: number;
@@ -109,8 +113,13 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
         zipf,
         alphabet: request.alphabet,
         existingLemmas: request.snapshot.words.map(({ lemma }) => lemma),
-        excludeLists: [[...request.exclude].join('\n')],
-        options: { count: String(request.count), pos: request.pos, rarity: request.rarity },
+        excludeLists: [[...request.exclude].join('\n'), ...(request.excludeLists ?? [])],
+        options: {
+          count: String(request.count),
+          pos: request.pos,
+          rarity: request.rarity,
+          letters: request.letters,
+        },
         random: randomFromSeed(request.seed),
       });
       return result.ok ? { ok: true, list: result.list } : result;

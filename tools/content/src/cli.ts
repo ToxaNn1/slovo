@@ -18,7 +18,7 @@
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
- *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2]
+ *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -131,7 +131,7 @@ const USAGE = [
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
   '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
-  '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2]',
+  '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
 ].join('\n');
 
 const terminal: Io = {
@@ -190,6 +190,8 @@ async function main(): Promise<number> {
       chunk: { type: 'string' },
       pos: { type: 'string' },
       rarity: { type: 'string' },
+      letters: { type: 'string' },
+      exclude: { type: 'string', multiple: true },
     },
   });
   const [command, ...rest] = positionals;
@@ -361,9 +363,27 @@ const KEYS_FILE = join(homedir(), 'projects', 'SLOVO', '.env');
  */
 async function runConveyor(
   editionId: string,
-  options: { target?: string; chunk?: string; rounds?: string; pos?: string; rarity?: string },
+  options: {
+    target?: string;
+    chunk?: string;
+    rounds?: string;
+    pos?: string;
+    rarity?: string;
+    letters?: string;
+    exclude?: string[];
+  },
 ): Promise<number> {
   const target = wholeOption('target', options.target, 0, 1);
+  const cwd = process.env['INIT_CWD'] ?? process.cwd();
+  const excludeLists: string[] = [];
+  for (const file of options.exclude ?? []) {
+    const path = resolve(cwd, file);
+    if (!existsSync(path)) {
+      console.error(`--exclude: no file ${path}`);
+      return 2;
+    }
+    excludeLists.push(readFileSync(path, 'utf8'));
+  }
   const chunk = wholeOption('chunk', options.chunk, 25, 1);
   const rounds = wholeOption('rounds', options.rounds, 2, 0);
   if (target === undefined || chunk === undefined || rounds === undefined) return 2;
@@ -428,6 +448,8 @@ async function runConveyor(
       pick: (request) =>
         sources.pick({
           ...request,
+          excludeLists,
+          letters: options.letters,
           alphabet: edition.config.languageTraits.alphabet,
           seed: Math.floor(Math.random() * 2 ** 31),
         }),

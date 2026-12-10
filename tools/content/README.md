@@ -130,6 +130,7 @@ One local command on the Mac, from candidate Lemmas to held Batches in the Conte
 
 - **State.** Each run is a folder under `tools/sourcing/review/conveyor/<run>/` (git-ignored): `state.jsonl`, an append-only line per Lemma per stage (picked, dropped with its stage and reason, added with its record id), and one `chunk-<k>/` folder of drafts, `dropped/` drafts and gate reports. A run that has not ended is resumed by the same command: each chunk goes on after the last stage it reached, nothing is fetched (the cache answers), rewritten or added twice; before it adds, a chunk reads its Batch's records, so a crash between an add and its state line writes nothing again.
 - **One per machine.** `conveyor.lock` in the shared sourcing cache; a lock whose process is gone is taken over.
+- **Waves on several machines.** `--letters <letters>` and `--exclude <list file>` (repeatable) go to every pick as in `source:lemmas`: give each machine its own letters and a list of the Lemmas held elsewhere, and resume with the same flags.
 - **Stops.** Ctrl-C finishes the current stage and stops (a second Ctrl-C quits at once); `UNAUTHORIZED` from the API, `fetch-failed` on more than half of a chunk, or the subscription's limit stop the run too. Each stop prints why and the command that resumes it.
 - **Keys.** `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` come from the environment, else from `~/projects/SLOVO/.env`. The model step runs on the subscription (`claude -p`, the writer model).
 
