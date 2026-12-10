@@ -65,7 +65,7 @@ describe('the Break screen', () => {
     expect(screen.queryByTestId('streak-break-days')).not.toBeOnTheScreen();
   });
 
-  it('while a Break runs, lays out its days left, last day and «Завершити перерву», then ends it early', async () => {
+  it('while a Break runs, lays out its days left, last day and «Завершити перерву», which asks, then ends it early', async () => {
     const composition = await renderScreen(breakFrom('2026-10-12', 3));
     expect(screen.getByText(strings.title)).toBeOnTheScreen();
     expect(screen.getByTestId('streak-break-running')).toBeOnTheScreen();
@@ -78,8 +78,18 @@ describe('the Break screen', () => {
     expect(screen.queryByTestId('streak-break-waiting')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('streak-break-days')).not.toBeOnTheScreen();
 
+    // QA 10.12: «Завершити перерву» asks first; «Скасувати» keeps the Break running.
+    await fireEvent.press(screen.getByRole('button', { name: strings.end }));
+    expect(screen.getByTestId('streak-break-end-dialog-message')).toHaveTextContent(
+      strings.endConfirm.message,
+    );
+    await fireEvent.press(screen.getByTestId('streak-break-end-dialog-cancel'));
+    expect(composition.streakBreak.state.kind).toBe('running');
+    expect(screen.queryByTestId('streak-break-end-dialog-message')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.end }));
     await act(async () => {
-      await fireEvent.press(screen.getByRole('button', { name: strings.end }));
+      await fireEvent.press(screen.getByTestId('streak-break-end-dialog-destructive'));
       await Promise.resolve();
     });
 

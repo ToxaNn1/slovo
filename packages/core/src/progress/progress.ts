@@ -103,7 +103,7 @@ export function openProgress({
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   clock: Clock;
-  activeDays: Pick<ActiveDays, 'days' | 'frozen' | 'breaks' | 'streak' | 'subscribe'>;
+  activeDays: Pick<ActiveDays, 'days' | 'frozen' | 'paused' | 'streak' | 'subscribe'>;
   history: Pick<History, 'list' | 'cleared'>;
   favorites: Favorites;
   collections: Collections;
@@ -152,7 +152,7 @@ export function openProgress({
   const records = () => ({
     activeDays: activeDays.days,
     frozen: activeDays.frozen,
-    breaks: activeDays.breaks,
+    breaks: activeDays.paused,
     today: todayKey(clock),
   });
 

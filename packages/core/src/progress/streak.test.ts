@@ -376,6 +376,35 @@ describe('the Break', () => {
     expect(after.app.progress.state).toMatchObject({ streak: 5, bestStreak: 5 });
   });
 
+  // QA 10.12: a Break started on a day already an Active Day took that day out of the Streak.
+  it('keeps its first day in the Streak when that day was an Active Day before it started', async () => {
+    const records = earned(new Map<string, string>(), 5, ...october(11, 13));
+    const { app, time } = await openOn(records, '2026-10-14', BREAK_ON);
+    await earnRounds(app, 5, records);
+    expect(app.progress.state).toMatchObject({ streak: 4, bestStreak: 4 });
+
+    time.advance(60_000);
+    expect(await app.streakBreak.start(5)).toBe('started');
+    expect(app.progress.state).toMatchObject({ streak: 4, bestStreak: 4, freezesHeld: 2 });
+    expect(app.progress.lastWeek().at(-1)).toMatchObject({ state: 'today', active: true });
+    const state = app.streakBreak.state;
+    if (state.kind !== 'running') throw new Error('The Break does not run');
+    expect(state).toMatchObject({ firstDay: '2026-10-14', lastDay: '2026-10-18', daysLeft: 5 });
+    expect(state.strip.slice(-6).map(({ day, state }) => [day, state])).toEqual([
+      [14, 'today'],
+      [15, 'break'],
+      [16, 'break'],
+      [17, 'break'],
+      [18, 'break'],
+      [19, 'future'],
+    ]);
+
+    // 15 to 18 October bridge the 4 Streak days of 11 to 14 October and add none.
+    const after = await openOn(records, '2026-10-19', BREAK_ON);
+    expect(after.app.progress.state).toMatchObject({ streak: 4, bestStreak: 4, freezesHeld: 2 });
+    expect(frozenDays(records)).toEqual([]);
+  });
+
   it('gives both dates and the 14-day strip at once while it runs, across a month', async () => {
     // Active 24 to 26 October, 27 covered by a freeze, then a 5-day Break from 28 October to 1 November.
     const records = earned(new Map<string, string>(), 5, ...october(24, 26));

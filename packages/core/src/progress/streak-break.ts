@@ -109,7 +109,7 @@ export function openStreakBreak({
       ({ start, days }) => todayNumber >= start && todayNumber < start + days,
     );
     if (running !== undefined) {
-      const { active, frozen, breaks } = xpLog.days;
+      const { active, frozen, paused } = xpLog.days;
       const lastDayNumber = running.start + running.days - 1;
       const last = after(lastDayNumber - todayNumber);
       return {
@@ -121,7 +121,7 @@ export function openStreakBreak({
         strip: breakStrip({
           activeDays: active,
           frozen,
-          breaks,
+          breaks: paused,
           today: todayKey(clock),
           lastDay: last,
         }),

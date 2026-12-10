@@ -3,6 +3,7 @@ import { BREAK_DAYS_AT_MOST } from '@slovo/core';
 import {
   BackHeader,
   BreakCard,
+  ConfirmationDialog,
   fill,
   Button,
   SectionLabel,
@@ -32,8 +33,8 @@ const plural = pluralCount(edition.locale);
  * either its length on a − N + stepper from 1 to the Break days left, with a
  * line saying so at its top, and the button that starts it; or, while one
  * runs, the Break card of board 10 p1 (the paused Streak, its last day, its
- * strip, the next start), its days left and «Завершити перерву», which ends it
- * today; or, once the 7 days are spent, the day the next Break can start.
+ * strip, the next start), its days left and «Завершити перерву», which asks
+ * first and then ends it today; or, once the 7 days are spent, the day the next Break can start.
  */
 export function StreakBreakScreen() {
   const tokens = useTokens();
@@ -45,6 +46,7 @@ export function StreakBreakScreen() {
   const progress = useComposition().progress;
   const streak = useSubscribed(progress, ({ state }) => state.streak);
   const [days, setDays] = useState(7);
+  const [askingEnd, setAskingEnd] = useState(false);
   const longest = state.kind === 'available' ? state.longest : 0;
   const chosen = Math.min(days, longest);
   const textStyle = [typeStyle('noticeText', tokens), { color: colors.muted }];
@@ -139,12 +141,27 @@ export function StreakBreakScreen() {
               testID="streak-break-end"
               label={strings.end}
               onPress={() => {
-                void keep('the Break end', streakBreak.end());
+                setAskingEnd(true);
               }}
             />
           )}
         </View>
       )}
+      <ConfirmationDialog
+        visible={askingEnd && state.kind === 'running'}
+        testID="streak-break-end-dialog"
+        title={strings.endConfirm.title}
+        message={strings.endConfirm.message}
+        destructiveLabel={strings.endConfirm.confirm}
+        cancelLabel={strings.endConfirm.cancel}
+        onDestructive={() => {
+          setAskingEnd(false);
+          void keep('the Break end', streakBreak.end());
+        }}
+        onCancel={() => {
+          setAskingEnd(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

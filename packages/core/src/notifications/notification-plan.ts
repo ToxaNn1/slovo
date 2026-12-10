@@ -403,7 +403,7 @@ export function createNotificationPlanner({
     const { streak, freezesHeld } = deriveStreak({
       activeDays: activeDays.days,
       frozen,
-      breaks,
+      breaks: xpLog.days.paused,
       today: date,
       freezes: edition.isFeatureEnabled('streakFreezes'),
     });

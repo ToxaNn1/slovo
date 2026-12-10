@@ -1,6 +1,6 @@
 import type { DailyGoal } from '@slovo/contracts';
 
-import { dayNumber, parseLocalDate } from '../local-date';
+import { dateKeyOf, dayNumber, localDateAfter, parseLocalDate } from '../local-date';
 import type { XpRecord } from './records';
 import { ACTIVE_DAY_XP } from './streak';
 
@@ -104,6 +104,12 @@ export interface XpLogFold {
   readonly started: ReadonlyMap<string, { readonly days: number; readonly at: string }>;
   /** The days each Break covers by the local date it starts on, cut at the day it ended early. */
   readonly breaks: ReadonlyMap<string, number>;
+  /**
+   * The days each Break pauses the Streak on, by the local date the pause
+   * starts: its days, less a first day that was already an Active Day when
+   * the Break started, which keeps counting.
+   */
+  readonly paused: ReadonlyMap<string, number>;
   /** The Daily Crosswords solved, by their date, with the Solve time in seconds where it was kept. */
   readonly solves: ReadonlyMap<string, number | undefined>;
   /** The Games finished. */
@@ -380,6 +386,35 @@ export function foldXpLog(
 
   for (const [id, record] of all) add(id, record);
 
+  /**
+   * Whether the local date was an Active Day before the instant `at`, from
+   * its records before it: its goal met, or 5 XP earned while no goal was in
+   * force. A record at the same instant may have come after, so it is left out.
+   */
+  function activeBefore(date: string, at: string): boolean {
+    const goalLater = goalFor(date) !== undefined;
+    let xp = 0;
+    for (const { record } of ofDate.get(date) ?? []) {
+      if (record.at >= at) break;
+      if (record.kind === 'goal-met') return true;
+      if (record.kind !== 'xp' || (goalLater && goalOf(date, record.at) !== undefined)) continue;
+      xp += record.amount;
+      if (xp >= ACTIVE_DAY_XP) return true;
+    }
+    return false;
+  }
+
+  /** The Breaks as they pause the Streak: one that started on an Active Day pauses from the day after. */
+  function pausedOf(breaks: ReadonlyMap<string, number>): Map<string, number> {
+    const paused = new Map<string, number>();
+    for (const [start, days] of breaks) {
+      const at = started.get(start)?.at;
+      if (at === undefined || !activeBefore(start, at)) paused.set(start, days);
+      else if (days > 1) paused.set(dateKeyOf(localDateAfter(parseLocalDate(start), 1)), days - 1);
+    }
+    return paused;
+  }
+
   return {
     marker,
     wordGoals,
@@ -404,6 +439,9 @@ export function foldXpLog(
     started,
     get breaks() {
       return breaksOf(started, ended);
+    },
+    get paused() {
+      return pausedOf(breaksOf(started, ended));
     },
     solves,
     milestones: { wins, rightByMode, flawless, answers, rightRarities, crosswords, badges, opened },
