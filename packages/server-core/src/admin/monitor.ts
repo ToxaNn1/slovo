@@ -113,7 +113,11 @@ export function createMonitor({
     return days;
   }
 
-  /** The alerts of this run, each with the key that fires it once; a check that throws fires none. */
+  /**
+   * The alerts of this run, each with the key that fires it once. A check
+   * that throws fires none of its own; the run fires one that names the
+   * checks that threw, so the owner knows what is not watched.
+   */
   async function check(now: Date): Promise<[Alert, string][]> {
     const t = await settings.thresholds();
     const { day } = kyiv(now);
@@ -218,12 +222,18 @@ export function createMonitor({
     };
 
     const fired: [Alert, string][] = [];
+    const failed: string[] = [];
     for (const [name, run] of Object.entries(checks)) {
       try {
         fired.push(...(await run()));
       } catch (error) {
         logFailure(`alert check ${name} failed`, error);
+        failed.push(name);
       }
+    }
+    // Once a Kyiv day, whichever checks threw: a flaky check tells daily, not with each new set.
+    if (failed.length > 0) {
+      fired.push([{ kind: 'checks-failed', checks: failed }, `checks-failed:${day}`]);
     }
     return fired;
   }
@@ -269,4 +279,61 @@ export function createMonitor({
       }
     },
   };
+}
+
+/**
+ * Runs the monitor, and tells the owner's chat when the run itself fails,
+ * once a Kyiv day: the alert is kept under the day's key, so a later failed
+ * run of the day stays silent, and one the chat did not take leaves with the
+ * next run that works. With the store out of reach too, as when the database
+ * is down, nothing remembers the day: the message goes straight to the chat,
+ * from every failed run. The run's error is thrown on.
+ */
+export async function runTold({
+  monitor,
+  store,
+  chat,
+  clock,
+  logFailure,
+}: {
+  monitor: Monitor;
+  store: Pick<AlertStore, 'keep' | 'markSent'>;
+  chat: OwnerChat;
+  clock: Clock;
+  logFailure: (message: string, error: unknown) => void;
+}): Promise<void> {
+  /** The id of the alert kept now; `null` when the day has one; nothing with the store out of reach. */
+  async function keep(now: Date): Promise<{ id: number | null } | undefined> {
+    try {
+      const key = `run-failed:${kyiv(now).day}`;
+      return { id: await store.keep({ kind: 'run-failed', kept: true }, now, key) };
+    } catch (error) {
+      logFailure('the failed run was not kept', error);
+      return undefined;
+    }
+  }
+
+  async function tell(): Promise<void> {
+    const now = clock.now();
+    const kept = await keep(now);
+    if (kept === undefined) {
+      await chat.send({ kind: 'alert', alert: { kind: 'run-failed', kept: false } });
+      return;
+    }
+    if (kept.id === null) return;
+    if (await chat.send({ kind: 'alert', alert: { kind: 'run-failed', kept: true } })) {
+      await store.markSent(kept.id, clock.now());
+    }
+  }
+
+  try {
+    await monitor.run();
+  } catch (error) {
+    try {
+      await tell();
+    } catch (tellError) {
+      logFailure('the owner was not told of the failed run', tellError);
+    }
+    throw error;
+  }
 }

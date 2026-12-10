@@ -2,6 +2,7 @@ import {
   ALERT_THRESHOLD_DEFAULTS,
   createMonitor,
   createServiceUsage,
+  runTold,
   type CiRun,
   type LimitUsage,
   type OpenBatch,
@@ -35,6 +36,9 @@ function cron(start: string) {
   const posthog = createFakePostHog();
   const failures: string[] = [];
   let batchesFail = false;
+  let healthFails = false;
+  let runFails = false;
+  let chatTakes = true;
   const clock = { now: () => now };
   const limits = new Map<string, LimitUsage[]>();
   let usageReads = 0;
@@ -63,15 +67,23 @@ function cron(start: string) {
     ),
     clock,
   });
-  const monitor = createMonitor({
-    settings: { thresholds: () => Promise.resolve(ALERT_THRESHOLD_DEFAULTS) },
-    store: createAlertStore(database),
-    chat: {
-      send: (message) => {
-        sent.push(message);
-        return Promise.resolve(true);
-      },
+  const store = createAlertStore(database);
+  const chat = {
+    send: (message: OwnerMessage) => {
+      if (chatTakes) sent.push(message);
+      return Promise.resolve(chatTakes);
     },
+  };
+  const logFailure = (message: string) => failures.push(message);
+  const monitor = createMonitor({
+    settings: {
+      thresholds: () =>
+        runFails
+          ? Promise.reject(new Error('connection refused'))
+          : Promise.resolve(ALERT_THRESHOLD_DEFAULTS),
+    },
+    store,
+    chat,
     sentry: {
       read: (read, period) => {
         periods.set(read, period);
@@ -82,14 +94,16 @@ function cron(start: string) {
     ciRuns: {
       between: (from, to) => Promise.resolve(runs.filter(({ at }) => at >= from && at <= to)),
     },
-    health: { up: () => Promise.resolve(true) },
+    health: {
+      up: () => (healthFails ? Promise.reject(new Error('no answer')) : Promise.resolve(true)),
+    },
     batches: {
       open: () =>
         batchesFail ? Promise.reject(new Error('connection reset')) : Promise.resolve(batches),
     },
     usage,
     editionIds: ['uk'],
-    logFailure: (message) => failures.push(message),
+    logFailure,
     clock,
   });
   return {
@@ -101,7 +115,14 @@ function cron(start: string) {
     periodOf: (read: SentryRead | SentryAlertRead) => periods.get(read),
     at: (time: string) => (now = new Date(time)),
     run: () => monitor.run(),
+    /** The run as the Cron command makes it: the owner is told when it fails whole. */
+    runTold: () => runTold({ monitor, store, chat, clock, logFailure }),
     failBatches: () => (batchesFail = true),
+    failHealth: () => (healthFails = true),
+    /** Whether the whole run fails, as with the thresholds out of reach. */
+    failRun: (fails: boolean) => (runFails = fails),
+    /** Whether the chat takes a message, or answers that it did not leave. */
+    chatTakes: (takes: boolean) => (chatTakes = takes),
     failures,
     usage: (name: string, usage: LimitUsage[]) => limits.set(name, usage),
     usageReads: () => usageReads,
@@ -224,8 +245,119 @@ describe('the Cron service', () => {
     run.sentry('crashFree', 99.4);
     run.failBatches();
     await run.run();
-    expect(run.alerts()).toEqual([{ kind: 'crash-free', percent: 99.4, threshold: 99.5 }]);
+    expect(run.alerts()).toEqual([
+      { kind: 'crash-free', percent: 99.4, threshold: 99.5 },
+      { kind: 'checks-failed', checks: ['batch-size'] },
+    ]);
     expect(run.failures).toEqual(['alert check batch-size failed']);
+  });
+
+  it('tells the owner of checks that throw once a Kyiv day, whichever throw later that day', async () => {
+    const run = cron('2026-11-23T03:00:00Z');
+    run.failBatches();
+    await run.run();
+    run.at('2026-11-23T04:00:00Z');
+    await run.run();
+    // Review 10.12: another check starts to throw the same day, as a flaky one does.
+    run.at('2026-11-23T05:00:00Z');
+    run.failHealth();
+    await run.run();
+    expect(run.alerts()).toEqual([{ kind: 'checks-failed', checks: ['batch-size'] }]);
+    expect(alertText({ kind: 'checks-failed', checks: ['batch-size', 'ci-red'] })).toBe(
+      '🛠️ Перевірки сповіщень не спрацювали: batch-size, ci-red. Поки вони не працюють, про ці проблеми сповіщень не буде. Пишу про це раз на день, тож перевірок, які впадуть сьогодні пізніше, тут немає.',
+    );
+
+    run.at('2026-11-24T03:00:00Z');
+    await run.run();
+    expect(run.alerts()).toEqual([
+      { kind: 'checks-failed', checks: ['batch-size'] },
+      { kind: 'checks-failed', checks: ['backend-down', 'batch-size'] },
+    ]);
+  });
+
+  it('tells the owner once a Kyiv day when the whole run fails, and still fails', async () => {
+    const run = cron('2027-04-05T03:00:00Z');
+    run.failRun(true);
+    await expect(run.runTold()).rejects.toThrow('connection refused');
+    run.at('2027-04-05T04:00:00Z');
+    await expect(run.runTold()).rejects.toThrow('connection refused');
+    expect(run.alerts()).toEqual([{ kind: 'run-failed', kept: true }]);
+    expect(run.failures).toEqual([]);
+
+    run.at('2027-04-06T03:00:00Z');
+    await expect(run.runTold()).rejects.toThrow('connection refused');
+    expect(run.alerts()).toHaveLength(2);
+
+    // The run that works again tells of no failure a second time.
+    run.at('2027-04-06T04:00:00Z');
+    run.failRun(false);
+    await run.runTold();
+    expect(run.alerts()).toHaveLength(2);
+    expect(alertText({ kind: 'run-failed', kept: true })).toBe(
+      '🛠️ Запуск перевірок сповіщень упав. Сповіщення, які він устиг зберегти, надійдуть після наступного вдалого запуску, якщо він буде впродовж доби; решти перевірок цього разу не було. Про такі падіння пишу раз на день.',
+    );
+  });
+
+  it('tells of a failed run with the next run that works, when the chat did not take it', async () => {
+    const run = cron('2027-04-12T03:00:00Z');
+    run.failRun(true);
+    run.chatTakes(false);
+    await expect(run.runTold()).rejects.toThrow('connection refused');
+    expect(run.alerts()).toEqual([]);
+
+    run.at('2027-04-12T04:00:00Z');
+    run.failRun(false);
+    run.chatTakes(true);
+    await run.runTold();
+    expect(run.alerts()).toEqual([{ kind: 'run-failed', kept: true }]);
+  });
+
+  it('tells of every failed run while the alerts can’t be kept either, in words that say so', async () => {
+    const sent: OwnerMessage[] = [];
+    const failures: string[] = [];
+    const failedRun = () =>
+      runTold({
+        monitor: { run: () => Promise.reject(new Error('connection refused')) },
+        store: {
+          keep: () => Promise.reject(new Error('connection refused')),
+          markSent: () => Promise.resolve(),
+        },
+        chat: {
+          send: (message) => {
+            sent.push(message);
+            return Promise.resolve(true);
+          },
+        },
+        clock: { now: () => new Date('2027-04-19T03:00:00Z') },
+        logFailure: (message) => failures.push(message),
+      });
+
+    await expect(failedRun()).rejects.toThrow('connection refused');
+    await expect(failedRun()).rejects.toThrow('connection refused');
+
+    const alert = { kind: 'run-failed', kept: false } as const;
+    expect(sent).toEqual([
+      { kind: 'alert', alert },
+      { kind: 'alert', alert },
+    ]);
+    expect(failures).toEqual(['the failed run was not kept', 'the failed run was not kept']);
+    expect(alertText(alert)).toBe(
+      '🛠️ Запуск перевірок сповіщень упав, і зберегти це сповіщення не вдалося: схоже, база даних недосяжна. Сповіщень і зведення не буде, доки вона не відповість. Писатиму про це з кожним невдалим запуском, тобто щогодини.',
+    );
+  });
+
+  it('fails with the run’s own error when the chat fails too', async () => {
+    const failures: string[] = [];
+    const failed = runTold({
+      monitor: { run: () => Promise.reject(new Error('connection refused')) },
+      store: { keep: () => Promise.resolve(1), markSent: () => Promise.resolve() },
+      chat: { send: () => Promise.reject(new Error('no network')) },
+      clock: { now: () => new Date('2027-04-19T03:00:00Z') },
+      logFailure: (message) => failures.push(message),
+    });
+
+    await expect(failed).rejects.toThrow('connection refused');
+    expect(failures).toEqual(['the owner was not told of the failed run']);
   });
 
   it('fires the batch alert once for a batch of 201 records, not for 200', async () => {

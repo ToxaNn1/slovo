@@ -8,7 +8,7 @@ import { progressRecords } from '../progress/records';
 import { HISTORY_CAP } from '../saved/history';
 import type { PendingChange, TrackedUserState } from '../user-state/tracked-user-state';
 import { declareRecords } from '../user-state/user-state-record';
-import { isDropped, syncMarkOf, syncs, userStateRecords } from '../user-state-schema';
+import { heightOf, isDropped, syncMarkOf, syncs, userStateRecords } from '../user-state-schema';
 
 /**
  * A request of Sync that failed as any request does, because the Session it
@@ -61,8 +61,9 @@ export interface SyncExchange {
    * - last write wins: the Account's value replaces the device's, unless the
    *   key has a later pending change, which stays for the push;
    * - `union`: every Active Day is kept, and none is deleted;
-   * - `highest`: the higher value is kept, and a higher one of the device's
-   *   is written again, so it wins with the push;
+   * - `highest`: the higher value is kept (the further Cycle), and a higher
+   *   one of the device's is written again, so it wins with the push; of two
+   *   as high, the Account's; a deletion goes by last write wins;
    * - `device-only`: the Account's record is ignored;
    * - a key the schema doesn't know is kept as it is.
    * The pull ends with the page that says no more follow, or that leaves the
@@ -121,9 +122,11 @@ function same(first: Json | undefined, second: Json | undefined): boolean {
   );
 }
 
-/** Whether the device's value is higher than the Account's, for a `highest` record. */
-const higher = (mine: Json | undefined, theirs: Json | undefined) =>
-  typeof mine === 'number' && (typeof theirs !== 'number' || mine > theirs);
+/** Whether the device's value is higher than the Account's, for the `highest` record under the key. */
+function higher(key: string, mine: Json, theirs: Json): boolean {
+  const [my, their] = [heightOf(key, mine), heightOf(key, theirs)];
+  return my !== undefined && (their === undefined || my > their);
+}
 
 /** A pending change as the push sends it: a record that doesn't read as JSON goes as a tombstone. */
 function changeOf(key: string, { changedAt, value }: PendingChange): RecordChange {
@@ -336,15 +339,13 @@ export function createSyncExchange({
       for (const { key, value, changedAt, mark, mine, waiting } of read) {
         const theirs = value ?? undefined;
         if (mark === 'union' && theirs === undefined) continue;
-        if (mark === 'highest' && higher(mine, theirs)) {
-          tracked.set(key, JSON.stringify(mine));
-          continue;
-        }
-        if (
-          mark !== 'highest' &&
-          waiting !== undefined &&
-          waiting.changedAt.getTime() > changedAt
-        ) {
+        if (mark === 'highest' && mine !== undefined && theirs !== undefined) {
+          if (higher(key, mine, theirs)) {
+            tracked.set(key, JSON.stringify(mine));
+            continue;
+          }
+        } else if (waiting !== undefined && waiting.changedAt.getTime() > changedAt) {
+          // Last write wins, also when either side deleted a `highest` record.
           continue;
         }
         // The Account's value wins: a pending change of the key has nothing left to send.

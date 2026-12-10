@@ -160,13 +160,31 @@ if (declared.some((declaration) => !named.has(declaration))) {
  * doesn't declare, such as a record of a newer app.
  */
 export function syncMarkOf(key: string): SyncMark | 'last-write-wins' | undefined {
-  const declaration = declared.find((record) =>
+  const declaration = declarationOf(key);
+  if (declaration === undefined) return undefined;
+  return declaration.sync ?? 'last-write-wins';
+}
+
+/** The declared record or kind of records the key belongs to. */
+function declarationOf(key: string): Declaration | undefined {
+  return declared.find((record) =>
     'key' in record
       ? record.key === key
       : key.startsWith(record.prefix) && key.length > record.prefix.length,
   );
+}
+
+/**
+ * How high the JSON value under the key is, for a `highest` record: Sync
+ * keeps the higher of two. Nothing for a key of no `highest` record and for
+ * a value that is none of its record.
+ */
+export function heightOf(key: string, value: unknown): number | undefined {
+  const declaration = declarationOf(key);
   if (declaration === undefined) return undefined;
-  return declaration.sync ?? 'last-write-wins';
+  const record =
+    'key' in declaration ? declaration : declaration.record(key.slice(declaration.prefix.length));
+  return record.sync === 'highest' ? record.height(value) : undefined;
 }
 
 /**

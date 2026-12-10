@@ -46,6 +46,7 @@ export const gameRecords = {
    */
   gameBestRoundsPassed: declareRecords('game.best.', z.number().int().nonnegative(), {
     sync: 'highest',
+    height: (roundsPassed) => roundsPassed,
   }),
   /**
    * The Best result of each Game Mode, one record per mode, by mode id: the
@@ -54,7 +55,10 @@ export const gameRecords = {
    * bound. Without the record, no Game in the mode has finished yet. Sync
    * keeps the higher of two devices' results.
    */
-  gameBest: declareRecords('game.bestRight.', z.number().int().nonnegative(), { sync: 'highest' }),
+  gameBest: declareRecords('game.bestRight.', z.number().int().nonnegative(), {
+    sync: 'highest',
+    height: (right) => right,
+  }),
   /**
    * Reserved (ADR 0013): the letters typed into the typed Daily Crossword of
    * each by its cell, `row,column`, and the local date of its day.

@@ -19,8 +19,15 @@ const SYNC_LIMITS = {
    * the deletions of years don't fill the database (ADR 0205).
    */
   tombstonesPerEdition: 20_000,
-  /** Sync requests of one Session, pushes and pulls together. */
-  requestsPerSession: { requests: 120, windowSeconds: 10 * 60 },
+  /**
+   * Sync requests of one Session, pushes and pulls together. A reader on a
+   * card every 5 s syncs after each one, a pull and a push (the Core's
+   * `SYNC_AFTER_WRITE`): 240 requests in 10 minutes at the most, which 120
+   * held back for up to 10 minutes (review 10.12). 600 fits that twice over
+   * with the pages of a long pull; a Session over one request a second is no
+   * reader.
+   */
+  requestsPerSession: { requests: 600, windowSeconds: 10 * 60 },
 } as const;
 
 /** What a push with a key or a value over its limit gets. */

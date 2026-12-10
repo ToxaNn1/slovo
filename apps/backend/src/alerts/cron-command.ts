@@ -1,13 +1,15 @@
 // `pnpm cron`: one run of the Cron service, hourly at :00 on Railway
 // (.railway/railway.ts): the alert checks (the Services' limits included), the
 // daily digest after 09:00 Kyiv, then the messages to the owner's Telegram
-// chat; then the cleanup of expired Sign-in codes and their emails, and the
+// chat, one of them a Kyiv day when a check throws and one when the whole run
+// fails; then the cleanup of expired Sign-in codes and their emails, and the
 // studio's cleanup of its невдалі videos in R2. A run then exits.
 import { fileURLToPath } from 'node:url';
 
 import {
   createMonitor,
   createServiceUsage,
+  runTold,
   systemClock,
   thresholdsOf,
   type HealthProbe,
@@ -71,10 +73,15 @@ async function main(): Promise<number> {
   const clock = systemClock;
   try {
     const thresholds = createAlertThresholdStore(database);
-    await createMonitor({
+    const chat = ownerChatOf(config, logger);
+    const logFailure = (message: string, error: unknown) => {
+      logger.error({ err: error }, message);
+    };
+    const store = createAlertStore(database);
+    const monitor = createMonitor({
       settings: { thresholds: () => thresholdsOf(thresholds) },
-      store: createAlertStore(database),
-      chat: ownerChatOf(config, logger),
+      store,
+      chat,
       sentry: sentryOf(config, clock),
       posthog:
         config.posthog === undefined ? unavailablePostHog : createPostHogClient(config.posthog),
@@ -88,10 +95,9 @@ async function main(): Promise<number> {
       }),
       editionIds: readEditions(config.EDITIONS_DIR).map(({ config: edition }) => edition.id),
       clock,
-      logFailure: (message, error) => {
-        logger.error({ err: error }, message);
-      },
-    }).run();
+      logFailure,
+    });
+    await runTold({ monitor, store, chat, clock, logFailure });
     // better-auth reads the system clock, so the codes expire by it.
     const cleaned = await cleanUpSignInCodes(database, new Date());
     logger.info(cleaned, 'sign-in codes cleaned up');

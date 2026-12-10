@@ -147,6 +147,7 @@ export {
 } from './admin/alerts';
 export {
   createMonitor,
+  runTold,
   type HealthProbe,
   type Monitor,
   type OpenBatch,
