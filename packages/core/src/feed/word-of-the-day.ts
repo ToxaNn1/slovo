@@ -22,22 +22,22 @@ export interface WordOfTheDayChoice {
  * Word kept does it read the Reserved Words for this morning's (ADR 0013). A
  * choice is made in memory only once it is written.
  *
- * A day has one Word of the Day: once its card is Seen, it stays the day's
- * when a change of the Rarity Range takes it out of the Cycle, such as the
- * onboarding's Rarity Test after its first Word. Hidden, Retired or
- * out of the Mix, it is chosen again.
+ * A day has one Word of the Day, pinned for the whole day: revealed or not,
+ * it stays the day's when a change of the Rarity Range takes it out of the
+ * Cycle, such as the onboarding's Rarity Test after its first Word. Hidden,
+ * Retired or out of the Mix, it is chosen again.
  */
 export interface WordOfTheDay {
   /**
    * Today's Word of the Day if it is chosen already and still eligible, or
-   * Seen and only above the Rarity Range, so one Retired or Hidden since
-   * reads as none chosen. Never chooses one.
+   * only out of the Rarity Range, so one Retired or Hidden since reads as
+   * none chosen. Never chooses one.
    */
   chosen(): WordOfTheDayChoice | undefined;
   /**
    * Follows a change of eligibility, once the Cycle has: reads whether
-   * today's Word of the Day, Seen and out of the Cycle now, is out of it by
-   * the Rarity Range alone, so it stays the day's.
+   * today's Word of the Day, out of the Cycle now, is out of it by the
+   * Rarity Range alone, so it stays the day's.
    */
   followEligibility(): Promise<void>;
   /**
@@ -85,12 +85,12 @@ export async function openWordOfTheDay({
 }): Promise<WordOfTheDay> {
   let record = await userState.read(wordOfTheDayRecord);
   const reservedWords = createReservedWords({ userState });
-  /** Today's Word of the Day, Seen, that the Rarity Range alone takes out of the Cycle. */
+  /** Today's Word of the Day that the Rarity Range alone takes out of the Cycle, Seen or not. */
   let aboveRange: string | undefined;
 
   async function followEligibility(): Promise<void> {
     const id = record?.date === todayKey(clock) ? record.entryId : undefined;
-    const outOfCycle = id !== undefined && !cycle.covers(id) && cycle.isSeen(id);
+    const outOfCycle = id !== undefined && !cycle.covers(id);
     aboveRange =
       outOfCycle && (await entries.eligibleWordsOfAnyRarity()).some((word) => word.id === id)
         ? id

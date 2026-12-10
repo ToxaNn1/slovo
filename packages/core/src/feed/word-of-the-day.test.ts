@@ -544,10 +544,35 @@ describe('the Word of the Day out of the Cycle since', () => {
     expect(today?.wordId).not.toBe(first);
   });
 
-  it('is chosen again above the Rarity Range while not Seen', async () => {
-    const { first, wordOfTheDay } = await outOfCycle({ seen: false, aboveRange: true });
+  // Owner, QA 10.12: the Word of the Day is pinned for the whole day, revealed or not.
+  it("stays the day's above the Rarity Range while not Seen yet, also after a relaunch", async () => {
+    const { first, wordOfTheDay, cycle, userState } = await outOfCycle({
+      seen: false,
+      aboveRange: true,
+    });
 
-    expect(wordOfTheDay.chosen()).toBeUndefined();
-    expect((await wordOfTheDay.today())?.wordId).not.toBe(first);
+    expect(wordOfTheDay.chosen()?.wordId).toBe(first);
+    expect((await wordOfTheDay.today())?.wordId).toBe(first);
+    const reopened = await openWordOfTheDay({
+      cycle,
+      entries: { eligibleWordsOfAnyRarity: () => Promise.resolve([word(first)]) },
+      userState,
+      clock: fakeClock('2026-10-11T21:00:00+03:00').clock,
+    });
+    expect(reopened.chosen()?.wordId).toBe(first);
+    expect((await reopened.today())?.wordId).toBe(first);
+  });
+
+  it('is chosen again on the next day once out of the Cycle', async () => {
+    const { first, cycle, userState } = await outOfCycle({ seen: false, aboveRange: true });
+
+    const tomorrow = await openWordOfTheDay({
+      cycle,
+      entries: { eligibleWordsOfAnyRarity: () => Promise.resolve([word(first)]) },
+      userState,
+      clock: fakeClock('2026-10-12T09:00:00+03:00').clock,
+    });
+    expect(tomorrow.chosen()).toBeUndefined();
+    expect((await tomorrow.today())?.wordId).not.toBe(first);
   });
 });

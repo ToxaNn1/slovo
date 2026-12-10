@@ -57,7 +57,7 @@ export function createFeedEligibility({
         if (card.kind === 'notice') return card !== session.readerCard && notices.stale(card);
         const entryId = card.entryId;
         if (entryId === undefined || cycle.covers(entryId)) return false;
-        // Today's Word of the Day, Seen and above the Rarity Range since, keeps its card.
+        // Today's Word of the Day, out of the Rarity Range since, Seen or not, keeps its card.
         const todays = card.kind === 'word' && card.wordOfTheDay !== undefined;
         return !todays || wordOfTheDay.chosen()?.wordId !== entryId;
       }),

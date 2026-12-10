@@ -300,6 +300,31 @@ describe("today's Word of the Day after the onboarding's Rarity Test", () => {
     expect(app.feed.cards[0]?.entryId).toBe(first);
   });
 
+  // Owner, QA 10.12: the Word of the Day is pinned for the whole day, revealed or not.
+  it("stays the day's, not yet revealed, when the Rarity Range narrows, also after a relaunch", async () => {
+    const records = new Map<string, string>();
+    const { app } = await run({ records, pack: twoRarities });
+    const first = heroOf(app);
+    expect(first.state).not.toBe('revealed');
+    expect(Number(first.wordId.slice(2)) % 2).toBe(0);
+
+    await app.rarityTest.apply([
+      { rarity: 1, known: true },
+      { rarity: 3, known: false },
+    ]);
+
+    expect(heroOf(app)).toMatchObject({ state: first.state, wordId: first.wordId });
+    expect(app.feed.cards[0]?.entryId).toBe(first.wordId);
+    const landed = app.feed.landOnWordOfTheDay();
+    expect(app.feed.cards[landed ?? -1]?.entryId).toBe(first.wordId);
+
+    const { app: reopened } = await run({ records, pack: twoRarities });
+    expect(heroOf(reopened).wordId).toBe(first.wordId);
+    expect(reopened.feed.cards[0]?.entryId).toBe(first.wordId);
+    await reopened.dashboard.reveal();
+    expect(heroOf(reopened)).toMatchObject({ state: 'revealed', wordId: first.wordId });
+  });
+
   it("stays the day's when the app reopens the same local day", async () => {
     const records = new Map<string, string>();
     const { app: before, first } = await onboarded(records);
