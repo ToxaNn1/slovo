@@ -49,6 +49,7 @@ import { useFeedPage } from './FeedPage';
 import { Wedge } from './Wedge';
 import { WholeWordsText } from './WholeWordsText';
 import { bezier, REDUCED_FADE } from './timing';
+import { unwidowed } from './unwidowed';
 
 /** How long the toast stays, from the design. */
 const TOAST_MS = 4000;
@@ -536,7 +537,7 @@ export function ToastFace({
         {...voice}
         style={[styles.message, typeStyle('toast', tokens), { color: colors.background }]}
       >
-        {message}
+        {unwidowed(message)}
       </Text>
       {children}
     </View>
@@ -593,7 +594,7 @@ function PlateFace({
         <WholeWordsText
           {...roleTextSize('toast')}
           testID="undo-toast-message"
-          text={withQuotesHeld(content.message)}
+          text={withQuotesHeld(unwidowed(content.message))}
           typeRole="toast"
           style={[typeStyle('toast', tokens), { color: key.background }]}
         />

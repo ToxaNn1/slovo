@@ -1,9 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { EditionProvider, EntryKicker } from '@slovo/ui';
 import { CardKicker, kickerParts } from './EntryKicker';
+import { KickerRow } from './KickerRow';
+import { widthScale } from '../primitives/TextFit';
 import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 import { testStrings } from '../test-strings';
 import { coreTokens, entryCardFrame, typeRoles } from '../tokens';
@@ -59,40 +61,64 @@ describe("a card kicker's line breaks", () => {
 
 describe('a card kicker too wide for its line', () => {
   const text = 'Category · Nature and weather';
-  const parts = () =>
-    screen.getAllByText(/Category|Nature/u).filter((part) => part.props['testID'] === undefined);
+  const drawn = () => screen.getByTestId('kicker-text');
 
-  it('is hidden until its line and its parts are measured', async () => {
+  it('is hidden until its line and its text are measured, then keeps one line', async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <CardKicker testID="kicker" text={text} />
       </EditionProvider>,
     );
-    for (const part of parts()) expect(part).toHaveStyle({ opacity: 0 });
+    expect(drawn()).toHaveStyle({ opacity: 0 });
     await layOutRoom(screen.getByTestId('kicker'), 151);
-    await measureLines(
-      screen.getByTestId('kicker-parts', { includeHiddenElements: true }),
-      [80, 120],
-    );
-    for (const part of parts()) {
-      expect(part).not.toHaveStyle({ opacity: 0 });
-      expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size });
-    }
+    await measureLines(screen.getByTestId('kicker-line', { includeHiddenElements: true }), [120]);
+
+    expect(drawn()).not.toHaveStyle({ opacity: 0 });
+    expect(drawn()).toHaveStyle({ fontSize: typeRoles.cardKicker.size });
+    expect(drawn()).toHaveProp('numberOfLines', 1);
   });
 
-  it('shrinks every part by the share its widest one needs to fit the line', async () => {
+  it('shrinks the whole kicker to fit one line, never wrapping it', async () => {
+    // QA 10.12: on the iPhone SE the Category Feed's kicker took three lines, each opening with «·».
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <CardKicker testID="kicker" text={text} />
       </EditionProvider>,
     );
     await layOutRoom(screen.getByTestId('kicker'), 151);
-    await measureLines(
-      screen.getByTestId('kicker-parts', { includeHiddenElements: true }),
-      [80, 300],
+    await measureLines(screen.getByTestId('kicker-line', { includeHiddenElements: true }), [300]);
+
+    expect(drawn()).toHaveStyle({ fontSize: typeRoles.cardKicker.size * widthScale(151, 300) });
+    expect(drawn()).toHaveProp('numberOfLines', 1);
+  });
+
+  it('drops under the corner tiles when beside them it would shrink out of reading', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <KickerRow testID="row" corner={<Text>tiles</Text>}>
+          <CardKicker testID="kicker" text={text} />
+        </KickerRow>
+      </EditionProvider>,
     );
-    for (const part of parts()) {
-      expect(part).toHaveStyle({ fontSize: typeRoles.cardKicker.size / 2 });
-    }
+    expect(screen.queryByTestId('row-below')).toBeNull();
+    await layOutRoom(screen.getByTestId('kicker'), 151);
+    await measureLines(screen.getByTestId('kicker-line', { includeHiddenElements: true }), [300]);
+
+    expect(screen.getByTestId('row-below')).toBeOnTheScreen();
+  });
+
+  it('stays beside the corner tiles when it shrinks only a little there', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <KickerRow testID="row" corner={<Text>tiles</Text>}>
+          <CardKicker testID="kicker" text={text} />
+        </KickerRow>
+      </EditionProvider>,
+    );
+    await layOutRoom(screen.getByTestId('kicker'), 151);
+    await measureLines(screen.getByTestId('kicker-line', { includeHiddenElements: true }), [160]);
+
+    expect(screen.queryByTestId('row-below')).toBeNull();
+    expect(drawn()).toHaveStyle({ fontSize: typeRoles.cardKicker.size * widthScale(151, 160) });
   });
 });

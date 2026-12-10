@@ -6,6 +6,8 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
+import { widthScale } from '../primitives/TextFit';
+import { typeRoles } from '../tokens';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -182,5 +184,26 @@ describe('RailScreenHero', () => {
     await fireEvent.press(menu);
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RailScreenHero with a long title', () => {
+  it('draws the title small enough for its widest word to fit the column, never splitting it', async () => {
+    // QA 10.12: «Замість англіцизмів» broke as «англіцизмі / в» on the iPhone SE.
+    await renderHero({ title: 'Instead of anglicisms' });
+    const title = screen.getByTestId('hero-title');
+    const line = title.parent;
+    if (line === null) throw new Error('The title has no line around it');
+    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 150 } } });
+    // «anglicisms» measured at full size: twice as wide as the column has room for.
+    await fireEvent(
+      screen.getByTestId('hero-title-words', { includeHiddenElements: true }),
+      'textLayout',
+      { nativeEvent: { lines: [{ width: 120 }, { width: 40 }, { width: 300 }] } },
+    );
+
+    expect(title).toHaveTextContent('Instead of anglicisms');
+    expect(title).toHaveStyle({ fontSize: typeRoles.railTitle.size * widthScale(150, 300) });
+    expect(title).not.toHaveStyle({ opacity: 0 });
   });
 });

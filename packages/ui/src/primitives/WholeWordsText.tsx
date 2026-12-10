@@ -58,9 +58,15 @@ export function WholeWordsText({
   ellipsis = false,
   leastScale,
   sharedWords,
+  hyphenBreaks = false,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
+  /**
+   * Whether a hyphenated compound, «Слова-хамелеони», may break after its hyphen, as a tile's
+   * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
+   */
+  hyphenBreaks?: boolean | undefined;
   /** The most lines a phrase takes; a single word takes one. */
   lines?: number | undefined;
   /**
@@ -107,7 +113,10 @@ export function WholeWordsText({
       }
   )) {
   const factor = useTitleFactor();
-  const words = text.split(' ');
+  // A compound may break after its hyphen, as iOS breaks it: each part counts as a word.
+  const words = hyphenBreaks
+    ? text.split(' ').flatMap((word) => word.replace(/-(?=\p{L})/gu, '-\n').split('\n'))
+    : text.split(' ');
   const phrase = words.length > 1;
   // The sizes a stepped text tries, largest first: the start size, then every lower step of the scale.
   const steps = stepped
