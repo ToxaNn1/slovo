@@ -24,8 +24,10 @@ export {
 } from './pipeline';
 export { defaultCacheDir, fetchBytes, fetchPage, systemClock } from './node-ports';
 export {
+  POLITE_INTERVAL_ENV,
   POLITE_INTERVAL_MS,
   PoliteClient,
+  politeInterval,
   type Clock,
   type Fetch,
   type FetchResponse,

@@ -17,6 +17,8 @@ import {
 import {
   defaultCacheDir,
   fetchPage,
+  POLITE_INTERVAL_ENV,
+  politeInterval,
   systemClock,
   type PipelineOptions,
   type SourcingResult,
@@ -74,6 +76,7 @@ export async function prepareRun(input: CliInput): Promise<CliRun> {
         cacheDir: input.cache === undefined ? defaultCacheDir() : resolve(cwd, input.cache),
         fetch: fetchPage,
         clock: systemClock,
+        minIntervalMs: politeInterval(process.env[POLITE_INTERVAL_ENV]),
         random: Math.random,
         log: (message) => {
           console.error(message);

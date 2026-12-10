@@ -37,7 +37,7 @@ pnpm source:words path/to/lemmas.txt --edition uk
 Every run on the machine shares one cache: `--cache`, else `$SLOVO_SOURCING_CACHE`, else `$XDG_CACHE_HOME/slovo-sourcing`, else `~/.cache/slovo-sourcing`. Through it, parallel runs (one per worktree, say) are polite together:
 
 - a page is fetched once, by whichever run asks first, and read from disk by every other run, now and later; any other answer, a 404 included, is asked again on the next run, except the ЕСУМ 404s of `source:lemmas`, which are kept, so a rerun of a large pick does not ask goroh again;
-- each host gets at most one request every 2 seconds across all runs, booked in a schedule file under `hosts/` behind a lock;
+- each host gets at most one request every 2 seconds across all runs, booked in a schedule file under `hosts/` behind a lock; a machine that shares the host with runs elsewhere (several conveyor waves on cloud machines, say) names a longer interval of its own in `$SLOVO_POLITE_INTERVAL_MS` (milliseconds, never under 2000), which every sourcing and content command of that machine keeps;
 - on HTTP 429 or 503, or a failed connection, goroh gets a rest of 5, 10, 20 and then 40 seconds, which every run honours, before the Lemma is reported as `fetch-failed`. Each back-off is printed, and the totals are in the report.
 
 ## What comes out

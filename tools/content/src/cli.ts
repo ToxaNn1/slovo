@@ -79,8 +79,9 @@ import {
   formSuggester,
   loadHeadwords,
   loadSumArticles,
-  POLITE_INTERVAL_MS,
+  POLITE_INTERVAL_ENV,
   PoliteClient,
+  politeInterval,
   systemClock,
 } from '@slovo/sourcing';
 
@@ -405,6 +406,8 @@ async function runConveyor(
     terminal.problem(line);
   };
   const cacheDir = defaultCacheDir();
+  // Many waves on one host each keep a longer interval: `$SLOVO_POLITE_INTERVAL_MS`.
+  const interval = politeInterval(process.env[POLITE_INTERVAL_ENV]);
   // Every page request of the run, sourcing and verify alike, is counted for its metrics.
   const counted = countRequests(fetchPage);
   const sources = await conveyorSources({
@@ -412,7 +415,7 @@ async function runConveyor(
     download: fetchBytes,
     fetch: counted.fetch,
     clock: systemClock,
-    minIntervalMs: POLITE_INTERVAL_MS,
+    minIntervalMs: interval,
     log,
   });
   let stop = false;
@@ -435,7 +438,7 @@ async function runConveyor(
       fetch: counted.fetch,
       requests: counted.counts,
       cacheDir,
-      minIntervalMs: POLITE_INTERVAL_MS,
+      minIntervalMs: interval,
       model: subscriptionModel(WRITER_MODEL),
       api,
       edition: {
@@ -482,7 +485,7 @@ function politeClient(cache: string | undefined): PoliteClient {
     fetchPage,
     systemClock,
     cache === undefined ? defaultCacheDir() : here(cache),
-    POLITE_INTERVAL_MS,
+    politeInterval(process.env[POLITE_INTERVAL_ENV]),
     (line) => {
       terminal.problem(line);
     },
