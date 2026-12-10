@@ -5,8 +5,8 @@ import type { PostHogOptions } from 'posthog-react-native';
 import {
   createPostHog,
   postHogAnalytics,
-  type PostHogClient,
   type PostHogSdk,
+  type PostHogSdkClient,
 } from './posthog-analytics';
 
 /** A PostHog client that keeps what it was given. */
@@ -15,8 +15,10 @@ function fakeClient() {
   const personProperties: unknown[][] = [];
   const identified: string[] = [];
   let distinctId = 'posthog-made';
-  const client: PostHogClient & { optedOut: boolean } = {
+  const client: PostHogSdkClient & { optedOut: boolean } = {
     optedOut: false,
+    ready: () => Promise.resolve(),
+    setPersistedProperty: () => undefined,
     getDistinctId: () => distinctId,
     identify: (id) => {
       if (id !== undefined) distinctId = id;
@@ -40,6 +42,49 @@ function fakeClient() {
   return { client, captured, personProperties, identified };
 }
 
+/**
+ * PostHog's SDK as it behaves on the device: each event waits in a queue kept
+ * on the device until a flush sends it, and a flush sends that queue whether
+ * the client is opted out or not.
+ */
+function queueingSdk() {
+  const sent: string[] = [];
+  let queue: string[] = [];
+  let optedOut = false;
+  class PostHog {
+    get optedOut() {
+      return optedOut;
+    }
+    getDistinctId = () => 'install-1';
+    identify = () => undefined;
+    setPersonProperties = () => undefined;
+    capture = (event: string) => {
+      if (!optedOut) queue.push(event);
+    };
+    optIn = () => {
+      optedOut = false;
+      return Promise.resolve();
+    };
+    optOut = () => {
+      optedOut = true;
+      return Promise.resolve();
+    };
+    ready = () => Promise.resolve();
+    setPersistedProperty = (key: string) => {
+      if (key === 'queue') queue = [];
+    };
+  }
+  const sdk: PostHogSdk = { PostHog, PostHogPersistedProperty: { Queue: 'queue' } };
+  return {
+    sdk,
+    sent,
+    flush: () => {
+      sent.push(...queue);
+      queue = [];
+    },
+  };
+}
+
 const seen = { entryKind: 'word', rarity: 4, categoryId: 'human-body' } as const;
 
 /** The test device, with no switch under test. */
@@ -51,7 +96,7 @@ describe('The PostHog adapter', () => {
     const PostHog = vi.fn(function (_apiKey: string, _options: PostHogOptions) {
       return client;
     });
-    const sdk: PostHogSdk = { PostHog };
+    const sdk: PostHogSdk = { PostHog, PostHogPersistedProperty: { Queue: 'queue' } };
 
     postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk)).track(
       'seen',
@@ -155,5 +200,30 @@ describe('The PostHog adapter', () => {
     postHogAnalytics(undefined, create).track('seen', seen, reader);
 
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing that waited in the queue once sharing is turned off', async () => {
+    const { sdk, sent, flush } = queueingSdk();
+    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+
+    analytics.track('seen', seen, reader);
+    analytics.stop();
+    await Promise.resolve();
+    flush();
+
+    expect(sent).toEqual([]);
+  });
+
+  it('sends the events of a reader who shares again', async () => {
+    const { sdk, sent, flush } = queueingSdk();
+    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+
+    analytics.track('seen', seen, reader);
+    analytics.stop();
+    analytics.track('seen', seen, reader);
+    await Promise.resolve();
+    flush();
+
+    expect(sent).toEqual(['seen']);
   });
 });
