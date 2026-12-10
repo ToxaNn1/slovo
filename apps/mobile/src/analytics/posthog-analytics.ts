@@ -2,24 +2,48 @@ import type { AnalyticsEvent, AnalyticsEvents, AnalyticsPort } from '@slovo/core
 import type { PostHog, PostHogOptions } from 'posthog-react-native';
 
 /** What the adapter uses of PostHog's client. */
-export type PostHogClient = Pick<
+export interface PostHogClient extends Pick<
   PostHog,
-  'capture' | 'identify' | 'getDistinctId' | 'setPersonProperties' | 'optIn' | 'optOut' | 'optedOut'
->;
+  'capture' | 'identify' | 'getDistinctId' | 'setPersonProperties' | 'optIn' | 'optedOut'
+> {
+  /** Opts the client out and drops every event still waiting in its queue. */
+  optOut(): void;
+}
+
+/** What `createPostHog` uses of the client PostHog's SDK makes. */
+export type PostHogSdkClient = Pick<
+  PostHog,
+  | 'capture'
+  | 'identify'
+  | 'getDistinctId'
+  | 'setPersonProperties'
+  | 'optIn'
+  | 'optOut'
+  | 'optedOut'
+  | 'ready'
+> & {
+  /** Clears, with `null`, a value the client keeps on the device, by its `PostHogPersistedProperty`. */
+  setPersistedProperty(key: string, value: null): void;
+};
 
 /** PostHog's project in the EU (ADR 0068). */
 const POSTHOG_EU_HOST = 'https://eu.i.posthog.com';
 
-/** What the adapter uses of PostHog's SDK: its client's constructor. */
+/** What the adapter uses of PostHog's SDK: its client's constructor and the key of its event queue. */
 export interface PostHogSdk {
-  readonly PostHog: new (apiKey: string, options: PostHogOptions) => PostHogClient;
+  readonly PostHog: new (apiKey: string, options: PostHogOptions) => PostHogSdkClient;
+  readonly PostHogPersistedProperty: { readonly Queue: string };
 }
 
 /**
  * PostHog's client, made when the first event is sent: the EU host, with no
  * session recording, no lifecycle or screen autocapture, no surveys, no
  * preloaded feature flags and no location from the IP address. Each event is
- * sent at once, so nothing waits in a queue.
+ * sent at once, but one whose send failed stays in the queue PostHog keeps on
+ * the device and goes again at its next flush, which runs at every change of
+ * the app's state whether the client is opted out or not. So opting out also
+ * clears that queue: at once, and again once the client has loaded its
+ * storage, unless the reader shares again meanwhile (ADR 0068).
  */
 export function createPostHog(
   apiKey: string,
@@ -27,7 +51,7 @@ export function createPostHog(
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   sdk: PostHogSdk = require('posthog-react-native') as typeof import('posthog-react-native'),
 ): PostHogClient {
-  return new sdk.PostHog(apiKey, {
+  const client = new sdk.PostHog(apiKey, {
     host: POSTHOG_EU_HOST,
     enableSessionReplay: false,
     captureAppLifecycleEvents: false,
@@ -36,6 +60,30 @@ export function createPostHog(
     disableGeoip: true,
     flushAt: 1,
   });
+  const queue = sdk.PostHogPersistedProperty.Queue;
+  return {
+    get optedOut() {
+      return client.optedOut;
+    },
+    getDistinctId: () => client.getDistinctId(),
+    identify: (...args) => {
+      client.identify(...args);
+    },
+    capture: (...args) => {
+      client.capture(...args);
+    },
+    setPersonProperties: (...args) => {
+      client.setPersonProperties(...args);
+    },
+    optIn: () => client.optIn(),
+    optOut() {
+      void client.optOut();
+      client.setPersistedProperty(queue, null);
+      void client.ready().then(() => {
+        if (client.optedOut) client.setPersistedProperty(queue, null);
+      });
+    },
+  };
 }
 
 /** A questionnaire answer as a person property of the reader: `questionnaire_<question>`. */
@@ -51,7 +99,7 @@ function questionnaireAnswer(
  * The Core's Analytics port over PostHog. The Core calls it only while the
  * reader shares their anonymous statistics, so the client is made at the
  * first event, never while sharing is off from launch. Turning sharing off
- * opts the client out; the next event, once it is on again, opts it back in.
+ * opts the client out and drops the events still waiting; the next event, once it is on again, opts it back in.
  * The Install id is the distinct id (ADR 0068, 0089): the client is told it
  * once, when its own differs. Each event carries the Variant of every switch
  * under test as `variant_<feature>`. A questionnaire answer is also kept as a
@@ -81,7 +129,7 @@ export function postHogAnalytics(
       if (answer !== undefined) client.setPersonProperties(answer, undefined, false);
     },
     stop() {
-      void client?.optOut();
+      client?.optOut();
     },
   };
 }

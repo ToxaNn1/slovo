@@ -4,13 +4,14 @@ import {
   type Edition,
   type Media,
   type MediaCache,
-  type MediaFetcher,
 } from '@slovo/core';
 
+import { deviceSchedule } from '../api';
 import { deviceClock } from '../device/device-clock';
 import { nativeModules } from '../device/device-native-modules';
 import { activeEditionFiles } from '../edition/edition';
 import { createIndexedMediaCache } from './indexed-media-cache';
+import { createMediaFetcher } from './media-fetcher';
 
 /**
  * The device's media cache over `expo-file-system` (ADR 0099): a folder of
@@ -53,14 +54,11 @@ function createFileMediaCache(): MediaCache | undefined {
   });
 }
 
-/** Downloads a Media Store file whole over `fetch`; a failed response rejects. */
-const fetchMediaFetcher: MediaFetcher = {
-  async download(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`The download of ${url} answered ${String(response.status)}`);
-    return new Uint8Array(await response.arrayBuffer());
-  },
-};
+/** Downloads a Media Store file whole over `fetch`, given up after `REQUEST_TIMEOUT`. */
+const fetchMediaFetcher = createMediaFetcher({
+  fetch: (url, init) => globalThis.fetch(url, init),
+  schedule: deviceSchedule,
+});
 
 /** The Starter Media the app bundles, by Media Store path. */
 const starter = {
