@@ -53,8 +53,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  type StyleProp,
-  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -1266,9 +1264,8 @@ describe('GameRound', () => {
       await fireEvent(screen.getByTestId('game-round-scroll'), 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 540 } },
       });
-      const promptText = () =>
-        StyleSheet.flatten(screen.getByText('open and honest').props.style as StyleProp<TextStyle>);
-      expect(promptText().fontSize).toBe(26);
+      const promptText = () => screen.getByText('open and honest');
+      expect(promptText()).toHaveStyle({ fontSize: 26 });
 
       const question = screen.getByTestId('game-question-scroll');
       await fireEvent(question, 'layout', {
@@ -1276,7 +1273,7 @@ describe('GameRound', () => {
       });
       await fireEvent(question, 'contentSizeChange', 343, 200);
 
-      expect(promptText().fontSize).toBe(17);
+      expect(promptText()).toHaveStyle({ fontSize: 17 });
       expect(screen.getByText('open and honest')).not.toHaveProp(
         'numberOfLines',
         expect.anything(),
@@ -1284,7 +1281,7 @@ describe('GameRound', () => {
 
       // The next Round starts again in the full face.
       await rerender(<TimedRound game={movedOn(timed, true)} timeLeft={58_000} />);
-      expect(promptText().fontSize).toBe(26);
+      expect(promptText()).toHaveStyle({ fontSize: 26 });
     });
 
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
