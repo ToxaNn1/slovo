@@ -405,13 +405,13 @@ describe('«Повідомити про помилку»', () => {
     );
   });
 
-  it('keeps «Надіслати» disabled for «Інше» until the comment says something', async () => {
+  it('keeps «Надіслати» disabled for «Інше» until the comment, which it names required, says something (QA 10.12)', async () => {
     await renderCard(entryId);
 
     await openReport();
     await fireEvent.press(screen.getByRole('radio', { name: 'Інше' }));
     expect(send()).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Коментар (необовʼязково)'), 'Приклад хибний');
+    await fireEvent.changeText(screen.getByLabelText('Коментар (обовʼязково)'), 'Приклад хибний');
 
     expect(send()).toBeEnabled();
   });
