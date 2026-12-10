@@ -47,7 +47,8 @@ export { matchKey, withoutHomonymIndexes } from './text';
 export type { SumAccess } from './sum';
 export { contentSnapshot, type SnapshotResult } from './snapshot';
 export { formSuggester, type FormSuggestion } from './word-forms';
-export { loadHeadwords } from './lemma-sources';
+export { loadHeadwords, loadSumArticles } from './lemma-sources';
+export { parseSumDumpArticles, SUM_11_SOURCE, sumArticleIndex, type SumArticle } from './sum-dump';
 export {
   conveyorSources,
   type ConveyorSourceOptions,

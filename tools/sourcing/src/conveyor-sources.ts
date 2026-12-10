@@ -12,6 +12,7 @@ import { cachedHrinchenko } from './hrinchenko';
 import { randomFromSeed, sourceLemmas } from './lemma-candidates';
 import {
   loadHeadwords,
+  loadSumArticles,
   loadSumHeadwords,
   loadWiktionaryLabels,
   loadWordfreq,
@@ -20,6 +21,7 @@ import {
 import type { SourcingResult } from './pipeline';
 import { HostUnreachableError, type Clock, type Fetch, PoliteClient } from './polite-client';
 import { sourceWords } from './source-words';
+import type { SumArticle } from './sum-dump';
 import { zipfOf } from './wordfreq';
 
 export interface ConveyorSourceOptions {
@@ -55,6 +57,8 @@ export interface ConveyorSources {
   }): Promise<SourcingResult>;
   /** The headword list, for the form suggestions of the gate. */
   readonly headwords: string;
+  /** СУМ-11 from the pinned dump: the drafts' Definitions, which the sourced gate verifies against it. */
+  readonly sumArticle: SumArticle;
 }
 
 /** Loads the pick's and the sourcing's files once from the cache, downloading what is missing. */
@@ -64,6 +68,7 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
   const frequencies = await loadWordfreq(sources);
   const labelled = await loadWiktionaryLabels(sources);
   const sumHeadwords = await loadSumHeadwords(sources);
+  const sumArticle = await loadSumArticles(sources);
   const client = new PoliteClient(
     options.fetch,
     options.clock,
@@ -84,6 +89,7 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
   };
   return {
     headwords,
+    sumArticle,
     async pick(request) {
       const result = await sourceLemmas({
         labelled,
@@ -112,6 +118,7 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
         lemmaList: list,
         hrinchenko,
         zipf,
+        sumArticle,
       });
     },
   };

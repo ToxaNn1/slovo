@@ -43,6 +43,8 @@ import type { DictionaryArticle } from './article';
 import { CATEGORY_PLACEHOLDER, rarityBand } from './lemma-candidates';
 import { esumSigla, regionOfSigla, type SiglumPlace } from './regions';
 import { SumDictionary, type SumAccess } from './sum';
+import { parseSumDumpArticles, type SumArticle } from './sum-dump';
+import { sumKey } from './sum-registry';
 import { matchKey, readStress, unstressed, withoutHomonymIndexes } from './text';
 import { crossReferenceTarget, filterWord, isCrossReference } from './word-filters';
 
@@ -61,6 +63,8 @@ export type SourcingOptions = PipelineOptions & {
   readonly zipf?: (lemma: string) => number;
   /** Грінченко's articles: a basis for a Lemma no explanatory dictionary has (ADR 0207). */
   readonly hrinchenko?: HrinchenkoIndex;
+  /** СУМ-11 read offline from the pinned tab file, asked before goroh's «Тлумачення» (ADR 0229). */
+  readonly sumArticle?: SumArticle;
 };
 
 /**
@@ -80,6 +84,7 @@ export function sourceWords(options: SourcingOptions): Promise<SourcingResult> {
       sumAccess: options.sumAccess ?? 'off',
       hrinchenko: options.hrinchenko ?? new Map(),
       zipf: options.zipf ?? (() => 0),
+      sumArticle: options.sumArticle ?? (() => undefined),
     }),
   );
 }
@@ -96,10 +101,12 @@ function wordsKind({
   sumAccess,
   hrinchenko,
   zipf,
+  sumArticle,
 }: {
   sumAccess: SumAccess;
   hrinchenko: HrinchenkoIndex;
   zipf: (lemma: string) => number;
+  sumArticle: SumArticle;
 }): SourcingKind<WordRequest> {
   return {
     entryKind: 'word',
@@ -112,6 +119,7 @@ function wordsKind({
         sum: new SumDictionary(draftContext.client, sumAccess),
         hrinchenko,
         zipf,
+        sumArticle,
         wordLemmas: new Set(
           draftContext.edition
             .entryTexts()
@@ -186,6 +194,7 @@ interface Context extends DraftContext {
   readonly sum: SumDictionary;
   readonly hrinchenko: HrinchenkoIndex;
   readonly zipf: (lemma: string) => number;
+  readonly sumArticle: SumArticle;
   /** The Lemmas of the Edition's Words, Retired ones too. */
   readonly wordLemmas: ReadonlySet<string>;
 }
@@ -246,12 +255,18 @@ async function draftLemma(
   let articles: readonly DictionaryArticle[];
   let goroh: GorohEntry;
   try {
-    // Definitions: goroh's explanatory dictionaries first, sum.in.ua only as a fallback.
-    const definitionsPage = await fetchGoroh(context.client, 'Тлумачення', lemma);
+    // Definitions: СУМ-11 from the pinned dump first, then goroh's explanatory
+    // dictionaries, sum.in.ua only as a fallback.
+    const dumped = context.sumArticle(lemma);
+    const fromDump = dumped === undefined ? [] : parseSumDumpArticles(dumped, lemma);
+    const definitionsPage =
+      fromDump.length > 0 ? undefined : await fetchGoroh(context.client, 'Тлумачення', lemma);
     const definitions =
-      definitionsPage === undefined
-        ? { articles: [], leftOut: [] }
-        : parseDefinitions(definitionsPage, lemma);
+      fromDump.length > 0
+        ? { articles: fromDump, leftOut: [] }
+        : definitionsPage === undefined
+          ? { articles: [], leftOut: [] }
+          : parseDefinitions(definitionsPage, lemma);
     if (definitions.leftOut.length > 0) {
       flags.push({
         kind: 'check',
@@ -1009,11 +1024,6 @@ function checkDraft(word: WordDraft, edition: EditionFolder): string[] {
   const checked =
     word.categoryId === undefined && stand !== undefined ? { ...word, categoryId: stand.id } : word;
   return draftIssues(WordSchema, (valid) => edition.checkNewWords([valid]), '(word)', checked);
-}
-
-/** СУМ-11 spells ґ as г, so its headwords are matched with the two letters merged. */
-function sumKey(text: string): string {
-  return matchKey(text).replaceAll('ґ', 'г');
 }
 
 /**

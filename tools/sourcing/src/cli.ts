@@ -10,7 +10,7 @@
  * `words/` folder of the review folder, `tools/sourcing/review/` (git-ignored). Fetched pages go to one cache shared by every worktree and
  * run on the machine: `--cache`, else `$SLOVO_SOURCING_CACHE`, else
  * `$XDG_CACHE_HOME/slovo-sourcing` or `~/.cache/slovo-sourcing`. goroh.pp.ua
- * is the source; sum.in.ua and the Wayback Machine are asked for Definitions
+ * is the source, after the СУМ-11 articles of the pinned dump; sum.in.ua and the Wayback Machine are asked for Definitions
  * only with `--sum auto|direct|wayback`, each tried once per run. A Lemma whose
  * only article points at another is followed one step, judged by `wordfreq`.
  * A Lemma no explanatory dictionary has is drafted from Грінченко, once
@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util';
 import { prepareRun, printSummary } from './cli-common';
 import { cachedHrinchenko } from './hrinchenko';
 import { sourceWords, type SumAccess } from './index';
-import { loadWordfreq } from './lemma-sources';
+import { loadSumArticles, loadWordfreq } from './lemma-sources';
 import { fetchBytes } from './node-ports';
 import { zipfOf } from './wordfreq';
 
@@ -64,19 +64,23 @@ async function main(): Promise<number> {
   if (!run.ok) return run.exitCode;
   // Грінченко's index, once `pnpm source:hrinchenko` has built it (ADR 0207).
   const hrinchenko = cachedHrinchenko(run.options.cacheDir) ?? new Map();
-  const frequencies = await loadWordfreq({
+  const files = {
     cacheDir: run.options.cacheDir,
     download: fetchBytes,
-    log: (message) => {
+    log: (message: string) => {
       console.error(message);
     },
-  });
+  };
+  const frequencies = await loadWordfreq(files);
+  // СУМ-11 from the pinned dump, asked before goroh's «Тлумачення» (ADR 0229).
+  const sumArticle = await loadSumArticles(files);
   return printSummary(
     await sourceWords({
       ...run.options,
       lemmaList: run.list,
       sumAccess,
       hrinchenko,
+      sumArticle,
       zipf: (lemma) => zipfOf(frequencies, lemma),
     }),
   );

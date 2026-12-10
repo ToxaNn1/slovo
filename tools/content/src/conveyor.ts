@@ -39,6 +39,7 @@ import {
   type Fetch,
   type Flag,
   type SourcingResult,
+  type SumArticle,
 } from '@slovo/sourcing';
 
 import { refusalLines } from './api';
@@ -118,6 +119,8 @@ export interface ConveyorPorts {
   readonly pick: Picker;
   readonly prefilter: Prefilter;
   readonly source: Sourcer;
+  /** СУМ-11 from the pinned dump, which the sourced gate verifies dump-read Definitions against. */
+  readonly sumArticle?: SumArticle;
   readonly log: (line: string) => void;
   /** Ctrl-C: the current stage finishes, the state is written and the run stops. */
   readonly stopRequested: () => boolean;
@@ -470,6 +473,7 @@ class Lanes {
         folder: this.draftsDir(chunk),
         out: join(this.chunkDir(chunk), 'gate-sourced.json'),
         client,
+        ...(this.ports.sumArticle === undefined ? {} : { sumArticle: this.ports.sumArticle }),
       });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
       this.dropByGate(chunk, drafts, result.report, 'verify');
