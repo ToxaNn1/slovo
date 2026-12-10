@@ -251,6 +251,69 @@ describe('a change to what is eligible', () => {
   });
 });
 
+describe("today's Word of the Day after the onboarding's Rarity Test", () => {
+  /** Twenty Words, the even ones of rarity 3 and the odd ones of rarity 1. */
+  const twoRarities = createMemoryContentPort({
+    categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
+    words: Array.from({ length: 20 }, (_, index) =>
+      word(`w_${String(index).padStart(2, '0')}`, { rarity: index % 2 === 0 ? 3 : 1 }),
+    ),
+  });
+
+  /** The Word of the Day the Dashboard's hero shows. */
+  function heroOf(app: Composition) {
+    const block = app.dashboard.blocks.find((each) => each.kind === 'wordOfTheDay');
+    if (block?.kind !== 'wordOfTheDay') throw new Error('The Dashboard has no hero');
+    return block.hero;
+  }
+
+  /**
+   * The onboarding up to its first Word, taken with «Беру!», then a Rarity
+   * Test whose answers put the first Word above the Rarity Range.
+   */
+  async function onboarded(records: Map<string, string>) {
+    const { app } = await run({ records, pack: twoRarities });
+    const first = heroOf(app).wordId;
+    expect(Number(first.slice(2)) % 2).toBe(0);
+    while (app.onboarding.state.status === 'open') {
+      const { kind } = app.onboarding.state.step;
+      await app.onboarding.next();
+      if (kind === 'firstWord') break;
+    }
+    await app.rarityTest.apply([
+      { rarity: 1, known: true },
+      { rarity: 3, known: false },
+    ]);
+    await app.onboarding.finish();
+    return { app, first };
+  }
+
+  it("stays the day's in the hero, the Feed and the landing, once its card was Seen", async () => {
+    const { app, first } = await onboarded(new Map());
+
+    await app.dashboard.reveal();
+
+    expect(heroOf(app)).toMatchObject({ state: 'revealed', wordId: first });
+    const landed = app.feed.landOnWordOfTheDay();
+    expect(landed).toBeDefined();
+    expect(app.feed.cards[landed ?? -1]?.entryId).toBe(first);
+    expect(app.feed.cards[0]?.entryId).toBe(first);
+  });
+
+  it("stays the day's when the app reopens the same local day", async () => {
+    const records = new Map<string, string>();
+    const { app: before, first } = await onboarded(records);
+    await before.feed.show(0);
+    await before.feed.show(undefined);
+
+    const { app } = await run({ records, pack: twoRarities });
+
+    expect(heroOf(app)).toMatchObject({ state: 'revealed', wordId: first });
+    const landed = app.feed.landOnWordOfTheDay();
+    expect(app.feed.cards[landed ?? -1]?.entryId).toBe(first);
+  });
+});
+
 describe('eligibility held while the reader changes the Mix tap by tap', () => {
   /** Twenty Words of two Categories, every other one of the second, both in the Mix. */
   const twoCategories = createMemoryContentPort({

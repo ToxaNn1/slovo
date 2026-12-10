@@ -166,7 +166,7 @@ export async function openDashboard({
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   entries: Entries;
-  cycle: Pick<Cycle, 'covers' | 'unseen'>;
+  cycle: Pick<Cycle, 'isSeen'>;
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
   feed: Pick<Feed, 'wordOfTheDay' | 'seeWordOfTheDay'>;
   mood: Pick<MoodCheckIns, 'today' | 'moods' | 'subscribe'>;
@@ -192,8 +192,7 @@ export async function openDashboard({
     if (today === undefined) return undefined;
     const { wordId, date } = today;
     const number = archiveDaysBefore(date).length + 1;
-    const isSeen = cycle.covers(wordId) && !cycle.unseen().words.includes(wordId);
-    const word = isSeen ? await entries.get(wordId) : undefined;
+    const word = cycle.isSeen(wordId) ? await entries.get(wordId) : undefined;
     if (word?.kind !== 'word') return { state: 'unrevealed', wordId, date, number };
     return {
       state: 'revealed',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Clock, type Random, type UserStatePort } from '../index';
 import { openCycle, type Cycle } from './cycle';
 import { openWordOfTheDay, type WordOfTheDay } from './word-of-the-day';
-import { fakeClock, randomOf, randomSequence } from '../test-support';
+import { fakeClock, randomOf, randomSequence, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const wordIds = Array.from({ length: 10 }, (_, index) => `w_${String(index)}`);
@@ -44,7 +44,12 @@ async function open({
     random,
     starterWords: [],
   });
-  const wordOfTheDay = await openWordOfTheDay({ cycle, userState, clock });
+  const wordOfTheDay = await openWordOfTheDay({
+    cycle,
+    entries: { eligibleWordsOfAnyRarity: () => Promise.resolve([]) },
+    userState,
+    clock,
+  });
   return {
     cycle,
     wordOfTheDay,
@@ -464,5 +469,85 @@ describe('the Word of the Day', () => {
     expect(await correctionsOnly.wordOfTheDay.today()).toBeUndefined();
     // No Word to choose is no reason to start a new Cycle.
     expect(correctionsOnly.cycle.unseen().corrections).toEqual([]);
+  });
+});
+
+describe('the Word of the Day out of the Cycle since', () => {
+  /**
+   * Today's Word of the Day chosen over ten Words, then taken out of the
+   * Cycle, Seen or not, `aboveRange` when the Rarity Range alone takes it out.
+   */
+  async function outOfCycle({ seen, aboveRange }: { seen: boolean; aboveRange: boolean }) {
+    const records = new Map<string, string>();
+    const userState = await openUserState({ port: createMemoryUserStatePort(records) });
+    const words = [...wordIds];
+    const anyRarity = [...wordIds];
+    const none: readonly string[] = [];
+    const cycle = await openCycle({
+      entries: {
+        eligible: () =>
+          Promise.resolve({
+            words,
+            corrections: none,
+            idioms: none,
+            synonymRows: none,
+            tips: none,
+          }),
+      },
+      userState,
+      random: randomOf(0.25),
+      starterWords: [],
+    });
+    const wordOfTheDay = await openWordOfTheDay({
+      cycle,
+      entries: { eligibleWordsOfAnyRarity: () => Promise.resolve(anyRarity.map((id) => word(id))) },
+      userState,
+      clock: fakeClock('2026-10-11T09:00:00+03:00').clock,
+    });
+    const first = (await wordOfTheDay.today())?.wordId ?? '';
+    if (seen) {
+      const change = cycle.markSeen(first);
+      await userState.write(change.changes);
+      change.commit();
+    }
+    words.splice(words.indexOf(first), 1);
+    if (!aboveRange) anyRarity.splice(anyRarity.indexOf(first), 1);
+    await cycle.readEligibleAgain();
+    await wordOfTheDay.followEligibility();
+    return { first, wordOfTheDay, cycle, userState };
+  }
+
+  it("stays the day's once Seen when only the Rarity Range takes it out", async () => {
+    const { first, wordOfTheDay, cycle, userState } = await outOfCycle({
+      seen: true,
+      aboveRange: true,
+    });
+
+    expect(wordOfTheDay.chosen()?.wordId).toBe(first);
+    expect((await wordOfTheDay.today())?.wordId).toBe(first);
+    // A run reopened the same day keeps it too.
+    const reopened = await openWordOfTheDay({
+      cycle,
+      entries: { eligibleWordsOfAnyRarity: () => Promise.resolve([word(first)]) },
+      userState,
+      clock: fakeClock('2026-10-11T21:00:00+03:00').clock,
+    });
+    expect(reopened.chosen()?.wordId).toBe(first);
+  });
+
+  it('is chosen again when Hidden, Retired or out of the Mix, Seen or not', async () => {
+    const { first, wordOfTheDay } = await outOfCycle({ seen: true, aboveRange: false });
+
+    expect(wordOfTheDay.chosen()).toBeUndefined();
+    const today = await wordOfTheDay.today();
+    expect(today?.wordId).toBeDefined();
+    expect(today?.wordId).not.toBe(first);
+  });
+
+  it('is chosen again above the Rarity Range while not Seen', async () => {
+    const { first, wordOfTheDay } = await outOfCycle({ seen: false, aboveRange: true });
+
+    expect(wordOfTheDay.chosen()).toBeUndefined();
+    expect((await wordOfTheDay.today())?.wordId).not.toBe(first);
   });
 });

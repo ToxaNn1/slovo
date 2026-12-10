@@ -80,21 +80,20 @@ export async function restorePlace({
 }): Promise<number | undefined> {
   const position = await userState.read(feedPosition);
   if (position?.date !== todayKey(clock)) return undefined;
-  if (!cycle.covers(position.entryId)) return undefined;
-  const today = wordOfTheDay.chosen();
-  const todays = today !== undefined && cycle.covers(today.wordId) ? today : undefined;
+  // Today's Word of the Day, as chosen, may stay the day's out of the Cycle.
+  const todays = wordOfTheDay.chosen();
+  const covers = (id: string) => cycle.covers(id) || id === todays?.wordId;
+  if (!covers(position.entryId)) return undefined;
   const { before = [], cycleFrom = 0 } = position;
   /** The cards of the Entries the Cycle covers, today's Word of the Day's as its card. */
   const cardsOf = async (ids: readonly string[]) =>
     (
       await Promise.all(
-        ids
-          .filter((id) => cycle.covers(id))
-          .map(async (id): Promise<FeedCard | undefined> => {
-            if (todays?.wordId === id) return day.card(todays);
-            const card = await buildFeedCard(entries, id);
-            return card && asReviewIfDue(card, knowledge);
-          }),
+        ids.filter(covers).map(async (id): Promise<FeedCard | undefined> => {
+          if (todays?.wordId === id) return day.card(todays);
+          const card = await buildFeedCard(entries, id);
+          return card && asReviewIfDue(card, knowledge);
+        }),
       )
     ).filter((card) => card !== undefined);
   const [earlier, current, [reader]] = await Promise.all([

@@ -306,6 +306,7 @@ export async function openFeed({
   const links = createEntryCardLinks({ entries, cycle, knowledge, cards });
   const eligible = createFeedEligibility({
     cycle,
+    wordOfTheDay,
     screen,
     links,
     seen: feedSeen,
