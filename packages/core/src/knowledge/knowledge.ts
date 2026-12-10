@@ -76,6 +76,14 @@ export interface Knowledge {
    */
   set(entryId: string, mark: KnowledgeMark, also?: UserStateChanges): Promise<void>;
   /**
+   * Sets each mark in order, as `set` does, as one change: the subscribers
+   * are told once, after the last, so a screen that reads the marks redraws
+   * once (the Due Quiz «Перевір себе» marks its answers so). A mark that
+   * fails to be written holds back none after it; the call then rejects with
+   * the first failure.
+   */
+  setAll(marks: readonly { entryId: string; mark: KnowledgeMark }[]): Promise<void>;
+  /**
    * The reader clears the Entry's mark from the card's menu, deleting its
    * record; nothing changes for an Entry with no record. The change counts
    * for the Community Counters.
@@ -151,13 +159,16 @@ export async function openKnowledge({
 
   let state = stateOf();
   hiddenEntries.subscribe(follow);
+  /** While `setAll` runs, the subscribers wait: whether the state changed meanwhile. */
+  let holding: { changed: boolean } | undefined;
 
   /** Makes the state again, and tells the subscribers when it changed. */
   function follow(): void {
     const next = stateOf(state);
     if (sameKnowledgeState(next, state)) return;
     state = next;
-    subscribers.tell();
+    if (holding === undefined) subscribers.tell();
+    else holding.changed = true;
   }
 
   /**
@@ -241,6 +252,16 @@ export async function openKnowledge({
 
   dayStarted.subscribe(follow);
 
+  const set = (entryId: string, mark: KnowledgeMark, also?: UserStateChanges) =>
+    change(
+      entryId,
+      (record) => {
+        const today = todayDate(clock);
+        return shownMark(record, today) === mark ? 'same' : answerKnowledge(record, mark, today);
+      },
+      { counts: true, canUndo: true, ...(also === undefined ? {} : { also }) },
+    );
+
   const reads = knowledgeReads({ edition, kept, hiddenEntries, state: () => state });
 
   return {
@@ -262,15 +283,23 @@ export async function openKnowledge({
         },
         { counts: true, canUndo: false },
       ),
-    set: (entryId, mark, also) =>
-      change(
-        entryId,
-        (record) => {
-          const today = todayDate(clock);
-          return shownMark(record, today) === mark ? 'same' : answerKnowledge(record, mark, today);
-        },
-        { counts: true, canUndo: true, ...(also === undefined ? {} : { also }) },
-      ),
+    set,
+    async setAll(marks) {
+      const failures: unknown[] = [];
+      const held = { changed: false };
+      holding = held;
+      try {
+        for (const { entryId, mark } of marks) {
+          await set(entryId, mark).catch((error: unknown) => {
+            failures.push(error);
+          });
+        }
+      } finally {
+        holding = undefined;
+        if (held.changed) subscribers.tell();
+      }
+      if (failures.length > 0) throw failures[0];
+    },
     clear: (entryId) => change(entryId, () => undefined, { counts: true, canUndo: false }),
     undo,
     answer: (entryId, mark) =>

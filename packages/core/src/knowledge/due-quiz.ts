@@ -45,6 +45,14 @@ export interface DueQuiz {
    * meanings.
    */
   answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined>;
+  /**
+   * The reader's picks, in the order picked, marked as one change of the
+   * Knowledge Marks (`Knowledge.setAll`), so a screen that reads them redraws
+   * once. Each marks its Word as `answer` does; a pick of a Word no longer
+   * due, answered already or picked twice, or of an option outside its
+   * meanings changes nothing.
+   */
+  answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void>;
 }
 
 /** Opens the Due Quiz over the Knowledge Marks and the Entries, for the Core composition. */
@@ -59,7 +67,7 @@ export function openDueQuiz({
   analytics,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
-  knowledge: Pick<Knowledge, 'state' | 'set'>;
+  knowledge: Pick<Knowledge, 'state' | 'set' | 'setAll'>;
   entries: Pick<Entries, 'eligibleOfKind' | 'wordsInRarityRange'>;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
   /** The Edition's text comparison, which tells the meanings apart and fits Distractors to the Word's form. */
@@ -110,13 +118,15 @@ export function openDueQuiz({
     });
   }
 
-  async function answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined> {
-    if (!knowledge.state.due.includes(question.wordId)) return undefined;
+  /** The mark of the pick, or nothing for an option outside the question's meanings. */
+  function markOf(question: DueQuestion, option: number): KnowledgeMark | undefined {
     if (!Number.isInteger(option) || option < 0 || option >= question.meanings.length) {
       return undefined;
     }
-    const mark: KnowledgeMark = option === question.right ? 'known' : 'unknown';
-    await knowledge.set(question.wordId, mark);
+    return option === question.right ? 'known' : 'unknown';
+  }
+
+  function track(question: DueQuestion, option: number, mark: KnowledgeMark): void {
     trackPick(analytics, {
       mode: 'due-quiz',
       entryId: question.wordId,
@@ -124,8 +134,32 @@ export function openDueQuiz({
       chosen: option,
       right: mark === 'known',
     });
+  }
+
+  async function answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined> {
+    if (!knowledge.state.due.includes(question.wordId)) return undefined;
+    const mark = markOf(question, option);
+    if (mark === undefined) return undefined;
+    await knowledge.set(question.wordId, mark);
+    track(question, option, mark);
     return mark;
   }
 
-  return { questions, answer };
+  async function answerAll(
+    picks: readonly { question: DueQuestion; option: number }[],
+  ): Promise<void> {
+    const due = new Set(knowledge.state.due);
+    const marked = picks.flatMap(({ question, option }) => {
+      const mark = markOf(question, option);
+      if (mark === undefined || !due.delete(question.wordId)) return [];
+      return [{ question, option, mark }];
+    });
+    if (marked.length === 0) return;
+    await knowledge.setAll(
+      marked.map(({ question, mark }) => ({ entryId: question.wordId, mark })),
+    );
+    for (const { question, option, mark } of marked) track(question, option, mark);
+  }
+
+  return { questions, answer, answerAll };
 }
