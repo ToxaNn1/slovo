@@ -79,11 +79,20 @@ export type Alert =
     }
   | {
       /**
-       * Alert checks of a Cron run that threw, by name, so the problems they
-       * watch raise no alert; or `all`, when the run itself failed.
+       * The alert checks of a Cron run that threw, by name, so the problems
+       * they watch raise no alert: those of the Kyiv day's first run with one.
        */
       readonly kind: 'checks-failed';
-      readonly checks: readonly string[] | 'all';
+      readonly checks: readonly string[];
+    }
+  | {
+      /**
+       * A Cron run that failed whole. `kept` says whether the alert was kept:
+       * kept, it is the only one of its Kyiv day; with the store out of reach
+       * too, nothing remembers it and every failed run tells again.
+       */
+      readonly kind: 'run-failed';
+      readonly kept: boolean;
     };
 
 /** Tells the owner of an Alert at once (Telegram in the backend). */
