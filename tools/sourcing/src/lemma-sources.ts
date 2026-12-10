@@ -1,5 +1,5 @@
 /**
- * The two open files `source:lemmas` picks from, each downloaded once into
+ * The open files `source:lemmas` picks from, each downloaded once into
  * the sourcing cache at run time and never kept in the repo (ADR 0196):
  *
  * - the headword list: `ukrainian.dict` of LanguageTool's
@@ -7,7 +7,9 @@
  * - the Zipf frequencies: `large_uk.msgpack.gz` of `wordfreq` (ADR 0146);
  * - the Wiktionary labels: the pages of uk.wiktionary's dated, dialect,
  *   historical and rare word categories, read from its database dump
- *   (CC BY-SA, used as facts only).
+ *   (CC BY-SA, used as facts only);
+ * - the СУМ-11 headwords: the keys of bakustarver's СУМ-11 tab file, read as
+ *   facts (which Lemmas have an article), the article text never kept.
  *
  * Each is pinned to a version or dump date and its SHA-256, so every run on
  * every machine picks from the same files.
@@ -18,6 +20,7 @@ import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 import { headwordList } from './morfologik';
+import { sumHeadwordKeys } from './sum-registry';
 import { readWordfreq } from './wordfreq';
 import { readZipEntry } from './zip';
 
@@ -38,6 +41,17 @@ const WORDFREQ_UK: ArchiveSource = {
   url: 'https://files.pythonhosted.org/packages/24/61/62835c475d69872d30689f284497853fe33fe1d6dd18f57346d13305861d/wordfreq-3.1.1-py3-none-any.whl',
   sha256: '4b1c6ecffc6198be3396d5cf871c4423ca71c907c231348d352dd54d62b97473',
   entry: 'wordfreq/data/large_uk.msgpack.gz',
+};
+
+/**
+ * The СУМ-11 tab file of bakustarver/ukr-dictionaries-list-opensource
+ * (release `ukr-ukr_SUM-11_or_1`, 2023-07-20). Only its headwords are read,
+ * as facts; the repository's AGPL code is not used and the text not kept.
+ */
+const SUM_11_TABFILE: ArchiveSource = {
+  url: 'https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip',
+  sha256: 'df5887bc7aefd4e02baa077d8c4796b2ea3ede27202940a9564451306170f23d',
+  entry: 'Formats/Tabfile/ukr-ukr_SUM-11_or_1/ukr-ukr_SUM-11_or_1.txt',
 };
 
 /** A downloaded file, pinned by its SHA-256. */
@@ -116,6 +130,23 @@ export async function loadWordfreq(
     async () => readZipEntry(await downloadVerified(options, source), source.entry),
   );
   return readWordfreq(file);
+}
+
+/**
+ * The match keys of the СУМ-11 headwords: built once from the tab file,
+ * whose article text is dropped, and kept in the cache one key per line.
+ */
+export async function loadSumHeadwords(
+  options: LemmaSourceOptions,
+  source: ArchiveSource = SUM_11_TABFILE,
+): Promise<ReadonlySet<string>> {
+  const file = await cachedFile(options, `sum-headwords-${baseName(source)}.txt`, async () => {
+    const archive = await downloadVerified(options, source);
+    const tabfile = Buffer.from(readZipEntry(archive, source.entry)).toString('utf8');
+    return Buffer.from([...sumHeadwordKeys(tabfile)].sort().join('\n'), 'utf8');
+  });
+  const text = Buffer.from(file).toString('utf8');
+  return new Set(text === '' ? [] : text.split('\n'));
 }
 
 /**

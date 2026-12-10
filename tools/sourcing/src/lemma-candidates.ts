@@ -10,13 +10,18 @@
  * at most 5, for an archaic Lemma), is 2 to 5, that the Edition does not have
  * yet and no exclude list names.
  *
+ * With the СУМ-11 headword list, a Lemma it has no article for is left out
+ * too, so it never costs a goroh request (#2663).
+ *
  * Productive derivatives are left out before they reach a writer (verbal
  * nouns, `-ість` nouns and `-о` adverbs, `-ся` verbs whose base is a Word or
  * at least as frequent, prefix compounds, adjectives of place names), and so
  * is an archaic Lemma that is a live Lemma in an old spelling. The rest are
  * ranked by evidence within each part of speech and rarity: tagged archaic,
- * labelled by Wiktionary, listed by ЕСУМ (ADR 0196); ties are random.
+ * labelled by Wiktionary, listed by ЕСУМ (ADR 0196); ties are random. A
+ * Lemma СУМ-11 has notes `СУМ` as evidence.
  */
+import { inSumHeadwords } from './sum-registry';
 import { matchKey } from './text';
 
 export const CANDIDATE_POS = ['noun', 'verb', 'adj', 'adv'] as const;
@@ -125,6 +130,11 @@ export interface LemmaSourcingInput {
    * Undefined, ЕСУМ is not asked and archaic and Wiktionary alone rank.
    */
   readonly inEsum: ((lemma: string) => Promise<boolean>) | undefined;
+  /**
+   * The match keys of the СУМ-11 headwords: a Lemma it has no article for is
+   * left out. Undefined, no Lemma is left out for it.
+   */
+  readonly sumHeadwords: ReadonlySet<string> | undefined;
   readonly options: LemmaOptions;
   readonly random: () => number;
 }
@@ -142,11 +152,13 @@ export type LemmaSourcingResult =
       readonly shortfall: number;
       /** How many Lemmas were left out as productive derivatives or old spellings. */
       readonly derivatives: number;
+      /** How many Lemmas were left out as having no СУМ-11 article. */
+      readonly notInSum: number;
     }
   | { readonly ok: false; readonly errors: readonly string[] };
 
 /** What speaks for a candidate being a rare Word rather than a generated form. */
-type Evidence = 'arch' | 'Wiktionary' | 'ЕСУМ';
+type Evidence = 'СУМ' | 'arch' | 'Wiktionary' | 'ЕСУМ';
 
 interface Candidate {
   readonly lemma: string;
@@ -198,6 +210,8 @@ export async function sourceLemmas(input: LemmaSourcingInput): Promise<LemmaSour
   const cells = new Map<string, Candidate[]>();
   const pool = emptyPool();
   let derivatives = 0;
+  let notInSum = 0;
+  const { sumHeadwords } = input;
   for (const { lemma, pos, archaic } of headwords.lemmas) {
     if (!letterSequence(lemma).every((letter) => alphabet.has(letter) || letter === "'")) continue;
     if (letters !== undefined && !letters.has(lemma[0] ?? '')) continue;
@@ -209,11 +223,15 @@ export async function sourceLemmas(input: LemmaSourcingInput): Promise<LemmaSour
     const zipf = input.zipf(lemma);
     const rarity = archaic ? raised(rarityBand(zipf)) : rarityBand(zipf);
     if (rarity === 1) continue;
+    if (sumHeadwords !== undefined && !inSumHeadwords(sumHeadwords, lemma)) {
+      notInSum += 1;
+      continue;
+    }
     pool[rarity][pos] += 1;
     if ((rarityShares.get(String(rarity)) ?? 0) === 0) continue;
     const key = `${pos} ${String(rarity)}`;
     const cell = cells.get(key) ?? [];
-    const evidence: Evidence[] = [];
+    const evidence: Evidence[] = sumHeadwords === undefined ? [] : ['СУМ'];
     if (archaic) evidence.push('arch');
     if (input.labelled.has(lemma)) evidence.push('Wiktionary');
     cell.push({ lemma, pos, zipf, rarity, evidence });
@@ -253,7 +271,14 @@ export async function sourceLemmas(input: LemmaSourcingInput): Promise<LemmaSour
       ].join(', '),
     ),
   ].join('\n');
-  return { ok: true, list: `${list}\n`, pool, shortfall: count - picked.length, derivatives };
+  return {
+    ok: true,
+    list: `${list}\n`,
+    pool,
+    shortfall: count - picked.length,
+    derivatives,
+    notInSum,
+  };
 }
 
 /**
