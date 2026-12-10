@@ -281,6 +281,7 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
         'Старі ремесла',
         'Розстріляна лексика',
         'Слова-хамелеони',
+        'Різне',
       ]);
       expect(categories.map(({ id }) => id)).toEqual(
         expect.arrayContaining(['nature-weather', 'household-crafts', 'language-speech']),

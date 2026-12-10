@@ -153,7 +153,7 @@ describe('the UA Edition', () => {
     const { categories, correctionCategories } = ukrainianFolder.read('config');
     const all = [...categories, ...correctionCategories];
 
-    expect(all).toHaveLength(23);
+    expect(all).toHaveLength(24);
     expect(
       all.every(({ description }) => description.length > 0 && !description.includes('\n')),
     ).toBe(true);
