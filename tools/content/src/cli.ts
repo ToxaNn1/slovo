@@ -13,6 +13,7 @@
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]
  *   pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]
+ *   pnpm content rewrite <drafts folder> --edition <id> [--gate <gate.json>] [--writer <model>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
@@ -28,7 +29,12 @@
  * options the games would give each Word draft among the live Words
  * (./games.ts). `gate` gives each Word draft of a folder one verdict,
  * `pass`, `fix` or `drop`, from verify (`--sourced`) or from forms, check,
- * games and have, and writes them to `gate.json` (./gate.ts). `verify`
+ * games and have, and writes them to `gate.json` (./gate.ts). `rewrite` is
+ * the model step: on the Word drafts not yet in the Edition's own words (or
+ * those a sourced `gate.json` passed) it assigns the Category and rewrites
+ * the text, and on the `fix` drafts of a rewritten `gate.json` it changes
+ * only what the gate flagged, through `claude -p` on the subscription, and
+ * prints the tokens of every call (./rewrite.ts). `verify`
  * checks quotes against their source pages (./verify.ts): the records of the
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
@@ -83,12 +89,13 @@ import {
   summaryLine,
   WRITER_MODEL,
 } from './blind-check';
-import { isVia, modelVia, solverOn, VIA, type Via } from './backends';
+import { isVia, modelVia, solverOn, subscriptionModel, VIA, type Via } from './backends';
 import { formReport } from './forms';
-import { gate } from './gate';
+import { gate, readGateReport } from './gate';
 import { gameReport } from './games';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
+import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
 import { add, check, edit, flag, retire, type Io } from './writes';
@@ -107,6 +114,7 @@ const USAGE = [
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]',
   '       pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]',
+  '       pnpm content rewrite <drafts folder> --edition <id> [--gate <gate.json>] [--writer <model>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
@@ -164,6 +172,7 @@ async function main(): Promise<number> {
       batch: { type: 'string' },
       rounds: { type: 'string' },
       sourced: { type: 'boolean' },
+      gate: { type: 'string' },
     },
   });
   const [command, ...rest] = positionals;
@@ -223,6 +232,9 @@ async function main(): Promise<number> {
   }
   if (command === 'gate' && rest.length === 1 && rest[0] !== undefined) {
     return runGate(editionId, rest[0], values);
+  }
+  if (command === 'rewrite' && rest.length === 1 && rest[0] !== undefined) {
+    return runRewrite(editionId, rest[0], values);
   }
   if (command === 'verify' && rest.length > 0 !== (values.changed !== undefined)) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
@@ -394,6 +406,39 @@ async function runGate(
     today: new Date(),
   });
   return printGate(result);
+}
+
+/**
+ * `rewrite`: the model step on the drafts folder, on the subscription
+ * through a lean `claude -p` (the writer model unless `--writer` names
+ * another). A sourced `--gate` report names the drafts to rewrite, a
+ * rewritten one the drafts to fix. It exits 0 whatever the outcomes, 1 or 2
+ * on a tool error.
+ */
+async function runRewrite(
+  editionId: string,
+  folder: string,
+  options: { gate?: string; writer?: string },
+): Promise<number> {
+  const drafts = here(folder);
+  if (!existsSync(drafts) || !statSync(drafts).isDirectory()) {
+    console.error(`${folder}: not a drafts folder`);
+    return 2;
+  }
+  const edition = openedEdition(editionId);
+  if (typeof edition === 'number') return edition;
+  const result = await rewriteWords({
+    folder: drafts,
+    config: edition.config,
+    model: subscriptionModel(options.writer ?? WRITER_MODEL),
+    gate: options.gate === undefined ? undefined : readGateReport(here(options.gate)),
+  });
+  if (!result.ok) {
+    for (const problem of result.problems) terminal.problem(problem);
+    return 1;
+  }
+  for (const line of rewriteSummary(result)) terminal.print(line);
+  return 0;
 }
 
 /** The gate's summary, or the problems that kept it from reading the drafts. */

@@ -99,6 +99,25 @@ One entry per draft, in file order: `flags` only on `fix`, `reason` and `retry` 
 
 <!-- /#2659 -->
 
+## The model step: `rewrite`
+
+<!-- #2660 -->
+
+```sh
+pnpm content rewrite <drafts folder> --edition uk [--gate <gate.json>] [--writer <model>]
+```
+
+The only stage of the Word conveyor that asks a language model, on ready Word drafts only. It runs on the subscription through the lean `claude -p` of `subscriptionModel` (`src/backends.ts`: no tools, MCP, settings or CLAUDE.md, run from the temp dir), with the writer model unless `--writer` names another. Each draft it changes is written back in place.
+
+- **Pass 1, the rewrite.** Without `--gate`, every draft not yet in the Edition's own words (its `sources` other than «Власна лексикографічна редакція»); with a sourced `gate.json`, only the drafts it passed. The model gets the draft and the Edition's Categories with their one-line descriptions, without those in `categoriesRequiringHistory`, and answers `categoryId` (`none` drops the draft), the Definitions (a full phrase of 35–80 characters without the Lemma), the indexes of the Examples by public-domain authors to keep as quoted, one own Example and the etymology (`null` leaves it out). A Category the list already gave is kept. `sources` becomes «Власна лексикографічна редакція».
+- **Pass 2+, the fix.** With a rewritten `gate.json`, only its `fix` drafts: the model gets the draft and the gate's flags, with the options the games showed, and answers `{"changes": {…}}`. A change may touch only the fields the flags name: a content rule's field, the aspect or gender `forms` doubts, the primary Definition or the form fields the games point at; the text fields for a flag that names none.
+
+Every answer is parsed with its schema and refused if it breaks it, names a Category that is not the Edition's or needs a Word History, keeps an Example with no author, changes an unflagged field, or makes a draft the Word schema refuses; a refused answer or a failed call leaves the draft as it was. The system prompt, the owner's rules for a Word's own text, is the one constant `REWRITER_SYSTEM` in `src/rewrite.ts`.
+
+It prints one line per draft, `<outcome>\t<file>\t<lemma>\ttokens <in> in, <out> out[\t<reason>]` (`rewritten`, `fixed`, `dropped` or `refused`; the tokens as `claude -p` reports them), then the counts and the tokens in all. It exits 0 whatever the outcomes; 1 on a draft that is no JSON, 2 on a missing folder or an unknown Edition.
+
+<!-- /#2660 -->
+
 ## What the Edition has: `have` and `counts`
 
 ```sh
