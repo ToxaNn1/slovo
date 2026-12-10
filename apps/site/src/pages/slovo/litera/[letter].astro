@@ -1,0 +1,43 @@
+---
+import IndexNav from '../../../components/IndexNav.astro';
+import WordIndexPage from '../../../components/WordIndexPage.astro';
+import { landingEdition } from '../../../landing-edition';
+import { siteWords } from '../../../site-words';
+import { RARE_WORDS, countOf, wordsByLetter } from '../../../word-index';
+import { indexNav } from '../../../word-index-nav';
+
+/** A page for every letter some live Lemma starts with, at /slovo/litera/<slug>. */
+export async function getStaticPaths() {
+  const { words } = await siteWords();
+  return wordsByLetter(words).map(({ letter, words: under }) => ({
+    params: { letter: letter.slug },
+    props: { letter: letter.letter, under },
+  }));
+}
+
+const { letter, under } = Astro.props;
+const { words, pathOf } = await siteWords();
+const { categories } = await landingEdition();
+const nav = indexNav(words, categories);
+const slug = Astro.params.letter;
+const upper = letter.toUpperCase();
+---
+
+<WordIndexPage
+  title={`Слова на літеру ${upper}: рідкісні українські слова | SLOVO`}
+  heading={`Слова на «${upper}»`}
+  lead={`${countOf(under.length, RARE_WORDS)} на літеру ${upper}, за абеткою.`}
+  description={`Рідкісні українські слова на літеру ${upper} (${under.length}): ${under
+    .slice(0, 5)
+    .map((w) => w.lemma.replaceAll('́', ''))
+    .join(', ')}… Тлумачення, наголос і приклади.`}
+  path={`/slovo/litera/${slug}`}
+  crumbs={[
+    { name: 'Слова', path: '/slovo' },
+    { name: upper, path: `/slovo/litera/${slug}` },
+  ]}
+  words={under}
+  pathOf={pathOf}
+>
+  <IndexNav letters={nav.letters} categories={nav.categories} current={`litera/${slug}`} />
+</WordIndexPage>

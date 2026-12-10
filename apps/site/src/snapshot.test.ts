@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { readLiveWords, snapshotSource, type SnapshotReaders } from './snapshot';
+import { readLiveContent, snapshotSource, type SnapshotReaders } from './snapshot';
 
 const seed = snapshotSource({});
 const seedJson: unknown = JSON.parse(seed.kind === 'seed' ? readFileSync(seed.file, 'utf8') : '{}');
@@ -32,22 +32,24 @@ describe('the content snapshot the site is built from', () => {
     expect(() => snapshotSource({ SLOVO_BACKEND_URL: '' })).toThrow(/empty/);
   });
 
-  it('gives the live Words of the seed, the Retired one left out', async () => {
-    const words = await readLiveWords(seed);
+  it('gives the live Words and Synonym Rows of the seed, the Retired ones left out', async () => {
+    const { words, synonymRows } = await readLiveContent(seed);
     expect(words.length).toBeGreaterThan(100);
     expect(words.every((word) => !word.retired)).toBe(true);
     expect(words.map((word) => word.lemma)).toContain('кракелюр');
+    expect(synonymRows.length).toBeGreaterThan(0);
+    expect(synonymRows.every((row) => !row.retired)).toBe(true);
   });
 
-  it('gives the live Words the backend serves', async () => {
+  it('gives the live content the backend serves', async () => {
     const source = snapshotSource({ SLOVO_BACKEND_URL: 'https://api.example.org' });
-    const words = await readLiveWords(source, backendAnswering(200, seedJson));
-    expect(words).toEqual(await readLiveWords(seed));
+    const content = await readLiveContent(source, backendAnswering(200, seedJson));
+    expect(content).toEqual(await readLiveContent(seed));
   });
 
   it('fails the build when the backend fails or answers what is no snapshot', async () => {
     const source = snapshotSource({ SLOVO_BACKEND_URL: 'https://api.example.org' });
-    await expect(readLiveWords(source, backendAnswering(503, {}))).rejects.toThrow(/503/);
-    await expect(readLiveWords(source, backendAnswering(200, { words: [] }))).rejects.toThrow();
+    await expect(readLiveContent(source, backendAnswering(503, {}))).rejects.toThrow(/503/);
+    await expect(readLiveContent(source, backendAnswering(200, { words: [] }))).rejects.toThrow();
   });
 });

@@ -51,10 +51,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 <script>
   // Reduced motion keeps the video still: its poster, «залю́бки» said.
-  const video = document.querySelector<HTMLVideoElement>('[data-hero-video]');
-  if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.autoplay = false;
-    video.pause();
-    video.load();
-  }
+  document.addEventListener('astro:page-load', () => {
+    const video = document.querySelector<HTMLVideoElement>('[data-hero-video]');
+    if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.autoplay = false;
+      video.pause();
+      video.load();
+    }
+  });
 </script>

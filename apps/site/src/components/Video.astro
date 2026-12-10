@@ -47,13 +47,15 @@ const discs = {
 </div>
 
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play]')) {
-    button.addEventListener('click', () => {
-      button.hidden = true;
-      const video = button.parentElement?.querySelector('video');
-      if (!video) return;
-      video.controls = true;
-      void video.play();
-    });
-  }
+  document.addEventListener('astro:page-load', () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play]')) {
+      button.addEventListener('click', () => {
+        button.hidden = true;
+        const video = button.parentElement?.querySelector('video');
+        if (!video) return;
+        video.controls = true;
+        void video.play();
+      });
+    }
+  });
 </script>

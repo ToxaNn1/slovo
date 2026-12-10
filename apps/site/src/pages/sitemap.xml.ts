@@ -1,18 +1,27 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 
+import { landingEdition } from '../landing-edition';
 import { siteWords } from '../site-words';
+import { wordsByLetter } from '../word-index';
 
 /**
  * The sitemap Search Console reads: the landing, every Edition's
- * legal pages and every live Word's page.
+ * legal pages, the Word index with its Category and letter pages, and every
+ * live Word's page.
  */
 export const GET: APIRoute = async ({ site }) => {
   const legal = await getCollection('legal');
-  const { slugs } = await siteWords();
+  const { words, slugs } = await siteWords();
+  const { categories } = await landingEdition();
   const paths = [
     '/',
     ...legal.map((entry) => `/${entry.id}`),
+    '/slovo',
+    ...categories
+      .filter((category) => words.some((word) => word.categoryId === category.id))
+      .map((category) => `/slovo/tema/${category.id}`),
+    ...wordsByLetter(words).map(({ letter }) => `/slovo/litera/${letter.slug}`),
     ...[...slugs.values()].map((slug) => `/slovo/${slug}`),
   ];
   const urls = paths.map((path) => `  <url><loc>${new URL(path, site).href}</loc></url>`);

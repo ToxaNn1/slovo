@@ -1,0 +1,45 @@
+---
+import { sitePath } from '../site-path';
+import { WORDS, countOf } from '../word-index';
+
+/** The letters and the Categories, as links to their pages; the current one marked. */
+interface Props {
+  letters: { letter: string; slug: string; count: number }[];
+  categories: { id: string; displayName: string; count: number }[];
+  current?: string;
+}
+
+const { letters, categories, current } = Astro.props;
+---
+
+<nav aria-label="Слова за абеткою" class="mb-[clamp(32px,4vw,56px)] flex flex-wrap gap-2">
+  {letters.map(({ letter, slug, count }) => (
+    <a
+      href={sitePath(`slovo/litera/${slug}`)}
+      aria-current={current === `litera/${slug}` ? 'page' : undefined}
+      title={countOf(count, WORDS)}
+      class:list={[
+        'flex h-11 min-w-11 items-center justify-center rounded-xl px-2 font-word text-lg font-black uppercase no-underline',
+        current === `litera/${slug}`
+          ? 'bg-red text-coal'
+          : 'bg-tile text-ink shadow-[0_3px_0_var(--edge)] hover:text-ink',
+      ]}
+    >
+      {letter}
+    </a>
+  ))}
+</nav>
+<nav aria-label="Слова за темами" class="mb-[clamp(40px,5vw,72px)] flex flex-wrap gap-2">
+  {categories.map(({ id, displayName, count }) => (
+    <a
+      href={sitePath(`slovo/tema/${id}`)}
+      aria-current={current === `tema/${id}` ? 'page' : undefined}
+      class:list={[
+        'rounded-full px-4 py-2 text-[15px] font-semibold no-underline',
+        current === `tema/${id}` ? 'bg-coal text-cream' : 'bg-sf2 text-ink hover:text-ink',
+      ]}
+    >
+      {displayName} <span class="opacity-60">{count}</span>
+    </a>
+  ))}
+</nav>

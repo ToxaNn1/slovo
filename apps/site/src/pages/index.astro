@@ -61,7 +61,18 @@ const structuredData = jsonLd({
   // Each section's parts below the first screen rise into place once, as the
   // reader scrolls to them (global.css `[data-rise]`). Nothing moves for a
   // reader who asks for less motion.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  // The client router keeps this script for the visit: the parts are set up
+  // each time the landing shows, and the watch ends when the reader leaves it.
+  document.addEventListener('astro:page-load', () => {
+    if (document.querySelector('main#top') !== null) rise();
+  });
+
+  function rise(): void {
+    if (
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !('IntersectionObserver' in window)
+    )
+      return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -92,5 +103,6 @@ const structuredData = jsonLd({
         observer.observe(part);
       });
     }
+    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
   }
 </script>

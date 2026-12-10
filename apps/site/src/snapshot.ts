@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Word } from '@slovo/contracts';
+import type { SynonymRow, Word } from '@slovo/contracts';
 import { ContentSnapshotSchema } from '@slovo/contracts/api';
 import { EDITIONS_DIR } from '@slovo/language-pack/edition';
 
@@ -34,15 +34,21 @@ const defaultReaders: SnapshotReaders = {
   readFile: (file) => readFileSync(file, 'utf8'),
 };
 
+/** The live content of the landing's Edition the site shows. */
+export interface LiveContent {
+  words: Word[];
+  synonymRows: SynonymRow[];
+}
+
 /**
- * The live Words of the landing's Edition, parsed once where they enter the
- * site, the Retired ones left out. Any failure throws, so a build with the
- * backend set never falls back to the seed.
+ * The live Words and Synonym Rows of the landing's Edition, parsed once where
+ * they enter the site, the Retired ones left out. Any failure throws, so a
+ * build with the backend set never falls back to the seed.
  */
-export async function readLiveWords(
+export async function readLiveContent(
   source: SnapshotSource,
   readers: SnapshotReaders = defaultReaders,
-): Promise<Word[]> {
+): Promise<LiveContent> {
   const raw: unknown =
     source.kind === 'seed'
       ? JSON.parse(readers.readFile(source.file))
@@ -52,7 +58,10 @@ export async function readLiveWords(
     throw new Error(
       `The snapshot is of Edition "${snapshot.editionId}", not "${LANDING_EDITION}".`,
     );
-  return snapshot.words.filter((word) => !word.retired);
+  return {
+    words: snapshot.words.filter((word) => !word.retired),
+    synonymRows: snapshot.synonymRows.filter((row) => !row.retired),
+  };
 }
 
 async function fetchJson(url: string, readers: SnapshotReaders): Promise<unknown> {

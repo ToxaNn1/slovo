@@ -1,4 +1,6 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+
 import '../styles/global.css';
 
 import { landingEdition } from '../landing-edition';
@@ -56,11 +58,30 @@ const ogImage = new URL('/og.png', Astro.site).href;
       src="https://static.cloudflareinsights.com/beacon.min.js"
       data-cf-beacon='{"token": "16c43b5d7a574645a3632769bc7e0084"}'
     ></script>
+    <!-- The Theme the header switch picked this visit (ThemeToggle.tsx), else the system's,
+         before the first paint, so no page flashes the other Theme. The client router
+         swaps in the next page's <html> (light) without running this again: the Theme
+         is set anew after every swap. -->
     <script is:inline>
-      document.documentElement.dataset.th = matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
+      (() => {
+        const apply = () => {
+          let pick = null;
+          try {
+            pick = sessionStorage.getItem('slovo-theme');
+          } catch {}
+          document.documentElement.dataset.th =
+            pick === 'dark' || pick === 'light'
+              ? pick
+              : matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
     </script>
+    <!-- Links between the site's pages swap the page in place and cross-fade, no reload. -->
+    <ClientRouter />
     <style is:global set:html={css}></style>
   </head>
   <body class="m-0 min-h-screen overflow-x-hidden bg-bg text-ink transition-colors duration-300">

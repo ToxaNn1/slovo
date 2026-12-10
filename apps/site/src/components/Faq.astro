@@ -101,7 +101,6 @@ const OPEN = 1;
   const OPEN_MS = 280;
   const CLOSE_MS = 200;
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-  const items = [...document.querySelectorAll<HTMLDetailsElement>('#faq details')];
   const heights = new WeakMap<HTMLDetailsElement, Animation>();
 
   const height = (element: Element): number => element.getBoundingClientRect().height;
@@ -174,18 +173,23 @@ const OPEN = 1;
     return matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  for (const item of items) {
-    // The script keeps one answer open itself, so the browser's own exclusive
-    // group does not snap the other one shut.
-    item.removeAttribute('name');
-    item.querySelector('summary')?.addEventListener('click', (event) => {
-      event.preventDefault();
-      if (item.open && !closing(item)) {
-        close(item);
-        return;
-      }
-      for (const other of items) if (other !== item && other.open && !closing(other)) close(other);
-      open(item);
-    });
-  }
+  // The client router brings a fresh FAQ with every visit to the page.
+  document.addEventListener('astro:page-load', () => {
+    const items = [...document.querySelectorAll<HTMLDetailsElement>('#faq details')];
+    for (const item of items) {
+      // The script keeps one answer open itself, so the browser's own exclusive
+      // group does not snap the other one shut.
+      item.removeAttribute('name');
+      item.querySelector('summary')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (item.open && !closing(item)) {
+          close(item);
+          return;
+        }
+        for (const other of items)
+          if (other !== item && other.open && !closing(other)) close(other);
+        open(item);
+      });
+    }
+  });
 </script>

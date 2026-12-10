@@ -170,3 +170,27 @@
     scroll-behavior: auto;
   }
 }
+
+/*
+ * The Word search's suggestions (WordSearch.astro): the list drops in when it
+ * opens, and each newly found Word rises in after the one above it.
+ */
+[data-word-search] ul[data-enter] {
+  animation: search-open 180ms var(--ease-out);
+}
+[data-word-search] li[data-enter] {
+  animation: search-rise 220ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--enter-i, 0), 7) * 30ms);
+}
+@keyframes search-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes search-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

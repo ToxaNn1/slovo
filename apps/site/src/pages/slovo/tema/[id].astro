@@ -1,0 +1,42 @@
+---
+import IndexNav from '../../../components/IndexNav.astro';
+import WordIndexPage from '../../../components/WordIndexPage.astro';
+import { landingEdition } from '../../../landing-edition';
+import { siteWords } from '../../../site-words';
+import { RARE_WORDS, WORDS, alphabetical, countOf } from '../../../word-index';
+import { indexNav } from '../../../word-index-nav';
+
+/** A page for every Category with live Words, at /slovo/tema/<id>. */
+export async function getStaticPaths() {
+  const { words } = await siteWords();
+  const { categories } = await landingEdition();
+  return categories
+    .filter((category) => words.some((word) => word.categoryId === category.id))
+    .map((category) => ({ params: { id: category.id }, props: { category } }));
+}
+
+const { category } = Astro.props;
+const { words, pathOf } = await siteWords();
+const { categories } = await landingEdition();
+const nav = indexNav(words, categories);
+const own = alphabetical(words.filter((word) => word.categoryId === category.id));
+---
+
+<WordIndexPage
+  title={`${category.displayName}: рідкісні українські слова | SLOVO`}
+  heading={category.displayName}
+  lead={`${category.description} ${countOf(own.length, WORDS)}.`}
+  description={`${category.displayName} — ${countOf(own.length, RARE_WORDS)} із тлумаченнями: ${own
+    .slice(0, 5)
+    .map((w) => w.lemma.replaceAll('́', ''))
+    .join(', ')}…`}
+  path={`/slovo/tema/${category.id}`}
+  crumbs={[
+    { name: 'Слова', path: '/slovo' },
+    { name: category.displayName, path: `/slovo/tema/${category.id}` },
+  ]}
+  words={own}
+  pathOf={pathOf}
+>
+  <IndexNav letters={nav.letters} categories={nav.categories} current={`tema/${category.id}`} />
+</WordIndexPage>

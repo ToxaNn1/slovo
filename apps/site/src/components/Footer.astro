@@ -4,6 +4,9 @@ import { sitePath } from '../site-path';
 
 <footer data-footer class="relative overflow-hidden bg-coal text-cream">
   <div class="mx-auto flex max-w-[1312px] flex-wrap gap-x-8 gap-y-3 px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,64px)] text-[15px] font-semibold">
+    <a href={sitePath('slovo')} class="text-cream">
+      Усі слова
+    </a>
     <a href={sitePath('#faq')} class="text-cream">
       Підтримка
     </a>
@@ -40,10 +43,12 @@ import { sitePath } from '../site-path';
   // bottom toolbar and in the bottom overscroll. While the footer is on screen
   // that ground turns coal (global.css), so no cream strip shows under it; at
   // the top of the page it stays the Theme's ground behind the header.
-  const footer = document.querySelector('[data-footer]');
+  // The client router swaps the footer and <html>'s marks with every page:
+  // the footer is found anew on each check, and checked once each page shows.
   const root = document.documentElement;
-  if (footer) {
-    const update = () => {
+  const update = () => {
+    const footer = document.querySelector('[data-footer]');
+    if (footer) {
       const atFoot = window.scrollY > 0 && footer.getBoundingClientRect().top < window.innerHeight;
       root.toggleAttribute('data-foot', atFoot);
       // The strip covers the bottom 48 px of the screen: only the footer's last room (48 px plus the wordmark's 8 px) lies there.
@@ -51,9 +56,9 @@ import { sitePath } from '../site-path';
         'data-foot-end',
         footer.getBoundingClientRect().bottom - window.innerHeight <= 8,
       );
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
-  }
+    }
+  };
+  document.addEventListener('astro:page-load', update);
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
 </script>
