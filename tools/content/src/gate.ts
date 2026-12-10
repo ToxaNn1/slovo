@@ -21,7 +21,8 @@ import { z } from 'zod';
 
 import type { EditionConfig, Word } from '@slovo/contracts';
 import type { ContentSnapshot } from '@slovo/contracts/api';
-import type { PoliteClient } from '@slovo/sourcing';
+import { plainText, quoteOf, squash } from '@slovo/content-rules';
+import { SUM_11_SOURCE, type PoliteClient, type SumArticle } from '@slovo/sourcing';
 
 import { formAction, type Suggest } from './forms';
 import { draftGames, optionLines, type WordGameOptions } from './games';
@@ -101,6 +102,8 @@ export type GateRequest =
       /** Where `gate.json` goes. */
       readonly out: string;
       readonly client: PoliteClient;
+      /** СУМ-11 from the pinned dump, which a draft citing it without a page is verified against. */
+      readonly sumArticle?: SumArticle;
     }
   | {
       readonly mode: 'rewritten';
@@ -129,7 +132,7 @@ export async function gate(request: GateRequest): Promise<GateResult> {
   if (!read.ok) return { ok: false, problems: read.problems };
   const entries =
     request.mode === 'sourced'
-      ? await sourcedVerdicts(read.drafts, request.client)
+      ? await sourcedVerdicts(read.drafts, request.client, request.sumArticle ?? (() => undefined))
       : rewrittenVerdicts(read.drafts, request);
   const report: GateReport = {
     mode: request.mode,
@@ -171,8 +174,9 @@ function namesOf({ draft, file }: Draft) {
 
 /** What `verify` reads of a sourced Word draft, which has no Category yet: its Definition and first source's page. */
 const SourcedQuote = z.object({
+  lemma: z.string(),
   primaryDefinition: z.string().min(1),
-  sources: z.array(z.object({ url: z.string().optional() })).min(1),
+  sources: z.array(z.object({ title: z.string(), url: z.string().optional() })).min(1),
 });
 
 const VERIFY_REASON: Readonly<Record<Exclude<Outcome, 'ok'>, string>> = {
@@ -186,6 +190,7 @@ const VERIFY_REASON: Readonly<Record<Exclude<Outcome, 'ok'>, string>> = {
 async function sourcedVerdicts(
   drafts: readonly Draft[],
   client: PoliteClient,
+  sumArticle: SumArticle,
 ): Promise<GateEntry[]> {
   const entries: GateEntry[] = [];
   for (const draft of drafts) {
@@ -203,10 +208,12 @@ async function sourcedVerdicts(
       });
       continue;
     }
-    const { primaryDefinition, sources } = parsed.data;
+    const { lemma, primaryDefinition, sources } = parsed.data;
     const url = sources[0]?.url;
-    const { outcome, detail } =
-      url === undefined
+    const fromDump = url === undefined && sources[0]?.title === SUM_11_SOURCE.title;
+    const { outcome, detail } = fromDump
+      ? inSumDump(primaryDefinition, sumArticle(lemma))
+      : url === undefined
         ? { outcome: 'unverified' as const, detail: undefined }
         : await checkPage(primaryDefinition, url, client);
     if (outcome === 'ok') {
@@ -220,6 +227,22 @@ async function sourcedVerdicts(
     entries.push({ ...names, verdict: 'drop', reason, retry: outcome === 'fetch-failed' });
   }
   return entries;
+}
+
+/**
+ * A Definition read offline from the СУМ-11 dump (ADR 0229) is checked
+ * against the article the dump files under its Lemma, as a page would be.
+ */
+function inSumDump(
+  definition: string,
+  article: string | undefined,
+): { outcome: Outcome; detail: string | undefined } {
+  if (article === undefined)
+    return { outcome: 'miss', detail: 'the СУМ-11 dump has no such article' };
+  const quote = quoteOf(definition);
+  return squash(plainText(article)).includes(quote)
+    ? { outcome: 'ok', detail: undefined }
+    : { outcome: 'miss', detail: quote };
 }
 
 /** A rewritten draft as it goes through the checks: what it is called, what was set, flagged and noted. */

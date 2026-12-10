@@ -424,6 +424,7 @@ async function runConveyor(
           seed: Math.floor(Math.random() * 2 ** 31),
         }),
       prefilter: noPrefilter,
+      sumArticle: sources.sumArticle,
       source: ({ list, outDir, snapshot }) =>
         sources.source({
           list,

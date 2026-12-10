@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 import { headwordList } from './morfologik';
+import { sumArticleIndex, type SumArticle } from './sum-dump';
 import { sumHeadwordKeys } from './sum-registry';
 import { readWordfreq } from './wordfreq';
 import { readZipEntry } from './zip';
@@ -150,6 +151,20 @@ export async function loadSumHeadwords(
 }
 
 /**
+ * The articles of the СУМ-11 tab file, read from disk Lemma by Lemma: the
+ * file is unpacked into the cache once and only its keys are held (ADR 0229).
+ */
+export async function loadSumArticles(
+  options: LemmaSourceOptions,
+  source: ArchiveSource = SUM_11_TABFILE,
+): Promise<SumArticle> {
+  const path = await cachedPath(options, `sum-articles-${baseName(source)}.txt`, async () =>
+    readZipEntry(await downloadVerified(options, source), source.entry),
+  );
+  return sumArticleIndex(path);
+}
+
+/**
  * The Lemmas uk.wiktionary labels dated, dialect, historical or rare: the
  * main-namespace pages of the dump's labelling categories, `_` read as a
  * space. Built once from the three tables and kept in the cache.
@@ -259,19 +274,28 @@ async function downloadVerified(
 
 /** `<cache>/lemmas/<name>`, built and written once, read on every later run. */
 async function cachedFile(
-  { cacheDir }: LemmaSourceOptions,
+  options: LemmaSourceOptions,
   name: string,
   build: () => Promise<Uint8Array>,
 ): Promise<Uint8Array> {
+  return readFileSync(await cachedPath(options, name, build));
+}
+
+/** Where `<cache>/lemmas/<name>` is, built and written once if missing. */
+async function cachedPath(
+  { cacheDir }: LemmaSourceOptions,
+  name: string,
+  build: () => Promise<Uint8Array>,
+): Promise<string> {
   const path = join(cacheDir, 'lemmas', name);
-  if (existsSync(path)) return readFileSync(path);
+  if (existsSync(path)) return path;
   const bytes = await build();
   mkdirSync(dirname(path), { recursive: true });
   // Written aside and renamed, so a parallel run never reads half a file.
   const partial = `${path}.${String(process.pid)}.part`;
   writeFileSync(partial, bytes);
   renameSync(partial, path);
-  return bytes;
+  return path;
 }
 
 /** The archive's file name without its extension, e.g. `wordfreq-3.1.1-py3-none-any`. */

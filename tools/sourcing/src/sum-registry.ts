@@ -12,7 +12,7 @@
 import { matchKey } from './text';
 
 /** The key a headword is matched by: stress and apostrophes aside, lowercase, ґ as г (СУМ-11 has no ґ). */
-function sumKey(lemma: string): string {
+export function sumKey(lemma: string): string {
   return matchKey(lemma.normalize('NFC')).replaceAll('ґ', 'г');
 }
 

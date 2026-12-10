@@ -24,6 +24,7 @@ import {
   type SourcingResult,
 } from './index';
 import { HRINCHENKO_SOURCE } from './hrinchenko';
+import { sumArticleIndex } from './sum-dump';
 import { seededRandom, editionWithSnapshot, UK_CONFIG_FILE } from './test-support';
 
 const fixturesDir = fileURLToPath(new URL('../fixtures/', import.meta.url));
@@ -1349,5 +1350,41 @@ describe('sum.in.ua', () => {
     await sourceWords(byDefault);
 
     expect(net.requests.filter((address) => !address.startsWith(GOROH))).toEqual([]);
+  });
+});
+
+describe('СУМ-11 from the pinned dump', () => {
+  const sumArticle = sumArticleIndex(join(fixturesDir, 'sum-dump/sum-11-lines.txt'));
+
+  it('drafts a Lemma the dump has without a goroh «Тлумачення» request, citing the dictionary', async () => {
+    const { options, net } = setup({ lemmaList: 'товмач language-speech 3\n', sumArticle });
+
+    await sourceWords(options);
+
+    expect(net.requests.filter((url) => url.includes('/Тлумачення/'))).toEqual([]);
+    const [draft] = [...readDrafts(options.outDir), ...readDrafts(options.outDir, 'incomplete')];
+    expect(draft).toMatchObject({
+      lemma: 'товмач',
+      stress: [4],
+      partOfSpeech: 'noun',
+      gender: 'masculine',
+      primaryDefinition:
+        'Той, хто усно перекладає з однієї мови на іншу під час бесіди, офіційних переговорів і т. ін.; перекладач.',
+    });
+    expect(CitedSchema.parse(draft).sources[0]).toEqual({
+      title: 'Тлумачний словник української мови в 11 томах',
+      shortName: 'Словник української мови в 11 томах',
+    });
+  });
+
+  it('asks goroh «Тлумачення» for a Lemma the dump lacks', async () => {
+    const { options, net } = setup({
+      lemmaList: 'ятір nature-weather 3\n',
+      sumArticle: () => undefined,
+    });
+
+    await sourceWords(options);
+
+    expect(net.requests).toContain(`${GOROH}Тлумачення/ятір`);
   });
 });
