@@ -354,12 +354,14 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
 });
 
 describe('the Sync requests of one Session', () => {
-  it('are at most 120 in 10 minutes, pushes and pulls together: the 121st is TOO_MANY_REQUESTS with Retry-After', async () => {
+  // A reader on a card every 5 s syncs after each (the Core's SYNC_AFTER_WRITE):
+  // 120 syncs of a pull and a push in 10 minutes, which the limit fits twice over.
+  it('are at most 600 in 10 minutes, pushes and pulls together: the 601st is TOO_MANY_REQUESTS with Retry-After', async () => {
     const { signIn, request } = syncing();
     const email = newEmail();
     const { device, token } = await signIn(email);
     const now = Date.now();
-    for (let sent = 0; sent < 60; sent++) {
+    for (let sent = 0; sent < 300; sent++) {
       await device.sync.push({
         editionId: 'uk',
         changes: [{ key: `history.${String(sent)}`, value: true, changedAt: now }],
@@ -393,14 +395,14 @@ describe('the Sync requests of one Session', () => {
     // Another Session of the Account is not held back, and the push was not kept.
     const { device: tablet } = await signIn(email);
     const { records } = await pullAll(tablet);
-    expect(records).toHaveLength(60);
+    expect(records).toHaveLength(300);
     expect(records).not.toContainEqual(expect.objectContaining({ key: 'favorites.aa' }));
   });
 
   it('go through again when the 10 minutes have passed', async () => {
     const { signIn } = syncing();
     const { device } = await signIn();
-    for (let sent = 0; sent < 120; sent++) await device.sync.pull({ editionId: 'uk' });
+    for (let sent = 0; sent < 600; sent++) await device.sync.pull({ editionId: 'uk' });
     passTime(10 * MINUTE - 1000);
     await expect(device.sync.pull({ editionId: 'uk' })).rejects.toMatchObject({
       code: 'TOO_MANY_REQUESTS',

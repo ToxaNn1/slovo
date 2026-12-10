@@ -168,7 +168,7 @@ describe('the 0.8 sync marks', () => {
     }
   });
 
-  it('syncs the reader’s settings, words and Feed Cycle by last write wins', () => {
+  it('syncs the reader’s settings, words and Seen marks by last write wins', () => {
     for (const key of [
       'settings.theme',
       'settings.fontSize',
@@ -184,7 +184,6 @@ describe('the 0.8 sync marks', () => {
       'mix.synonymRows',
       'mix.tips',
       'settings.rarityRange',
-      'feed.cycle',
       'feed.seen.w_1',
       'wordOfTheDayArchive.2026-10-26',
       'settings.dailyLimit',
@@ -193,8 +192,9 @@ describe('the 0.8 sync marks', () => {
     }
   });
 
-  it('keeps every device’s Active Days and the higher Best result of each Game Mode', () => {
+  it('keeps every device’s Active Days, the higher Best result of each Game Mode and the further Cycle', () => {
     expect(syncMarkOf('activeDays.2026-10-18')).toBe('union');
+    expect(syncMarkOf('feed.cycle')).toBe('highest');
     expect(syncMarkOf('game.bestRight.guess-word')).toBe('highest');
     expect(syncMarkOf('game.best.guess-word')).toBe('highest');
     expect(syncMarkOf('game.best.timed')).toBe('highest');

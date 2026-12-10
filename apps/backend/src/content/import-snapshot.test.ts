@@ -3,9 +3,13 @@ import { join } from 'node:path';
 import { readSnapshotFile } from '@slovo/language-pack';
 import { EDITIONS_DIR } from '@slovo/language-pack/edition';
 import { systemClock } from '@slovo/server-core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { TEST_MEDIA_BASE, testApp } from '../test-support';
+import { createDatabase } from '../database/database';
+import { readEditions } from '../edition/edition-folders';
+import { createEditions } from '../edition/editions';
+import { silentLogger, TEST_MEDIA_BASE, testApp, testDatabaseUrl } from '../test-support';
+import { createContentStore } from './content-store';
 import { createMediaRows } from './media-rows';
 
 const editionDir = join(EDITIONS_DIR, 'uk');
@@ -94,6 +98,33 @@ describe('importing a content snapshot into the database', () => {
       contentVersion: before.contentVersion + 1,
       words: seed.words,
     });
+  });
+
+  // Review 10.12: the site, the videos and the tools read the whole snapshot; a version is read from the tables once.
+  it('keeps the snapshot it read while the content version stands, and reads the next version anew', async () => {
+    const database = createDatabase(testDatabaseUrl(), silentLogger);
+    onTestFinished(() => database.close());
+    const { importSnapshot } = testApp({ database });
+    const store = createContentStore({
+      database,
+      clock: systemClock,
+      editions: createEditions({
+        database,
+        clock: systemClock,
+        editions: readEditions(EDITIONS_DIR),
+        alerts: { send: () => Promise.resolve() },
+      }),
+    });
+
+    const first = await store.snapshot('uk');
+    const again = await store.snapshot('uk');
+    await importSnapshot('uk', editionDir, seed, { override: true });
+    const next = await store.snapshot('uk');
+
+    expect(first).toBeDefined();
+    expect(again).toBe(first);
+    expect(next).not.toBe(first);
+    expect(next?.contentVersion).toBe((first?.contentVersion ?? 0) + 1);
   });
 
   it('retires a record the snapshot of an override no longer holds, keeping it', async () => {

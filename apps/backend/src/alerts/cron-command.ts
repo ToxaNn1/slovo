@@ -1,7 +1,7 @@
 // `pnpm cron`: one run of the Cron service, hourly at :00 on Railway
 // (.railway/railway.ts): the alert checks (the Services' limits included), the
 // daily digest after 09:00 Kyiv, then the messages to the owner's Telegram
-// chat; then the cleanup of expired Sign-in codes and their emails, and the
+// chat, one of them when a check or the whole run fails; then the cleanup of expired Sign-in codes and their emails, and the
 // studio's cleanup of its невдалі videos in R2. A run then exits.
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,9 @@ import {
   systemClock,
   thresholdsOf,
   type HealthProbe,
+  type Monitor,
   type OpenBatches,
+  type OwnerChat,
 } from '@slovo/server-core';
 
 import { cleanUpSignInCodes } from '../account/authenticator';
@@ -64,6 +66,32 @@ export function openBatchesOf(
   };
 }
 
+/**
+ * Runs the monitor, and tells the owner's chat at once when the run itself
+ * fails, as when the database is out of reach: no alert can be kept then, so
+ * the message goes straight to the chat. The run's error is thrown on.
+ */
+export async function runTold({
+  monitor,
+  chat,
+  logFailure,
+}: {
+  monitor: Monitor;
+  chat: OwnerChat;
+  logFailure: (message: string, error: unknown) => void;
+}): Promise<void> {
+  try {
+    await monitor.run();
+  } catch (error) {
+    try {
+      await chat.send({ kind: 'alert', alert: { kind: 'checks-failed', checks: 'all' } });
+    } catch (chatError) {
+      logFailure('the owner was not told of the failed run', chatError);
+    }
+    throw error;
+  }
+}
+
 async function main(): Promise<number> {
   const config = readConfig(CronConfigSchema, process.env);
   const logger = createLogger();
@@ -71,10 +99,14 @@ async function main(): Promise<number> {
   const clock = systemClock;
   try {
     const thresholds = createAlertThresholdStore(database);
-    await createMonitor({
+    const chat = ownerChatOf(config, logger);
+    const logFailure = (message: string, error: unknown) => {
+      logger.error({ err: error }, message);
+    };
+    const monitor = createMonitor({
       settings: { thresholds: () => thresholdsOf(thresholds) },
       store: createAlertStore(database),
-      chat: ownerChatOf(config, logger),
+      chat,
       sentry: sentryOf(config, clock),
       posthog:
         config.posthog === undefined ? unavailablePostHog : createPostHogClient(config.posthog),
@@ -88,10 +120,9 @@ async function main(): Promise<number> {
       }),
       editionIds: readEditions(config.EDITIONS_DIR).map(({ config: edition }) => edition.id),
       clock,
-      logFailure: (message, error) => {
-        logger.error({ err: error }, message);
-      },
-    }).run();
+      logFailure,
+    });
+    await runTold({ monitor, chat, logFailure });
     // better-auth reads the system clock, so the codes expire by it.
     const cleaned = await cleanUpSignInCodes(database, new Date());
     logger.info(cleaned, 'sign-in codes cleaned up');

@@ -80,10 +80,15 @@ export const feedRecords = {
     }),
     { sync: 'device-only' },
   ),
-  /** The current Cycle: its number and the seed of its shuffle. */
+  /**
+   * The current Cycle: its number and the seed of its shuffle. Sync keeps the
+   * further of two devices' Cycles, so the first Cycle a new install opens
+   * never replaces the Account's; of the same Cycle, the Account's seed.
+   */
   cycle: declareRecord(
     'feed.cycle',
     z.object({ id: z.number().int().positive(), seed: z.number().int().nonnegative() }),
+    { sync: 'highest', height: ({ id }) => id },
   ),
   /**
    * The Entries Seen, one record per Entry, by Entry id: the id of the Cycle

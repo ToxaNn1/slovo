@@ -14,6 +14,7 @@ const {
   activeDays,
   collectionEntries,
   collections,
+  cycle,
   favorites,
   gameBest,
   history,
@@ -581,6 +582,58 @@ describe('two devices of one Account', () => {
     await tablet.sync();
 
     expect(await tablet.userState.read(guessWordBest)).toBeUndefined();
+  });
+
+  // Review 10.12: a fresh install opens Cycle 1 before it signs in, later than the Account's last change.
+  it('keep the further Cycle of the Account when a new device opened its first one later', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    await phone.write(cycle.change({ id: 3, seed: 9 }));
+    await phone.sync();
+    time.advance(HOUR);
+    await tablet.write(cycle.change({ id: 1, seed: 7 }));
+
+    await tablet.sync();
+    await phone.sync();
+
+    expect(await tablet.userState.read(cycle)).toEqual({ id: 3, seed: 9 });
+    expect(await phone.userState.read(cycle)).toEqual({ id: 3, seed: 9 });
+    expect(server.sync.recordsOf('anna@mail.com').get('feed.cycle')).toMatchObject({
+      value: { id: 3, seed: 9 },
+    });
+    expect((await tablet.userState.pendingChanges()).has('feed.cycle')).toBe(false);
+  });
+
+  it('keep the further Cycle of a device on both, even when the Account’s earlier one changed later', async () => {
+    const { device, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    await phone.write(cycle.change({ id: 4, seed: 9 }));
+    time.advance(HOUR);
+    await tablet.write(cycle.change({ id: 2, seed: 7 }));
+    await tablet.sync();
+    time.advance(HOUR);
+
+    await phone.sync();
+    await tablet.sync();
+
+    expect(await phone.userState.read(cycle)).toEqual({ id: 4, seed: 9 });
+    expect(await tablet.userState.read(cycle)).toEqual({ id: 4, seed: 9 });
+  });
+
+  it('take the Account’s seed of the same Cycle, so both devices shuffle it alike', async () => {
+    const { device, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    await phone.write(cycle.change({ id: 1, seed: 9 }));
+    await phone.sync();
+    time.advance(HOUR);
+    await tablet.write(cycle.change({ id: 1, seed: 7 }));
+
+    await tablet.sync();
+
+    expect(await tablet.userState.read(cycle)).toEqual({ id: 1, seed: 9 });
   });
 
   it('leave `device-only` records on each device, also those the Account holds', async () => {

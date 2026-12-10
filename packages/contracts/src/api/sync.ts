@@ -49,7 +49,7 @@ const ofSync = signedIn.errors({
   /** An Edition the backend doesn't serve, or one with the Account or Sync switched off. */
   NOT_FOUND: { message: 'Not found' },
   /**
-   * Over the limit of 120 Sync requests, pushes and pulls together, of one
+   * Over the limit of 600 Sync requests, pushes and pulls together, of one
    * Session in 10 minutes; `Retry-After` says, in seconds, when to try again.
    */
   TOO_MANY_REQUESTS: { message: 'Too many requests' },

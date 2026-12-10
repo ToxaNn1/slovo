@@ -48,6 +48,10 @@ export function alertText(alert: Alert): string {
       return `🟡 ${alert.service}: ліміт «${alert.usage.name}» використано на ${n(Math.floor((alert.usage.used / alert.usage.limit) * 100))} % — ${n(alert.usage.used)} з ${n(alert.usage.limit)} ${alert.usage.unit} за ${alert.period}.`;
     case 'recordings-stalled':
       return `🎙️ Озвучка ${alert.editionId} зупинилась: ${n(alert.runs)} запуски поспіль ${alert.cause === 'time-limit' ? 'не встигли записати все до ліміту часу' : 'не записали жодного слова'}. Знову спробує після зміни контенту або нового деплою.`;
+    case 'checks-failed':
+      return alert.checks === 'all'
+        ? '🛠️ Перевірка сповіщень упала цілком: цього запуску сповіщень не буде.'
+        : `🛠️ Перевірки сповіщень не спрацювали: ${alert.checks.join(', ')}. Поки вони не працюють, про ці проблеми сповіщень не буде.`;
   }
 }
 

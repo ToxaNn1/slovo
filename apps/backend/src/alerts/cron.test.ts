@@ -15,7 +15,7 @@ import { createFakePostHog } from '../analytics/fake-posthog';
 import { createDatabase } from '../database/database';
 import { silentLogger, testDatabaseUrl } from '../test-support';
 import { createAlertStore } from './alert-store';
-import { openBatchesOf } from './cron-command';
+import { openBatchesOf, runTold } from './cron-command';
 import { alertText } from './owner-chat';
 
 /**
@@ -224,8 +224,61 @@ describe('the Cron service', () => {
     run.sentry('crashFree', 99.4);
     run.failBatches();
     await run.run();
-    expect(run.alerts()).toEqual([{ kind: 'crash-free', percent: 99.4, threshold: 99.5 }]);
+    expect(run.alerts()).toEqual([
+      { kind: 'crash-free', percent: 99.4, threshold: 99.5 },
+      { kind: 'checks-failed', checks: ['batch-size'] },
+    ]);
     expect(run.failures).toEqual(['alert check batch-size failed']);
+  });
+
+  it('tells the owner of a check that throws once a Kyiv day, in words that name it', async () => {
+    const run = cron('2026-11-23T03:00:00Z');
+    run.failBatches();
+    await run.run();
+    run.at('2026-11-23T04:00:00Z');
+    await run.run();
+    expect(run.alerts()).toEqual([{ kind: 'checks-failed', checks: ['batch-size'] }]);
+    expect(alertText({ kind: 'checks-failed', checks: ['batch-size', 'ci-red'] })).toBe(
+      '🛠️ Перевірки сповіщень не спрацювали: batch-size, ci-red. Поки вони не працюють, про ці проблеми сповіщень не буде.',
+    );
+
+    run.at('2026-11-24T03:00:00Z');
+    await run.run();
+    expect(run.alerts()).toHaveLength(2);
+  });
+
+  it('tells the owner at once when the whole run fails, and still fails', async () => {
+    const sent: OwnerMessage[] = [];
+    const failures: string[] = [];
+    const failed = runTold({
+      monitor: { run: () => Promise.reject(new Error('connection refused')) },
+      chat: {
+        send: (message) => {
+          sent.push(message);
+          return Promise.resolve(true);
+        },
+      },
+      logFailure: (message) => failures.push(message),
+    });
+
+    await expect(failed).rejects.toThrow('connection refused');
+    expect(sent).toEqual([{ kind: 'alert', alert: { kind: 'checks-failed', checks: 'all' } }]);
+    expect(alertText({ kind: 'checks-failed', checks: 'all' })).toBe(
+      '🛠️ Перевірка сповіщень упала цілком: цього запуску сповіщень не буде.',
+    );
+    expect(failures).toEqual([]);
+  });
+
+  it('fails with the run’s own error when the chat fails too', async () => {
+    const failures: string[] = [];
+    const failed = runTold({
+      monitor: { run: () => Promise.reject(new Error('connection refused')) },
+      chat: { send: () => Promise.reject(new Error('no network')) },
+      logFailure: (message) => failures.push(message),
+    });
+
+    await expect(failed).rejects.toThrow('connection refused');
+    expect(failures).toEqual(['the owner was not told of the failed run']);
   });
 
   it('fires the batch alert once for a batch of 201 records, not for 200', async () => {

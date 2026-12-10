@@ -113,7 +113,11 @@ export function createMonitor({
     return days;
   }
 
-  /** The alerts of this run, each with the key that fires it once; a check that throws fires none. */
+  /**
+   * The alerts of this run, each with the key that fires it once. A check
+   * that throws fires none of its own; the run fires one that names the
+   * checks that threw, so the owner knows what is not watched.
+   */
   async function check(now: Date): Promise<[Alert, string][]> {
     const t = await settings.thresholds();
     const { day } = kyiv(now);
@@ -218,12 +222,21 @@ export function createMonitor({
     };
 
     const fired: [Alert, string][] = [];
+    const failed: string[] = [];
     for (const [name, run] of Object.entries(checks)) {
       try {
         fired.push(...(await run()));
       } catch (error) {
         logFailure(`alert check ${name} failed`, error);
+        failed.push(name);
       }
+    }
+    // Once a Kyiv day for the same checks: a check that stays broken tells daily, not hourly.
+    if (failed.length > 0) {
+      fired.push([
+        { kind: 'checks-failed', checks: failed },
+        `checks-failed:${failed.join(',')}:${day}`,
+      ]);
     }
     return fired;
   }

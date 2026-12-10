@@ -76,6 +76,14 @@ export type Alert =
       readonly editionId: string;
       readonly runs: number;
       readonly cause: 'nothing-made' | 'time-limit';
+    }
+  | {
+      /**
+       * Alert checks of a Cron run that threw, by name, so the problems they
+       * watch raise no alert; or `all`, when the run itself failed.
+       */
+      readonly kind: 'checks-failed';
+      readonly checks: readonly string[] | 'all';
     };
 
 /** Tells the owner of an Alert at once (Telegram in the backend). */
