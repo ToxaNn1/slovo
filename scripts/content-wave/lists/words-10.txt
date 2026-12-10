@@ -1,0 +1,16 @@
+# Wave #2640, words-10: <lemma> <category> <rarity>
+головництво history-antiquity 5
+грядущий language-speech 3
+дільчий language-speech 5
+завізник old-crafts 5
+захланник witty-insults 5
+золотопогонник military 5
+контерфект arts-culture 5
+посідач history-antiquity 5
+предсідник history-antiquity 5
+пригінчий old-crafts 5
+підофіцер military 4
+підтичка household-crafts 5
+скіпщик old-crafts 5
+тавлинка household-crafts 5
+христопродавець witty-insults 4

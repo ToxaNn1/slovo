@@ -1,0 +1,16 @@
+# Wave #2640, words-07: <lemma> <category> <rarity>
+адамашка household-crafts 5
+видець arts-culture 5
+вкоряти language-speech 5
+грезет household-crafts 5
+козолуп witty-insults 5
+огавний emotions-character 5
+посполу language-speech 5
+присоглашати language-speech 5
+салогуб witty-insults 4
+стійчик old-crafts 5
+уборзі language-speech 5
+цалівка old-crafts 5
+цукриця human-body 5
+шанька old-crafts 5
+їмость history-antiquity 5

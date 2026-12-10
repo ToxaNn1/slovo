@@ -1,0 +1,16 @@
+# Wave #2640, words-11: <lemma> <category> <rarity>
+голосівка language-speech 5
+карбівничий old-crafts 5
+компут military 5
+личман household-crafts 5
+мироїд witty-insults 5
+обичайний emotions-character 5
+охочекомонник military 5
+порфіроносець history-antiquity 5
+прогайка language-speech 5
+рата history-antiquity 3
+реформат history-antiquity 5
+стрийна folk-names 5
+трема arts-culture 4
+фрашка arts-culture 4
+інтересант history-antiquity 5

@@ -1,0 +1,16 @@
+# Wave #2640, words-04: <lemma> <category> <rarity>
+будучий language-speech 5
+бюргер history-antiquity 4
+дезидерат language-speech 5
+дідинець history-antiquity 5
+комбід history-antiquity 5
+купервас science 5
+нукер military 5
+поплужне history-antiquity 5
+прецизія science 5
+родиво human-body 5
+тестамент history-antiquity 4
+топір military 4
+тороплений emotions-character 5
+уложення history-antiquity 3
+хвижа nature-weather 4

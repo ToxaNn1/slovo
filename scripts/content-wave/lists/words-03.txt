@@ -1,0 +1,16 @@
+# Wave #2640, words-03: <lemma> <category> <rarity>
+богадільня history-antiquity 3
+дідовод old-crafts 5
+емансипантка history-antiquity 5
+запоїни arts-culture 5
+злотоглав household-crafts 5
+мюрид history-antiquity 5
+опостінь household-crafts 5
+оратай old-crafts 4
+перебієць military 5
+передвижник arts-culture 4
+пошум nature-weather 5
+преторій military 5
+протестація history-antiquity 5
+чиншовик history-antiquity 5
+ясачник history-antiquity 5

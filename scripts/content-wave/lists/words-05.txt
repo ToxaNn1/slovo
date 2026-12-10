@@ -1,0 +1,16 @@
+# Wave #2640, words-05: <lemma> <category> <rarity>
+гурка household-crafts 4
+елоквенція language-speech 5
+катеринщик arts-culture 5
+кутуляти human-body 5
+плазовитий witty-insults 5
+повитчик history-antiquity 5
+пробощ history-antiquity 5
+підкуркульник history-antiquity 4
+скіпець old-crafts 5
+узороччя arts-culture 5
+форналь old-crafts 5
+харалуг military 5
+шатний household-crafts 5
+шелудівка arts-culture 5
+імпет emotions-character 4

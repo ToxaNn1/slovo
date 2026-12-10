@@ -1,0 +1,15 @@
+# Wave #2640, words-12: <lemma> <category> <rarity>
+благосний emotions-character 5
+бігунка human-body 3
+важниця old-crafts 5
+гробівець history-antiquity 3
+легкодум witty-insults 5
+ломець human-body 5
+народовство history-antiquity 5
+невпокій emotions-character 5
+поличчя history-antiquity 5
+підповня nature-weather 5
+соняшниці human-body 5
+фоса military 4
+язичіє language-speech 5
+яриця household-crafts 5

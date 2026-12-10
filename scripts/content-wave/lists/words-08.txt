@@ -1,0 +1,16 @@
+# Wave #2640, words-08: <lemma> <category> <rarity>
+богохульник history-antiquity 5
+гаптар old-crafts 5
+гудець arts-culture 5
+доконувати emotions-character 5
+дівич history-antiquity 3
+муштарда household-crafts 5
+навильник household-crafts 5
+нобіль history-antiquity 5
+оркестріон arts-culture 5
+офіціаліст old-crafts 5
+повинуватися emotions-character 5
+приставник old-crafts 5
+станичник history-antiquity 5
+церковище history-antiquity 5
+інфлуенца human-body 5

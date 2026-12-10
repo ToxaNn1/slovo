@@ -1,0 +1,16 @@
+# Wave #2640, words-02: <lemma> <category> <rarity>
+візитатор history-antiquity 4
+мурзак history-antiquity 5
+пачкар old-crafts 5
+питимий emotions-character 5
+поваба emotions-character 5
+примир'я military 5
+сельбище history-antiquity 5
+скудельник old-crafts 5
+стратенець emotions-character 5
+сутерени household-crafts 4
+тарапата emotions-character 4
+тиляги military 5
+целулоїд technology 4
+цупечка household-crafts 5
+яничарка military 5

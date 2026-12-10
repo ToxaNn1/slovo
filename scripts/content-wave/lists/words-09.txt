@@ -1,0 +1,16 @@
+# Wave #2640, words-09: <lemma> <category> <rarity>
+батова old-crafts 5
+демено old-crafts 5
+дерга household-crafts 5
+зауряд language-speech 5
+збитень household-crafts 5
+ландрагон military 5
+латинник history-antiquity 5
+обіхідчастий household-crafts 5
+опріснок household-crafts 5
+присівок old-crafts 5
+сміхотворець arts-culture 5
+угурний witty-insults 5
+філігранологія science 5
+чепелик household-crafts 4
+яломок household-crafts 5

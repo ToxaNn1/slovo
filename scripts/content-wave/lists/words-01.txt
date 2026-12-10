@@ -1,0 +1,16 @@
+# Wave #2640, words-01: <lemma> <category> <rarity>
+абшитувати history-antiquity 5
+бабизна history-antiquity 5
+вишинк history-antiquity 5
+галівник old-crafts 5
+забродчик old-crafts 5
+заговір arts-culture 5
+квасець folk-names 5
+напришкуватий witty-insults 5
+оптимат history-antiquity 5
+пообіддя nature-weather 3
+підгороддя history-antiquity 5
+регіментар military 5
+робітфак history-antiquity 4
+сальва military 4
+сильветка arts-culture 5

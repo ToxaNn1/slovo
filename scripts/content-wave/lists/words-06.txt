@@ -1,0 +1,16 @@
+# Wave #2640, words-06: <lemma> <category> <rarity>
+карунка household-crafts 5
+козакин household-crafts 5
+комонь military 4
+ліверант old-crafts 5
+мазепинець history-antiquity 4
+осадництво history-antiquity 5
+поспів'я arts-culture 5
+придверник old-crafts 5
+підканцелярист history-antiquity 5
+робкор history-antiquity 5
+сопух household-crafts 5
+соцький history-antiquity 4
+судище history-antiquity 5
+сценаріус arts-culture 5
+чвірка household-crafts 5
