@@ -34,9 +34,12 @@ export interface KeyedOptions<T> extends PickedOptions<T> {
 /**
  * Up to `count` Distractors for the right option, each the first offer of a
  * group (one Entry's offers, best first), taken in the groups' order, whose
- * key is no option's nor one of `taken`, and that no such key rules out;
- * with `apart`, one a few letters apart from an option (see `nearlyAlike`)
- * only when no other group is left. Fewer when the groups run out.
+ * key is no option's nor one of `taken`, and that no such key rules out.
+ * Only when no other group is left, one a few letters apart from an option
+ * with `apart` (see `nearlyAlike`), or one `shunned` beside the Distractors
+ * picked before it, such as one that shares a root with an option. Fewer
+ * when the groups run out. Each group is read once, as far as the pick
+ * needs, though a second pass goes over them again.
  */
 export function pickDistractors<T extends Offer>(
   rightKey: string,
@@ -45,14 +48,23 @@ export function pickDistractors<T extends Offer>(
     taken = [],
     count = ROUND_OPTIONS - 1,
     apart = false,
-  }: { readonly taken?: Iterable<string>; readonly count?: number; readonly apart?: boolean } = {},
+    shunned,
+  }: {
+    readonly taken?: Iterable<string>;
+    readonly count?: number;
+    readonly apart?: boolean;
+    readonly shunned?: (offer: T, picked: readonly T[]) => boolean;
+  } = {},
 ): T[] {
   const keys = new Set([rightKey, ...taken]);
   const optionKeys = [rightKey];
   const picked: T[] = [];
-  const all = apart ? Array.from(groups) : groups;
+  const all = readOnce(groups);
   const chosen = new Set<number>();
-  for (const closeToo of apart ? [false, true] : [true]) {
+  const picky = (offer: T) =>
+    (apart && optionKeys.some((option) => nearlyAlike(option, offer.key))) ||
+    shunned?.(offer, picked) === true;
+  for (const pickyPass of apart || shunned !== undefined ? [true, false] : [false]) {
     if (picked.length === count) break;
     let index = -1;
     for (const group of all) {
@@ -62,8 +74,7 @@ export function pickDistractors<T extends Offer>(
         ({ key, ruledOutBy }) =>
           !keys.has(key) && (ruledOutBy === undefined || !keys.has(ruledOutBy)),
       );
-      if (offer === undefined) continue;
-      if (!closeToo && optionKeys.some((option) => nearlyAlike(option, offer.key))) continue;
+      if (offer === undefined || (pickyPass && picky(offer))) continue;
       chosen.add(index);
       keys.add(offer.key);
       optionKeys.push(offer.key);
@@ -73,6 +84,31 @@ export function pickDistractors<T extends Offer>(
     }
   }
   return picked;
+}
+
+/** The items, each drawn from the source once, as far as the furthest pass over them reads. */
+function readOnce<T>(source: Iterable<T>): Iterable<T> {
+  const read: T[] = [];
+  const iterator = source[Symbol.iterator]();
+  let done = false;
+  return {
+    *[Symbol.iterator]() {
+      for (let place = 0; ; place += 1) {
+        if (place < read.length) {
+          yield* read.slice(place, place + 1);
+          continue;
+        }
+        if (done) return;
+        const step = iterator.next();
+        if (step.done === true) {
+          done = true;
+          return;
+        }
+        read.push(step.value);
+        yield step.value;
+      }
+    },
+  };
 }
 
 /**

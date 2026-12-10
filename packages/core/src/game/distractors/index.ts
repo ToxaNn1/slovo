@@ -15,6 +15,7 @@ export {
   type KeyedOptions,
   type PickedOptions,
 } from './pick';
+export { holdsRootOf, lengthsFit, nearlySame, sharesRoot } from './kinship';
 export { standardFormOf } from './standard-form';
 export type { DistractorTraits } from './grammar';
 
@@ -31,11 +32,14 @@ export function pickOptions<T>(
     ruledOutBy,
     taken,
     count = ROUND_OPTIONS - 1,
+    shunned,
   }: {
     readonly keyOf: (value: T) => string;
     readonly ruledOutBy?: (value: T) => string;
     readonly taken?: Iterable<string>;
     readonly count?: number;
+    /** Whether a candidate is taken only when nothing else is left, beside the Distractors picked so far (see `pickDistractors`). */
+    readonly shunned?: (value: T, picked: readonly T[]) => boolean;
   },
   random: Random,
 ): PickedOptions<T> | undefined {
@@ -50,6 +54,15 @@ export function pickOptions<T>(
   const picked = pickDistractors(keyOf(right), groups(), {
     count,
     ...(taken === undefined ? {} : { taken }),
+    ...(shunned === undefined
+      ? {}
+      : {
+          shunned: ({ value }: { readonly value: T }, picked: readonly { readonly value: T }[]) =>
+            shunned(
+              value,
+              picked.map((each) => each.value),
+            ),
+        }),
   });
   return optionsOf(
     right,

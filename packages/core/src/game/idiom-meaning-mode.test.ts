@@ -281,7 +281,11 @@ describe('the Distractors of «Фразеологізми»', () => {
       return round.options.map(({ text }) => text);
     });
 
-  const proverbs = ['a', 'b', 'c', 'd'].map((name) => idiom(`i_proverb${name}`, 'proverb'));
+  /** Proverbs of meanings that read apart, so none is kept back as reading like another. */
+  const proverbs = ['walking', 'running', 'sitting', 'eating'].map((name) => ({
+    ...idiom(`i_proverb${name}`, 'proverb'),
+    primaryDefinition: `${name} proverb`,
+  }));
   const idioms = ['a', 'b', 'c', 'd', 'e'].map((name) => idiom(`i_idiom${name}`));
   const [asked, ...otherProverbs] = proverbs;
   if (asked === undefined) throw new Error('No proverb to ask');
@@ -323,6 +327,44 @@ describe('the Distractors of «Фразеологізми»', () => {
       expect(offered).toHaveLength(4);
       expect(new Set(offered).size).toBe(4);
       expect(offered).not.toContain('meaning idioma');
+    }
+  });
+
+  it('offer no two meanings that read as one while others are left (QA 10.12)', () => {
+    const named = (name: string, primaryDefinition: string) => ({
+      ...idiom(`i_${name}`),
+      primaryDefinition,
+    });
+    const answer = named('asked', 'Дуже швидко бігти.');
+    const one = named('one', 'Нічого не робити.');
+    const twin = named('twin', 'Нічого не робити зовсім.');
+    const rest = [named('x', 'Сильно сердитися.'), named('y', 'Говорити неправду.')];
+
+    for (const offered of meaningsOffered(answer, [one, twin, ...rest])) {
+      expect(offered?.filter((text) => text.startsWith('Нічого'))).toHaveLength(1);
+    }
+  });
+
+  it('offer meanings of a length like the right one’s while others are left (QA 10.12)', () => {
+    const named = (name: string, primaryDefinition: string) => ({
+      ...idiom(`i_${name}`),
+      primaryDefinition,
+    });
+    const answer = named(
+      'asked',
+      'Говорити багато й порожньо, не кажучи нічого путнього, аби лише згаяти час.',
+    );
+    const short = ['Брехати.', 'Лінуватися.', 'Сердитися.'].map((text, index) =>
+      named(`short${String(index)}`, text),
+    );
+    const long = [
+      'Робити щось марне, від чого нікому немає жодної користі, лише втрата сил.',
+      'Бути вкрай здивованим чимось несподіваним, аж не знайти слів у відповідь.',
+      'Жити в достатку й не знати клопоту, маючи все потрібне для щасливого життя.',
+    ].map((text, index) => named(`long${String(index)}`, text));
+
+    for (const offered of meaningsOffered(answer, [...short, ...long])) {
+      for (const text of offered ?? []) expect(text.length).toBeGreaterThan(50);
     }
   });
 

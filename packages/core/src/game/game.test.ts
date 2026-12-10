@@ -1339,7 +1339,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
   });
 
   it('marks the Tip of a wrong answer «Не знаю», and leaves a Tip answered right unmarked', async () => {
-    const app = await runWith({ seed: 3 });
+    const app = await runWith({ seed: 1 });
 
     const played = await playAll(app, ['t_time', 't_greet', 't_comma']);
 

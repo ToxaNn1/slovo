@@ -1,5 +1,5 @@
 import type { GameMode } from './game-mode';
-import { guessWord } from './guess-word';
+import { definitionPicksAsk, guessWord } from './guess-word';
 
 /** How long a Game of «На час» lasts, in milliseconds of play (ADR 0197). */
 const TIMED_GAME_LENGTH = 60_000;
@@ -20,5 +20,6 @@ export const timedMode: GameMode = {
   timeLimit: TIMED_GAME_LENGTH,
   movesOn: true,
   isOn: (edition) => edition.isFeatureEnabled('gameTimed'),
+  asks: definitionPicksAsk,
   buildRound: (input) => guessWord.buildRound({ ...input, round: 1 }),
 };

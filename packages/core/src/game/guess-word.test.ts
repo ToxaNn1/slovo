@@ -48,10 +48,24 @@ describe('a Word Round of «Вгадай слово»', () => {
   const bandura = word('w_бандура', { primaryDefinition: 'A string instrument.' });
   const eligible = [kobza, bandura, ...fillers];
 
-  it('puts a gap in an Example where the Lemma comes again only inside a longer word', () => {
-    expect(roundFor(kobza, eligible, { round: 6 })).toMatchObject({
-      form: 'pick',
-      prompt: 'Грала …, а кобзар мовчав.',
+  it('puts no gap in an Example that holds the Lemma again in another word of its root (QA 10.12)', () => {
+    const content = pickOf(roundFor(kobza, eligible, { round: 6 }));
+
+    expect(content.prompt).toBe('A string instrument.');
+    expect(content.labelKind).toBeUndefined();
+  });
+
+  it('puts a gap in the first Example that holds the Lemma once and no other word of its root', () => {
+    const twice = word('w_кобза', {
+      examples: [
+        { text: 'Грала кобза, а кобзар мовчав.' },
+        { text: 'Стара кобза висіла на стіні.' },
+      ],
+      primaryDefinition: 'A string instrument.',
+    });
+
+    expect(roundFor(twice, [twice, bandura, ...fillers], { round: 6 })).toMatchObject({
+      prompt: 'Стара … висіла на стіні.',
       labelKind: 'gap',
     });
   });
@@ -88,6 +102,57 @@ describe('the Word Distractors of «Вгадай слово»', () => {
     ];
 
     for (const seed of SEEDS) expect(roundFor(answer, eligible, { seed })).toBeUndefined();
+  });
+});
+
+describe('the Words «Вгадай слово» asks (QA 10.12)', () => {
+  it.each([
+    'pronoun',
+    'numeral',
+    'preposition',
+    'conjunction',
+    'particle',
+    'interjection',
+  ] as const)('never asks a %s, too few of which make Distractors', (partOfSpeech) => {
+    const asked = word('w_дастьбі', { partOfSpeech });
+
+    expect(guessWord.asks?.(asked, testEdition())).toBe(false);
+    expect(timedMode.asks?.(asked, testEdition())).toBe(false);
+    expect(survivalMode.asks?.(asked, testEdition())).toBe(false);
+  });
+
+  it.each(['noun', 'verb', 'adjective', 'adverb'] as const)('asks a %s', (partOfSpeech) => {
+    const asked = word('w_кобза', { partOfSpeech });
+
+    expect(guessWord.asks?.(asked, testEdition())).toBe(true);
+    expect(timedMode.asks?.(asked, testEdition())).toBe(true);
+    expect(survivalMode.asks?.(asked, testEdition())).toBe(true);
+  });
+});
+
+describe('the Word Distractors that share a root (QA 10.12)', () => {
+  const kin = ['епонім', 'гідронім', 'антропонім'].map((lemma) => word(`w_${lemma}`));
+
+  it('offer none that shares a root with the answer while others are left', () => {
+    const answer = word('w_ойконім');
+    for (const seed of SEEDS) {
+      const texts = textsOf(roundFor(answer, [answer, ...kin, ...fillers], { seed }));
+      expect(texts.filter((text) => text.includes('онім'))).toHaveLength(1);
+    }
+  });
+
+  it('offer no two that share a root while others are left', () => {
+    const answer = word('w_кобза');
+    for (const seed of SEEDS) {
+      const texts = textsOf(roundFor(answer, [answer, ...kin, ...fillers], { seed }));
+      expect(texts.filter((text) => text.includes('онім')).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('offer them still when nothing else is left', () => {
+    const answer = word('w_ойконім');
+    for (const seed of SEEDS)
+      expect(textsOf(roundFor(answer, [answer, ...kin], { seed }))).toHaveLength(4);
   });
 });
 

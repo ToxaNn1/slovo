@@ -155,6 +155,35 @@ describe('the Distractors a pick keeps apart', () => {
     },
   );
 
+  it('takes an offer it shuns beside the options only when nothing else is left', () => {
+    const shunned = ({ key }: { key: string }, picked: readonly { key: string }[]) =>
+      [key, ...picked.map((each) => each.key)].filter((each) => each.startsWith('x')).length > 1;
+    expect(
+      pickDistractors('a', offers('x1', 'x2', 'b', 'x3', 'c'), { shunned }).map(({ key }) => key),
+    ).toEqual(['x1', 'b', 'c']);
+    expect(
+      pickDistractors('a', offers('x1', 'x2', 'b'), { shunned }).map(({ key }) => key),
+    ).toEqual(['x1', 'b', 'x2']);
+  });
+
+  it('reads the groups once, though it goes over them twice', () => {
+    let read = 0;
+    function* groups() {
+      for (const key of ['x1', 'x2', 'b']) {
+        read += 1;
+        yield [{ key }];
+      }
+    }
+    const shunned = ({ key }: { key: string }, picked: readonly { key: string }[]) =>
+      key.startsWith('x') && picked.some((each) => each.key.startsWith('x'));
+    expect(pickDistractors('a', groups(), { shunned }).map(({ key }) => key)).toEqual([
+      'x1',
+      'b',
+      'x2',
+    ]);
+    expect(read).toBe(3);
+  });
+
   it('takes the first free offer of each group, never two of one group', () => {
     const groups = [[{ key: 'a' }, { key: 'b' }], [{ key: 'b' }, { key: 'c' }], [{ key: 'd' }]];
     expect(pickDistractors('a', groups).map(({ key }) => key)).toEqual(['b', 'c', 'd']);
