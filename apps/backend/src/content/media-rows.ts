@@ -70,7 +70,9 @@ export function createMediaRows({ database, clock }: { database: Database; clock
 
   /**
    * Runs the write under the Edition's write lock, the one content writes
-   * take, and raises the content version once when it changed a row.
+   * take, and raises the content version once when it changed a row or a
+   * Word's «needs new Recordings» flag: the Content snapshot kept per version
+   * holds both.
    */
   function write(
     editionId: string,
@@ -142,10 +144,19 @@ export function createMediaRows({ database, clock }: { database: Database; clock
         for (const file of word.files) {
           if (await saveRecordingRow(tx, editionId, file, version, now)) changed = true;
         }
-        await tx
+        // The flag is content of the snapshot: clearing it is a change with no new row too.
+        const cleared = await tx
           .update(contentWords)
           .set({ needsNewRecording: false })
-          .where(and(eq(contentWords.editionId, editionId), eq(contentWords.id, word.wordId)));
+          .where(
+            and(
+              eq(contentWords.editionId, editionId),
+              eq(contentWords.id, word.wordId),
+              eq(contentWords.needsNewRecording, true),
+            ),
+          )
+          .returning({ id: contentWords.id });
+        if (cleared.length > 0) changed = true;
       }
       for (const file of illustrations) {
         if ((await liveWord(file.wordId)) === undefined) continue;

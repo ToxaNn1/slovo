@@ -172,4 +172,64 @@ describe('importing a content snapshot into the database', () => {
     ]);
     expect(snapshot.needsNewRecording).toEqual(['w_009orq']);
   });
+
+  // Review 10.12: the flag is content of the snapshot, so clearing it alone is a write of a new version.
+  it('raises the content version when saved Recordings only clear «needs new Recordings», so the snapshot kept drops the Word', async () => {
+    const { client, importSnapshot, database } = testApp();
+    const rows = createMediaRows({ database, clock: systemClock });
+    const file = {
+      wordId: 'w_009orq',
+      narratorVoice: 'oksana',
+      recordingKind: 'plain',
+      hash: 'd'.repeat(64),
+      size: 7000,
+      durationMs: 900,
+    } as const;
+    await importSnapshot('uk', editionDir, seed, { override: true });
+    await rows.saveRecording('uk', file);
+    await importSnapshot(
+      'uk',
+      editionDir,
+      { ...seed, needsNewRecording: ['w_009orq'] },
+      { override: true },
+    );
+    const waiting = await client.content.snapshot({ editionId: 'uk' });
+    const word = seed.words.find(({ id }) => id === 'w_009orq');
+
+    // The files the Word has already: no media row changes.
+    const saved = await rows.saveRecordings(
+      'uk',
+      [
+        {
+          wordId: 'w_009orq',
+          read: { lemma: word?.lemma ?? '', stress: word?.stress ?? [] },
+          files: [file],
+        },
+      ],
+      systemClock.now(),
+    );
+
+    expect(waiting.needsNewRecording).toEqual(['w_009orq']);
+    expect(waiting.recordings.filter(({ hash }) => hash === file.hash)).toMatchObject([
+      { wordId: 'w_009orq', retired: false },
+    ]);
+    expect(saved).toMatchObject({ ok: true, contentVersion: waiting.contentVersion + 1 });
+    const after = await client.content.snapshot({ editionId: 'uk' });
+    expect(after.needsNewRecording).toEqual([]);
+    expect(after.recordings).toEqual(waiting.recordings);
+
+    // Saved once more, nothing is left to change: the version stands.
+    const again = await rows.saveRecordings(
+      'uk',
+      [
+        {
+          wordId: 'w_009orq',
+          read: { lemma: word?.lemma ?? '', stress: word?.stress ?? [] },
+          files: [file],
+        },
+      ],
+      systemClock.now(),
+    );
+    expect(again).toMatchObject({ ok: true, contentVersion: waiting.contentVersion + 1 });
+  });
 });
