@@ -239,6 +239,23 @@ describe('the Feed Notices on the Feed', () => {
     expect(within(card).getByText(day1.title, hidden)).toBeTruthy();
   });
 
+  it('never brings the first-week card closed with «Зрозуміло» back once the reader hides the next Entry (QA 10.12)', async () => {
+    await open(
+      { onboardingFinished: '2026-10-28T08:00:00Z', firstWeekFrom: '2026-10-28' },
+      { words: [word('w_tykhyi', 'тихий'), word('w_smilyvyi', 'сміливий')] },
+    );
+    await openApp();
+    await swipeTo(screen.getByTestId('feed-notice-firstWeek', hidden));
+    expect(screen.queryByTestId('feed-notice-firstWeek')).not.toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('feed-notice-firstWeek-action')));
+    const next = composition.feed.cards[composition.feed.position]?.entryId;
+    if (next === undefined) throw new Error('No Entry after the first-week card.');
+    await settle(() => composition.hide({ kind: 'entry', entryId: next }));
+
+    expect(screen.queryByTestId('feed-notice-firstWeek')).toBeNull();
+  });
+
   it('shows a reader past the first week with no other notice due only the Daily Goal later question', async () => {
     await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
     await openApp();

@@ -26,6 +26,13 @@ const DRAG = { undecided: 0, page: 1, scroll: 2 } as const;
 /** How close to an end of its scroll, in points, a page counts as at that end. */
 const SCROLL_EDGE = 1;
 
+/**
+ * How far, in points, a drag that was to scroll the page goes with no scroll
+ * coming of it before it turns the page instead: a page measured taller than
+ * its view whose content does not move (QA 10.12, the Word of the Day's card).
+ */
+const STALLED_SCROLL = 48;
+
 /** The pager's swipe, and what it shares with the pages' scroll views. */
 export interface PagerSwipe {
   readonly pan: PanGesture;
@@ -35,6 +42,8 @@ export interface PagerSwipe {
   readonly turning: SharedValue<boolean>;
   /** The height of a page, which the swipe measures its drag against. */
   readonly pageHeight: SharedValue<number>;
+  /** Whether a page's content scrolled since the drag started. */
+  readonly scrolled: SharedValue<boolean>;
 }
 
 /**
@@ -61,6 +70,7 @@ export function useVerticalPagerSwipe<Item>({
   const turnFrom = useSharedValue(0);
   const scrolls = useSharedValue<Record<number, PageScroll>>({});
   const turning = useSharedValue(false);
+  const scrolled = useSharedValue(false);
 
   // Gesture Handler asks for a memoised config: a new one on each render
   // sends the gesture's worklets to the UI thread again. A config built
@@ -79,6 +89,7 @@ export function useVerticalPagerSwipe<Item>({
         'worklet';
         dragStart.value = position.value;
         drag.value = DRAG.undecided;
+        scrolled.value = false;
       },
       onUpdate: ({ translationY }) => {
         'worklet';
@@ -91,6 +102,15 @@ export function useVerticalPagerSwipe<Item>({
           drag.value = atEnd ? DRAG.page : DRAG.scroll;
           turnFrom.value = translationY;
           turning.value = atEnd;
+        } else if (
+          drag.value === DRAG.scroll &&
+          !scrolled.value &&
+          Math.abs(translationY - turnFrom.value) >= STALLED_SCROLL
+        ) {
+          // The content did not move: the page's scroll was measured past what it can scroll.
+          drag.value = DRAG.page;
+          turnFrom.value = translationY;
+          turning.value = true;
         }
         if (drag.value !== DRAG.page) return;
         const dragged = dragStart.value - (translationY - turnFrom.value) / pageHeight.value;
@@ -132,6 +152,7 @@ export function useVerticalPagerSwipe<Item>({
     pageHeight,
     position,
     reduceMotion,
+    scrolled,
     scrolls,
     testID,
     turn,
@@ -140,5 +161,5 @@ export function useVerticalPagerSwipe<Item>({
     turning,
   ]);
   const pan = usePanGesture(panConfig);
-  return { pan, scrolls, turning, pageHeight };
+  return { pan, scrolls, turning, pageHeight, scrolled };
 }

@@ -103,6 +103,24 @@ describe('The first week', () => {
     expect(await firstWeekDayOn(records, '2026-11-03')).toBe(2);
   });
 
+  it('never brings a closed card back when the reader hides the Entry after it (QA 10.12)', async () => {
+    const records = await newReader('2026-11-02');
+    const app = await run({ records, on: '2026-11-02' });
+    await firstCards(app.feed, 3);
+    await app.feed.show(0);
+    await app.feed.show(1);
+    app.advance(1000);
+    await app.feed.show(2);
+    const onScreen = app.feed.cards[2]?.entryId;
+    if (onScreen === undefined) throw new Error('No Entry on the third card.');
+
+    await app.hide({ kind: 'entry', entryId: onScreen });
+    await firstCards(app.feed, app.feed.position + 3);
+
+    const after = app.feed.cards.slice(app.feed.position);
+    expect(after.some((card) => card.kind === 'notice' && card.notice === 'firstWeek')).toBe(false);
+  });
+
   it('gives an existing reader, who finished the onboarding before it, no card', async () => {
     const records = new Map<string, string>();
     await run({ records, on: '2026-10-20' });
