@@ -8,6 +8,7 @@ New Words come from the Word conveyor on the Mac, not from a wave: `pnpm content
 
 - **Start.** `pnpm content conveyor words --edition uk --target 150` (`--chunk`, `--pos`, `--rarity` and `--rounds` as `source:lemmas` and the gate take them). It reads the Агент token and the backend URL from `~/projects/SLOVO/.env`. One conveyor runs per machine.
 - **Stop.** Ctrl-C: the current stage finishes and the state is written. The run stops by itself on `UNAUTHORIZED`, on goroh failing for more than half of a chunk, or at the subscription's limit, and prints why.
+- **Several machines.** One conveyor runs per machine, and a machine leaves out only its own runs' picks; the snapshot holds live Words, not held Drafts. So parallel waves (the Mac and cloud sessions) each get their own letters with `--letters` and an `--exclude` file of the Lemmas held but not yet published, and resume with the same flags.
 - **Resume.** The same command: the last run that has not ended goes on from where each chunk stopped, and nothing is fetched, rewritten or added twice. Its folder, `tools/sourcing/review/conveyor/<run>/`, keeps every dropped Lemma with its reason.
 - **After.** The owner reads and publishes each `conveyor <run> chunk <k>` Batch in the Черга контенту.
 
