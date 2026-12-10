@@ -78,6 +78,7 @@ import {
   fetchPage,
   formSuggester,
   loadHeadwords,
+  loadSumArticles,
   POLITE_INTERVAL_MS,
   PoliteClient,
   systemClock,
@@ -512,6 +513,14 @@ async function runGate(
       folder: drafts,
       out,
       client: politeClient(options.cache),
+      // Drafts `source:words` read from the pinned СУМ-11 dump are verified against it, as in the conveyor.
+      sumArticle: await loadSumArticles({
+        cacheDir: options.cache === undefined ? defaultCacheDir() : here(options.cache),
+        download: fetchBytes,
+        log: (line) => {
+          terminal.problem(line);
+        },
+      }),
     });
     return printGate(result);
   }
