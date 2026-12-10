@@ -203,6 +203,37 @@ describe('sourceSynonyms', () => {
     expect(draft?.flags.map((flag) => flag.kind)).toEqual(['existing-entry']);
   });
 
+  it('drafts a ready row when its dominant is only the Lemma of a Word', async () => {
+    const mzhychka = { ...mrjaka, id: 'w_mzhychka', lemma: 'мжичка' };
+    const { result } = await run('мжичка\n', editionWith({ w_mzhychka: mzhychka }));
+
+    const draft = lemmasOf(result)[0]?.drafts[0];
+    expect(draft).toMatchObject({ ready: true, issues: [], flags: [] });
+  });
+
+  it('flags a row whose dominant is a member of a Synonym Row the Edition has', async () => {
+    const existing = {
+      id: 'r_exist2',
+      dominant: { text: 'дощ', stress: [1] },
+      meaning: 'Атмосферні опади у вигляді крапель води.',
+      members: ['злива', 'мжичка', 'мряка', 'сльота', 'хлющ'].map((text) => ({
+        text,
+        stress: [1],
+      })),
+      sources: [{ title: 'Тестове джерело' }],
+    };
+    const { result } = await run('мжичка\n', editionWith({ r_exist2: existing }));
+
+    const draft = lemmasOf(result)[0]?.drafts[0];
+    expect(draft?.ready).toBe(false);
+    expect(draft?.flags).toEqual([
+      {
+        kind: 'existing-entry',
+        message: '"мжичка" is already a Synonym Row of the Edition: r_exist2',
+      },
+    ]);
+  });
+
   it('refuses a bad line before anything is fetched', async () => {
     const { result, requests } = await run('мжичка:0\nкосий:два\n');
 

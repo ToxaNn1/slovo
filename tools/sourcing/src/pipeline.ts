@@ -314,22 +314,29 @@ export function entriesByText(texts: readonly EntryText[]): (text: string) => re
 }
 
 /**
- * The Entries of an Edition a new draft would repeat, of any kind and Retired
- * or not: those with its text, but of the Words only one with its primary
- * Definition too when the draft is a Word.
+ * The Entries of an Edition a new draft would repeat, Retired or not. A
+ * Synonym Row repeats only a Synonym Row that has its dominant as dominant or
+ * member. Any other draft repeats the Entries of any kind with its text, but
+ * of the Words only one with its primary Definition too when the draft is a Word.
  */
 function entriesTaking(
   texts: readonly EntryText[],
 ): (entryKind: EntryKind, summary: DraftSummary) => readonly EntryText[] {
   const byText = entriesByText(texts);
-  return (entryKind, summary) =>
-    byText(summary.text).filter(
+  const synonymRows = texts.filter((entry) => entry.kind === 'synonymRow');
+  return (entryKind, summary) => {
+    if (entryKind === 'synonymRow') {
+      const key = matchKey(summary.text);
+      return synonymRows.filter((row) => [row.text, ...row.forms].some((t) => matchKey(t) === key));
+    }
+    return byText(summary.text).filter(
       (entry) =>
         entryKind !== 'word' ||
         entry.kind !== 'word' ||
         draftKey('word', { text: entry.text, definition: entry.primaryDefinition }) ===
           draftKey('word', summary),
     );
+  };
 }
 
 /** What two drafts of one run are one Entry by: a Word's Lemma and primary Definition, any other's text. */
