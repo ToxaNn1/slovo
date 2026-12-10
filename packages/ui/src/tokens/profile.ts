@@ -650,6 +650,10 @@ export const profileTypeRoles = {
   ladderCaption: withTextSize('number', role('ui', '600', 12, 14)),
   /** The Profile's giant red Streak, set solid as on `SlovoApp` profile (60/.9). */
   profileStreak: withTextSize('fixed', role('word', '900', 60, 54, -2)),
+  /** The Best Streak's number in its tile beside the giant Streak: `screenTitle` that keeps its size, so the tile keeps its box. */
+  profileRecordNumber: withTextSize('fixed', role('word', '900', 26, 26, -1, 'uppercase')),
+  /** «РЕКОРД» under the Best Streak's number: `eyebrow` that keeps its size inside the tile. */
+  profileRecordLabel: withTextSize('fixed', role('word', '700', 12, 14.2, 2, 'uppercase')),
   /** «Відзнаки» over the Profile's Badges (`SlovoApp` profile). */
   profileBadgesHeading: role('word', '800', 15, 15),
   /** The words beside the Profile's giant Streak. */

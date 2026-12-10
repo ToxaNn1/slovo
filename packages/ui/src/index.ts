@@ -232,6 +232,7 @@ export {
   STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
+  roleTextSize,
   type ColorScheme,
   type DesignTokens,
   type ShareCardFormat,

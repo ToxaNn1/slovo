@@ -7,7 +7,7 @@ import {
   SearchField,
   SearchLabel,
   SearchSuggestions,
-  fontScaleCap,
+  roleTextSize,
   minTouchTarget,
   space,
   typeStyle,
@@ -175,7 +175,7 @@ function SearchHeader({
       >
         {/* Capped as the field is, so at the largest text size the field keeps its row (#2257). */}
         <Text
-          maxFontSizeMultiplier={fontScaleCap.text}
+          {...roleTextSize('searchCancel')}
           numberOfLines={1}
           style={[typeStyle('searchCancel', tokens), { color: tokens.colors.ink }]}
         >

@@ -18,7 +18,7 @@ import {
   useEdition,
   useTokens,
   type RarityTestQuestion,
-  fontScaleCap,
+  roleTextSize,
   DigitText,
 } from '@slovo/ui';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
@@ -210,7 +210,7 @@ function Title({ children }: { children: string }) {
     <Text
       accessibilityRole="header"
       {...voice}
-      maxFontSizeMultiplier={fontScaleCap.number}
+      {...roleTextSize('stepTitle')}
       style={[typeStyle('stepTitle', tokens), { color: colors.ink }]}
     >
       {children}
@@ -267,7 +267,7 @@ function Subtitle({ children }: { children: string }) {
   return (
     <Text
       {...voice}
-      maxFontSizeMultiplier={fontScaleCap.text}
+      {...roleTextSize('stepText')}
       style={[typeStyle('stepText', tokens), { color: colors.muted }]}
     >
       {children}
@@ -746,13 +746,13 @@ function DailyGoalStep({
                 }}
               >
                 <DigitText
-                  maxFontSizeMultiplier={fontScaleCap.number}
+                  {...roleTextSize('goalNumber')}
                   style={[typeStyle('goalNumber', tokens), { color: ink }]}
                 >
                   {String(goal)}
                 </DigitText>
                 <Text
-                  maxFontSizeMultiplier={fontScaleCap.text}
+                  {...roleTextSize('goalUnit')}
                   style={[typeStyle('goalUnit', tokens), { color: ink }]}
                 >
                   {strings.dailyGoal.unit}

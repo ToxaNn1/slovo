@@ -13,7 +13,7 @@ import {
   BadgeGrid,
   BreakCard,
   fill,
-  fontScaleCap,
+  roleTextSize,
   LevelCard,
   LevelLadder,
   NameSheet,
@@ -334,7 +334,7 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
     <View style={styles.streak}>
       <Text
         testID="profile-streak"
-        maxFontSizeMultiplier={1}
+        {...roleTextSize('profileStreak')}
         style={[typeStyle('profileStreak', tokens), { color: colors.accent }]}
       >
         {String(streak)}
@@ -343,7 +343,7 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
         {...voice}
         testID="profile-streak-words"
         // A heading beside the giant number: at a large text size it stops growing, so «поспіль» stays whole.
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('profileStreakLabel')}
         style={[typeStyle('profileStreakLabel', tokens), styles.streakWords, { color: colors.ink }]}
       >
         {onTwoLines(count(words.streak, streak))}
@@ -358,14 +358,14 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
         >
           <View style={[styles.recordFace, { backgroundColor: colors.tile }]}>
             <Text
-              maxFontSizeMultiplier={1}
-              style={[typeStyle('screenTitle', tokens), { color: colors.ink }]}
+              {...roleTextSize('profileRecordNumber')}
+              style={[typeStyle('profileRecordNumber', tokens), { color: colors.ink }]}
             >
               {String(bestStreak)}
             </Text>
             <Text
-              maxFontSizeMultiplier={1}
-              style={[typeStyle('eyebrow', tokens), { color: colors.muted }]}
+              {...roleTextSize('profileRecordLabel')}
+              style={[typeStyle('profileRecordLabel', tokens), { color: colors.muted }]}
             >
               {strings.record}
             </Text>

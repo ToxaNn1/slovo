@@ -1,6 +1,7 @@
 import {
   BackHeader,
   Button,
+  roleTextSize,
   rowPadding,
   scrollToTopRoom,
   space,
@@ -156,8 +157,7 @@ function HiddenRow({
       <View style={styles.names}>
         <Text
           {...voice}
-          // A name stops growing at 1.3×, so it never breaks a word.
-          maxFontSizeMultiplier={1.3}
+          {...roleTextSize('hiddenName')}
           style={[typeStyle('hiddenName', tokens), { color: colors.ink }]}
         >
           {name}

@@ -4,7 +4,7 @@ import {
   BadgeGrid,
   fill,
   space,
-  fontScaleCap,
+  roleTextSize,
   typeStyle,
   useEdition,
   useTokens,
@@ -73,7 +73,7 @@ function BadgesCount() {
       testID="badges-count"
       numberOfLines={1}
       // Beside the title it stops growing at 1.3×, so the title keeps the room for whole words.
-      maxFontSizeMultiplier={fontScaleCap.number}
+      {...roleTextSize('progressCount')}
       style={[typeStyle('progressCount', tokens), styles.count, { color: tokens.colors.muted }]}
     >
       {fill(strings.earnedOf, {
