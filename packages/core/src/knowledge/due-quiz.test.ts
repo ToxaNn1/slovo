@@ -192,6 +192,30 @@ describe('the Due Quiz', () => {
     expect(app.knowledge.state.shown.get('w_n1')).toBe('unknown');
   });
 
+  it('marks the Words of several answers as one change, and skips a Word answered already', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    const [first, second] = await app.dueQuiz.questions();
+    if (first === undefined || second === undefined) throw new Error('no questions');
+    await app.dueQuiz.answer(second, second.right);
+    let told = 0;
+    app.knowledge.subscribe(() => {
+      told += 1;
+    });
+
+    await app.dueQuiz.answerAll([
+      { question: first, option: (first.right + 1) % 3 },
+      { question: second, option: (second.right + 1) % 3 },
+      { question: first, option: first.right },
+    ]);
+
+    expect(told).toBe(1);
+    expect(app.knowledge.state.shown.get('w_n1')).toBe('unknown');
+    expect(app.knowledge.state.shown.get('w_v2')).toBe('known');
+    expect(await app.dueQuiz.questions()).toEqual([]);
+  });
+
   it('takes no Hidden Word as a Distractor', async () => {
     const content = [word('w_a'), word('w_b'), word('w_c')];
     const records = new Map<string, string>();

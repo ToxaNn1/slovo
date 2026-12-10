@@ -672,7 +672,12 @@ export const quizOption = {
   check: { width: 16, height: 14 },
   cross: 13,
   dimmedOpacity: 0.5,
-  pop: { duration: 350, from: 0.6, peak: 1.12, peakAt: 0.6 },
+  /**
+   * The right meaning's pop once picked, Yesterday's: it eases down to `from` of its size by
+   * `dipAt` of `duration` (at once, here), up to `peak` by `peakAt`, then back. The Due Quiz pops
+   * by its own, slighter `dueQuiz.pop`.
+   */
+  pop: { duration: 350, from: 0.6, peak: 1.12, dipAt: 0, peakAt: 0.6 },
   wrong: { sink: 3, shake: [-8, 7, -4, 3, 0], duration: 400 },
 } as const;
 

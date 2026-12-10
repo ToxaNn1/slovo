@@ -1,6 +1,6 @@
 import { askedOutcome, stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
 import { useGameFeedback } from '../game/useGameFeedback';
@@ -10,9 +10,10 @@ import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
 import { useTapHold } from '../primitives/useTapHold';
-import { dueQuiz, roleAt, space, typeStyle, roleTextSize } from '../tokens';
+import { dueQuiz, roleAt, sheetLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { WholeWordsText } from '../primitives/WholeWordsText';
+import { DueQuizFade, DueQuizStack, layerStyle } from './DueQuizMotion';
 
 /**
  * The Due Quiz card «Перевір себе» over the «Вчу» list (board 09, screen
@@ -105,9 +106,14 @@ function useResultText(): (known: number, count: number) => string {
  * the Lemma, «Що це означає?» and its three meanings marked «А», «Б», «В».
  * The first pick is the answer, told to `onAnswer`: the right meaning lights
  * red and pops, a wrong pick turns ink, struck through, and shakes, the
- * right one lit too; then «Далі», or «Готово» after the last Word, which
- * hands `onDone` the toast's text. «Скасувати» asks `onClose`; the answers
- * given stay. It asks `questions` as they were when it opened.
+ * right one lit too; then «Далі» fades in, or «Готово» after the last Word,
+ * which hands `onDone` the toast's text. The next Word cross-fades in where
+ * the answered one fades out, drawn already beside it, and the sheet keeps
+ * its height. «Скасувати» asks `onClose`; the answers given stay. On a short
+ * screen «Далі» stands last, where «Скасувати» was, and «Скасувати» is an X
+ * at the top right. The right meaning pops by the quiz's own `dueQuiz.pop`,
+ * slighter than Yesterday's. It asks
+ * `questions` as they were when it opened.
  */
 export function DueQuizSheet({
   visible,
@@ -133,13 +139,13 @@ export function DueQuizSheet({
   const playOutcome = useGameFeedback();
   const resultText = useResultText();
   const [place, setPlace] = useState(0);
-  const [picked, setPicked] = useState<number | undefined>(undefined);
-  const [known, setKnown] = useState(0);
+  // The meaning picked of each Word asked, by its place.
+  const [picks, setPicks] = useState<readonly number[]>([]);
   // «Готово» tells `onDone` once, however fast it is tapped again.
   const done = useRef(false);
   const question = questions[Math.min(place, questions.length - 1)];
+  const picked = picks[place];
   const last = place >= questions.length - 1;
-  const marks = [texts.options.first, texts.options.second, texts.options.third];
   // A fast second tap on «Далі» never answers the next Word, nor a fast second tap on a
   // meaning takes «Далі» as it shows up (app pass 06.12).
   const holdOptions = useTapHold(QUIZ_HOLD, place);
@@ -150,9 +156,8 @@ export function DueQuizSheet({
 
   const pick = (option: number) => {
     if (question === undefined || picked !== undefined) return;
-    setPicked(option);
+    setPicks((were) => [...were.slice(0, place), option]);
     const right = option === question.right;
-    if (right) setKnown((was) => was + 1);
     playOutcome(askedOutcome({ right }));
     AccessibilityInfo.announceForAccessibility(right ? texts.answered.right : texts.answered.wrong);
     onAnswer(question, option);
@@ -161,25 +166,37 @@ export function DueQuizSheet({
     if (last) {
       if (done.current) return;
       done.current = true;
+      const known = questions.filter((each, at) => picks[at] === each.right).length;
       onDone(resultText(known, questions.length));
       return;
     }
     setPlace(place + 1);
-    setPicked(undefined);
   };
-  /** An option as VoiceOver reads it, with the right one and the pick told once answered. */
-  const optionLabel = (label: string, look: QuizOptionLook) =>
-    look === 'right'
-      ? `${label}, ${strings.game.round.correct}`
-      : look === 'wrong'
-        ? `${label}, ${strings.game.round.chosen}`
-        : label;
-  const lookOf = (option: number): QuizOptionLook => {
-    if (question === undefined || picked === undefined) return 'rest';
-    if (option === question.right) return 'right';
-    return option === picked ? 'wrong' : 'dimmed';
-  };
-  const lemma = capitalised(question?.lemma ?? '', voice.accessibilityLanguage);
+  // The Word asked, the one answered before it while it fades out, and the next one drawn unseen,
+  // so «Далі» only swaps what is shown.
+  const firstLayer = Math.max(place - 1, 0);
+  const layers = questions.slice(firstLayer, place + 2);
+  // On a short screen «Далі» stands where «Скасувати» was, clear of the content's fade, and
+  // «Скасувати» is an X at the top (owner, 10.12: on iPhone SE «Далі» was cut under the fade).
+  const short = useWindowDimensions().height < dueQuiz.shortBelow;
+  /* «Далі» keeps its room before the answer too, so the sheet never grows under the finger
+     (owner, 07.12), and fades in (screen recording, 10.12). */
+  const nextButton =
+    question === undefined ? undefined : (
+      <DueQuizFade shown={picked !== undefined} testID="due-quiz-next-fade">
+        <Button
+          variant="inverse"
+          label={last ? texts.done : texts.next}
+          onPress={(event) => {
+            holdNext(() => {
+              nextTouchedAt.current = event.nativeEvent.timestamp;
+              next();
+            });
+          }}
+          testID="due-quiz-next"
+        />
+      </DueQuizFade>
+    );
 
   return (
     <TitledSheet
@@ -190,6 +207,7 @@ export function DueQuizSheet({
       onDismissed={onDismissed}
       testID="due-quiz"
       topKey={place}
+      footer={short ? nextButton : undefined}
       aside={
         question === undefined ? undefined : (
           <DigitText
@@ -222,69 +240,117 @@ export function DueQuizSheet({
               />
             ))}
           </View>
-          <Text
-            {...roleTextSize('dueQuizLemma')}
-            {...voice}
-            accessibilityRole="header"
-            testID="due-quiz-lemma"
-            accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
-            style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
-          >
-            {lemma}
-          </Text>
-          <Text
-            {...roleTextSize('dueQuizQuestion')}
-            {...voice}
-            style={[typeStyle('dueQuizQuestion', tokens), { color: colors.muted }]}
-          >
-            {texts.question}
-          </Text>
-          <View style={styles.options}>
-            {question.meanings.map((meaning, option) => (
-              <QuizOption
-                key={`${question.wordId}-${String(option)}`}
-                testID={`due-quiz-option-${String(option)}`}
-                meaning={meaning}
-                look={lookOf(option)}
-                picked={option === picked}
-                mark={marks[option]}
-                minHeight={dueQuiz.optionHeight}
-                inert={picked !== undefined}
-                accessibilityLabel={optionLabel(
-                  fill(texts.optionLabel, { option: marks[option] ?? '', meaning }),
-                  lookOf(option),
-                )}
-                onPress={(event) => {
-                  if (event.nativeEvent.timestamp - nextTouchedAt.current < QUIZ_HOLD) return;
-                  holdOptions(() => {
-                    pick(option);
-                  });
-                }}
-              />
-            ))}
-          </View>
-          {/* «Далі» keeps its room before the answer too, so the sheet never grows under the finger (owner, 07.12). */}
-          <View
-            style={picked === undefined && styles.waiting}
-            pointerEvents={picked === undefined ? 'none' : 'auto'}
-            accessibilityElementsHidden={picked === undefined}
-            importantForAccessibility={picked === undefined ? 'no-hide-descendants' : 'auto'}
-          >
-            <Button
-              variant="inverse"
-              label={last ? texts.done : texts.next}
-              onPress={(event) => {
-                holdNext(() => {
-                  nextTouchedAt.current = event.nativeEvent.timestamp;
-                  next();
-                });
-              }}
-              testID="due-quiz-next"
-            />
-          </View>
+          <DueQuizStack>
+            {layers.map((each, index) => {
+              const at = firstLayer + index;
+              return (
+                <DueQuizFade
+                  key={each.wordId}
+                  shown={at === place}
+                  style={layerStyle(index === 0)}
+                  testID={`due-quiz-word-${each.wordId}`}
+                >
+                  <DueQuestionFace
+                    question={each}
+                    picked={picks[at]}
+                    asked={at === place}
+                    onPress={(option, timestamp) => {
+                      if (timestamp - nextTouchedAt.current < QUIZ_HOLD) return;
+                      holdOptions(() => {
+                        pick(option);
+                      });
+                    }}
+                  />
+                </DueQuizFade>
+              );
+            })}
+          </DueQuizStack>
+          {!short && nextButton}
         </>
       )}
     </TitledSheet>
+  );
+}
+
+/**
+ * A Word of the Due Quiz: its Lemma, «Що це означає?» and its three meanings
+ * as `picked` leaves them. Only the Word `asked` carries the test IDs and
+ * takes a pick.
+ */
+function DueQuestionFace({
+  question,
+  picked,
+  asked,
+  onPress,
+}: {
+  question: DueQuestion;
+  picked: number | undefined;
+  asked: boolean;
+  /** Told the meaning tapped and when the touch was made, on the touches' own clock. */
+  onPress: (option: number, timestamp: number) => void;
+}) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const { strings, voice } = useEdition();
+  const texts = strings.learning.dueQuiz;
+  const marks = [texts.options.first, texts.options.second, texts.options.third];
+  /** An option as VoiceOver reads it, with the right one and the pick told once answered. */
+  const optionLabel = (label: string, look: QuizOptionLook) =>
+    look === 'right'
+      ? `${label}, ${strings.game.round.correct}`
+      : look === 'wrong'
+        ? `${label}, ${strings.game.round.chosen}`
+        : label;
+  const lookOf = (option: number): QuizOptionLook => {
+    if (picked === undefined) return 'rest';
+    if (option === question.right) return 'right';
+    return option === picked ? 'wrong' : 'dimmed';
+  };
+  const lemma = capitalised(question.lemma, voice.accessibilityLanguage);
+  return (
+    <View style={styles.question}>
+      <Text
+        {...roleTextSize('dueQuizLemma')}
+        {...voice}
+        accessibilityRole="header"
+        testID={asked ? 'due-quiz-lemma' : undefined}
+        accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
+        style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
+      >
+        {lemma}
+      </Text>
+      <Text
+        {...roleTextSize('dueQuizQuestion')}
+        {...voice}
+        style={[typeStyle('dueQuizQuestion', tokens), { color: colors.muted }]}
+      >
+        {texts.question}
+      </Text>
+      <View style={styles.options}>
+        {question.meanings.map((meaning, option) => (
+          <QuizOption
+            key={`${question.wordId}-${String(option)}`}
+            testID={
+              asked ? `due-quiz-option-${String(option)}` : `due-quiz-aside-${String(option)}`
+            }
+            meaning={meaning}
+            look={lookOf(option)}
+            picked={option === picked}
+            mark={marks[option]}
+            minHeight={dueQuiz.optionHeight}
+            pop={dueQuiz.pop}
+            inert={!asked || picked !== undefined}
+            accessibilityLabel={optionLabel(
+              fill(texts.optionLabel, { option: marks[option] ?? '', meaning }),
+              lookOf(option),
+            )}
+            onPress={(event) => {
+              onPress(option, event.nativeEvent.timestamp);
+            }}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -315,6 +381,7 @@ const styles = StyleSheet.create({
     height: dueQuiz.segment.height,
     transform: [{ skewX: dueQuiz.segment.skew }],
   },
+  // A Word's parts stand as far apart as the sheet's own parts, as they did as its children.
+  question: { gap: sheetLayout.gap },
   options: { gap: space[2] },
-  waiting: { opacity: 0 },
 });

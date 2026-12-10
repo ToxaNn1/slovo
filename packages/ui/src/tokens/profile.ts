@@ -512,7 +512,7 @@ export const badgeSheet = {
  * red card's padding (more on the left), the gap between its text and its
  * button, the big count's place from the card's right edge and its drop, the room kept
  * clear of it, its size (smaller at three digits) and its opacity; the sheet's segments (one per Word, slanted), the gap between
- * them, and an option's height.
+ * them, an option's height, the sheet's fades, its options' pop and the height of a short screen.
  */
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
@@ -520,6 +520,24 @@ export const dueQuiz = {
   count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80, opacity: 0.85 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
+  /**
+   * The sheet's next question cross-fades in where the answered one fades out, and «Далі» fades
+   * in once a meaning is picked, each in place, so the sheet never jumps to a new height
+   * (owner's screen recording, 10.12). Under Reduce Motion too: a fade is its one motion.
+   */
+  fade: { duration: 180, easing: [0.25, 0.1, 0.25, 1] },
+  /**
+   * The right meaning's pop once picked, as `quizOption.pop` reads it: slight, never a jump, since
+   * Yesterday's pop from 0.6 in no time showed a tile shrunk to ~2/3 for a frame (owner's screen
+   * recording, 10.12). Yesterday keeps its own.
+   */
+  pop: { duration: 320, from: 0.97, peak: 1.03, dipAt: 0.2, peakAt: 0.6 },
+  /**
+   * Below this window height (iPhone SE, 667) the sheet has no room for «Далі» in its content
+   * over the cancel button: «Скасувати» turns into an X at the top right and «Далі» stands
+   * where it was, clear of the content's fade (owner, 10.12).
+   */
+  shortBelow: 700,
 } as const;
 
 /**

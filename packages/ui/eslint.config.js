@@ -112,6 +112,7 @@ export default [
       'src/primitives/useCascade.tsx',
       'src/primitives/VerticalPager.tsx',
       'src/primitives/WedgeLoader.tsx',
+      'src/saved/DueQuizMotion.tsx',
       'src/saved/FavoriteButton.tsx',
       'src/search/RecentQueries.tsx',
       'src/settings/NarratorVoicePicker.tsx',

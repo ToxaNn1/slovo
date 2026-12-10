@@ -349,4 +349,22 @@ describe('setting, clearing and undoing a Knowledge Mark', () => {
 
     expect(answered).toHaveLength(1);
   });
+  it('sets several marks in order as one change, telling the subscribers once, after the last', async () => {
+    const records = new Map<string, string>();
+    const app = await run({ records });
+    const told: (readonly string[])[] = [];
+    app.knowledge.subscribe(() => {
+      told.push([...app.knowledge.state.shown.keys()].sort());
+    });
+
+    await app.knowledge.setAll([
+      { entryId: 'w_one', mark: 'unknown' },
+      { entryId: 'w_two', mark: 'known' },
+    ]);
+
+    expect(told).toEqual([['w_one', 'w_two']]);
+    const next = await run({ records });
+    expect(next.knowledge.state.shown.get('w_one')).toBe('unknown');
+    expect(next.knowledge.state.shown.get('w_two')).toBe('known');
+  });
 });

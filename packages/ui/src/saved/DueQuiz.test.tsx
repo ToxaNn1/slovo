@@ -1,10 +1,13 @@
 import { STRESS_MARK, type DueQuestion, type Haptics } from '@slovo/core';
 import { DueQuizCard, DueQuizSheet, EditionProvider, HapticsProvider } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import type { ReactElement } from 'react';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
+import { dueQuiz } from '../tokens';
 
 const strings = testStrings({
   learning: {
@@ -201,7 +204,7 @@ describe('DueQuizSheet', () => {
     wait(HOLD);
     await press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 of 2')).toBeVisible();
-    expect(screen.getByRole('header', { name: 'Gaunt' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Gaunt' })).toBeOnTheScreen();
 
     wait(HOLD);
     await press(screen.getByLabelText('A, Lean and haggard.'));
@@ -209,6 +212,73 @@ describe('DueQuizSheet', () => {
     await press(screen.getByRole('button', { name: 'Done' }));
 
     expect(onDone).toHaveBeenCalledWith('Checked: 1 of 2.');
+  });
+
+  /** How opaque a fade of the sheet is drawn now, on the UI thread. */
+  function opacityOf(testID: string): number {
+    const { opacity } = getAnimatedStyle(
+      screen.getByTestId(testID, { includeHiddenElements: true }),
+    ) as { opacity: number };
+    return opacity;
+  }
+
+  /** Lets `ms` of the motion run, the frames on the faked timers. */
+  async function lasts(ms: number) {
+    await act(() => {
+      jest.advanceTimersByTime(ms);
+    });
+  }
+
+  it('draws the next Word unseen beside the one asked, and cross-fades them on «Next»', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderSheet();
+
+      // Drawn already, so «Next» only swaps what is shown, but neither seen nor read.
+      expect(opacityOf('due-quiz-word-w2')).toBe(0);
+      expect(screen.queryByRole('header', { name: 'Gaunt' })).toBeNull();
+      expect(screen.queryByLabelText('A, Lean and haggard.')).toBeNull();
+
+      await press(screen.getByLabelText('A, A cloud.'));
+      await lasts(HOLD);
+      await press(screen.getByRole('button', { name: 'Next' }));
+      await lasts(dueQuiz.fade.duration / 2);
+
+      // Halfway: no frame swaps the Words at once.
+      expect(opacityOf('due-quiz-word-w2')).toBeGreaterThan(0);
+      expect(opacityOf('due-quiz-word-w2')).toBeLessThan(1);
+      expect(opacityOf('due-quiz-word-w1')).toBeGreaterThan(0);
+
+      await lasts(dueQuiz.fade.duration);
+      expect(opacityOf('due-quiz-word-w2')).toBe(1);
+      expect(opacityOf('due-quiz-word-w1')).toBe(0);
+      expect(screen.getByRole('header', { name: 'Gaunt' })).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Meek' })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('fades «Next» in once a meaning is picked, in the room it kept', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderSheet();
+
+      expect(opacityOf('due-quiz-next-fade')).toBe(0);
+      expect(
+        screen.getByTestId('due-quiz-next', { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+      await press(screen.getByLabelText('A, A cloud.'));
+      await lasts(dueQuiz.fade.duration / 2);
+      expect(opacityOf('due-quiz-next-fade')).toBeGreaterThan(0);
+      expect(opacityOf('due-quiz-next-fade')).toBeLessThan(1);
+
+      await lasts(dueQuiz.fade.duration);
+      expect(opacityOf('due-quiz-next-fade')).toBe(1);
+      expect(screen.getByRole('button', { name: 'Next' })).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('praises every answer right', async () => {
@@ -291,4 +361,83 @@ describe('DueQuizSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
   });
+
+  describe('on a short screen (iPhone SE)', () => {
+    const window = Dimensions.get('window');
+    afterEach(() => {
+      Dimensions.set({ window });
+    });
+
+    it('puts «Next» where «Cancel» was, outside the scrolling content, and «Cancel» in an X at the top', async () => {
+      Dimensions.set({ window: { ...window, width: 375, height: 667 } });
+      const { onClose } = await renderSheet();
+
+      expect(screen.queryByTestId('due-quiz-cancel')).toBeNull();
+      expect(
+        within(screen.getByTestId('due-quiz-content')).queryByTestId('due-quiz-next', {
+          includeHiddenElements: true,
+        }),
+      ).toBeNull();
+      expect(
+        screen.getByTestId('due-quiz-next', { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+
+      await press(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByTestId('due-quiz-close')).toBeOnTheScreen();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps «Next» in the content and the «Cancel» button last on a tall screen', async () => {
+      Dimensions.set({ window: { ...window, width: 440, height: 956 } });
+      await renderSheet();
+
+      expect(screen.queryByTestId('due-quiz-close')).toBeNull();
+      expect(screen.getByTestId('due-quiz-cancel')).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('due-quiz-content')).getByTestId('due-quiz-next', {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  it('pops the right meaning slightly, never below its own pop', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderSheet();
+
+      await press(screen.getByLabelText('B, Quiet and gentle.'));
+      const scales: number[] = [];
+      for (let at = 0; at < dueQuiz.pop.duration; at += 20) {
+        await lasts(20);
+        scales.push(scaleOf('due-quiz-option-1-motion'));
+      }
+
+      expect(Math.min(...scales)).toBeGreaterThanOrEqual(dueQuiz.pop.from);
+      expect(Math.min(...scales)).toBeLessThan(1);
+      expect(Math.max(...scales)).toBeLessThanOrEqual(dueQuiz.pop.peak);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
+
+/** The scale an option's motion holds now, on the UI thread. */
+function scaleOf(testID: string): number {
+  const style: unknown = getAnimatedStyle(screen.getByTestId(testID));
+  const transform =
+    typeof style === 'object' && style !== null && 'transform' in style
+      ? style.transform
+      : undefined;
+  const scales = Array.isArray(transform)
+    ? transform.flatMap((each: unknown) =>
+        typeof each === 'object' &&
+        each !== null &&
+        'scale' in each &&
+        typeof each.scale === 'number'
+          ? [each.scale]
+          : [],
+      )
+    : [];
+  return scales[0] ?? Number.NaN;
+}

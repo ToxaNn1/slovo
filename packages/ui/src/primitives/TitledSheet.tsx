@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { sheetLayout } from '../tokens';
 import { BottomSheet, SheetScrollView } from './BottomSheet';
 import { Button } from './Button';
+import { IconButton } from './IconButton';
 import { SheetTitle } from './SheetParts';
 
 /**
@@ -13,7 +14,9 @@ import { SheetTitle } from './SheetParts';
  * cancel button, a tap on the backdrop, a drag on the top and VoiceOver's
  * escape gesture ask
  * `onClose`; the caller turns `visible` off, and `onDismissed` runs once the
- * sheet has slid away.
+ * sheet has slid away. With a `footer`, the footer stands where the cancel
+ * button was, clear of the content's fade, and the cancel is an X at the top
+ * right, read as the cancel label.
  */
 export function TitledSheet({
   visible,
@@ -25,6 +28,7 @@ export function TitledSheet({
   aside,
   titleLines,
   topKey,
+  footer,
   testID,
 }: {
   visible: boolean;
@@ -41,11 +45,13 @@ export function TitledSheet({
   titleLines?: number | undefined;
   /** When it changes, the content scrolls back to its top, as the Due Quiz's next Word. */
   topKey?: string | number | undefined;
+  /** What stands last in place of the cancel button, as the Due Quiz's «Далі» on a short screen. */
+  footer?: ReactNode;
   testID?: string | undefined;
 }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
-      {aside === undefined ? (
+      {aside === undefined && footer === undefined ? (
         <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
       ) : (
         <View style={styles.head}>
@@ -53,6 +59,14 @@ export function TitledSheet({
             <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
           </View>
           {aside}
+          {footer !== undefined && (
+            <IconButton
+              icon="close"
+              accessibilityLabel={cancelLabel}
+              onPress={onClose}
+              testID={testID === undefined ? undefined : `${testID}-close`}
+            />
+          )}
         </View>
       )}
       {/* The content scrolls when the sheet reaches the screen's height, as the Due Quiz at the
@@ -64,12 +78,14 @@ export function TitledSheet({
       >
         {children}
       </SheetScrollView>
-      <Button
-        variant="ghost"
-        label={cancelLabel}
-        onPress={onClose}
-        testID={testID === undefined ? undefined : `${testID}-cancel`}
-      />
+      {footer ?? (
+        <Button
+          variant="ghost"
+          label={cancelLabel}
+          onPress={onClose}
+          testID={testID === undefined ? undefined : `${testID}-cancel`}
+        />
+      )}
     </BottomSheet>
   );
 }
