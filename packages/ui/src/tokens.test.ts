@@ -256,6 +256,17 @@ describe('a type role’s Text size rule', () => {
     expect(roleTextSize('freezeNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.tile });
   });
 
+  it('keeps the Best Streak tile’s number and label at their size, set as the title and eyebrow', () => {
+    expect([roleTextSize('profileRecordNumber'), roleTextSize('profileRecordLabel')]).toEqual([
+      { maxFontSizeMultiplier: fontScaleCap.fixed },
+      { maxFontSizeMultiplier: fontScaleCap.fixed },
+    ]);
+    expect(typeStyle('profileRecordNumber', coreTokens)).toEqual(
+      typeStyle('screenTitle', coreTokens),
+    );
+    expect(typeStyle('profileRecordLabel', coreTokens)).toEqual(typeStyle('eyebrow', coreTokens));
+  });
+
   it("keeps a word set as a picture at its size at every phone text size (the hero word, a tip's title)", () => {
     expect([roleTextSize('heroWord'), roleTextSize('tipTitle')]).toEqual([
       { allowFontScaling: false },

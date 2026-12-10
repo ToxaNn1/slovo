@@ -1,4 +1,12 @@
-import { BackHeader, space, typeStyle, UndoToastProvider, useEdition, useTokens } from '@slovo/ui';
+import {
+  BackHeader,
+  space,
+  tabTitleTop,
+  typeStyle,
+  UndoToastProvider,
+  useEdition,
+  useTokens,
+} from '@slovo/ui';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -74,7 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: space[3],
     paddingHorizontal: space[5],
-    paddingTop: space[2],
+    paddingTop: tabTitleTop,
     paddingBottom: space[3],
   },
   title: { flex: 1, minWidth: 0 },

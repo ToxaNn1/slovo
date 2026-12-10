@@ -16,7 +16,7 @@ import {
   BottomSheet,
   Button,
   Chip,
-  fontScaleCap,
+  roleTextSize,
   MixCategoryCover,
   minTouchTarget,
   MixSettingTile,
@@ -548,7 +548,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                 <Text
                   {...voice}
                   accessibilityRole="header"
-                  maxFontSizeMultiplier={fontScaleCap.number}
+                  {...roleTextSize('mixGroupName')}
                   style={[
                     typeStyle('mixGroupName', tokens),
                     !stacked && styles.grow,
@@ -570,7 +570,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                   <Text
                     {...voice}
                     numberOfLines={1}
-                    maxFontSizeMultiplier={fontScaleCap.number}
+                    {...roleTextSize('headerAction')}
                     style={[typeStyle('headerAction', tokens), { color: colors.muted }]}
                   >
                     {fill(strings.group.toggle, {

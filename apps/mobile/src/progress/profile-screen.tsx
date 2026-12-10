@@ -13,7 +13,7 @@ import {
   BadgeGrid,
   BreakCard,
   fill,
-  fontScaleCap,
+  roleTextSize,
   LevelCard,
   LevelLadder,
   NameSheet,
@@ -33,7 +33,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { profileScreen } from '@slovo/ui/tokens';
+import { iconButton, profileScreen, roleSize, tabTitleTop } from '@slovo/ui/tokens';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAccountInEffect, useSignedOut } from '../account/account';
@@ -151,14 +151,16 @@ function ProfileBlocks() {
         {/* The Profile tab's head, as the board: the title, and the tile that opens Settings. */}
         <View style={styles.head}>
           <ScreenTitle>{strings.title}</ScreenTitle>
-          <IconButton
-            testID="profile-settings"
-            icon="settings"
-            accessibilityLabel={editionStrings.settings.title}
-            onPress={() => {
-              router.push('/settings');
-            }}
-          />
+          <View style={styles.settings}>
+            <IconButton
+              testID="profile-settings"
+              icon="settings"
+              accessibilityLabel={editionStrings.settings.title}
+              onPress={() => {
+                router.push('/settings');
+              }}
+            />
+          </View>
         </View>
         {shown.xpBar && level !== undefined && (
           <View style={styles.card}>
@@ -334,7 +336,7 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
     <View style={styles.streak}>
       <Text
         testID="profile-streak"
-        maxFontSizeMultiplier={1}
+        {...roleTextSize('profileStreak')}
         style={[typeStyle('profileStreak', tokens), { color: colors.accent }]}
       >
         {String(streak)}
@@ -343,7 +345,7 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
         {...voice}
         testID="profile-streak-words"
         // A heading beside the giant number: at a large text size it stops growing, so «поспіль» stays whole.
-        maxFontSizeMultiplier={fontScaleCap.number}
+        {...roleTextSize('profileStreakLabel')}
         style={[typeStyle('profileStreakLabel', tokens), styles.streakWords, { color: colors.ink }]}
       >
         {onTwoLines(count(words.streak, streak))}
@@ -358,14 +360,14 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
         >
           <View style={[styles.recordFace, { backgroundColor: colors.tile }]}>
             <Text
-              maxFontSizeMultiplier={1}
-              style={[typeStyle('screenTitle', tokens), { color: colors.ink }]}
+              {...roleTextSize('profileRecordNumber')}
+              style={[typeStyle('profileRecordNumber', tokens), { color: colors.ink }]}
             >
               {String(bestStreak)}
             </Text>
             <Text
-              maxFontSizeMultiplier={1}
-              style={[typeStyle('eyebrow', tokens), { color: colors.muted }]}
+              {...roleTextSize('profileRecordLabel')}
+              style={[typeStyle('profileRecordLabel', tokens), { color: colors.muted }]}
             >
               {strings.record}
             </Text>
@@ -536,11 +538,13 @@ function ProfileLadder({ level }: { level: LevelState }) {
 const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
-    alignItems: 'center',
+    // The title hangs from the tabs' one title line; the settings tile centres on its first line.
+    alignItems: 'flex-start',
     gap: space[3],
-    paddingTop: profileScreen.headTop,
+    paddingTop: tabTitleTop,
     paddingBottom: profileScreen.headBottom,
   },
+  settings: { marginTop: (roleSize('screenTitle').lineHeight - iconButton.side) / 2 },
   card: { marginHorizontal: -profileScreen.cardOutdent },
   streak: {
     flexDirection: 'row',
