@@ -12,3 +12,13 @@ export function unwidowed(text: string): string {
   if (last <= 0 || text.slice(0, last).trim().split(/\s+/u).length < 2) return text;
   return `${text.slice(0, last)}${NO_BREAK}${text.slice(last + 1)}`;
 }
+
+/**
+ * The text as drawn with each one-letter word, such as «і», «у», «з» or «в»,
+ * held to the word after it by a no-break space, so it never ends a line or
+ * stands alone on one: «Людина і / тіло» wraps as «Людина / і тіло» (QA 10.12).
+ * One space is swapped for one character, so a range in the text still holds.
+ */
+export function shortWordsHeld(text: string): string {
+  return text.replace(/(?<=^|[\s«„“"'(])(\p{L}) (?=\S)/gu, `$1${NO_BREAK}`);
+}

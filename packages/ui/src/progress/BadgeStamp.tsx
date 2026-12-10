@@ -16,6 +16,7 @@ import Animated, {
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../primitives/Button';
+import { shortWordsHeld } from '../primitives/unwidowed';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -218,7 +219,8 @@ export function BadgeStamp({
           { marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'), color: key.ink },
         ]}
       >
-        {name}
+        {/* A one-letter word, «ПЕРЕМОГА У», never ends a line (QA 10.12). */}
+        {shortWordsHeld(name)}
       </Text>
       <Text
         {...roleTextSize('stampName')}

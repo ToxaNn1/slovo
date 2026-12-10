@@ -30,6 +30,15 @@ async function countLines(testID: string, count: number) {
 }
 
 describe('WholeWordsText', () => {
+  it('holds a one-letter word to the word after it, so it never ends a line (QA 10.12)', async () => {
+    await render(
+      <WholeWordsText testID="tile" text="Body a mind" typeRole="heroWord" style={{}} />,
+    );
+    const asIs = { normalizer: (text: string) => text };
+    expect(screen.getByText('Body a\u00a0mind', asIs)).toBeOnTheScreen();
+    expect(screen.queryByText('Body a mind', asIs)).toBeNull();
+  });
+
   it('gives a capital mark room at the size it draws a word role at', async () => {
     // The hero word, drawn at 58 on a 58-point line:
     // Ї needs 1.255 × 58 = 72.8 points, so 15 above the line.

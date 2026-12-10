@@ -106,7 +106,8 @@ export function MistakeReportSheet({
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <SheetTitle>{sheet.action}</SheetTitle>
+        {/* One line on every phone: «ПОВІДОМИТИ ПРО ПОМИЛКУ» wrapped even on the largest (QA 10.12). */}
+        <SheetTitle numberOfLines={1}>{sheet.action}</SheetTitle>
         <View accessibilityRole="radiogroup">
           {TYPES.map((key, index) => {
             const chosen = key === type;

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { WholeLinesText } from './WholeLines';
+import { shortWordsHeld } from './unwidowed';
 import { UnseenMeasure, useTextFit } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
@@ -44,7 +45,7 @@ const LINES_SHRINK = 0.5;
  * it is drawn at.
  */
 export function WholeWordsText({
-  text,
+  text: raw,
   typeRole,
   size = roleSize(typeRole),
   tracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
@@ -112,6 +113,8 @@ export function WholeWordsText({
         stressed?: { readonly mark: string; readonly style: StyleProp<TextStyle> } | undefined;
       }
   )) {
+  // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
+  const text = shortWordsHeld(raw);
   const factor = useTitleFactor();
   // A compound may break after its hyphen, as iOS breaks it: each part counts as a word.
   const words = hyphenBreaks
