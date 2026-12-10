@@ -52,7 +52,8 @@ export interface VerifyRequest {
   readonly problem: (line: string) => void;
 }
 
-type Outcome = 'ok' | 'miss' | 'llm' | 'fetch-failed' | 'unverified';
+/** What a check of a quote found: on the page, missing, only in a language model's block, the page not fetched, or no page. */
+export type Outcome = 'ok' | 'miss' | 'llm' | 'fetch-failed' | 'unverified';
 const OUTCOMES: readonly Outcome[] = ['ok', 'miss', 'llm', 'fetch-failed', 'unverified'];
 const FAILING: ReadonlySet<Outcome> = new Set(['miss', 'llm', 'fetch-failed']);
 /** The kinds a draft can be: those with a quoted field. */
@@ -216,7 +217,7 @@ function drafts(path: string, cwd: string): Selection {
 }
 
 /** Whether the quote is on the page, read through the polite client. */
-async function checkPage(
+export async function checkPage(
   text: string,
   url: string,
   client: PoliteClient,

@@ -5,13 +5,13 @@
  * version, the content version and the batch, or, for an Агент's write held
  * until the owner publishes it (ADR 0220), that it waits; or what refused it.
  */
-import type { ApiClient } from '@slovo/contracts/api';
+import type { ApiClient, ContentSnapshot } from '@slovo/contracts/api';
 import { ID_PREFIX, checkWrites, contentSetOf, recordFileOf } from '@slovo/content-rules';
 import type { EditionConfig } from '@slovo/contracts';
 import { editionDateOf } from '@slovo/server-core';
 
 import { refusalLines, type RecordKind } from './api';
-import { readIncoming, readObject, withoutId } from './input';
+import { readIncoming, readObject, withoutId, type Incoming } from './input';
 
 export interface Io {
   print(line: string): void;
@@ -263,6 +263,39 @@ export async function check(
     for (const line of refusalLines('snapshot', error)) io.problem(line);
     return 1;
   }
+  let refused = 0;
+  for (const { origin, refusals } of ruleRefusals({
+    config,
+    snapshot,
+    kind,
+    records: incoming.records,
+    today,
+  })) {
+    for (const line of refusals) io.problem(`${origin}: ${line}`);
+    if (refusals.length > 0) refused += 1;
+  }
+  if (refused === 0) io.print(`${String(incoming.records.length)} records pass the content rules`);
+  return refused === 0 ? 0 : 1;
+}
+
+/**
+ * The shared content rules on records against a content snapshot, as `add`
+ * would save them, in turn, on the Edition's day: each record's origin with
+ * its refusals, one line each, `REFUSED <rule> (<field>): <message>`.
+ */
+export function ruleRefusals({
+  config,
+  snapshot,
+  kind,
+  records,
+  today,
+}: {
+  config: EditionConfig;
+  snapshot: ContentSnapshot;
+  kind: RecordKind;
+  records: readonly Incoming[];
+  today: Date;
+}): { origin: string; refusals: string[] }[] {
   const set = contentSetOf({
     word: snapshot.words,
     correction: snapshot.corrections,
@@ -279,25 +312,18 @@ export async function check(
   );
   let next = 0;
   // A placeholder id no record of the Edition holds for each draft: the backend issues the real one.
-  const writes = incoming.records.map(({ fields, origin }) => {
+  const writes = records.map(({ fields, origin }) => {
     let id: string;
     do id = `${ID_PREFIX[kind]}${(next++).toString(36).padStart(6, '0')}`;
     while (taken.has(recordFileOf(kind, id)));
     return { kind, id, fields, origin };
   });
-  // The drafts of one input are checked in turn, as `add` saves them, on the Edition's day.
   const dates = { today, editionDate: editionDateOf(today) };
-  let refused = 0;
-  for (const { write, checked } of checkWrites(config, set, writes, dates)) {
-    const { origin } = write;
-    const { refusals } = checked;
-    for (const { rule, field, message } of refusals) {
-      io.problem(
-        `${origin}: REFUSED ${rule}${field === undefined ? '' : ` (${field})`}: ${message}`,
-      );
-    }
-    if (refusals.length > 0) refused += 1;
-  }
-  if (refused === 0) io.print(`${String(incoming.records.length)} records pass the content rules`);
-  return refused === 0 ? 0 : 1;
+  return checkWrites(config, set, writes, dates).map(({ write, checked }) => ({
+    origin: write.origin,
+    refusals: checked.refusals.map(
+      ({ rule, field, message }) =>
+        `REFUSED ${rule}${field === undefined ? '' : ` (${field})`}: ${message}`,
+    ),
+  }));
 }
