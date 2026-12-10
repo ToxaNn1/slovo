@@ -2,7 +2,7 @@ import type { AlertSettings } from '@slovo/server-core';
 
 import type { ContentQueue } from '../content/content-queue';
 import type { ContentWrites } from '../content/content-writes';
-import { personOf } from './admission';
+import { personOf, readsEveryBatch } from './admission';
 import { refusalOf } from './admin-procedures-content';
 import { adminImplementer } from './admin-procedures-parts';
 
@@ -25,9 +25,12 @@ export function contentQueueProcedures({
       return { batches: await batches.list(input.editionId, batchRecords) };
     }),
     batchRecords: queue.batchRecords.handler(async ({ context, input, errors }) => {
-      // An Агент reads its own batches alone; an Admin user reads every batch.
+      // An Агент reads its own batches alone; an Admin user and a Batch reader read every batch.
       const { caller } = context;
-      const owner = caller.kind === 'agent' ? (`agent:${caller.name}` as const) : undefined;
+      const owner =
+        caller.kind === 'agent' && !readsEveryBatch(caller)
+          ? (`agent:${caller.name}` as const)
+          : undefined;
       const records = await batches.records(input.batchId, owner);
       if (records === undefined) throw errors.NOT_FOUND();
       return { records };

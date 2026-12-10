@@ -1411,7 +1411,9 @@ const queuePath = '/admin/content-queue';
  * The Content queue (ADR 0090, 0220): the Агент Batches held for the owner
  * and those published before ADR 0220 «не перевірено» with their rollback,
  * the open flags and the Mistake Reports. Every write takes the
- * admin header and a reason; an Агент token is refused.
+ * admin header and a reason; an Агент token is refused. An Агент reads the
+ * records of its own batches; a Batch reader token (the local Агент) reads
+ * every batch and its records.
  */
 const contentQueueContract = {
   batches: procedure
