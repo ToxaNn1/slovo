@@ -175,16 +175,16 @@ function declarationOf(key: string): Declaration | undefined {
 }
 
 /**
- * How high the text kept under the key is, for a `highest` record: Sync keeps
- * the higher of two. Nothing for a key the schema doesn't declare and for a
- * text that is no value of its record.
+ * How high the JSON value under the key is, for a `highest` record: Sync
+ * keeps the higher of two. Nothing for a key of no `highest` record and for
+ * a value that is none of its record.
  */
-export function heightOf(key: string, text: string | undefined): number | undefined {
+export function heightOf(key: string, value: unknown): number | undefined {
   const declaration = declarationOf(key);
   if (declaration === undefined) return undefined;
   const record =
     'key' in declaration ? declaration : declaration.record(key.slice(declaration.prefix.length));
-  return record.height(text);
+  return record.sync === 'highest' ? record.height(value) : undefined;
 }
 
 /**

@@ -93,9 +93,14 @@ export const feedRecords = {
   /**
    * The Entries Seen, one record per Entry, by Entry id: the id of the Cycle
    * it was Seen in. Only the current Cycle's count, so a mark another device
-   * kept in an older Cycle never carries into this one.
+   * kept in an older Cycle never carries into this one. Sync keeps the mark
+   * of the further Cycle, so one a new install wrote in its first Cycle never
+   * replaces the Account's.
    */
-  seen: declareRecords('feed.seen.', z.number().int().positive()),
+  seen: declareRecords('feed.seen.', z.number().int().positive(), {
+    sync: 'highest',
+    height: (cycleId) => cycleId,
+  }),
   /**
    * The Word of the Day, the local date it belongs to and the Word of the Day
    * of the date before it, so a Word chosen again that day is not the day

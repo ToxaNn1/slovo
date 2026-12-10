@@ -62,7 +62,8 @@ export interface SyncExchange {
    *   key has a later pending change, which stays for the push;
    * - `union`: every Active Day is kept, and none is deleted;
    * - `highest`: the higher value is kept (the further Cycle), and a higher
-   *   one of the device's is written again, so it wins with the push;
+   *   one of the device's is written again, so it wins with the push; of two
+   *   as high, the Account's; a deletion goes by last write wins;
    * - `device-only`: the Account's record is ignored;
    * - a key the schema doesn't know is kept as it is.
    * The pull ends with the page that says no more follow, or that leaves the
@@ -122,10 +123,8 @@ function same(first: Json | undefined, second: Json | undefined): boolean {
 }
 
 /** Whether the device's value is higher than the Account's, for the `highest` record under the key. */
-function higher(key: string, mine: Json | undefined, theirs: Json | undefined): boolean {
-  const height = (value: Json | undefined) =>
-    heightOf(key, value === undefined ? undefined : JSON.stringify(value));
-  const [my, their] = [height(mine), height(theirs)];
+function higher(key: string, mine: Json, theirs: Json): boolean {
+  const [my, their] = [heightOf(key, mine), heightOf(key, theirs)];
   return my !== undefined && (their === undefined || my > their);
 }
 
@@ -340,15 +339,13 @@ export function createSyncExchange({
       for (const { key, value, changedAt, mark, mine, waiting } of read) {
         const theirs = value ?? undefined;
         if (mark === 'union' && theirs === undefined) continue;
-        if (mark === 'highest' && higher(key, mine, theirs)) {
-          tracked.set(key, JSON.stringify(mine));
-          continue;
-        }
-        if (
-          mark !== 'highest' &&
-          waiting !== undefined &&
-          waiting.changedAt.getTime() > changedAt
-        ) {
+        if (mark === 'highest' && mine !== undefined && theirs !== undefined) {
+          if (higher(key, mine, theirs)) {
+            tracked.set(key, JSON.stringify(mine));
+            continue;
+          }
+        } else if (waiting !== undefined && waiting.changedAt.getTime() > changedAt) {
+          // Last write wins, also when either side deleted a `highest` record.
           continue;
         }
         // The Account's value wins: a pending change of the key has nothing left to send.

@@ -10,8 +10,9 @@ import type { UserStateChanges } from '../ports';
  *   Streak derived from them is the same on every device).
  * - `highest`: the higher of two devices' values is kept (the best Game
  *   result, so a lower result on one device never replaces a higher one; the
- *   Cycle, so a new device's first Cycle never replaces a further one). A
- *   number is its own height; another value declares its `height`.
+ *   Cycle and a Seen mark's Cycle, so an earlier Cycle of one device never
+ *   replaces a further one). The record declares the `height` Sync compares;
+ *   a deletion of the record syncs by last write wins.
  */
 export type SyncMark = 'device-only' | 'union' | 'highest';
 
@@ -21,32 +22,39 @@ export const InstantSchema = z.iso.datetime();
 /** A local date, kept as `YYYY-MM-DD`. */
 export const LocalDateKeySchema = z.iso.date();
 
-/** The options of a declared record. */
-interface RecordOptions<T> {
-  readonly sync?: SyncMark | undefined;
-  /** For a `highest` record whose value is no number: the number the higher of two values has more of. */
-  readonly height?: ((value: T) => number) | undefined;
-}
+/**
+ * How a declared record syncs: by a mark, by last write wins without one, or
+ * as `highest`, which always names the height Sync keeps the higher of.
+ */
+type RecordOptions<T> =
+  | { readonly sync?: Exclude<SyncMark, 'highest'> | undefined }
+  | {
+      readonly sync: 'highest';
+      /** The number the higher of two values has more of. */
+      readonly height: (value: T) => number;
+    };
 
 /**
  * One record of the user state: its key, and the schema of the value it
  * holds. Every value is kept as JSON.
  */
-export interface UserStateRecord<T> {
+export type UserStateRecord<T> = {
   readonly key: string;
-  /** How the record syncs; unmarked records sync by last write wins. */
-  readonly sync?: SyncMark | undefined;
   /** The value kept as the text, if it is one of the schema. */
   decode(text: string | undefined): T | undefined;
-  /**
-   * How high the value kept as the text is, for a `highest` record: the
-   * number itself, or the declared height of another value; nothing for no
-   * value of the schema.
-   */
-  height(text: string | undefined): number | undefined;
   /** The change that keeps the value in the record, or deletes it for `undefined`. */
   change(value: T | undefined): UserStateChanges;
-}
+} & (
+  | {
+      /** How the record syncs; unmarked records sync by last write wins. */
+      readonly sync?: Exclude<SyncMark, 'highest'> | undefined;
+    }
+  | {
+      readonly sync: 'highest';
+      /** How high the JSON value is; nothing for no value of the schema. */
+      height(value: unknown): number | undefined;
+    }
+);
 
 /**
  * Records of one kind, one per id (one per Favorite, say): each under the
@@ -73,24 +81,27 @@ export function parseJson(text: string): unknown {
 export function declareRecord<T>(
   key: string,
   schema: z.ZodType<T>,
-  { sync, height }: RecordOptions<T> = {},
+  options: RecordOptions<T> = {},
 ): UserStateRecord<T> {
-  function decode(text: string | undefined): T | undefined {
-    if (text === undefined) return undefined;
-    const parsed = schema.safeParse(parseJson(text));
+  function read(value: unknown): T | undefined {
+    const parsed = schema.safeParse(value);
     return parsed.success ? parsed.data : undefined;
   }
-  return {
+  const record = {
     key,
-    sync,
-    decode,
-    height(text) {
-      const value = decode(text);
-      if (value === undefined) return undefined;
-      if (height !== undefined) return height(value);
-      return typeof value === 'number' ? value : undefined;
+    decode: (text: string | undefined) => (text === undefined ? undefined : read(parseJson(text))),
+    change: (value: T | undefined): UserStateChanges =>
+      new Map([[key, value === undefined ? undefined : JSON.stringify(value)]]),
+  };
+  if (options.sync !== 'highest') return { ...record, sync: options.sync };
+  const { height } = options;
+  return {
+    ...record,
+    sync: 'highest',
+    height(value) {
+      const own = read(value);
+      return own === undefined ? undefined : height(own);
     },
-    change: (value) => new Map([[key, value === undefined ? undefined : JSON.stringify(value)]]),
   };
 }
 

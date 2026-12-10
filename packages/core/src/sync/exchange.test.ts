@@ -18,6 +18,7 @@ const {
   favorites,
   gameBest,
   history,
+  seen,
   wordOfTheDayArchive,
 } = userStateRecords;
 const guessWordBest = gameBest.record('guess-word');
@@ -634,6 +635,87 @@ describe('two devices of one Account', () => {
     await tablet.sync();
 
     expect(await tablet.userState.read(cycle)).toEqual({ id: 1, seed: 9 });
+  });
+
+  // Review 10.12: a card Seen before the first Sync of a new install is a later write of an earlier Cycle.
+  it('keep the Seen mark of the further Cycle when a new device marked the Entry in its first one later', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    const seenOne = seen.record('w_one');
+    await phone.write(new Map([...cycle.change({ id: 3, seed: 9 }), ...seenOne.change(3)]));
+    await phone.sync();
+    time.advance(HOUR);
+    await tablet.write(new Map([...cycle.change({ id: 1, seed: 7 }), ...seenOne.change(1)]));
+
+    await tablet.sync();
+    await phone.sync();
+
+    expect(await tablet.userState.read(seenOne)).toBe(3);
+    expect(await phone.userState.read(seenOne)).toBe(3);
+    expect(server.sync.recordsOf('anna@mail.com').get('feed.seen.w_one')).toMatchObject({
+      value: 3,
+    });
+    expect((await tablet.userState.pendingChanges()).has('feed.seen.w_one')).toBe(false);
+  });
+
+  it('keep a device’s Seen mark of the further Cycle over the Account’s later one of an earlier Cycle', async () => {
+    const { device, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    const seenOne = seen.record('w_one');
+    await phone.write(seenOne.change(4));
+    await phone.sync();
+    time.advance(HOUR);
+    await tablet.write(seenOne.change(3));
+    await tablet.sync();
+
+    expect(await tablet.userState.read(seenOne)).toBe(4);
+    time.advance(HOUR);
+    await phone.sync();
+    expect(await phone.userState.read(seenOne)).toBe(4);
+  });
+
+  it('delete the Seen marks a new Cycle deleted elsewhere, and never push them back', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    const seenOne = seen.record('w_one');
+    await phone.write(new Map([...cycle.change({ id: 3, seed: 9 }), ...seenOne.change(3)]));
+    await phone.sync();
+    await tablet.sync();
+    time.advance(HOUR);
+    await phone.write(new Map([...cycle.change({ id: 4, seed: 2 }), ...seenOne.change(undefined)]));
+    await phone.sync();
+
+    await tablet.sync();
+
+    expect(await tablet.userState.read(cycle)).toEqual({ id: 4, seed: 2 });
+    expect(await tablet.userState.read(seenOne)).toBeUndefined();
+    expect(await tablet.userState.pendingChanges()).toEqual(new Map());
+    expect(server.sync.recordsOf('anna@mail.com').get('feed.seen.w_one')).toMatchObject({
+      value: null,
+    });
+  });
+
+  it('keep an Entry Seen after its mark was deleted elsewhere, as the later write', async () => {
+    const { device, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    const seenOne = seen.record('w_one');
+    await phone.write(seenOne.change(3));
+    await phone.sync();
+    await tablet.sync();
+    await phone.write(seenOne.change(undefined));
+    await phone.sync();
+    time.advance(HOUR);
+    await tablet.write(seenOne.change(4));
+
+    await tablet.sync();
+    await phone.sync();
+
+    expect(await tablet.userState.read(seenOne)).toBe(4);
+    expect(await phone.userState.read(seenOne)).toBe(4);
   });
 
   it('leave `device-only` records on each device, also those the Account holds', async () => {
