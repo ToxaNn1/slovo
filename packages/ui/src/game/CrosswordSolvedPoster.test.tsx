@@ -8,6 +8,7 @@ const strings = testStrings({
     dailyCrossword: {
       solvedScreen: {
         title: 'Solved!',
+        titleHinted: 'Solved with hints',
         shareNoSpoiler: 'Share without a spoiler',
         share: 'Share',
         toGames: 'To games',
@@ -22,6 +23,7 @@ describe('CrosswordSolvedPoster', () => {
       <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
         <CrosswordSolvedPoster
           time="3:42"
+          hinted={false}
           grid={[[true, false]]}
           share={{ title: 'SLOVO · Crossword 12', line: '3:42' }}
           onShare={jest.fn()}
@@ -36,11 +38,33 @@ describe('CrosswordSolvedPoster', () => {
     );
   });
 
+  // QA 10.12: a Daily Crossword solved with Hints said a plain «Розгадано!».
+  it.each([
+    [false, 'Solved!'],
+    [true, 'Solved with hints'],
+  ])('heads a solve with Hints %s as «%s»', async (hinted, title) => {
+    await render(
+      <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
+        <CrosswordSolvedPoster
+          time="3:42"
+          hinted={hinted}
+          grid={[[true, false]]}
+          share={{ title: 'SLOVO · Crossword 12', line: '3:42' }}
+          onShare={jest.fn()}
+          onToGames={jest.fn()}
+        />
+      </EditionProvider>,
+    );
+
+    expect(screen.getByText(title)).toBeOnTheScreen();
+  });
+
   it('keeps each button label to one line, shrunk to fit, rather than breaking a word', async () => {
     await render(
       <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
         <CrosswordSolvedPoster
           time="3:42"
+          hinted={false}
           grid={[[true, false]]}
           share={{ title: 'SLOVO · Crossword 12', line: '3:42' }}
           onShare={jest.fn()}

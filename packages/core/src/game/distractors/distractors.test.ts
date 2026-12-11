@@ -11,6 +11,7 @@ import {
   distractorOrder,
   pickDistractors,
   pickOptions,
+  PICKY_READS,
   type DistractorTraits,
 } from './index';
 
@@ -154,6 +155,59 @@ describe('the Distractors a pick keeps apart', () => {
       ).toEqual(expected);
     },
   );
+
+  it('takes an offer it shuns beside the options only when nothing else is left', () => {
+    const shunned = ({ key }: { key: string }, picked: readonly { key: string }[]) =>
+      [key, ...picked.map((each) => each.key)].filter((each) => each.startsWith('x')).length > 1;
+    expect(
+      pickDistractors('a', offers('x1', 'x2', 'b', 'x3', 'c'), { shunned }).map(({ key }) => key),
+    ).toEqual(['x1', 'b', 'c']);
+    expect(
+      pickDistractors('a', offers('x1', 'x2', 'b'), { shunned }).map(({ key }) => key),
+    ).toEqual(['x1', 'b', 'x2']);
+  });
+
+  it('reads the groups once, though it goes over them twice', () => {
+    let read = 0;
+    function* groups() {
+      for (const key of ['x1', 'x2', 'b']) {
+        read += 1;
+        yield [{ key }];
+      }
+    }
+    const shunned = ({ key }: { key: string }, picked: readonly { key: string }[]) =>
+      key.startsWith('x') && picked.some((each) => each.key.startsWith('x'));
+    expect(pickDistractors('a', groups(), { shunned }).map(({ key }) => key)).toEqual([
+      'x1',
+      'b',
+      'x2',
+    ]);
+    expect(read).toBe(3);
+  });
+
+  it('takes what it shuns when a small pool holds nothing else', () => {
+    const shunned = () => true;
+    expect(pickDistractors('cat', offers('cats', 'bats'), { apart: true, shunned })).toEqual([
+      { key: 'cats' },
+      { key: 'bats' },
+    ]);
+  });
+
+  it('reads a bounded number of groups when it shuns every offer, however many there are', () => {
+    let read = 0;
+    /** An endless source of look-alikes; it stops the test rather than hang it. */
+    function* endless() {
+      for (;;) {
+        read += 1;
+        if (read > 100_000) throw new Error('The pick read on and on');
+        yield [{ key: `cat${String(read)}` }];
+      }
+    }
+    const picked = pickDistractors('cat', endless(), { apart: true, shunned: () => true });
+
+    expect(picked.map(({ key }) => key)).toEqual(['cat1', 'cat2', 'cat3']);
+    expect(read).toBeLessThanOrEqual(PICKY_READS);
+  });
 
   it('takes the first free offer of each group, never two of one group', () => {
     const groups = [[{ key: 'a' }, { key: 'b' }], [{ key: 'b' }, { key: 'c' }], [{ key: 'd' }]];

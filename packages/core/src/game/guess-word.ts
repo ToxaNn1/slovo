@@ -2,6 +2,7 @@ import type {
   Entry,
   Example,
   Idiom,
+  PartOfSpeech,
   SynonymRow,
   SynonymRowDominant,
   Tip,
@@ -11,10 +12,14 @@ import type {
 import {
   byEnding,
   distractorOrder,
+  holdsRootOf,
+  nearlySame,
   optionsOf,
   ownDistractorKey,
   pickDistractors,
   pickOptions,
+  looksAlike,
+  sharesRoot,
 } from './distractors';
 import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
 import { keptPerEntry } from '../kept-per-entry';
@@ -101,6 +106,25 @@ const eligibleWordsOf = keptPerEntry(
   },
 );
 
+/**
+ * The parts of speech whose Words a pick asks: the open classes. A pronoun,
+ * numeral, preposition, conjunction, particle or interjection («дастьбі») has
+ * too few Words of its part of speech to make Distractors of (QA 10.12).
+ */
+const ASKED_PARTS_OF_SPEECH: ReadonlySet<PartOfSpeech> = new Set([
+  'noun',
+  'verb',
+  'adjective',
+  'adverb',
+]);
+
+/** Whether a pick of Words asks the Word: one of an open class (`ASKED_PARTS_OF_SPEECH`). */
+export const picksAsk = (word: Word): boolean => ASKED_PARTS_OF_SPEECH.has(word.partOfSpeech);
+
+/** Whether a mode of Definition picks asks the Entry: never a Word of a closed class (see `picksAsk`). */
+export const definitionPicksAsk = (entry: AskableEntry): boolean =>
+  entry.kind !== 'word' || picksAsk(entry);
+
 /** A Word's option, its Lemma with Stress; homonyms share a Lemma, so they never meet in a Round. */
 const wordOptions = {
   optionOf: (word: Word): RoundOption => ({
@@ -110,11 +134,18 @@ const wordOptions = {
   keyOf: ({ lemma }: Word) => lemma,
 };
 
-/** An idiom's option, its expression, which carries no Stress. */
-const idiomOptions = {
-  optionOf: ({ expression }: Idiom): RoundOption => ({ text: expression, stressedVowels: [] }),
+/**
+ * An idiom's option, its expression opening with a capital, which carries no
+ * Stress: the content writes some in lower case, and the one option that
+ * opens in another case gives the answer away (QA 10.12).
+ */
+const idiomOptionsOf = (comparison: TextComparison) => ({
+  optionOf: ({ expression }: Idiom): RoundOption => ({
+    text: comparison.upperCase(expression.charAt(0)) + expression.slice(1),
+    stressedVowels: [],
+  }),
   keyOf: ({ expression }: Idiom) => expression,
-};
+});
 
 /** An idiom proper: a place name never plays. */
 const isIdiomProper = (entry: Entry): entry is Idiom =>
@@ -159,10 +190,13 @@ function gapIn(
     const { text } = example;
     const found = comparison.find(text, word.lemma, { wholeWord: true });
     if (found === undefined) continue;
-    // The Lemma once more after the gap would show the answer.
-    if (comparison.find(text.slice(found.end), word.lemma, { wholeWord: true })) continue;
+    // The Lemma once more, or another word of its root, would show the answer (QA 10.12).
+    const rest = `${text.slice(0, found.start)} ${text.slice(found.end)}`;
+    if (holdsRootOf(comparison, rest, word.lemma)) continue;
+    // The gap's own dots end the sentence: a period after them would read as a fourth (QA 10.12).
+    const after = text.slice(found.end).replace(/^\.(?!\.)/u, '');
     return {
-      prompt: `${text.slice(0, found.start)}${GAP}${text.slice(found.end)}`,
+      prompt: `${text.slice(0, found.start)}${GAP}${after}`,
       highlight: { start: found.start, end: found.start + GAP.length },
       example,
     };
@@ -180,9 +214,20 @@ function roundOf<T extends Word | Idiom>(
   candidates: Iterable<T>,
   { optionOf, keyOf }: { optionOf: (entry: T) => RoundOption; keyOf: (entry: T) => string },
   random: Random,
-  gap?: ReturnType<typeof gapIn>,
+  {
+    gap,
+    shunned,
+  }: {
+    readonly gap?: ReturnType<typeof gapIn>;
+    readonly shunned?: (candidate: T, picked: readonly T[]) => boolean;
+  } = {},
 ): RoundContent | undefined {
-  const picked = pickOptions(answer, candidates, { keyOf }, random);
+  const picked = pickOptions(
+    answer,
+    candidates,
+    { keyOf, ...(shunned === undefined ? {} : { shunned }) },
+    random,
+  );
   if (picked === undefined) return undefined;
   const { options, correct } = picked;
   return {
@@ -300,12 +345,16 @@ function tipRound({ id, gameQuestion, example }: Tip, random: Random): RoundCont
 
 /**
  * «Вгадай слово», the Core's Definition → Word mode, which asks about idioms
- * too. A Round shows the answer's primary Definition and four
+ * too, and never about a Word of a closed class (see `picksAsk`). A Round shows the answer's primary Definition and four
  * options, none with the answer's primary Definition among its Definitions,
  * primary or extra, and no Word a synonym of the answer, so the prompt fits one
  * option only. In Rounds 6–10 a Word's Round shows instead its first Example
  * with the Lemma as written once, a gap in its place, which the Round marks; a
- * Word with no such Example is asked by its Definition. From Round
+ * Word with no such Example is asked by its Definition, as is one whose
+ * Example holds another word of its root (`holdsRootOf`). Only when nothing
+ * else is left does a pick offer a Lemma that shares a root with the answer's,
+ * another option's or a word of the sentence asked, or an idiom whose meaning
+ * reads as another option's (QA 10.12). From Round
  * 11 a Word's Round asks its Definition for the Word typed, compared by its
  * Comparison Key as a typed answer, and its sheet shows the Lemma with its Stress; a
  * Word whose Definition another eligible Word shares is asked by a pick
@@ -331,6 +380,7 @@ export const guessWord: GameMode = {
   entryKind: 'word',
   alsoAsks: ['idiom', 'synonymRow', 'tip'],
   isOn: (edition) => edition.isFeatureEnabled('gameGuessWord'),
+  asks: definitionPicksAsk,
   buildRound({ answer, eligible, round, random, comparison }) {
     if (answer.kind === 'word') {
       const { words, sharesDefinition } = eligibleWordsOf(comparison, eligible);
@@ -340,7 +390,22 @@ export const guessWord: GameMode = {
       const order = distractorOrder(answer, words, random, comparison, (word) =>
         readAsFitting(asked, readingOf(comparison, word)),
       );
-      return roundOf(answer, order, wordOptions, random, gapIn(answer, round, comparison));
+      const gap = gapIn(answer, round, comparison);
+      // A Lemma of the answer's root or like it, of another option's or of the sentence asked reads as a hint.
+      const shunned = (other: Word, picked: readonly Word[]) =>
+        [answer, ...picked].some(
+          ({ lemma }) =>
+            sharesRoot(comparison, lemma, other.lemma) ||
+            looksAlike(comparison, lemma, other.lemma),
+        ) ||
+        (gap !== undefined && holdsRootOf(comparison, gap.prompt, other.lemma));
+      return roundOf(
+        answer,
+        order,
+        wordOptions,
+        random,
+        gap === undefined ? { shunned } : { gap, shunned },
+      );
     }
     if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);
     if (answer.kind === 'tip') return tipRound(answer, random);
@@ -350,6 +415,12 @@ export const guessWord: GameMode = {
       (entry): entry is Idiom =>
         isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition),
     );
-    return roundOf(answer, shuffled(others, random), idiomOptions, random);
+    // Two idioms of one meaning would leave the reader two right answers to choose from.
+    return roundOf(answer, shuffled(others, random), idiomOptionsOf(comparison), random, {
+      shunned: (other, picked) =>
+        [answer, ...picked].some(({ primaryDefinition }) =>
+          nearlySame(comparison, primaryDefinition, other.primaryDefinition),
+        ),
+    });
   },
 };

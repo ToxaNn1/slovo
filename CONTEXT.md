@@ -353,7 +353,7 @@ A pause of the Streak the reader starts: up to 7 days, at most 7 Break days in a
 _Avoid_: Vacation, pause (the polite pause is a notification rule), repair
 
 **Badge**:
-A kept milestone, about 20 in all: Streak days, confirmed learned Entries, the first win in each group of Game Modes, Daily Crosswords in a row, the first right Game answer on a rarity-5 Word Levels, a flawless Game and a run of right answers. Every Badge belongs to one Badge family. A win for a Badge is a finished Game with at least half the answers right. The Core holds a catalogue of conditions; an Edition chooses its Badges, names them and adds its own from the catalogue's parameterised kinds. A Badge is never taken away, keeps the date it was earned, syncs through the Account and gives no XP.
+A kept milestone, about 20 in all: Streak days, confirmed learned Entries, the first win in each group of Game Modes, Daily Crosswords in a row, the first right Game answer on a rarity-5 Word Levels, a flawless Game and a run of right answers. Every Badge belongs to one Badge family. A win for a Badge is a finished Game with at least 60% of the answers right, on target as its poster says; a Game lost with its last Life before its Round limit is none. The Core holds a catalogue of conditions; an Edition chooses its Badges, names them and adds its own from the catalogue's parameterised kinds. A Badge is never taken away, keeps the date it was earned, syncs through the Account and gives no XP.
 _Avoid_: Achievement, trophy, medal
 
 **Badge family**:

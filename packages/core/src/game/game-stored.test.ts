@@ -138,4 +138,35 @@ describe('the current Game over the Game records kept before', () => {
     expect(current(app).end).not.toHaveProperty('onTarget');
     expect(records.get('game.bestRight.guess-word')).toBe('9');
   });
+
+  it('keeps a Game lost with its last Life before its Round limit as no win for the Badges, half of its answers right or not', async () => {
+    const { app, records } = await open();
+    await app.game.start('guess-word');
+    for (const right of [true, true, true]) await pick(app, right);
+    while (current(app).status !== 'lost') {
+      await pick(app, false);
+      await app.game.next();
+    }
+
+    expect(current(app)).toMatchObject({ status: 'lost', end: { kind: 'lives-over', right: 3 } });
+    expect(written(records).filter((raw) => raw.includes('"game-finished"'))).toEqual([
+      expect.stringMatching(
+        /^\{"kind":"xp","date":"2026-10-14","at":"[^"]+","source":"game-finished","amount":\d+,"mode":"guess-word","right":3,"played":6,"won":false\}$/,
+      ),
+    ]);
+  });
+  it('keeps a timed Game with half of its answers right as no win for the Badges, as its poster says «Не здавайся!»', async () => {
+    const { app, records, pass } = await open();
+    await app.game.start('timed');
+    for (const right of [true, false, true, false]) await pick(app, right);
+    await pass(60_000);
+
+    expect(current(app)).toMatchObject({
+      status: 'time-up',
+      end: { kind: 'time-up', played: 4, right: 2, onTarget: false },
+    });
+    expect(written(records).filter((raw) => raw.includes('"game-finished"'))).toEqual([
+      expect.stringMatching(/"mode":"timed","right":2,"played":4,"won":false\}$/),
+    ]);
+  });
 });

@@ -23,6 +23,8 @@ export interface GameFinishedEntry extends Logged {
   readonly mode?: string | undefined;
   readonly right?: number | undefined;
   readonly played?: number | undefined;
+  /** `false` for a Game that is no win for a Badge (`winsBadge`); left out, a win. */
+  readonly won?: false | undefined;
 }
 
 /** A Daily Crossword solve: its Solve time and whether the Crossword Hint was used; none before them. */
@@ -51,6 +53,7 @@ type StoredXpEntry = Logged & {
   readonly rarity?: Rarity | undefined;
   readonly right?: number | undefined;
   readonly played?: number | undefined;
+  readonly won?: boolean | undefined;
   readonly solveSeconds?: number | undefined;
   readonly hinted?: boolean | undefined;
 };
@@ -75,6 +78,8 @@ export function xpEntryOf(stored: StoredXpEntry): XpEntry {
         mode: stored.mode,
         right: stored.right,
         played: stored.played,
+        // Only a Game that is no win keeps the field, so a win is written as it was before.
+        won: stored.won === false ? false : undefined,
       };
     case 'daily-crossword':
       return {

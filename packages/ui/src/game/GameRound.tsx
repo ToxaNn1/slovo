@@ -85,6 +85,7 @@ export function GameRound({
   onAnswer,
   onNext,
   onLeave,
+  onExitAsked,
   onOpenLetter,
   title,
   timeLeft,
@@ -100,6 +101,8 @@ export function GameRound({
   onNext: () => void;
   /** Leaves the Game, once the reader has confirmed it. */
   onLeave: () => void;
+  /** Says when «Вийти з гри?» starts and stops asking, so a timed Game's clock stops meanwhile (QA 10.12). */
+  onExitAsked?: ((asking: boolean) => void) | undefined;
   /** «Відкрити літеру» in a typed Round with blanks. */
   onOpenLetter: () => void;
   /** The play time left now in a timed Game, as the screen ticks it; the Game's own when none. */
@@ -116,7 +119,11 @@ export function GameRound({
   // The Core states the outcome of the answer judged last; the sound and the haptics are the adapter's.
   useOutcomeFeedback(answerOutcome(game));
 
-  const [asking, setAsking] = useState(false);
+  const [asking, setAskingState] = useState(false);
+  const setAsking = (now: boolean) => {
+    setAskingState(now);
+    onExitAsked?.(now);
+  };
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
   // before, or its «Далі», never answers this one (app pass 06.12).
   const holdOptions = useTapHold(motion.cascade.duration, round.number);

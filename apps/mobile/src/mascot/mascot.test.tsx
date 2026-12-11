@@ -164,7 +164,7 @@ async function solveCrossword(composition: Composition) {
 async function winGame(composition: Composition) {
   await act(async () => {
     composition.xpLog
-      .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+      .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
       .commit();
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);
@@ -175,7 +175,7 @@ async function winGame(composition: Composition) {
 async function winCorrectionsFlawlessly(composition: Composition) {
   await act(async () => {
     composition.xpLog
-      .award({ source: 'game-finished', mode: 'correction', right: 10, played: 10 })
+      .award({ source: 'game-finished', mode: 'correction', right: 10, played: 10, won: true })
       .commit();
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);

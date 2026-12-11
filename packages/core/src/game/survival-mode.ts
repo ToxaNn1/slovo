@@ -1,6 +1,6 @@
 import { correctionMode } from './correction-mode';
 import type { GameMode } from './game-mode';
-import { guessWord } from './guess-word';
+import { definitionPicksAsk, guessWord } from './guess-word';
 
 /**
  * «Виживання», the Core's endless mode, on while the Edition turns
@@ -20,6 +20,7 @@ export const survivalMode: GameMode = {
   roundLimit: 'none',
   takesTurns: true,
   isOn: (edition) => edition.isFeatureEnabled('gameSurvival'),
+  asks: definitionPicksAsk,
   buildRound(input) {
     if (input.answer.kind === 'word') return guessWord.buildRound({ ...input, round: 1 });
     return correctionMode.buildRound(input);

@@ -103,14 +103,15 @@ export function useTimeLeft(time: GameTime | undefined): number | undefined {
 }
 
 /**
- * Pauses the clock of a timed Game while the app is in the background and
- * runs it again on return, so that time never counts. A pause or
- * a resume that fails is logged.
+ * Pauses the clock of a timed Game while the app is in the background or
+ * `held`, such as while «Вийти з гри?» asks, and runs it again after, so
+ * that time never counts. A pause or a resume that fails is logged.
  */
-export function usePauseInBackground(): void {
+export function usePauseInBackground(held = false): void {
   const { game } = useComposition();
   const inForeground = useInForeground();
+  const runs = inForeground && !held;
   useEffect(() => {
-    void keep('the Game pause or resume', inForeground ? game.resume() : game.pause());
-  }, [game, inForeground]);
+    void keep('the Game pause or resume', runs ? game.resume() : game.pause());
+  }, [game, runs]);
 }

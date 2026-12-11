@@ -142,6 +142,8 @@ export const GameStringsSchema = z.strictObject({
     /** The solved screen. */
     solvedScreen: z.strictObject({
       title: TextSchema,
+      /** The title of a day solved with a Hint, e.g. «Розгадано з підказками». */
+      titleHinted: TextSchema,
       /** The button that shares the grid with no letters, e.g. «Поділитися без спойлера». */
       shareNoSpoiler: TextSchema,
       share: TextSchema,
