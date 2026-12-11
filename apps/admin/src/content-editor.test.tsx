@@ -31,6 +31,9 @@ function edits(...answers: (() => AdminApiOutputs['content']['edit'] | Refusal)[
 /** Text queries that skip the meters above the fields, which repeat what the fields hold. */
 const OUTSIDE_METERS = { ignore: '[aria-hidden="true"] *, script, style' };
 
+/** The field of a Word's or an Idiom's Distractor pool (ADR 0232). */
+const POOL_LABEL = 'Пул хибних варіантів (6–10 id)';
+
 /** Opens the Word of the list in its editor. */
 async function openWord() {
   const user = userEvent.setup();
@@ -279,6 +282,29 @@ test('the Word form has no JSON: vowels, labelled choices, rows with + and ×, r
     rarity: 5,
     categoryId: 'old-crafts',
   });
+});
+
+test("a Word's Distractor pool is a list of ids that a save sends as edited", async () => {
+  const bodies = edits(() => FIXTURES.content.edit);
+  const user = await openWord();
+
+  const pool = within(screen.getByRole('group', { name: POOL_LABEL }));
+  await user.click(pool.getByRole('button', { name: '+ Додати' }));
+  await user.type(pool.getByLabelText(`${POOL_LABEL} 1`), 'w_a2');
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  await screen.findByText('Опубліковано, версія контенту 2');
+
+  expect(bodies[0]?.['fields']).toMatchObject({ distractorIds: ['w_a2'] });
+});
+
+test('an Idiom shows its Distractor pool', async () => {
+  const user = userEvent.setup();
+  render(<Admin />);
+  await screen.findByRole('region', { name: 'Картка Edition' });
+  await user.click(screen.getByRole('tab', { name: 'Ідіоми' }));
+  await user.click(await screen.findByRole('button', { name: 'Додати' }));
+
+  expect(await screen.findByRole('group', { name: POOL_LABEL })).toBeDefined();
 });
 
 test('the Short Definition sits after the primary Definition with its character count; an empty one is left out', async () => {
