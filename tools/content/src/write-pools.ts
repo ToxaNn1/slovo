@@ -1,7 +1,7 @@
 /**
  * The writer of Words' and Idioms' Distractor pools (spec #2615 stage 4,
  * ADR 0232): per Entry, 20 candidates from the Core's own order, a writer
- * model keeps 6 to 10 by the rules, and the blind solver, never the writer,
+ * model keeps 6 to 10 by the rules (fewer, or none, when no more are good), and the blind solver, never the writer,
  * drops each kept one that could be right. Fewer than 6 left: the next 20.
  * Each batch leaves a drafts file for `edit` and a БУЛО / СТАЛО page for the
  * owner's «так / ні».
@@ -29,7 +29,7 @@ export const POOL_LEAST = 6;
 export const POOL_MOST = 10;
 
 /** The writer's rules (#2686): Edition content, so Ukrainian. */
-export const POOL_WRITER_SYSTEM = `Ти редактор української гри про рідкісні слова. Гравцеві показують слово чи фразеологізм і чотири значення, або значення і чотири слова; одне правильне, три — хибні варіанти з пулу цього запису. Тобі дано запис і пронумерований список кандидатів (інші записи того самого виду). Залиш від 6 до 10 кандидатів, найкращих як хибні варіанти.
+export const POOL_WRITER_SYSTEM = `Ти редактор української гри про рідкісні слова. Гравцеві показують слово чи фразеологізм і чотири значення, або значення і чотири слова; одне правильне, три — хибні варіанти з пулу цього запису. Тобі дано запис і пронумерований список кандидатів (інші записи того самого виду). Залиш від 6 до 10 кандидатів, найкращих як хибні варіанти. Якщо добрих менше, залиш стільки, скільки є, хоч і жодного: решту доберемо з наступних кандидатів; не бери поганого, щоб набрати 6.
 Правила:
 1. Та сама або близька тема (час, ремесло, природа, люди…), щоб варіант не випадав із ряду.
 2. Той самий тип відповіді: особа, дія, якість, ознака дії (прислівник), річ — як у запису. Для фразеологізму: значення того самого граматичного типу (дієслівне, прислівникове, іменне).
@@ -235,14 +235,14 @@ interface Deps {
   readonly windows?: number;
 }
 
-/** The writer's kept ones, when they are 1 to 10 distinct ids of the window, at least what the pool lacks. */
-function keptOf(text: string, window: readonly PoolEntry[], lacking: number): Kept[] | undefined {
+/** The writer's kept ones, when they are at most 10 distinct ids of the window; fewer than the pool lacks is an honest answer, topped up from the next window. */
+function keptOf(text: string, window: readonly PoolEntry[]): Kept[] | undefined {
   const parsed = WriterAnswer.safeParse(firstJsonObject(text));
   if (!parsed.success) return undefined;
   const { kept } = parsed.data;
   const ids = kept.map(({ id }) => id);
   if (new Set(ids).size !== ids.length) return undefined;
-  if (kept.length < Math.max(1, lacking) || kept.length > POOL_MOST) return undefined;
+  if (kept.length > POOL_MOST) return undefined;
   const found: Kept[] = [];
   for (const { id, why } of kept) {
     const entry = window.find((candidate) => candidate.id === id);
@@ -288,10 +288,15 @@ async function writeOne(asked: PoolEntry, deps: Deps): Promise<PoolResult> {
       }
       writerUsage = addUsage(writerUsage, answer.usage);
       last = answer.text;
-      kept = keptOf(answer.text, window, POOL_LEAST - pool.length);
+      kept = keptOf(answer.text, window);
     }
     if (kept === undefined)
       return error(`the writer's answer is not the kept ids asked for: ${last}`);
+    // A window the writer kept nothing of has nothing to ask the solver about.
+    if (kept.length === 0) {
+      windows.push({ kept, dropped: [] });
+      continue;
+    }
     let verdicts: z.infer<typeof SolverAnswerSchema>['verdicts'];
     try {
       const answer = await deps.solver.ask({

@@ -184,10 +184,23 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     expect(page('01')).toContain('FAIL');
   });
 
-  it('asks the writer once more when it keeps an id it was not offered, too few, too many or one twice, then errors', async () => {
+  it('takes the writer at its word when it keeps fewer than 6, or none, and reads the next 20', async () => {
+    const few = fakeWriter([kept(idsOf(1, 4)), kept(idsOf(21, 22))]);
+    const short = await run([ASKED], few, fakeSolver());
+    expect(short.code).toBe(0);
+    expect(few.asked[1]?.candidates.map(({ id }) => id)).toEqual(idsOf(21, 40));
+    expect(short.drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(1, 4), ...idsOf(21, 22)]);
+
+    const solver = fakeSolver();
+    const none = await run([ASKED], fakeWriter([kept([]), kept(idsOf(21, 26))]), solver);
+    expect(none.code).toBe(0);
+    expect(solver.asked).toHaveLength(1);
+    expect(none.drafts('01')[0]?.['distractorIds']).toEqual(idsOf(21, 26));
+  });
+
+  it('asks the writer once more when it keeps an id it was not offered, too many or one twice, then errors', async () => {
     const bad = [
       kept([...idsOf(1, 5), 'w_чуже']),
-      kept(idsOf(1, 5)),
       kept(idsOf(1, 11)),
       kept([...idsOf(1, 5), 'w_слово1']),
     ];
@@ -287,6 +300,7 @@ describe('what the writer is shown', () => {
       expect(POOL_WRITER_SYSTEM).toContain(rule);
     }
     expect(POOL_WRITER_SYSTEM).toMatch(/від 6 до 10/u);
+    expect(POOL_WRITER_SYSTEM).toContain('хоч і жодного');
   });
 
   it('shows the asked Entry and every candidate with its id and meaning', () => {

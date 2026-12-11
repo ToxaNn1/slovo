@@ -1,7 +1,11 @@
 import type { Idiom, Word } from '@slovo/contracts';
 
 import type { Random } from '../ports';
-import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
+import {
+  createTextComparison,
+  type TextComparison,
+  type TextComparisonEdition,
+} from '../text/text-comparison';
 import { distractorOrder } from './distractors';
 import { areSynonyms } from './guess-word';
 import { idiomDistractorOrder, playsIdiomMeaning } from './idiom-meaning-mode';
@@ -34,7 +38,7 @@ export function poolCandidates({
   const order =
     asked.kind === 'word'
       ? wordOrder(asked, entries, edition, random)
-      : idiomOrder(asked, entries, random);
+      : idiomOrder(asked, entries, edition, random);
   const window: (Word | Idiom)[] = [];
   let place = 0;
   for (const candidate of order) {
@@ -45,32 +49,57 @@ export function poolCandidates({
   return window;
 }
 
+/** What every window of one run reads: its comparison and its live Words and Idioms. */
+interface Prepared {
+  readonly edition: TextComparisonEdition;
+  readonly comparison: TextComparison;
+  readonly words: readonly Word[];
+  readonly idioms: readonly Idiom[];
+}
+
+/**
+ * Prepared once per list of Entries, as a run asks for a window of each of
+ * its thousands of Entries from the same list: one comparison and one list
+ * of each kind keep `distractorOrder`'s grouping from being redone per call.
+ */
+const prepared = new WeakMap<readonly (Word | Idiom)[], Prepared>();
+
+function preparedOf(entries: readonly (Word | Idiom)[], edition: TextComparisonEdition): Prepared {
+  const kept = prepared.get(entries);
+  if (kept?.edition === edition) return kept;
+  const fresh: Prepared = {
+    edition,
+    comparison: createTextComparison(edition),
+    words: entries.filter((entry): entry is Word => entry.kind === 'word' && !entry.retired),
+    idioms: entries.filter(
+      (entry): entry is Idiom =>
+        entry.kind === 'idiom' && !entry.retired && playsIdiomMeaning(entry),
+    ),
+  };
+  prepared.set(entries, fresh);
+  return fresh;
+}
+
 function wordOrder(
   asked: Word,
   entries: readonly (Word | Idiom)[],
   edition: TextComparisonEdition,
   random: Random,
 ): Iterable<Word> {
-  const comparison = createTextComparison(edition);
-  const others = entries.filter(
-    (other): other is Word =>
-      other.kind === 'word' &&
-      !other.retired &&
-      other.id !== asked.id &&
-      !comparison.same(other.lemma, asked.lemma, 'typedAnswer') &&
-      !areSynonyms(comparison, asked, other),
-  );
-  return distractorOrder(asked, others, random, comparison);
+  const { comparison, words } = preparedOf(entries, edition);
+  const unfit = (other: Word) =>
+    other.id === asked.id ||
+    comparison.same(other.lemma, asked.lemma, 'typedAnswer') ||
+    areSynonyms(comparison, asked, other);
+  return distractorOrder(asked, words, random, comparison, unfit);
 }
 
 function idiomOrder(
   asked: Idiom,
   entries: readonly (Word | Idiom)[],
+  edition: TextComparisonEdition,
   random: Random,
 ): Iterable<Idiom> {
-  const others = entries.filter(
-    (other): other is Idiom =>
-      other.kind === 'idiom' && !other.retired && other.id !== asked.id && playsIdiomMeaning(other),
-  );
+  const others = preparedOf(entries, edition).idioms.filter((other) => other.id !== asked.id);
   return idiomDistractorOrder(asked, others, random);
 }

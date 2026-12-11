@@ -3,6 +3,7 @@ import type { Word } from '@slovo/contracts';
 import type { Random } from '../ports';
 import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
 import { distractorOrder } from './distractors';
+import { poolFirst } from './distractors/pool';
 import { areSynonyms } from './guess-word';
 import { wordMeaningRound } from './word-meaning';
 
@@ -16,8 +17,9 @@ export interface WordGameOptions {
 
 /**
  * The options the games give a Word among the eligible Words, by the Core's
- * own Distractor order and Word Meaning Round: never a homonym's nor a
- * synonym's Lemma, never another part of speech. A new Word that would stand
+ * own Distractor order and Word Meaning Round, the Word's Distractor pool
+ * first (ADR 0232): never a homonym's nor a synonym's Lemma, never another
+ * part of speech. A new Word that would stand
  * among options with the wrong endings, or as a silly answer, shows here.
  */
 export function wordGameOptions({
@@ -33,14 +35,14 @@ export function wordGameOptions({
   readonly random: Random;
 }): WordGameOptions {
   const comparison = createTextComparison(edition);
-  const others = eligible.filter(
-    (other) =>
-      other.id !== word.id &&
-      !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
-      !areSynonyms(comparison, word, other),
-  );
+  const offered = (other: Word): other is Word =>
+    other.id !== word.id &&
+    !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
+    !areSynonyms(comparison, word, other);
+  const others = eligible.filter(offered);
+  const order = distractorOrder(word, others, random, comparison);
   const guessWord: string[] = [];
-  for (const other of distractorOrder(word, others, random, comparison)) {
+  for (const other of poolFirst(word, eligible, offered, order, random)) {
     if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
     if (guessWord.length === 3) break;
   }
