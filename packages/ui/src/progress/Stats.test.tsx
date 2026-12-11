@@ -21,6 +21,7 @@ const strings = testStrings({
   game: { round: { progress: '{passed} of {total}' } },
   stats: {
     title: 'Stats',
+    close: 'Close',
     pillLabel: plural('Stats: streak {count}'),
     pillLabelWithoutStreak: 'Stats',
     streak: plural('days in a row'),
@@ -100,6 +101,15 @@ describe('StatsSheet', () => {
     expect(screen.getByTestId('stats-streak')).toBeOnTheScreen();
     expect(screen.getByText('best streak 30')).toBeOnTheScreen();
     expect(screen.getByTestId('stats-favorites')).toBeOnTheScreen();
+  });
+
+  it('closes from its close button', async () => {
+    const onClose = jest.fn();
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={onClose} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the counts but draws neither the Streak nor the Best Streak while the Streak is hidden', async () => {

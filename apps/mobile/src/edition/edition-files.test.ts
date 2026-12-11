@@ -423,6 +423,7 @@ describe('the 0.8.14 strings', () => {
         other: 'Інше',
       },
       comment: 'Коментар (необовʼязково)',
+      commentRequired: 'Коментар (обовʼязково)',
       commentCount: '{count} з {max} символів',
       send: 'Надіслати',
       sent: 'Дякуємо! Ми перевіримо.',

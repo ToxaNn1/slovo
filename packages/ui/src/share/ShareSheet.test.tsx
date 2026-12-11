@@ -13,6 +13,8 @@ import {
 import { EditionProvider, ShareSheet, type ShareSheetOutcome } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -133,6 +135,23 @@ describe('ShareSheet', () => {
       await jest.advanceTimersByTimeAsync(TOAST_MS);
     });
     expect(screen.queryByText('Could not make the image.')).not.toBeOnTheScreen();
+  });
+
+  // QA 10.12: a swipe down on the preview did nothing; only the strip over it closed the sheet.
+  it('closes on a swipe down on its preview', async () => {
+    const { onClose } = await renderSheet('closed');
+
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId('share-sheet-content-pull'), [
+        { state: State.BEGAN, translationY: 0, velocityY: 0 },
+        { state: State.ACTIVE, translationY: 0, velocityY: 300 },
+        { state: State.ACTIVE, translationY: 200, velocityY: 300 },
+        { state: State.END, translationY: 200, velocityY: 300 },
+      ]);
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes once the system share sheet closes', async () => {

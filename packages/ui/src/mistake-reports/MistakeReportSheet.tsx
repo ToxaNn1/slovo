@@ -48,16 +48,16 @@ export interface MistakeReportSheetDraft {
 
 /**
  * The sheet of «Повідомити про помилку»: the type of the mistake,
- * one of four and required; «Коментар (необовʼязково)» with a counter that
- * stops at 500 characters; and «Надіслати», disabled until a type is chosen,
+ * one of four and required; «Коментар (необовʼязково)», for «Інше»
+ * «Коментар (обовʼязково)», with a counter that stops at 500 characters; and «Надіслати», disabled until a type is chosen,
  * and for «Інше» until the comment says something. «Надіслати» hands the
  * draft to `onSend` and the sheet starts afresh; a tap on the scrim, a drag on
  * its top and VoiceOver's escape gesture ask `onClose`, and keep what was
  * written. With the keyboard up the field stops at four lines and scrolls,
  * its return key «Готово» closes the keyboard, as do a drag of the sheet and
  * a tap on a type, and «Надіслати» stays below the content that scrolls, so
- * it is never out of reach. Once the keyboard is up, the content scrolls to
- * its end, so the field and what is typed in it stay on screen. The caller turns `visible` off in both callbacks. Needs a
+ * it is never out of reach. The title stays above the content that scrolls.
+ * Once the keyboard is up or down again, the content scrolls to its end, so the field and what is typed in it stay on screen. The caller turns `visible` off in both callbacks. Needs a
  * `SafeAreaProvider` above it.
  */
 export function MistakeReportSheet({
@@ -83,18 +83,28 @@ export function MistakeReportSheet({
   // The comment is the sheet's only field, so the keyboard is up for it alone.
   // The sheet shrinks above the keyboard after the system's own scroll to the
   // field, which then leaves the field below the fold; scroll once it settles.
+  // A drag that closes the keyboard scrolls the content up as the sheet grows
+  // back, which left the field under «Надіслати» (QA 10.12): scroll then too.
   useEffect(() => {
     if (!visible) return undefined;
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
+    const toField = () => {
       scroll.current?.scrollToEnd({ animated: true });
-    });
+    };
+    const listeners = [
+      Keyboard.addListener('keyboardDidShow', toField),
+      Keyboard.addListener('keyboardDidHide', toField),
+    ];
     return () => {
-      shown.remove();
+      for (const listener of listeners) listener.remove();
     };
   }, [visible]);
+  // «Інше» takes a comment, so the field says so rather than «необовʼязково» (QA 10.12).
+  const commentLabel = type === 'other' ? sheet.commentRequired : sheet.comment;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
+      {/* Above the scroll, so the title stays in sight while the keyboard is up (QA 10.12). */}
+      <SheetTitle>{sheet.action}</SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -106,7 +116,6 @@ export function MistakeReportSheet({
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <SheetTitle>{sheet.action}</SheetTitle>
         <View accessibilityRole="radiogroup">
           {TYPES.map((key, index) => {
             const chosen = key === type;
@@ -155,7 +164,7 @@ export function MistakeReportSheet({
               importantForAccessibility="no-hide-descendants"
               style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
             >
-              {sheet.comment}
+              {commentLabel}
             </Text>
             <Text
               {...roleTextSize('fieldLabel')}
@@ -173,7 +182,7 @@ export function MistakeReportSheet({
           <TextInput
             {...roleTextSize('fieldText')}
             testID={`${testID}-comment`}
-            accessibilityLabel={sheet.comment}
+            accessibilityLabel={commentLabel}
             {...voice}
             value={comment}
             onChangeText={setComment}
