@@ -35,7 +35,7 @@ export {
   type GameOutcome,
   type WinOutcome,
 } from './answer-outcome';
-export type { GameTime, PlayedRound, PlayingGame, Round } from './round-machine';
+export type { GameTime, PlayedRound, PlayingGame, ReportableRound, Round } from './round-machine';
 export { GAME_LIVES } from './game-start';
 export {
   countsAsWon,

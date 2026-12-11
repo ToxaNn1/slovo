@@ -1,4 +1,4 @@
-import { REPORT_COMMENT_LENGTH, type MistakeType } from '@slovo/contracts';
+import { REPORT_COMMENT_LENGTH, type EntryMistakeType, type MistakeType } from '@slovo/contracts';
 import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -31,7 +31,7 @@ import {
 import { useTextScale } from '../text-scale';
 
 /** The types of mistake in the order the sheet offers them. */
-const TYPES: readonly MistakeType[] = ['typo', 'stress', 'definition', 'other'];
+const TYPES: readonly EntryMistakeType[] = ['typo', 'stress', 'definition', 'other'];
 
 /** The comment field stops growing at its four lines, at the reader's text size, and scrolls inside. */
 function fieldMaxHeight(fontScale: number): number {
@@ -59,14 +59,21 @@ export interface MistakeReportSheetDraft {
  * it is never out of reach. The title stays above the content that scrolls.
  * Once the keyboard is up or down again, the content scrolls to its end, so the field and what is typed in it stay on screen. The caller turns `visible` off in both callbacks. Needs a
  * `SafeAreaProvider` above it.
+ *
+ * `about="options"` makes it the sheet of «Погане питання?» of a pick Round
+ * (ticket #2697): «Що не так із варіантами?», no type to choose, the comment
+ * optional and «Надіслати» on at once; it sends the type `options`.
  */
 export function MistakeReportSheet({
   visible,
   onSend,
   onClose,
+  about = 'entry',
   testID = 'mistake-report',
 }: {
   visible: boolean;
+  /** What the sheet reports: an Entry's card, or the options of a pick Round. */
+  about?: 'entry' | 'options';
   onSend: (draft: MistakeReportSheetDraft) => void;
   onClose: () => void;
   testID?: string;
@@ -76,7 +83,8 @@ export function MistakeReportSheet({
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
   const sheet = strings.mistakeReport;
-  const [type, setType] = useState<MistakeType | undefined>(undefined);
+  const [chosenType, setType] = useState<MistakeType | undefined>(undefined);
+  const type = about === 'options' ? 'options' : chosenType;
   const [comment, setComment] = useState('');
   const ready = type !== undefined && (type !== 'other' || comment.trim() !== '');
   const scroll = useRef<ScrollViewInstance>(null);
@@ -105,7 +113,9 @@ export function MistakeReportSheet({
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
       {/* Above the scroll, so the title stays in sight while the keyboard is up, and on one line
           on every phone: «ПОВІДОМИТИ ПРО ПОМИЛКУ» wrapped even on the largest (QA 10.12). */}
-      <SheetTitle numberOfLines={1}>{sheet.action}</SheetTitle>
+      <SheetTitle numberOfLines={1}>
+        {about === 'options' ? sheet.roundTitle : sheet.action}
+      </SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -117,46 +127,48 @@ export function MistakeReportSheet({
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <View accessibilityRole="radiogroup">
-          {TYPES.map((key, index) => {
-            const chosen = key === type;
-            return (
-              <Pressable
-                key={key}
-                testID={`${testID}-type-${key}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: chosen }}
-                accessibilityLabel={sheet.types[key]}
-                {...voice}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setType(key);
-                }}
-                style={[
-                  styles.row,
-                  index > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderColor: colors.line,
-                  },
-                ]}
-              >
-                <ChoiceMark kind="radio" on={chosen} />
-                {/* At the largest text size a long word, «Друкарська», shrinks to the row
+        {about === 'options' ? null : (
+          <View accessibilityRole="radiogroup">
+            {TYPES.map((key, index) => {
+              const chosen = key === type;
+              return (
+                <Pressable
+                  key={key}
+                  testID={`${testID}-type-${key}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: chosen }}
+                  accessibilityLabel={sheet.types[key]}
+                  {...voice}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setType(key);
+                  }}
+                  style={[
+                    styles.row,
+                    index > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderColor: colors.line,
+                    },
+                  ]}
+                >
+                  <ChoiceMark kind="radio" on={chosen} />
+                  {/* At the largest text size a long word, «Друкарська», shrinks to the row
                     rather than break inside it (#2257). */}
-                <View style={styles.type}>
-                  <WholeWordsText
-                    {...roleTextSize('rowLabel')}
-                    {...voice}
-                    text={sheet.types[key]}
-                    typeRole="rowLabel"
-                    style={[typeStyle('rowLabel', tokens), { color: colors.ink }]}
-                  />
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.comment}>
+                  <View style={styles.type}>
+                    <WholeWordsText
+                      {...roleTextSize('rowLabel')}
+                      {...voice}
+                      text={sheet.types[key]}
+                      typeRole="rowLabel"
+                      style={[typeStyle('rowLabel', tokens), { color: colors.ink }]}
+                    />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+        <View style={[styles.comment, about === 'options' && styles.commentAlone]}>
           <View style={styles.commentHeader}>
             {/* The field below says the same name to VoiceOver, so this line is not read twice. */}
             <Text
@@ -242,6 +254,8 @@ const styles = StyleSheet.create({
   },
   type: { flex: 1 },
   comment: { marginTop: space[3], gap: space[2] },
+  // With no types above it, the field starts right under the title.
+  commentAlone: { marginTop: 0 },
   commentHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
   field: {
     minHeight: minTouchTarget * 2,

@@ -34,6 +34,7 @@ import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
 import { useGameActions, useGameState, usePauseInBackground, useTimeLeft } from '@/game/game';
+import { useRoundReport } from '@/game/round-report';
 import {
   chosenGameMode,
   gameHubMode,
@@ -62,7 +63,12 @@ const { game: strings, settings: settingsStrings } = editionStrings;
 export default function GameScreen() {
   // Turned off remotely while the reader is on it: its tab goes, and so does the screen.
   if (!useShown().tabs.includes('game')) return <Redirect href="/" />;
-  return <Game />;
+  // The toasts of «Погане питання?» show over a Round.
+  return (
+    <UndoToastProvider>
+      <Game />
+    </UndoToastProvider>
+  );
 }
 
 function Game() {
@@ -72,7 +78,9 @@ function Game() {
   const { colors } = useTokens();
   // «Вийти з гри?» stops a timed Game's clock while it asks (QA 10.12).
   const [exitAsked, setExitAsked] = useState(false);
-  usePauseInBackground(exitAsked);
+  const report = useRoundReport(actions.waitFor);
+  // «Погане питання?» stops it too while its sheet is open.
+  usePauseInBackground(exitAsked || report.reporting);
   const { current } = state;
   const end = current?.end;
 
@@ -119,8 +127,10 @@ function Game() {
               : undefined
           }
           onWaitFor={actions.waitFor}
+          onReportRound={report.onReportRound}
         />
       )}
+      {report.sheet}
     </SafeAreaView>
   );
 }

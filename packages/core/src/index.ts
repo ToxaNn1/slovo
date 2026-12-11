@@ -88,6 +88,7 @@ export {
   type GridCell,
   type GridCellState,
   type PlayedRound,
+  type ReportableRound,
   type Round,
   type RoundAnswer,
   type RoundBlank,
@@ -221,7 +222,11 @@ export {
 // The shell keeps the Session in memory on a development client without the Keychain.
 export { createMemorySessionStore } from './account/memory-session-store';
 export { type CollectionShareRefusal } from './collection-links/share-collection';
-export { openMistakeReports, type MistakeReports } from './mistake-reports/mistake-reports';
+export {
+  openMistakeReports,
+  type MistakeReportDraft,
+  type MistakeReports,
+} from './mistake-reports/mistake-reports';
 export { openSync, type Sync, type SyncState } from './sync/sync';
 export {
   type NotificationSlot,

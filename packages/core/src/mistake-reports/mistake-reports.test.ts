@@ -142,6 +142,68 @@ describe('reporting a mistake online', () => {
   });
 });
 
+describe('reporting the options of a pick Round', () => {
+  const round = {
+    mode: 'guess-word',
+    options: [
+      { key: 'w_kvasha', text: 'кваша' },
+      { key: 'own-1', text: 'кисіль' },
+    ],
+    right: 'w_kvasha',
+    chosen: 'own-1',
+  };
+
+  it('sends the Round with the report, and thanks', async () => {
+    const app = await device();
+
+    const answer = await app.report({ entryId: 'w_kvasha', type: 'options', comment: ' ', round });
+
+    expect(answer).toBe('thanked');
+    expect(app.api.reports.received).toEqual([
+      {
+        editionId: 'uk',
+        entryId: 'w_kvasha',
+        type: 'options',
+        comment: '',
+        round,
+        appVersion: '0.8.14',
+        contentVersion: 42,
+      },
+    ]);
+  });
+
+  it('keeps it offline with its Round and sends it at the launch back online', async () => {
+    const app = await device();
+    app.api.online = false;
+
+    expect(
+      await app.report({ entryId: 'w_kvasha', type: 'options', comment: 'Обидва', round }),
+    ).toBe('thanked');
+    app.api.online = true;
+    const relaunched = await app.relaunch();
+    relaunched.foreground();
+    await app.advance(ALL_TRIES);
+
+    expect(app.api.reports.received).toEqual([
+      expect.objectContaining({ type: 'options', comment: 'Обидва', round }),
+    ]);
+  });
+
+  it('sends and keeps nothing for a Round whose chosen option is not among its options', async () => {
+    const app = await device();
+
+    const answer = await app.report({
+      entryId: 'w_kvasha',
+      type: 'options',
+      comment: '',
+      round: { ...round, chosen: 'own-3' },
+    });
+
+    expect(answer).toBe('invalid');
+    expect(app.api.calls).toHaveLength(0);
+  });
+});
+
 describe('who sent a report', () => {
   it('sends the Session of a signed-in reader with the report', async () => {
     const app = await device({ session: 'session-of-anna' });

@@ -183,6 +183,44 @@ describe('the Round machine', () => {
     });
   });
 
+  it('names an answered pick Round for a report of its options: each option, the right one and the chosen', () => {
+    const rules = rulesOf();
+    const plan = planOf(pick('w-oko'), pick('w-lis'));
+
+    const move = answerRound(rules, plan, started(rules, plan), WRONG);
+
+    expect(move?.game).toMatchObject({
+      reportable: {
+        entryId: 'w-oko',
+        round: {
+          mode: 'test-mode',
+          options: [
+            { key: 'w-oko', text: 'oko' },
+            { key: 'one', text: 'one' },
+            { key: 'two', text: 'two' },
+            { key: 'three', text: 'three' },
+          ],
+          right: 'w-oko',
+          chosen: 'one',
+        },
+      },
+    });
+  });
+
+  it('names no other Round for a report of its options, and leaves the report behind on «Далі»', () => {
+    const rules = rulesOf();
+    const plan = planOf(typed('w-oko'), pick('w-lis'), pick('w-dub'));
+    const answered = playing(
+      answerRound(rules, plan, started(rules, plan), { form: 'typed', text: 'oko' }),
+    );
+
+    expect(answered.status === 'answered' && answered.reportable).toBeUndefined();
+
+    const picked = playing(answerRound(rules, plan, playing(nextRound(rules, plan, answered)), RIGHT));
+    expect(picked.status === 'answered' && picked.reportable?.entryId).toBe('w-lis');
+    expect(playing(nextRound(rules, plan, picked))).not.toHaveProperty('reportable');
+  });
+
   it('takes no Life in a mode without Lives', () => {
     const rules = rulesOf({}, { lives: undefined });
     const plan = planOf(pick('w-oko'), pick('w-lis'));

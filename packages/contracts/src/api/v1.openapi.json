@@ -34013,12 +34013,72 @@
                               "typo",
                               "stress",
                               "definition",
-                              "other"
+                              "other",
+                              "options"
                             ],
                             "type": "string"
                           },
                           "comment": {
                             "type": "string"
+                          },
+                          "round": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "options": {
+                                    "type": "array",
+                                    "minItems": 2,
+                                    "maxItems": 8,
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 1000
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "right": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "chosen": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "options",
+                                  "right",
+                                  "chosen"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "appVersion": {
                             "type": "string"
@@ -34085,6 +34145,7 @@
                           "entryId",
                           "type",
                           "comment",
+                          "round",
                           "appVersion",
                           "contentVersion",
                           "receivedAt",
@@ -50800,69 +50861,185 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "editionId": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]*$"
-                  },
-                  "entryId": {
-                    "anyOf": [
-                      {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "editionId": {
                         "type": "string",
-                        "pattern": "^w_[a-z0-9]+$"
+                        "pattern": "^[a-z][a-z0-9-]*$"
                       },
-                      {
-                        "type": "string",
-                        "pattern": "^c_[a-z0-9]+$"
+                      "entryId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^w_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^c_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^i_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^r_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^t_[a-z0-9]+$"
+                          }
+                        ]
                       },
-                      {
+                      "comment": {
                         "type": "string",
-                        "pattern": "^i_[a-z0-9]+$"
+                        "maxLength": 500
                       },
-                      {
+                      "appVersion": {
                         "type": "string",
-                        "pattern": "^r_[a-z0-9]+$"
+                        "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$"
                       },
-                      {
-                        "type": "string",
-                        "pattern": "^t_[a-z0-9]+$"
+                      "contentVersion": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "exclusiveMinimum": 0
+                      },
+                      "type": {
+                        "enum": [
+                          "typo",
+                          "stress",
+                          "definition",
+                          "other"
+                        ],
+                        "type": "string"
                       }
-                    ]
-                  },
-                  "type": {
-                    "enum": [
-                      "typo",
-                      "stress",
-                      "definition",
-                      "other"
+                    },
+                    "required": [
+                      "editionId",
+                      "entryId",
+                      "comment",
+                      "appVersion",
+                      "contentVersion",
+                      "type"
                     ],
-                    "type": "string"
+                    "additionalProperties": false
                   },
-                  "comment": {
-                    "type": "string",
-                    "maxLength": 500
-                  },
-                  "appVersion": {
-                    "type": "string",
-                    "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$"
-                  },
-                  "contentVersion": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991,
-                    "exclusiveMinimum": 0
+                  {
+                    "type": "object",
+                    "properties": {
+                      "editionId": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      },
+                      "entryId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^w_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^c_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^i_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^r_[a-z0-9]+$"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^t_[a-z0-9]+$"
+                          }
+                        ]
+                      },
+                      "comment": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "appVersion": {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$"
+                      },
+                      "contentVersion": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "exclusiveMinimum": 0
+                      },
+                      "type": {
+                        "const": "options"
+                      },
+                      "round": {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "options": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 8,
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "text"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "right": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "chosen": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "options",
+                          "right",
+                          "chosen"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "editionId",
+                      "entryId",
+                      "comment",
+                      "appVersion",
+                      "contentVersion",
+                      "type",
+                      "round"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "editionId",
-                  "entryId",
-                  "type",
-                  "comment",
-                  "appVersion",
-                  "contentVersion"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }

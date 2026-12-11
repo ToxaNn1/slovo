@@ -18,17 +18,23 @@ const strings = testStrings({
     comment: 'Comment (optional)',
     commentRequired: 'Comment (required)',
     commentCount: '{count} of {max} characters',
+    roundAction: 'Bad question?',
+    roundTitle: 'What is wrong with the options?',
     send: 'Send',
     sent: 'Thanks!',
     tooMany: 'Too many today.',
   },
 });
 
-async function renderSheet(onSend = jest.fn(), onClose = jest.fn()) {
+async function renderSheet(
+  onSend = jest.fn(),
+  onClose = jest.fn(),
+  about: 'entry' | 'options' = 'entry',
+) {
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-        <MistakeReportSheet visible onSend={onSend} onClose={onClose} />
+        <MistakeReportSheet visible about={about} onSend={onSend} onClose={onClose} />
       </EditionProvider>
     </SafeAreaProvider>,
   );
@@ -209,5 +215,28 @@ describe('MistakeReportSheet', () => {
     expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
     listen.mockRestore();
     scrollToEnd.mockRestore();
+  });
+
+  describe('about the options of a pick Round (#2697)', () => {
+    it('asks what is wrong with the options, offers no type, and sends with no comment', async () => {
+      const { onSend } = await renderSheet(jest.fn(), jest.fn(), 'options');
+
+      expect(screen.getByRole('header', { name: 'What is wrong with the options?' })).toBeTruthy();
+      expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+      expect(send()).toBeEnabled();
+      await fireEvent.press(send());
+
+      expect(onSend).toHaveBeenCalledWith({ type: 'options', comment: '' });
+    });
+
+    it('sends the comment as typed, and starts afresh after', async () => {
+      const { onSend } = await renderSheet(jest.fn(), jest.fn(), 'options');
+
+      await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), 'Both are right');
+      await fireEvent.press(send());
+
+      expect(onSend).toHaveBeenCalledWith({ type: 'options', comment: 'Both are right' });
+      expect(screen.getByLabelText('Comment (optional)')).toHaveProp('value', '');
+    });
   });
 });

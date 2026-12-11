@@ -21,7 +21,7 @@ import {
 } from '../feature-switch-rules';
 import { IdiomTypeSchema } from '../idiom';
 import { WordIdSchema } from '../word';
-import { MistakeTypeSchema } from '../mistake-report';
+import { MistakeTypeSchema, ReportedRoundSchema } from '../mistake-report';
 import { ADMIN_ERRORS } from './admin-errors';
 import { procedure } from './procedure';
 import { ReasonSchema } from './reason';
@@ -1396,6 +1396,8 @@ const QueueReportSchema = z.object({
   entryId: z.string(),
   type: MistakeTypeSchema,
   comment: z.string(),
+  /** For a report of type `options`, the pick Round as the reader saw it; none for another type. */
+  round: ReportedRoundSchema.nullable(),
   appVersion: z.string(),
   contentVersion: z.number().int(),
   receivedAt: z.string(),

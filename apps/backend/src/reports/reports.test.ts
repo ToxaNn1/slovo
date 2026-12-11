@@ -75,8 +75,30 @@ describe('reports.send', () => {
         receivedAt: arrived,
         // Sent with no Session, the report names no Account.
         accountId: null,
+        // A report of the card carries no Round.
+        round: null,
       },
     ]);
+  });
+
+  it('keeps the Round of a report of the options of a pick Round, and nothing of the device', async () => {
+    const { client, database } = testApp();
+    const entryId = newEntryId();
+    const round = {
+      mode: 'guess-word',
+      options: [
+        { key: entryId, text: 'хýтко' },
+        { key: 'own-1', text: 'прýдко' },
+        { key: 'w_other1', text: 'шпáрко' },
+      ],
+      right: entryId,
+      chosen: 'own-1',
+    };
+
+    await client.reports.send({ ...validReport(entryId), type: 'options', comment: '', round });
+
+    const [row] = await keptOf(database, entryId);
+    expect(row).toMatchObject({ type: 'options', comment: '', round, accountId: null });
   });
 
   it('keeps the comment trimmed, and an empty one as empty', async () => {
@@ -111,6 +133,7 @@ describe('reports.send', () => {
       'entryId',
       'id',
       'receivedAt',
+      'round',
       'type',
     ]);
     expect(row?.accountId).toBeNull();

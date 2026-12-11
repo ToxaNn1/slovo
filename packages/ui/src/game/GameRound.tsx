@@ -3,6 +3,7 @@ import type {
   GivenAnswer,
   QuickQuestionAnswer,
   QuickQuestionRound as AskedRound,
+  ReportableRound,
   Round,
   RoundAnswer,
 } from '@slovo/core';
@@ -91,6 +92,7 @@ export function GameRound({
   timeLeft,
   mascot,
   onWaitFor = noWait,
+  onReportRound,
 }: {
   game: CurrentGame;
   /** The Game Mode's title, which the Round's header shows in caps. */
@@ -111,6 +113,11 @@ export function GameRound({
   mascot?: ((look: { state: MascotState; width: number }) => ReactNode) | undefined;
   /** Hands the Game what the banner waits for besides its delay: VoiceOver reading it. */
   onWaitFor?: (done: Promise<unknown>) => void;
+  /**
+   * «Погане питання?» on the banner of an answered pick Round: reports its
+   * options (ticket #2697); none while Mistake Reports are off.
+   */
+  onReportRound?: ((round: ReportableRound) => void) | undefined;
 }) {
   const { strings } = useEdition();
   const mascotShown = useMascotShown();
@@ -304,6 +311,13 @@ export function GameRound({
             onWaitFor={onWaitFor}
             onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
             onTap={onNext}
+            onReport={
+              onReportRound === undefined || game.reportable === undefined
+                ? undefined
+                : () => {
+                    if (game.reportable !== undefined) onReportRound(game.reportable);
+                  }
+            }
             onHeight={(height) => {
               setBanner((last) => {
                 const before =

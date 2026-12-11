@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { TextSchema } from '../shared';
 import { templateOf } from './shared';
 
-/** The texts of a Mistake Report: the card menu's action, the sheet and its toasts. */
+/** The texts of a Mistake Report: the card menu's action, a pick Round's, the sheets and their toasts. */
 export const MistakeReportStringsSchema = z.strictObject({
   /** The sheet's title, as the card menu's action names it, e.g. «Повідомити про помилку». */
   action: TextSchema,
@@ -20,6 +20,10 @@ export const MistakeReportStringsSchema = z.strictObject({
   commentRequired: TextSchema,
   /** The comment's character count as VoiceOver reads it, such as «12 з 500 символів». Takes `{count}` and `{max}`. */
   commentCount: templateOf('count', 'max'),
+  /** The quiet button of an answered pick Round that reports its options, e.g. «Погане питання?». */
+  roundAction: TextSchema,
+  /** The title of the sheet it opens, e.g. «Що не так із варіантами?». */
+  roundTitle: TextSchema,
   /** The button that sends the report and closes the sheet. */
   send: TextSchema,
   /** The toast as soon as the report is sent, before the Core answers. */

@@ -12,6 +12,7 @@ export function createMistakeReportStore({ db }: Database): MistakeReportStore {
         entryId: report.entryId,
         type: report.type,
         comment: report.comment,
+        round: report.type === 'options' ? report.round : null,
         appVersion: report.appVersion,
         contentVersion: report.contentVersion,
         receivedAt: report.receivedAt,

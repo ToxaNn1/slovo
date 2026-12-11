@@ -36,7 +36,9 @@ function same(a: unknown, b: unknown): boolean {
  * they break no app, so the description may record them once. An entry goes
  * once the change is on `main`, the base CI compares with.
  */
-export const UNSHIPPED_CHANGES: readonly string[] = [];
+export const UNSHIPPED_CHANGES: readonly string[] = [
+  'GET /v1/admin/content-queue/reports: 200 body.reports[].type changes its enum from ["typo","stress","definition","other"] to ["typo","stress","definition","other","options"]',
+];
 
 /** Bounds a value stays under, and bounds it stays over. */
 const UPPER_BOUNDS = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'maxProperties'];
