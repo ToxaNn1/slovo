@@ -70,7 +70,8 @@ describe('«Вибір відповіді» from `pickAnswered`', () => {
         entryKind: 'word',
         entryLabel: 'кракелюр',
         option: 'w_009orq',
-        optionText: 'обруч',
+        // A Word's option names its Lemma and the Definition the meaning Rounds show of it.
+        optionText: 'обруч — Зігнута кільцем металева, деревʼяна і т. ін. смуга; о́бід (у 1 знач.).',
         rounds: 22,
         shows: 22,
         picks: 12,

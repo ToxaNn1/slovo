@@ -10,15 +10,20 @@ export type LiveEntries = (editionId: string, ids: readonly string[]) => Promise
 /** The place of an own Distractor's key, `own-1` to `own-3`, from 0. */
 const OWN = /^own-([1-3])$/;
 
-/** The text an Entry stands as an option by: a Correction by its main standard equivalent. */
+/**
+ * The text an Entry stands as an option by. A Word or an Idiom names its
+ * Lemma or expression and the Definition its meaning Rounds show (ADR 0211),
+ * since `pickAnswered` doesn't say which of the two a Round showed; a
+ * Correction stands by its main standard equivalent.
+ */
 function optionTextOf(entry: Entry): string {
   switch (entry.kind) {
     case 'word':
-      return entry.lemma;
+      return `${entry.lemma} — ${entry.shortDefinition ?? entry.primaryDefinition}`;
     case 'correction':
       return entry.standardEquivalents[0];
     case 'idiom':
-      return entry.expression;
+      return `${entry.expression} — ${entry.primaryDefinition}`;
     case 'synonymRow':
       return entry.dominant.text;
     case 'tip':
