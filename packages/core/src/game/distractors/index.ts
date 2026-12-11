@@ -11,6 +11,7 @@ export {
   optionsOf,
   ownDistractorKey,
   pickDistractors,
+  PICKY_READS,
   ROUND_OPTIONS,
   type KeyedOptions,
   type PickedOptions,

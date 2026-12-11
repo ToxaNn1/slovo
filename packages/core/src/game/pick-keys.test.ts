@@ -70,7 +70,9 @@ describe('the option keys of a pick Round', () => {
 
     const round = pickOf(guessWord, asked, idioms);
 
-    const byText = new Map(idioms.map((each) => [each.expression, each.id]));
+    // An idiom's option opens with a capital.
+    const shown = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+    const byText = new Map(idioms.map((each) => [shown(each.expression), each.id]));
     expect(round.keys).toEqual(textsOf(round).map((text) => byText.get(text)));
     expect(round.keys[round.correct]).toBe(asked.id);
   });

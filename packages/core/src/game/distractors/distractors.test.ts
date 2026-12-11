@@ -11,6 +11,7 @@ import {
   distractorOrder,
   pickDistractors,
   pickOptions,
+  PICKY_READS,
   type DistractorTraits,
 } from './index';
 
@@ -182,6 +183,30 @@ describe('the Distractors a pick keeps apart', () => {
       'x2',
     ]);
     expect(read).toBe(3);
+  });
+
+  it('takes what it shuns when a small pool holds nothing else', () => {
+    const shunned = () => true;
+    expect(pickDistractors('cat', offers('cats', 'bats'), { apart: true, shunned })).toEqual([
+      { key: 'cats' },
+      { key: 'bats' },
+    ]);
+  });
+
+  it('reads a bounded number of groups when it shuns every offer, however many there are', () => {
+    let read = 0;
+    /** An endless source of look-alikes; it stops the test rather than hang it. */
+    function* endless() {
+      for (;;) {
+        read += 1;
+        if (read > 100_000) throw new Error('The pick read on and on');
+        yield [{ key: `cat${String(read)}` }];
+      }
+    }
+    const picked = pickDistractors('cat', endless(), { apart: true, shunned: () => true });
+
+    expect(picked.map(({ key }) => key)).toEqual(['cat1', 'cat2', 'cat3']);
+    expect(read).toBeLessThanOrEqual(PICKY_READS);
   });
 
   it('takes the first free offer of each group, never two of one group', () => {

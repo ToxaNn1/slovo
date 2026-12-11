@@ -93,3 +93,23 @@ describe('the Distractors of the Word Meaning question (QA 10.12)', () => {
       for (const text of texts) expect(text.length).toBeGreaterThan(50);
   });
 });
+
+describe('the Word Meaning question over a pool of look-alikes', () => {
+  it('still offers four options, promptly, when every other Word shares the answer’s root', () => {
+    const answer = meaning('ойконім', 'Назва населеного пункту.');
+    const kin = Array.from({ length: 3000 }, (_, index) =>
+      meaning(`ойконім${String(index)}`, `Назва ойконіма номер ${String(index)}.`),
+    );
+    const started = Date.now();
+
+    const round = wordMeaningRound({
+      answer,
+      eligible: [answer, ...kin],
+      random: seededRandom(1),
+      comparison: testComparison,
+    });
+
+    expect(round?.options).toHaveLength(4);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+});
