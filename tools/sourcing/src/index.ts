@@ -24,8 +24,10 @@ export {
 } from './pipeline';
 export { defaultCacheDir, fetchBytes, fetchPage, systemClock } from './node-ports';
 export {
+  POLITE_INTERVAL_ENV,
   POLITE_INTERVAL_MS,
   PoliteClient,
+  politeInterval,
   type Clock,
   type Fetch,
   type FetchResponse,
@@ -47,4 +49,17 @@ export { matchKey, withoutHomonymIndexes } from './text';
 export type { SumAccess } from './sum';
 export { contentSnapshot, type SnapshotResult } from './snapshot';
 export { formSuggester, type FormSuggestion } from './word-forms';
-export { loadHeadwords } from './lemma-sources';
+export { loadHeadwords, loadSumArticles } from './lemma-sources';
+export {
+  parseSumDumpArticles,
+  SUM_11_SOURCE,
+  sumArticleIndex,
+  sumCrossReference,
+  type SumArticle,
+} from './sum-dump';
+export {
+  conveyorSources,
+  type ConveyorSourceOptions,
+  type ConveyorSources,
+  type LemmaPick,
+} from './conveyor-sources';

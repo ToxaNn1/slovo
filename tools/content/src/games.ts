@@ -25,8 +25,23 @@ function seededRandom(seed: number): Random {
   };
 }
 
-/** The report lines: each draft's Lemma, form and id, then the Lemmas and the Definitions offered beside it. */
-export function gameReport({
+/** What the games would offer beside each Word draft, or why a draft is no Word. */
+export interface DraftGames {
+  /** The drafts that are no Word, each with its file and why. */
+  readonly problems: readonly { readonly file: string; readonly problem: string }[];
+  /** The Word drafts by Lemma, each with its file and the options the games give it. */
+  readonly words: readonly {
+    readonly file: string;
+    readonly word: Word;
+    readonly options: WordGameOptions;
+  }[];
+}
+
+/** The options of the games each Word is shown beside, the drafts among the live Words. */
+export type WordGameOptions = ReturnType<typeof wordGameOptions>;
+
+/** The options the games give each Word draft, by the Core's own Distractor order, among the live Words and the other drafts. */
+export function draftGames({
   drafts,
   live,
   edition,
@@ -34,31 +49,51 @@ export function gameReport({
   readonly drafts: readonly Draft[];
   readonly live: readonly unknown[];
   readonly edition: Parameters<typeof wordGameOptions>[0]['edition'];
-}): string[] {
-  const problems: string[] = [];
-  const words: Word[] = [];
+}): DraftGames {
+  const problems: { file: string; problem: string }[] = [];
+  const words: { file: string; word: Word }[] = [];
   for (const { draft, file } of drafts) {
     const parsed = WordSchema.safeParse(draft);
-    if (parsed.success) words.push(parsed.data);
+    if (parsed.success) words.push({ file, word: parsed.data });
     else
-      problems.push(
-        `${file}: not a Word: ${parsed.error.issues.map(({ path, message }) => `${path.join('.')} ${message}`).join('; ')}`,
-      );
+      problems.push({
+        file,
+        problem: `not a Word: ${parsed.error.issues.map(({ path, message }) => `${path.join('.')} ${message}`).join('; ')}`,
+      });
   }
   const liveWords = live.flatMap((record) => {
     const parsed = WordSchema.safeParse(record);
     return parsed.success && !parsed.data.retired ? [parsed.data] : [];
   });
-  const eligible = [...liveWords, ...words];
-  const lines = [...problems];
-  for (const word of words.toSorted((a, b) => a.lemma.localeCompare(b.lemma, 'uk'))) {
-    const options = wordGameOptions({ word, eligible, edition, random: seededRandom(SEED) });
-    const form = word.gender ?? word.aspect ?? '-';
-    lines.push(
-      `${word.lemma} [${word.partOfSpeech}/${form}] ${word.id}`,
-      `  слово: ${options.guessWord.join(' · ') || 'НЕМАЄ'}`,
-      `  значення: ${options.wordMeaning?.join(' | ') ?? 'НЕ ПИТАЄТЬСЯ'}`,
-    );
-  }
-  return lines;
+  const eligible = [...liveWords, ...words.map(({ word }) => word)];
+  return {
+    problems,
+    words: words
+      .toSorted((a, b) => a.word.lemma.localeCompare(b.word.lemma, 'uk'))
+      .map(({ file, word }) => ({
+        file,
+        word,
+        options: wordGameOptions({ word, eligible, edition, random: seededRandom(SEED) }),
+      })),
+  };
+}
+
+/** The two lines of options a draft is shown beside: «Вгадай слово»'s Lemmas, «Значення слова»'s Definitions. */
+export function optionLines({ guessWord, wordMeaning }: WordGameOptions): [string, string] {
+  return [
+    `  слово: ${guessWord.join(' · ') || 'НЕМАЄ'}`,
+    `  значення: ${wordMeaning?.join(' | ') ?? 'НЕ ПИТАЄТЬСЯ'}`,
+  ];
+}
+
+/** The report lines: each draft's Lemma, form and id, then the Lemmas and the Definitions offered beside it. */
+export function gameReport(request: Parameters<typeof draftGames>[0]): string[] {
+  const { problems, words } = draftGames(request);
+  return [
+    ...problems.map(({ file, problem }) => `${file}: ${problem}`),
+    ...words.flatMap(({ word, options }) => [
+      `${word.lemma} [${word.partOfSpeech}/${word.gender ?? word.aspect ?? '-'}] ${word.id}`,
+      ...optionLines(options),
+    ]),
+  ];
 }

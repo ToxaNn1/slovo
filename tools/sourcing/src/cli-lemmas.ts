@@ -5,7 +5,7 @@
  *   pnpm source:lemmas --edition <id> [--snapshot <file>] [--count <n>] [--letters <letters>]
  *                      [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1]
  *                      [--exclude <list file>]… [--seed <n>] [--out <file>] [--cache <dir>]
- *                      [--from hrinchenko] [--no-esum]
+ *                      [--from hrinchenko] [--no-esum] [--no-sum-registry]
  *
  * The headword list (LanguageTool's morfologik-ukrainian-lt, from dict_uk) and
  * the `wordfreq` list are downloaded once into the sourcing cache. The
@@ -14,7 +14,9 @@
  * `--out`, else to standard output; the pool and the seed go to standard error.
  * `--from hrinchenko` keeps only the Lemmas Грінченко has (ADR 0207), from the
  * index `pnpm source:hrinchenko` builds. `--no-esum` ranks without asking
- * goroh whether ЕСУМ lists a Lemma.
+ * goroh whether ЕСУМ lists a Lemma. By default only the Lemmas the СУМ-11
+ * headword list has are kept (its tab file is downloaded once into the
+ * cache, only the headwords read); `--no-sum-registry` keeps the others too.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,15 +36,25 @@ import {
 } from './lemma-candidates';
 import { esumArticles, fetchGoroh } from './goroh';
 import { cachedHrinchenko, onlyHrinchenkoHeadwords } from './hrinchenko';
-import { loadHeadwords, loadWiktionaryLabels, loadWordfreq } from './lemma-sources';
+import {
+  loadHeadwords,
+  loadSumHeadwords,
+  loadWiktionaryLabels,
+  loadWordfreq,
+} from './lemma-sources';
 import { defaultCacheDir, fetchBytes, fetchPage, systemClock } from './node-ports';
-import { HostUnreachableError, POLITE_INTERVAL_MS, PoliteClient } from './polite-client';
+import {
+  HostUnreachableError,
+  POLITE_INTERVAL_ENV,
+  PoliteClient,
+  politeInterval,
+} from './polite-client';
 import { contentSnapshot } from './snapshot';
 import { SOURCE_LANGUAGE } from './text';
 import { zipfOf } from './wordfreq';
 
 const USAGE =
-  'Usage: pnpm source:lemmas --edition <id> [--snapshot <file>] [--count <n>] [--letters <letters>] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--exclude <list file>]... [--seed <n>] [--out <file>] [--cache <dir>] [--from hrinchenko] [--no-esum]';
+  'Usage: pnpm source:lemmas --edition <id> [--snapshot <file>] [--count <n>] [--letters <letters>] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--exclude <list file>]... [--seed <n>] [--out <file>] [--cache <dir>] [--from hrinchenko] [--no-esum] [--no-sum-registry]';
 
 async function main(): Promise<number> {
   const { positionals, values } = parseArgs({
@@ -60,6 +72,7 @@ async function main(): Promise<number> {
       cache: { type: 'string' },
       from: { type: 'string' },
       'no-esum': { type: 'boolean' },
+      'no-sum-registry': { type: 'boolean' },
     },
   });
   const seed =
@@ -110,17 +123,18 @@ async function main(): Promise<number> {
     console.error('Грінченко has no index yet: run `pnpm source:hrinchenko` first');
     return 2;
   }
-  const [headwords, frequencies, labelled] = [
+  const [headwords, frequencies, labelled, sumHeadwords] = [
     await loadHeadwords(sources),
     await loadWordfreq(sources),
     await loadWiktionaryLabels(sources),
+    values['no-sum-registry'] === true ? undefined : await loadSumHeadwords(sources),
   ];
   // ЕСУМ on goroh, through the polite client and the cache source:words shares.
   const client = new PoliteClient(
     fetchPage,
     systemClock,
     sources.cacheDir,
-    POLITE_INTERVAL_MS,
+    politeInterval(process.env[POLITE_INTERVAL_ENV]),
     log,
   );
   const inEsum = async (lemma: string) => {
@@ -137,6 +151,7 @@ async function main(): Promise<number> {
     labelled,
     // --no-esum asks goroh nothing: the pick takes seconds, not hours.
     inEsum: values['no-esum'] === true ? undefined : inEsum,
+    sumHeadwords,
     headwords:
       hrinchenko === undefined ? headwords : onlyHrinchenkoHeadwords(headwords, hrinchenko),
     zipf: (lemma) => zipfOf(frequencies, lemma),
@@ -170,6 +185,11 @@ async function main(): Promise<number> {
     .split('\n')
     .filter((line) => line !== '' && !line.startsWith('#')).length;
   log(`Left out ${String(result.derivatives)} productive derivative(s) and old spelling(s).`);
+  if (sumHeadwords !== undefined) {
+    log(
+      `Left out ${String(result.notInSum)} Lemma(s) with no СУМ-11 article (--no-sum-registry keeps them).`,
+    );
+  }
   log(
     `Wrote ${String(written)} line(s)${result.shortfall > 0 ? `, ${String(result.shortfall)} short of the count` : ''}; --seed ${String(seed)} repeats this pick.`,
   );

@@ -24,6 +24,7 @@ import {
   type SourcingResult,
 } from './index';
 import { HRINCHENKO_SOURCE } from './hrinchenko';
+import { sumArticleIndex } from './sum-dump';
 import { seededRandom, editionWithSnapshot, UK_CONFIG_FILE } from './test-support';
 
 const fixturesDir = fileURLToPath(new URL('../fixtures/', import.meta.url));
@@ -992,7 +993,7 @@ describe('the review report', () => {
       .sort((a, b) => a.lemma.localeCompare(b.lemma, 'uk'));
     expect(ready.length).toBeGreaterThan(0);
     const report = readFileSync(join(options.outDir, 'words', 'review-report.md'), 'utf8');
-    const list = report.slice(report.indexOf('## Ready drafts'));
+    const list = report.slice(report.indexOf('## Ready drafts'), report.indexOf('## Run metrics'));
     expect(list.trimEnd().split('\n')).toEqual([
       '## Ready drafts',
       '',
@@ -1173,6 +1174,42 @@ describe('the filters of source:words', () => {
   });
 });
 
+describe('a line whose Category is left as ?', () => {
+  it('drafts the Word ready but without a Category, flagged category-unassigned', async () => {
+    const { options } = setup({ lemmaList: 'мжичка ? 2\n' });
+
+    const result = await sourceWords(options);
+
+    const [draft, ...others] = readDrafts(options.outDir);
+    expect(others).toEqual([]);
+    expect(draft).toMatchObject({ lemma: 'мжичка', rarity: 2 });
+    expect(draft).not.toHaveProperty('categoryId');
+    const [outcome] = lemmaOutcome(result, 'мжичка').drafts;
+    expect(outcome?.ready).toBe(true);
+    expect(outcome?.issues).toEqual([]);
+    expect(outcome?.flags).toContainEqual(expect.objectContaining({ kind: 'category-unassigned' }));
+    // `content check` and `add` read a draft with the Word schema, which still needs the Category.
+    expect(WordSchema.safeParse(draft).success).toBe(false);
+    expect(
+      WordSchema.safeParse({ ...FieldsSchema.parse(draft), categoryId: 'nature-weather' }).success,
+    ).toBe(true);
+    const report = readFileSync(join(options.outDir, 'words', 'review-report.md'), 'utf8');
+    expect(report).toMatch(/\| мжичка \| \? \| Examples: 3 \|/);
+  });
+
+  it('keeps a draft that misses other data in incomplete/, flagged category-unassigned too', async () => {
+    const { options } = setup({ lemmaList: 'завжди ? 1\n' }, { gorohEmpty: true });
+
+    const result = await sourceWords(options);
+
+    expect(readDrafts(options.outDir)).toEqual([]);
+    const [outcome] = lemmaOutcome(result, 'завжди').drafts;
+    expect(outcome?.ready).toBe(false);
+    expect(outcome?.issues).toEqual(['stress: Required: the Edition marks Stress']);
+    expect(outcome?.flags.map((flag) => flag.kind)).toContain('category-unassigned');
+  });
+});
+
 describe('a cross-reference, followed one step', () => {
   it('drafts the Lemma it points at when that is rare and no Word, flagged', async () => {
     const { options } = setup({ lemmaList: 'вершечок household-crafts 3\n', zipf: () => 0 });
@@ -1313,5 +1350,92 @@ describe('sum.in.ua', () => {
     await sourceWords(byDefault);
 
     expect(net.requests.filter((address) => !address.startsWith(GOROH))).toEqual([]);
+  });
+});
+
+describe('СУМ-11 from the pinned dump', () => {
+  const sumArticle = sumArticleIndex(join(fixturesDir, 'sum-dump/sum-11-lines.txt'));
+
+  it('drafts a Lemma the dump has without a goroh «Тлумачення» request, citing the dictionary', async () => {
+    const { options, net } = setup({ lemmaList: 'товмач language-speech 3\n', sumArticle });
+
+    await sourceWords(options);
+
+    expect(net.requests.filter((url) => url.includes('/Тлумачення/'))).toEqual([]);
+    const [draft] = [...readDrafts(options.outDir), ...readDrafts(options.outDir, 'incomplete')];
+    expect(draft).toMatchObject({
+      lemma: 'товмач',
+      stress: [4],
+      partOfSpeech: 'noun',
+      gender: 'masculine',
+      primaryDefinition:
+        'Той, хто усно перекладає з однієї мови на іншу під час бесіди, офіційних переговорів і т. ін.; перекладач.',
+    });
+    expect(CitedSchema.parse(draft).sources[0]).toEqual({
+      title: 'Тлумачний словник української мови в 11 томах',
+      shortName: 'Словник української мови в 11 томах',
+    });
+  });
+
+  describe('a verb no dictionary article gives an aspect', () => {
+    /** СУМ-11 with no aspect label, goroh's inflection naming it a verb. */
+    const article = () =>
+      '<div style="margin-left:1em"><font color="maroon"><b>ГАРКА́ВИТИ</b></font>, влю, виш. Вимовляти нечітко окремі звуки.</div>';
+    const inflection =
+      '<div class="article-block"><h2 class="page__sub-header">гарка́вити</h2><div class="taglist"><a class="tag">дієслово</a></div></div>';
+
+    function verbSetup(aspectOf: SourcingOptions['aspectOf']) {
+      const setupResult = setup({
+        lemmaList: 'гаркавити language-speech 2\n',
+        sumArticle: article,
+        ...(aspectOf === undefined ? {} : { aspectOf }),
+      });
+      const { fetch } = setupResult.options;
+      setupResult.options = {
+        ...setupResult.options,
+        fetch: (url, options) =>
+          decodeURI(url) === `${GOROH}Словозміна/гаркавити`
+            ? Promise.resolve({ status: 200, body: inflection })
+            : fetch(url, options),
+      };
+      return setupResult;
+    }
+
+    it('takes the aspect from the headword list when it names one', async () => {
+      const { options } = verbSetup((lemma) => (lemma === 'гаркавити' ? 'both' : undefined));
+
+      const result = await sourceWords(options);
+
+      const [draft] = readDrafts(options.outDir);
+      expect(draft).toMatchObject({ lemma: 'гаркавити', partOfSpeech: 'verb', aspect: 'both' });
+      const flags = flagsOf(result, 'гаркавити');
+      expect(flags.map(({ kind }) => kind)).not.toContain('missing-data');
+      expect(flags).toContainEqual({
+        kind: 'check',
+        message: 'No dictionary article names the aspect; the headword list (dict_uk) gives "both"',
+      });
+    });
+
+    it('keeps the aspect missing when the headword list leaves it open', async () => {
+      const { options } = verbSetup(() => undefined);
+
+      const result = await sourceWords(options);
+
+      expect(flagsOf(result, 'гаркавити')).toContainEqual({
+        kind: 'missing-data',
+        message: 'No source names the aspect',
+      });
+    });
+  });
+
+  it('asks goroh «Тлумачення» for a Lemma the dump lacks', async () => {
+    const { options, net } = setup({
+      lemmaList: 'ятір nature-weather 3\n',
+      sumArticle: () => undefined,
+    });
+
+    await sourceWords(options);
+
+    expect(net.requests).toContain(`${GOROH}Тлумачення/ятір`);
   });
 });

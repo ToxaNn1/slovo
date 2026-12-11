@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { rarityBand, sourceLemmas, type LemmaSourcingInput } from './lemma-candidates';
+import { sumHeadwordKeys } from './sum-registry';
 import { seededRandom } from './test-support';
 
 const ALPHABET = 'а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я'.split(' ');
@@ -57,6 +58,7 @@ function input(overrides: Partial<LemmaSourcingInput> = {}): LemmaSourcingInput 
     options: {},
     labelled: new Set(),
     inEsum: () => Promise.resolve(false),
+    sumHeadwords: undefined,
     random: seededRandom(),
     ...overrides,
   };
@@ -397,6 +399,51 @@ describe('sourceLemmas', () => {
     if (!result.ok) throw new Error(result.errors.join('\n'));
     expect(result.list).toContain('перст ? 5 # noun, Zipf 0.00, arch, Wiktionary, ЕСУМ');
     expect(result.list).toContain('дуб ? 5 # noun, Zipf 0.00, ЕСУМ');
+  });
+
+  it('keeps only the Lemmas СУМ-11 has a headword for, stress, apostrophe and ґ aside, and counts the rest', async () => {
+    const result = await sourceLemmas(
+      input({
+        headwords: [
+          'мжичка\tnoun:inanim:f:v_naz',
+          'ґречний\tadj:m:v_naz',
+          "м'ята\tnoun:inanim:f:v_naz",
+          'дзвонар\tnoun:anim:m:v_naz',
+          'бринькати\tverb:imperf:inf',
+        ].join('\n'),
+        zipf: () => 0,
+        sumHeadwords: sumHeadwordKeys(
+          ['мжи́чка\t<b>МЖИ́ЧКА</b>', 'гречний\t<b>ГРЕ́ЧНИЙ</b>', 'м’ята\t<b>М’Я́ТА</b>'].join('\n'),
+        ),
+        options: { count: '10' },
+      }),
+    );
+    if (!result.ok) throw new Error(result.errors.join('\n'));
+    expect(
+      lines(result.list)
+        .map((line) => line.split(' ')[0])
+        .sort(),
+    ).toEqual(['ґречний', 'мжичка', "м'ята"].sort());
+    expect(result.notInSum).toBe(2);
+    expect(result.pool[5]).toEqual({ noun: 2, verb: 0, adj: 1, adv: 0 });
+  });
+
+  it('notes СУМ as evidence of a Lemma СУМ-11 has, and leaves none out without the list', async () => {
+    const withSum = await sourceLemmas(
+      input({
+        headwords: 'перст\tnoun:inanim:m:v_naz:arch',
+        zipf: () => 0,
+        sumHeadwords: sumHeadwordKeys('перст\t<b>ПЕРСТ</b>'),
+        options: { count: '1' },
+      }),
+    );
+    if (!withSum.ok) throw new Error(withSum.errors.join('\n'));
+    expect(withSum.list).toContain('перст ? 5 # noun, Zipf 0.00, СУМ, arch');
+
+    const without = await sourceLemmas(input({ options: { count: '100' } }));
+    if (!without.ok) throw new Error(without.errors.join('\n'));
+    expect(without.notInSum).toBe(0);
+    expect(without.list).not.toContain('СУМ,');
   });
 
   it.each([

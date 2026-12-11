@@ -4,7 +4,12 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { PoliteClient, type FetchResponse } from './polite-client';
+import {
+  POLITE_INTERVAL_MS,
+  PoliteClient,
+  politeInterval,
+  type FetchResponse,
+} from './polite-client';
 
 /** A client over a network that gives each answer in turn, and the addresses it was asked. */
 function clientAnswering(...answers: FetchResponse[]) {
@@ -79,5 +84,25 @@ describe('PoliteClient', () => {
     expect(again).toEqual({ status: 200, body: 'Слово.' });
     expect(asked).toEqual([URL]);
     expect(client().cached(URL)).toEqual({ status: 200, body: 'Слово.' });
+  });
+});
+
+describe('politeInterval', () => {
+  it('keeps the default when the machine names none', () => {
+    expect(politeInterval(undefined)).toBe(POLITE_INTERVAL_MS);
+    expect(politeInterval('')).toBe(POLITE_INTERVAL_MS);
+  });
+
+  it('takes the interval a machine names, so many waves share one host', () => {
+    expect(politeInterval('7000')).toBe(7000);
+  });
+
+  it('refuses an interval that is not a whole number of milliseconds', () => {
+    expect(() => politeInterval('7s')).toThrow(/SLOVO_POLITE_INTERVAL_MS/);
+    expect(() => politeInterval('6500.5')).toThrow(/SLOVO_POLITE_INTERVAL_MS/);
+  });
+
+  it('refuses an interval shorter than the default, which would be ruder to the host', () => {
+    expect(() => politeInterval(String(POLITE_INTERVAL_MS - 1))).toThrow(/at least 2000/);
   });
 });

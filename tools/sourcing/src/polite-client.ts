@@ -71,6 +71,29 @@ export class HostUnreachableError extends Error {}
 /** The least time between two requests to one host that every tool keeps by default. */
 export const POLITE_INTERVAL_MS = 2000;
 
+/** The variable a machine names its own interval in, when several runs share one host. */
+export const POLITE_INTERVAL_ENV = 'SLOVO_POLITE_INTERVAL_MS';
+
+/**
+ * The interval a run keeps: the one `$SLOVO_POLITE_INTERVAL_MS` names, or the
+ * default. Never shorter than the default, so a machine may only be politer.
+ */
+export function politeInterval(value: string | undefined): number {
+  if (value === undefined || value === '') return POLITE_INTERVAL_MS;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(
+      `${POLITE_INTERVAL_ENV} must be a whole number of milliseconds, not "${value}"`,
+    );
+  }
+  const ms = Number(value);
+  if (ms < POLITE_INTERVAL_MS) {
+    throw new Error(
+      `${POLITE_INTERVAL_ENV} must be at least ${String(POLITE_INTERVAL_MS)}, not ${value}`,
+    );
+  }
+  return ms;
+}
+
 /**
  * A page is cached; a 404 only for a caller that keeps them, as it may be a
  * page the site adds later or a passing fault.

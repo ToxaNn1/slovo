@@ -115,6 +115,32 @@ describe('a sourcing run', () => {
     );
   });
 
+  it('ends the review report with the run metrics: lines, ready drafts, yield, requests per ready draft, minutes', async () => {
+    let time = 0;
+    // The run reads the clock once as it starts and once as it ends: 90 seconds apart.
+    const clock = { now: () => (time += 90_000) - 90_000, sleep: () => Promise.resolve() };
+    const halfReady = tipsKind((text, newId) => {
+      const outcome = oneDraft(text, newId);
+      return text.startsWith('не')
+        ? { ...outcome, drafts: outcome.drafts.map((draft) => ({ ...draft, issues: ['text: x'] })) }
+        : outcome;
+    });
+
+    const result = await runSourcing('один\nнедва\nтри\nнечотири\n', options({ clock }), halfReady);
+
+    if (!result.ok) throw new Error(result.errors.join('\n'));
+    const report = readFileSync(result.reportFile, 'utf8');
+    expect(report.slice(report.indexOf('## Run metrics')).trimEnd().split('\n')).toEqual([
+      '## Run metrics',
+      '',
+      '- Lines read: 4',
+      '- Ready drafts: 2',
+      '- Yield: 50% (ready drafts per line read)',
+      '- Requests per ready draft: 0.0 to the network, 0.0 from the cache',
+      '- Wall clock: 1.5 min',
+    ]);
+  });
+
   it('reports every repeat of a line against its first line', async () => {
     const result = await runSourcing('один\nОдин\nодин\n', options(), tipsKind(oneDraft));
 
@@ -132,12 +158,70 @@ describe('printSummary', () => {
   const report = (overrides: Partial<ReviewReport>): ReviewReport => ({
     lemmas: [],
     requests: { network: 1, cached: 0, backoffs: 0, unreachable: {} },
+    durationMs: 0,
     ...overrides,
   });
   const summary = (result: ReviewReport) => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     return printSummary({ ok: true, report: result, reportFile: '/tmp/report.md' });
   };
+  const readyDraft = (id: string) => ({
+    id,
+    file: `drafts/${id}.json`,
+    ready: true,
+    headword: id,
+    issues: [],
+    flags: [],
+    summary: { text: id, group: '—', examples: 0, definition: '' },
+  });
+
+  it('prints the run metrics after the lines', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const lemmas = [
+      {
+        lemma: 'коса',
+        line: 1,
+        drafts: [readyDraft('w_aaaaaa'), readyDraft('w_bbbbbb')],
+        flags: [],
+      },
+      { lemma: 'мжичка', line: 2, drafts: [], flags: [] },
+      { lemma: 'плесо', line: 3, drafts: [], flags: [] },
+      { lemma: 'ятір', line: 4, drafts: [], flags: [] },
+      { lemma: 'дратва', line: 5, drafts: [], flags: [] },
+    ];
+    const requests = { network: 9, cached: 4, backoffs: 0, unreachable: {} };
+
+    printSummary({
+      ok: true,
+      report: report({ lemmas, requests, durationMs: 754_000 }),
+      reportFile: '/tmp/report.md',
+    });
+
+    const printed = log.mock.calls.map(([line]) => String(line));
+    expect(printed.slice(printed.indexOf('Run metrics:'))).toEqual([
+      'Run metrics:',
+      '  Lines read: 5',
+      '  Ready drafts: 2',
+      '  Yield: 40% (ready drafts per line read)',
+      '  Requests per ready draft: 4.5 to the network, 2.0 from the cache',
+      '  Wall clock: 12.6 min',
+      'Review report: /tmp/report.md',
+    ]);
+    log.mockRestore();
+  });
+
+  it('says no draft was ready instead of dividing by none', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    summary(report({ lemmas: [{ lemma: 'коса', line: 1, drafts: [], flags: [] }] }));
+
+    const printed = log.mock.calls.map(([line]) => String(line));
+    expect(printed).toContain('  Yield: 0% (ready drafts per line read)');
+    expect(printed).toContain(
+      '  Requests per ready draft: none ready (1 to the network, 0 from the cache)',
+    );
+    log.mockRestore();
+  });
 
   it('gives 0 for a run that fetched every line', () => {
     expect(summary(report({ lemmas: [{ lemma: 'коса', line: 1, drafts: [], flags: [] }] }))).toBe(

@@ -1,5 +1,5 @@
 ---
-summary: Грінченко's «Словарь української мови» (1907–1909, public domain) is a Word source, read from our own OCR of the archive.org scan, pinned by SHA-256 and kept in the sourcing cache, never committed; `source:lemmas --from hrinchenko` takes its headwords that the modern headword list still has, and `source:words` drafts a Lemma no explanatory dictionary has from its article as a basis flagged `write-fresh`, never quoting its Russian gloss (amends 0196).
+summary: Грінченко's «Словарь української мови» (1907–1909, public domain) is a Word source, read from our own OCR of the archive.org scan, pinned by SHA-256 and kept in the sourcing cache, never committed; `source:lemmas --from hrinchenko` takes its headwords that the modern headword list still has, and `source:words` drafts a Lemma no explanatory dictionary has from its article as a basis flagged `write-fresh`, never quoting its Russian gloss (amends 0196). Amended by 0229: the СУМ-11 article comes from the pinned dump first.
 ---
 
 # Грінченко is a Word source
