@@ -91,7 +91,8 @@ export function useCuratedCollectionScreen(collectionId: string): CuratedCollect
     },
     openCopy: () => {
       const copy = collections.list.find(({ source }) => source === collectionId);
-      if (copy !== undefined) openScreen(`/saved/collections/${copy.id}`);
+      // Inside the Saved tab, over Saved: its way back is Saved with the tab bar (QA 10.12).
+      if (copy !== undefined) openScreen(`/saved/collections/${copy.id}`, { withAnchor: true });
     },
     // The Entry route of Search opens the card through `entryCard`, with the way back named.
     openEntry: (entryId) => {

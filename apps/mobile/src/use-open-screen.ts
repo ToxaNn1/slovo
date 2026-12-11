@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { deviceClock } from './device/device-clock';
-import { createScreenOpener } from './open-screen';
+import { createScreenOpener, type OpenOptions } from './open-screen';
 
 const screenOpener = createScreenOpener(deviceClock);
 
@@ -14,8 +14,11 @@ export const screenSettled = screenOpener.settled;
  * and link that pushes a screen from a tap goes through it; no screen keeps a guard of its own.
  * Returns whether it opened the screen.
  */
-export function useOpenScreen(): (href: string) => boolean {
+export function useOpenScreen(): (href: string, options?: OpenOptions) => boolean {
   const router = useRouter();
   // Kept from render to render, so a row that takes it re-renders only when its own data changes.
-  return useCallback((href: string) => screenOpener.open(router, href), [router]);
+  return useCallback(
+    (href: string, options?: OpenOptions) => screenOpener.open(router, href, options),
+    [router],
+  );
 }

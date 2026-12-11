@@ -10,6 +10,7 @@ import {
   WidgetPreviews,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -38,8 +39,9 @@ function previewWordOf(snapshot: WidgetSnapshot | undefined) {
  * Settings › «Віджети»: what each widget looks like, drawn from the Widget
  * Snapshot, over the three steps to add one. The previews are
  * only a look and keep nothing; the lock-screen one is there
- * while the snapshot carries the lock-screen widget. With the widget
- * previews off, the steps alone.
+ * while the snapshot carries the lock-screen widget, and the steps under it
+ * are the lock screen's while it is picked (QA 10.12). With the widget
+ * previews off, the home-screen steps alone.
  */
 export default function WidgetsScreen() {
   const tokens = useTokens();
@@ -49,6 +51,10 @@ export default function WidgetsScreen() {
   const previewsOn = useEditionInEffect().isFeatureEnabled('widgetPreviews');
   const read = useCompositionRead(readSnapshot, 'widget previews');
   const snapshot = read.status === 'ready' ? read.value : undefined;
+  const [lockScreenPicked, setLockScreenPicked] = useState(false);
+  const lockScreen = snapshot?.lockScreenWidget === true;
+  // The lock-screen preview goes with its widget, and its steps with it.
+  const steps = previewsOn && lockScreen && lockScreenPicked ? guide.lockScreenSteps : guide.steps;
   return (
     <SafeAreaView
       testID="widget-guide"
@@ -85,12 +91,15 @@ export default function WidgetsScreen() {
             testID="widget-previews"
             accessibilityLabel={strings.title}
             names={strings.previews}
-            lockScreen={snapshot?.lockScreenWidget === true}
+            lockScreen={lockScreen}
             mode={allEntries}
+            onPick={(size) => {
+              setLockScreenPicked(size === 'lockScreen');
+            }}
             {...previewWordOf(snapshot)}
           />
         )}
-        <WidgetGuideSteps testID="widget-guide" steps={guide.steps} />
+        <WidgetGuideSteps testID="widget-guide" steps={steps} />
       </ScrollView>
     </SafeAreaView>
   );

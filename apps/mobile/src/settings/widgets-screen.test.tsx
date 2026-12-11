@@ -78,11 +78,36 @@ describe('Settings › Віджети', () => {
     expect(screen.getByTestId('widget-previews-widget-lockScreen', HIDDEN)).toBeOnTheScreen();
     expect(screen.queryByText('✓')).toBeNull();
     // The three steps to add a widget stay under the previews.
-    for (const [index, step] of editionStrings.widget.guide.steps.entries()) {
+    for (const [index, step] of editionStrings.widget.guide.lockScreenSteps.entries()) {
       expect(screen.getByTestId(`widget-guide-step-${String(index + 1)}`)).toHaveTextContent(
         `${String(index + 1)}${step.title}${step.hint}`,
       );
     }
+  });
+
+  it('shows the steps to add a lock-screen widget under its preview, the home-screen steps under the others (QA 10.12)', async () => {
+    await renderWidgets();
+    const stepsShown = () =>
+      [1, 2, 3].map((n) => screen.getByTestId(`widget-guide-step-${String(n)}`));
+    const { steps, lockScreenSteps } = editionStrings.widget.guide;
+
+    stepsShown().forEach((step, index) => {
+      expect(step).toHaveTextContent(`${String(index + 1)}${steps[index]?.title ?? '-'}`, {
+        exact: false,
+      });
+    });
+    await fireEvent.press(
+      screen.getByRole('button', { name: preview(strings.previews.lockScreen) }),
+    );
+    stepsShown().forEach((step, index) => {
+      expect(step).toHaveTextContent(
+        `${String(index + 1)}${lockScreenSteps[index]?.title ?? '-'}${lockScreenSteps[index]?.hint ?? '-'}`,
+      );
+    });
+    await fireEvent.press(screen.getByRole('button', { name: preview(strings.previews.large) }));
+    expect(screen.getByTestId('widget-guide-step-1')).toHaveTextContent(
+      `1${steps[0].title}${steps[0].hint}`,
+    );
   });
 
   it('offers no lock-screen preview while the lock-screen widget is off', async () => {

@@ -441,6 +441,30 @@ describe('the Break', () => {
     ).toEqual(['break', 'break', 'break']);
   });
 
+  // QA 10.12: the Profile calendar drew today as today, not as a Break day, while the Break screen counted it.
+  it('draws today in the calendar as a Break day while it is one, as the Break strip does', async () => {
+    const records = earned(new Map<string, string>(), 5, ...october(10, 13));
+    const { app } = await openOn(records, '2026-10-14', [...BREAK_ON, 'activeDaysCalendar']);
+    expect(await app.streakBreak.start(3)).toBe('started');
+    const today = () =>
+      app.progress
+        .calendar()
+        .flat()
+        .find(({ date }) => date === '2026-10-14');
+
+    expect(app.streakBreak.state).toMatchObject({ kind: 'running', daysLeft: 3 });
+    expect(today()?.state).toBe('break');
+    expect(app.progress.lastWeek().at(-1)?.state).toBe('break');
+
+    const inside = await openOn(records, '2026-10-15', [...BREAK_ON, 'activeDaysCalendar']);
+    expect(
+      inside.app.progress
+        .calendar()
+        .flat()
+        .find(({ date }) => date === '2026-10-15')?.state,
+    ).toBe('break');
+  });
+
   it('gives both dates and the 14-day strip at once while it runs, across a month', async () => {
     // Active 24 to 26 October, 27 covered by a freeze, then a 5-day Break from 28 October to 1 November.
     const records = earned(new Map<string, string>(), 5, ...october(24, 26));
