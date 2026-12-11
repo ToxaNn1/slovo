@@ -20,6 +20,7 @@ import type {
   PlayedRound,
   QuickQuestionAnswer,
   QuickQuestionRound as AskedRound,
+  ReportableRound,
   RoundAnswer,
   RoundBlank,
 } from '@slovo/core';
@@ -1732,8 +1733,8 @@ describe('GameRound', () => {
     announce.mockRestore();
   });
 
-  describe('«Погане питання?» on the answer banner (#2697)', () => {
-    const reportable = {
+  describe('the report of a Round on the answer banner (#2697)', () => {
+    const reportable: ReportableRound = {
       entryId: 'w_candid',
       round: {
         mode: 'guess-word',
@@ -1745,7 +1746,7 @@ describe('GameRound', () => {
 
     /** The pick Round answered with its banner, reportable unless told otherwise. */
     async function renderReportable(
-      onReportRound: ((round: typeof reportable) => void) | undefined,
+      onReportRound: ((round: ReportableRound) => void) | undefined,
       { right = false, withRound = true } = {},
     ) {
       const shown = answeredPick(first, { form: 'pick', option: right ? CORRECT : 0 });

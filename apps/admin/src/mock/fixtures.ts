@@ -108,6 +108,7 @@ export const QUEUE_REPORT = {
   appVersion: '0.8.0',
   contentVersion: 2,
   receivedAt: '2026-11-07T20:00:00.000Z',
+  round: null,
   entry: {
     kind: 'word',
     fields: {

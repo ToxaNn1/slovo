@@ -30,8 +30,11 @@ async function signIn(
   return clientOf(token);
 }
 
+/** A report of a mistake in an Entry, of any type but the options of a Round. */
+type EntryReport = Exclude<MistakeReport, { type: 'options' }>;
+
 /** A valid report of a mistake in a Word of the UA Edition. */
-const validReport = (entryId: string, change: Partial<MistakeReport> = {}): MistakeReport => ({
+const validReport = (entryId: string, change: Partial<EntryReport> = {}): EntryReport => ({
   editionId: 'uk',
   entryId,
   type: 'stress',

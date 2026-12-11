@@ -226,7 +226,7 @@ describe('MistakeReportSheet', () => {
       expect(send()).toBeEnabled();
       await fireEvent.press(send());
 
-      expect(onSend).toHaveBeenCalledWith({ type: 'options', comment: '' });
+      expect(onSend).toHaveBeenCalledWith({ comment: '' });
     });
 
     it('sends the comment as typed, and starts afresh after', async () => {
@@ -235,7 +235,7 @@ describe('MistakeReportSheet', () => {
       await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), 'Both are right');
       await fireEvent.press(send());
 
-      expect(onSend).toHaveBeenCalledWith({ type: 'options', comment: 'Both are right' });
+      expect(onSend).toHaveBeenCalledWith({ comment: 'Both are right' });
       expect(screen.getByLabelText('Comment (optional)')).toHaveProp('value', '');
     });
   });

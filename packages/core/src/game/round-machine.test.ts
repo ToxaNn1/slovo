@@ -216,7 +216,9 @@ describe('the Round machine', () => {
 
     expect(answered.status === 'answered' && answered.reportable).toBeUndefined();
 
-    const picked = playing(answerRound(rules, plan, playing(nextRound(rules, plan, answered)), RIGHT));
+    const picked = playing(
+      answerRound(rules, plan, playing(nextRound(rules, plan, answered)), RIGHT),
+    );
     expect(picked.status === 'answered' && picked.reportable?.entryId).toBe('w-lis');
     expect(playing(nextRound(rules, plan, picked))).not.toHaveProperty('reportable');
   });

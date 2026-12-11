@@ -1,4 +1,4 @@
-import { REPORT_COMMENT_LENGTH, type EntryMistakeType, type MistakeType } from '@slovo/contracts';
+import { REPORT_COMMENT_LENGTH, type EntryMistakeType } from '@slovo/contracts';
 import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -40,11 +40,24 @@ function fieldMaxHeight(fontScale: number): number {
   return typeRoles.fieldText.lineHeight * scale * lines + padding * 2 + border * 2;
 }
 
-/** What the reader wrote in the sheet: the type and the comment as typed. */
+/** What the reader wrote in the sheet of an Entry's card: the type and the comment as typed. */
 export interface MistakeReportSheetDraft {
-  readonly type: MistakeType;
+  readonly type: EntryMistakeType;
   readonly comment: string;
 }
+
+/** What the sheet reports, and what it hands `onSend` for it. */
+type MistakeReportSheetAbout =
+  | {
+      /** An Entry's card: the type chosen and the comment. */
+      about?: 'entry';
+      onSend: (draft: MistakeReportSheetDraft) => void;
+    }
+  | {
+      /** The options of a pick Round: the comment alone. */
+      about: 'options';
+      onSend: (draft: { readonly comment: string }) => void;
+    };
 
 /**
  * The sheet of «Повідомити про помилку»: the type of the mistake,
@@ -62,28 +75,23 @@ export interface MistakeReportSheetDraft {
  *
  * `about="options"` makes it the sheet of «Погане питання?» of a pick Round
  * (ticket #2697): «Що не так із варіантами?», no type to choose, the comment
- * optional and «Надіслати» on at once; it sends the type `options`.
+ * optional and «Надіслати» on at once; it hands `onSend` the comment alone.
  */
-export function MistakeReportSheet({
-  visible,
-  onSend,
-  onClose,
-  about = 'entry',
-  testID = 'mistake-report',
-}: {
-  visible: boolean;
-  /** What the sheet reports: an Entry's card, or the options of a pick Round. */
-  about?: 'entry' | 'options';
-  onSend: (draft: MistakeReportSheetDraft) => void;
-  onClose: () => void;
-  testID?: string;
-}) {
+export function MistakeReportSheet(
+  props: {
+    visible: boolean;
+    onClose: () => void;
+    testID?: string;
+  } & MistakeReportSheetAbout,
+) {
+  const { visible, onClose, testID = 'mistake-report' } = props;
+  const about = props.about ?? 'entry';
   const tokens = useTokens();
   const fontScale = useTextScale();
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
   const sheet = strings.mistakeReport;
-  const [chosenType, setType] = useState<MistakeType | undefined>(undefined);
+  const [chosenType, setType] = useState<EntryMistakeType | undefined>(undefined);
   const type = about === 'options' ? 'options' : chosenType;
   const [comment, setComment] = useState('');
   const ready = type !== undefined && (type !== 'other' || comment.trim() !== '');
@@ -230,8 +238,9 @@ export function MistakeReportSheet({
         label={sheet.send}
         disabled={!ready}
         onPress={() => {
-          if (type === undefined || !ready) return;
-          onSend({ type, comment });
+          if (!ready) return;
+          if (props.about === 'options') props.onSend({ comment });
+          else if (chosenType !== undefined) props.onSend({ type: chosenType, comment });
           setType(undefined);
           setComment('');
         }}

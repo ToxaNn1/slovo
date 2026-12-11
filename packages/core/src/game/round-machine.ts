@@ -387,7 +387,8 @@ function reportableOf(
   const { options, keys } = content;
   const right = keys[content.correct];
   const chosen = keys[answer.chosen];
-  if (right === undefined || chosen === undefined || keys.length !== options.length) return undefined;
+  if (right === undefined || chosen === undefined || keys.length !== options.length)
+    return undefined;
   return {
     reportable: {
       entryId,

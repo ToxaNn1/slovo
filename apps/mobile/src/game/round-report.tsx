@@ -59,16 +59,14 @@ export function useRoundReport(waitFor: (done: Promise<unknown>) => void): {
           // One that could not be kept answers nothing, and the toast says it failed.
           void keep(
             'the Mistake Report of a Round',
-            mistakeReports
-              .opened()
-              .then((reports) =>
-                reports.report({
-                  entryId: about.entryId,
-                  type: 'options',
-                  round: about.round,
-                  comment,
-                }),
-              ),
+            mistakeReports.opened().then((reports) =>
+              reports.report({
+                entryId: about.entryId,
+                type: 'options',
+                round: about.round,
+                comment,
+              }),
+            ),
           ).then((answer) => {
             if (answer === 'too-many-requests') showToast({ message: toasts.tooMany });
             else if (answer !== 'thanked') showToast({ message: toasts.failed });
