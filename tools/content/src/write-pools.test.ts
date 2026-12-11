@@ -47,13 +47,22 @@ const candidates = (_asked: Word | Idiom, skip: number, count: number) =>
 
 const kept = (ids: readonly string[]) =>
   JSON.stringify({ kept: ids.map((id) => ({ id, why: `пасує до теми ${id}` })) });
-const verdicts = (ids: readonly string[], right: readonly string[] = []) =>
+/** How the fake solver judges an option: right in a direction, silly, or fine. */
+type Flag = 'guess' | 'meaning' | 'silly';
+const verdicts = (
+  ids: readonly string[],
+  flags: Readonly<Record<string, Flag>> = {},
+  twins: readonly (readonly [string, string])[] = [],
+) =>
   JSON.stringify({
     verdicts: ids.map((id) => ({
       id,
-      couldBeRight: right.includes(id),
-      reason: right.includes(id) ? 'теж означає «рано»' : 'інше значення',
+      fitsShownMeaning: flags[id] === 'guess',
+      fitsShownEntry: flags[id] === 'meaning',
+      silly: flags[id] === 'silly',
+      reason: flags[id] === undefined ? 'інше значення' : `погане: ${flags[id]}`,
     })),
+    twins: twins.map(([one, other]) => ({ one, other, reason: 'означають те саме' })),
   });
 const idsOf = (from: number, to: number) => CANDIDATES.slice(from - 1, to).map(({ id }) => id);
 
@@ -71,9 +80,15 @@ function fakeWriter(answers: readonly string[]): PoolWriter & { asked: PoolWrite
   };
 }
 
-/** A solver with no network that says which ids could be right. */
-function fakeSolver(right: readonly string[] = []): PoolSolver & { asked: PoolSolverRequest[] } {
+/** A solver with no network: flags the ids it is given (`could be right` by default) and names twins. */
+function fakeSolver(
+  flagged: readonly string[] | Readonly<Record<string, Flag>> = [],
+  twins: readonly (readonly [string, string])[] = [],
+): PoolSolver & { asked: PoolSolverRequest[] } {
   const asked: PoolSolverRequest[] = [];
+  const flags: Record<string, Flag> = Array.isArray(flagged)
+    ? Object.fromEntries((flagged as readonly string[]).map((id) => [id, 'guess' as const]))
+    : { ...(flagged as Readonly<Record<string, Flag>>) };
   return {
     asked,
     ask(request) {
@@ -81,7 +96,8 @@ function fakeSolver(right: readonly string[] = []): PoolSolver & { asked: PoolSo
       return Promise.resolve({
         text: verdicts(
           request.options.map(({ id }) => id),
-          right,
+          flags,
+          twins,
         ),
         usage: USAGE,
       });
@@ -149,7 +165,37 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     expect(drafts('01')[0]?.['distractorIds']).toEqual(
       idsOf(1, 9).filter((id) => id !== 'w_слово2' && id !== 'w_слово5'),
     );
-    expect(page('01')).toContain('теж означає «рано»');
+    expect(page('01')).toContain('погане: guess');
+  });
+
+  it('drops one that fits either way the games ask, and one that is silly beside the asked Entry', async () => {
+    const solver = fakeSolver({ w_слово2: 'guess', w_слово3: 'meaning', w_слово4: 'silly' });
+    const { drafts, page } = await run([ASKED], fakeWriter([kept(idsOf(1, 9))]), solver);
+
+    expect(drafts('01')[0]?.['distractorIds']).toEqual(
+      idsOf(1, 9).filter((id) => !['w_слово2', 'w_слово3', 'w_слово4'].includes(id)),
+    );
+    expect(page('01')).toContain('погане: meaning');
+    expect(page('01')).toContain('погане: silly');
+  });
+
+  it('keeps one of two options that mean nearly the same, the one kept first', async () => {
+    const solver = fakeSolver([], [['w_слово2', 'w_слово5']]);
+    const { drafts, page } = await run([ASKED], fakeWriter([kept(idsOf(1, 8))]), solver);
+
+    expect(drafts('01')[0]?.['distractorIds']).toEqual(
+      idsOf(1, 8).filter((id) => id !== 'w_слово5'),
+    );
+    expect(page('01')).toContain('означають те саме');
+  });
+
+  it("drops a later window's option that twins one already in the pool", async () => {
+    const writer = fakeWriter([kept(idsOf(1, 5)), kept(idsOf(21, 23))]);
+    const solver = fakeSolver([], [['w_слово22', 'w_слово3']]);
+    const { drafts } = await run([ASKED], writer, solver);
+
+    expect(drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(1, 5), 'w_слово21', 'w_слово23']);
+    expect(solver.asked[1]?.pool.map(({ id }) => id)).toEqual(idsOf(1, 5));
   });
 
   it("asks the solver blind: the asked Entry and the kept options, never the writer's reasons", async () => {
@@ -157,9 +203,26 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     await run([ASKED], fakeWriter([kept(idsOf(1, 6))]), solver);
 
     const [request] = solver.asked;
-    expect(request?.asked).toEqual({ id: ASKED.id, text: 'ранесенько', meaning: 'Дуже рано.' });
+    expect(request?.asked).toEqual({
+      id: ASKED.id,
+      text: 'ранесенько',
+      meaning: 'Дуже рано.',
+      extra: [],
+    });
     expect(request?.options.map(({ id }) => id)).toEqual(idsOf(1, 6));
     expect(JSON.stringify(request)).not.toContain('пасує до теми');
+  });
+
+  it("shows the solver the asked Entry's extra Definitions, as the games may", async () => {
+    const asked = word('рано', {
+      primaryDefinition: 'Вдосвіта.',
+      extraDefinitions: ['Передчасно.'],
+    });
+    const solver = fakeSolver();
+    await run([asked], fakeWriter([kept(idsOf(1, 6))]), solver);
+
+    expect(solver.asked[0]?.asked.extra).toEqual(['Передчасно.']);
+    expect(solver.asked[0]?.pool).toEqual([]);
   });
 
   it('asks the writer about the next 20 when fewer than 6 survive, and keeps the survivors of both', async () => {
@@ -250,6 +313,7 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
       id: 'i_zmusu',
       text: 'з мусу',
       meaning: 'Не з власної волі, а з примусу.',
+      extra: [],
     });
     expect(drafts('01')[0]?.['distractorIds']).toEqual(idsOf(1, 7));
   });

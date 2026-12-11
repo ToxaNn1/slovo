@@ -2,7 +2,7 @@
  * The writer of Words' and Idioms' Distractor pools (spec #2615 stage 4,
  * ADR 0232): per Entry, 20 candidates from the Core's own order, a writer
  * model keeps 6 to 10 by the rules (fewer, or none, when no more are good), and the blind solver, never the writer,
- * drops each kept one that could be right. Fewer than 6 left: the next 20; 3 to 5 once they run out still pass.
+ * drops each kept one that could be right either way the games ask, is silly, or twins one kept before. Fewer than 6 left: the next 20; 3 to 5 once they run out still pass.
  * Each batch leaves a drafts file for `edit` and a БУЛО / СТАЛО page for the
  * owner's «так / ні».
  *
@@ -57,17 +57,23 @@ export interface PoolWriter {
   write(request: PoolWriterRequest): Promise<SolverAnswer>;
 }
 
-/** What the blind solver sees of an Entry: its text and its meaning, as the games show them. */
+/** What the blind solver sees of an Entry: its text, its meaning and its extra Definitions, as the games may show them. */
 export interface Shown {
   readonly id: string;
   readonly text: string;
   readonly meaning: string;
+  readonly extra: readonly string[];
 }
 
-/** One question to the blind solver: the asked Entry and the kept options, no reasons. */
+/**
+ * One question to the blind solver: the asked Entry, the kept options of this
+ * window, and the pool kept so far (judged before, shown only so a twin of
+ * it is found); never the writer's reasons.
+ */
 export interface PoolSolverRequest {
   readonly asked: Shown;
   readonly options: readonly Shown[];
+  readonly pool: readonly Shown[];
 }
 
 /** The blind solver port: the real one is a model (`poolSolverOn`), the tests' a script. */
@@ -85,6 +91,7 @@ export const shownOf = (entry: PoolEntry): Shown => ({
   id: entry.id,
   text: textOf(entry),
   meaning: entry.primaryDefinition,
+  extra: entry.extraDefinitions,
 });
 
 const lineOf = (entry: PoolEntry): string =>
@@ -141,18 +148,28 @@ export function poolWriterOn(model: Model): PoolWriter {
   };
 }
 
-/** The blind solver's question, Edition content, so Ukrainian. */
-export const POOL_SOLVER_SYSTEM = `Ти перевіряєш українську мовну гру. Гравцеві показують запис (слово чи фразеологізм) і просять обрати його значення з кількох; або показують значення і просять обрати запис. Для кожного варіанта скажи, чи міг би він теж бути правильною відповіддю: синонім, те саме чи майже те саме значення, або значення, яке теж годиться до запису. Сумнівний випадок — так.
-Відповідай лише JSON: {"verdicts":[{"id":"…","couldBeRight":true|false,"reason":"коротко"}]}`;
+/**
+ * The blind solver's four questions (the Distractor algorithm, step 5; ADR 0232
+ * amendment, both directions), Edition content, so Ukrainian.
+ */
+export const POOL_SOLVER_SYSTEM = `Ти перевіряєш українську мовну гру. Пул хибних варіантів запису грає в обидва боки: гравцеві показують значення запису й просять обрати запис серед кількох; або показують запис і просять обрати його значення серед кількох. Про кожен варіант дай чотири відповіді:
+1. fitsShownMeaning: чи підійшов би цей варіант (його слово чи вираз) до правильного значення запису — синонім, ширше чи вужче слово, що теж годиться?
+2. fitsShownEntry: чи підійшло б значення варіанта до самого запису, зокрема до будь-якого з його додаткових значень?
+3. silly: чи варіант безглуздий або з зовсім іншої теми поруч із записом, так що гравець відкине його, не знаючи відповіді?
+4. Окремо twins: пари варіантів (зокрема з уже наявним пулом), що означають майже те саме; про кожну пару назви обидва id.
+Сумнівний випадок — так.
+Відповідай лише JSON: {"verdicts":[{"id":"…","fitsShownMeaning":true|false,"fitsShownEntry":true|false,"silly":true|false,"reason":"коротко"}],"twins":[{"one":"…","other":"…","reason":"коротко"}]}`;
 
-export function poolSolverPrompt({ asked, options }: PoolSolverRequest): string {
-  return [
-    `Запис: ${asked.text}`,
-    `Правильне значення: ${asked.meaning}`,
-    '',
-    'Варіанти:',
-    ...options.map(({ id, text, meaning }) => `${id} · ${text} — ${meaning}`),
-  ].join('\n');
+const shownLine = ({ id, text, meaning, extra }: Shown): string =>
+  [`${id} · ${text} — ${meaning}`, ...extra.map((each) => `    також: ${each}`)].join('\n');
+
+export function poolSolverPrompt({ asked, options, pool }: PoolSolverRequest): string {
+  const lines = [`Запис: ${asked.text}`, `Правильне значення: ${asked.meaning}`];
+  if (asked.extra.length > 0) lines.push(`Додаткові значення: ${asked.extra.join(' | ')}`);
+  lines.push('', 'Варіанти:', ...options.map(shownLine));
+  if (pool.length > 0)
+    lines.push('', 'Уже в пулі (не оцінюй, лише для пар twins):', ...pool.map(shownLine));
+  return lines.join('\n');
 }
 
 const SOLVER_SCHEMA: Record<string, unknown> = {
@@ -164,15 +181,30 @@ const SOLVER_SCHEMA: Record<string, unknown> = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          couldBeRight: { type: 'boolean' },
+          fitsShownMeaning: { type: 'boolean' },
+          fitsShownEntry: { type: 'boolean' },
+          silly: { type: 'boolean' },
           reason: { type: 'string' },
         },
-        required: ['id', 'couldBeRight', 'reason'],
+        required: ['id', 'fitsShownMeaning', 'fitsShownEntry', 'silly', 'reason'],
+        additionalProperties: false,
+      },
+    },
+    twins: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          one: { type: 'string' },
+          other: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['one', 'other', 'reason'],
         additionalProperties: false,
       },
     },
   },
-  required: ['verdicts'],
+  required: ['verdicts', 'twins'],
   additionalProperties: false,
 };
 
@@ -193,7 +225,16 @@ const WriterAnswer = z.object({
   kept: z.array(z.object({ id: z.string(), why: z.string() })),
 });
 const SolverAnswerSchema = z.object({
-  verdicts: z.array(z.object({ id: z.string(), couldBeRight: z.boolean(), reason: z.string() })),
+  verdicts: z.array(
+    z.object({
+      id: z.string(),
+      fitsShownMeaning: z.boolean(),
+      fitsShownEntry: z.boolean(),
+      silly: z.boolean(),
+      reason: z.string(),
+    }),
+  ),
+  twins: z.array(z.object({ one: z.string(), other: z.string(), reason: z.string() })),
 });
 
 /** A kept candidate: the Entry and the writer's reason. */
@@ -302,27 +343,38 @@ async function writeOne(asked: PoolEntry, deps: Deps): Promise<PoolResult> {
       windows.push({ kept, dropped: [] });
       continue;
     }
-    let verdicts: z.infer<typeof SolverAnswerSchema>['verdicts'];
+    let solved: z.infer<typeof SolverAnswerSchema>;
     try {
       const answer = await deps.solver.ask({
         asked: shownOf(asked),
         options: kept.map(({ entry }) => shownOf(entry)),
+        pool: pool.map(({ entry }) => shownOf(entry)),
       });
       solverUsage = addUsage(solverUsage, answer.usage);
       const parsed = SolverAnswerSchema.safeParse(firstJsonObject(answer.text));
       if (!parsed.success)
         return error(`the solver's answer is not the JSON asked for: ${answer.text}`);
-      verdicts = parsed.data.verdicts;
+      solved = parsed.data;
     } catch (thrown) {
       return error(`the solver failed: ${thrownText(thrown)}`);
     }
     const dropped: Dropped[] = [];
     for (const each of kept) {
-      const verdict = verdicts.find(({ id }) => id === each.entry.id);
+      const verdict = solved.verdicts.find(({ id }) => id === each.entry.id);
       // An option the solver gave no verdict on is not known to be wrong, so it is dropped.
       if (verdict === undefined) dropped.push({ ...each, reason: 'the solver gave no verdict' });
-      else if (verdict.couldBeRight) dropped.push({ ...each, reason: verdict.reason });
-      else pool.push(each);
+      else if (verdict.fitsShownMeaning || verdict.fitsShownEntry || verdict.silly)
+        dropped.push({ ...each, reason: verdict.reason });
+      else {
+        // Of two that mean nearly the same, the one kept first stays: one already in the pool, or earlier in this window.
+        const twin = solved.twins.find(
+          ({ one, other }) =>
+            (one === each.entry.id && pool.some(({ entry }) => entry.id === other)) ||
+            (other === each.entry.id && pool.some(({ entry }) => entry.id === one)),
+        );
+        if (twin === undefined) pool.push(each);
+        else dropped.push({ ...each, reason: twin.reason });
+      }
     }
     windows.push({ kept, dropped });
     if (pool.length >= POOL_LEAST) {
