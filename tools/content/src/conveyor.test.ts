@@ -950,6 +950,34 @@ describe('the Word conveyor', () => {
     expect(fixes[0]?.prompt).toContain('«Коваль поклав ковадло біля горна.»');
   });
 
+  it('rewrites the fix drafts of a gate round that also drops a Lemma', async () => {
+    const { api, held } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'весло']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', весло: 'ready' });
+    let fixed = false;
+    const writer = fakeModel({
+      checks: { offSense: (_lemma, example) => !fixed && example.startsWith('Коваль поклав') },
+    });
+    const model: Model = {
+      async complete(call) {
+        const answer = await writer.model.complete(call);
+        if (!call.prompt.includes('sense: Example')) return answer;
+        fixed = true;
+        const text = JSON.stringify({
+          changes: { ownExamples: ['Коваль бʼє молотом по ковадлу.'] },
+        });
+        return { ...answer, text };
+      },
+    };
+
+    const result = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, model }), { target: 1 }),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(held.map(({ lemma }) => lemma)).toEqual(['ковадло']);
+  });
+
   it('drops a Word whose Example stays in another sense after the fix rounds', async () => {
     const { api } = fakeBackend();
     const { picker } = fakePicker(['ковадло']);

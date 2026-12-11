@@ -730,9 +730,9 @@ class Lanes {
   private async gateRounds(chunk: number): Promise<Stop | undefined> {
     const { rounds } = this.header;
     for (let round = (this.state().rounds.get(chunk) ?? 0) + 1; ; round += 1) {
-      const drafts = this.drafts(chunk);
-      if (!Array.isArray(drafts)) return drafts;
-      if (drafts.length === 0) break;
+      const read = this.drafts(chunk);
+      if (!Array.isArray(read)) return read;
+      if (read.length === 0) break;
       const snapshot = await this.snapshot();
       if (isStop(snapshot)) return snapshot;
       const { edition } = this.ports;
@@ -747,7 +747,9 @@ class Lanes {
         today: new Date(this.ports.clock.now()),
       });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
-      this.dropByGate(chunk, drafts, result.report, 'gate');
+      this.dropByGate(chunk, read, result.report, 'gate');
+      // The drafts the gate dropped are out of the folder: the round goes on with the rest.
+      const drafts = read.filter(({ file }) => existsSync(file));
       const report = await this.withSense(chunk, drafts, result.report, round);
       if (isStop(report)) return report;
       const { pass, fix, drop } = report.counts;
