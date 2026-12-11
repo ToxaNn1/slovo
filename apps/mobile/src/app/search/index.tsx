@@ -124,7 +124,7 @@ export default function SearchScreen() {
               <Welcome onRun={setQuery} />
             ) : undefined
           ) : model.state === 'nothingFound' ? (
-            <NothingFound />
+            <NothingFound tooShortForMeaning={model.tooShortForMeaning} />
           ) : model.state === 'failed' ? (
             <FeedError
               title={editionStrings.loadFailed.title}
@@ -203,11 +203,12 @@ function StateLabel({ model }: { model: SearchScreenModel }) {
 }
 
 /**
- * «Нічого не знайдено» with the sleeping Rupor and the hint, for a query of 3
- * letters or more that found no Entry. VoiceOver stays in the field while the
- * reader types, so the screen says it aloud.
+ * «Нічого не знайдено» with the sleeping Rupor and the hint, for a query that
+ * found no Entry; a query too short for «За значенням» also hears that it
+ * searches from three letters. VoiceOver stays in the field while the reader
+ * types, so the screen says it aloud.
  */
-function NothingFound() {
+function NothingFound({ tooShortForMeaning }: { tooShortForMeaning: boolean }) {
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(strings.nothingFound);
   }, []);
@@ -216,7 +217,11 @@ function NothingFound() {
       testID="search-nothing-found"
       mascot={(width) => <MascotAs state="sleeps" width={width} />}
       title={strings.nothingFound}
-      message={strings.nothingFoundHint}
+      message={
+        tooShortForMeaning
+          ? `${strings.nothingFoundHint} ${strings.nothingFoundShortQueryHint}`
+          : strings.nothingFoundHint
+      }
     />
   );
 }

@@ -101,7 +101,7 @@ export function CuratedCollectionGrid({
     <CategoryGrid
       testID={testID}
       header={header}
-      title={strings.dashboard.curatedCollectionsGridTitle}
+      title={strings.dashboard.curatedCollectionsTitle}
       count={String(cards.length)}
       tiles={cards.map(tileOf)}
       columns={3}

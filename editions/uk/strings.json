@@ -1328,7 +1328,8 @@
     },
     "nothingFound": "Нічого не знайдено",
     "resultLabel": "{kind}: {text}",
-    "nothingFoundHint": "Спробуй інше написання. Пошук за значенням працює від трьох літер.",
+    "nothingFoundHint": "Спробуй інше написання.",
+    "nothingFoundShortQueryHint": "Пошук за значенням працює від трьох літер.",
     "inputPlaceholder": "Шукати слово",
     "cancel": "Скасувати",
     "found": "Знайдено",
@@ -1558,7 +1559,6 @@
       "unpickHint": "Торкнися ще раз, щоб зняти настрій."
     },
     "curatedCollectionsTitle": "SLOVO пропонує",
-    "curatedCollectionsGridTitle": "Добірки",
     "curatedCollectionCount": {
       "one": "{count} слово",
       "few": "{count} слова",

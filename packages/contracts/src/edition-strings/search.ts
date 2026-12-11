@@ -25,8 +25,10 @@ export const SearchStringsSchema = z.strictObject({
   }),
   /** Shown when no group has a result. */
   nothingFound: TextSchema,
-  /** The hint under «Нічого не знайдено»: another spelling, meaning search from three letters, and where to suggest a missing Word (board 09). */
+  /** The hint under «Нічого не знайдено», «Спробуй інше написання.» (board 09). */
   nothingFoundHint: TextSchema,
+  /** The line after the hint for a query too short for «За значенням», «Пошук за значенням працює від трьох літер.». */
+  nothingFoundShortQueryHint: TextSchema,
   /** The placeholder of the field on the Search screen (board 09). */
   inputPlaceholder: TextSchema,
   /** The button beside the field that closes the Search screen (board 09). */
