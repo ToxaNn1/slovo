@@ -1,4 +1,4 @@
-import { gameEndOutcome, type CurrentGame, type GameEnd } from '@slovo/core';
+import { gameEndOutcome, type CurrentGame, type GameEnd, type ReportableRound } from '@slovo/core';
 import { type ReactNode, useRef, useState } from 'react';
 import {
   ScrollView,
@@ -64,6 +64,7 @@ export function GameEndPoster({
   onAgain,
   onToGames,
   review,
+  onReportRound,
   mascot,
 }: {
   /** The Game just over. */
@@ -77,6 +78,8 @@ export function GameEndPoster({
   onToGames: () => void;
   /** Whether the Game Review follows the result (`gameReview`); none, heading included, when no Round was played. */
   review: boolean;
+  /** «Погане питання?» on a pick Round's row of the Game Review; none while Mistake Reports are off. */
+  onReportRound?: ((round: ReportableRound) => void) | undefined;
   /** The Mascot at the Game's end, drawn for the red panel; none without it. */
   mascot?: ReactNode;
 }) {
@@ -293,6 +296,7 @@ export function GameEndPoster({
             >
               <GameReview
                 rounds={game.played}
+                onReportRound={onReportRound}
                 onTitleLayout={(height) => {
                   setReviewTitleHeight((now) => (now === height ? now : height));
                 }}

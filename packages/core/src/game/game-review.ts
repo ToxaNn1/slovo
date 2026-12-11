@@ -1,4 +1,4 @@
-import type { PlayedRound } from './game';
+import type { PlayedRound, ReportableRound } from './game';
 import type { RoundOption } from './game-mode';
 import { rowWordOption } from './guess-word';
 import { byKind } from '../entries/entry-kinds';
@@ -21,7 +21,8 @@ const titleOf = ({ entry, answer }: PlayedRound): RoundOption =>
 
 /**
  * A row of the Game Review, «Огляд раундів» (spec #1880, D11): a Round
- * played, ✓ or ✗ and its word. A row neither expands nor opens the Entry.
+ * played, ✓ or ✗ and its word, and for a pick Round what a report of its
+ * options names. A row neither expands nor opens the Entry.
  */
 export interface GameReviewRow {
   /** Which Round of the Game it was; each pair of «Пари» is a Round of its own. */
@@ -30,6 +31,8 @@ export interface GameReviewRow {
   readonly right: boolean;
   /** What the row leads with, a Word's Lemma with its Stress, an idiom's expression. */
   readonly word: RoundOption;
+  /** The pick Round for a report of its options, «Погане питання?»; none for a Round in another form. */
+  readonly reportable?: ReportableRound;
 }
 
 /** The Game Review of the Rounds played: one row for each, in their order. */
@@ -38,5 +41,6 @@ export function buildGameReview(rounds: readonly PlayedRound[]): GameReviewRow[]
     number: round.number,
     right: round.right,
     word: titleOf(round),
+    ...(round.reportable !== undefined && { reportable: round.reportable }),
   }));
 }

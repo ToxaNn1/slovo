@@ -412,7 +412,7 @@ describe('a Round of «Обери правильне»', () => {
     void app.game.answer({ form: 'pick', option: wrong });
 
     const asked = askedOf(round);
-    expect(buildGameReview(current(app).played)).toEqual([
+    expect(buildGameReview(current(app).played)).toMatchObject([
       { number: 1, right: false, word: { text: asked.nonStandardForm, stressedVowels: [] } },
     ]);
   });

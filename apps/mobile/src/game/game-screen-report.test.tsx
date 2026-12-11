@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { openMistakeReports, systemRandom } from '@slovo/core';
 import { systemSchedule } from '@slovo/ui';
 import { createFakeBackend, seedUserState } from '@slovo/core/testing';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { opened } from '../shell/test-support';
 import {
+  answerSurvivalRound,
   editionInEffect,
   open,
   pickAnotherWord,
@@ -95,6 +96,54 @@ describe('«Погане питання?» on an answered pick Round', () => {
     await pickAnotherWord();
 
     expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Погане питання?' })).toBeNull();
+  });
+});
+
+describe('«Погане питання?» in the Game Review (owner, 11.12)', () => {
+  /** Plays «Виживання» to its third mistake. */
+  async function loseSurvival() {
+    await startMode('survival');
+    for (const right of [false, true, false, false]) {
+      await waitFor(() => {
+        expect(screen.getByTestId('game-lives')).toBeOnTheScreen();
+      });
+      await answerSurvivalRound(right);
+      await fireEvent.press(screen.getByTestId('game-next'));
+    }
+    await waitFor(() => {
+      expect(screen.getByTestId('game-end-lives-over')).toBeOnTheScreen();
+    });
+  }
+
+  it('reports a pick Round of the Game just over from its row', async () => {
+    await open({ corrections: 15 });
+    const api = createFakeBackend();
+    await renderScreen({ mistakeReports: await reportsInto(api) });
+    await loseSurvival();
+
+    const buttons = screen.getAllByRole('button', { name: 'Погане питання?' });
+    expect(buttons).toHaveLength(4);
+    await fireEvent.press(screen.getByTestId('game-review-report-2'));
+    expect(screen.getByText('Що не так із варіантами?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Надіслати' }));
+
+    await waitFor(() => {
+      expect(api.reports.received).toHaveLength(1);
+    });
+    const [report] = api.reports.received;
+    if (report?.type !== 'options') throw new Error('No report on the options');
+    expect(report.round.mode).toBe('survival');
+    expect(report.round.chosen).toBe(report.round.right);
+    expect(screen.getByTestId('game-end-lives-over')).toBeOnTheScreen();
+  });
+
+  it('is not offered while Mistake Reports are off', async () => {
+    await open({ corrections: 15, switchedOff: ['mistakeReports'] });
+    await renderScreen();
+    await loseSurvival();
+
+    expect(screen.getAllByTestId(/^game-review-row-/)).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'Погане питання?' })).toBeNull();
   });
 });

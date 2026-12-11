@@ -77,6 +77,8 @@ export type PlayedRound = Round & {
   readonly answer: RoundAnswer;
   /** Whether the reader answered right. */
   readonly right: boolean;
+  /** The pick Round for a report of its options from the Game Review, «Погане питання?»; none for a Round in another form. */
+  readonly reportable?: ReportableRound;
 };
 
 /**
@@ -360,17 +362,18 @@ export function answerRound(
   if (judged === undefined) return undefined;
   const { answer, entry } = judged;
   const lives = answer.right || game.lives === undefined ? game.lives : game.lives - 1;
+  const reportable = reportableOf(mode.id, at.planned.content, entry.id, answer);
   const answered: PlayingGame = {
     ...game,
     round: { ...game.round, answer },
-    played: [...game.played, { ...game.round, answer, entry, right: answer.right }],
+    played: [...game.played, { ...game.round, answer, entry, right: answer.right, ...reportable }],
     lives,
     status: 'answered',
     answered: answer.right
       ? { kind: 'right', xp: undefined }
       : { kind: 'wrong', answer: answer.sheet.answer.text, lastLife: lives === 0 },
     banner: banner && showsBanner(answer),
-    ...reportableOf(mode.id, at.planned.content, entry.id, answer),
+    ...reportable,
   };
   const movesOn = mode.movesOn === true && !banner;
   return movesOn ? nextRound(rules, plan, answered) : { game: answered, plan };

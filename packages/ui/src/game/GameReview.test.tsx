@@ -1,8 +1,8 @@
 import type { Correction, Idiom, SynonymRow, Tip, Word } from '@slovo/contracts';
-import type { PlayedRound, RoundAnswer } from '@slovo/core';
+import type { PlayedRound, ReportableRound, RoundAnswer } from '@slovo/core';
 import { EditionProvider, GameReview } from '@slovo/ui';
-import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -19,6 +19,7 @@ const strings = testStrings({
   },
   correctionCard: { standard: 'Better' },
   idiomCard: { etymology: 'Origin' },
+  mistakeReport: { roundAction: 'Bad question?' },
 });
 
 const candid: Word = {
@@ -332,10 +333,13 @@ const originRounds: PlayedRound[] = [
   },
 }));
 
-async function renderReview(played: readonly PlayedRound[] = rounds) {
+async function renderReview(
+  played: readonly PlayedRound[] = rounds,
+  onReportRound?: (round: ReportableRound) => void,
+) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <GameReview rounds={played} />
+      <GameReview rounds={played} onReportRound={onReportRound} />
     </EditionProvider>,
   );
 }
@@ -391,6 +395,59 @@ describe('GameReview', () => {
 
   it('offers no row to tap', async () => {
     await renderReview();
+
+    expect(screen.queryAllByRole('button')).toEqual([]);
+  });
+
+  it('offers «Bad question?» on each pick Round a report can name, and reports that Round', async () => {
+    const reportable = (entryId: string, chosen: string): ReportableRound => ({
+      entryId,
+      round: {
+        mode: 'guess-word',
+        options: [
+          { key: entryId, text: 'right' },
+          { key: 'x', text: 'other' },
+          { key: 'y', text: 'third' },
+        ],
+        right: entryId,
+        chosen,
+      },
+    });
+    const first = rounds[0];
+    const second = rounds[1];
+    if (first === undefined || second === undefined) throw new Error('No Rounds to review');
+    const asked = reportable('w_dour', 'x');
+    const onReportRound = jest.fn<(round: ReportableRound) => void>();
+    await renderReview(
+      [
+        { ...first, reportable: reportable('w_candid', 'w_candid') },
+        { ...second, reportable: asked },
+        ...rounds.slice(2),
+      ],
+      onReportRound,
+    );
+
+    expect(screen.getAllByRole('button', { name: 'Bad question?' })).toHaveLength(2);
+    expect(screen.queryByTestId('game-review-report-3')).toBeNull();
+    expect(rowLabels()[1]).toBe('2, dour, wrong');
+
+    await fireEvent.press(screen.getByTestId('game-review-report-2'));
+
+    expect(onReportRound).toHaveBeenCalledWith(asked);
+  });
+
+  it('offers no «Bad question?» while reports are off', async () => {
+    const first = rounds[0];
+    if (first === undefined) throw new Error('No Rounds to review');
+    await renderReview([
+      {
+        ...first,
+        reportable: {
+          entryId: 'w_candid',
+          round: { mode: 'm', options: [], right: 'a', chosen: 'a' },
+        },
+      },
+    ]);
 
     expect(screen.queryAllByRole('button')).toEqual([]);
   });
