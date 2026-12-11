@@ -351,7 +351,8 @@ export function FirstWeekCard({
       message={text}
       // Without the Feed's pager there is no next card to turn to, so no button.
       {...(inPager
-        ? { action: { variant: 'onAccent', label: close, onPress: () => turnToNext?.() } }
+        ? // The Theme's ink tile: the key ink one went near-black on the dark Theme's card (QA 10.12).
+          { action: { variant: 'inverse', label: close, onPress: () => turnToNext?.() } }
         : {})}
     />
   );

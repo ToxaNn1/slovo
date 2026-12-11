@@ -1,5 +1,11 @@
 import type { Haptics } from '@slovo/core';
-import { HapticsProvider, useFeedPage, VerticalPager, type VerticalPagerHandle } from '@slovo/ui';
+import {
+  HapticsProvider,
+  PagerScrollView,
+  useFeedPage,
+  VerticalPager,
+  type VerticalPagerHandle,
+} from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Activity, createRef, type Ref } from 'react';
@@ -37,7 +43,10 @@ async function renderPager({
   ref = null,
   onRender = () => undefined,
   pageKey,
+  scrolling = false,
 }: {
+  /** Puts each page in a `PagerScrollView`, `${page}-scroll`, as a page taller than the screen does. */
+  scrolling?: boolean;
   initialIndex?: number;
   /** The key of a page, by its item, as the Feed's; by index without one. */
   pageKey?: (page: string) => string;
@@ -70,7 +79,13 @@ async function renderPager({
           onIndexSettled={onIndexSettled}
           renderPage={(page) => {
             onRender(page);
-            return <TurnablePage page={page} />;
+            return scrolling ? (
+              <PagerScrollView testID={`${page}-scroll`}>
+                <TurnablePage page={page} />
+              </PagerScrollView>
+            ) : (
+              <TurnablePage page={page} />
+            );
           }}
           turnActionLabels={TURN_LABELS}
           ref={ref}
@@ -295,6 +310,37 @@ describe('VerticalPager', () => {
     expect(selection).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Second')).toBeTruthy();
     expect(screen.queryByText('First')).toBeNull();
+  });
+
+  it('turns the page when a page that measured taller than the screen does not scroll (QA 10.12)', async () => {
+    const onIndexChange = jest.fn();
+    await renderPager({ onIndexChange, scrolling: true });
+    // The page's content measured taller than its view, but no scroll comes of the drag.
+    const scroll = screen.getByTestId('First-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: HEIGHT } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 400, HEIGHT + 200);
+    // The page's scroll reaches the swipe on the UI thread.
+    await act(() => {
+      jest.advanceTimersByTime(16);
+    });
+
+    // The finger moves frame by frame, as on the device.
+    const moves = [-12, -12, -30, -60, -120, -240, -400];
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('pager-swipe'), [
+        { state: State.BEGAN, translationY: 0, velocityY: 0 },
+        ...moves.map((translationY) => ({ state: State.ACTIVE, translationY, velocityY: -100 })),
+        { state: State.END, translationY: -400, velocityY: -100 },
+      ]);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(SETTLE_MS);
+    });
+
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    expect(screen.getByText('Second')).toBeTruthy();
   });
 
   it('turns to the previous page on a swipe down', async () => {

@@ -174,6 +174,8 @@ export function openQuestionnaire({
       );
       return [{ notice: next }];
     },
+    // A Daily Goal chosen in Settings while its question waits in the Feed answers it.
+    stale: ({ notice }) => notice === 'wordGoalChoice' && !applies(notice, undefined),
   };
 
   const questionnaire: Questionnaire = {

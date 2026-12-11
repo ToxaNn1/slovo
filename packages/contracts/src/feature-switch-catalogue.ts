@@ -808,13 +808,6 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'feed',
     dependsOn: ['knowledge'],
   },
-  /** «Показати підказку жестів» in Settings (owner 16.11): forgets that the gestures hint was shown, so the Feed shows «ГОРТАЙ ПАЛЬЦЕМ» once more. Off while `knowledge` is. */
-  gesturesHintAgain: {
-    name: 'Підказка жестів знову',
-    line: 'У Налаштуваннях є рядок, що ще раз показує підказку про жести в Стрічці.',
-    group: 'feed',
-    dependsOn: ['knowledge'],
-  },
   /** The source tab: every tabbed Entry card's last tab «Джерело» names its sources, each on its own line, and the source line leaves the other tabs. Off, the source line stays in its tab. */
   sourceTab: {
     name: 'Вкладка «Джерело»',

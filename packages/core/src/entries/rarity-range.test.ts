@@ -131,9 +131,13 @@ describe('the Rarity Range', () => {
     const app = await open();
     await app.feed.show(0);
     await app.feed.show(1);
+    // Today's Word of the Day is pinned for the day (owner, QA 10.12), so its card stays.
     const raritiesHeld = () =>
       app.feed.cards.flatMap((card) =>
-        card.entryId?.startsWith('w_') === true ? [Number(card.entryId.slice(3, 4))] : [],
+        card.entryId?.startsWith('w_') === true &&
+        !(card.kind === 'word' && card.wordOfTheDay !== undefined)
+          ? [Number(card.entryId.slice(3, 4))]
+          : [],
       );
     expect(raritiesHeld().some((rarity) => rarity > 2)).toBe(true);
     const told: number[][] = [];

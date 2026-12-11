@@ -11286,14 +11286,6 @@
                           ],
                           "type": "string"
                         },
-                        "gesturesHintAgain": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "sourceTab": {
                           "enum": [
                             "on",
@@ -11595,7 +11587,6 @@
                         "correctionTypes",
                         "curatedCollections",
                         "gesturesHintDemo",
-                        "gesturesHintAgain",
                         "sourceTab",
                         "tipExceptions",
                         "searchButton",
@@ -13130,14 +13121,6 @@
                           ],
                           "type": "string"
                         },
-                        "gesturesHintAgain": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "sourceTab": {
                           "enum": [
                             "on",
@@ -13439,7 +13422,6 @@
                         "correctionTypes",
                         "curatedCollections",
                         "gesturesHintDemo",
-                        "gesturesHintAgain",
                         "sourceTab",
                         "tipExceptions",
                         "searchButton",
@@ -14898,14 +14880,6 @@
                           ],
                           "type": "string"
                         },
-                        "gesturesHintAgain": {
-                          "enum": [
-                            "on",
-                            "off",
-                            "unavailable"
-                          ],
-                          "type": "string"
-                        },
                         "sourceTab": {
                           "enum": [
                             "on",
@@ -15207,7 +15181,6 @@
                         "correctionTypes",
                         "curatedCollections",
                         "gesturesHintDemo",
-                        "gesturesHintAgain",
                         "sourceTab",
                         "tipExceptions",
                         "searchButton",

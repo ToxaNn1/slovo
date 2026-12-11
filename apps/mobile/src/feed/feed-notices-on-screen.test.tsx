@@ -239,6 +239,23 @@ describe('the Feed Notices on the Feed', () => {
     expect(within(card).getByText(day1.title, hidden)).toBeTruthy();
   });
 
+  it('never brings the first-week card closed with «Зрозуміло» back once the reader hides the next Entry (QA 10.12)', async () => {
+    await open(
+      { onboardingFinished: '2026-10-28T08:00:00Z', firstWeekFrom: '2026-10-28' },
+      { words: [word('w_tykhyi', 'тихий'), word('w_smilyvyi', 'сміливий')] },
+    );
+    await openApp();
+    await swipeTo(screen.getByTestId('feed-notice-firstWeek', hidden));
+    expect(screen.queryByTestId('feed-notice-firstWeek')).not.toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('feed-notice-firstWeek-action')));
+    const next = composition.feed.cards[composition.feed.position]?.entryId;
+    if (next === undefined) throw new Error('No Entry after the first-week card.');
+    await settle(() => composition.hide({ kind: 'entry', entryId: next }));
+
+    expect(screen.queryByTestId('feed-notice-firstWeek')).toBeNull();
+  });
+
   it('shows a reader past the first week with no other notice due only the Daily Goal later question', async () => {
     await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
     await openApp();
@@ -374,5 +391,31 @@ describe('the Feed Notices on the Feed', () => {
         ...hidden,
       }),
     ).toBeTruthy();
+  });
+});
+
+describe('the Daily Goal later question on the Feed (QA 10.12)', () => {
+  /** Whether the page the pager rests on holds `testID`: only its page is there for touches. */
+  const onScreen = (testID: string) => screen.queryByTestId(testID) !== null;
+
+  it('turns past the question on one tap of «Пізніше»', async () => {
+    await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
+    await openApp();
+    await swipeTo(screen.getByTestId('feed-notice-wordGoalChoice', hidden));
+    expect(onScreen('feed-notice-wordGoalChoice')).toBe(true);
+
+    await settle(() => fireEvent.press(screen.getByTestId('later-question-wordGoalChoice-later')));
+
+    expect(onScreen('feed-notice-wordGoalChoice')).toBe(false);
+  });
+
+  it('leaves the question once the reader chose a Daily Goal while it waited in the Feed', async () => {
+    await open({ onboardingFinished: '2026-09-01T09:00:00Z' });
+    await openApp();
+    expect(screen.getByTestId('feed-notice-wordGoalChoice', hidden)).toBeTruthy();
+
+    await settle(() => composition.xpLog.setDailyGoal(10));
+
+    expect(screen.queryByTestId('feed-notice-wordGoalChoice', hidden)).toBeNull();
   });
 });

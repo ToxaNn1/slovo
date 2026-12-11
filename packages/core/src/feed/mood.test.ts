@@ -117,10 +117,12 @@ describe('the Feed under a Mood', () => {
 
     const rarities = (await cycleIds(app.feed)).map(rarityOf);
 
-    // The card the Feed opened on came before the choice; the band follows it.
+    // The card the Feed opened on, today's Word of the Day, stays the day's above the
+    // narrowed Rarity Range (owner, QA 10.12); the band follows it.
     const [first, ...chosen] = rarities;
-    const band = chosen.slice(0, first === 1 ? 8 : 7);
-    expect(rarities).toHaveLength(12);
+    expect(first).toBe(4);
+    const band = chosen.slice(0, 8);
+    expect(chosen).toHaveLength(12);
     expect(band.every((rarity) => rarity === 2 || rarity === 3)).toBe(true);
     expect(chosen.slice(band.length).every((rarity) => rarity === 1)).toBe(true);
   });
@@ -143,7 +145,10 @@ describe('the Feed under a Mood', () => {
     const ids = await cycleIds(lower.feed);
 
     expect(ids).toEqual(await cycleIds(plain.feed));
-    expect(ids).toHaveLength(8);
+    // Today's Word of the Day, rarity 4, stays the day's first card above «від 1 до 2».
+    expect(ids.map(rarityOf)[0]).toBe(4);
+    expect(ids.slice(1)).toHaveLength(8);
+    expect(ids.slice(1).every((id) => rarityOf(id) <= 2)).toBe(true);
   });
 
   it("starts the lower band at the Rarity Range's bottom: in «від 3 до 5» it is rarities 3 and 4", async () => {

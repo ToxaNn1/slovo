@@ -27,6 +27,8 @@ export interface PagerContextValue {
   readonly scrolls: SharedValue<Record<number, PageScroll>>;
   /** Whether a drag is turning the page now, so the page's content holds still. */
   readonly turning: SharedValue<boolean>;
+  /** Whether a page's content scrolled since the drag started, which a page's scroll view tells. */
+  readonly scrolled: SharedValue<boolean>;
   /** The page the last swipe or turn went to, on the UI thread. */
   readonly turnedTo: SharedValue<number>;
   /** The page the screen last came to rest on, alone on screen, on the UI thread. */

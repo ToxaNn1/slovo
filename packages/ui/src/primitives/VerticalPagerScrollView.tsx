@@ -138,7 +138,7 @@ function PageScrollView({
   onContentSizeChange,
   pager,
 }: PagerScrollViewProps & { pager: PagerContextValue }) {
-  const { pan, scrolls, turning } = pager;
+  const { pan, scrolls, turning, scrolled } = pager;
   const index = useContext(PageIndexContext);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const viewport = useRef(0);
@@ -180,6 +180,7 @@ function PageScrollView({
       scrollTo(scrollRef, 0, heldAt.value, false);
       return;
     }
+    if (y !== heldAt.value) scrolled.value = true;
     heldAt.value = y;
     const max = Math.max(event.contentSize.height - event.layoutMeasurement.height, 0);
     scrolls.value = { ...scrolls.value, [index]: { y, max } };

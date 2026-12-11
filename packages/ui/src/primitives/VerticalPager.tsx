@@ -103,7 +103,7 @@ export function VerticalPager<Item>({
     motion,
     turnActionLabels,
   });
-  const { pan, scrolls, turning, pageHeight } = useVerticalPagerSwipe({
+  const { pan, scrolls, turning, pageHeight, scrolled } = useVerticalPagerSwipe({
     place,
     turn: turns.turn,
     reduceMotion,
@@ -111,8 +111,17 @@ export function VerticalPager<Item>({
   });
   const { turnToLasting } = turns;
   const pager = useMemo(
-    () => ({ pan, scrolls, turning, turnedTo, settled, position, turnTo: turnToLasting }),
-    [pan, scrolls, turning, turnedTo, settled, position, turnToLasting],
+    () => ({
+      pan,
+      scrolls,
+      turning,
+      scrolled,
+      turnedTo,
+      settled,
+      position,
+      turnTo: turnToLasting,
+    }),
+    [pan, scrolls, turning, scrolled, turnedTo, settled, position, turnToLasting],
   );
 
   function onLayout(event: LayoutChangeEvent) {

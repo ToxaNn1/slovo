@@ -48,7 +48,9 @@ export async function openDayParts({
   const cycle = await openCycle({ entries, userState, random, starterWords });
   // The Cycle reads the eligible Entries first; the Feed, the plan and the Game follow it.
   eligibility.subscribe(() => cycle.readEligibleAgain());
-  const wordOfTheDay = await openWordOfTheDay({ cycle, userState, clock });
+  const wordOfTheDay = await openWordOfTheDay({ cycle, entries, userState, clock });
+  // After the Cycle, before the Feed: a Word of the Day it keeps keeps its card.
+  eligibility.subscribe(() => wordOfTheDay.followEligibility());
   const { history, recorder } = await openHistory({ rows, userState, clock });
   const xpLog = await openXpLog({
     edition,

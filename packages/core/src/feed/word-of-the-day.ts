@@ -1,4 +1,5 @@
 import type { Cycle } from './cycle';
+import type { Entries } from '../entries/entries';
 import { createInTurn } from '../in-turn';
 import { todayKey, parseLocalDate, type LocalDate } from '../local-date';
 import type { Clock } from '../ports';
@@ -20,13 +21,25 @@ export interface WordOfTheDayChoice {
  * one per app session over that Cycle and share it; only while today has no
  * Word kept does it read the Reserved Words for this morning's (ADR 0013). A
  * choice is made in memory only once it is written.
+ *
+ * A day has one Word of the Day, pinned for the whole day: revealed or not,
+ * it stays the day's when a change of the Rarity Range takes it out of the
+ * Cycle, such as the onboarding's Rarity Test after its first Word. Hidden,
+ * Retired or out of the Mix, it is chosen again.
  */
 export interface WordOfTheDay {
   /**
-   * Today's Word of the Day if it is chosen already and still eligible, so
-   * one Retired or Hidden since reads as none chosen. Never chooses one.
+   * Today's Word of the Day if it is chosen already and still eligible, or
+   * only out of the Rarity Range, so one Retired or Hidden since reads as
+   * none chosen. Never chooses one.
    */
   chosen(): WordOfTheDayChoice | undefined;
+  /**
+   * Follows a change of eligibility, once the Cycle has: reads whether
+   * today's Word of the Day, out of the Cycle now, is out of it by the
+   * Rarity Range alone, so it stays the day's.
+   */
+  followEligibility(): Promise<void>;
   /**
    * Takes the Word the notification plan Reserved for this morning as
    * today's Word of the Day, when today has none yet or it is no longer
@@ -60,15 +73,30 @@ const { wordOfTheDay: wordOfTheDayRecord } = userStateRecords;
 
 export async function openWordOfTheDay({
   cycle,
+  entries,
   userState,
   clock,
 }: {
   cycle: Cycle;
+  /** Tells a Word out of the Cycle by the Rarity Range alone. */
+  entries: Pick<Entries, 'eligibleWordsOfAnyRarity'>;
   userState: UserState;
   clock: Clock;
 }): Promise<WordOfTheDay> {
   let record = await userState.read(wordOfTheDayRecord);
   const reservedWords = createReservedWords({ userState });
+  /** Today's Word of the Day that the Rarity Range alone takes out of the Cycle, Seen or not. */
+  let aboveRange: string | undefined;
+
+  async function followEligibility(): Promise<void> {
+    const id = record?.date === todayKey(clock) ? record.entryId : undefined;
+    const outOfCycle = id !== undefined && !cycle.covers(id);
+    aboveRange =
+      outOfCycle && (await entries.eligibleWordsOfAnyRarity()).some((word) => word.id === id)
+        ? id
+        : undefined;
+  }
+  await followEligibility();
 
   /**
    * The next of the unseen Words in the Cycle order, other than the day
@@ -96,7 +124,9 @@ export async function openWordOfTheDay({
   /** The Word of today's record, unless today needs a Word of the Day chosen. */
   function kept(today: string): string | undefined {
     // A Word of the Day no longer eligible, such as one Retired since, is chosen again.
-    return record?.date === today && cycle.covers(record.entryId) ? record.entryId : undefined;
+    if (record?.date !== today) return undefined;
+    const { entryId } = record;
+    return cycle.covers(entryId) || aboveRange === entryId ? entryId : undefined;
   }
 
   /** The Word of the Day of the date before today, not today's record when it is chosen again. */
@@ -128,6 +158,7 @@ export async function openWordOfTheDay({
   const inTurn = createInTurn();
 
   return {
+    followEligibility,
     chosen() {
       const today = todayKey(clock);
       const wordId = kept(today);
