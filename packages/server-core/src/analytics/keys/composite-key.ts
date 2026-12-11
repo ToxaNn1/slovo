@@ -21,3 +21,20 @@ export function headOf(key: string): { readonly head: string; readonly rest: str
     ? { head: key, rest: undefined }
     : { head: key.slice(0, at), rest: key.slice(at + KEY_SEPARATOR.length) };
 }
+
+/**
+ * The first `count` parts of a key, the last of them all the rest after the
+ * separator before it; none for a key of fewer parts or an empty one.
+ */
+export function partsOf(key: string, count: number): readonly string[] | undefined {
+  const parts: string[] = [];
+  let rest = key;
+  for (let index = 1; index < count; index += 1) {
+    const { head, rest: after } = headOf(rest);
+    if (after === undefined) return undefined;
+    parts.push(head);
+    rest = after;
+  }
+  parts.push(rest);
+  return parts.some((part) => part === '') ? undefined : parts;
+}

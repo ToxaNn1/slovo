@@ -468,6 +468,20 @@ export type AnalyticsQuery =
       /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
       readonly kind: 'appOpenings';
     })
+  | (AnalyticsScope & {
+      /**
+       * The pick Rounds answered (`pickAnswered`), as `pickChoicesOf` reads
+       * them. `pickOptionShows`: the shows of each option (key:
+       * `pickOptionKey`); `pickChoices`: the picks of each option, right or
+       * not (key: `pickChoiceKey`); each the most first, at most `limit`.
+       */
+      readonly kind: 'pickOptionShows' | 'pickChoices';
+      readonly limit: number;
+    })
+  | (AnalyticsScope & {
+      /** The pick Rounds answered of each mode, right or not (key: `pickModeKey`). */
+      readonly kind: 'pickRounds';
+    })
   | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';

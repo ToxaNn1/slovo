@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 
-import { controlName, featureName, screenName } from '../analytics-names';
+import { controlName, featureName, pickModeName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { analyticsOverviewQuery, postHogScopeOf, readerCountsQuery } from '../queries';
@@ -29,6 +29,7 @@ import { ContentLists } from '../components/content-lists';
 import { EntryUse } from '../components/entry-use';
 import { WordsNotFound } from '../components/words-not-found';
 import { NpsScores, OnboardingFunnel, SettingChoices } from '../components/onboarding-choices';
+import { PickChoices } from '../components/pick-choices';
 import { ReaderCounts } from '../components/reader-counts';
 import { ReaderSnapshots } from '../components/reader-snapshots';
 import { VariantResult } from '../components/variant-result';
@@ -525,6 +526,11 @@ function GamesTab() {
     queryFn: () => adminApi.analyticsGames(scope),
     retry: false,
   });
+  const choices = useQuery({
+    queryKey: ['analyticsPickChoices', scope],
+    queryFn: () => adminApi.analyticsPickChoices(scope),
+    retry: false,
+  });
   const cards = useEditionCards(edition);
   const data = games.data;
   useReadTime(data?.fetchedAt);
@@ -550,6 +556,15 @@ function GamesTab() {
           >
             <Games games={data.games} name={(mode) => modeNames.get(mode) ?? mode} />
           </Panel>
+          {choices.data !== undefined && (
+            <PickChoices
+              choices={choices.data}
+              name={(mode) => modeNames.get(mode) ?? pickModeName(mode) ?? mode}
+            />
+          )}
+          {choices.isError && (
+            <p className="col-span-12 text-sm text-destructive">Вибір відповіді недоступний</p>
+          )}
         </div>
       )}
     </>

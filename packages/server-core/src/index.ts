@@ -35,6 +35,26 @@ export {
   type Tab,
 } from './analytics/admin-analytics';
 export type { OnboardingChoices } from './analytics/onboarding-choices';
+export {
+  distractorVerdict,
+  pickChoicesOf,
+  LIKELY_RIGHT_MIN_ROUNDS,
+  NOT_WORKING_MIN_SHOWS,
+  NOT_WORKING_PERCENT,
+  type DistractorTally,
+  type DistractorVerdict,
+  type PickChoices,
+  type PickModeTotal,
+  type SuspectDistractor,
+} from './analytics/pick-choices';
+export {
+  pickChoiceKey,
+  pickModeKey,
+  pickOptionKey,
+  type PickChoiceKey,
+  type PickModeKey,
+  type PickOptionKey,
+} from './analytics/keys/pick-key';
 export { markKey, type MarkKey } from './analytics/keys/mark-key';
 export { retentionKey, type RetentionKey } from './analytics/keys/retention-key';
 export { settingKey, type SettingKey } from './analytics/keys/setting-key';

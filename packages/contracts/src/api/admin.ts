@@ -378,6 +378,59 @@ const AnalyticsOnboardingChoicesSchema = z.object({
 });
 export type AnalyticsOnboardingChoices = z.infer<typeof AnalyticsOnboardingChoicesSchema>;
 
+/**
+ * A Distractor of a pick Round the players' choices mark (ticket #2698): the
+ * Round by its Edition, mode and the Entry asked, the option by its key and
+ * its text in the live content, and what the players did with it.
+ */
+const SuspectDistractorSchema = z.object({
+  editionId: z.string(),
+  /** The Game Mode's id, or `yesterday-quiz` or `due-quiz`. */
+  mode: z.string(),
+  entryId: z.string(),
+  /** The kind of the Entry asked, which its editor opens by; null for an Entry not live. */
+  entryKind: z.enum(CONTENT_RECORD_KINDS).nullable(),
+  /** The Entry asked as the content editor lists it; null for an Entry not live. */
+  entryLabel: z.string().nullable(),
+  /** The option's key: an Entry's id, `own-1` to `own-3` or an origin language's code. */
+  option: z.string(),
+  /** The option's text in the live content; null when the content no longer has it. */
+  optionText: z.string().nullable(),
+  /** The shows of its Round. */
+  rounds: CountSchema,
+  /** The shows of the option. */
+  shows: CountSchema,
+  /** The picks of the option. */
+  picks: CountSchema,
+  /** The picks of its Round's right option. */
+  rightPicks: CountSchema,
+});
+
+/**
+ * «Вибір відповіді» of an Edition over a period, from `pickAnswered` in
+ * PostHog: each mode's pick Rounds and the share answered right, the
+ * Distractors picked more often than the right option in at least 20 shows of
+ * the Round («likely right») and those picked in under 5 % of at least 50
+ * shows («not working»).
+ */
+const AnalyticsPickChoicesSchema = z.object({
+  /** The most played first. */
+  modes: z.array(
+    z.object({
+      mode: z.string(),
+      rounds: CountSchema,
+      rightPercent: z.number().int().min(0).max(100),
+    }),
+  ),
+  /** The most picked first. */
+  likelyRight: z.array(SuspectDistractorSchema),
+  /** The most shown first. */
+  notWorking: z.array(SuspectDistractorSchema),
+  fetchedAt: FetchedAtSchema,
+});
+export type AnalyticsPickChoices = z.infer<typeof AnalyticsPickChoicesSchema>;
+export type SuspectDistractor = AnalyticsPickChoices['likelyRight'][number];
+
 /** The Known and Unknown marks of one Rarity, Category or Entry kind. */
 const MarkCountsSchema = z.object({
   /** The Rarity, the Category's name or the Entry kind; empty for an Entry without it. */
@@ -2287,6 +2340,14 @@ export const adminContract = {
     description:
       'The onboarding funnel, the settings chosen and the NPS: counts only, cached for 10 minutes.',
   }).output(AnalyticsOnboardingChoicesSchema),
+
+  analyticsPickChoices: postHogTab({
+    tab: 'pick-choices',
+    summary:
+      '«Вибір відповіді» on «Ігри» of the Аналітика of an Edition, or of `all`, over a period, from PostHog',
+    description:
+      'Each mode’s pick Rounds and the share answered right, and the Distractors the players’ choices mark as likely right or not working, from `pickAnswered`. Counts only, named from the live content, cached for 10 minutes.',
+  }).output(AnalyticsPickChoicesSchema),
 
   variantResults: procedure
     .route({
