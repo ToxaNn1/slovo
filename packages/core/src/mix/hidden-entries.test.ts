@@ -361,12 +361,31 @@ describe('the Feed, when an Entry is hidden or restored', () => {
 
   it('drops every card of the hidden Entry, also one before the card on screen, and keeps the reader on their card', async () => {
     const app = await run();
-    await turnTo(app.feed, 2);
-    const [hidden, second, onScreen] = entryIdsOf(app.feed.cards);
+    await turnTo(app.feed, 3);
+    const [first, hidden, third, onScreen] = entryIdsOf(app.feed.cards);
 
     await app.hiddenEntries.hide(hidden ?? '');
 
-    expect(entryIdsOf(app.feed.cards).slice(0, 2)).toEqual([second, onScreen]);
+    expect(entryIdsOf(app.feed.cards).slice(0, 3)).toEqual([first, third, onScreen]);
+    expect(app.feed.cards[app.feed.position]?.entryId).toBe(onScreen);
+  });
+
+  it('gives the place of the Word of the Day’s card before the reader to the Word standing in for it, and back once restored', async () => {
+    const app = await run();
+    await turnTo(app.feed, 2);
+    const [pinned, second, onScreen] = entryIdsOf(app.feed.cards);
+
+    await app.hiddenEntries.hide(pinned ?? '');
+
+    const [standIn] = app.feed.cards;
+    expect(standIn).toMatchObject({ kind: 'word', wordOfTheDay: { year: 2026, month: 10 } });
+    expect(standIn?.entryId).not.toBe(pinned);
+    expect(entryIdsOf(app.feed.cards).slice(1, 3)).toEqual([second, onScreen]);
+    expect(app.feed.cards[app.feed.position]?.entryId).toBe(onScreen);
+
+    await app.hiddenEntries.restore(pinned ?? '');
+
+    expect(entryIdsOf(app.feed.cards).slice(0, 3)).toEqual([pinned, second, onScreen]);
     expect(app.feed.cards[app.feed.position]?.entryId).toBe(onScreen);
   });
 

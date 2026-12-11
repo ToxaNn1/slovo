@@ -6,6 +6,7 @@ import type { FeedCards, InTurn } from './feed-parts';
 import type { FeedScreen } from './feed-screen';
 import type { FeedSeen } from './feed-seen';
 import type { EntryCardLinks } from './entry-card-links';
+import type { FeedDay } from './word-of-the-day-card';
 import type { WordOfTheDay } from './word-of-the-day';
 
 /**
@@ -15,6 +16,12 @@ import type { WordOfTheDay } from './word-of-the-day';
  * page of a Weekly Recap folded with nothing left under it does. A Feed
  * Notice got ready ahead that went stale leaves too, never from the
  * reader's screen, which a swipe closes.
+ *
+ * Only the card of the Word that is today's Word of the Day shows as one:
+ * when the pinned Word leaves, such as Hidden, the card of the Word chosen
+ * to stand in for it comes right after it and takes its place, and when the
+ * pinned Word is eligible again its card comes back and the stand-in's
+ * leaves, so the Feed shows the Word the Dashboard does.
  */
 export interface FeedEligibility {
   /** Follows `eligibility`: drops and puts back the cards, then the Word cards' links follow. */
@@ -26,6 +33,7 @@ export interface FeedEligibility {
 export function createFeedEligibility({
   cycle,
   wordOfTheDay,
+  day,
   screen,
   links,
   seen,
@@ -36,6 +44,7 @@ export function createFeedEligibility({
 }: {
   cycle: Cycle;
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
+  day: Pick<FeedDay, 'isTodays' | 'choose' | 'card' | 'opened'>;
   screen: Pick<FeedScreen, 'drop' | 'keepNextCardReady'>;
   links: Pick<EntryCardLinks, 'refresh'>;
   seen: Pick<FeedSeen, 'inTurnTelling'>;
@@ -56,19 +65,50 @@ export function createFeedEligibility({
         if (isEmptyPage(card)) return true;
         if (card.kind === 'notice') return card !== session.readerCard && notices.stale(card);
         const entryId = card.entryId;
-        if (entryId === undefined || cycle.covers(entryId)) return false;
-        // Today's Word of the Day, out of the Rarity Range since, Seen or not, keeps its card.
-        const todays = card.kind === 'word' && card.wordOfTheDay !== undefined;
-        return !todays || wordOfTheDay.chosen()?.wordId !== entryId;
+        // Today's Word of the Day keeps its card while it stays the day's,
+        // out of the Rarity Range since, Seen or not; another Word's card
+        // as today's Word of the Day leaves.
+        if (day.isTodays(card)) return wordOfTheDay.chosen()?.wordId !== entryId;
+        return entryId !== undefined && !cycle.covers(entryId);
       }),
     );
     return screen.drop(out);
   }
 
+  /**
+   * Once the Feed's card of today's Word of the Day is no longer the day's,
+   * such as Hidden, or the day's is another Word, such as the pinned one
+   * restored after a relaunch that opened on the stand-in's card, puts the
+   * card of the day's Word of the Day right after it, choosing the Word to
+   * stand in first when there is none, unless the session holds that card
+   * already.
+   */
+  async function followTodays(): Promise<void> {
+    const last = session.all.findLast((card) => day.isTodays(card));
+    if (last === undefined) return;
+    const choice = wordOfTheDay.chosen() ?? (await day.choose());
+    if (choice === undefined) return;
+    const held = session.all.some((card) => day.isTodays(card) && card.entryId === choice.wordId);
+    if (held) return;
+    const card = await day.card(choice);
+    if (card !== undefined) session.insertAfter(last, card);
+  }
+
+  /** Keeps that the card shown of today's Word of the Day opened the day, the stand-in's or the pinned one's. */
+  function keepOpening(): void {
+    const chosen = wordOfTheDay.chosen();
+    const shown = session.cards.some(
+      (card) => day.isTodays(card) && card.entryId === chosen?.wordId,
+    );
+    if (chosen !== undefined && shown) day.opened(chosen);
+  }
+
   return {
     async follow() {
       await seen.inTurnTelling(async () => {
+        await followTodays();
         const seenId = await followCovered();
+        keepOpening();
         await links.refresh();
         return seenId;
       });

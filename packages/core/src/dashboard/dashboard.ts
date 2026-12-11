@@ -163,6 +163,7 @@ export async function openDashboard({
   curatedCollections,
   seen,
   dayTurned,
+  eligibility,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   entries: Entries;
@@ -177,6 +178,11 @@ export async function openDashboard({
   curatedCollections: Pick<CuratedCollections, 'rail' | 'published' | 'subscribe'>;
   seen: { subscribe(listener: (entryId: string) => unknown): unknown };
   dayTurned: { subscribe(listener: (day: LocalDate) => unknown): unknown };
+  /**
+   * A change of eligibility, such as an Entry Hidden or restored, told after
+   * the Feed follows it, so the hero shows the Word of the Day the Feed does.
+   */
+  eligibility: { subscribe(listener: () => unknown): unknown };
 }): Promise<Dashboard> {
   const subscribers = createSubscribers();
   const wordOfTheDayOn = edition.isFeatureEnabled('wordOfTheDay');
@@ -278,6 +284,7 @@ export async function openDashboard({
   const refreshUnawaited = () => void refresh().catch(() => undefined);
   seen.subscribe(() => refresh());
   dayTurned.subscribe(() => refresh());
+  eligibility.subscribe(() => refresh());
   mood.subscribe(refreshUnawaited);
   correctionTypes.subscribe(refreshUnawaited);
   curatedCollections.subscribe(refreshUnawaited);

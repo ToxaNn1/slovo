@@ -25,13 +25,17 @@ export interface WordOfTheDayChoice {
  * A day has one Word of the Day, pinned for the whole day: revealed or not,
  * it stays the day's when a change of the Rarity Range takes it out of the
  * Cycle, such as the onboarding's Rarity Test after its first Word. Hidden,
- * Retired or out of the Mix, it is chosen again.
+ * Retired or out of the Mix, another Word stands in for it, chosen once and
+ * kept with it; once it is eligible again, such as restored from the Hidden
+ * Entries, it is the day's Word of the Day again, so the Dashboard and the
+ * Feed, which both ask here, always show the same Word.
  */
 export interface WordOfTheDay {
   /**
    * Today's Word of the Day if it is chosen already and still eligible, or
-   * only out of the Rarity Range, so one Retired or Hidden since reads as
-   * none chosen. Never chooses one.
+   * only out of the Rarity Range: the pinned Word, else the Word standing in
+   * for it, so a pinned Word Retired or Hidden since with no Word standing
+   * in reads as none chosen. Never chooses one.
    */
   chosen(): WordOfTheDayChoice | undefined;
   /**
@@ -85,16 +89,23 @@ export async function openWordOfTheDay({
 }): Promise<WordOfTheDay> {
   let record = await userState.read(wordOfTheDayRecord);
   const reservedWords = createReservedWords({ userState });
-  /** Today's Word of the Day that the Rarity Range alone takes out of the Cycle, Seen or not. */
-  let aboveRange: string | undefined;
+  /**
+   * Today's pinned Word of the Day and the Word standing in for it that the
+   * Rarity Range alone takes out of the Cycle, Seen or not.
+   */
+  let aboveRange: ReadonlySet<string> = new Set();
 
   async function followEligibility(): Promise<void> {
-    const id = record?.date === todayKey(clock) ? record.entryId : undefined;
-    const outOfCycle = id !== undefined && !cycle.covers(id);
-    aboveRange =
-      outOfCycle && (await entries.eligibleWordsOfAnyRarity()).some((word) => word.id === id)
-        ? id
-        : undefined;
+    const today = record?.date === todayKey(clock) ? record : undefined;
+    const outOfCycle = [today?.entryId, today?.standIn].filter(
+      (id): id is string => id !== undefined && !cycle.covers(id),
+    );
+    if (outOfCycle.length === 0) {
+      aboveRange = new Set();
+      return;
+    }
+    const eligible = new Set((await entries.eligibleWordsOfAnyRarity()).map(({ id }) => id));
+    aboveRange = new Set(outOfCycle.filter((id) => eligible.has(id)));
   }
   await followEligibility();
 
@@ -121,12 +132,21 @@ export async function openWordOfTheDay({
     return nextWordId([...order.slice(at + 1), ...order.slice(0, at + 1)], dayBefore, avoid);
   }
 
-  /** The Word of today's record, unless today needs a Word of the Day chosen. */
+  /** Whether a Word kept for today is still today's: in the Cycle, or out of it by the Rarity Range alone. */
+  function stays(id: string | undefined): id is string {
+    return id !== undefined && (cycle.covers(id) || aboveRange.has(id));
+  }
+
+  /**
+   * The Word of today's record, the pinned one while it is eligible, else the
+   * one standing in for it, unless today needs a Word of the Day chosen.
+   */
   function kept(today: string): string | undefined {
-    // A Word of the Day no longer eligible, such as one Retired since, is chosen again.
     if (record?.date !== today) return undefined;
-    const { entryId } = record;
-    return cycle.covers(entryId) || aboveRange === entryId ? entryId : undefined;
+    const { entryId, standIn } = record;
+    if (stays(entryId)) return entryId;
+    // A pinned Word no longer eligible, such as one Hidden or Retired since, has a Word standing in.
+    return stays(standIn) ? standIn : undefined;
   }
 
   /** The Word of the Day of the date before today, not today's record when it is chosen again. */
@@ -134,9 +154,17 @@ export async function openWordOfTheDay({
     return record?.date === today ? record.dayBefore : record?.entryId;
   }
 
-  /** Makes `entryId` today's Word of the Day, with the `also` piece in the same write. */
+  /**
+   * Makes `entryId` today's Word of the Day, with the `also` piece in the
+   * same write: the pinned one, or the one standing in for today's pinned
+   * Word when today has one already.
+   */
   async function choose(entryId: string, today: string, also?: StagedPiece) {
-    const chosen = { entryId, date: today, dayBefore: dayBeforeOf(today) };
+    const dayBefore = dayBeforeOf(today);
+    const chosen =
+      record?.date === today
+        ? { entryId: record.entryId, date: today, dayBefore, standIn: entryId }
+        : { entryId, date: today, dayBefore };
     await writeStaged(userState, [
       also,
       staged(wordOfTheDayRecord.change(chosen), () => {

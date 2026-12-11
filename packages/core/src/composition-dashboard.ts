@@ -30,7 +30,7 @@ export async function openDashboardParts({
     edition,
     userState,
     clock,
-    subjects: { seen, dayTurned },
+    subjects: { seen, dayTurned, eligibility },
   },
   content,
   entries,
@@ -86,6 +86,7 @@ export async function openDashboardParts({
     curatedCollections,
     seen,
     dayTurned,
+    eligibility,
   });
   return { correctionTypes, curatedCollections, dashboard };
 }
