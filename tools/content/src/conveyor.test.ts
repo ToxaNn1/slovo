@@ -329,7 +329,11 @@ function fakeModel(
 
 /** The backend: the content snapshot, held Batches and their records, as the server keeps them. */
 function fakeBackend(
-  options: { create?: (input: Record<string, unknown>, count: number) => unknown } = {},
+  options: {
+    create?: (input: Record<string, unknown>, count: number) => unknown;
+    /** Word drafts another machine holds in its own Batch, `b_other`, by Lemma. */
+    queued?: readonly string[];
+  } = {},
 ) {
   const held: { lemma: string; primaryDefinition: string; id: string }[] = [];
   let ids = 0;
@@ -354,8 +358,33 @@ function fakeBackend(
           batchId: BATCH,
         };
       },
-      batchRecords: () => ({
-        records: held.map(({ lemma, primaryDefinition, id }) => ({
+      batches: () => ({
+        batches:
+          options.queued === undefined
+            ? []
+            : [
+                {
+                  id: 'b_other',
+                  editionId: 'uk',
+                  author: 'cloud-content',
+                  createdAt: '2026-12-10T21:00:00.000Z',
+                  state: 'held',
+                  description: 'conveyor other chunk 1',
+                  added: options.queued.length,
+                  changed: 0,
+                  overLimit: false,
+                },
+              ],
+      }),
+      batchRecords: ({ batchId }) => ({
+        records: (batchId === 'b_other'
+          ? (options.queued ?? []).map((lemma, index) => ({
+              lemma,
+              primaryDefinition: '',
+              id: `w_other${String(index)}`,
+            }))
+          : held
+        ).map(({ lemma, primaryDefinition, id }) => ({
           kind: 'word',
           id,
           label: lemma,
@@ -420,7 +449,7 @@ describe('the Word conveyor', () => {
     const result = await conveyWords(request(ports({ api, pick: picker, source: sourcer })));
 
     expect(result).toMatchObject({ outcome: 'done', run: RUN, held: 2 });
-    expect(procedures(calls)).toEqual(['openBatch', 'batchRecords', 'create', 'create']);
+    expect(procedures(calls)).toEqual(['batches', 'openBatch', 'batchRecords', 'create', 'create']);
     expect(calls.find(({ procedure }) => procedure === 'openBatch')?.input).toEqual({
       editionId: 'uk',
       description: `conveyor ${RUN} chunk 1`,
@@ -474,6 +503,16 @@ describe('the Word conveyor', () => {
     expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
       { chunk: 1, lemma: 'весло', stage: 'gate', reason: 'вже є: w_live08' },
     ]);
+  });
+
+  it('leaves out the Lemmas the Content queue already holds, before any request', async () => {
+    const { api } = fakeBackend({ queued: ['Кова́дло', 'шихта'] });
+    const { picker, excluded } = fakePicker(['кліщі', 'молот']);
+    const { sourcer } = fakeSourcer({ кліщі: 'ready', молот: 'ready' });
+
+    await conveyWords(request(ports({ api, pick: picker, source: sourcer }), { chunk: 2 }));
+
+    expect(excluded[0]).toEqual(['ковадло', 'шихта']);
   });
 
   it('runs chunks until the target is held, leaving out every Lemma picked before', async () => {
@@ -573,6 +612,7 @@ describe('the Word conveyor', () => {
   it('stops on UNAUTHORIZED and says how to resume', async () => {
     const { api } = backend(
       {
+        batches: () => ({ batches: [] }),
         openBatch: () => {
           throw refused('UNAUTHORIZED', 401);
         },
@@ -598,7 +638,8 @@ describe('the Word conveyor', () => {
     );
 
     expect(result).toMatchObject({ outcome: 'stopped', reason: 'fetch-failed' });
-    expect(procedures(calls)).toEqual([]);
+    // The Content queue is read, nothing is written.
+    expect(procedures(calls)).toEqual(['batches']);
 
     const healthy = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
     const again = await conveyWords(request(ports({ api, pick: picker, source: healthy.sourcer })));

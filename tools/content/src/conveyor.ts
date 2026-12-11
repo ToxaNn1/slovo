@@ -4,7 +4,7 @@
  * implementer session and no manual step.
  *
  * Per chunk: pick (`source:lemmas`, leaving out every Lemma an earlier run
- * picked) → the pre-filter (СУМ-11 dump cross-references dropped offline) → `source:words` with
+ * picked and every Lemma a held Word draft of the Content queue drafts) → the pre-filter (СУМ-11 dump cross-references dropped offline) → `source:words` with
  * the Category `?` → `verify` (the sourced gate) → the model step → the gate
  * of the rewritten drafts → back to the model step for its `fix` drafts, at
  * most `rounds` times → one held Batch, `conveyor <run> chunk <k>`.
@@ -46,6 +46,7 @@ import {
 import { refusalLines } from './api';
 import type { Model } from './backends';
 import { obviousLemmas, senseFlags } from './checks';
+import { heldWordLemmas } from './dedupe';
 import type { Suggest } from './forms';
 import { gate, type GateReport, type GateRequest, type GateVerdict } from './gate';
 import { readDraftFiles, withoutId, type Draft } from './input';
@@ -446,6 +447,13 @@ class Lanes {
    * once both checks are done, so a stopped pick resumes without checking twice.
    */
   private async pick(chunk: number): Promise<LaneA | undefined> {
+    // The Lemmas other runs, on this machine or another, already hold in the Content queue.
+    let queued: Set<string>;
+    try {
+      queued = await heldWordLemmas(this.ports.api, this.header.editionId);
+    } catch (error) {
+      return apiStop('the Content queue', error);
+    }
     for (let round = 1; round <= PICK_ROUNDS; round += 1) {
       const need = this.header.chunk - this.cleanLines(chunk).length;
       if (need <= 0) break;
@@ -457,7 +465,7 @@ class Lanes {
         count: need,
         pos: this.header.pos ?? undefined,
         rarity: this.header.rarity ?? undefined,
-        exclude: pickedLemmas(this.request.reviewDir),
+        exclude: new Set([...pickedLemmas(this.request.reviewDir), ...queued]),
         snapshot,
       });
       if (!picked.ok) return { kind: 'stop', reason: 'tool', message: picked.errors.join('; ') };
