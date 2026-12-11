@@ -12,7 +12,7 @@ import { poolCandidates } from './pool-candidates';
 const noun = (lemma: string, overrides: Partial<Word> = {}) =>
   word(`w_${lemma}`, { lemma, gender: 'feminine', ...overrides });
 
-const asked = noun('ранесенька', { synonyms: ['зараненька'] });
+const asked = noun('кура', { synonyms: ['пава'] });
 const near = ['бура', 'гура', 'дура', 'жура'].map((lemma) => noun(lemma));
 const far = ['вітер', 'пісок', 'обрій', 'камінь'].map((lemma) =>
   noun(lemma, { gender: 'masculine' }),
@@ -34,8 +34,8 @@ const candidatesOf = (
   });
 
 describe('the candidates for a Word', () => {
-  const homonym = word('w_ранесенька2', { lemma: 'ранесенька' });
-  const synonym = noun('зараненька');
+  const homonym = word('w_кура2', { lemma: 'кура' });
+  const synonym = noun('пава');
   const gone = noun('мура', { retired: true });
   const verb = word('w_бігти', { lemma: 'бігти', partOfSpeech: 'verb' });
   const anIdiom = idiom('i_one');
@@ -58,9 +58,21 @@ describe('the candidates for a Word', () => {
 });
 
 describe('the candidates for an Idiom', () => {
-  const askedIdiom = idiom('i_asked', { idiomType: 'proverb' });
-  const proverbs = ['i_p1', 'i_p2', 'i_p3'].map((id) => idiom(id, { idiomType: 'proverb' }));
-  const idioms = ['i_d1', 'i_d2', 'i_d3'].map((id) => idiom(id));
+  const senses: Record<string, string> = {
+    i_asked: 'Of a quiet morning.',
+    i_p1: 'To lose all hope.',
+    i_p2: 'Never in a lifetime.',
+    i_p3: 'A man of few words.',
+    i_d1: 'Very far from home.',
+    i_d2: 'To laugh at nothing.',
+    i_d3: 'In a great hurry.',
+  };
+  const meaning = (id: string) => ({ primaryDefinition: senses[id] ?? 'A meaning.' });
+  const askedIdiom = idiom('i_asked', { idiomType: 'proverb', ...meaning('i_asked') });
+  const proverbs = ['i_p1', 'i_p2', 'i_p3'].map((id) =>
+    idiom(id, { idiomType: 'proverb', ...meaning(id) }),
+  );
+  const idioms = ['i_d1', 'i_d2', 'i_d3'].map((id) => idiom(id, meaning(id)));
   const place = idiom('i_place', { idiomType: 'placeName', etymology: 'A story.' });
   const gone = idiom('i_gone', { retired: true });
   const entries = [askedIdiom, ...idioms, ...proverbs, place, gone, ...near];
@@ -70,5 +82,67 @@ describe('the candidates for an Idiom', () => {
 
     expect(new Set(found.slice(0, proverbs.length))).toEqual(new Set(ids(proverbs)));
     expect(new Set(found)).toEqual(new Set([...ids(proverbs), ...ids(idioms)]));
+  });
+});
+
+// The rules of form (the Distractor algorithm, step 4): a candidate that would
+// stand out by its form beside the answer is never offered, so the writer never
+// keeps what a Round would give away or leave out.
+describe('the candidates leave out a Word that stands out by its form', () => {
+  const kept = noun('мара');
+
+  const offered = (other: Word) =>
+    ids(candidatesOf(asked, [asked, kept, other])).includes(other.id);
+
+  it('keeps a Word of a like form', () => {
+    expect(offered(noun('фара'))).toBe(true);
+  });
+
+  it("leaves out one whose Definition ends otherwise than the answer's", () => {
+    expect(offered(noun('фара', { primaryDefinition: 'The meaning of фара' }))).toBe(false);
+  });
+
+  it('leaves out one whose Lemma is more than twice as long or half as short', () => {
+    expect(offered(noun('вісімка'))).toBe(true);
+    expect(offered(noun('перекладина'))).toBe(false);
+    expect(
+      ids(candidatesOf(noun('перекладина'), [noun('перекладина'), noun('ріка'), noun('лопатка')])),
+    ).toEqual(['w_лопатка']);
+  });
+
+  it('leaves out one whose Definition gives the answer away by its length', () => {
+    const long = `The meaning of фара, ${'a long and winding explanation '.repeat(4)}.`;
+
+    expect(offered(noun('фара', { primaryDefinition: long }))).toBe(false);
+  });
+
+  it("leaves out one of the answer's root, one like it, and one whose Definition holds it", () => {
+    const alone = (one: Word, other: Word) =>
+      candidatesOf(one, [one, other, noun('ласка')]).length === 2;
+
+    expect(offered(noun('мураха'))).toBe(true);
+    expect(
+      alone(noun('кобзар'), noun('кобзарство', { primaryDefinition: 'A craft of old singers.' })),
+    ).toBe(false);
+    expect(alone(noun('відсіля'), noun('відтіля'))).toBe(false);
+    expect(offered(noun('фара', { primaryDefinition: 'Like a кура, but not one.' }))).toBe(false);
+  });
+});
+
+describe('the candidates leave out an Idiom that stands out by its form', () => {
+  const askedIdiom = idiom('i_asked', { primaryDefinition: 'To do a thing in vain.' });
+  const offered = (primaryDefinition: string) =>
+    candidatesOf(askedIdiom, [askedIdiom, idiom('i_other', { primaryDefinition })]).length === 1;
+
+  it('keeps one of a like form', () => {
+    expect(offered('To work hard all day.')).toBe(true);
+  });
+
+  it("leaves out one whose meaning ends otherwise, stands out by its length or reads as the answer's", () => {
+    expect(offered('To work hard all day')).toBe(false);
+    expect(offered(`To work hard, ${'all day long and through the night '.repeat(4)}.`)).toBe(
+      false,
+    );
+    expect(offered('To do a thing in vain!')).toBe(false);
   });
 });

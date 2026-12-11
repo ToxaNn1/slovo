@@ -6,7 +6,14 @@ import {
   type TextComparison,
   type TextComparisonEdition,
 } from '../text/text-comparison';
-import { distractorOrder } from './distractors';
+import {
+  distractorOrder,
+  holdsRootOf,
+  lengthsFit,
+  looksAlike,
+  nearlySame,
+  sharesRoot,
+} from './distractors';
 import { areSynonyms } from './guess-word';
 import { idiomDistractorOrder, playsIdiomMeaning } from './idiom-meaning-mode';
 
@@ -15,7 +22,8 @@ import { idiomDistractorOrder, playsIdiomMeaning } from './idiom-meaning-mode';
  * `count` after the first `skip`, by the Core's own order (ADR 0232): for a
  * Word, the other live Words of its part of speech by `distractorOrder`,
  * never a homonym or a synonym; for an Idiom, the other live Idioms that play
- * Idiom Meaning, by its order. `write-pools` offers them to its writer, so a
+ * Idiom Meaning, by its order. Neither ever offers one that stands out by its
+ * form beside the asked Entry (`wordFormFits`, `meaningsFit`). `write-pools` offers them to its writer, so a
  * pool starts from what the games would draw without one. One `random` for
  * every window of an Entry gives the same order each time it is asked.
  */
@@ -90,7 +98,8 @@ function wordOrder(
   const unfit = (other: Word) =>
     other.id === asked.id ||
     comparison.same(other.lemma, asked.lemma, 'typedAnswer') ||
-    areSynonyms(comparison, asked, other);
+    areSynonyms(comparison, asked, other) ||
+    !wordFormFits(comparison, asked, other);
   return distractorOrder(asked, words, random, comparison, unfit);
 }
 
@@ -100,6 +109,49 @@ function idiomOrder(
   edition: TextComparisonEdition,
   random: Random,
 ): Iterable<Idiom> {
-  const others = preparedOf(entries, edition).idioms.filter((other) => other.id !== asked.id);
+  const { comparison, idioms } = preparedOf(entries, edition);
+  const others = idioms.filter(
+    (other) => other.id !== asked.id && meaningsFit(comparison, asked, other),
+  );
   return idiomDistractorOrder(asked, others, random);
+}
+
+/** The most times longer one Lemma may be than the other beside it (measured on 7 208 judged options, 11.12). */
+const LEMMA_LENGTH_TIMES = 2;
+
+/** Whether a Definition ends as a sentence does, so its last mark never sets an option apart. */
+const endsAsSentence = (text: string): boolean => /[.!?…]$/u.test(text.trimEnd());
+
+/**
+ * Whether a candidate's meaning sits beside the asked one's without standing
+ * out (the Distractor algorithm, step 4): the same last mark, a like length
+ * (`lengthsFit`, as every Round asks), and never one that reads as the same.
+ */
+function meaningsFit(
+  comparison: TextComparison,
+  asked: Word | Idiom,
+  other: Word | Idiom,
+): boolean {
+  return (
+    endsAsSentence(asked.primaryDefinition) === endsAsSentence(other.primaryDefinition) &&
+    lengthsFit(asked.primaryDefinition, other.primaryDefinition) &&
+    !nearlySame(comparison, asked.primaryDefinition, other.primaryDefinition)
+  );
+}
+
+/**
+ * Whether a candidate Word sits beside the asked one in both games a pool
+ * plays: its meaning fits (`meaningsFit`); its Lemma is at most twice as long
+ * or as short; and it is neither of the asked Word's root nor like it, nor is
+ * the root in its Definition, as the Rounds shun them too.
+ */
+function wordFormFits(comparison: TextComparison, asked: Word, other: Word): boolean {
+  const [shorter, longer] = [asked.lemma.length, other.lemma.length].sort((a, b) => a - b);
+  return (
+    meaningsFit(comparison, asked, other) &&
+    (longer ?? 0) <= LEMMA_LENGTH_TIMES * (shorter ?? 0) &&
+    !sharesRoot(comparison, asked.lemma, other.lemma) &&
+    !looksAlike(comparison, asked.lemma, other.lemma) &&
+    !holdsRootOf(comparison, other.primaryDefinition, asked.lemma)
+  );
 }
