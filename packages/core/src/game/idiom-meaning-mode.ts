@@ -1,6 +1,7 @@
 import type { Idiom } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
+import type { Random } from '../ports';
 import { byEnding, lengthsFit, nearlySame, pickOptions, poolFirst } from './distractors';
 import type { GameMode, RoundOption } from './game-mode';
 
@@ -11,7 +12,27 @@ const firstWordOf = (text: string): string =>
 const optionOf = (text: string): RoundOption => ({ text, stressedVowels: [] });
 
 /** An idiom proper or a proverb: a place name never plays, its meaning being its story. */
-const plays = (idiom: Idiom): boolean => idiom.idiomType !== 'placeName';
+export const playsIdiomMeaning = (idiom: Idiom): boolean => idiom.idiomType !== 'placeName';
+
+/**
+ * The order Idiom Meaning reads other Idioms in for an answer's Distractors:
+ * of the answer's Idiom Type first, then by how much of the last three letters
+ * the first word of their primary Definition shares with the answer's, random
+ * within a tier. `others` are the Idioms that may be offered.
+ */
+export function idiomDistractorOrder(
+  answer: Idiom,
+  others: readonly Idiom[],
+  random: Random,
+): Iterable<Idiom> {
+  return byEnding(
+    others,
+    firstWordOf(answer.primaryDefinition),
+    ({ primaryDefinition }) => firstWordOf(primaryDefinition),
+    random,
+    ({ idiomType }) => (idiomType === answer.idiomType ? 0 : 1),
+  );
+}
 
 /**
  * «Фразеологізми», the Core's Idiom meaning mode, on while the
@@ -37,19 +58,12 @@ export const idiomMeaningMode: GameMode = {
   entryKind: 'idiom',
   isOn: (edition) => edition.isFeatureEnabled('gameIdiomMeaning'),
   buildRound({ answer, eligible, random, comparison }) {
-    if (answer.kind !== 'idiom' || !plays(answer)) return undefined;
+    if (answer.kind !== 'idiom' || !playsIdiomMeaning(answer)) return undefined;
     const right = answer.primaryDefinition;
     const keyOf = (text: string) => comparison.key(text, 'definition');
     const offered = (entry: AskableEntry): entry is Idiom =>
-      entry.kind === 'idiom' && entry.id !== answer.id && plays(entry);
-    const others = eligible.filter(offered);
-    const ranked = byEnding(
-      others,
-      firstWordOf(right),
-      ({ primaryDefinition }) => firstWordOf(primaryDefinition),
-      random,
-      ({ idiomType }) => (idiomType === answer.idiomType ? 0 : 1),
-    );
+      entry.kind === 'idiom' && entry.id !== answer.id && playsIdiomMeaning(entry);
+    const ranked = idiomDistractorOrder(answer, eligible.filter(offered), random);
     const order = poolFirst(answer, eligible, offered, ranked, random);
     const picked = pickOptions(
       answer,
