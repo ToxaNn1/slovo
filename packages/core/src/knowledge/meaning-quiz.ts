@@ -2,7 +2,7 @@ import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
-import { distractorOrder, optionsOf, pickDistractors } from '../game/distractors';
+import { distractorOrder, optionsOf, pickDistractors, poolFirst } from '../game/distractors';
 import type { TextComparison } from '../text/text-comparison';
 
 /**
@@ -38,8 +38,9 @@ const QUIZ_MEANINGS = 3;
  * it has none, the right meaning and the Distractors alike (ADR 0211).
  * Meanings are distinct by the Comparison Key for a Definition of the text
  * shown, and no Distractor is a Word whose primary Definition is the asked
- * Word's own or the text it shows. Nothing when the others have no two such
- * meanings.
+ * Word's own or the text it shows. A Word with a Distractor pool takes them
+ * from the pool first, at random (see `poolFirst`, ADR 0230). Nothing when
+ * the others have no two such meanings.
  */
 export function meaningQuiz(
   word: Word,
@@ -49,9 +50,11 @@ export function meaningQuiz(
 ): KeyedMeaningQuiz | undefined {
   const keyOf = (meaning: string) => comparison.key(meaning, 'definition');
   const right = definitionAmongSeveral(word);
-  const candidates = others.filter((other) => other.lemma !== word.lemma);
+  const offered = (other: Word): other is Word => other.lemma !== word.lemma;
+  const candidates = others.filter(offered);
   const offers = function* () {
-    for (const other of distractorOrder(word, candidates, random, comparison)) {
+    const order = distractorOrder(word, candidates, random, comparison);
+    for (const other of poolFirst(word, others, offered, order, random)) {
       const shown = definitionAmongSeveral(other);
       yield [
         { key: keyOf(shown), ruledOutBy: keyOf(other.primaryDefinition), shown, id: other.id },

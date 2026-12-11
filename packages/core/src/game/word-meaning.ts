@@ -11,6 +11,7 @@ import {
   optionsOf,
   pickDistractors,
   looksAlike,
+  poolFirst,
   sharesRoot,
 } from './distractors';
 import type { RoundContent, RoundOption } from './game-mode';
@@ -49,7 +50,8 @@ export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean
  * as the right one or another option's (`nearlySame`), one of a Word whose
  * Lemma shares the answer's root or that holds it, or one whose length stands
  * out against the right one's (`lengthsFit`). Nothing when four distinct
- * Definitions cannot be found. Its sheet
+ * Definitions cannot be found. A Word with a Distractor pool takes its
+ * Distractors from the pool first, at random (see `poolFirst`, ADR 0230). Its sheet
  * shows the primary Definition and the Word's first Example, if it has one.
  */
 export function wordMeaningRound({
@@ -68,15 +70,15 @@ export function wordMeaningRound({
   const right = definitionAmongSeveral(answer);
   const taken = [answer.primaryDefinition, ...answer.extraDefinitions].map(keyOf);
   // A homonym shares the Lemma and a synonym the meaning, so either's Definition would be right too.
-  const others = eligible.filter(
-    (word) =>
-      word.id !== answer.id &&
-      !comparison.same(word.lemma, answer.lemma, 'typedAnswer') &&
-      !areSynonyms(comparison, answer, word),
-  );
+  const offered = (word: Word): word is Word =>
+    word.id !== answer.id &&
+    !comparison.same(word.lemma, answer.lemma, 'typedAnswer') &&
+    !areSynonyms(comparison, answer, word);
+  const others = eligible.filter(offered);
   /** Another Word's shown Definition, ruled out where its primary Definition is one of the answer's. */
   const offers = function* () {
-    for (const other of distractorOrder(answer, others, random, comparison)) {
+    const order = distractorOrder(answer, others, random, comparison);
+    for (const other of poolFirst(answer, eligible, offered, order, random)) {
       const shown = definitionAmongSeveral(other);
       yield [
         {
