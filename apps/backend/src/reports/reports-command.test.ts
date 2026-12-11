@@ -6,12 +6,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { mistakeReports } from '../database/schema';
 import { newIp, testApp, testEditions } from '../test-support';
 
+/** A report of a mistake in an Entry, of any type but the options of a Round. */
+type EntryReport = Exclude<MistakeReport, { type: 'options' }>;
+
 /** A valid report of a mistake in an Entry of the Edition. */
 const report = (
   editionId: string,
   entryId: string,
-  change: Partial<MistakeReport> = {},
-): MistakeReport => ({
+  change: Partial<EntryReport> = {},
+): EntryReport => ({
   editionId,
   entryId,
   type: 'stress',

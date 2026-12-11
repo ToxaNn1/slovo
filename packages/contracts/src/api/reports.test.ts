@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createApiClient } from '../api';
+import type { MistakeReport } from '../mistake-report';
 import { serveApi } from './test-support';
 
 /** A Mistake Report as the app sends it. */
@@ -12,6 +13,24 @@ const REPORT = {
   appVersion: '0.8.14',
   contentVersion: 42,
 } as const;
+
+/** A report of the options of a pick Round, as the app sends it from the Round. */
+const ROUND_REPORT: Extract<MistakeReport, { type: 'options' }> = {
+  ...REPORT,
+  type: 'options',
+  comment: '',
+  round: {
+    mode: 'guess-word',
+    options: [
+      { key: 'w_def456', text: 'шпáрко' },
+      { key: 'w_abc123', text: 'хýтко' },
+      { key: 'own-1', text: 'прýдко' },
+      { key: 'w_ghi789', text: 'мéрщій' },
+    ],
+    right: 'w_abc123',
+    chosen: 'own-1',
+  },
+};
 
 /** A backend that keeps what each report it accepts brought. */
 function backend() {
@@ -75,6 +94,64 @@ describe('POST /v1/reports', () => {
     await api.reports.send({ ...REPORT, type: 'other', comment });
 
     expect(received).toEqual([{ ...REPORT, type: 'other', comment }]);
+  });
+
+  it('takes a report of the options of a pick Round, with the Round and an empty comment', async () => {
+    const { api, received } = backend();
+
+    await api.reports.send(ROUND_REPORT);
+
+    expect(received).toEqual([ROUND_REPORT]);
+  });
+
+  it.each([
+    ['a report of the options with no Round', { ...ROUND_REPORT, round: undefined }],
+    ['a report of another type with a Round', { ...REPORT, round: ROUND_REPORT.round }],
+    [
+      'a Round whose chosen option is not among its options',
+      { ...ROUND_REPORT, round: { ...ROUND_REPORT.round, chosen: 'w_zzz' } },
+    ],
+    [
+      'a Round whose right option is not among its options',
+      { ...ROUND_REPORT, round: { ...ROUND_REPORT.round, right: 'w_zzz' } },
+    ],
+    [
+      'a Round of one option',
+      {
+        ...ROUND_REPORT,
+        round: {
+          ...ROUND_REPORT.round,
+          options: [{ key: 'own-1', text: 'прýдко' }],
+          right: 'own-1',
+        },
+      },
+    ],
+    [
+      'a Round with two options of one key',
+      {
+        ...ROUND_REPORT,
+        round: {
+          ...ROUND_REPORT.round,
+          options: [
+            { key: 'own-1', text: 'прýдко' },
+            { key: 'own-1', text: 'хýтко' },
+          ],
+          right: 'own-1',
+        },
+      },
+    ],
+    [
+      'a Round with a device id',
+      { ...ROUND_REPORT, round: { ...ROUND_REPORT.round, deviceId: 'd_1' } },
+    ],
+    ['a report of the options with an Install id', { ...ROUND_REPORT, installId: 'i_1' }],
+  ])('refuses %s with 400 BAD_REQUEST', async (_case, body) => {
+    const { post, received } = backend();
+
+    const response = await post(body);
+
+    expect(response.status).toBe(400);
+    expect(received).toEqual([]);
   });
 
   it.each([

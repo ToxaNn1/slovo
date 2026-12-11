@@ -28,6 +28,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
+  minTouchTarget,
   motion,
   roundBanner,
   roundShort,
@@ -75,6 +76,8 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * sliding. With VoiceOver on it is announced, and `onWaitFor` gets the
  * announcement, so the Game holds the Round until VoiceOver has read it; the
  * screen then takes no tap, so VoiceOver's own taps never move the Game on.
+ * With `onReport`, a quiet «Погане питання?» under the text reports the
+ * Round's options (ticket #2697); it takes no tap while the banner slides in.
  */
 export function AnswerBanner({
   answered,
@@ -83,6 +86,7 @@ export function AnswerBanner({
   onNext,
   onTap,
   onHeight,
+  onReport,
 }: {
   answered: AnsweredRound;
   /** Hands the screen the banner's height, so the Round can rise clear of it. */
@@ -95,6 +99,8 @@ export function AnswerBanner({
   onNext?: (() => void) | undefined;
   /** A tap anywhere below the header while the banner shows: the Game moves on at once. */
   onTap: () => void;
+  /** «Погане питання?»: reports the answered Round's options; no button when left out. */
+  onReport?: (() => void) | undefined;
 }) {
   const { strings } = useEdition();
   const texts = strings.game.round.banner;
@@ -158,7 +164,7 @@ export function AnswerBanner({
   const banner = (
     <Animated.View
       testID="game-answer-banner"
-      pointerEvents={onNext === undefined ? 'none' : 'box-none'}
+      pointerEvents={onNext === undefined && onReport === undefined ? 'none' : 'box-none'}
       // The slab is drawn at the banner's measured size: an SVG sized in percents comes out short on a phone.
       onLayout={(event) => {
         const { width, height: bannerHeight } = event.nativeEvent.layout;
@@ -199,6 +205,14 @@ export function AnswerBanner({
                   <BannerLine text={line} />
                 </View>
               </ScrollView>
+            )}
+            {onReport === undefined ? null : (
+              <ReportButton
+                label={strings.mistakeReport.roundAction}
+                onPress={() => {
+                  hold(onReport);
+                }}
+              />
             )}
           </View>
           {onNext === undefined ? null : (
@@ -288,6 +302,34 @@ function LightTokens({ children }: { children: ReactNode }) {
   return <SchemeTokens colorScheme="light">{children}</SchemeTokens>;
 }
 
+/**
+ * «Погане питання?»: a quiet underlined line under the banner's text, in the
+ * banner's own ink, as tall as a touch target.
+ */
+function ReportButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  return (
+    <Pressable
+      testID="game-answer-banner-report"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...voice}
+      hitSlop={space[2]}
+      onPress={onPress}
+      style={styles.report}
+    >
+      <Text
+        {...roleTextSize('fieldLabel')}
+        {...voice}
+        style={[typeStyle('fieldLabel', tokens), styles.reportText, { color: tokens.colors.ink }]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** The banner's second line: the XP, or the right answer. */
 function BannerLine({ text }: { text: string }) {
   const tokens = useTokens();
@@ -345,4 +387,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, justifyContent: 'center', gap: roundBanner.gap },
   next: { alignSelf: 'center' },
   lineScroll: { flexGrow: 0, flexShrink: 1 },
+  report: { alignSelf: 'flex-start', minHeight: minTouchTarget, justifyContent: 'center' },
+  reportText: { textDecorationLine: 'underline' },
 });

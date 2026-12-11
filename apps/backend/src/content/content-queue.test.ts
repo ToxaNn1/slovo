@@ -525,6 +525,43 @@ describe('the Content queue', () => {
     expect(after.reports.map(({ accountEmail }) => accountEmail)).toEqual([null, null]);
   });
 
+  it('shows a report of the options of a pick Round with the Round as the reader saw it', async () => {
+    const { client, owner } = await queueBackend();
+    const round = {
+      mode: 'guess-word',
+      options: [
+        { key: 'w_009orq', text: 'хýтко' },
+        { key: 'own-2', text: 'прýдко' },
+      ],
+      right: 'w_009orq',
+      chosen: 'own-2',
+    };
+    await client.reports.send({
+      editionId: 'uk',
+      entryId: 'w_009orq',
+      type: 'options',
+      comment: 'Обидва правильні.',
+      appVersion: '1.2.0',
+      contentVersion: 1,
+      round,
+    });
+    await client.reports.send({
+      editionId: 'uk',
+      entryId: 'w_009orq',
+      type: 'typo',
+      comment: '',
+      appVersion: '1.2.0',
+      contentVersion: 1,
+    });
+
+    const { reports } = await owner.admin.contentQueue.reports({ editionId: 'uk' });
+
+    expect(reports.map(({ type, round: shown }) => ({ type, round: shown }))).toEqual([
+      { type: 'options', round },
+      { type: 'typo', round: null },
+    ]);
+  });
+
   it('keeps no Account in the Action log row of a resolved Mistake Report', async () => {
     const { client, clientOf, mailer, owner } = await queueBackend();
     const email = 'reader-resolved@example.com';

@@ -237,6 +237,41 @@ test('a Mistake Report opens the whole Entry it names and links the email of a s
   expect(entry.getByText('Лінія, де небо ніби сходиться з землею.')).toBeDefined();
 });
 
+test('a report on the options of a Round names its Game Mode, every option, the right one and the chosen one', async () => {
+  server.use(
+    override('contentQueue.reports', () => ({
+      reports: [
+        {
+          ...REPORT,
+          type: 'options' as const,
+          comment: 'Два варіанти правильні.',
+          round: {
+            mode: 'guess-word',
+            options: [
+              { key: 'w_kvasha', text: 'кваша' },
+              { key: 'own-1', text: 'кисіль' },
+              { key: 'own-2', text: 'узвар' },
+            ],
+            right: 'w_kvasha',
+            chosen: 'own-1',
+          },
+        },
+      ],
+    })),
+  );
+  render(<Admin />);
+  const reports = within(await screen.findByRole('region', { name: 'Помилки в записах' }));
+  const round = within(await reports.findByRole('list', { name: 'Варіанти раунду' }));
+
+  expect(reports.getByText(/варіанти гри/)).toBeDefined();
+  expect(reports.getByText('Гра «Вгадай слово»')).toBeDefined();
+  expect(round.getAllByRole('listitem').map((option) => option.textContent)).toEqual([
+    'кваша (правильний)',
+    'кисіль (обрано)',
+    'узвар',
+  ]);
+});
+
 test('an anonymous report names no reader; one whose Entry is gone says so', async () => {
   server.use(
     override('contentQueue.reports', () => ({

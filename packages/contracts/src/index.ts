@@ -217,6 +217,10 @@ export {
 export {
   MistakeReportSchema,
   MistakeTypeSchema,
+  EntryMistakeTypeSchema,
+  type EntryMistakeType,
+  ReportedRoundSchema,
+  type ReportedRound,
   REPORT_COMMENT_LENGTH,
   type MistakeReport,
   type MistakeType,

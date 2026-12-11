@@ -88,6 +88,7 @@ export {
   type GridCell,
   type GridCellState,
   type PlayedRound,
+  type ReportableRound,
   type Round,
   type RoundAnswer,
   type RoundBlank,

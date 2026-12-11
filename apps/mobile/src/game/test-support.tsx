@@ -21,7 +21,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { renderApp } from '../shell/test-app';
 import GameScreen from '../app/game';
 import { activeEditionFiles } from '../edition/edition';
-import type { ShareCard } from '../shell-value';
+import type { ShareCard, Shell } from '../shell-value';
 import {
   GAMES_BOARD_SWITCHES,
   opened,
@@ -330,12 +330,19 @@ export const sendingShareCard: ShareCard = (_view, _cardId, _format, onShared) =
 export async function renderScreen({
   shareCard,
   settings = {},
-}: { shareCard?: ShareCard; settings?: Parameters<typeof settingsAt>[0] } = {}) {
+  mistakeReports,
+}: {
+  shareCard?: ShareCard;
+  settings?: Parameters<typeof settingsAt>[0];
+  /** Where «Погане питання?» sends its reports; nowhere a test reads by default. */
+  mistakeReports?: Shell['mistakeReports'];
+} = {}) {
   const shell = testShell({
     composition: opened(composition),
     remoteSwitches: switchedTo(editionInEffect),
     settings: await settingsAt(settings),
     shareCard,
+    ...(mistakeReports === undefined ? {} : { mistakeReports }),
   });
   await renderApp(<GameScreen />, { shell });
   // The Game plans its offers once the composition is open.

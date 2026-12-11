@@ -626,10 +626,10 @@ export interface SwitchRuleStore {
  * A Mistake Report as the backend keeps it: the report, its time of arrival
  * and the Account of a signed-in reader, none for an anonymous one.
  */
-export interface KeptReport extends MistakeReport {
+export type KeptReport = MistakeReport & {
   readonly receivedAt: Date;
   readonly accountId: string | null;
-}
+};
 
 /**
  * The Mistake Reports still to check, per Edition (Postgres in the backend).

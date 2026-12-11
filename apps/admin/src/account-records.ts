@@ -280,7 +280,7 @@ function settingsOf(voiceName: (id: string) => string) {
 const GAME_MODE_NAMES = new Map(
   Object.entries(SWITCH_TEXTS).map(([feature, { name }]) => [feature, name] as const),
 );
-const gameModeName = (modeId: string) =>
+export const gameModeName = (modeId: string) =>
   GAME_MODE_NAMES.get(
     `game${modeId
       .split('-')

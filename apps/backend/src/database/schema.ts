@@ -12,6 +12,7 @@ import type {
   CuratedCollection,
   Idiom,
   MistakeType,
+  ReportedRound,
   Platform,
   RecordingKind,
   RuleTargets,
@@ -291,10 +292,12 @@ export const mistakeReports = pgTable(
     editionId: text('edition_id').notNull(),
     /** The id of the Entry reported, of any kind. */
     entryId: text('entry_id').notNull(),
-    /** What is wrong: `typo`, `stress`, `definition` or `other`. */
+    /** What is wrong: `typo`, `stress`, `definition`, `other`, or `options` of a pick Round. */
     type: text('type').$type<MistakeType>().notNull(),
     /** The reader's comment, trimmed; empty when there is none. */
     comment: text('comment').notNull(),
+    /** For a report of type `options`, the pick Round as the reader saw it; none for another type. */
+    round: jsonb('round').$type<ReportedRound>(),
     /** The app version the report came from (ADR 0044). */
     appVersion: text('app_version').notNull(),
     /** The content version of the Language Pack the reader had open. */

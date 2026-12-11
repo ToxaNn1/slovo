@@ -2,6 +2,7 @@ import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 
+import { gameModeName } from '../../account-records';
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
 import { Stack } from '../charts';
@@ -41,6 +42,7 @@ const MISTAKE_TYPES: Readonly<Record<Report['type'], string>> = {
   stress: 'наголос',
   definition: 'визначення',
   other: 'інше',
+  options: 'варіанти гри',
 };
 
 const itemClass =
@@ -724,6 +726,7 @@ function ReportRow({ report, resolve }: { report: Report; resolve: () => void })
         <strong className="w-[150px] font-semibold">{report.entryId}</strong>
         <span className="flex min-w-[200px] grow flex-col gap-0.5">
           <span>{report.comment}</span>
+          {report.round === null ? null : <ReportedRound round={report.round} />}
           <span className="text-xs text-subtle">
             {MISTAKE_TYPES[report.type]} · {formatMoment(report.receivedAt)} · версія застосунку{' '}
             {report.appVersion} · версія контенту {report.contentVersion} ·{' '}
@@ -753,6 +756,28 @@ function ReportRow({ report, resolve }: { report: Report; resolve: () => void })
       </div>
       {open ? <ReportedEntry report={report} /> : null}
     </li>
+  );
+}
+
+/**
+ * The pick Round a report of type `options` is about, as the reader saw it:
+ * its Game Mode and every option in order, the right one and the reader's
+ * own marked.
+ */
+function ReportedRound({ round }: { round: NonNullable<Report['round']> }) {
+  return (
+    <span className="flex flex-col gap-0.5 text-xs">
+      <span className="text-subtle">{gameModeName(round.mode)}</span>
+      <ol aria-label="Варіанти раунду" className="flex flex-wrap gap-x-3 gap-y-0.5">
+        {round.options.map(({ key, text }) => (
+          <li key={key} className={cn(key === round.right && 'font-semibold')}>
+            {text}
+            {key === round.right ? ' (правильний)' : ''}
+            {key === round.chosen ? ' (обрано)' : ''}
+          </li>
+        ))}
+      </ol>
+    </span>
   );
 }
 

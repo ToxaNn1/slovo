@@ -1,3 +1,5 @@
+import type { ReportedRound } from '@slovo/contracts';
+
 import type { AskableEntry, AskableKind, EligibleOfKind } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
 import {
@@ -12,7 +14,13 @@ import {
   type ShownRound,
 } from './answer-forms';
 import { LIFE_LOST_DELAY } from './game-haptics';
-import type { GameMode, RoundLabelKind, RoundPresentation, TextRange } from './game-mode';
+import type {
+  GameMode,
+  RoundContent,
+  RoundLabelKind,
+  RoundPresentation,
+  TextRange,
+} from './game-mode';
 import {
   GAME_ROUNDS,
   roundLimitOf,
@@ -134,6 +142,15 @@ export type AnsweredRound =
   | { readonly kind: 'wrong'; readonly answer: string; readonly lastLife: boolean };
 
 /**
+ * A pick Round answered, as a report of its options names it (ticket #2697):
+ * the Entry it asked about and the Round as the reader saw it.
+ */
+export interface ReportableRound {
+  readonly entryId: string;
+  readonly round: ReportedRound;
+}
+
+/**
  * The Game in play: a Round to answer, or one answered, with what its answer
  * banner shows, and waiting for «Далі» or, with the banner on, its delay.
  */
@@ -145,6 +162,8 @@ export type PlayingGame = GameRounds & {
     | {
         readonly status: 'answered';
         readonly answered: AnsweredRound;
+        /** The answered pick Round for a report of its options, «Погане питання?»; none for a Round in another form. */
+        readonly reportable?: ReportableRound;
         /**
          * Whether the answered Round shows the answer banner and moves on by
          * itself after its delay, in place of the sheet and its «Далі»: always, but never after a pair of a pairs grid or in a Game
@@ -291,7 +310,7 @@ export function nextRound(
 ): RoundMove | undefined {
   if (game.status !== 'answered') return undefined;
   // The banner's answer goes with the Round it answered.
-  const { answered: _answered, banner: _banner, ...onward } = game;
+  const { answered: _answered, banner: _banner, reportable: _reportable, ...onward } = game;
   if (game.lives === 0) return { game: { ...onward, status: 'lost' }, plan };
   const roundLimit = roundLimitOf(mode);
   const roundsPassed = game.roundsPassed + 1;
@@ -336,7 +355,8 @@ export function answerRound(
   if (game.status !== 'playing') return undefined;
   const { mode, banner, comparison } = rules;
   const at = plannedAt(plan.rounds, game.round.number);
-  const judged = at && judge(at.planned.content, game.round, given, at.planned.entry, comparison);
+  if (at === undefined) return undefined;
+  const judged = judge(at.planned.content, game.round, given, at.planned.entry, comparison);
   if (judged === undefined) return undefined;
   const { answer, entry } = judged;
   const lives = answer.right || game.lives === undefined ? game.lives : game.lives - 1;
@@ -350,9 +370,36 @@ export function answerRound(
       ? { kind: 'right', xp: undefined }
       : { kind: 'wrong', answer: answer.sheet.answer.text, lastLife: lives === 0 },
     banner: banner && showsBanner(answer),
+    ...reportableOf(mode.id, at.planned.content, entry.id, answer),
   };
   const movesOn = mode.movesOn === true && !banner;
   return movesOn ? nextRound(rules, plan, answered) : { game: answered, plan };
+}
+
+/** The answered Round for a report of its options, when it is a pick whose every option has a key. */
+function reportableOf(
+  mode: string,
+  content: RoundContent,
+  entryId: string,
+  answer: RoundAnswer,
+): { readonly reportable: ReportableRound } | undefined {
+  if (content.form !== 'pick' || answer.form !== 'pick') return undefined;
+  const { options, keys } = content;
+  const right = keys[content.correct];
+  const chosen = keys[answer.chosen];
+  if (right === undefined || chosen === undefined || keys.length !== options.length)
+    return undefined;
+  return {
+    reportable: {
+      entryId,
+      round: {
+        mode,
+        options: options.map(({ text }, place) => ({ key: keys[place] ?? '', text })),
+        right,
+        chosen,
+      },
+    },
+  };
 }
 
 /**

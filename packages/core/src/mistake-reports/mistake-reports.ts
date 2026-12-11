@@ -1,4 +1,9 @@
-import { MistakeReportSchema, type MistakeReport, type MistakeType } from '@slovo/contracts';
+import {
+  MistakeReportSchema,
+  type EntryMistakeType,
+  type MistakeReport,
+  type ReportedRound,
+} from '@slovo/contracts';
 
 import type { Account } from '../account/account';
 import type { Edition } from '../edition/edition';
@@ -10,14 +15,20 @@ import type { UserState } from '../user-state/user-state';
 import { MISTAKE_REPORT_QUEUE_SIZE } from './records';
 import { userStateRecords } from '../user-state-schema';
 
-/** What the reader wrote in the sheet of «Повідомити про помилку». */
-export interface MistakeReportDraft {
-  /** The id of the Entry of the card, of any of the five kinds. */
+/**
+ * What the reader wrote: in the sheet of «Повідомити про помилку» of an
+ * Entry's card, or in the sheet of «Погане питання?» of a pick Round, which
+ * reports its options with the Round as the reader saw it (ticket #2697).
+ */
+export type MistakeReportDraft = {
+  /** The id of the Entry of the card, of any of the five kinds, or of the Entry the Round asked about. */
   readonly entryId: string;
-  readonly type: MistakeType;
   /** The comment as typed; the report carries it trimmed. */
   readonly comment: string;
-}
+} & (
+  | { readonly type: EntryMistakeType; readonly round?: never }
+  | { readonly type: 'options'; readonly round: ReportedRound }
+);
 
 /**
  * What a report comes to, for the sheet: `thanked` when the backend took it
@@ -29,7 +40,7 @@ export interface MistakeReportDraft {
 export type MistakeReportAnswer = 'thanked' | 'too-many-requests' | 'switched-off' | 'invalid';
 
 /**
- * Mistake Reports: the reports a reader sends from an Entry's card,
+ * Mistake Reports: the reports a reader sends from an Entry's card or a pick Round,
  * through a `device-only` queue of at most `MISTAKE_REPORT_QUEUE_SIZE` unsent
  * reports, so a report written offline goes out later. The queue sends at
  * launch, on each return to the foreground and after a report the backend
@@ -41,7 +52,7 @@ export type MistakeReportAnswer = 'thanked' | 'too-many-requests' | 'switched-of
  * and the queued reports stay. Nothing it does rejects.
  */
 export interface MistakeReports {
-  /** Whether the card menu shows «Повідомити про помилку»: `mistakeReports` is on in effect. */
+  /** Whether the card menu shows «Повідомити про помилку» and a pick Round «Погане питання?»: `mistakeReports` is on in effect. */
   available(): boolean;
   /**
    * Puts the report of the draft in the queue, a 21st unsent one pushing out
