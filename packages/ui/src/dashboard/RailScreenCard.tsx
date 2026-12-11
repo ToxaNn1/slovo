@@ -6,7 +6,7 @@ import { partOfSpeechText, withoutStress, type EntryRowModel } from '@slovo/core
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { entryLabel } from '../entries/entry-row-text';
+import { entryLabel, entryRowSubtitle } from '../entries/entry-row-text';
 import { PressedTile } from '../primitives/PressedTile';
 import { useCascade, type Cascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
@@ -22,8 +22,9 @@ const cascade: Cascade = { variant: 'rise', ...place.cascade };
  * draws it: the Lemma with the ink «ЗНАЮ» stamp once it is Known; a Word's
  * Stress and part of speech beside its five rarity bars, or another Entry's
  * label without bars; and its Definition. A Correction, which the board leaves
- * out, takes the same slots: its non-standard form, its Correction Type's
- * name and its standard forms, « · » between several. The cards rise in one after another
+ * out, takes the same slots in the order of its row in a Collection: its
+ * standard forms, « · » between several, its Correction Type's name, and
+ * «замість «…»» around its non-standard form. The cards rise in one after another
  * by `index`, those from `railScreen.cascadeCap` on together; under Reduce Motion each only fades in. A tap opens the Entry.
  */
 export function RailScreenCard({
@@ -133,9 +134,9 @@ function cardText(strings: EditionStrings, row: EntryRowModel) {
     };
   if (row.kind === 'correction')
     return {
-      title: row.secondLine,
+      title: row.standardForms.join(' · '),
       meta: strings.correctionCard.correctionTypes[row.correctionType],
-      definition: row.standardForms.join(' · '),
+      definition: entryRowSubtitle(strings.correctionCard, row),
     };
   return {
     title: withoutStress(row.title),

@@ -24,10 +24,12 @@ export interface Collection {
 }
 
 /**
- * How long a delete can be undone, in milliseconds: a little longer than the
- * toast that offers it stays.
+ * How long a delete can be undone, in milliseconds: well past the toast that
+ * offers it, which shows only once a Collection's screen has slid away and
+ * keeps its undo live 3.9 s, so a late tap on it is never lost. The toast
+ * alone offers the undo, so nothing can take it later.
  */
-export const COLLECTION_UNDO_MS = 4000;
+export const COLLECTION_UNDO_MS = 10_000;
 
 /** The undo of one delete of a Collection. */
 export interface DeletedCollection {

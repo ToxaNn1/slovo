@@ -191,44 +191,99 @@ describe('a Collection in the board style', () => {
     expect(screen.getByRole('button', { name: strings.link.share })).toBeOnTheScreen();
   });
 
-  it('keeps the foot button busy while the link is asked for, then opens the share sheet', async () => {
+  it('opens the share sheet from the foot at once, with no link made', async () => {
     const id = await collectionOf(['w_one']);
     await renderCollection(id);
-    const release = api.hold();
 
     await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
 
-    expect(screen.getByTestId('collection-share')).toBeBusy();
-    expect(screen.getByTestId('collection-share')).toBeDisabled();
-    expect(screen.queryByTestId('collection-share-sheet-link')).not.toBeOnTheScreen();
-
-    await settle(release);
-
-    expect(screen.getByTestId('collection-share')).not.toBeBusy();
-    expect(screen.getByTestId('collection-share-sheet-link')).toBeOnTheScreen();
+    const sheet = screen.getByTestId('collection-share-sheet');
+    expect(within(sheet).getByText(strings.shareSheet.snapshot)).toBeOnTheScreen();
+    expect(api.calls).not.toContain('collectionLinks.create');
   });
 
-  it('opens the share sheet from the foot with the Collection Link, and copies it', async () => {
+  it('makes no link when the share sheet is cancelled', async () => {
     const id = await collectionOf(['w_one']);
     await renderCollection(id);
 
-    await settle(() => fireEvent.press(screen.getByRole('button', { name: strings.link.share })));
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
+    await settle(() =>
+      fireEvent.press(screen.getByRole('button', { name: strings.shareSheet.cancel })),
+    );
 
-    const sheet = screen.getByTestId('collection-share-sheet');
-    expect(within(sheet).getByText(strings.shareSheet.snapshot)).toBeOnTheScreen();
-    const link = within(sheet).getByTestId('collection-share-sheet-link');
-    expect(link).toHaveTextContent(/\/uk\/c\/[A-Za-z0-9]+$/);
+    expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
+    expect(api.calls).not.toContain('collectionLinks.create');
+  });
+
+  it('keeps «Скопіювати посилання» busy while the link is asked for, and both actions take no tap', async () => {
+    const id = await collectionOf(['w_one']);
+    await renderCollection(id);
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
+    const release = api.hold();
+
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share-sheet-copy')));
+
+    expect(screen.getByTestId('collection-share-sheet-copy')).toBeBusy();
+    expect(screen.getByTestId('collection-share-sheet-copy')).toBeDisabled();
+    expect(screen.getByTestId('collection-share-sheet-share')).toBeDisabled();
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share-sheet-share')));
+
+    await settle(release);
+
+    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(1);
+    expect(screen.getByText(strings.toasts.copied)).toBeOnTheScreen();
+  });
+
+  it('makes one link on «Скопіювати посилання», copies it and closes the sheet', async () => {
+    jest.mocked(Clipboard.setStringAsync).mockClear();
+    const id = await collectionOf(['w_one']);
+    await renderCollection(id);
+
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
     await settle(() =>
       fireEvent.press(screen.getByRole('button', { name: strings.shareSheet.copy })),
     );
 
+    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(1);
+    expect(Clipboard.setStringAsync).toHaveBeenCalledTimes(1);
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/.+\/uk\/c\/[A-Za-z0-9]+$/),
     );
+    expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
     expect(screen.getByText(strings.toasts.copied)).toBeOnTheScreen();
   });
 
-  it('opens the system Share from the share sheet once the sheet has slid away', async () => {
+  it('copies nothing when the sheet is cancelled while the link is on its way', async () => {
+    jest.mocked(Clipboard.setStringAsync).mockClear();
+    const id = await collectionOf(['w_one']);
+    await renderCollection(id);
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
+    const release = api.hold();
+
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share-sheet-copy')));
+    await settle(() =>
+      fireEvent.press(screen.getByRole('button', { name: strings.shareSheet.cancel })),
+    );
+    await settle(release);
+
+    expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
+    expect(screen.queryByText(strings.toasts.copied)).not.toBeOnTheScreen();
+  });
+
+  it('says why when the link is not made, and closes the sheet', async () => {
+    const id = await collectionOf(['w_one']);
+    await renderCollection(id);
+    api.failNext('too-many-requests');
+
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
+    await fireEvent.press(screen.getByTestId('collection-share-sheet-copy'));
+    const message = await screen.findByTestId('undo-toast-message', {}, { timeout: 10_000 });
+
+    expect(message).toHaveTextContent(strings.link.failed);
+    expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
+  });
+
+  it('makes one link on «Поділитися» and opens the system Share once the sheet has slid away', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
@@ -242,6 +297,8 @@ describe('a Collection in the board style', () => {
     // The share sheet slides away first, then the system Share opens.
     await settle();
 
+    expect(api.calls.filter((call) => call === 'collectionLinks.create')).toHaveLength(1);
+    expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({
       message: expect.stringContaining('Колекція «Осінь» у SLOVO: https://'),
     });

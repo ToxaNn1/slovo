@@ -71,8 +71,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   const { rename, remove } = useCollectionChanges();
   const {
     available: sharingAvailable,
-    busy: shareBusy,
-    share,
+    open: openShareSheet,
     sheet: shareSheet,
   } = useCollectionShareSheet();
   const { colors } = useTokens();
@@ -97,7 +96,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         setDeleting(true);
       },
       share: ({ id }) => {
-        share(id);
+        openShareSheet(id);
       },
     }),
   );
@@ -209,9 +208,8 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         <CollectionShareButton
           testID="collection-share"
           label={collectionStrings.link.share}
-          busy={shareBusy}
           onPress={() => {
-            share(collection.id);
+            openShareSheet(collection.id);
           }}
         />
       )}

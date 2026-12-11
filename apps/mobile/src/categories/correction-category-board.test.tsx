@@ -151,7 +151,7 @@ describe('the Category screen of Corrections', () => {
     expect(screen.queryAllByTestId(/^category-entry-/)).toEqual([]);
   });
 
-  it('lists a card per live Correction in pack order: the non-standard form, the Correction Type, the standard forms, «ЗНАЮ» once Known', async () => {
+  it('lists a card per live Correction in pack order: the standard forms, the Correction Type, «замість» the non-standard form, «ЗНАЮ» once Known', async () => {
     await open();
     await composition.knowledge.set('c_shoby', 'known');
     await renderCategory('everyday');
@@ -165,9 +165,9 @@ describe('the Category screen of Corrections', () => {
       'category-entry-c_pryimaty',
     ]);
     const shoby = within(screen.getByTestId('category-entry-c_shoby'));
-    expect(shoby.getByText('шоби')).toBeTruthy();
-    expect(shoby.getByText(editionStrings.correctionCard.correctionTypes.surzhyk)).toBeTruthy();
     expect(shoby.getByText('щоб · аби')).toBeTruthy();
+    expect(shoby.getByText(editionStrings.correctionCard.correctionTypes.surzhyk)).toBeTruthy();
+    expect(shoby.getByText('замість «шоби»')).toBeTruthy();
     expect(screen.getByTestId('category-entry-c_shoby-known')).toHaveTextContent(
       editionStrings.dashboard.category.knownStamp,
     );

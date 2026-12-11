@@ -697,6 +697,17 @@ describe('Collections', () => {
   });
 
   describe('undoing a delete', () => {
+    it('still brings it back on a late tap of a toast that showed a moment after the delete', async () => {
+      const time = fakeClock();
+      const app = await run({ clock: time.clock });
+      const { id } = await create(app, 'Late tap', 'w_one');
+      const deleted = await app.collections.delete(id);
+      // The toast shows once the Collection's screen has slid away, and its undo stays live 3.9 s.
+      time.advance(1_000 + 3_900);
+
+      expect((await deleted?.restore())?.id).toBe(id);
+    });
+
     it('brings back the same Collection: id, name, time, source, Entries and their order', async () => {
       const time = fakeClock();
       const records = new Map<string, string>();
