@@ -216,6 +216,22 @@ It prints one line per batch: the verdicts, then the writer's and the solver's t
 
 <!-- /#2625 -->
 
+## Write Distractor pools: `write-pools`
+
+<!-- #2686 -->
+
+```sh
+pnpm content write-pools --all --kind word --edition uk --snapshot snapshot.json
+pnpm content write-pools w_k3x9qa i_m2p7rd --edition uk
+pnpm content write-pools --all --kind idiom --edition uk --via api --batch 30
+```
+
+Writes a Distractor pool (ADR 0232) for each Word or Idiom named by id, or for every live one of `--kind` with `--all`, from the content snapshot. For each: 20 candidates in the Core's own order (`poolCandidates`: for a Word, the live Words of its part of speech by `distractorOrder`, never a homonym or a synonym; for an Idiom, the live Idioms that play Idiom Meaning, of its Idiom Type first); the writer (`--writer`, default `claude-opus-5-5`, rules in `POOL_WRITER_SYSTEM` of `src/write-pools.ts`) keeps 6 to 10 of them; the blind solver (`--solver`, default `claude-sonnet-5-5`, never the writer) sees the Entry and the kept options, never the writer's reasons, and each it says could be right is dropped. Fewer than 6 left: the writer tops the pool up from the next 20, up to three windows. A writer answer that is not 1 to 10 distinct ids of the window, at least what the pool lacks, is asked again once. The result is `pass` (at most 10 kept), `fail` (the candidates ran out under 6) or `error`.
+
+Batches, resume, the printed lines and `--via` work as in `write-distractors`; `--out` defaults to `tools/sourcing/review/write-pools/<time>/` (git-ignored). `batch-NN.json` holds the passed Entries with their new `distractorIds`, for `edit word` or `edit idiom` after the owner's yes; `batch-NN.html` is the БУЛО / СТАЛО page: the Entry, its pool before and after with each kept one's reason, and what the solver dropped and why. It never writes to the content database (ADR 0146).
+
+<!-- /#2686 -->
+
 ## Import a content snapshot: `import --edition --snapshot`
 
 ```sh
