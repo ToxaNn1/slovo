@@ -12,10 +12,13 @@
  *   pnpm content check <kind> <array.json | drafts folder> --edition <id>
  *   pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]
  *   pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]
+ *   pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]
+ *   pnpm content rewrite <drafts folder> --edition <id> [--gate <gate.json>] [--writer <model>]
  *   pnpm content verify <ids or drafts> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <file>]
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
+ *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -25,7 +28,14 @@
  * prints the verb aspect and plural-only mark the dictionary suggests for
  * each Word draft, for the agent to confirm (./forms.ts). `games` prints the
  * options the games would give each Word draft among the live Words
- * (./games.ts). `verify`
+ * (./games.ts). `gate` gives each Word draft of a folder one verdict,
+ * `pass`, `fix` or `drop`, from verify (`--sourced`) or from forms, check,
+ * games and have, and writes them to `gate.json` (./gate.ts). `rewrite` is
+ * the model step: on the Word drafts not yet in the Edition's own words (or
+ * those a sourced `gate.json` passed) it assigns the Category and rewrites
+ * the text, and on the `fix` drafts of a rewritten `gate.json` it changes
+ * only what the gate flagged, through `claude -p` on the subscription, and
+ * prints the tokens of every call (./rewrite.ts). `verify`
  * checks quotes against their source pages (./verify.ts): the records of the
  * content snapshot (`--snapshot <file>`, else the backend's), or drafts, so a
  * wave verifies them before `add`; drafts alone need no snapshot. The CLI never writes to the Edition folder
@@ -38,13 +48,17 @@
  * (./write-distractors.ts); it writes drafts and a БУЛО / СТАЛО page per
  * batch and changes no content. Both ask the models through the Claude
  * subscription (`claude -p`), or with `--via api` on `$ANTHROPIC_API_KEY`
- * (./backends.ts).
+ * (./backends.ts). `conveyor words` runs the Word conveyor (./conveyor.ts):
+ * pick, source, verify, the model step, the gate and one held Batch per
+ * chunk, until `--target` Words are held; it reads `SLOVO_AGENT_TOKEN` and
+ * `SLOVO_API_URL` from `~/projects/SLOVO/.env` when the environment lacks them.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { homedir } from 'node:os';
+import { parseArgs, parseEnv } from 'node:util';
 
 import {
   EDITIONS_DIR,
@@ -58,13 +72,16 @@ import { inEffectWithoutRules, loadShippedEdition } from '@slovo/core';
 import { readSnapshotFile } from '@slovo/language-pack';
 import {
   contentSnapshot,
+  conveyorSources,
   defaultCacheDir,
   fetchBytes,
   fetchPage,
   formSuggester,
   loadHeadwords,
-  POLITE_INTERVAL_MS,
+  loadSumArticles,
+  POLITE_INTERVAL_ENV,
   PoliteClient,
+  politeInterval,
   systemClock,
 } from '@slovo/sourcing';
 
@@ -80,11 +97,19 @@ import {
   summaryLine,
   WRITER_MODEL,
 } from './blind-check';
-import { isVia, modelVia, solverOn, VIA, type Via } from './backends';
+import { isVia, modelVia, solverOn, subscriptionModel, VIA, type Via } from './backends';
 import { formReport } from './forms';
+import { gate, readGateReport } from './gate';
 import { gameReport } from './games';
+import {
+  conveyWords,
+  countRequests,
+  crossReferencePrefilter,
+  type ConveyorResult,
+} from './conveyor';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
+import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
 import { add, check, edit, flag, retire, type Io } from './writes';
@@ -102,10 +127,13 @@ const USAGE = [
   `       pnpm content check ${KINDS} <array.json | drafts folder> --edition <id>`,
   '       pnpm content forms <drafts folder | draft> --edition <id> [--cache <dir>]',
   '       pnpm content games <drafts folder | draft> --edition <id> [--snapshot <file>]',
+  '       pnpm content gate <drafts folder> --edition <id> [--sourced] [--snapshot <file>] [--cache <dir>] [--out <file>]',
+  '       pnpm content rewrite <drafts folder> --edition <id> [--gate <gate.json>] [--writer <model>]',
   '       pnpm content verify <ids, drafts or drafts folder> | --changed <earlier snapshot file> --edition <id> [--snapshot <file>] [--book <text file>] [--cache <dir>]',
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
   '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
+  '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
 ].join('\n');
 
 const terminal: Io = {
@@ -158,6 +186,14 @@ async function main(): Promise<number> {
       all: { type: 'boolean' },
       batch: { type: 'string' },
       rounds: { type: 'string' },
+      sourced: { type: 'boolean' },
+      gate: { type: 'string' },
+      target: { type: 'string' },
+      chunk: { type: 'string' },
+      pos: { type: 'string' },
+      rarity: { type: 'string' },
+      letters: { type: 'string' },
+      exclude: { type: 'string', multiple: true },
     },
   });
   const [command, ...rest] = positionals;
@@ -177,6 +213,9 @@ async function main(): Promise<number> {
   }
   if (command === 'write-distractors' && rest.length > 0 !== (values.all === true)) {
     return runWriteDistractors(editionId, rest, values);
+  }
+  if (command === 'conveyor' && rest.length === 1 && rest[0] === 'words') {
+    return runConveyor(editionId, values);
   }
   if (command === 'forms' && rest.length === 1 && rest[0] !== undefined) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
@@ -215,6 +254,12 @@ async function main(): Promise<number> {
     for (const line of lines) terminal.print(line);
     return 0;
   }
+  if (command === 'gate' && rest.length === 1 && rest[0] !== undefined) {
+    return runGate(editionId, rest[0], values);
+  }
+  if (command === 'rewrite' && rest.length === 1 && rest[0] !== undefined) {
+    return runRewrite(editionId, rest[0], values);
+  }
   if (command === 'verify' && rest.length > 0 !== (values.changed !== undefined)) {
     const cwd = process.env['INIT_CWD'] ?? process.cwd();
     // Drafts alone need no records: the Edition opens from its config, with no snapshot.
@@ -232,15 +277,7 @@ async function main(): Promise<number> {
       edition,
       targets,
       bookFile: values.book === undefined ? undefined : resolve(cwd, values.book),
-      client: new PoliteClient(
-        fetchPage,
-        systemClock,
-        values.cache === undefined ? defaultCacheDir() : resolve(cwd, values.cache),
-        POLITE_INTERVAL_MS,
-        (line) => {
-          terminal.problem(line);
-        },
-      ),
+      client: politeClient(values.cache),
       cwd,
       print: (line) => {
         terminal.print(line);
@@ -312,6 +349,266 @@ async function main(): Promise<number> {
     return check(api, { editionId, kind, path, config: edition.config, today }, terminal);
   }
   return usage();
+}
+
+/** The git-ignored folder of the conveyor's runs, beside the sourcing tool's other review output. */
+const CONVEYOR_REVIEW = fileURLToPath(new URL('../../sourcing/review/conveyor/', import.meta.url));
+
+/** The keys file of the machine: the conveyor reads its token and backend URL from it. */
+const KEYS_FILE = join(homedir(), 'projects', 'SLOVO', '.env');
+
+/**
+ * `conveyor words`: the Word conveyor until `--target` Words are held in the
+ * Content queue. Ctrl-C finishes the current stage and stops; a second
+ * Ctrl-C quits at once. It exits 0 when done, 1 when it stopped (it printed
+ * how to resume), 2 on bad input or when another conveyor holds the lock.
+ */
+async function runConveyor(
+  editionId: string,
+  options: {
+    target?: string;
+    chunk?: string;
+    rounds?: string;
+    pos?: string;
+    rarity?: string;
+    letters?: string;
+    exclude?: string[];
+  },
+): Promise<number> {
+  const target = wholeOption('target', options.target, 0, 1);
+  const cwd = process.env['INIT_CWD'] ?? process.cwd();
+  const excludeLists: string[] = [];
+  for (const file of options.exclude ?? []) {
+    const path = resolve(cwd, file);
+    if (!existsSync(path)) {
+      console.error(`--exclude: no file ${path}`);
+      return 2;
+    }
+    excludeLists.push(readFileSync(path, 'utf8'));
+  }
+  const chunk = wholeOption('chunk', options.chunk, 25, 1);
+  const rounds = wholeOption('rounds', options.rounds, 2, 0);
+  if (target === undefined || chunk === undefined || rounds === undefined) return 2;
+  if (existsSync(KEYS_FILE)) {
+    for (const [key, value] of Object.entries(parseEnv(readFileSync(KEYS_FILE, 'utf8')))) {
+      if (['SLOVO_AGENT_TOKEN', 'SLOVO_API_URL'].includes(key) && process.env[key] === undefined) {
+        process.env[key] = value;
+      }
+    }
+  }
+  const api = apiFromEnv((line) => {
+    terminal.problem(line);
+  });
+  if (api === undefined) return 2;
+  const edition = openedEdition(editionId);
+  if (typeof edition === 'number') return edition;
+  const log = (line: string) => {
+    terminal.problem(line);
+  };
+  const cacheDir = defaultCacheDir();
+  // Many waves on one host each keep a longer interval: `$SLOVO_POLITE_INTERVAL_MS`.
+  const interval = politeInterval(process.env[POLITE_INTERVAL_ENV]);
+  // Every page request of the run, sourcing and verify alike, is counted for its metrics.
+  const counted = countRequests(fetchPage);
+  const sources = await conveyorSources({
+    cacheDir,
+    download: fetchBytes,
+    fetch: counted.fetch,
+    clock: systemClock,
+    minIntervalMs: interval,
+    log,
+  });
+  let stop = false;
+  process.on('SIGINT', () => {
+    if (stop) process.exit(130);
+    stop = true;
+    log('Ctrl-C: the current stage finishes, then the run stops (Ctrl-C again quits at once).');
+  });
+  const editionsDir = process.env['SLOVO_EDITIONS_DIR'] ?? EDITIONS_DIR;
+  const result: ConveyorResult = await conveyWords({
+    editionId,
+    target,
+    chunk,
+    rounds,
+    pos: options.pos,
+    rarity: options.rarity,
+    reviewDir: CONVEYOR_REVIEW,
+    ports: {
+      clock: systemClock,
+      fetch: counted.fetch,
+      requests: counted.counts,
+      cacheDir,
+      minIntervalMs: interval,
+      model: subscriptionModel(WRITER_MODEL),
+      api,
+      edition: {
+        config: edition.config,
+        // The Core reads the config as authored, before its contract fills it in.
+        games: inEffectWithoutRules(
+          loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+        ),
+        suggest: formSuggester(sources.headwords),
+      },
+      pick: (request) =>
+        sources.pick({
+          ...request,
+          excludeLists,
+          letters: options.letters,
+          alphabet: edition.config.languageTraits.alphabet,
+          seed: Math.floor(Math.random() * 2 ** 31),
+        }),
+      prefilter: crossReferencePrefilter(sources.sumArticle),
+      sumArticle: sources.sumArticle,
+      source: ({ list, outDir, snapshot }) =>
+        sources.source({
+          list,
+          outDir,
+          edition: openEditionWithSnapshot(editionsDir, editionId, snapshot),
+        }),
+      log,
+      stopRequested: () => stop,
+    },
+  });
+  if (result.outcome === 'locked') {
+    terminal.problem(result.message);
+    return 2;
+  }
+  terminal.print(
+    `Run ${result.run}: ${result.outcome === 'done' ? result.reason : `stopped (${result.reason})`}, ${String(result.held)} Word(s) held.`,
+  );
+  return result.outcome === 'done' ? 0 : 1;
+}
+
+/** The polite client of the sourcing tool, over its shared cache or the `--cache` named. */
+function politeClient(cache: string | undefined): PoliteClient {
+  return new PoliteClient(
+    fetchPage,
+    systemClock,
+    cache === undefined ? defaultCacheDir() : here(cache),
+    politeInterval(process.env[POLITE_INTERVAL_ENV]),
+    (line) => {
+      terminal.problem(line);
+    },
+  );
+}
+
+/**
+ * `gate`: one verdict per Word draft of the folder, to `gate.json` beside
+ * the folder unless `--out` names another file. Sourced drafts are verified
+ * against their pages; rewritten ones go through forms, check, games and have
+ * against the content snapshot. It exits 0 whatever the verdicts, 1 or 2 on
+ * a tool error.
+ */
+async function runGate(
+  editionId: string,
+  folder: string,
+  options: { sourced?: boolean; snapshot?: string; cache?: string; out?: string },
+): Promise<number> {
+  const drafts = here(folder);
+  if (!existsSync(drafts) || !statSync(drafts).isDirectory()) {
+    console.error(`${folder}: not a drafts folder`);
+    return 2;
+  }
+  const out = options.out === undefined ? join(dirname(drafts), 'gate.json') : here(options.out);
+  if (options.sourced === true) {
+    const result = await gate({
+      mode: 'sourced',
+      folder: drafts,
+      out,
+      client: politeClient(options.cache),
+      // Drafts `source:words` read from the pinned СУМ-11 dump are verified against it, as in the conveyor.
+      sumArticle: await loadSumArticles({
+        cacheDir: options.cache === undefined ? defaultCacheDir() : here(options.cache),
+        download: fetchBytes,
+        log: (line) => {
+          terminal.problem(line);
+        },
+      }),
+    });
+    return printGate(result);
+  }
+  const cwd = process.env['INIT_CWD'] ?? process.cwd();
+  const snapshot = await contentSnapshot({
+    editionId,
+    file: options.snapshot === undefined ? undefined : here(options.snapshot),
+    apiUrl: process.env['SLOVO_API_URL'],
+  });
+  if (!snapshot.ok) {
+    console.error(snapshot.error);
+    return 2;
+  }
+  const edition = opened(() =>
+    openEditionWithSnapshot(
+      process.env['SLOVO_EDITIONS_DIR'] ?? EDITIONS_DIR,
+      editionId,
+      snapshot.snapshot,
+    ),
+  );
+  if (typeof edition === 'number') return edition;
+  const headwords = await loadHeadwords({
+    cacheDir: options.cache === undefined ? defaultCacheDir() : resolve(cwd, options.cache),
+    download: fetchBytes,
+    log: (line) => {
+      terminal.problem(line);
+    },
+  });
+  const result = await gate({
+    mode: 'rewritten',
+    folder: drafts,
+    out,
+    config: edition.config,
+    // The Core reads the config as authored, before its contract fills it in.
+    edition: inEffectWithoutRules(
+      loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+    ),
+    snapshot: snapshot.snapshot,
+    suggest: formSuggester(headwords),
+    today: new Date(),
+  });
+  return printGate(result);
+}
+
+/**
+ * `rewrite`: the model step on the drafts folder, on the subscription
+ * through a lean `claude -p` (the writer model unless `--writer` names
+ * another). A sourced `--gate` report names the drafts to rewrite, a
+ * rewritten one the drafts to fix. It exits 0 whatever the outcomes, 1 or 2
+ * on a tool error.
+ */
+async function runRewrite(
+  editionId: string,
+  folder: string,
+  options: { gate?: string; writer?: string },
+): Promise<number> {
+  const drafts = here(folder);
+  if (!existsSync(drafts) || !statSync(drafts).isDirectory()) {
+    console.error(`${folder}: not a drafts folder`);
+    return 2;
+  }
+  const edition = openedEdition(editionId);
+  if (typeof edition === 'number') return edition;
+  const result = await rewriteWords({
+    folder: drafts,
+    config: edition.config,
+    model: subscriptionModel(options.writer ?? WRITER_MODEL),
+    gate: options.gate === undefined ? undefined : readGateReport(here(options.gate)),
+  });
+  if (!result.ok) {
+    for (const problem of result.problems) terminal.problem(problem);
+    return 1;
+  }
+  for (const line of rewriteSummary(result)) terminal.print(line);
+  return 0;
+}
+
+/** The gate's summary, or the problems that kept it from reading the drafts. */
+function printGate(result: Awaited<ReturnType<typeof gate>>): number {
+  if (!result.ok) {
+    for (const problem of result.problems) terminal.problem(problem);
+    return 1;
+  }
+  for (const line of result.summary) terminal.print(line);
+  return 0;
 }
 
 /** Where the reports go unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */

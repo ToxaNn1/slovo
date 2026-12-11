@@ -17,10 +17,13 @@ import {
 import {
   defaultCacheDir,
   fetchPage,
+  POLITE_INTERVAL_ENV,
+  politeInterval,
   systemClock,
   type PipelineOptions,
   type SourcingResult,
 } from './index';
+import { runMetrics } from './report';
 import { contentSnapshot } from './snapshot';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -73,6 +76,7 @@ export async function prepareRun(input: CliInput): Promise<CliRun> {
         cacheDir: input.cache === undefined ? defaultCacheDir() : resolve(cwd, input.cache),
         fetch: fetchPage,
         clock: systemClock,
+        minIntervalMs: politeInterval(process.env[POLITE_INTERVAL_ENV]),
         random: Math.random,
         log: (message) => {
           console.error(message);
@@ -90,7 +94,7 @@ export async function prepareRun(input: CliInput): Promise<CliRun> {
 const GOROH_HOST = 'goroh.pp.ua';
 
 /**
- * Prints a line per Lemma, the requests made and where the review report is;
+ * Prints a line per Lemma, the requests made, the run metrics and where the review report is;
  * gives the exit code: 1 for bad input, 3 when a line failed to fetch or
  * goroh.pp.ua was unreachable, so a script tells a dead run from a good one.
  */
@@ -117,6 +121,8 @@ export function printSummary(result: SourcingResult): number {
   for (const [host, reason] of Object.entries(requests.unreachable)) {
     console.log(`Skipped for this run: ${host} (${reason})`);
   }
+  console.log('Run metrics:');
+  for (const metric of runMetrics(result.report)) console.log(`  ${metric}`);
   console.log(`Review report: ${displayPath(result.reportFile)}`);
   const fetchFailed = lemmas.some((lemma) =>
     [...lemma.flags, ...lemma.drafts.flatMap((draft) => draft.flags)].some(

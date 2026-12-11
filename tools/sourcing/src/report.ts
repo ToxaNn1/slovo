@@ -1,11 +1,32 @@
 import type { DraftOutcome, Flag, ReviewReport } from './review-report';
 
+/**
+ * How well the run paid off, one metric per line: lines read, ready drafts,
+ * the yield (ready drafts per line read), the requests per ready draft and the
+ * wall-clock minutes. The review report and the CLI summary both end with it.
+ */
+export function runMetrics({ lemmas, requests, durationMs }: ReviewReport): string[] {
+  const ready = lemmas.flatMap((lemma) => lemma.drafts).filter((draft) => draft.ready).length;
+  const yieldPercent = lemmas.length === 0 ? 0 : Math.round((ready / lemmas.length) * 100);
+  const perReady =
+    ready === 0
+      ? `none ready (${String(requests.network)} to the network, ${String(requests.cached)} from the cache)`
+      : `${(requests.network / ready).toFixed(1)} to the network, ${(requests.cached / ready).toFixed(1)} from the cache`;
+  return [
+    `Lines read: ${String(lemmas.length)}`,
+    `Ready drafts: ${String(ready)}`,
+    `Yield: ${String(yieldPercent)}% (ready drafts per line read)`,
+    `Requests per ready draft: ${perReady}`,
+    `Wall clock: ${(durationMs / 60_000).toFixed(1)} min`,
+  ];
+}
+
 /** How much of a ready draft's Definition the «Ready drafts» list shows. */
 const DEFINITION_START = 55;
 
 /**
  * The review report as Markdown: what was drafted, and what a human must
- * decide. It ends with the «Ready drafts» list, one line per ready draft, so a
+ * decide. Near its end is the «Ready drafts» list, one line per ready draft, so a
  * human picks without opening files.
  */
 export function formatReviewReport(report: ReviewReport): string {
@@ -37,6 +58,7 @@ export function formatReviewReport(report: ReviewReport): string {
       `- \`${id}\` | ${summary.text} | ${summary.group} | Examples: ${String(summary.examples)} | ${summary.definition.slice(0, DEFINITION_START)}`,
     );
   }
+  lines.push('', '## Run metrics', '', ...runMetrics(report).map((metric) => `- ${metric}`));
   return `${lines.join('\n')}\n`;
 }
 

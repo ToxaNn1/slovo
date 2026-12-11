@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync, gzipSync } from 'node:zlib';
 
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { loadHeadwords, loadWiktionaryLabels } from './lemma-sources';
+import { loadHeadwords, loadSumHeadwords, loadWiktionaryLabels } from './lemma-sources';
 import { headwordList } from './morfologik';
 import { readWordfreq, zipfOf } from './wordfreq';
 import { readZipEntry } from './zip';
@@ -248,6 +248,56 @@ describe('loadHeadwords', () => {
       log: () => undefined,
     };
     await expect(loadHeadwords(options, source)).rejects.toThrow(/SHA-256/);
+  });
+});
+
+describe('loadSumHeadwords', () => {
+  const archive = zip([
+    {
+      name: 'Formats/Tabfile/sum.txt',
+      data: '##name\tСУМ-11\nабажур\t<div><b>АБАЖУ́Р</b> Дашок …</div>\nп’ятак\t<b>П’ЯТА́К</b>\n',
+    },
+  ]);
+  const source = {
+    url: 'https://example.test/Tabfile-sum.zip',
+    sha256: createHash('sha256').update(archive).digest('hex'),
+    entry: 'Formats/Tabfile/sum.txt',
+  };
+
+  it('downloads the tab file once, keeps only its headwords, and reads them from the cache after', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'slovo-lemmas-'));
+    onTestFinished(() => {
+      rmSync(cacheDir, { recursive: true, force: true });
+    });
+    const urls: string[] = [];
+    const options = {
+      cacheDir,
+      download: (url: string) => {
+        urls.push(url);
+        return Promise.resolve(archive);
+      },
+      log: () => undefined,
+    };
+    expect([...(await loadSumHeadwords(options, source))].sort()).toEqual(['абажур', "п'ятак"]);
+    expect([...(await loadSumHeadwords(options, source))].sort()).toEqual(['абажур', "п'ятак"]);
+    expect(urls).toEqual([source.url]);
+    const cached = readdirSync(join(cacheDir, 'lemmas')).map((name) =>
+      readFileSync(join(cacheDir, 'lemmas', name), 'utf8'),
+    );
+    expect(cached.join('')).not.toContain('Дашок');
+  });
+
+  it('refuses a download whose SHA-256 is not the pinned one', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'slovo-lemmas-'));
+    onTestFinished(() => {
+      rmSync(cacheDir, { recursive: true, force: true });
+    });
+    const options = {
+      cacheDir,
+      download: () => Promise.resolve(utf8('something else')),
+      log: () => undefined,
+    };
+    await expect(loadSumHeadwords(options, source)).rejects.toThrow(/SHA-256/);
   });
 });
 

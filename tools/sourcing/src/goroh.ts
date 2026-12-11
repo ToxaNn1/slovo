@@ -203,7 +203,7 @@ const EXAMPLE_MARKERS = /^(?:\*\s*(?:У порівн\.|Образно\.)\s*)+/u;
  * label elsewhere (СУМ-11 articles mostly), by those full names. Grammar is
  * left out: in plain text it comes mixed with endings and government.
  */
-const PLAIN_LABELS: Readonly<Record<string, string>> = {
+export const PLAIN_LABELS: Readonly<Record<string, string>> = {
   'заст.': 'застаріле',
   'розм.': 'розмовне',
   'діал.': 'діалектизм',

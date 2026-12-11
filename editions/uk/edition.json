@@ -341,6 +341,12 @@
       "displayName": "Слова-хамелеони",
       "description": "Слова, що звучать знайомо, а значать зовсім інше.",
       "tone": "loud"
+    },
+    {
+      "id": "misc",
+      "displayName": "Різне",
+      "description": "Рідкісні слова, яким не знайшлося окремої полиці.",
+      "tone": "loud"
     }
   ],
   "correctionCategories": [
@@ -392,7 +398,7 @@
     { "name": "Про людину", "categories": ["human-body", "emotions-character"] },
     {
       "name": "Світ навколо",
-      "categories": ["nature-weather", "household-crafts", "technology", "science"]
+      "categories": ["nature-weather", "household-crafts", "technology", "science", "misc"]
     },
     {
       "name": "Мова",

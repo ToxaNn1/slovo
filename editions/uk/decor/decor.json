@@ -879,6 +879,21 @@
       },
       "cover": "accent"
     },
+    "misc": {
+      "pictogram": {
+        "large": { "kind": "circle", "radius": 50 },
+        "small": {
+          "kind": "polygon",
+          "points": [
+            [50, 0],
+            [100, 50],
+            [50, 100],
+            [0, 50]
+          ]
+        }
+      },
+      "cover": "ink"
+    },
     "conversation": {
       "pictogram": {
         "large": {
