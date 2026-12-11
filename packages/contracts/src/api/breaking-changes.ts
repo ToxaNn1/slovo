@@ -30,6 +30,20 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/**
+ * Breaking changes of a part of `/v1` that no build in the field and no
+ * update could read yet (ADR 0031), word for word as the rule names them:
+ * they break no app, so the description may record them once. An entry goes
+ * once the change is on `main`, the base CI compares with.
+ */
+export const UNSHIPPED_CHANGES: readonly string[] = [
+  // The Distractor pool came in #2690 on 11.12, after build 12 of 09.12 and with no update since (ADR 0232).
+  'GET /v1/editions/{editionId}/content/patch: 200 body.patch.words[].distractorIds changes its minItems from 6 to 3',
+  'GET /v1/editions/{editionId}/content/patch: 200 body.patch.idioms[].distractorIds changes its minItems from 6 to 3',
+  'GET /v1/editions/{editionId}/content/snapshot: 200 body.words[].distractorIds changes its minItems from 6 to 3',
+  'GET /v1/editions/{editionId}/content/snapshot: 200 body.idioms[].distractorIds changes its minItems from 6 to 3',
+];
+
 /** Bounds a value stays under, and bounds it stays over. */
 const UPPER_BOUNDS = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'maxProperties'];
 const LOWER_BOUNDS = ['minimum', 'exclusiveMinimum', 'minLength', 'minItems', 'minProperties'];
@@ -378,9 +392,13 @@ function isAdmin(path: string): boolean {
  * that widens and an output one that narrows (ADR 0031); an admin input may
  * narrow, an admin procedure may go, an admin strict
  * output may gain a field and a retired Feature Switch may leave an
- * admin `states`.
+ * admin `states`. A change `unshipped` names word for word breaks nothing.
  */
-export function breakingChanges(promised: object, described: object): string[] {
+export function breakingChanges(
+  promised: object,
+  described: object,
+  unshipped: readonly string[] = UNSHIPPED_CHANGES,
+): string[] {
   const changes: string[] = [];
   const describedPaths = part(part(described)['paths']);
   for (const [path, operations] of Object.entries(part(part(promised)['paths']))) {
@@ -400,5 +418,5 @@ export function breakingChanges(promised: object, described: object): string[] {
       changes.push(...located.map((change) => `${name}: ${change}`));
     }
   }
-  return changes;
+  return changes.filter((change) => !unshipped.includes(change));
 }

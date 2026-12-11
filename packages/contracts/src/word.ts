@@ -198,7 +198,7 @@ const wordRules = (
  *
  * `correctionIds` links the Corrections the Word is the standard form for.
  *
- * `distractorIds` is the Word's Distractor pool: 6 to 10 other Words that
+ * `distractorIds` is the Word's Distractor pool: 3 to 10 other Words that
  * pick Rounds draw their wrong options from (ADR 0232). `distractorsCheckedOn`
  * is the day they were last checked; a Word checked without a pool has none.
  *

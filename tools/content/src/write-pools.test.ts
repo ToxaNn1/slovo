@@ -180,7 +180,17 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     expect(drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(4, 6), ...idsOf(21, 27)]);
   });
 
-  it('gives fail and drafts nothing for an Entry when the candidates run out under 6', async () => {
+  it('drafts a short pool of 3 to 5 when the candidates run out under 6', async () => {
+    const writer = fakeWriter([kept(idsOf(1, 6)), kept(idsOf(21, 26))]);
+    const solver = fakeSolver([...idsOf(1, 6), ...idsOf(21, 23)]);
+    const { code, drafts, page } = await run([ASKED], writer, solver);
+
+    expect(code).toBe(0);
+    expect(drafts('01')[0]?.['distractorIds']).toEqual(idsOf(24, 26));
+    expect(page('01')).not.toContain('FAIL');
+  });
+
+  it('gives fail and drafts nothing for an Entry when the candidates run out under 3', async () => {
     const writer = fakeWriter([kept(idsOf(1, 6)), kept(idsOf(21, 26))]);
     const solver = fakeSolver([...idsOf(1, 6), ...idsOf(21, 24)]);
     const { code, drafts, page } = await run([ASKED], writer, solver);

@@ -42,7 +42,7 @@ describe('an Idiom', () => {
     ]);
   });
 
-  it('takes a Distractor pool of 6 to 10 other Idioms, never its own id or a Word', () => {
+  it('takes a Distractor pool of 3 to 10 other Idioms, never its own id or a Word', () => {
     const pool = ['i_2', 'i_3', 'i_4', 'i_5', 'i_6', 'i_7'];
 
     expect(IdiomSchema.parse({ ...placeName, distractorIds: pool }).distractorIds).toEqual(pool);
@@ -54,7 +54,8 @@ describe('an Idiom', () => {
     expect(issuesOf({ ...placeName, distractorIds: [...pool, 'i_2'] })).toEqual([
       ['distractorIds', 'Distractor ids must not repeat'],
     ]);
-    expect(issuesOf({ ...placeName, distractorIds: pool.slice(1) })).toHaveLength(1);
+    expect(issuesOf({ ...placeName, distractorIds: pool.slice(3) })).toBeUndefined();
+    expect(issuesOf({ ...placeName, distractorIds: pool.slice(4) })).toHaveLength(1);
     expect(issuesOf({ ...placeName, distractorIds: [...pool.slice(1), 'w_2'] })).toHaveLength(1);
   });
 

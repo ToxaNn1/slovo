@@ -72,7 +72,7 @@ const LONG_TEXT: FieldControl = { type: 'long-text' };
 const NUMBER: FieldControl = { type: 'number' };
 const TEXTS: FieldControl = { type: 'list', item: TEXT };
 /** A Word's or an Idiom's Distractor pool: ids of other Entries of its kind (ADR 0232). */
-const DISTRACTOR_POOL = field('distractorIds', 'Пул хибних варіантів (6–10 id)', TEXTS);
+const DISTRACTOR_POOL = field('distractorIds', 'Пул хибних варіантів (3–10 id)', TEXTS);
 /** The Categories of the Edition a Category field picks from. */
 export type CategoryOptions = Readonly<
   Record<'categories' | 'correctionCategories', readonly Option[]>
