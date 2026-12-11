@@ -13,7 +13,8 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import CollectionLinkScreen from '../app/c/[linkId]';
-import SavedLayout from '../app/saved/_layout';
+import CuratedCollectionScreen from '../app/curated-collection/[collectionId]';
+import SavedLayout, { unstable_settings as savedSettings } from '../app/saved/_layout';
 import CollectionScreen from '../app/saved/collections/[collectionId]';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
@@ -55,6 +56,16 @@ beforeEach(async () => {
     content: createMemoryContentPort({
       categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
       words: [word('w_one', 'тихий'), word('w_two', 'лагідний')],
+      curatedCollections: [
+        {
+          id: 'cc_tykhi',
+          name: 'Тихі слова',
+          description: 'Слова, що звучать тихо.',
+          publishedOn: '2026-10-20',
+          retired: false,
+          entryIds: ['w_one', 'w_two'],
+        },
+      ],
     }),
     edition: loadEdition(config),
     userState: await seedUserState(),
@@ -85,6 +96,7 @@ async function openApp(url: string) {
         <Tabs screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="index" />
           <Tabs.Screen name="c/[linkId]" />
+          <Tabs.Screen name="curated-collection/[collectionId]" />
           <Tabs.Screen name="saved" />
           <Tabs.Screen name="saved/collections/index" />
           <Tabs.Screen name="saved/collections/[collectionId]/index" />
@@ -92,7 +104,8 @@ async function openApp(url: string) {
       ),
       index: () => <Text>Feed</Text>,
       'c/[linkId]': CollectionLinkScreen,
-      'saved/_layout': SavedLayout,
+      'curated-collection/[collectionId]': CuratedCollectionScreen,
+      'saved/_layout': { default: SavedLayout, unstable_settings: savedSettings },
       'saved/index': () => <Text>Saved</Text>,
       'saved/collections/index': () => <Text>Collections</Text>,
       'saved/collections/[collectionId]/index': CollectionScreen,
@@ -132,6 +145,21 @@ describe('«Назад» on a Collection', () => {
     expect(screen.getByText('Collections')).toBeOnTheScreen();
   });
 
+  it('opens the copy of a Curated Collection inside the Saved tab, over Saved, from «У КОЛЕКЦІЯХ»', async () => {
+    const app = await openApp('/curated-collection/cc_tykhi');
+    await settle(() => fireEvent.press(screen.getByTestId('curated-collection-add')));
+    screenSettled();
+
+    await settle(() => fireEvent.press(screen.getByTestId('curated-collection-add')));
+    const [copy] = composition.collections.list;
+    expect(app.pathname()).toBe(`/saved/collections/${copy?.id ?? '-'}`);
+    await pressBack();
+
+    // Saved, the Saved tab's first screen, which the tab bar shows over; not the Curated Collection.
+    expect(app.pathname()).toBe('/saved');
+    expect(screen.getByText('Saved')).toBeOnTheScreen();
+  });
+
   it('goes back to Collections it was opened from', async () => {
     const created = await composition.collections.create('Осінь', 'w_one');
     if (!created.ok) throw new Error(`The Collection was refused: ${created.reason}`);
@@ -159,7 +187,10 @@ describe('«Назад» on a Collection', () => {
 
     expect(app.pathname()).toBe('/saved/collections');
     expect(screen.getByText('Collections')).toBeOnTheScreen();
-    // The Collections the Collection was opened from, not a second copy over them.
-    expect(router.canDismiss()).toBe(false);
+    // The Collections the Collection was opened from, not a second copy over them: Saved is next.
+    await settle(() => {
+      router.back();
+    });
+    expect(app.pathname()).toBe('/saved');
   });
 });

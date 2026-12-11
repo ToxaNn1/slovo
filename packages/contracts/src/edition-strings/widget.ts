@@ -79,6 +79,8 @@ export const WidgetStringsSchema = z.strictObject({
     title: TextSchema,
     /** The steps, in the order the reader does them. */
     steps: z.tuple([GuideStepSchema, GuideStepSchema, GuideStepSchema]),
+    /** The steps to add the lock-screen widget, shown under its preview, in the order the reader does them. */
+    lockScreenSteps: z.tuple([GuideStepSchema, GuideStepSchema, GuideStepSchema]),
     /** The sizes the widget comes in, as the widget gallery lists them. */
     sizes: TextSchema,
     /** The Word the drawing's sample widgets show: its Lemma and short line. */

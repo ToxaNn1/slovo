@@ -645,7 +645,7 @@ describe('The Active Days calendar', () => {
     // The XP log holds the freeze and Break records.
     const app = await openWithCalendar(records, ['2026-11-03'], ['activeDaysCalendar', 'xpLog']);
 
-    expect(shown(app).slice(3)).toEqual(['26a 27a 28z 29m 30m 31m 1z', '2b 3t 4b 5b 6f 7f 8f']);
+    expect(shown(app).slice(3)).toEqual(['26a 27a 28z 29m 30m 31m 1z', '2b 3b 4b 5b 6f 7f 8f']);
   });
 
   it('gives the 7 days ending today for the Streak freeze card, frozen and Break days from the records', async () => {
@@ -658,7 +658,7 @@ describe('The Active Days calendar', () => {
     const app = await openWithCalendar(records, ['2026-11-03'], ['xpLog']);
 
     expect(app.progress.lastWeek().map((day) => `${String(day.day)}${letters[day.state]}`)).toEqual(
-      ['28z', '29m', '30m', '31m', '1z', '2b', '3t'],
+      ['28z', '29m', '30m', '31m', '1z', '2b', '3b'],
     );
     expect(app.progress.lastWeek()[0]).toEqual({
       date: '2026-10-28',

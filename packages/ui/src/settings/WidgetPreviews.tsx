@@ -34,6 +34,7 @@ export function WidgetPreviews({
   mode,
   lemma,
   definition,
+  onPick,
   testID,
 }: {
   /** What VoiceOver calls the switcher before the preview's name, e.g. «Віджети». */
@@ -44,6 +45,8 @@ export function WidgetPreviews({
   mode: string;
   lemma: string;
   definition: string;
+  /** Told each preview the reader picks, so the screen can show the steps that go with it. */
+  onPick?: (size: SampleWidgetSize) => void;
   testID: string;
 }) {
   const { colors, radii } = useTokens();
@@ -79,7 +82,10 @@ export function WidgetPreviews({
           testID: `${testID}-${value}`,
         }))}
         selected={size}
-        onSelect={setShown}
+        onSelect={(picked) => {
+          setShown(picked);
+          onPick?.(picked);
+        }}
       />
     </View>
   );
