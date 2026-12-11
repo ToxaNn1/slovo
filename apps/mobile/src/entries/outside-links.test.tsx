@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { router, Slot } from 'expo-router';
 import { act, screen } from 'expo-router/testing-library';
-import { renderRoutes, sendLink } from '../shell/test-render';
+import { renderApp as renderInApp } from '../shell/test-app';
+import { sendLink } from '../shell/test-render';
 import { Text } from 'react-native';
 
 import EntryLayout from '../app/entry/_layout';
@@ -85,7 +86,23 @@ async function renderApp({
   const landings: string[] = [];
   const taps = fakeNotificationTaps();
   const widgetLinks = createLinkRelay();
-  const app = await renderRoutes(
+  const nativeIntent = {
+    redirectSystemPath: createOutsideLinks({
+      domain: DOMAIN,
+      editionId: 'uk',
+      widgetLinkKey: () => Promise.resolve(WIDGET_LINK_KEY),
+      appIntents: {
+        on: () => Promise.resolve(appIntents),
+        landOnWordOfTheDay: (feedOpener) => {
+          landings.push(feedOpener);
+        },
+      },
+      // The app is launched by none of these links; a widget link goes to the notification taps.
+      widgetEntries: { replaceOpenEntry: () => Promise.resolve(true), open: widgetLinks.open },
+    }),
+  };
+  // The routes draw inside the app's own tree, as the screen stacks read the Theme in effect.
+  const app = await renderInApp(
     {
       _layout: () => (
         <>
@@ -93,21 +110,6 @@ async function renderApp({
           <Slot />
         </>
       ),
-      '+native-intent': {
-        redirectSystemPath: createOutsideLinks({
-          domain: DOMAIN,
-          editionId: 'uk',
-          widgetLinkKey: () => Promise.resolve(WIDGET_LINK_KEY),
-          appIntents: {
-            on: () => Promise.resolve(appIntents),
-            landOnWordOfTheDay: (feedOpener) => {
-              landings.push(feedOpener);
-            },
-          },
-          // The app is launched by none of these links; a widget link goes to the notification taps.
-          widgetEntries: { replaceOpenEntry: () => Promise.resolve(true), open: widgetLinks.open },
-        }),
-      },
       index: () => <Text>Feed</Text>,
       feed: () => <Text>The Feed's cards</Text>,
       'game/index': () => <Text>Game</Text>,
@@ -123,7 +125,7 @@ async function renderApp({
       // The recipient sheet needs the composition; its own test draws it.
       'c/[linkId]': () => <Text>Recipient sheet</Text>,
     },
-    { initialUrl },
+    { initialUrl, nativeIntent },
   );
   await settle();
   return {

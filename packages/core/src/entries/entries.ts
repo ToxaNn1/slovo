@@ -325,7 +325,7 @@ export function createEntries({
    * The live Entries of the kind among the ids within the Rarity Range: a
    * Word by its rarity, an Entry of another kind by its rarity, or always
    * while its rarity is not written yet (ADR 0217), a Correction within the
-   * range as `rarityRangeOfKind` lifts it (ADR 0229); every one of them in a
+   * range as `rarityRangeOfKind` lifts it (ADR 0231); every one of them in a
    * range of every rarity, without reading the Entries.
    */
   async function inRarityRange(

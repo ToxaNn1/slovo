@@ -58,7 +58,7 @@ const LOWEST_CORRECTION_RARITY: Rarity = 2;
  * The Rarity Range as it filters an Entry of the kind: as it is, but for a
  * Correction, whose top is lifted to the lowest rarity a Correction is
  * written in, so «лише 1» still holds the Corrections of rarity 2 and no
- * Game Mode of Corrections is left without any (ADR 0229).
+ * Game Mode of Corrections is left without any (ADR 0231).
  */
 export function rarityRangeOfKind(kind: EntryKind, range: RarityRange): RarityRange {
   if (kind !== 'correction' || range.to >= LOWEST_CORRECTION_RARITY) return range;
