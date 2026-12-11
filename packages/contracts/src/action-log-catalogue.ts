@@ -92,6 +92,11 @@ const SHAPES = {
     z.object({ returned: z.array(z.string()) }),
     z.object({ batchId: z.string() }),
   ]),
+  // Drafts of a held batch withdrawn before the publish (ADR 0220).
+  'content.draft.withdraw': z.union([
+    z.object({ returned: z.array(z.string()), closed: z.boolean() }),
+    z.object({ batchId: z.string() }),
+  ]),
   // A held batch's Draft edited by an Admin user, before and after (ADR 0220).
   'content.draft.edit': z.object({
     batchId: z.string(),

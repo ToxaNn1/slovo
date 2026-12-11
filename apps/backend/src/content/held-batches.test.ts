@@ -34,11 +34,18 @@ async function heldBackend() {
   const deps = adminCommandDeps(admin, database);
   await runAdminCommand(['owner', 'add', 'first-owner@example.com'], deps, io);
   await runAdminCommand(['agent', 'add', 'claude-content'], deps, io);
-  const token = out.find((line) => line.startsWith('slovo_agent_'));
-  if (token === undefined) throw new Error('no Агент token');
+  await runAdminCommand(['agent', 'add', 'claude-other'], deps, io);
+  const [token, otherToken] = out.filter((line) => line.startsWith('slovo_agent_'));
+  if (token === undefined || otherToken === undefined) throw new Error('no Агент token');
   const ownerEmail = 'owner@example.com';
   const owner = (await signedInAdmin(backend, 'owner', ownerEmail)).client;
-  return { ...backend, agent: backend.clientOf(token), owner, ownerEmail };
+  return {
+    ...backend,
+    agent: backend.clientOf(token),
+    other: backend.clientOf(otherToken),
+    owner,
+    ownerEmail,
+  };
 }
 
 const snapshotOf = (client: ApiClient) => client.content.snapshot({ editionId: 'uk' });
@@ -376,6 +383,81 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
         fields: first,
       }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('lets the Агент withdraw its own Drafts: they return, the rest stay held', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, created, first } = await heldBatch(client, agent);
+    const before = await snapshotOf(client);
+
+    const answer = await agent.admin.contentQueue.withdrawDrafts({
+      batchId,
+      records: [
+        { kind: 'word', id: created.id },
+        { kind: 'word', id: 'w_nosuch' },
+      ],
+      reason: 'Копія вже є в ранішій пачці',
+    });
+
+    expect(answer).toEqual({ returned: [created.id], closed: false });
+    expect((await snapshotOf(client)).contentVersion).toBe(before.contentVersion);
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.find(({ id }) => id === created.id)?.outcome).toBe('returned');
+    expect(records.filter(({ outcome }) => outcome === 'held')).toHaveLength(2);
+    const { batches } = await owner.admin.contentQueue.batches({ editionId: 'uk' });
+    expect(batches.find(({ id }) => id === batchId)).toMatchObject({ added: 0, changed: 2 });
+    const { actions } = await owner.admin.actions({ editionId: 'uk' });
+    expect(actions.filter(({ what }) => what === 'content.draft.withdraw')).toMatchObject([
+      {
+        who: { kind: 'agent', name: 'claude-content' },
+        after: { returned: [created.id], closed: false },
+        reason: 'Копія вже є в ранішій пачці',
+      },
+    ]);
+    // The withdrawn Draft is out: the owner publishes the rest.
+    const published = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: records.map(({ kind, id }) => ({ kind, id })),
+      reason: 'Так',
+    });
+    expect(published.published).toEqual([first.id, records[2]?.id]);
+  });
+
+  it('closes a Batch the Агент withdraws every Draft of', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId } = await heldBatch(client, agent);
+    const { records } = await agent.admin.contentQueue.batchRecords({ batchId });
+
+    const answer = await agent.admin.contentQueue.withdrawDrafts({
+      batchId,
+      records: records.map(({ kind, id }) => ({ kind, id })),
+      reason: 'Усе копії',
+    });
+
+    expect(answer).toMatchObject({ closed: true });
+    expect(answer.returned).toHaveLength(3);
+    const { batches } = await owner.admin.contentQueue.batches({ editionId: 'uk' });
+    expect(batches.some(({ id }) => id === batchId)).toBe(false);
+    await expect(
+      agent.admin.contentQueue.withdrawDrafts({ batchId, records: [], reason: 'Ще раз' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('lets the owner withdraw from any held Batch, and no other Агент', async () => {
+    const { client, agent, other, owner } = await heldBackend();
+    const { batchId, created } = await heldBatch(client, agent);
+    const records = [{ kind: 'word' as const, id: created.id }];
+
+    await expect(
+      other.admin.contentQueue.withdrawDrafts({ batchId, records, reason: 'Чужа' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const answer = await owner.admin.contentQueue.withdrawDrafts({
+      batchId,
+      records,
+      reason: 'Дублікат',
+    });
+
+    expect(answer).toEqual({ returned: [created.id], closed: false });
   });
 
   it('refuses the Агент the publish, the reject and the edit of a Draft', async () => {
