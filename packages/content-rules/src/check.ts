@@ -211,7 +211,48 @@ function checkRecord(
   return [
     ...after.filter((refusal) => refusal.file === record.file || !before.has(keyOf(refusal))),
     ...writtenCorrectionRarity(record),
+    ...writtenDistractorPool(set, record),
   ];
+}
+
+/**
+ * A Word's or an Idiom's Distractor pool names live Entries of its kind
+ * (ADR 0230). Only a write checks it, and only the ids the write brings: an
+ * Entry Retired after the pool was written stays in it, and the Core drops it.
+ */
+function writtenDistractorPool(set: ContentSet, record: AuthoredRecord): Refusal[] {
+  if (record.kind !== 'word' && record.kind !== 'idiom') return [];
+  const { entry } = record;
+  const kin: readonly { readonly entry: { readonly id: string; readonly retired: boolean } }[] =
+    record.kind === 'word' ? set.words : set.idioms;
+  const had = new Set(poolOf(set, record.kind, entry.id) ?? []);
+  const live = new Set(kin.filter((other) => !other.entry.retired).map((other) => other.entry.id));
+  const name = record.kind === 'word' ? 'Word' : 'Idiom';
+  return (entry.distractorIds ?? []).flatMap((id, place) =>
+    had.has(id) || live.has(id)
+      ? []
+      : [
+          {
+            rule: 'distractor-pool' as const,
+            file: record.file,
+            entryId: entry.id,
+            field: `distractorIds.${String(place)}`,
+            message: `Not a live ${name} of the Edition: ${JSON.stringify(id)}`,
+          },
+        ],
+  );
+}
+
+/** The pool the content set holds for the Entry, before the write. */
+function poolOf(
+  set: ContentSet,
+  kind: 'word' | 'idiom',
+  id: string,
+): readonly string[] | undefined {
+  const entries: readonly {
+    readonly entry: { readonly id: string; readonly distractorIds?: readonly string[] | undefined };
+  }[] = kind === 'word' ? set.words : set.idioms;
+  return entries.find((other) => other.entry.id === id)?.entry.distractorIds;
 }
 
 /**
