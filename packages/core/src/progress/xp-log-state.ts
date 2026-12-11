@@ -58,6 +58,12 @@ export interface XpLogDays {
    * covers none and is left out.
    */
   readonly breaks: ReadonlyMap<string, number>;
+  /**
+   * The days the Breaks pause the Streak on, by the local date each pause
+   * starts: a Break started on a day already an Active Day pauses its days
+   * from the day after, so that day keeps counting.
+   */
+  readonly paused: ReadonlyMap<string, number>;
 }
 
 /**

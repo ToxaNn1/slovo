@@ -26,8 +26,11 @@ export interface ActiveDays {
   readonly days: ReadonlySet<string>;
   /** The missed days a Streak freeze covered, from the XP log. */
   readonly frozen: ReadonlySet<string>;
-  /** The Breaks started, from the XP log: the length in days by the local date each starts on. */
-  readonly breaks: ReadonlyMap<string, number>;
+  /**
+   * The days the Breaks pause the Streak on, from the XP log: the length in
+   * days by the local date each pause starts.
+   */
+  readonly paused: ReadonlyMap<string, number>;
   /** The Streak, the Best Streak, the freezes held and those used, derived on today's local date. */
   readonly streak: StreakState;
   /**
@@ -80,7 +83,7 @@ export async function openActiveDays({
     deriveStreak({
       activeDays: days,
       frozen: xpLog.days.frozen,
-      breaks: xpLog.days.breaks,
+      breaks: xpLog.days.paused,
       today,
       freezes: edition.isFeatureEnabled('streakFreezes'),
     });
@@ -137,8 +140,8 @@ export async function openActiveDays({
     get frozen() {
       return xpLog.days.frozen;
     },
-    get breaks() {
-      return xpLog.days.breaks;
+    get paused() {
+      return xpLog.days.paused;
     },
     get streak() {
       const { streak, bestStreak, freezesHeld, freezesUsed } = derive();

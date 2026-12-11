@@ -412,8 +412,6 @@ export const breakCard = {
   kickerGap: 10,
   pausedWidth: 230,
   strip: { padding: 16, radius: 20, gap: 6 },
-  /** The next Break's line sits this far in from the card's sides. */
-  nextInset: 4,
 } as const;
 
 /**

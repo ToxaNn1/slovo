@@ -505,7 +505,7 @@ export function editionRecords(
   const streak = deriveStreak({
     activeDays: active,
     frozen: fold.frozen,
-    breaks: fold.breaks,
+    breaks: fold.paused,
     today,
     freezes: true,
   });

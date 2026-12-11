@@ -16,13 +16,16 @@ export type BreakState =
   /** A Break of 1 to `longest` days can start today: the most that keeps every 30 days in a row at 7 Break days. */
   | { readonly kind: 'available'; readonly longest: number }
   /**
-   * A Break runs from `firstDay` up to and with `lastDay`, and the next
+   * A Break runs from `firstDay` up to and with `lastDay`, the day after the
+   * day it started when that day was already an Active Day, and the next
    * Break can start on `nextStart`, a day after it, all `YYYY-MM-DD`; `daysLeft`
-   * counts its days from today to `lastDay`, both included; `strip` holds
-   * the 14 days ending the day after it (board 10, p1).
+   * counts its days from today or `firstDay`, the later, to `lastDay`, both
+   * included; `strip` holds the 14 days ending the day after it (board 10, p1);
+   * `record` is the day it started, which keeps its record.
    */
   | {
       readonly kind: 'running';
+      readonly record: string;
       readonly firstDay: string;
       readonly lastDay: string;
       readonly nextStart: string;
@@ -80,8 +83,17 @@ export function openStreakBreak({
     const today = parseLocalDate(todayKey(clock));
     const todayNumber = dayNumber(today);
     const after = (days: number) => dateKeyOf(localDateAfter(today, days));
-    const ordered = [...xpLog.days.breaks]
-      .map(([start, days]) => ({ start: dayNumber(parseLocalDate(start)), days }))
+    const { breaks, paused } = xpLog.days;
+    // Each Break's days are its pause, from the day after it started when that day was already an
+    // Active Day; it is kept under the day it started, the day a pause from the day after follows.
+    const ordered = [...paused]
+      .map(([first, days]) => {
+        const start = dayNumber(parseLocalDate(first));
+        const record = breaks.has(first)
+          ? first
+          : dateKeyOf(localDateAfter(parseLocalDate(first), -1));
+        return { record, started: dayNumber(parseLocalDate(record)), start, days };
+      })
       .filter(({ start }) => Number.isFinite(start));
     const breakDays = new Set(
       ordered.flatMap(({ start, days }) => Array.from({ length: days }, (_, day) => start + day)),
@@ -106,22 +118,23 @@ export function openStreakBreak({
       return after(day - todayNumber);
     }
     const running = ordered.find(
-      ({ start, days }) => todayNumber >= start && todayNumber < start + days,
+      ({ started, start, days }) => todayNumber >= started && todayNumber < start + days,
     );
     if (running !== undefined) {
-      const { active, frozen, breaks } = xpLog.days;
+      const { active, frozen } = xpLog.days;
       const lastDayNumber = running.start + running.days - 1;
       const last = after(lastDayNumber - todayNumber);
       return {
         kind: 'running',
+        record: running.record,
         firstDay: after(running.start - todayNumber),
         lastDay: last,
         nextStart: nextStartFrom(lastDayNumber + 1),
-        daysLeft: lastDayNumber + 1 - todayNumber,
+        daysLeft: lastDayNumber + 1 - Math.max(todayNumber, running.start),
         strip: breakStrip({
           activeDays: active,
           frozen,
-          breaks,
+          breaks: paused,
           today: todayKey(clock),
           lastDay: last,
         }),
@@ -149,7 +162,7 @@ export function openStreakBreak({
   async function end(): Promise<'ended' | 'refused'> {
     const current = state();
     if (current.kind !== 'running') return 'refused';
-    await writeStaged(userState, [xpLog.endBreak(current.firstDay)]);
+    await writeStaged(userState, [xpLog.endBreak(current.record)]);
     return 'ended';
   }
 
