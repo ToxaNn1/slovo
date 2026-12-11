@@ -355,11 +355,20 @@ export async function writePools(
   return results;
 }
 
-/** The drafts of a batch: each passed Entry with its new pool, in the order kept. */
-export function poolDraftsOf(results: readonly PoolResult[]): Record<string, unknown>[] {
+/** The drafts of a batch: each passed Entry with its new pool, in the order kept, and the day it was checked. */
+export function poolDraftsOf(
+  results: readonly PoolResult[],
+  checkedOn: string,
+): Record<string, unknown>[] {
   return results.flatMap((result) =>
     result.verdict === 'pass'
-      ? [{ ...result.asked, distractorIds: result.pool.map(({ entry }) => entry.id) }]
+      ? [
+          {
+            ...result.asked,
+            distractorIds: result.pool.map(({ entry }) => entry.id),
+            distractorsCheckedOn: checkedOn,
+          },
+        ]
       : [],
   );
 }
@@ -479,6 +488,8 @@ export async function writePoolsCommand(
       io: Io;
       concurrency?: number;
       known?: readonly PoolEntry[];
+      /** The day of the run, an ISO date, that each drafted pool carries as its `distractorsCheckedOn`. */
+      checkedOn: string;
     },
 ): Promise<number> {
   const before = writtenBefore(options.out);
@@ -502,7 +513,7 @@ export async function writePoolsCommand(
     const save = (results: readonly PoolResult[]) => {
       writeFileSync(
         join(options.out, `batch-${name}.json`),
-        `${JSON.stringify(poolDraftsOf(results), null, 2)}\n`,
+        `${JSON.stringify(poolDraftsOf(results, options.checkedOn), null, 2)}\n`,
       );
       writeFileSync(
         join(options.out, `batch-${name}.html`),

@@ -46775,6 +46775,10 @@
                                       "pattern": "^w_[a-z0-9]+$"
                                     }
                                   },
+                                  "distractorsCheckedOn": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -46901,6 +46905,10 @@
                                       "type": "string",
                                       "pattern": "^i_[a-z0-9]+$"
                                     }
+                                  },
+                                  "distractorsCheckedOn": {
+                                    "type": "string",
+                                    "format": "date"
                                   },
                                   "retired": {
                                     "type": "boolean",
@@ -47071,6 +47079,10 @@
                                       }
                                     ],
                                     "minItems": 3
+                                  },
+                                  "distractorsCheckedOn": {
+                                    "type": "string",
+                                    "format": "date"
                                   },
                                   "rarity": {
                                     "enum": [
@@ -48051,6 +48063,10 @@
                               "pattern": "^w_[a-z0-9]+$"
                             }
                           },
+                          "distractorsCheckedOn": {
+                            "type": "string",
+                            "format": "date"
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -48177,6 +48193,10 @@
                               "type": "string",
                               "pattern": "^i_[a-z0-9]+$"
                             }
+                          },
+                          "distractorsCheckedOn": {
+                            "type": "string",
+                            "format": "date"
                           },
                           "retired": {
                             "type": "boolean",
@@ -48347,6 +48367,10 @@
                               }
                             ],
                             "minItems": 3
+                          },
+                          "distractorsCheckedOn": {
+                            "type": "string",
+                            "format": "date"
                           },
                           "rarity": {
                             "enum": [

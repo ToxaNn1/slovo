@@ -386,9 +386,13 @@ describe('the build of a fixture Edition from its snapshot', () => {
   it('round-trips a full Correction: every field written to the pack comes back from the Core', async () => {
     const outFile = packPath();
     const authored = recordJson(fixtureDir('valid'), 'c_fx0001');
-    // The fixture must fill every Correction field, so a new field can't skip the pack.
+    // The fixture must fill every Correction field, so a new field can't skip the pack. But the
+    // day its Distractors were checked: it steers the next check only, so the pack never carries
+    // it (ADR 0232).
     expect(Object.keys(authored).toSorted()).toEqual(
-      Object.keys(CorrectionSchema.shape).toSorted(),
+      Object.keys(CorrectionSchema.shape)
+        .filter((field) => field !== 'distractorsCheckedOn')
+        .toSorted(),
     );
 
     build({ editionDir: fixtureDir('valid'), outFile });
@@ -494,11 +498,19 @@ describe('the build of a fixture Edition from its snapshot', () => {
     // and `apply-patch.test.ts` round-trips it too. And the aspect: only a verb has one, the
     // fixture's Word is a noun, and `apply-patch.test.ts` round-trips it too. And the Distractor
     // pool: it names 6 other Words, more than the fixture has, and `apply-patch.test.ts`
-    // round-trips it too.
+    // round-trips it too. And the day its wrong options were checked: it steers the next check
+    // only, so the pack never carries it (ADR 0232).
     expect(Object.keys(authored).toSorted()).toEqual(
       Object.keys(WordSchema.shape)
         .filter(
-          (field) => !['shortDefinition', 'replacedBy', 'aspect', 'distractorIds'].includes(field),
+          (field) =>
+            ![
+              'shortDefinition',
+              'replacedBy',
+              'aspect',
+              'distractorIds',
+              'distractorsCheckedOn',
+            ].includes(field),
         )
         .toSorted(),
     );

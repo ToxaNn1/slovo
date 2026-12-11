@@ -180,4 +180,15 @@ describe("a Correction's own Distractors", () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path[0]).toBe('distractors');
   });
+
+  it('takes the day they were checked and refuses a day that is not one', () => {
+    expect(CorrectionSchema.parse(coffee).distractorsCheckedOn).toBeUndefined();
+    expect(
+      CorrectionSchema.parse({ ...coffee, distractorsCheckedOn: '2026-12-11' })
+        .distractorsCheckedOn,
+    ).toBe('2026-12-11');
+    const result = CorrectionSchema.safeParse({ ...coffee, distractorsCheckedOn: '2026-13-40' });
+
+    expect(result.error?.issues[0]?.path[0]).toBe('distractorsCheckedOn');
+  });
 });

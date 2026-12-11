@@ -103,6 +103,20 @@ describe('a Word', () => {
     expect(issuesOf({ ...noun, distractorIds: pool }, WordOutputSchema)).toBeUndefined();
   });
 
+  it('takes the day its wrong options were checked, with or without a pool, and refuses a day that is not one', () => {
+    const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
+
+    expect(WordSchema.parse(noun).distractorsCheckedOn).toBeUndefined();
+    expect(
+      WordSchema.parse({ ...noun, distractorIds: pool, distractorsCheckedOn: '2026-12-11' })
+        .distractorsCheckedOn,
+    ).toBe('2026-12-11');
+    expect(issuesOf({ ...noun, distractorsCheckedOn: '2026-12-11' })).toBeUndefined();
+    expect(issuesOf({ ...noun, distractorsCheckedOn: '11.12.2026' })?.[0]?.[0]).toBe(
+      'distractorsCheckedOn',
+    );
+  });
+
   it('refuses a Distractor pool too short, too long, with repeats, with its own id or with another kind', () => {
     const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
 

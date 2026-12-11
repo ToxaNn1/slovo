@@ -4,6 +4,7 @@ import { CorrectionIdSchema } from './correction';
 import { OriginLanguageSchema } from './origin-language';
 import {
   distractorIdsSchema,
+  DistractorsCheckedOnSchema,
   hasNoRepeats,
   refuseOwnDistractor,
   RaritySchema,
@@ -124,6 +125,7 @@ const wordShape = (
     .refine(hasNoRepeats, 'Linked Correction ids must not repeat')
     .default([]),
   distractorIds: distractorIdsSchema(WordIdSchema),
+  distractorsCheckedOn: DistractorsCheckedOnSchema,
   retired: z.boolean().default(false),
   replacedBy: WordIdSchema.optional(),
 });
@@ -197,7 +199,8 @@ const wordRules = (
  * `correctionIds` links the Corrections the Word is the standard form for.
  *
  * `distractorIds` is the Word's Distractor pool: 6 to 10 other Words that
- * pick Rounds draw their wrong options from (ADR 0232).
+ * pick Rounds draw their wrong options from (ADR 0232). `distractorsCheckedOn`
+ * is the day they were last checked; a Word checked without a pool has none.
  *
  * `replacedBy` names the Word that replaces a Retired Word, another Word of
  * the Edition, so the reader's records move to it (ADR 0214); only a Retired

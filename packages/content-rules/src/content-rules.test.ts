@@ -1458,3 +1458,51 @@ describe("a Correction's own Distractors and rarity", () => {
     });
   });
 });
+
+describe("the day an Entry's wrong options were checked (ADR 0232)", () => {
+  const dates = { today, editionDate: '2026-11-08' };
+  const checkedOn = '2026-12-11';
+  const checked = fixtureSet({
+    w_fx0002: { distractorsCheckedOn: checkedOn },
+    i_fx0001: { distractorsCheckedOn: checkedOn },
+    c_fx0001: { distractorsCheckedOn: checkedOn },
+  });
+  /** The day the written record keeps once `changes` are written over the checked one. */
+  const dayAfter = (id: string, changes: Json, set = checked) => {
+    const written = checkWrite(
+      config,
+      set,
+      { kind: kindOf(id), id, fields: record(id, { distractorsCheckedOn: checkedOn, ...changes }) },
+      dates,
+    );
+    if (!written.parsed) throw new Error(JSON.stringify(written.refusals));
+    const { record: saved } = written;
+    if (saved.kind !== 'word' && saved.kind !== 'idiom' && saved.kind !== 'correction') {
+      throw new Error(`no checked day on a ${saved.kind}`);
+    }
+    return saved.entry.distractorsCheckedOn;
+  };
+
+  it('drops when a write changes what the check read and keeps the day it had', () => {
+    expect(dayAfter('w_fx0002', { lemma: 'інше' })).toBeUndefined();
+    expect(dayAfter('w_fx0002', { primaryDefinition: 'Зовсім інше значення.' })).toBeUndefined();
+    expect(dayAfter('w_fx0002', { extraDefinitions: ['Ще одне значення.'] })).toBeUndefined();
+    expect(dayAfter('i_fx0001', { expression: 'інший вираз' })).toBeUndefined();
+    expect(dayAfter('i_fx0001', { primaryDefinition: 'Зовсім інше значення.' })).toBeUndefined();
+    expect(dayAfter('c_fx0001', { standardEquivalents: ['інша форма'] })).toBeUndefined();
+  });
+
+  it('stays when a write leaves what the check read as it was', () => {
+    expect(dayAfter('w_fx0002', {})).toBe(checkedOn);
+    expect(dayAfter('w_fx0002', { etymology: 'Нова етимологія.' })).toBe(checkedOn);
+    expect(dayAfter('i_fx0001', { etymology: 'Нова етимологія.' })).toBe(checkedOn);
+    expect(dayAfter('c_fx0001', { explanation: 'Нове пояснення.' })).toBe(checkedOn);
+  });
+
+  it('stays when the write brings a check of its own, a new day or one the saved record lacked', () => {
+    expect(dayAfter('w_fx0002', { lemma: 'інше', distractorsCheckedOn: '2026-12-12' })).toBe(
+      '2026-12-12',
+    );
+    expect(dayAfter('w_fx0002', { lemma: 'інше' }, fixtureSet())).toBe(checkedOn);
+  });
+});

@@ -416,12 +416,23 @@ export function batchLine(
   ].join(' ');
 }
 
-/** The drafts of a batch: each record with its last set, an error left out. */
-export function draftsOf(results: readonly WriteResult[]): Record<string, unknown>[] {
+/**
+ * The drafts of a batch: each record with its last set, an error left out; a passed one also
+ * with the day it was checked (ADR 0232).
+ */
+export function draftsOf(
+  results: readonly WriteResult[],
+  checkedOn: string,
+): Record<string, unknown>[] {
   return results.flatMap((result) => {
     const set = lastSet(result);
     if (result.verdict === 'error' || set === undefined) return [];
-    return [{ ...result.target.record, distractors: set.map(({ text }) => text) }];
+    const distractors = set.map(({ text }) => text);
+    return [
+      result.verdict === 'pass'
+        ? { ...result.target.record, distractors, distractorsCheckedOn: checkedOn }
+        : { ...result.target.record, distractors },
+    ];
   });
 }
 
@@ -567,6 +578,8 @@ export async function writeDistractorsCommand(
     out: string;
     io: Io;
     concurrency?: number;
+    /** The day of the run, an ISO date, that each passed draft carries as its `distractorsCheckedOn`. */
+    checkedOn: string;
   },
 ): Promise<number> {
   const before = writtenBefore(options.out);
@@ -603,7 +616,7 @@ export async function writeDistractorsCommand(
     const save = (results: readonly WriteResult[]) => {
       writeFileSync(
         join(options.out, `batch-${name}.json`),
-        `${JSON.stringify(draftsOf(results), null, 2)}\n`,
+        `${JSON.stringify(draftsOf(results, options.checkedOn), null, 2)}\n`,
       );
       writeFileSync(join(options.out, `batch-${name}.html`), htmlPage(name, results, options));
     };
