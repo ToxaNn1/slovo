@@ -46768,7 +46768,7 @@
                                   },
                                   "distractorIds": {
                                     "type": "array",
-                                    "minItems": 6,
+                                    "minItems": 3,
                                     "maxItems": 10,
                                     "items": {
                                       "type": "string",
@@ -46899,7 +46899,7 @@
                                   },
                                   "distractorIds": {
                                     "type": "array",
-                                    "minItems": 6,
+                                    "minItems": 3,
                                     "maxItems": 10,
                                     "items": {
                                       "type": "string",
@@ -48056,7 +48056,7 @@
                           },
                           "distractorIds": {
                             "type": "array",
-                            "minItems": 6,
+                            "minItems": 3,
                             "maxItems": 10,
                             "items": {
                               "type": "string",
@@ -48187,7 +48187,7 @@
                           },
                           "distractorIds": {
                             "type": "array",
-                            "minItems": 6,
+                            "minItems": 3,
                             "maxItems": 10,
                             "items": {
                               "type": "string",

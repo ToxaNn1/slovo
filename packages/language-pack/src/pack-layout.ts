@@ -161,7 +161,7 @@ CREATE TABLE word_corrections (
 
 CREATE INDEX word_corrections_by_correction ON word_corrections (correction_id, word_id);
 
--- A Word's or an Idiom's Distractor pool, 6 to 10 other Entries of its kind or none (ADR 0232);
+-- A Word's or an Idiom's Distractor pool, 3 to 10 other Entries of its kind or none (ADR 0232);
 -- an id may name an Entry Retired since, which the Core drops. A build before it never reads the table.
 CREATE TABLE entry_distractors (
   entry_id TEXT NOT NULL REFERENCES entries (id),

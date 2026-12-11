@@ -1,5 +1,5 @@
 ---
-summary: The API is one oRPC contract that only grows within `/v1`, held by a committed description; admin inputs are strict and may narrow.
+summary: The API is one oRPC contract that only grows within `/v1`, held by a committed description; admin inputs are strict and may narrow; a change of a part no shipped build or update has read may be listed once in `UNSHIPPED_CHANGES`.
 ---
 
 # The API only grows within a version
@@ -33,3 +33,11 @@ Within a version the contract only grows:
 - **Strict output schemas**: rejected. An app would reject an answer the moment the backend added a field, which is exactly the change this ADR allows.
 - **A general OpenAPI diff tool, such as oasdiff, in CI**: rejected. It is a binary outside the workspace that would run only in CI, while the check runs in the contracts' tests on every machine, is tested through oRPC's own generator, and lists its changes in the words of this ADR.
 - **A snapshot test of the description**: rejected. It fails on an addition as on a removal, so updating it would hide a breaking change as easily as it records an addition.
+
+## Amendment of 2026-12-11: a part no app has read yet
+
+The owner's decision of the same day, for the Distractor pool's minimum of 3 (ADR 0232).
+
+- A change the rule calls breaking breaks no app when no build in the field and no update has the part it changes yet. Such a change, word for word as the rule names it, goes in `UNSHIPPED_CHANGES` of `breaking-changes.ts`, with the PR and the last build and update that prove it; the description then records it once.
+- The proof is the list of EAS builds and of updates: the part came in after the last of them.
+- An entry leaves the list once the change is on `main`; the list is empty most of the time.

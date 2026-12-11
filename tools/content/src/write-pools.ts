@@ -2,7 +2,7 @@
  * The writer of Words' and Idioms' Distractor pools (spec #2615 stage 4,
  * ADR 0232): per Entry, 20 candidates from the Core's own order, a writer
  * model keeps 6 to 10 by the rules (fewer, or none, when no more are good), and the blind solver, never the writer,
- * drops each kept one that could be right. Fewer than 6 left: the next 20.
+ * drops each kept one that could be right. Fewer than 6 left: the next 20; 3 to 5 once they run out still pass.
  * Each batch leaves a drafts file for `edit` and a БУЛО / СТАЛО page for the
  * owner's «так / ні».
  *
@@ -23,8 +23,13 @@ import type { Io } from './writes';
 /** An Entry a pool is written for, or one a pool may name. */
 export type PoolEntry = Word | Idiom;
 
-/** How many candidates the writer sees at a time, and the pool's bounds (ADR 0232). */
+/**
+ * How many candidates the writer sees at a time, and the pool's bounds (ADR 0232): the windows are
+ * read until the pool holds `POOL_LEAST`; once they run out, a pool of `POOL_SHORTEST` or more still
+ * passes, a short pool of a small group (place names, proverbs, adverbs).
+ */
 export const WINDOW = 20;
+export const POOL_SHORTEST = 3;
 export const POOL_LEAST = 6;
 export const POOL_MOST = 10;
 
@@ -254,7 +259,7 @@ function keptOf(text: string, window: readonly PoolEntry[]): Kept[] | undefined 
 
 const thrownText = (thrown: unknown) => (thrown instanceof Error ? thrown.message : String(thrown));
 
-/** Window by window: the writer keeps, the blind solver drops, until the pool holds 6. */
+/** Window by window: the writer keeps, the blind solver drops, until the pool holds 6; 3 to 5 when the windows run out. */
 async function writeOne(asked: PoolEntry, deps: Deps): Promise<PoolResult> {
   const windows: PoolWindow[] = [];
   let writerUsage = NO_USAGE;
@@ -331,6 +336,8 @@ async function writeOne(asked: PoolEntry, deps: Deps): Promise<PoolResult> {
       };
     }
   }
+  if (pool.length >= POOL_SHORTEST)
+    return { asked, windows, writerUsage, solverUsage, verdict: 'pass', pool };
   return { asked, windows, writerUsage, solverUsage, verdict: 'fail', pool };
 }
 

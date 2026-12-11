@@ -92,7 +92,7 @@ describe('a Word', () => {
     ]);
   });
 
-  it('takes a Distractor pool of 6 to 10 other Words, and reads a Word without one as before', () => {
+  it('takes a Distractor pool of 3 to 10 other Words, and reads a Word without one as before', () => {
     const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
 
     expect(WordSchema.parse({ ...noun, distractorIds: pool }).distractorIds).toEqual(pool);
@@ -120,8 +120,9 @@ describe('a Word', () => {
   it('refuses a Distractor pool too short, too long, with repeats, with its own id or with another kind', () => {
     const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
 
-    expect(issuesOf({ ...noun, distractorIds: pool.slice(1) })).toEqual([
-      ['distractorIds', 'Too small: expected array to have >=6 items'],
+    expect(issuesOf({ ...noun, distractorIds: pool.slice(0, 3) })).toBeUndefined();
+    expect(issuesOf({ ...noun, distractorIds: pool.slice(0, 2) })).toEqual([
+      ['distractorIds', 'Too small: expected array to have >=3 items'],
     ]);
     expect(
       issuesOf({ ...noun, distractorIds: [...pool, 'w_8', 'w_9', 'w_10', 'w_11', 'w_12'] }),

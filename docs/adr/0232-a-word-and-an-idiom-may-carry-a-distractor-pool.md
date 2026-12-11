@@ -1,5 +1,5 @@
 ---
-summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 6 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires; `distractorsCheckedOn` marks the day a Word's, an Idiom's or a Correction's wrong options were checked and a write that changes what the check read drops it; a batch is approved by the owner's yes on every flagged pool plus 30 random ones; a pool passes both game directions.
+summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 3 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires; `distractorsCheckedOn` marks the day a Word's, an Idiom's or a Correction's wrong options were checked and a write that changes what the check read drops it; a batch is approved by the owner's yes on every flagged pool plus 30 random ones; a pool passes both game directions.
 ---
 
 # A Word and an Idiom may carry a Distractor pool
@@ -28,3 +28,9 @@ The owner's decisions of the same day on the Distractor algorithm.
 - **The batch review.** A «БУЛО / СТАЛО» of pools shows every flagged pool (short, much dropped, failed) and 30 random ones of the rest; the owner's yes on that page is the yes on the whole batch (ADR 0146). The owner's «ні» on an option is kept as a pair never offered together.
 - **Target.** At most 2% of Rounds of each pick game with a bad wrong option, measured on a sample by a judge that is neither the writer nor the solver.
 - **The models run on the subscription** (`claude -p`), never the API, and only on the owner's command; no scheduled run.
+
+## Amendment of 2026-12-11: short pools
+
+- A pool holds 3 to 10 ids. `write-pools` still reads windows until the pool holds 6; once they run out, 3 to 5 good ones are a **short pool** and pass, flagged on the review page. A small group (place names, proverbs, adverbs) is expected to give one; it is no failure. Under 3 is `fail`.
+- A Round still takes three of the pool and fills from today's order when fewer are left, so a short pool asks the same as a full one.
+- The pool came in after the last build and update, so the lower minimum is listed in ADR 0031's `UNSHIPPED_CHANGES` once.

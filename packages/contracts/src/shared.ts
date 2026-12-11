@@ -55,14 +55,15 @@ export type Source = z.infer<typeof SourceSchema>;
 export const hasNoRepeats = (items: readonly unknown[]) => new Set(items).size === items.length;
 
 /**
- * A Word's or an Idiom's Distractor pool: 6 to 10 ids of other Entries of its
- * own kind, which pick Rounds draw three from (ADR 0232). The Entry's own id
+ * A Word's or an Idiom's Distractor pool: 3 to 10 ids of other Entries of its
+ * own kind, which pick Rounds draw three from (ADR 0232); fewer than 6 only
+ * when the check found no more good ones. The Entry's own id
  * is refused by the Entry's rules.
  */
 export function distractorIdsSchema(idSchema: z.ZodString) {
   return z
     .array(idSchema)
-    .min(6)
+    .min(3)
     .max(10)
     .refine(hasNoRepeats, 'Distractor ids must not repeat')
     .optional();

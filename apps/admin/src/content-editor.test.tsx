@@ -32,7 +32,7 @@ function edits(...answers: (() => AdminApiOutputs['content']['edit'] | Refusal)[
 const OUTSIDE_METERS = { ignore: '[aria-hidden="true"] *, script, style' };
 
 /** The field of a Word's or an Idiom's Distractor pool (ADR 0232). */
-const POOL_LABEL = 'Пул хибних варіантів (6–10 id)';
+const POOL_LABEL = 'Пул хибних варіантів (3–10 id)';
 
 /** Opens the Word of the list in its editor. */
 async function openWord() {

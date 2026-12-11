@@ -9,8 +9,12 @@ import { breakingChanges } from './breaking-changes';
 import { procedure } from './procedure';
 
 /** What a change of the contract from `before` to `after` breaks for an app in the field. */
-async function changesFrom(before: AnyContractRouter, after: AnyContractRouter) {
-  return breakingChanges(await describeApi(before), await describeApi(after));
+async function changesFrom(
+  before: AnyContractRouter,
+  after: AnyContractRouter,
+  unshipped?: readonly string[],
+) {
+  return breakingChanges(await describeApi(before), await describeApi(after), unshipped);
 }
 
 /** A contract of one procedure, `POST /v1/things`, built from its parts. */
@@ -585,5 +589,22 @@ describe('a change of the description', () => {
 
     expect(breakingChanges(header({}), header({}))).toEqual([]);
     expect(breakingChanges(header({ maxLength: 10 }), header({ maxLength: 5 }))).toEqual([]);
+  });
+});
+
+describe('a change no build in the field could read (ADR 0031)', () => {
+  const pool = (least: number) =>
+    thingContract({ output: z.object({ id: z.string(), ids: z.array(z.string()).min(least) }) });
+  const looser = 'POST /v1/things: 200 body.ids changes its minItems from 6 to 3';
+
+  it('breaks nothing when the change is one listed as unshipped', async () => {
+    expect(await changesFrom(pool(6), pool(3))).toEqual([looser]);
+    expect(await changesFrom(pool(6), pool(3), [looser])).toEqual([]);
+  });
+
+  it('still breaks every change the list does not name word for word', async () => {
+    expect(await changesFrom(pool(6), pool(2), [looser])).toEqual([
+      'POST /v1/things: 200 body.ids changes its minItems from 6 to 2',
+    ]);
   });
 });

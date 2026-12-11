@@ -50,7 +50,7 @@
  * (./write-distractors.ts); it writes drafts and a БУЛО / СТАЛО page per
  * batch and changes no content. `write-pools` writes Words' and Idioms'
  * Distractor pools from the Core's own order of candidates, a writer keeping
- * 6 to 10 and the blind solver dropping each that could be right
+ * 6 to 10 (3 to 5 once the candidates run out) and the blind solver dropping each that could be right
  * (./write-pools.ts); it too writes drafts and a БУЛО / СТАЛО page per batch
  * and changes no content. All three ask the models through the Claude
  * subscription (`claude -p`), or with `--via api` on `$ANTHROPIC_API_KEY`
