@@ -728,6 +728,57 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     total: 51,
   },
+  analyticsPickChoices: {
+    modes: [
+      { mode: 'guess-word', rounds: 1840, rightPercent: 71 },
+      { mode: 'correction', rounds: 960, rightPercent: 64 },
+      { mode: 'origin', rounds: 310, rightPercent: 58 },
+    ],
+    likelyRight: [
+      {
+        editionId: 'uk',
+        mode: 'correction',
+        entryId: 'c_0ci49m',
+        entryKind: 'correction',
+        entryLabel: 'черго́вий',
+        option: 'own-2',
+        optionText: 'позачерговий у будь-якому разі',
+        rounds: 34,
+        shows: 34,
+        picks: 17,
+        rightPicks: 12,
+      },
+    ],
+    notWorking: [
+      {
+        editionId: 'uk',
+        mode: 'guess-word',
+        entryId: 'w_00g2ap',
+        entryKind: 'word',
+        entryLabel: 'кракелюр',
+        option: 'w_009orq',
+        optionText: 'обруч',
+        rounds: 140,
+        shows: 120,
+        picks: 2,
+        rightPicks: 101,
+      },
+      {
+        editionId: 'uk',
+        mode: 'origin',
+        entryId: 'w_gone00',
+        entryKind: null,
+        entryLabel: null,
+        option: 'trk',
+        optionText: null,
+        rounds: 64,
+        shows: 64,
+        picks: 1,
+        rightPicks: 50,
+      },
+    ],
+    fetchedAt: '2026-12-11T09:00:00.000Z',
+  },
   analyticsOnboardingChoices: {
     funnel: {
       steps: [

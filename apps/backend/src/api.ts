@@ -167,6 +167,7 @@ export function createApiHandler({
         editions,
         served,
         contentWrites,
+        liveEntries: contentStore.entries,
         illustrations,
         mailer,
         development,

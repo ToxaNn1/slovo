@@ -344,3 +344,12 @@ export function controlName(
 
 const quoted = (kind: string, name: string | undefined) =>
   name === undefined ? undefined : `${kind} «${name}»`;
+
+/** The pick Rounds `pickAnswered` names outside a Game Mode, as the Власник reads them. */
+const PICK_MODES: Readonly<Record<string, string>> = {
+  'yesterday-quiz': 'Квіз про вчорашнє слово',
+  'due-quiz': 'Перевір себе',
+};
+
+/** The name of a `pickAnswered` mode that is not a Game Mode; none for a Game Mode's id. */
+export const pickModeName = (mode: string): string | undefined => PICK_MODES[mode];

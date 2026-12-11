@@ -211,7 +211,9 @@ test('opening a tab reads only that tab', async () => {
   reads.length = 0;
   const games = await openTab(user, 'Ігри');
   await games.findByRole('figure', { name: 'Ігри' });
-  expect(reads).toEqual(['/editions/all/analytics/games']);
+  expect(new Set(reads)).toEqual(
+    new Set(['/editions/all/analytics/games', '/editions/all/analytics/pick-choices']),
+  );
 
   reads.length = 0;
   const onboarding = await openTab(user, 'Онбординг і налаштування');

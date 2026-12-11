@@ -103,6 +103,7 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
       'analyticsOnboardingChoices',
       fixtures.analyticsOnboardingChoices,
     ),
+    analyticsPickChoices: handlerOf('analyticsPickChoices', fixtures.analyticsPickChoices),
     variantResults: handlerOf('variantResults', fixtures.variantResults),
     readerCounts: handlerOf('readerCounts', fixtures.readerCounts),
     landingVisits: handlerOf('landingVisits', fixtures.landingVisits),

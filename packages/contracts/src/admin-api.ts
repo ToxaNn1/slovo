@@ -67,6 +67,8 @@ export {
   FAVORITES_ADDS_PER_WEEK,
   COLLECTION_LINKS_PAGE_SIZE,
   type AnalyticsOnboardingChoices,
+  type AnalyticsPickChoices,
+  type SuspectDistractor,
   type GameModeCounts,
   type ScreenTaps,
   type ReaderCounts,

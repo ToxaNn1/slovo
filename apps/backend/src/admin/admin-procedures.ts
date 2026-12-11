@@ -20,6 +20,7 @@ import type {
   UsdRates,
 } from '@slovo/server-core';
 
+import type { LiveEntries } from '../analytics/pick-choice-names';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
 import type { ContentQueue } from '../content/content-queue';
 import type { ContentWrites } from '../content/content-writes';
@@ -49,6 +50,8 @@ export interface AdminDependencies {
   /** The Editions the backend serves, as the admin lists them. */
   readonly served: readonly Edition[];
   readonly contentWrites: ContentWrites;
+  /** The live Entries of an Edition by their ids, which «Вибір відповіді» names its rows from. */
+  readonly liveEntries: LiveEntries;
   readonly illustrations: Illustrations;
   readonly mailer: Mailer;
   readonly development: DevelopmentOverview;
@@ -90,6 +93,7 @@ export function adminProcedures({
   editions,
   served,
   contentWrites,
+  liveEntries,
   illustrations,
   mailer,
   development,
@@ -126,7 +130,7 @@ export function adminProcedures({
     ...studioProcedures({ studio }),
     status: os.status.handler(() => ({ on: true as const })),
     ...switchesProcedures({ editions }),
-    ...analyticsProcedures({ analytics, landingVisits, served, editions }),
+    ...analyticsProcedures({ analytics, landingVisits, served, editions, liveEntries }),
     ...editionsProcedures({ served }),
     services: servicesProcedures({
       store: services,

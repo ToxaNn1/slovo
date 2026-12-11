@@ -9,6 +9,9 @@ import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
 import {
   markKey,
   notificationHourKey,
+  pickChoiceKey,
+  pickModeKey,
+  pickOptionKey,
   retentionKey,
   settingKey,
   type AnalyticsQuery,
@@ -396,6 +399,19 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
         values,
       };
     }
+    case 'pickOptionShows':
+      // One row per option shown: the event's `options`, a JSON array of keys, joined out.
+      return {
+        sql: `SELECT ${pickOptionKey.hogQl('option')} AS key, count() AS times FROM events ARRAY JOIN JSONExtract(ifNull(toString(properties.${P.options}), '[]'), 'Array(String)') AS option WHERE event = '${E.pickAnswered}' AND ${inPeriod} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
+        values: { ...values, limit: query.limit },
+      };
+    case 'pickChoices':
+      return mostOf(E.pickAnswered, pickChoiceKey.hogQl(), query.limit);
+    case 'pickRounds':
+      return {
+        sql: `SELECT ${pickModeKey.hogQl()} AS key, count() FROM events WHERE event = '${E.pickAnswered}' AND ${inPeriod} GROUP BY key ORDER BY key`,
+        values,
+      };
     case 'notificationHours':
       return {
         sql: `SELECT ${notificationHourKey.hogQl()} AS key, count() FROM events WHERE event = '${E.settingChanged}' AND properties.${P.setting} IN (${notificationHourKey.settings.map((setting) => `'${setting}'`).join(', ')}) AND ${inPeriod} GROUP BY key ORDER BY key`,

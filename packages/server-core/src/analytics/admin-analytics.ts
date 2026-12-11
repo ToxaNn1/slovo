@@ -50,6 +50,7 @@ import {
   SETTING_ROWS,
   type OnboardingChoices,
 } from './onboarding-choices';
+import { pickChoicesOf, type PickChoices } from './pick-choices';
 
 /** How long a PostHog answer is kept before it is read again (spec #1709). */
 export const POSTHOG_FRESH_FOR_MS = 10 * 60_000;
@@ -92,6 +93,9 @@ const WORDS_NOT_FOUND = 100;
 /** How many Entries of each use, and how many hardest Words, «Вміст» names. */
 const TOP_ENTRIES = 10;
 
+/** How many option rows each read of the pick Rounds' choices reads from PostHog, the most first. */
+const PICK_ROWS = 10_000;
+
 /** The Game answers a Word needs in the period to be among the hardest. */
 const HARDEST_MIN_ANSWERS = 10;
 
@@ -121,6 +125,8 @@ export interface AdminAnalytics {
   content(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsContent>;
   /** The onboarding funnel, the settings chosen and the NPS, for «Онбординг і налаштування». */
   onboardingChoices(scope: AnalyticsScope): Promise<PostHogRead<OnboardingChoices>>;
+  /** Each mode's pick Rounds and the Distractors the players' choices mark, for «Вибір відповіді». */
+  pickChoices(scope: AnalyticsScope): Promise<PostHogRead<PickChoices>>;
   /** The questionnaire answers counted, for «Онбординг і налаштування». */
   onboarding(editionIds: readonly string[], period: AnalyticsPeriod): Promise<AnalyticsOnboarding>;
   readers(editionIds: readonly string[], period: AnalyticsPeriod): Promise<ReaderCounts>;
@@ -462,6 +468,16 @@ export function createAdminAnalytics({
           nps: npsOf(nps),
           notificationHours: notificationHoursOf(hours),
         };
+      }),
+
+    pickChoices: (scope) =>
+      guarded(async (rows) => {
+        const [shows, choices, rounds] = await Promise.all([
+          rows({ kind: 'pickOptionShows', ...scope, limit: PICK_ROWS }),
+          rows({ kind: 'pickChoices', ...scope, limit: PICK_ROWS }),
+          rows({ kind: 'pickRounds', ...scope }),
+        ]);
+        return pickChoicesOf({ shows, choices, rounds });
       }),
 
     async onboarding(editionIds, period) {

@@ -7,9 +7,13 @@ import type {
   PostHogRead,
 } from '@slovo/server-core';
 
+import { namedDistractors, type LiveEntries } from '../analytics/pick-choice-names';
 import { countriesOf, timeZonesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
 import { adminImplementer } from './admin-procedures-parts';
+
+/** The most Distractors each list of «Вибір відповіді» names. */
+const PICK_SUSPECTS = 100;
 
 /** The period an Аналітика read covers, from its input. */
 const periodOf = ({ from, to }: { from: string; to: string }) => ({ from, to });
@@ -20,6 +24,7 @@ export function analyticsProcedures({
   landingVisits,
   served,
   editions,
+  liveEntries,
 }: {
   readonly analytics: AdminAnalytics;
   readonly landingVisits: LandingVisitsReader;
@@ -27,8 +32,13 @@ export function analyticsProcedures({
   readonly served: readonly Edition[];
   /** The Editions' Feature Switches, whose A/B Rules an anonymous reader's page reads. */
   readonly editions: EditionRegistry;
+  /** The live content «Вибір відповіді» names its Entries and options from. */
+  readonly liveEntries: LiveEntries;
 }) {
   const os = adminImplementer();
+  const originLanguages = new Map(
+    served.map(({ config }) => [config.id, config.originLanguages] as const),
+  );
 
   /** The Editions an Аналітика read sums: the one named, or every Edition served for `all`. */
   function editionIdsOf(editionId: string, errors: { NOT_FOUND: () => Error }): string[] {
@@ -152,6 +162,16 @@ export function analyticsProcedures({
         marksByCategory: named(categories, contentUse.marksByCategory),
         pronunciationsByNarratorVoice: named(voices, contentUse.pronunciationsByNarratorVoice),
       };
+    }),
+
+    analyticsPickChoices: os.analyticsPickChoices.handler(async ({ input, errors }) => {
+      const choices = await postHogTab(analytics.pickChoices(scopeOf(input, errors)), errors);
+      const named = { liveEntries, originLanguages };
+      const [likelyRight, notWorking] = await Promise.all([
+        namedDistractors(choices.likelyRight.slice(0, PICK_SUSPECTS), named),
+        namedDistractors(choices.notWorking.slice(0, PICK_SUSPECTS), named),
+      ]);
+      return { ...choices, likelyRight, notWorking };
     }),
 
     variantResults: os.variantResults.handler(({ input, errors }) =>

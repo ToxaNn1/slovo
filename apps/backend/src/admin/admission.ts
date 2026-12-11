@@ -98,6 +98,7 @@ const ADMISSION = {
   analyticsSearchNotFound: read(PEOPLE),
   collectionLinks: read(PEOPLE),
   analyticsOnboardingChoices: read(PEOPLE),
+  analyticsPickChoices: read(PEOPLE),
   variantResults: read(PEOPLE),
   readerCounts: read(PEOPLE),
   landingVisits: read(PEOPLE),
