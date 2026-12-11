@@ -143,6 +143,18 @@ describe('a Word with a Distractor pool', () => {
       expect(distractorsOf(round, answer.id)).not.toContain(synonym.id);
   });
 
+  it('never offers a pool Word of another part of speech, which its form would give away', () => {
+    const verb = noun('бігати', { partOfSpeech: 'verb', aspect: 'imperfective' });
+    const mixed = noun('фура', { distractorIds: [verb.id, ...ids(pooled)] });
+    const all = [mixed, ...near, ...pooled, verb];
+
+    for (const round of guessWordRounds(mixed, all))
+      expect(distractorsOf(round, mixed.id)).not.toContain(verb.id);
+    for (const round of wordMeaningRounds(mixed, all))
+      expect(distractorsOf(round, mixed.id)).not.toContain(verb.id);
+    for (const quiz of quizzes(mixed, all.slice(1))) expect(quiz?.keys).not.toContain(verb.id);
+  });
+
   it('is asked as before when none of its pool is left', () => {
     const gone = {
       ...answer,
