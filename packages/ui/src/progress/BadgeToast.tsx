@@ -11,6 +11,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { badgeToast, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { REDUCED_FADE } from '../primitives/timing';
+import { shortWordsHeld } from '../primitives/unwidowed';
 
 /**
  * A Badge earned during a Game (board 10.7): a toast on the
@@ -77,7 +78,7 @@ export function BadgeToast({
           {...voice}
           style={[typeStyle('badgeToastName', tokens), { color: colors.background }]}
         >
-          {name}
+          {shortWordsHeld(name)}
         </Text>
         <Text
           {...roleTextSize('badgeToastLine')}

@@ -117,6 +117,26 @@ describe('BadgeGrid', () => {
     expect(screen.getByTestId('badge-level-5-status')).toHaveTextContent('Not yet');
   });
 
+  it('holds a one-letter word of a card name to the next word, so it never ends a line', async () => {
+    const victory: BadgeGridItem = { ...levelFive, id: 'first-fix', name: 'Won a hard round' };
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <BadgeGrid
+          families={families}
+          badges={[victory]}
+          size="screen"
+          statusOf={() => 'Not yet'}
+          conditionOf={() => 'Condition'}
+          onPress={() => undefined}
+        />
+      </EditionProvider>,
+    );
+    // As drawn, not normalized: a normalizer reads the no-break space as a space.
+    const asIs = { normalizer: (text: string) => text };
+    expect(screen.getAllByText('Won a\u00a0hard round', asIs).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Won a hard round', asIs)).toBeNull();
+  });
+
   it('writes no name under the marks of the Profile', async () => {
     await draw(() => undefined);
     expect(screen.getByTestId('badge-streak-3-mark-symbol')).toHaveTextContent('3');

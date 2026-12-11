@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
 /** The toast of a Badge earned during a Game. */
-async function draw(scheme: 'light' | 'dark' = 'light') {
+async function draw(scheme: 'light' | 'dark' = 'light', name = 'A week') {
   await render(
     <SafeAreaProvider initialMetrics={IPHONE_16}>
       <TokensProvider tokens={coreTokens} colorScheme={scheme}>
@@ -22,7 +22,7 @@ async function draw(scheme: 'light' | 'dark' = 'light') {
               shape="hexagon"
               tone="ink"
               symbol="7"
-              name="A week"
+              name={name}
               line="A new Badge, yours for good."
             />
           </ReduceMotionProvider>
@@ -39,6 +39,14 @@ const IPHONE_16 = {
 };
 
 describe('BadgeToast', () => {
+  it('holds a one-letter word of the name to the next word, so it never ends a line', async () => {
+    await draw('light', 'Won a hard round');
+    // As drawn, not normalized: a normalizer reads the no-break space as a space.
+    const asIs = { includeHiddenElements: true, normalizer: (text: string) => text };
+    expect(screen.getByText('Won a\u00a0hard round', asIs)).toBeOnTheScreen();
+    expect(screen.queryByText('Won a hard round', asIs)).toBeNull();
+  });
+
   it('shows the Badge’s mark, its name and the line, and takes no touch', async () => {
     await draw();
     // VoiceOver hears the toast once, from its announcement, so the toast itself is hidden.
