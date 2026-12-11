@@ -991,6 +991,7 @@ export const FIXTURES: AdminApiOutputs = {
     rollback: { contentVersion: 3, retired: ['w_a1'], restored: ['w_b2'], skipped: ['w_c3'] },
     publishBatch: { contentVersion: 3, published: ['w_a1'], skipped: ['i_b2'], returned: ['w_c3'] },
     rejectBatch: { returned: ['w_a1', 'i_b2', 'w_c3'] },
+    withdrawDrafts: { returned: ['w_c3'], closed: false },
     editDraft: { id: 'w_a1' },
     flags: {
       flags: [

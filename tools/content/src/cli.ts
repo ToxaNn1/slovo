@@ -19,6 +19,7 @@
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
+ *   pnpm content dedupe words --edition <id> [--apply]
  *
  * `add`, `edit`, `retire` and `flag` open one batch per run, `--description`
  * saying what it is about on its card in the Content queue, and print the
@@ -52,6 +53,8 @@
  * pick, source, verify, the model step, the gate and one held Batch per
  * chunk, until `--target` Words are held; it reads `SLOVO_AGENT_TOKEN` and
  * `SLOVO_API_URL` from `~/projects/SLOVO/.env` when the environment lacks them.
+ * `dedupe words` finds the Word drafts of the held Batches that an earlier
+ * Batch already holds and, with `--apply`, withdraws them (./dedupe.ts).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -107,6 +110,7 @@ import {
   crossReferencePrefilter,
   type ConveyorResult,
 } from './conveyor';
+import { dedupeWords } from './dedupe';
 import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
@@ -134,6 +138,7 @@ const USAGE = [
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
   '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
   '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
+  '       pnpm content dedupe words --edition <id> [--apply]',
 ].join('\n');
 
 const terminal: Io = {
@@ -194,6 +199,7 @@ async function main(): Promise<number> {
       rarity: { type: 'string' },
       letters: { type: 'string' },
       exclude: { type: 'string', multiple: true },
+      apply: { type: 'boolean' },
     },
   });
   const [command, ...rest] = positionals;
@@ -286,6 +292,14 @@ async function main(): Promise<number> {
         terminal.problem(line);
       },
     });
+  }
+  if (command === 'dedupe' && rest.length === 1 && rest[0] === 'words') {
+    const api = apiFromEnv((line) => {
+      terminal.problem(line);
+    });
+    return api === undefined
+      ? 1
+      : dedupeWords(api, { editionId, apply: values.apply === true }, terminal);
   }
   const [kindName, ...args] = rest;
   const kind = recordKind(kindName);

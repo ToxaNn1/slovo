@@ -2,7 +2,7 @@ import type { AlertSettings } from '@slovo/server-core';
 
 import type { ContentQueue } from '../content/content-queue';
 import type { ContentWrites } from '../content/content-writes';
-import { personOf, readsEveryBatch } from './admission';
+import { actorOf, personOf, readsEveryBatch } from './admission';
 import { refusalOf } from './admin-procedures-content';
 import { adminImplementer } from './admin-procedures-parts';
 
@@ -60,6 +60,17 @@ export function contentQueueProcedures({
       const rejected = await batches.reject(email, input.batchId, input.reason);
       if (!rejected.ok) throw errors.NOT_FOUND();
       return { returned: rejected.returned };
+    }),
+    withdrawDrafts: queue.withdrawDrafts.handler(async ({ context, input, errors }) => {
+      const withdrawn = await batches.withdrawDrafts(
+        actorOf(context.caller),
+        input.batchId,
+        input.records,
+        input.reason,
+      );
+      if (!withdrawn.ok) throw errors.NOT_FOUND();
+      const { ok: _ok, ...answer } = withdrawn;
+      return answer;
     }),
     editDraft: queue.editDraft.handler(async ({ context, input, errors }) => {
       // Only the owner edits a Draft (ADR 0220): personOf refuses an Агент token.

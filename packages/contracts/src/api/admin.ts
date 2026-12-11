@@ -1506,6 +1506,26 @@ const contentQueueContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ batchId: BatchIdSchema, reason: ReasonSchema }))
     .output(z.object({ returned: z.array(z.string()) })),
+  withdrawDrafts: procedure
+    .route({
+      method: 'POST',
+      path: `${queuePath}/batches/{batchId}/withdraw`,
+      summary: 'Returns the named Drafts of a held Batch before it is published',
+      description:
+        "The Агент withdraws from its own held Batch, an Admin user from any: each named Draft still held returns, as an unticked one does on a publish; a name not held is left out of `returned`. The Batch closes once it holds no Draft. A Batch not held, closed or another Агент's is NOT_FOUND.",
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .input(
+      z.strictObject({
+        batchId: BatchIdSchema,
+        records: z
+          .array(z.strictObject({ kind: ContentRecordKindSchema, id: z.string().min(1).max(200) }))
+          .max(10_000),
+        reason: ReasonSchema,
+      }),
+    )
+    .output(z.object({ returned: z.array(z.string()), closed: z.boolean() })),
   editDraft: procedure
     .route({
       method: 'PUT',

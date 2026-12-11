@@ -3,14 +3,16 @@ import type { Actor } from '@slovo/server-core';
 
 import { actionLog, contentDrafts } from '../database/schema';
 import { toJson } from './content-records';
-import { Refused, staleAt, type WriteRefusal } from './content-write';
+import { Refused, staleAt, type WriteRefusal, type Writer } from './content-write';
 import {
   adminActor,
+  authorOf,
   draftChange,
   draftKey,
   endBatch,
   heldDrafts,
   lockedBatch,
+  whoOf,
   type BatchDependencies,
 } from './batches-parts';
 
@@ -124,6 +126,53 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   }
 
   /**
+   * Returns the named Drafts of a held Batch, still held, before it is
+   * published: the Агент from its own Batch, an Admin user from any. The
+   * Batch closes once it holds no Draft.
+   */
+  async function withdrawDrafts(
+    writer: Writer,
+    batchId: string,
+    named: readonly { readonly kind: RecordKind; readonly id: string }[],
+    reason: string,
+  ) {
+    const chosen = new Set(named.map(({ kind, id }) => `${kind} ${id}`));
+    return db.transaction(async (tx) => {
+      const locked = await lockedBatch(tx, batchId, true);
+      if (
+        locked === undefined ||
+        editions.find(locked.batch.editionId) === undefined ||
+        (writer.kind === 'agent' && locked.batch.changedBy !== authorOf(writer))
+      ) {
+        return { ok: false } as const;
+      }
+      const now = clock.now();
+      const held = await heldDrafts(tx, batchId);
+      const withdrawn = held.filter(({ kind, id }) => chosen.has(`${kind} ${id}`));
+      for (const { kind, id } of withdrawn) {
+        await tx
+          .update(contentDrafts)
+          .set({ outcome: 'returned' })
+          .where(draftKey(batchId, kind, id));
+      }
+      const returned = withdrawn.map(({ id }) => id);
+      const closed = withdrawn.length === held.length;
+      if (closed) await endBatch(tx, batchId, now);
+      await tx.insert(actionLog).values({
+        who: whoOf(writer),
+        at: now,
+        what: 'content.draft.withdraw',
+        before: { batchId },
+        after: { returned, closed },
+        reason,
+        editionId: locked.batch.editionId,
+        batchId,
+      });
+      return { ok: true, returned, closed } as const;
+    });
+  }
+
+  /**
    * Replaces the fields of a held Batch's Draft, checked as a write against
    * the live content with the Batch's other Drafts; it stays unpublished.
    */
@@ -183,5 +232,5 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
     }
   }
 
-  return { publishBatch, rejectBatch, editDraft };
+  return { publishBatch, rejectBatch, withdrawDrafts, editDraft };
 }
