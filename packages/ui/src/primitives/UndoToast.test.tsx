@@ -16,7 +16,9 @@ import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
-import { space } from '../tokens';
+import { roleSize, space } from '../tokens';
+import { layOutRoom, measureLines } from './text-fit.testing';
+import { widthScale } from './TextFit';
 
 const haptics: Haptics = {
   selection: jest.fn(),
@@ -286,6 +288,26 @@ describe('UndoToast', () => {
     });
 
     expect(screen.getByTestId('undo-toast')).toHaveStyle({ left: 12, width: 366 });
+  });
+
+  it('shrinks a long stressed Word to its line rather than break inside it (QA 10.12)', async () => {
+    // QA 10.12: on the iPhone SE a long stressed Word in «» broke mid-word before its last letter.
+    const message = '«magnani\u0301mity» hidden';
+    await renderOpeners({ message, onUndo: jest.fn() });
+    await fireEvent.press(screen.getByTestId(`open-${message}`));
+
+    const shown = screen.getByTestId('undo-toast-message');
+    const line = shown.parent;
+    if (line === null) throw new Error('The message has no line around it');
+    await layOutRoom(line, 100);
+    await measureLines(
+      screen.getByTestId('undo-toast-message-words', { includeHiddenElements: true }),
+      [150, 80],
+    );
+
+    expect(shown).toHaveStyle({ fontSize: roleSize('toast').fontSize * widthScale(100, 150) });
+    expect(shown).toHaveTextContent(message);
+    expect(screen.getByLabelText(message)).toBeOnTheScreen();
   });
 
   it('undoes what just happened and closes', async () => {

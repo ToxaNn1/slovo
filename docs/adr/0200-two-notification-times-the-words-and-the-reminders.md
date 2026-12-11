@@ -1,5 +1,5 @@
 ---
-summary: Notifications have exactly two Notification times under one switch «Сповіщення»: «Слово» (the Word of the Day, default 09:00) and «Нагадування» (the evening notification, default 19:00), the Reminder always after the Word; no time is added or removed; off stores an empty list and keeps the times it took away, and on brings them back, else the Edition's defaults (amended 07.12, B-21); a stored list reads as the Word at its first time and the Reminder at its last, so lists kept before stay valid; the onboarding's time becomes the Word's, with the default Reminder when it comes later.
+summary: Notifications have exactly two Notification times under one switch «Сповіщення»: «Слово» (the Word of the Day, default 09:00) and «Нагадування» (the evening notification, default 19:00), the Reminder always after the Word; no time is added or removed; off stores an empty list and keeps the times it took away, and on brings them back, else the Edition's defaults (amended 07.12, B-21); a stored list reads as the Word at its first time and the Reminder at its last, so lists kept before stay valid; the onboarding's time becomes the Word's, with the default Reminder when it comes later (superseded by 0230: the Word's alone, no Reminder).
 ---
 
 # Two Notification times: the Word's and the Reminder's

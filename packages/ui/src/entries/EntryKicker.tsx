@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -47,19 +48,32 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
 }
 
 /**
+ * The least share of its size a card kicker shrinks to beside the corner
+ * tiles; one that would need more drops whole under them, where the line is
+ * the card's width.
+ */
+const KICKER_BESIDE_FLOOR = 0.8;
+
+/**
  * A kicker in ink capitals over a card, as XSwipeV's «КАТЕГОРІЯ · … · 2 З 4»:
- * the card's place in a Category's or a Curated Collection's Feed. It wraps
- * only before a «·», so a dot never ends a line and a part such as the
- * Category's name «Природа і погода» stays on one line; a part wider than the
- * line shrinks to fit it. VoiceOver reads it as one.
+ * the card's place in a Category's or a Curated Collection's Feed. It keeps
+ * one line (QA 10.12: wrapped, it took three lines on the iPhone SE, each
+ * opening with «·»), shrinking as a whole to fit it. Beside the corner tiles,
+ * a kicker that would shrink below `KICKER_BESIDE_FLOOR` tells its row, which
+ * drops it under them. VoiceOver reads it as one.
  */
 export function CardKicker({ text, testID }: { text: string; testID: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
-  const parts = kickerParts(text);
-  // Every part shrinks by the share its widest one needs to fit the line.
+  const reportTight = usePlateFit();
+  // The no-break spaces keep a dot with the part after it, should iOS ever wrap the line.
+  const line = kickerParts(text).join('');
   const { scale, onRoomLayout, onMeasureLayout } = useTextFit(text);
-  const settled = scale !== undefined;
+  const tight = reportTight !== undefined && scale !== undefined && scale < KICKER_BESIDE_FLOOR;
+  useEffect(() => {
+    if (tight) reportTight();
+  }, [tight, reportTight]);
+  const settled = scale !== undefined && !tight;
   const base = typeStyle('cardKicker', tokens);
   const look = [base, { color: tokens.colors.ink }];
   const sized = {
@@ -75,27 +89,26 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
         accessibilityLabel={text}
         {...voice}
         onLayout={onRoomLayout}
-        style={[styles.parts, kickerLevel]}
+        style={kickerLevel}
       >
-        {parts.map((part, index) => (
-          <DigitText
-            {...roleTextSize('cardKicker')}
-            key={index}
-            style={[look, sized, styles.part, !settled && styles.hidden]}
-          >
-            {part}
-          </DigitText>
-        ))}
+        <DigitText
+          {...roleTextSize('cardKicker')}
+          testID={`${testID}-text`}
+          numberOfLines={1}
+          style={[look, sized, !settled && styles.hidden]}
+        >
+          {line}
+        </DigitText>
       </View>
-      {/* Each part at its full width on a line of its own, which tells how far to shrink. */}
+      {/* The whole kicker at its full size on one line, which tells how far to shrink. */}
       <UnseenMeasure>
         <DigitText
           {...roleTextSize('cardKicker')}
-          testID={`${testID}-parts`}
+          testID={`${testID}-line`}
           onTextLayout={onMeasureLayout}
           style={look}
         >
-          {parts.join('\n')}
+          {line}
         </DigitText>
       </UnseenMeasure>
     </View>
@@ -135,8 +148,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: entryCardFrame.kindPlate.paddingHorizontal,
     transform: [{ skewX: entryCardFrame.kindPlate.skew }],
   },
-  parts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },
-  // A part keeps its width and wraps to the next line whole; only one wider than the line shrinks.
-  part: { flexShrink: 0, maxWidth: '100%' },
   hidden: { opacity: 0 },
 });

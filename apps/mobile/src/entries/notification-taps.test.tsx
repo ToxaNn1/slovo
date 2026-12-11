@@ -2,7 +2,8 @@ import { describe, expect, it, jest } from '@jest/globals';
 import type { NotificationKind } from '@slovo/core';
 import { router, Tabs, useLocalSearchParams, useRouter } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { renderRoutes, sendLink } from '../shell/test-render';
+import { renderApp as renderInApp } from '../shell/test-app';
+import { sendLink } from '../shell/test-render';
 import { Pressable, Text } from 'react-native';
 
 import EntryLayout from '../app/entry/_layout';
@@ -99,7 +100,20 @@ async function renderApp(
   }: { replaceOpenEntry?: boolean; onOpened?: (kind: NotificationKind) => void } = {},
 ) {
   const widgetLinks = createLinkRelay();
-  const app = await renderRoutes(
+  const nativeIntent = {
+    redirectSystemPath: createOutsideLinks({
+      domain: 'slovo.example',
+      editionId: 'uk',
+      widgetLinkKey: () => Promise.resolve(WIDGET_LINK_KEY),
+      appIntents: { on: () => Promise.resolve(true), landOnWordOfTheDay: () => undefined },
+      widgetEntries: {
+        replaceOpenEntry: () => Promise.resolve(replaceOpenEntry),
+        open: widgetLinks.open,
+      },
+    }),
+  };
+  // The routes draw inside the app's own tree, as the screen stacks read the Theme in effect.
+  const app = await renderInApp(
     {
       _layout: () => (
         <>
@@ -114,23 +128,11 @@ async function renderApp(
           </Tabs>
         </>
       ),
-      '+native-intent': {
-        redirectSystemPath: createOutsideLinks({
-          domain: 'slovo.example',
-          editionId: 'uk',
-          widgetLinkKey: () => Promise.resolve(WIDGET_LINK_KEY),
-          appIntents: { on: () => Promise.resolve(true), landOnWordOfTheDay: () => undefined },
-          widgetEntries: {
-            replaceOpenEntry: () => Promise.resolve(replaceOpenEntry),
-            open: widgetLinks.open,
-          },
-        }),
-      },
       index: FeedStandIn,
       'entry/_layout': EntryLayout,
       'entry/[entryId]': EntryScreenStandIn,
     },
-    { initialUrl: '/' },
+    { initialUrl: '/', nativeIntent },
   );
   await settle();
   /** The ids of the Entries on a stack of links, bottom first. */

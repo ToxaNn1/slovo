@@ -21,9 +21,9 @@ export interface SearchGroup {
 /**
  * What the Search screen shows for a query (board 09, screens 78 and 79):
  * nothing while it searches; «Продовжуй вводити» for a query Search does not
- * answer, or one too short for «За значенням» that found nothing; under
- * «Знайдено» the groups that found anything, in the order of the kinds,
- * «За значенням» last; «Нічого не знайдено» for a longer query that found nothing;
+ * answer; under «Знайдено» the groups that found anything, in the order of the
+ * kinds, «За значенням» last; «Нічого не знайдено» for a query that found
+ * nothing, saying when it was too short for «За значенням»;
  * the error with a retry for a search that failed.
  */
 export type SearchScreenModel =
@@ -31,7 +31,7 @@ export type SearchScreenModel =
   | { readonly state: 'failed'; readonly retry: () => void }
   | { readonly state: 'keepTyping' }
   | { readonly state: 'found'; readonly groups: readonly SearchGroup[] }
-  | { readonly state: 'nothingFound' };
+  | { readonly state: 'nothingFound'; readonly tooShortForMeaning: boolean };
 
 /** The groups in the order the screen shows them. */
 const groupOrder: readonly SearchGroupName[] = [
@@ -84,8 +84,10 @@ async function searchScreenModel(
   );
   const found = groups.filter(({ data }) => data.length > 0);
   if (found.length > 0) return { state: 'found', groups: found };
-  // «Нічого не знайдено» once «За значенням» searches too, as its hint says.
-  return composition.search.answersByMeaning(query) ? { state: 'nothingFound' } : keepTyping;
+  return {
+    state: 'nothingFound',
+    tooShortForMeaning: !composition.search.answersByMeaning(query),
+  };
 }
 
 /**

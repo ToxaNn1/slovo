@@ -46,7 +46,8 @@ type VowelAnswer = Extract<RoundAnswer, { form: 'vowel' }>;
  * by the Round, so a new Round starts unanswered.
  * Every letter takes a cell (board «slogo game last») of the
  * tile's width in capitals on one line, the other letters in grey with no
- * tile, the cells narrowing for a long Word; a red stress mark flies onto
+ * tile, the cells narrowing for a long Word, the plain letters most, clear of
+ * the edges; a red stress mark flies onto
  * each stressed vowel once answered; under Reduce Motion it stands there still.
  */
 export function VowelButtons({
@@ -80,12 +81,12 @@ export function VowelButtons({
   const { colors } = tokens;
   const { voice } = useEdition();
   const [room, setRoom] = useState<number | undefined>(undefined);
-  const cell = cellOf(room, Array.from(text).length);
+  const cell = cellOf(room, Array.from(text).length, vowels.length);
   const letterStyle = [
     typeStyle('vowelCell', tokens),
     roleAt('vowelCell', cell.fontSize),
     styles.letter,
-    { width: cell.width, color: colors.muted },
+    { width: cell.plain, color: colors.muted },
   ];
   let place = 0;
   return (
@@ -115,6 +116,7 @@ export function VowelButtons({
             <Text
               {...roleTextSize('vowelCell')}
               key={position}
+              testID={`${testID}-letter-${String(position)}`}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={letterStyle}
@@ -269,25 +271,32 @@ function StressMark({ testID, width }: { testID: string; width: number | undefin
   );
 }
 
-/** A letter's cell: its width and its face size. */
+/** A letter's cell: a vowel tile's width, a plain letter's, and the face size of both. */
 interface Cell {
   readonly width: number;
+  readonly plain: number;
   readonly fontSize: number;
 }
 
 const CELL_FACE = roleSize('vowelCell').fontSize;
 
 /**
- * The cell of each letter: the tile's width, narrower for a
- * Word too long for the room, its face shrinking with it, so the Word keeps
- * to one line (board «slogo game last»).
+ * The cell of each letter: the tile's width, narrower for a Word too long for
+ * the room less its side insets, the plain letters giving up more of it than
+ * the vowel tiles, the face shrinking with the tiles, so the Word keeps to one
+ * line clear of the edges (board «slogo game last», QA 10.12).
  */
-function cellOf(room: number | undefined, letters: number): Cell {
-  const full = vowelButtonsLayout.width;
-  if (room === undefined || letters === 0) return { width: full, fontSize: CELL_FACE };
-  const fits = (room - vowelButtonsLayout.cellGap * (letters - 1)) / letters;
-  const width = Math.min(full, Math.floor(fits));
-  return { width, fontSize: (CELL_FACE * width) / full };
+function cellOf(room: number | undefined, letters: number, vowels: number): Cell {
+  const { width: full, cellGap, sideInset, consonantShare } = vowelButtonsLayout;
+  if (room === undefined || letters === 0) return { width: full, plain: full, fontSize: CELL_FACE };
+  const free = room - 2 * sideInset - cellGap * (letters - 1);
+  if (free >= full * letters) return { width: full, plain: full, fontSize: CELL_FACE };
+  const width = Math.min(full, Math.floor(free / (vowels + consonantShare * (letters - vowels))));
+  return {
+    width,
+    plain: Math.floor(width * consonantShare),
+    fontSize: (CELL_FACE * width) / full,
+  };
 }
 
 /**
@@ -313,6 +322,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: vowelButtonsLayout.cellGap,
+    paddingHorizontal: vowelButtonsLayout.sideInset,
     paddingTop: MARK_ROOM,
     paddingBottom: space[2],
   },

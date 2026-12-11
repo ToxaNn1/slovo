@@ -1,7 +1,6 @@
 import type { AnyEntryCard, Composition, EntryLinkSource } from '@slovo/core';
 import { EntryDetails, UndoToastProvider, useTokens } from '@slovo/ui';
-import { StatusBar } from 'expo-status-bar';
-import { useIsFocused, useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,7 +59,6 @@ export function EntryScreen({
   const { colors } = useTokens();
   const { top, bottom } = useSafeAreaInsets();
   const router = useRouter();
-  const focused = useIsFocused();
   const openEntryScreen = useOpenEntry();
   // `null` once read for an id the Language Pack doesn't have.
   const read = useCallback(
@@ -108,9 +106,10 @@ export function EntryScreen({
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
-        {/* The status bar sits on the red panel in both Themes. Drawn only in focus, so it mounts
-            last, over the Theme's own, each time the screen comes back in view (QA 10.12). */}
-        {focused && <StatusBar style="dark" />}
+        {/* The status bar sits on the red panel in both Themes: dark text over it in the dark
+            Theme too. The stack asks iOS again each time the screen comes back in view, over
+            the Theme-in-effect style every other screen sets (QA 10.12). */}
+        <Stack.Screen options={{ statusBarStyle: 'dark' }} />
         {reading.status === 'failed' && (
           <ReadFailed
             back={{ testID: 'entry-back', label: back }}

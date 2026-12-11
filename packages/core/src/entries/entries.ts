@@ -23,7 +23,12 @@ import {
   type ShownKind,
 } from './entry-kinds';
 import { entryOn, kindShown, type KindsInMix, type MixState } from './mix';
-import { EVERY_RARITY, holdsEveryRarity, withinRarityRange } from './rarity-range';
+import {
+  EVERY_RARITY,
+  holdsEveryRarity,
+  rarityRangeOfKind,
+  withinRarityRange,
+} from './rarity-range';
 import type { ContentReadPort } from '../ports';
 
 export type { ShownKind } from './entry-kinds';
@@ -319,14 +324,15 @@ export function createEntries({
   /**
    * The live Entries of the kind among the ids within the Rarity Range: a
    * Word by its rarity, an Entry of another kind by its rarity, or always
-   * while its rarity is not written yet (ADR 0217); every one of them in a
+   * while its rarity is not written yet (ADR 0217), a Correction within the
+   * range as `rarityRangeOfKind` lifts it (ADR 0231); every one of them in a
    * range of every rarity, without reading the Entries.
    */
   async function inRarityRange(
     kind: EntryKind,
     ids: readonly string[],
   ): Promise<readonly string[]> {
-    const range = choices.rarityRange();
+    const range = rarityRangeOfKind(kind, choices.rarityRange());
     if (holdsEveryRarity(range)) return ids;
     const entries = await live[kind]();
     return ids.filter((id) => {

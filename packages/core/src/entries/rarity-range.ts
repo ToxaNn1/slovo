@@ -1,4 +1,4 @@
-import { RarityRangeSchema, type Rarity, type RarityRange } from '@slovo/contracts';
+import { RarityRangeSchema, type EntryKind, type Rarity, type RarityRange } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
 import { createInTurn, createSubscribers } from '../in-turn';
@@ -46,6 +46,23 @@ export interface RarityRangeSetting {
 /** Whether a Word of the rarity is within the Rarity Range: the one rule every surface filters by. */
 export function withinRarityRange(rarity: Rarity, { from, to }: RarityRange): boolean {
   return from <= rarity && rarity <= to;
+}
+
+/**
+ * The lowest rarity a Correction is written in: SLOVO teaches no mistake
+ * everyone knows, so a write refuses a live Correction of rarity 1 (ADR 0228).
+ */
+const LOWEST_CORRECTION_RARITY: Rarity = 2;
+
+/**
+ * The Rarity Range as it filters an Entry of the kind: as it is, but for a
+ * Correction, whose top is lifted to the lowest rarity a Correction is
+ * written in, so «лише 1» still holds the Corrections of rarity 2 and no
+ * Game Mode of Corrections is left without any (ADR 0231).
+ */
+export function rarityRangeOfKind(kind: EntryKind, range: RarityRange): RarityRange {
+  if (kind !== 'correction' || range.to >= LOWEST_CORRECTION_RARITY) return range;
+  return { from: range.from, to: LOWEST_CORRECTION_RARITY };
 }
 
 /** Whether the Rarity Range holds every rarity, so filtering by it changes nothing. */

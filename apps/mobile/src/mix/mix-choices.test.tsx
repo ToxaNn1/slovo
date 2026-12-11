@@ -185,7 +185,9 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(last).toBeSelected();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
     // The tap is never silent: a toast says why (app pass 06.12).
-    expect(screen.getAllByText(mixStrings.lastCategoryHint, hidden)).toHaveLength(1);
+    expect(screen.getByTestId('undo-toast-message', hidden)).toHaveTextContent(
+      mixStrings.lastCategoryHint,
+    );
   });
 
   it('puts every Category of a group back in with «усі»', async () => {

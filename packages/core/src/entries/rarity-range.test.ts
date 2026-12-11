@@ -404,5 +404,31 @@ describe('the Rarity Range', () => {
       expect(idsOf(idioms)).toEqual(['i_none', 'i_r1']);
       expect(idsOf(correctionsAndTips)).toEqual(['c_none', 'c_r1', 't_none', 't_r1']);
     });
+
+    it('reads a top of 1 as 2 for Corrections, whose lowest written rarity is 2 (ADR 0231)', async () => {
+      const { entries, rarityRange } = await openLiveEntries({
+        content: createMemoryContentPort({
+          categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
+          words: twoOfEachRarity,
+          corrections: [
+            correction('c_r2', { rarity: 2 }),
+            correction('c_r3', { rarity: 3 }),
+            correction('c_none'),
+          ],
+          idioms: [idiom('i_r1', { rarity: 1 }), idiom('i_r2', { rarity: 2 })],
+        }),
+        edition: everyKindEdition,
+        userState: await openUserState({ port: createMemoryUserStatePort() }),
+      });
+
+      await rarityRange.set({ from: 1, to: 1 });
+      const corrections = await entries.eligibleOfKind('correction');
+      const idioms = await entries.eligibleOfKind('idiom');
+
+      const idsOf = (eligible: typeof corrections) =>
+        'entries' in eligible ? eligible.entries.map(({ id }) => id).sort() : eligible;
+      expect(idsOf(corrections)).toEqual(['c_none', 'c_r2']);
+      expect(idsOf(idioms)).toEqual(['i_r1']);
+    });
   });
 });

@@ -278,7 +278,7 @@ describe('the whole Dashboard', () => {
     screenSettled();
     expect(screen.getByTestId('curated-collections-title')).toHaveProp(
       'accessibilityLabel',
-      'Добірки, 2',
+      'SLOVO пропонує, 2',
     );
     expect(screen.queryByTestId('curated-collections-cc_zavtra')).toBeNull();
     expect(screen.getByTestId('curated-collections-cc_mishani-mark')).toHaveTextContent('Нова');

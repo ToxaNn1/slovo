@@ -20,6 +20,7 @@ import {
   NavigationRow,
   ProfileHeader,
   ScreenTitle,
+  shortWordsHeld,
   SettingsGroup,
   StreakFreezeCard,
   Button,
@@ -197,9 +198,12 @@ function ProfileBlocks() {
           today?.state === 'today' &&
           !today.active && (
             <Text {...voice} testID="profile-today-pending" style={[textStyle, styles.pending]}>
-              {fill(count(strings.todayPending, xp.dailyGoal.goal), {
-                seen: String(xp.dailyGoal.seen),
-              })}
+              {/* «1 з 10 слів» stays whole: no line ends on «з» or a number (QA 10.12). */}
+              {shortWordsHeld(
+                fill(count(strings.todayPending, xp.dailyGoal.goal), {
+                  seen: String(xp.dailyGoal.seen),
+                }),
+              )}
             </Text>
           )}
         <View style={styles.badges}>

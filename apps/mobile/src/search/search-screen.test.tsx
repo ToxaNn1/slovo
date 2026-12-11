@@ -122,24 +122,26 @@ describe('the Search screen', () => {
     expect(screen.getByTestId('search-result-w_quiet')).toHaveAccessibleName('Слова: сумирний');
   });
 
-  it('says «Нічого не знайдено» with its hint from 3 letters, and to keep typing below', async () => {
+  it('says «Нічого не знайдено» with its hint, the three-letter line only under 3 letters', async () => {
     await renderSearch();
 
     await type('жжж');
     expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(
-      `${strings.nothingFound}${strings.nothingFoundHint}`,
+      'Нічого не знайдено' + 'Спробуй інше написання.',
+      { exact: true },
     );
     expect(screen.getByTestId('search-nothing-found')).not.toHaveTextContent(/Про SLOVO/);
     expect(screen.queryByTestId('search-label')).not.toBeOnTheScreen();
 
+    const short =
+      'Нічого не знайдено' + 'Спробуй інше написання. Пошук за значенням працює від трьох літер.';
     await type('жж');
-    expect(screen.queryByTestId('search-nothing-found')).not.toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: strings.keepTyping })).toBeOnTheScreen();
+    expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(short, { exact: true });
+    expect(screen.queryByTestId('search-label')).not.toBeOnTheScreen();
 
     // A Stress mark is no letter, as «За значенням» counts them.
     await type('жж́');
-    expect(screen.queryByTestId('search-nothing-found')).not.toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: strings.keepTyping })).toBeOnTheScreen();
+    expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(short, { exact: true });
 
     await type('ж');
     expect(screen.queryByTestId('search-nothing-found')).not.toBeOnTheScreen();
@@ -255,8 +257,10 @@ describe('the Search screen', () => {
     await type('of');
 
     expect(screen.queryByTestId('search-group-byMeaning')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('search-nothing-found')).not.toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: strings.keepTyping })).toBeOnTheScreen();
+    expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(
+      strings.nothingFoundShortQueryHint,
+      { exact: false },
+    );
   });
 
   it('shows the recent queries, newest first, while the field is empty', async () => {

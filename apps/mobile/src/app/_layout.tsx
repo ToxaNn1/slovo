@@ -62,6 +62,8 @@ function Tabs() {
 
   return (
     <>
+      {/* Each stack's screens set the status bar (`ScreenStack`); this one asks iOS again on a
+          Theme change, for the tab screens and the sheets over them. */}
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       {/* Outside the gates: each of its listeners waits for its own opening. */}
       <Lifecycle />

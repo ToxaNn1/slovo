@@ -7,10 +7,10 @@ import { CategoryTile, shapeAt, toneByPosition } from './CategoryTile';
 import type { TileShapeKind } from '../primitives/TileShape';
 import { useEdition } from '../providers/EditionProvider';
 import {
-  categoryGridBox,
   categoryRailBox,
   categoryTile,
   correctionGrid,
+  curatedGridBox,
   dashboard,
 } from '../tokens';
 import { RailHeader } from '../dashboard/RailHeader';
@@ -101,11 +101,11 @@ export function CuratedCollectionGrid({
     <CategoryGrid
       testID={testID}
       header={header}
-      title={strings.dashboard.curatedCollectionsGridTitle}
+      title={strings.dashboard.curatedCollectionsTitle}
       count={String(cards.length)}
       tiles={cards.map(tileOf)}
       columns={3}
-      box={categoryGridBox}
+      box={curatedGridBox}
       shapes={(index) => shapesOf(cards[index]?.pictogram)}
       onOpen={onOpen}
     />

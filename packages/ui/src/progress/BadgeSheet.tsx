@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
+import { shortWordsHeld } from '../primitives/unwidowed';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { badgeSheet, typeStyle, roleTextSize } from '../tokens';
@@ -85,7 +86,7 @@ function BadgeSheetContent({
         accessibilityRole="header"
         style={[typeStyle('badgeSheetName', tokens), styles.name, { color: colors.ink }]}
       >
-        {badge.name}
+        {shortWordsHeld(badge.name)}
       </Text>
       <Text
         {...roleTextSize('sub')}

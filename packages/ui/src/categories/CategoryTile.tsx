@@ -21,7 +21,8 @@ export type CategoryShape = TileShapeKind;
  * ink small one), `ink` (background name, red big shape, background small
  * one) or `tile`, the sunken surface (ink name, red big shape, ink small one).
  * A quiet Category has a quiet tile: `quietGrid` in k1, the sunken
- * surface with its name and both shapes in muted ink, and `quietRail` on the
+ * surface with both shapes in muted ink and its name in muted ink too, in
+ * full ink in the dark Theme, and `quietRail` on the
  * Dashboard's rail, the light theme's ink in both themes with its name in the
  * light background, a faint big shape and no small one.
  */
@@ -84,6 +85,7 @@ export function CategoryTile({
   const tokens = useTokens();
   const { colors } = tokens;
   const light = useSchemeColors('light');
+  const dark = colors.background !== light.background;
   const { voice } = useEdition();
   const look = {
     red: { ground: colors.accent, text: light.ink, big: light.background, small: light.ink },
@@ -96,7 +98,8 @@ export function CategoryTile({
     tile: { ground: colors.surfaceSunken, text: colors.ink, big: colors.accent, small: colors.ink },
     quietGrid: {
       ground: colors.surfaceSunken,
-      text: colors.muted,
+      // Muted ink read too faint on the dark sunken ground (QA 10.12): there the shapes alone keep it quiet.
+      text: dark ? colors.ink : colors.muted,
       big: colors.muted,
       small: colors.muted,
     },
@@ -149,6 +152,7 @@ export function CategoryTile({
           typeRole={box.name}
           {...roleTextSize(box.name)}
           lines={3}
+          hyphenBreaks
           style={[typeStyle(box.name, tokens), { color: look.text }]}
         />
         {count !== undefined && (
