@@ -50,7 +50,7 @@ export function xpLogChanges({
 
   function derive(): DerivedXpLog {
     const date = todayKey(clock);
-    const { total, byDate, active, frozen, breaks, milestones } = log.folded;
+    const { total, byDate, active, frozen, breaks, paused, milestones } = log.folded;
     const { xp, dailyGoal } = days.dayOf(date);
     return {
       date,
@@ -64,6 +64,7 @@ export function xpLogChanges({
       active,
       frozen,
       breaks,
+      paused,
       milestones,
     };
   }

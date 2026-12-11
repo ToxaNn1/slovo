@@ -30,7 +30,10 @@ const WEEKS = 5;
 interface CalendarDays {
   activeDays: ReadonlySet<string>;
   frozen: ReadonlySet<string>;
-  /** The Breaks started: the length in days by the local date each starts on. */
+  /**
+   * The days the Breaks pause the Streak on: the length in days by the local
+   * date each pause starts, from the day after a Break started on an Active Day.
+   */
   breaks: ReadonlyMap<string, number>;
   /** The local date `YYYY-MM-DD` of today. */
   today: string;

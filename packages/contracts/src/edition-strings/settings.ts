@@ -343,6 +343,14 @@ export const SettingsStringsSchema = z.strictObject({
     running: templateOf('date'),
     /** The button that ends the running Break today. */
     end: TextSchema,
+    /** The dialog that asks before the running Break ends today, as «Скинути прогрес» asks. */
+    endConfirm: z.strictObject({
+      title: TextSchema,
+      /** What ending it does: today counts again, the days not used come back. */
+      message: TextSchema,
+      cancel: TextSchema,
+      confirm: TextSchema,
+    }),
     /** While the next Break waits. Takes `{date}`, the first day it can start, e.g. «13.11». */
     waiting: templateOf('date'),
   }),

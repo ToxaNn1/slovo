@@ -1,5 +1,6 @@
 import type { ShareCardContent } from '@slovo/core';
 import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
+import { shareCardDrawing, withAlpha } from '../tokens';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react-native';
 
@@ -76,18 +77,20 @@ describe('ShareCard', () => {
     }
   });
 
-  it('is red in the light Theme and the dark ground in the dark one, the giant glyph in cream or red', async () => {
+  it('is red in the light Theme and the dark ground in the dark one, the giant glyph a faint cream or red', async () => {
     const { light, dark } = coreTokens.colors;
 
     const lightCard = await renderCard(word, 'story', 'light');
     expect(lightCard).toHaveStyle({ backgroundColor: light.accent });
     expect(within(lightCard).getByTestId('share-card-giant')).toHaveStyle({
-      color: light.background,
+      color: withAlpha(light.background, shareCardDrawing.giantAlpha),
     });
 
     const darkCard = await renderCard(word, 'square', 'dark');
     expect(darkCard).toHaveStyle({ backgroundColor: dark.background });
-    expect(within(darkCard).getByTestId('share-card-giant')).toHaveStyle({ color: dark.accent });
+    expect(within(darkCard).getByTestId('share-card-giant')).toHaveStyle({
+      color: withAlpha(dark.accent, shareCardDrawing.giantAlpha),
+    });
   });
 
   it("puts an Entry's first letter, without its Stress, behind it, and the Mascot shouting", async () => {

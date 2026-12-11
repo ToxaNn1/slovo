@@ -1,6 +1,6 @@
 'use no memo';
 
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -44,8 +44,10 @@ export function rowActionProps(
 /**
  * A row whose actions slide out from the right on a swipe to the left, on
  * `react-native-gesture-handler`. The actions are buttons of their own, named
- * `<testID>-<name>`, hidden from VoiceOver: they sit behind the row unseen,
- * and the row's content offers them as its actions with `rowActionProps`. Needs a `GestureHandlerRootView` above it.
+ * `<testID>-<name>` and labelled, hidden from VoiceOver while they sit behind
+ * the closed row unseen, when the row's content offers them as its actions
+ * with `rowActionProps`; once a swipe opens them, VoiceOver reaches them as
+ * buttons too. Needs a `GestureHandlerRootView` above it.
  */
 export function SwipeableRow({
   actions,
@@ -62,6 +64,8 @@ export function SwipeableRow({
   const { colors } = tokens;
   const { voice } = useEdition();
   const swipeable = useRef<SwipeableMethods>(null);
+  /** Whether a swipe has the actions out, where they can be seen and reached. */
+  const [open, setOpen] = useState(false);
   return (
     <ReanimatedSwipeable
       ref={swipeable}
@@ -71,11 +75,17 @@ export function SwipeableRow({
       overshootRight={false}
       enabled={actions.length > 0}
       containerStyle={containerStyle}
+      onSwipeableWillOpen={() => {
+        setOpen(true);
+      }}
+      onSwipeableWillClose={() => {
+        setOpen(false);
+      }}
       renderRightActions={() => (
         <View
-          // Unseen behind the row; VoiceOver reaches each as an action of the row's content.
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          // Unseen behind the closed row; VoiceOver reaches each as an action of the row's content.
+          accessibilityElementsHidden={!open}
+          importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
           style={styles.actions}
         >
           {actions.map((action) => (

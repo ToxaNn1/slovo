@@ -103,7 +103,9 @@ export function createFeedSeen({
 
   function markOpened(entryId: string, activeDay?: StagedPiece): Promise<string | undefined> {
     const opened = seeing(entryId, clock.now());
-    return keep(cycle.covers(entryId) ? opened : undefined, [activeDay]);
+    // Today's Word of the Day stays the day's out of the Cycle, so it can still become Seen.
+    const kept = cycle.covers(entryId) || opened.wordOfTheDay !== undefined;
+    return keep(kept ? opened : undefined, [activeDay]);
   }
 
   /** The card of a Category's Feed on screen, and since when, or nothing while none is. */

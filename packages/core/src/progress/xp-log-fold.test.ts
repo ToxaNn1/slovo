@@ -64,7 +64,7 @@ const DATES = ['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13', '2026-10-
 
 /** All the XP log gives a reader. */
 function readOf(xpLog: Awaited<ReturnType<typeof open>>['xpLog']) {
-  const { date, byDate, active, frozen, breaks } = xpLog.days;
+  const { date, byDate, active, frozen, breaks, paused } = xpLog.days;
   const { wins, rightByMode, flawless, answers, rightRarities, crosswords, badges, opened } =
     xpLog.milestones;
   return {
@@ -75,6 +75,7 @@ function readOf(xpLog: Awaited<ReturnType<typeof open>>['xpLog']) {
       active: [...active].sort(),
       frozen: [...frozen].sort(),
       breaks: [...breaks].sort(),
+      paused: [...paused].sort(),
     },
     milestones: {
       wins: [...wins].sort(),

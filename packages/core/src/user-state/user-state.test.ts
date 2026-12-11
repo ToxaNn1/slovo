@@ -130,7 +130,12 @@ describe('openUserState', () => {
       random: { next: () => 0.5 },
       starterWords: [],
     });
-    const wordOfTheDay = await openWordOfTheDay({ cycle, userState, clock });
+    const wordOfTheDay = await openWordOfTheDay({
+      cycle,
+      entries: { eligibleWordsOfAnyRarity: () => Promise.resolve([]) },
+      userState,
+      clock,
+    });
 
     expect(await settings.read()).toEqual({
       theme: 'dark',

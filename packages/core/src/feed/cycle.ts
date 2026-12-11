@@ -23,6 +23,8 @@ export interface Cycle {
   isFirst(): boolean;
   /** The Entries of the Cycle not Seen yet, each kind in the Cycle order. */
   unseen(): EntryIds;
+  /** Whether the Entry is Seen in this Cycle, also one the Cycle no longer covers. */
+  isSeen(entryId: string): boolean;
   /** The change that makes the Entry Seen. It changes nothing when the Entry is Seen already. */
   markSeen(entryId: string): StagedPiece;
   /**
@@ -177,6 +179,7 @@ export async function openCycle({
     isEmpty: () => allLists(order).every((list) => list.length === 0),
     isFirst: () => cycle.id === 1,
     unseen,
+    isSeen: (entryId) => seen.has(entryId),
     markSeen(entryId) {
       if (seen.has(entryId)) return NOTHING_STAGED;
       return {

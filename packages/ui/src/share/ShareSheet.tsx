@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   PixelRatio,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -18,7 +17,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { BottomSheet } from '../primitives/BottomSheet';
+import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import { SegmentedControl } from '../primitives/SegmentedControl';
@@ -51,7 +50,8 @@ export type ShareSheetOutcome = 'closed' | 'failed';
  * reader picks, so the shell can open it in the last one. Once the system share
  * sheet closes, shared or cancelled, the sheet closes too; when sharing fails,
  * a short toast says so and the sheet stays open to try again. A tap on the
- * scrim, a drag down or VoiceOver's escape closes it without sharing. Needs a
+ * scrim, a drag down on its top or its preview (QA 10.12) or VoiceOver's
+ * escape closes it without sharing. Needs a
  * `SafeAreaProvider` above it.
  */
 export function ShareSheet({
@@ -147,10 +147,8 @@ function ShareSheetContent({
     <>
       {/* Above the scroll, which clips: the turned title rises past its own box. */}
       <SheetTitle>{strings.share.title}</SheetTitle>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        bounces={false}
+      <SheetScrollView
+        testID="share-sheet-content"
         style={styles.scroll}
         contentContainerStyle={styles.content}
         onLayout={({ nativeEvent }) => {
@@ -189,7 +187,7 @@ function ShareSheetContent({
             {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
           </View>
         </View>
-      </ScrollView>
+      </SheetScrollView>
       {/* Under the preview, so it stays put under the thumb when the preview changes its height. */}
       <SegmentedControl
         accessibilityLabel={strings.share.format}

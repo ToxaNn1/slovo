@@ -145,6 +145,7 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
     rollback: queueHandlerOf('rollback', queue.rollback),
     publishBatch: queueHandlerOf('publishBatch', queue.publishBatch),
     rejectBatch: queueHandlerOf('rejectBatch', queue.rejectBatch),
+    withdrawDrafts: queueHandlerOf('withdrawDrafts', queue.withdrawDrafts),
     editDraft: queueHandlerOf('editDraft', queue.editDraft),
     flags: queueHandlerOf('flags', queue.flags),
     resolveFlag: queueHandlerOf('resolveFlag', queue.resolveFlag),

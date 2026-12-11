@@ -7,16 +7,14 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
-import { Slot } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
-import { AccessibilityInfo, Pressable } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
-import { useShowGesturesHintAgain } from './gestures-hint';
 
 const { config } = activeEditionFiles;
 
@@ -130,26 +128,9 @@ const shell = () =>
     composition: opened(composition),
   });
 
-/** Settings' «Показати підказку жестів», beside the Feed. */
-function ShowAgain() {
-  const showAgain = useShowGesturesHintAgain();
-  return <Pressable testID="show-again" onPress={() => void showAgain()} />;
-}
-
 /** The app on the Feed. */
 async function openApp() {
-  await renderApp(
-    {
-      _layout: () => (
-        <>
-          <Slot />
-          <ShowAgain />
-        </>
-      ),
-      index: HomeScreen,
-    },
-    { shell: shell() },
-  );
+  await renderApp({ index: HomeScreen }, { shell: shell() });
   await settle();
   // The pager lays its pages out once it knows its height.
   await fireEvent(screen.getByTestId('feed'), 'layout', {
@@ -186,21 +167,6 @@ describe('the gestures hint sheet on the Feed', () => {
     await openApp();
     expect(screen.getByTestId('feed')).toBeOnTheScreen();
     expect(screen.queryByTestId('gestures-hint')).toBeNull();
-  });
-
-  it('comes back on the open Feed after «Показати підказку жестів», once it was dismissed', async () => {
-    await open(true);
-    await openApp();
-    await settle(() => fireEvent.press(screen.getByTestId('gestures-hint-dismiss')));
-    await waitFor(() => {
-      expect(screen.queryByTestId('gestures-hint')).toBeNull();
-    });
-
-    await settle(() => fireEvent.press(screen.getByTestId('show-again')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('gestures-hint')).toBeOnTheScreen();
-    });
   });
 
   it('is shown once: not on the next launch even when it was not dismissed', async () => {

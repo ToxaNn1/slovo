@@ -915,17 +915,14 @@ describe("the Profile's header", () => {
     expect(screen.getByTestId('profile-name')).toHaveTextContent('Остап');
   });
 
-  it('refuses a name too long with its reason, the counter past the limit, the name kept', async () => {
+  it('stops a name at its limit, so «Зберегти» saves what fits (QA 10.12)', async () => {
     await renderScreen({ name: 'Остап' });
 
     await openNameSheet();
     await typeName('я'.repeat(25));
-    expect(screen.getByTestId('reader-name-counter')).toHaveTextContent('25 / 24');
+    expect(screen.getByTestId('reader-name-counter')).toHaveTextContent('24 / 24');
     await submitName();
-    expect(screen.getByTestId('reader-name-refusal')).toHaveTextContent(
-      fill(nameStrings.tooLong, { max: '24' }),
-    );
-    expect(screen.getByTestId('profile-name')).toHaveTextContent('Остап');
+    expect(screen.getByTestId('profile-name')).toHaveTextContent('я'.repeat(24));
   });
 
   it('counts each emoji of a name as one character', async () => {

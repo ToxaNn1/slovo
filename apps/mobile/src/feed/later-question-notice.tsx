@@ -9,7 +9,7 @@ import {
   space,
   useFeedPage,
 } from '@slovo/ui';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition } from '../composition';
@@ -31,7 +31,12 @@ const strings = editionStrings.feedNotices.laterQuestions;
  */
 export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
   const { questionnaire } = useComposition();
-  const turnToNext = useFeedPage().turnToNext;
+  // Read at the answer's end, not at the tap: a card the Feed got ready meanwhile is the one it turns to.
+  const pageTurnToNext = useFeedPage().turnToNext;
+  const turnToNext = useRef(pageTurnToNext);
+  useEffect(() => {
+    turnToNext.current = pageTurnToNext;
+  }, [pageTurnToNext]);
   const openScreen = useOpenScreen();
   // «Мої Теми» lives on its tab while the tab is shown, never as a copy in Settings (ADR 0201).
   const myMix = useEditionInEffect().isFeatureEnabled('mixTab') ? '/mix' : '/settings/mix';
@@ -53,7 +58,7 @@ export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
         settling.current = false;
         return;
       }
-      turnToNext?.();
+      turnToNext.current?.();
       then?.();
     });
   }

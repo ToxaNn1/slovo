@@ -178,4 +178,14 @@ describe('EntryRow', () => {
     expect(screen.getByTestId('entry-row-w1-delete', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('entry-row-w1-delete')).toBeNull();
   });
+
+  it('shows its labelled actions to VoiceOver once a swipe opens them, and hides them again as it closes', async () => {
+    await renderRow({ onPress: jest.fn(), actions: [deleteAction(jest.fn())] });
+
+    await fireEvent(screen.getByTestId('entry-row-w1'), 'swipeableWillOpen', 'right');
+    expect(screen.getByRole('button', { name: 'Delete lemma' })).toHaveTextContent('Delete');
+
+    await fireEvent(screen.getByTestId('entry-row-w1'), 'swipeableWillClose', 'right');
+    expect(screen.queryByRole('button', { name: 'Delete lemma' })).toBeNull();
+  });
 });

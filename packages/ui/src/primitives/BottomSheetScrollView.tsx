@@ -4,6 +4,7 @@
 
 import { useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
@@ -43,6 +44,8 @@ export function SheetScrollView({
   style,
   contentContainerStyle,
   topKey,
+  onLayout,
+  onContentSizeChange,
   children,
 }: {
   testID?: string | undefined;
@@ -50,6 +53,10 @@ export function SheetScrollView({
   topKey?: string | number | undefined;
   style?: ViewStyle | undefined;
   contentContainerStyle?: ViewStyle | undefined;
+  /** Told the scroll's own size, as the share sheet's preview needs to fit it. */
+  onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
+  /** Told the content's size whenever it changes. */
+  onContentSizeChange?: ((width: number, height: number) => void) | undefined;
   children: ReactNode;
 }) {
   const sheet = useContext(SheetPullContext);
@@ -110,6 +117,8 @@ export function SheetScrollView({
               offset.value = event.nativeEvent.contentOffset.y;
             }}
             contentContainerStyle={contentContainerStyle}
+            onLayout={onLayout}
+            onContentSizeChange={onContentSizeChange}
           >
             {children}
           </ScrollView>

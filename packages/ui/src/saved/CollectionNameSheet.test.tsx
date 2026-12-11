@@ -67,14 +67,33 @@ describe('CollectionNameSheet', () => {
     expect(screen.queryByTestId('collection-name-refusal')).not.toBeOnTheScreen();
   });
 
-  it('turns the counter red past 40 characters', async () => {
+  it('takes no more than 40 characters: a longer text, typed or pasted, stops at 40', async () => {
     await render(sheet({ onSubmit: jest.fn<Submit>().mockResolvedValue(undefined) }));
 
     await fireEvent.changeText(input(), 'a'.repeat(40));
+    expect(counter()).toHaveTextContent('40/40');
     expect(counter()).toHaveStyle({ color: coreTokens.colors.light.muted });
-    await fireEvent.changeText(input(), 'a'.repeat(41));
-    expect(counter()).toHaveTextContent('41/40');
+    await fireEvent.changeText(input(), `${'a'.repeat(40)}b`);
+    expect(input()).toHaveDisplayValue('a'.repeat(40));
+    await fireEvent.changeText(input(), `${'c'.repeat(39)}😀😀`);
+    expect(input()).toHaveDisplayValue(`${'c'.repeat(39)}😀`);
+  });
+
+  it('turns the counter red for a name kept longer than 40, which may still get shorter', async () => {
+    await render(
+      sheet({
+        kind: 'rename',
+        initialName: 'a'.repeat(45),
+        onSubmit: jest.fn<Submit>().mockResolvedValue(undefined),
+      }),
+    );
+
+    expect(counter()).toHaveTextContent('45/40');
     expect(counter()).toHaveStyle({ color: coreTokens.colors.light.accentText });
+    await fireEvent.changeText(input(), 'a'.repeat(44));
+    expect(input()).toHaveDisplayValue('a'.repeat(44));
+    await fireEvent.changeText(input(), 'a'.repeat(46));
+    expect(input()).toHaveDisplayValue('a'.repeat(44));
   });
 
   it('shows the refusal under a red field, keeps the name, and drops the refusal on typing', async () => {

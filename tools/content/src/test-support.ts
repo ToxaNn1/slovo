@@ -5,7 +5,16 @@ import { serveApi, type ApiProcedures } from '@slovo/contracts/api/test-support'
 
 /** The procedures of the admin's content API a test serves, by name. */
 type ContentProcedure =
-  'openBatch' | 'create' | 'edit' | 'retire' | 'flag' | 'record' | 'report' | 'batchRecords';
+  | 'openBatch'
+  | 'create'
+  | 'edit'
+  | 'retire'
+  | 'flag'
+  | 'record'
+  | 'report'
+  | 'batches'
+  | 'batchRecords'
+  | 'withdrawDrafts';
 
 /** A procedure's handler: its input, the path's parameters with the body's fields; its output, or a thrown ORPCError. */
 type Handler = (input: Record<string, unknown>) => unknown;
@@ -38,7 +47,14 @@ const ROUTES: readonly (readonly [string, RegExp, ContentProcedure, readonly str
     ['editionId', 'kind', 'id'],
   ],
   ['GET', /^\/v1\/admin\/content\/([^/]+)\/report$/, 'report', ['editionId']],
+  ['GET', /^\/v1\/admin\/content-queue\/batches$/, 'batches', []],
   ['GET', /^\/v1\/admin\/content-queue\/batches\/([^/]+)\/records$/, 'batchRecords', ['batchId']],
+  [
+    'POST',
+    /^\/v1\/admin\/content-queue\/batches\/([^/]+)\/withdraw$/,
+    'withdrawDrafts',
+    ['batchId'],
+  ],
 ];
 
 /** One call the backend got: the procedure and its input. */

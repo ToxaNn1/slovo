@@ -147,6 +147,8 @@ const ADMISSION = {
     rollback: write(PEOPLE),
     publishBatch: write(PEOPLE),
     rejectBatch: write(PEOPLE),
+    // An Агент withdraws Drafts from its own held Batch alone (the procedure checks it).
+    withdrawDrafts: write(WRITERS),
     editDraft: write(PEOPLE),
     flags: read(PEOPLE),
     resolveFlag: write(PEOPLE),
@@ -165,11 +167,11 @@ const ADMISSION = {
 
 /**
  * The Агент tokens that read every Агент Batch of the Content queue and its
- * records, as an Admin user does, to see what the last waves added: the
- * `batch-reader` callers. Their writes stay those of any Агент. A token name
- * is never issued twice.
+ * records, as an Admin user does, to see what the last waves added and which
+ * of two Drafts of one Lemma came first: the `batch-reader` callers. Their
+ * writes stay those of any Агент. A token name is never issued twice.
  */
-const BATCH_READER_AGENTS: ReadonlySet<string> = new Set(['local-mac']);
+const BATCH_READER_AGENTS: ReadonlySet<string> = new Set(['local-mac', 'cloud-content']);
 
 /** Whether the caller reads every Агент Batch: an Admin user, or a Batch reader token. */
 export function readsEveryBatch(caller: Caller): boolean {

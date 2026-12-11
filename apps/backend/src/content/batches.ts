@@ -115,7 +115,7 @@ export function batchList({ db }: Database) {
 export function createBatches(dependencies: BatchDependencies) {
   const { database } = dependencies;
   const { openBatch, write, flag } = createBatchWrites(dependencies);
-  const { publishBatch, rejectBatch, editDraft } = createHeldBatches(dependencies);
+  const { publishBatch, rejectBatch, withdrawDrafts, editDraft } = createHeldBatches(dependencies);
   const { review, rollback } = createPublishedBatches(dependencies);
 
   return {
@@ -126,6 +126,7 @@ export function createBatches(dependencies: BatchDependencies) {
     records: createBatchRecords(database),
     publish: publishBatch,
     reject: rejectBatch,
+    withdrawDrafts,
     editDraft,
     review,
     rollback,

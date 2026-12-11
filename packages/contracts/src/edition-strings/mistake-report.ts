@@ -16,6 +16,8 @@ export const MistakeReportStringsSchema = z.strictObject({
   }),
   /** The label of the comment field, which says it is optional. */
   comment: TextSchema,
+  /** The label of the comment field for type other, which needs a comment, e.g. «Коментар (обовʼязково)». */
+  commentRequired: TextSchema,
   /** The comment's character count as VoiceOver reads it, such as «12 з 500 символів». Takes `{count}` and `{max}`. */
   commentCount: templateOf('count', 'max'),
   /** The button that sends the report and closes the sheet. */

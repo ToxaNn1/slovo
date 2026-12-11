@@ -1,22 +1,26 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { TitledSheet } from '../primitives/TitledSheet';
-import { collectionLinkBox, typeStyle, roleTextSize } from '../tokens';
+import { typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The share sheet of a Collection (board 09): «share a link» on the ink plate,
- * the line that the Collection is shared as it is now, the Collection Link in
- * its box without its scheme, «copy the link» while it is offered, the system
- * Share as the second action, and the cancel button last. It shows while it
- * has a `url`. The cancel button, a tap on the scrim, a drag on its top and
- * VoiceOver's escape gesture ask `onClose`; the caller clears `url` in every
- * callback, and `onDismissed` runs once the sheet has slid away.
+ * the line that the Collection is shared as it is now, «copy the link» while it
+ * is offered, the system Share as the second action, and the cancel button
+ * last. It shows while `visible`; no Collection Link exists while it is open,
+ * so it shows none: a tap on «copy» or «share» asks for one. While `busy`
+ * names an action, that button turns busy and neither action takes a tap; the
+ * cancel button still closes. The cancel button, a tap on the scrim, a drag on
+ * its top and VoiceOver's escape gesture ask `onClose`; the caller turns
+ * `visible` off when it closes, and `onDismissed` runs once the sheet has slid
+ * away.
  */
 export function CollectionShareSheet({
-  url,
+  visible,
+  busy,
   copy,
   onCopy,
   onShare,
@@ -24,8 +28,9 @@ export function CollectionShareSheet({
   onDismissed,
   testID,
 }: {
-  /** The Collection Link; an empty one hides the sheet. */
-  url: string;
+  visible: boolean;
+  /** The action whose Collection Link is on its way; both actions take no tap meanwhile. */
+  busy?: 'copy' | 'share' | undefined;
   copy: { title: string; snapshot: string; copy: string; share: string; cancel: string };
   /** Copies the link; without it the sheet keeps the system Share alone. */
   onCopy?: (() => void) | undefined;
@@ -38,16 +43,17 @@ export function CollectionShareSheet({
   const { colors } = tokens;
   const { voice } = useEdition();
   const id = (part: string) => (testID === undefined ? undefined : `${testID}-${part}`);
+  const asking = busy !== undefined;
   return (
     <TitledSheet
-      visible={url !== ''}
+      visible={visible}
       title={copy.title}
       cancelLabel={copy.cancel}
       onClose={onClose}
       onDismissed={onDismissed}
       testID={testID}
     >
-      {url !== '' && (
+      {visible && (
         <>
           <Text
             {...roleTextSize('collectionSheetNote')}
@@ -56,24 +62,21 @@ export function CollectionShareSheet({
           >
             {copy.snapshot}
           </Text>
-          <View style={[styles.link, { backgroundColor: colors.surfaceSunken }]}>
-            <Text
-              {...roleTextSize('collectionLink')}
-              {...voice}
-              testID={id('link')}
-              numberOfLines={1}
-              selectable
-              style={[typeStyle('collectionLink', tokens), { color: colors.ink }]}
-            >
-              {url.replace(/^https?:\/\//, '')}
-            </Text>
-          </View>
           {onCopy !== undefined && (
-            <Button variant="inverse" label={copy.copy} onPress={onCopy} testID={id('copy')} />
+            <Button
+              variant="inverse"
+              label={copy.copy}
+              busy={busy === 'copy'}
+              disabled={asking}
+              onPress={onCopy}
+              testID={id('copy')}
+            />
           )}
           <Button
             variant={onCopy === undefined ? 'inverse' : 'neutral'}
             label={copy.share}
+            busy={busy === 'share'}
+            disabled={asking}
             onPress={onShare}
             testID={id('share')}
           />
@@ -82,12 +85,3 @@ export function CollectionShareSheet({
     </TitledSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  link: {
-    height: collectionLinkBox.height,
-    borderRadius: collectionLinkBox.radius,
-    paddingHorizontal: collectionLinkBox.paddingHorizontal,
-    justifyContent: 'center',
-  },
-});

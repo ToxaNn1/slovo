@@ -564,31 +564,37 @@ describe('the Content queue', () => {
     expect((await adminUser.admin.contentQueue.batchRecords({ batchId })).records).toEqual(own);
   });
 
-  it('lets the local Агент read every Batch and its records, and refuses it every queue write', async () => {
-    const { client, agent, owner, otherAgent, database } = await queueBackend();
-    const { batchId } = await agentBatch(client, agent, database);
-    const local = await otherAgent('local-mac');
-    const reason = 'Причина';
+  it.each(['local-mac', 'cloud-content'])(
+    'lets the %s Агент read every Batch and its records, and refuses it every queue write on them',
+    async (name) => {
+      const { client, agent, owner, otherAgent, database } = await queueBackend();
+      const { batchId } = await agentBatch(client, agent, database);
+      const local = await otherAgent(name);
+      const reason = 'Причина';
 
-    expect((await local.admin.contentQueue.batches({})).batches).toEqual(
-      (await owner.admin.contentQueue.batches({})).batches,
-    );
-    expect((await local.admin.contentQueue.batchRecords({ batchId })).records).toEqual(
-      (await owner.admin.contentQueue.batchRecords({ batchId })).records,
-    );
-    await expect(local.admin.contentQueue.review({ batchId, reason })).rejects.toMatchObject(
-      forbidden,
-    );
-    await expect(
-      local.admin.contentQueue.publishBatch({ batchId, records: [], reason }),
-    ).rejects.toMatchObject(forbidden);
-    await expect(local.admin.contentQueue.rejectBatch({ batchId, reason })).rejects.toMatchObject(
-      forbidden,
-    );
-    await expect(local.admin.contentQueue.rollback({ batchId, reason })).rejects.toMatchObject(
-      forbidden,
-    );
-  });
+      expect((await local.admin.contentQueue.batches({})).batches).toEqual(
+        (await owner.admin.contentQueue.batches({})).batches,
+      );
+      expect((await local.admin.contentQueue.batchRecords({ batchId })).records).toEqual(
+        (await owner.admin.contentQueue.batchRecords({ batchId })).records,
+      );
+      await expect(local.admin.contentQueue.review({ batchId, reason })).rejects.toMatchObject(
+        forbidden,
+      );
+      await expect(
+        local.admin.contentQueue.publishBatch({ batchId, records: [], reason }),
+      ).rejects.toMatchObject(forbidden);
+      await expect(local.admin.contentQueue.rejectBatch({ batchId, reason })).rejects.toMatchObject(
+        forbidden,
+      );
+      await expect(local.admin.contentQueue.rollback({ batchId, reason })).rejects.toMatchObject(
+        forbidden,
+      );
+      await expect(
+        local.admin.contentQueue.withdrawDrafts({ batchId, records: [], reason }),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    },
+  );
 
   it('lets an Адмін roll back, and refuses an Агент token, no session and no reason', async () => {
     const { client, agent, adminUser, clientWith, database } = await queueBackend();

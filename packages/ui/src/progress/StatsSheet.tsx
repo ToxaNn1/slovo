@@ -3,6 +3,7 @@ import { GAME_ROUNDS, type ProgressState } from '@slovo/core';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
+import { IconButton } from '../primitives/IconButton';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { knownLine } from './known-line';
 import { moodLine, type MoodDays } from './mood-line';
@@ -69,7 +70,8 @@ function Count({
  * by Mood once a Mood was chosen: the Known counts two by two under «ЗНАЮ»
  * on a card of their own, the due and Mood lines on the next; the Active Days
  * calendar lives on the profile alone (owner, 17.11). No scroll bar shows. It
- * closes with a swipe down, on its top or, while its content is scrolled to
+ * closes with its close button at the top right (QA 10.12: the sheet had no
+ * visible way out), a swipe down, on its top or, while its content is scrolled to
  * the top, on its body, as on a small screen the body fills it (a swipe
  * down on content scrolled lower scrolls it up first), a tap outside or
  * VoiceOver's escape gesture, and
@@ -105,6 +107,14 @@ export function StatsSheet({
   const moods = moodLine(words, moodDays, count);
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="stats-sheet">
+      <View style={styles.head}>
+        <IconButton
+          icon="close"
+          accessibilityLabel={words.close}
+          onPress={onClose}
+          testID="stats-sheet-close"
+        />
+      </View>
       <SheetScrollView testID="stats-sheet-scroll" contentContainerStyle={styles.content}>
         {/* VoiceOver reads the sheet's name first, then the texts in the order they show, as it reads a group. */}
         {!hideStreak && (
@@ -247,6 +257,7 @@ export function StatsSheet({
 const card = statsSheetLayout;
 
 const styles = StyleSheet.create({
+  head: { alignItems: 'flex-end' },
   content: {
     paddingHorizontal: space[1],
     paddingTop: space[4],

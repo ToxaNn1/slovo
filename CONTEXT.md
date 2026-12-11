@@ -349,7 +349,7 @@ A cover for one missed day that keeps the Streak, used automatically. A new read
 _Avoid_: Streak saver, repair, shield
 
 **Break**:
-A pause of the Streak the reader starts: up to 7 days, at most 7 Break days in any 30 days in a row, free; the reader can end it early, and the days it did not use come back. Break days keep the Streak and add nothing to it.
+A pause of the Streak the reader starts: up to 7 days, at most 7 Break days in any 30 days in a row, free; the reader can end it early, and the days it did not use come back. Break days keep the Streak and add nothing to it; a day that was already an Active Day when a Break started on it stays an Active Day of the Streak.
 _Avoid_: Vacation, pause (the polite pause is a notification rule), repair
 
 **Badge**:

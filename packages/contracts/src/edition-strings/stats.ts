@@ -7,6 +7,8 @@ import { pluralOf, PluralLabelSchema, PluralSchema, templateOf } from './shared'
 export const StatsStringsSchema = z.strictObject({
   /** The sheet's name, for VoiceOver. */
   title: TextSchema,
+  /** What VoiceOver reads for the sheet's close button, e.g. «Закрити». */
+  close: TextSchema,
   /** What VoiceOver reads for the Stats pill, e.g. «Статистика: серія 12 днів». Takes `{count}`, the Streak. */
   pillLabel: PluralSchema,
   /** What VoiceOver reads for the Stats pill while the reader hides the Streak, e.g. «Статистика». */

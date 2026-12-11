@@ -288,6 +288,13 @@ const NAMED_TEXTS: { readonly [Key in NamedActionKey]: NamedText<Key> } = {
     side: (reject) =>
       'returned' in reject ? `повернуто Агенту: ${String(reject.returned.length)}` : '—',
   },
+  'content.draft.withdraw': {
+    what: 'Чернетки пачки повернуто',
+    side: (withdraw) =>
+      'returned' in withdraw
+        ? `повернуто Агенту: ${String(withdraw.returned.length)}${withdraw.closed ? ' · пачку закрито' : ''}`
+        : '—',
+  },
   'content.draft.edit': {
     what: 'Чернетку пачки змінено',
     side: ({ id }) => `Чернетка ${id}`,

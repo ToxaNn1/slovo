@@ -16,6 +16,7 @@ const strings = testStrings({
     action: 'Report a mistake',
     types: { typo: 'Typo', stress: 'Stress', definition: 'Definition', other: 'Other' },
     comment: 'Comment (optional)',
+    commentRequired: 'Comment (required)',
     commentCount: '{count} of {max} characters',
     send: 'Send',
     sent: 'Thanks!',
@@ -84,17 +85,19 @@ describe('MistakeReportSheet', () => {
     expect(onSend).toHaveBeenCalledWith({ type: 'typo', comment: '' });
   });
 
-  it('keeps «Send» disabled for «Other» until the comment says something', async () => {
+  it('keeps «Send» disabled for «Other» until the comment says something, and names the comment required (QA 10.12)', async () => {
     const { onSend } = await renderSheet();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Other' }));
     expect(send()).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), '   ');
+    expect(screen.queryByLabelText('Comment (optional)')).not.toBeOnTheScreen();
+    expect(screen.getByText('Comment (required)', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Comment (required)'), '   ');
     expect(send()).toBeDisabled();
     await fireEvent.press(send());
     expect(onSend).not.toHaveBeenCalled();
 
-    await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), 'The example is wrong');
+    await fireEvent.changeText(screen.getByLabelText('Comment (required)'), 'The example is wrong');
     expect(send()).toBeEnabled();
   });
 
@@ -176,6 +179,31 @@ describe('MistakeReportSheet', () => {
     };
     await act(() => {
       for (const handler of shown) handler(event);
+    });
+
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+    listen.mockRestore();
+    scrollToEnd.mockRestore();
+  });
+
+  it('brings the comment field back above «Send» once a drag has closed the keyboard (QA 10.12)', async () => {
+    const listen = jest.spyOn(Keyboard, 'addListener');
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    await renderSheet();
+
+    const hidden = listen.mock.calls.flatMap(([name, handler]) =>
+      name === 'keyboardDidHide' ? [handler] : [],
+    );
+    expect(hidden).not.toHaveLength(0);
+    const event: KeyboardEvent = {
+      duration: 250,
+      easing: 'keyboard',
+      startCoordinates: { screenX: 0, screenY: 500, width: 390, height: 344 },
+      endCoordinates: { screenX: 0, screenY: 844, width: 390, height: 344 },
+      isEventFromThisApp: true,
+    };
+    await act(() => {
+      for (const handler of hidden) handler(event);
     });
 
     expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });

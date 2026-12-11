@@ -311,6 +311,7 @@ describe('UndoToast', () => {
 
     expect(toastNow()).toEqual({ left: 0, opacity: 1 });
     await passTime(4000);
+    await passTime(700);
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
@@ -325,21 +326,74 @@ describe('UndoToast', () => {
 
     expect(toastNow()).toEqual({ left: 0, opacity: 1 });
     await passTime(4000);
+    await passTime(700);
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
-  it('leaves after 4 s', async () => {
+  it('fades away after 4 s and holds its place 0.7 s, its undo still live', async () => {
+    reduceMotion(false);
     await renderOpeners({ message: 'Hidden', onUndo: jest.fn() });
 
     await fireEvent.press(screen.getByTestId('open-Hidden'));
-    await passTime(3999);
+    await passTime(4000);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+    await passTime(400);
+    expect(toastNow()).toEqual({ left: 0, opacity: 0 });
+    await passTime(299);
     expect(screen.queryByTestId('undo-toast')).not.toBeNull();
     await passTime(1);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
-  it('still comes in and leaves after 4 s when the screen reader check fails', async () => {
+  it('still undoes on a late tap while it fades away', async () => {
+    const onUndo = jest.fn();
+    await renderOpeners({ message: 'Hidden', onUndo });
+
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+    await passTime(4200);
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('waits for a finger held on its undo, and undoes when it lifts', async () => {
+    const onUndo = jest.fn();
+    await renderOpeners({ message: 'Hidden', onUndo });
+
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+    await passTime(3900);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await fireEvent(undo, 'pressIn');
+    await passTime(100);
+    await passTime(5000);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+    await fireEvent(undo, 'pressOut');
+    await fireEvent.press(undo);
+
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('leaves once a finger held on its undo slides off and lifts', async () => {
+    const onUndo = jest.fn();
+    await renderOpeners({ message: 'Hidden', onUndo });
+
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+    await passTime(3900);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await fireEvent(undo, 'pressIn');
+    await passTime(100);
+    await passTime(5000);
+    await fireEvent(undo, 'pressOut');
+    await passTime(0);
+
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('still comes in and leaves on time when the screen reader check fails', async () => {
     jest
       .spyOn(AccessibilityInfo, 'isScreenReaderEnabled')
       .mockRejectedValue(new Error('no answer'));
@@ -349,6 +403,7 @@ describe('UndoToast', () => {
     await passTime(1000);
     expect(toastNow()).toEqual({ left: 0, opacity: 1 });
     await passTime(3000);
+    await passTime(700);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
