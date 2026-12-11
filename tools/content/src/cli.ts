@@ -804,9 +804,13 @@ async function runWriteDistractors(
       batch,
       out: options.out === undefined ? join(WRITE_DISTRACTORS_OUT, stamp) : here(options.out),
       io: terminal,
+      checkedOn: kyivDay(),
     },
   );
 }
+
+/** Today in Kyiv as YYYY-MM-DD (the Swedish locale writes dates so): the day a check is marked with. */
+const kyivDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
 
 /** Where `write-pools` writes unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */
 const WRITE_POOLS_OUT = fileURLToPath(
@@ -877,6 +881,7 @@ async function runWritePools(
     out: options.out === undefined ? join(WRITE_POOLS_OUT, stamp) : here(options.out),
     io: terminal,
     known: all,
+    checkedOn: kyivDay(),
   });
 }
 

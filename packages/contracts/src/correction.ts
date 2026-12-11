@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  DistractorsCheckedOnSchema,
   hasNoRepeats,
   SourceOutputSchema,
   SourceSchema,
@@ -212,6 +213,8 @@ const correctionShape = (
     .tuple([EntryTextSchema, EntryTextSchema, EntryTextSchema])
     .refine(hasNoRepeats, 'Distractors must not repeat')
     .optional(),
+  /** The day the Correction's wrong options were last checked (ADR 0232). */
+  distractorsCheckedOn: DistractorsCheckedOnSchema,
   rarity: OptionalEntryRaritySchema,
   retired: z.boolean().default(false),
 });

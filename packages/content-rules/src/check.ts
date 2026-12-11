@@ -11,6 +11,7 @@ import type {
 
 import { checkCrosswordDay, checkCrosswordDays, unknownCrosswordEntries } from './crossword-days';
 import { checkCuratedCollections } from './curated-collections';
+import { withDistractorCheckKept } from './distractor-check';
 import { checkEntries, checkMixedScript } from './entries';
 import { parseRecord, type AuthoredRecord, type RecordKind } from './parse-record';
 import { protectedLiteraryUses } from './public-domain';
@@ -150,11 +151,29 @@ export function checkWrite(
     kind === 'crosswordDay' ? fields : { ...withPublishDate(kind, fields, dates.editionDate), id };
   const parsed = parseRecord(kind, file, json);
   if (!parsed.ok) return { parsed: false, refusals: parsed.refusals };
-  return {
-    parsed: true,
-    record: parsed.record,
-    refusals: checkRecord(config, set, parsed.record, dates),
+  const record = withDistractorCheckKept(savedOf(set, kind, id), parsed.record);
+  return { parsed: true, record, refusals: checkRecord(config, set, record, dates) };
+}
+
+/** The saved Word, Idiom or Correction of the id a write replaces, if any. */
+function savedOf(set: ContentSet, kind: RecordKind, id: string): AuthoredRecord | undefined {
+  const of = <K extends 'word' | 'idiom' | 'correction', E extends { readonly id: string }>(
+    entryKind: K,
+    entries: readonly Authored<E>[],
+  ) => {
+    const found = entries.find(({ entry }) => entry.id === id);
+    return found === undefined ? undefined : { kind: entryKind, ...found };
   };
+  switch (kind) {
+    case 'word':
+      return of(kind, set.words);
+    case 'idiom':
+      return of(kind, set.idioms);
+    case 'correction':
+      return of(kind, set.corrections);
+    default:
+      return undefined;
+  }
 }
 
 /**

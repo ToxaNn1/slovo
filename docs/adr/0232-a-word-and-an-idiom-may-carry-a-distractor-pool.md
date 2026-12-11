@@ -1,5 +1,5 @@
 ---
-summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 6 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires.
+summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 6 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires; `distractorsCheckedOn` marks the day a Word's, an Idiom's or a Correction's wrong options were checked and a write that changes what the check read drops it; a batch is approved by the owner's yes on every flagged pool plus 30 random ones; a pool passes both game directions.
 ---
 
 # A Word and an Idiom may carry a Distractor pool
@@ -17,3 +17,14 @@ A sample of real Rounds found a bad wrong option in 9% of Guess Word, 10% of Wor
 - **Storage.** A Word's and an Idiom's fields are jsonb in the content store, so there is no migration. The snapshot and the Patch carry the field; a build before it reads them as outputs (ADR 0031) and drops it.
 - **Language Pack.** The table `entry_distractors (entry_id, position, other_id)`. A build before it never reads the table, so the pack format stays 14; `openPack` refuses a pack of format 14 without it, as for ADR 0228.
 - No Feature Switch: without the data nothing changes.
+
+## Amendment of 2026-12-11: the check's mark, the batch review, both directions
+
+The owner's decisions of the same day on the Distractor algorithm.
+
+- **The mark.** A Word, an Idiom and a Correction may carry `distractorsCheckedOn`, the ISO day its wrong options were last checked by a writer and a blind solver. With a pool, or a Correction's own Distractors, the check kept them; without, it found none good enough, so the Entry is not checked again for nothing. `write-pools` and `write-distractors` put the day of the run on each passed draft, never on a failed one.
+- **A write drops it** when it keeps the saved day yet changes what the check read: a Word's Lemma, part of speech or Definitions, an Idiom's expression or Definitions, a Correction's forms or sentences. A write that brings a new day is a new check and keeps it. No field of the Language Pack and no Core rule reads it: it only steers which Entries the next check takes.
+- **Both directions.** A pool is checked for every Round that draws from it: the Definition shown and the Entries offered (Guess Word, Idiom Meaning), and the Entry shown and the Definitions offered (Word Meaning, the meaning quiz), with the Entry's extra Definitions. An option that could be right in either is dropped. The blind solver asks both from its next version on; until then a batch's pools are re-checked before the owner's review.
+- **The batch review.** A «БУЛО / СТАЛО» of pools shows every flagged pool (short, much dropped, failed) and 30 random ones of the rest; the owner's yes on that page is the yes on the whole batch (ADR 0146). The owner's «ні» on an option is kept as a pair never offered together.
+- **Target.** At most 2% of Rounds of each pick game with a bad wrong option, measured on a sample by a judge that is neither the writer nor the solver.
+- **The models run on the subscription** (`claude -p`), never the API, and only on the owner's command; no scheduled run.

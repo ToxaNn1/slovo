@@ -68,6 +68,15 @@ export function distractorIdsSchema(idSchema: z.ZodString) {
     .optional();
 }
 
+/**
+ * The day a Word's, an Idiom's or a Correction's wrong options were last
+ * checked by a writer and a blind solver, an ISO date (ADR 0232). With a
+ * Distractor pool, or a Correction's own Distractors, the check kept them;
+ * without, it found none good enough. Left out, the Entry is not checked;
+ * a write that changes what the check read drops it.
+ */
+export const DistractorsCheckedOnSchema = z.iso.date().optional();
+
 /** Refuses a Distractor pool that names its own Entry. */
 export function refuseOwnDistractor(
   entry: { id: string; distractorIds?: readonly string[] | undefined },

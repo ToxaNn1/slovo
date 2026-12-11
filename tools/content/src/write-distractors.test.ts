@@ -142,6 +142,7 @@ function command(
       random: seededRandom(3),
       rounds: options.rounds ?? 2,
       batch: options.batch ?? 20,
+      checkedOn: CHECKED_ON,
       out,
       ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
       io: {
@@ -156,6 +157,9 @@ function command(
 const drafts = (out: string, name: string): Record<string, unknown>[] =>
   JSON.parse(readFileSync(join(out, name), 'utf8')) as Record<string, unknown>[];
 
+/** The day of the run, which every passed draft carries as the day its Distractors were checked (ADR 0232). */
+const CHECKED_ON = '2026-12-11';
+
 describe('pnpm content write-distractors: write, blind check, rewrite', () => {
   it('writes three Distractors, checks them blind, and passes them in one round', async () => {
     const writer = fakeWriter({ c_vykl01: [answer(['вилучень', 'пропусків', 'змін'])] });
@@ -165,7 +169,11 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(writer.asked).toHaveLength(1);
     expect(solver.asked).toHaveLength(8);
     const [draft] = drafts(out, 'batch-01.json');
-    expect(draft).toEqual({ ...CORRECTION, distractors: ['вилучень', 'пропусків', 'змін'] });
+    expect(draft).toEqual({
+      ...CORRECTION,
+      distractors: ['вилучень', 'пропусків', 'змін'],
+      distractorsCheckedOn: CHECKED_ON,
+    });
     expect(printed.join('\n')).toMatch(/batch 01: 1 written: 1 pass, 0 fail, 0 error/);
   });
 
@@ -207,6 +215,7 @@ describe('pnpm content write-distractors: write, blind check, rewrite', () => {
     expect(await run).toBe(0);
     expect(writer.asked).toHaveLength(3);
     expect(printed.join('\n')).toMatch(/0 pass, 1 fail/);
+    expect(drafts(out, 'batch-01.json')[0]).not.toHaveProperty('distractorsCheckedOn');
     const html = readFileSync(join(out, 'batch-01.html'), 'utf8');
     expect(html).toContain('FAIL');
     expect(html).toContain('теж норма');

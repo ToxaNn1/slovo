@@ -117,12 +117,16 @@ async function run(
     batch: options.batch ?? 20,
     out,
     io: terminal,
+    checkedOn: CHECKED_ON,
   });
   const drafts = (name: string): Record<string, unknown>[] =>
     JSON.parse(readFileSync(join(out, `batch-${name}.json`), 'utf8')) as Record<string, unknown>[];
   const page = (name: string) => readFileSync(join(out, `batch-${name}.html`), 'utf8');
   return { code, out, terminal, drafts, page };
 }
+
+/** The day of the run, which every drafted pool carries as the day it was checked (ADR 0232). */
+const CHECKED_ON = '2026-12-11';
 
 describe('pnpm content write-pools: candidates, writer, blind solver', () => {
   it("offers the writer the Core's first 20 candidates and drafts the kept ones the solver passes", async () => {
@@ -132,7 +136,9 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
 
     expect(code).toBe(0);
     expect(writer.asked[0]?.candidates.map(({ id }) => id)).toEqual(idsOf(1, 20));
-    expect(drafts('01')).toEqual([{ ...ASKED, distractorIds: idsOf(1, 8) }]);
+    expect(drafts('01')).toEqual([
+      { ...ASKED, distractorIds: idsOf(1, 8), distractorsCheckedOn: CHECKED_ON },
+    ]);
   });
 
   it('drops each kept one the blind solver says could be right', async () => {

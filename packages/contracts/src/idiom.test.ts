@@ -57,4 +57,14 @@ describe('an Idiom', () => {
     expect(issuesOf({ ...placeName, distractorIds: pool.slice(1) })).toHaveLength(1);
     expect(issuesOf({ ...placeName, distractorIds: [...pool.slice(1), 'w_2'] })).toHaveLength(1);
   });
+
+  it('takes the day its wrong options were checked and refuses a day that is not one', () => {
+    expect(IdiomSchema.parse(placeName).distractorsCheckedOn).toBeUndefined();
+    expect(
+      IdiomSchema.parse({ ...placeName, distractorsCheckedOn: '2026-12-11' }).distractorsCheckedOn,
+    ).toBe('2026-12-11');
+    expect(issuesOf({ ...placeName, distractorsCheckedOn: 'вчора' })?.[0]?.[0]).toBe(
+      'distractorsCheckedOn',
+    );
+  });
 });
