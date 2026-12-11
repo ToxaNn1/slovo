@@ -425,7 +425,7 @@ export function draftsOf(results: readonly WriteResult[]): Record<string, unknow
   });
 }
 
-const escape = (text: string): string =>
+export const escape = (text: string): string =>
   text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -523,7 +523,7 @@ const BATCH_FILE = /^batch-(\d+)\.json$/u;
 const DoneDrafts = z.array(z.object({ id: z.string() }).loose());
 
 /** The batch files already in `out`: each written id with its file, and the last batch number. */
-function writtenBefore(
+export function writtenBefore(
   out: string,
 ):
   | { kind: 'done'; files: Map<string, string>; last: number }

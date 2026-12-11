@@ -19,6 +19,8 @@ export type RuleName =
   | 'correction-distractor'
   /** A Correction is never written live of rarity 1: SLOVO does not teach what everyone knows. */
   | 'correction-rarity'
+  /** A written Distractor pool names live Entries of its Entry's kind (ADR 0232). */
+  | 'distractor-pool'
   | 'word-correction'
   | 'category-history'
   | 'word-origin'

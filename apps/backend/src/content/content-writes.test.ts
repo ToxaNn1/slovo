@@ -340,6 +340,48 @@ describe('the content write API', () => {
     expect(after.words.find(({ id }) => id === created.id)).toMatchObject({ lemma: 'обручик' });
   });
 
+  it("publishes a Word's Distractor pool of live Words, refuses a missing, Retired or Idiom id, and keeps one Retired since (ADR 0232)", async () => {
+    const { client, agent, batchId } = await contentBackend();
+    const before = await snapshotOf(client);
+    const word = await wordOf(client, WORD_ID);
+    const live = before.words.filter((found) => !found.retired && found.id !== WORD_ID);
+    const pool = live.slice(0, 6).map(({ id }) => id);
+    const gone = before.words.find((found) => found.retired);
+    const [idiom] = before.idioms;
+    if (pool.length < 6 || !gone || !idiom) throw new Error('no fixture records');
+    const edit = (recordVersion: number, distractorIds: readonly string[]) =>
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: WORD_ID,
+        batchId,
+        recordVersion,
+        fields: { ...word, distractorIds },
+      });
+    const refused = (place: number, id: string) => ({
+      code: 'REFUSED',
+      data: {
+        refusals: [
+          {
+            rule: 'distractor-pool',
+            field: `distractorIds.${String(place)}`,
+            message: `Not a live Word of the Edition: "${id}"`,
+          },
+        ],
+      },
+    });
+
+    await expect(edit(1, [...pool.slice(1), 'w_zzzzzz'])).rejects.toMatchObject(
+      refused(5, 'w_zzzzzz'),
+    );
+    await expect(edit(1, [...pool.slice(1), gone.id])).rejects.toMatchObject(refused(5, gone.id));
+    await expect(edit(1, [...pool.slice(1), idiom.id])).rejects.toMatchObject({
+      code: 'REFUSED',
+    });
+    await edit(1, pool);
+    expect((await wordOf(client, WORD_ID)).distractorIds).toEqual(pool);
+  });
+
   it('retires a Word naming the live Word that replaces it, and refuses any other link, new or changed', async () => {
     const { client, agent, batchId } = await contentBackend();
     const before = await snapshotOf(client);

@@ -161,6 +161,15 @@ CREATE TABLE word_corrections (
 
 CREATE INDEX word_corrections_by_correction ON word_corrections (correction_id, word_id);
 
+-- A Word's or an Idiom's Distractor pool, 6 to 10 other Entries of its kind or none (ADR 0232);
+-- an id may name an Entry Retired since, which the Core drops. A build before it never reads the table.
+CREATE TABLE entry_distractors (
+  entry_id TEXT NOT NULL REFERENCES entries (id),
+  position INTEGER NOT NULL,
+  other_id TEXT NOT NULL,
+  PRIMARY KEY (entry_id, position)
+) WITHOUT ROWID;
+
 CREATE TABLE idioms (
   id TEXT PRIMARY KEY REFERENCES entries (id),
   expression TEXT NOT NULL,
@@ -358,7 +367,8 @@ CREATE TABLE media_illustrations (
  * (ADR 0211); the Word's `replaced_by` column came the same way (ADR 0214),
  * and the `rarity` column of Corrections, Idioms, Synonym Rows and Tips
  * (ADR 0217), and the Word's `aspect` column, and the table
- * `correction_distractors` (ADR 0228), which `openPack` requires alike.
+ * `correction_distractors` (ADR 0228), and the table `entry_distractors` of
+ * Distractor pools (ADR 0232), which `openPack` requires alike.
  */
 export const PACK_FORMAT = 14;
 

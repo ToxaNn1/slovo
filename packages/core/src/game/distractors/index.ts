@@ -17,6 +17,7 @@ export {
   type PickedOptions,
 } from './pick';
 export { holdsRootOf, lengthsFit, looksAlike, nearlySame, sharesRoot } from './kinship';
+export { poolFirst } from './pool';
 export { standardFormOf } from './standard-form';
 export type { DistractorTraits } from './grammar';
 

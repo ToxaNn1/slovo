@@ -1403,4 +1403,58 @@ describe("a Correction's own Distractors and rarity", () => {
       ),
     ).toEqual([]);
   });
+
+  describe('a Distractor pool (ADR 0232)', () => {
+    const dates = { today, editionDate: '2026-11-08' };
+    const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const live = letters.map((letter) => `w_more${letter}`);
+    /** Six more Words, copies of a fixture Word with their own id and Lemma; the first Retired if asked. */
+    const moreWords = (firstRetired = false) =>
+      letters.map((letter, index) =>
+        parsed(
+          record('w_fx0002', {
+            id: `w_more${letter}`,
+            lemma: `слово${letter}`,
+            retired: firstRetired && index === 0,
+          }),
+        ),
+      );
+    const more = moreWords();
+    const write = (id: string, distractorIds: readonly string[], set = fixtureSet({}, more)) =>
+      checkWrite(
+        config,
+        set,
+        { kind: id.startsWith('w_') ? 'word' : 'idiom', id, fields: record(id, { distractorIds }) },
+        dates,
+      ).refusals.filter((refusal) => refusal.rule === 'distractor-pool');
+
+    it('takes a pool of live Entries of the kind', () => {
+      expect(write('w_fx0002', live)).toEqual([]);
+    });
+
+    it('refuses an id that is missing, Retired or of another kind', () => {
+      const [, ...five] = live;
+
+      expect(write('w_fx0002', [...five, 'w_nothing'])).toEqual([
+        expect.objectContaining({ entryId: 'w_fx0002', field: 'distractorIds.5' }),
+      ]);
+      expect(write('w_fx0002', [...five, 'w_fx0001'])).toEqual([
+        expect.objectContaining({ entryId: 'w_fx0002', field: 'distractorIds.5' }),
+      ]);
+      expect(write('i_fx0001', ['i_fx0002', 'i_x1', 'i_x2', 'i_x3', 'i_x4', 'i_x5'])).toHaveLength(
+        5,
+      );
+    });
+
+    it('keeps a pool whose Entry was Retired after it was written', () => {
+      const pooled = fixtureSet({ w_fx0002: { distractorIds: live } }, more);
+      const retiredSince = fixtureSet({ w_fx0002: { distractorIds: live } }, moreWords(true));
+
+      expect(write('w_fx0002', live, pooled)).toEqual([]);
+      expect(write('w_fx0002', live, retiredSince)).toEqual([]);
+      expect(check(retiredSince).filter((refusal) => refusal.rule === 'distractor-pool')).toEqual(
+        [],
+      );
+    });
+  });
 });

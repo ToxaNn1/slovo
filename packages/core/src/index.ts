@@ -103,6 +103,7 @@ export {
 } from './game/game-mode';
 export { buildGameReview } from './game/game-review';
 export { wordGameOptions } from './game/word-game-options';
+export { poolCandidates } from './game/pool-candidates';
 export { type QuickQuestionAnswer, type QuickQuestionRound } from './game/quick-question';
 export { GAME_ROUNDS } from './game/round-plan';
 export { type SearchResults } from './search/search';

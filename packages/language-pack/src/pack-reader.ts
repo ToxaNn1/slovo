@@ -222,6 +222,7 @@ const idiomParts = (list: string) => ({
   definitions: `SELECT idiom_id AS entry_id, text FROM idiom_definitions WHERE idiom_id IN ${list} ORDER BY idiom_id, position`,
   examples: `SELECT idiom_id AS entry_id, text, author FROM idiom_examples WHERE idiom_id IN ${list} ORDER BY idiom_id, position`,
   sources: `SELECT entry_id, title, short_name, url, archived_url FROM sources WHERE entry_id IN ${list} ORDER BY entry_id, position`,
+  pools: `SELECT entry_id, other_id FROM entry_distractors WHERE entry_id IN ${list} ORDER BY entry_id, position`,
 });
 
 /**
@@ -270,6 +271,7 @@ const wordParts = (where: string) => {
     registers: `SELECT word_id, register FROM word_registers WHERE word_id ${ofTheWords} ORDER BY word_id, position`,
     sources: `SELECT entry_id AS word_id, title, short_name, url, archived_url FROM sources WHERE entry_id ${ofTheWords} ORDER BY entry_id, position`,
     links: `SELECT word_id, correction_id FROM word_corrections WHERE word_id ${ofTheWords} ORDER BY word_id, position`,
+    pools: `SELECT entry_id AS word_id, other_id FROM entry_distractors WHERE entry_id ${ofTheWords} ORDER BY entry_id, position`,
   };
 };
 
@@ -299,6 +301,10 @@ const sourceOf = ({ title, short_name, url, archived_url }: SourceRow): Source =
   ...(archived_url === null ? {} : { archivedUrl: archived_url }),
 });
 
+/** A Word's or an Idiom's Distractor pool as the pack keeps it, none when it has none (ADR 0232). */
+const poolOf = (rows: readonly { other_id: string }[] | undefined) =>
+  rows === undefined ? {} : { distractorIds: rows.map((row) => row.other_id) };
+
 const literaryUseOf = (row: LiteraryUseRow): LiteraryUse => ({
   text: row.text,
   author: row.author,
@@ -324,7 +330,7 @@ export function createPackReader(db: PackDatabase): PackReader {
   async function readWords({ where, params }: WordFilter): Promise<Word[]> {
     const sql = wordParts(where);
     type WithWordId<T> = T & { word_id: string };
-    const [rows, stress, definitions, examples, related, registers, wordSources, links] =
+    const [rows, stress, definitions, examples, related, registers, wordSources, links, pools] =
       await Promise.all([
         db.getAllAsync<WordRow>(sql.words, params),
         db.getAllAsync<WithWordId<{ position: number }>>(sql.stress, params).then(byWord),
@@ -338,6 +344,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         db.getAllAsync<WithWordId<{ register: string }>>(sql.registers, params).then(byWord),
         db.getAllAsync<WithWordId<SourceRow>>(sql.sources, params).then(byWord),
         db.getAllAsync<WithWordId<{ correction_id: string }>>(sql.links, params).then(byWord),
+        db.getAllAsync<WithWordId<{ other_id: string }>>(sql.pools, params).then(byWord),
       ]);
     return rows.map((row) => {
       const relatedOf = (relation: string) =>
@@ -372,6 +379,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         rarity: row.rarity,
         sources: (wordSources.get(row.id) ?? []).map(sourceOf),
         correctionIds: (links.get(row.id) ?? []).map((r) => r.correction_id),
+        ...poolOf(pools.get(row.id)),
         retired: row.retired === 1,
       });
     });
@@ -394,18 +402,19 @@ export function createPackReader(db: PackDatabase): PackReader {
   const distractorsOf = (rows: readonly { text: string }[] | undefined) =>
     rows === undefined ? {} : { distractors: rows.map(({ text }) => text) };
 
-  /** The Idioms of the ids, each with all its parts, four queries per `IDS_PER_READ`. */
+  /** The Idioms of the ids, each with all its parts, five queries per `IDS_PER_READ`. */
   async function readIdioms(ids: readonly string[]): Promise<Idiom[]> {
     const parts = await Promise.all(
       inParts(ids).map(async ({ list, params }) => {
         const sql = idiomParts(list);
-        const [rows, definitions, examples, idiomSources] = await Promise.all([
+        const [rows, definitions, examples, idiomSources, pools] = await Promise.all([
           db.getAllAsync<IdiomRow>(sql.idioms, params),
           db.getAllAsync<WithEntryId<{ text: string }>>(sql.definitions, params).then(byEntry),
           db
             .getAllAsync<WithEntryId<{ text: string; author: string | null }>>(sql.examples, params)
             .then(byEntry),
           db.getAllAsync<WithEntryId<SourceRow>>(sql.sources, params).then(byEntry),
+          db.getAllAsync<WithEntryId<{ other_id: string }>>(sql.pools, params).then(byEntry),
         ]);
         return rows.map((row) => {
           const [primaryDefinition, ...extraDefinitions] = (definitions.get(row.id) ?? []).map(
@@ -423,6 +432,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             ),
             ...(row.etymology === null ? {} : { etymology: row.etymology }),
             sources: (idiomSources.get(row.id) ?? []).map(sourceOf),
+            ...poolOf(pools.get(row.id)),
             ...rarityOf(row),
             retired: row.retired === 1,
           });
@@ -739,6 +749,17 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       ok: false,
       reason:
         "The Language Pack was built before a Correction's own Distractors: it has no correction_distractors table. Rebuild the Language Pack.",
+    };
+  }
+  const pools = await db.getAllAsync<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'entry_distractors'",
+    [],
+  );
+  if (pools.length === 0) {
+    return {
+      ok: false,
+      reason:
+        'The Language Pack was built before Distractor pools: it has no entry_distractors table. Rebuild the Language Pack.',
     };
   }
   const { bundle, native } = app;

@@ -54,6 +54,34 @@ export type Source = z.infer<typeof SourceSchema>;
 
 export const hasNoRepeats = (items: readonly unknown[]) => new Set(items).size === items.length;
 
+/**
+ * A Word's or an Idiom's Distractor pool: 6 to 10 ids of other Entries of its
+ * own kind, which pick Rounds draw three from (ADR 0232). The Entry's own id
+ * is refused by the Entry's rules.
+ */
+export function distractorIdsSchema(idSchema: z.ZodString) {
+  return z
+    .array(idSchema)
+    .min(6)
+    .max(10)
+    .refine(hasNoRepeats, 'Distractor ids must not repeat')
+    .optional();
+}
+
+/** Refuses a Distractor pool that names its own Entry. */
+export function refuseOwnDistractor(
+  entry: { id: string; distractorIds?: readonly string[] | undefined },
+  context: z.RefinementCtx,
+) {
+  if (entry.distractorIds?.includes(entry.id)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['distractorIds'],
+      message: 'An Entry is not its own Distractor',
+    });
+  }
+}
+
 /** The rarities of Words, the commonest first: 1 ("heard it, never use it") to 5 ("almost nobody knows it"). */
 export const RARITIES = [1, 2, 3, 4, 5] as const;
 

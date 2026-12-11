@@ -19,6 +19,7 @@ import {
   pickDistractors,
   pickOptions,
   looksAlike,
+  poolFirst,
   sharesRoot,
 } from './distractors';
 import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
@@ -370,7 +371,9 @@ function tipRound({ id, gameQuestion, example }: Tip, random: Random): RoundCont
  * of the row and three members of other rows that end most like it (see `synonymRound`); its sheet
  * shows that member and the row's Example, if it has one. It asks about Tips
  * too, with no quota: a Tip's Round is its own question (see `tipRound`); its
- * sheet shows the right answer and the Tip's Example, if it has one.
+ * sheet shows the right answer and the Tip's Example, if it has one. A Word
+ * or an idiom with a Distractor pool takes its Distractors from the pool
+ * first, at random, under the same rules (see `poolFirst`, ADR 0232).
  */
 export const guessWord: GameMode = {
   id: 'guess-word',
@@ -387,8 +390,13 @@ export const guessWord: GameMode = {
       if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
       const asked = readingOf(comparison, answer);
       // A Word that fits where the answer stands, itself too, is no Distractor.
-      const order = distractorOrder(answer, words, random, comparison, (word) =>
-        readAsFitting(asked, readingOf(comparison, word)),
+      const fits = (word: Word) => readAsFitting(asked, readingOf(comparison, word));
+      const order = poolFirst(
+        answer,
+        eligible,
+        (entry): entry is Word => entry.kind === 'word' && !fits(entry),
+        distractorOrder(answer, words, random, comparison, fits),
+        random,
       );
       const gap = gapIn(answer, round, comparison);
       // A Lemma of the answer's root or like it, of another option's or of the sentence asked reads as a hint.
@@ -411,12 +419,12 @@ export const guessWord: GameMode = {
     if (answer.kind === 'tip') return tipRound(answer, random);
     if (!isIdiomProper(answer)) return undefined;
     const { definition } = readingOf(comparison, answer);
-    const others = eligible.filter(
-      (entry): entry is Idiom =>
-        isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition),
-    );
+    const playsBeside = (entry: Entry): entry is Idiom =>
+      isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition);
+    const others = eligible.filter(playsBeside);
     // Two idioms of one meaning would leave the reader two right answers to choose from.
-    return roundOf(answer, shuffled(others, random), idiomOptionsOf(comparison), random, {
+    const order = poolFirst(answer, eligible, playsBeside, shuffled(others, random), random);
+    return roundOf(answer, order, idiomOptionsOf(comparison), random, {
       shunned: (other, picked) =>
         [answer, ...picked].some(({ primaryDefinition }) =>
           nearlySame(comparison, primaryDefinition, other.primaryDefinition),

@@ -18,6 +18,7 @@
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
+ *   pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
  *   pnpm content dedupe words --edition <id> [--apply]
  *
@@ -47,7 +48,11 @@
  * report and changes no content. `write-distractors` writes Corrections' own
  * Distractors, blind-checks them and rewrites the failures
  * (./write-distractors.ts); it writes drafts and a БУЛО / СТАЛО page per
- * batch and changes no content. Both ask the models through the Claude
+ * batch and changes no content. `write-pools` writes Words' and Idioms'
+ * Distractor pools from the Core's own order of candidates, a writer keeping
+ * 6 to 10 and the blind solver dropping each that could be right
+ * (./write-pools.ts); it too writes drafts and a БУЛО / СТАЛО page per batch
+ * and changes no content. All three ask the models through the Claude
  * subscription (`claude -p`), or with `--via api` on `$ANTHROPIC_API_KEY`
  * (./backends.ts). `conveyor words` runs the Word conveyor (./conveyor.ts):
  * pick, source, verify, the model step, the gate and one held Batch per
@@ -71,7 +76,7 @@ import {
   type EditionFolder,
 } from '@slovo/language-pack/edition';
 import type { ContentSnapshot } from '@slovo/contracts/api';
-import { inEffectWithoutRules, loadShippedEdition } from '@slovo/core';
+import { inEffectWithoutRules, loadShippedEdition, poolCandidates } from '@slovo/core';
 import { readSnapshotFile } from '@slovo/language-pack';
 import {
   contentSnapshot,
@@ -116,6 +121,7 @@ import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
+import { poolSolverOn, poolWriterOn, writePoolsCommand, type PoolEntry } from './write-pools';
 import { add, check, edit, flag, retire, type Io } from './writes';
 
 const KINDS = RECORD_KINDS.join('|');
@@ -137,6 +143,7 @@ const USAGE = [
   '       pnpm content import --edition <id> --snapshot <file> [--override]',
   '       pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]',
   '       pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
+  '       pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
   '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
   '       pnpm content dedupe words --edition <id> [--apply]',
 ].join('\n');
@@ -219,6 +226,9 @@ async function main(): Promise<number> {
   }
   if (command === 'write-distractors' && rest.length > 0 !== (values.all === true)) {
     return runWriteDistractors(editionId, rest, values);
+  }
+  if (command === 'write-pools' && rest.length > 0 !== (values.all === true)) {
+    return runWritePools(editionId, rest, values);
   }
   if (command === 'conveyor' && rest.length === 1 && rest[0] === 'words') {
     return runConveyor(editionId, values);
@@ -796,6 +806,78 @@ async function runWriteDistractors(
       io: terminal,
     },
   );
+}
+
+/** Where `write-pools` writes unless `--out` says otherwise: git-ignored, beside the sourcing drafts. */
+const WRITE_POOLS_OUT = fileURLToPath(
+  new URL('../../sourcing/review/write-pools/', import.meta.url),
+);
+
+/**
+ * `write-pools`: the guards, then the Words or Idioms (those named, or every
+ * live one of `--kind` with `--all`) of the content snapshot, their
+ * candidates by the Core's own order, and the batches. It never writes to
+ * the content database.
+ */
+async function runWritePools(
+  editionId: string,
+  ids: readonly string[],
+  options: ModelOptions & { snapshot?: string; out?: string; batch?: string; kind?: string },
+): Promise<number> {
+  if (ids.length === 0 && options.kind !== 'word' && options.kind !== 'idiom') {
+    console.error(
+      `write-pools --all needs --kind word or --kind idiom, not ${options.kind ?? 'none'}`,
+    );
+    return 2;
+  }
+  const models = modelGuards(options, 'write-pools');
+  if (typeof models === 'number') return models;
+  const batch = wholeOption('batch', options.batch, 20, 1);
+  if (batch === undefined) return 2;
+  const cwd = process.env['INIT_CWD'] ?? process.cwd();
+  const edition = await editionWithSnapshot(editionId, options.snapshot, cwd);
+  if (typeof edition === 'number') return edition;
+  const { words, idioms } = edition.entries();
+  const all: PoolEntry[] = [...words, ...idioms].map(({ entry }) => entry);
+  const missing = ids.filter((id) => !all.some((entry) => entry.id === id));
+  if (missing.length > 0) {
+    console.error(`No Word or Idiom ${missing.join(', ')} in the snapshot`);
+    return 1;
+  }
+  const chosen =
+    ids.length > 0
+      ? all.filter((entry) => ids.includes(entry.id))
+      : all.filter((entry) => entry.kind === options.kind && !entry.retired);
+  // The Core reads the config as authored, before its contract fills it in.
+  const comparison = inEffectWithoutRules(
+    loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
+  );
+  const stamp = new Date()
+    .toISOString()
+    .replaceAll(':', '-')
+    .replace(/\.\d+Z$/, 'Z');
+  return writePoolsCommand(chosen, {
+    writer: poolWriterOn(modelVia(models.via, models.writerModel, models.apiKey)),
+    solver: poolSolverOn(modelVia(models.via, models.solverModel, models.apiKey)),
+    // One seeded random per window, so every window of an Entry reads the same order.
+    candidates: (asked, skip, count) => {
+      const random = seededRandom(models.seed);
+      return poolCandidates({
+        asked,
+        entries: all,
+        edition: comparison,
+        random: { next: random },
+        skip,
+        count,
+      });
+    },
+    writerModel: models.writerModel,
+    solverModel: models.solverModel,
+    batch,
+    out: options.out === undefined ? join(WRITE_POOLS_OUT, stamp) : here(options.out),
+    io: terminal,
+    known: all,
+  });
 }
 
 /** The Corrections `blind-check` asks about; the exit code, said why, when they cannot be read. */
