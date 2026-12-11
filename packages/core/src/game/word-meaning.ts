@@ -51,7 +51,7 @@ export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean
  * Lemma shares the answer's root or that holds it, or one whose length stands
  * out against the right one's (`lengthsFit`). Nothing when four distinct
  * Definitions cannot be found. A Word with a Distractor pool takes its
- * Distractors from the pool first, at random (see `poolFirst`, ADR 0230). Its sheet
+ * Distractors from the pool first, at random (see `poolFirst`, ADR 0232). Its sheet
  * shows the primary Definition and the Word's first Example, if it has one.
  */
 export function wordMeaningRound({

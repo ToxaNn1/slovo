@@ -1,7 +1,7 @@
 import type { Random } from '../../ports';
 import { shuffled } from '../../shuffled';
 
-/** An Entry that may carry a Distractor pool (ADR 0230). */
+/** An Entry that may carry a Distractor pool (ADR 0232). */
 interface Pooled {
   readonly distractorIds?: readonly string[] | undefined;
 }
@@ -29,7 +29,7 @@ function placesOf(among: readonly Candidate[]): ReadonlyMap<string, number> {
 /**
  * The candidates of a pick with the asked Entry's Distractor pool first, in
  * an order drawn from the random source, then the `order` the mode gives
- * (ADR 0230). A pool id is dropped when `among` has no live Entry of it that
+ * (ADR 0232). A pool id is dropped when `among` has no live Entry of it that
  * the mode `admits`: one Retired, missing or ruled out by the mode's own
  * rules. The pick's other rules (shunned, taken) still apply to each, and
  * takes from the order when fewer than it needs are left. Without a pool,

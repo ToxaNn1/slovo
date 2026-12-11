@@ -1404,7 +1404,7 @@ describe("a Correction's own Distractors and rarity", () => {
     ).toEqual([]);
   });
 
-  describe('a Distractor pool (ADR 0230)', () => {
+  describe('a Distractor pool (ADR 0232)', () => {
     const dates = { today, editionDate: '2026-11-08' };
     const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
     const live = letters.map((letter) => `w_more${letter}`);

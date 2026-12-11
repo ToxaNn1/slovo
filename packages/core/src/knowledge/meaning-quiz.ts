@@ -39,7 +39,7 @@ const QUIZ_MEANINGS = 3;
  * Meanings are distinct by the Comparison Key for a Definition of the text
  * shown, and no Distractor is a Word whose primary Definition is the asked
  * Word's own or the text it shows. A Word with a Distractor pool takes them
- * from the pool first, at random (see `poolFirst`, ADR 0230). Nothing when
+ * from the pool first, at random (see `poolFirst`, ADR 0232). Nothing when
  * the others have no two such meanings.
  */
 export function meaningQuiz(

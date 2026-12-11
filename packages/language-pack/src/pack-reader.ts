@@ -301,7 +301,7 @@ const sourceOf = ({ title, short_name, url, archived_url }: SourceRow): Source =
   ...(archived_url === null ? {} : { archivedUrl: archived_url }),
 });
 
-/** A Word's or an Idiom's Distractor pool as the pack keeps it, none when it has none (ADR 0230). */
+/** A Word's or an Idiom's Distractor pool as the pack keeps it, none when it has none (ADR 0232). */
 const poolOf = (rows: readonly { other_id: string }[] | undefined) =>
   rows === undefined ? {} : { distractorIds: rows.map((row) => row.other_id) };
 

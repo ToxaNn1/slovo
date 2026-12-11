@@ -340,7 +340,7 @@ describe('the content write API', () => {
     expect(after.words.find(({ id }) => id === created.id)).toMatchObject({ lemma: 'обручик' });
   });
 
-  it("publishes a Word's Distractor pool of live Words, refuses a missing, Retired or Idiom id, and keeps one Retired since (ADR 0230)", async () => {
+  it("publishes a Word's Distractor pool of live Words, refuses a missing, Retired or Idiom id, and keeps one Retired since (ADR 0232)", async () => {
     const { client, agent, batchId } = await contentBackend();
     const before = await snapshotOf(client);
     const word = await wordOf(client, WORD_ID);

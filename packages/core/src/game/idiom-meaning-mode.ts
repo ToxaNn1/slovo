@@ -27,7 +27,7 @@ const plays = (idiom: Idiom): boolean => idiom.idiomType !== 'placeName';
  * meaning that reads as another option's (`nearlySame`) or whose length
  * stands out against the right one's (`lengthsFit`). An Idiom with a
  * Distractor pool takes them from the pool first, at random (see
- * `poolFirst`, ADR 0230). A place name is never asked or offered.
+ * `poolFirst`, ADR 0232). A place name is never asked or offered.
  * Its sheet shows the primary Definition and the Idiom's first Example, if it
  * has one.
  */

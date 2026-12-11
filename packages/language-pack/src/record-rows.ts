@@ -175,7 +175,7 @@ export function entryRow({ id, kind }: Entry): Statement {
   return statement(SQL.entry, id, kind);
 }
 
-/** A Word's or an Idiom's Distractor pool, in its order; none when it has none (ADR 0230). */
+/** A Word's or an Idiom's Distractor pool, in its order; none when it has none (ADR 0232). */
 function poolRows({ id, distractorIds }: Word | Idiom): Statement[] {
   return (distractorIds ?? []).map((otherId, position) =>
     statement(SQL.pool, id, position, otherId),

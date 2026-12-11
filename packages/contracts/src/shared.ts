@@ -56,7 +56,7 @@ export const hasNoRepeats = (items: readonly unknown[]) => new Set(items).size =
 
 /**
  * A Word's or an Idiom's Distractor pool: 6 to 10 ids of other Entries of its
- * own kind, which pick Rounds draw three from (ADR 0230). The Entry's own id
+ * own kind, which pick Rounds draw three from (ADR 0232). The Entry's own id
  * is refused by the Entry's rules.
  */
 export function distractorIdsSchema(idSchema: z.ZodString) {

@@ -197,7 +197,7 @@ const wordRules = (
  * `correctionIds` links the Corrections the Word is the standard form for.
  *
  * `distractorIds` is the Word's Distractor pool: 6 to 10 other Words that
- * pick Rounds draw their wrong options from (ADR 0230).
+ * pick Rounds draw their wrong options from (ADR 0232).
  *
  * `replacedBy` names the Word that replaces a Retired Word, another Word of
  * the Edition, so the reader's records move to it (ADR 0214); only a Retired

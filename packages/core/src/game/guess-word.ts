@@ -373,7 +373,7 @@ function tipRound({ id, gameQuestion, example }: Tip, random: Random): RoundCont
  * too, with no quota: a Tip's Round is its own question (see `tipRound`); its
  * sheet shows the right answer and the Tip's Example, if it has one. A Word
  * or an idiom with a Distractor pool takes its Distractors from the pool
- * first, at random, under the same rules (see `poolFirst`, ADR 0230).
+ * first, at random, under the same rules (see `poolFirst`, ADR 0232).
  */
 export const guessWord: GameMode = {
   id: 'guess-word',

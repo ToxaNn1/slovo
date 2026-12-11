@@ -10,7 +10,7 @@ import { guessWord } from './guess-word';
 import { idiomMeaningMode } from './idiom-meaning-mode';
 import { wordMeaningRound } from './word-meaning';
 
-// A Word's or an Idiom's Distractor pool (ADR 0230): the games draw from it first.
+// A Word's or an Idiom's Distractor pool (ADR 0232): the games draw from it first.
 
 /** Seeds far apart, so their first draws differ. */
 const SEEDS = Array.from({ length: 24 }, (_, index) => 1 + index * 104_729);

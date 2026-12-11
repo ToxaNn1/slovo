@@ -217,7 +217,7 @@ function checkRecord(
 
 /**
  * A Word's or an Idiom's Distractor pool names live Entries of its kind
- * (ADR 0230). Only a write checks it, and only the ids the write brings: an
+ * (ADR 0232). Only a write checks it, and only the ids the write brings: an
  * Entry Retired after the pool was written stays in it, and the Core drops it.
  */
 function writtenDistractorPool(set: ContentSet, record: AuthoredRecord): Refusal[] {

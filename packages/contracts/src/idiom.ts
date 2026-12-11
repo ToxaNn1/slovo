@@ -44,7 +44,7 @@ const idiomShape = (
   etymology: EntryTextSchema.optional(),
   sources: z.array(source).min(1),
   rarity: OptionalEntryRaritySchema,
-  /** The Idiom's Distractor pool: 6 to 10 other Idioms Idiom Meaning draws from (ADR 0230). */
+  /** The Idiom's Distractor pool: 6 to 10 other Idioms Idiom Meaning draws from (ADR 0232). */
   distractorIds: distractorIdsSchema(IdiomIdSchema),
   retired: z.boolean().default(false),
 });
