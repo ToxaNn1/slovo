@@ -45,3 +45,26 @@ test('Контент counts the records per kind and how much of the Words every
   expect(await voicing.findByText('75%')).toBeDefined();
   expect(voicing.getByText('в усіх 2 голосах · 5 слів чекають запису')).toBeDefined();
 });
+
+test('The Edition card counts the live Words in each Category and names every Level in full', async () => {
+  server.use(
+    override('content.report', () => ({
+      ...REPORT,
+      report: {
+        ...REPORT.report,
+        wordsPerCategory: [
+          { categoryId: 'nature-weather', displayName: 'Природа і погода', words: 1234 },
+        ],
+      },
+    })),
+  );
+  window.history.replaceState(null, '', '/admin/content?edition=uk');
+  render(<Admin />);
+
+  const card = within(await screen.findByRole('region', { name: 'Картка Edition' }));
+  const chip = (await card.findByText('Природа і погода')).closest('li');
+  expect(chip?.textContent).toContain('1 234');
+  // Each Level's name is in a legend of its own, not cut to fit under its bar.
+  expect(card.getByText('Новачок').closest('li')?.textContent).toBe('1Новачок');
+  expect(card.getByText('Знавець').closest('li')?.textContent).toBe('2Знавець');
+});
