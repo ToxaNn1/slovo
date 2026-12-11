@@ -55,10 +55,8 @@ export const DashboardStringsSchema = z.strictObject({
     /** Each Correction Type's line under its title on its screen, «Слова, що прослизають у мову непомітно.». */
     descriptions: z.record(CorrectionTypeSchema, TextSchema),
   }),
-  /** The title over the Curated Collections rail, «SLOVO пропонує». */
+  /** The title over the Curated Collections rail and of the grid it opens, «SLOVO пропонує». */
   curatedCollectionsTitle: TextSchema,
-  /** The title of the grid of every Curated Collection, opened from the rail's header, «Добірки». */
-  curatedCollectionsGridTitle: TextSchema,
   /** A Curated Collection's count of Entries on its tile, «{count} слів». */
   curatedCollectionCount: PluralSchema,
   /** The badge on a Curated Collection card not yet opened, «Нова». */

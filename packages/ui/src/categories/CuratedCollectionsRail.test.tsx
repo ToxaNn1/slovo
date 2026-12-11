@@ -19,7 +19,6 @@ import { testStrings } from '../test-strings';
 const strings = testStrings({
   dashboard: {
     curatedCollectionsTitle: 'SLOVO suggests',
-    curatedCollectionsGridTitle: 'Picks',
     curatedCollectionCount: { one: '{count} word', other: '{count} words' },
     curatedCollectionNew: 'New',
     curatedCollection: { added: 'Added ✓' },
@@ -182,7 +181,7 @@ describe('CuratedCollectionGrid', () => {
       />,
     );
 
-    expect(screen.getByTestId('grid-title')).toHaveProp('accessibilityLabel', 'Picks, 3');
+    expect(screen.getByTestId('grid-title')).toHaveProp('accessibilityLabel', 'SLOVO suggests, 3');
     expect(screen.getAllByText(/^Name cc_/).map((text) => String(text.props['children']))).toEqual([
       'Name cc_b',
       'Name cc_a',
