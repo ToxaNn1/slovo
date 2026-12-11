@@ -201,7 +201,7 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([correction.id])).toEqual([plain]);
   });
 
-  it("brings a Word and an Idiom their Distractor pools in order and takes them away again (ADR 0232)", async () => {
+  it('brings a Word and an Idiom their Distractor pools in order and takes them away again (ADR 0232)', async () => {
     const pack = writablePack();
     const [idiom] = snapshot.idioms;
     if (!idiom) throw new Error('The UA snapshot has an Idiom');
@@ -212,7 +212,11 @@ describe('applying a Patch', () => {
     const pooledWord: Word = { ...plainWord, distractorIds: wordPool };
     const pooledIdiom = { ...plainIdiom, distractorIds: idiomPool };
 
-    await applyPatch(pack.writer, patchOf({ words: [pooledWord], idioms: [pooledIdiom] }), '"next"');
+    await applyPatch(
+      pack.writer,
+      patchOf({ words: [pooledWord], idioms: [pooledIdiom] }),
+      '"next"',
+    );
     expect(await pack.getEntries([first.id])).toEqual([pooledWord]);
     expect(await pack.getEntries([idiom.id])).toEqual([pooledIdiom]);
 

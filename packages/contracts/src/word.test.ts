@@ -97,7 +97,9 @@ describe('a Word', () => {
 
     expect(WordSchema.parse({ ...noun, distractorIds: pool }).distractorIds).toEqual(pool);
     expect(WordSchema.parse(noun).distractorIds).toBeUndefined();
-    expect(issuesOf({ ...noun, distractorIds: [...pool, 'w_8', 'w_9', 'w_10', 'w_11'] })).toBeUndefined();
+    expect(
+      issuesOf({ ...noun, distractorIds: [...pool, 'w_8', 'w_9', 'w_10', 'w_11'] }),
+    ).toBeUndefined();
     expect(issuesOf({ ...noun, distractorIds: pool }, WordOutputSchema)).toBeUndefined();
   });
 
