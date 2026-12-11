@@ -307,6 +307,7 @@ export async function openFeed({
   const eligible = createFeedEligibility({
     cycle,
     wordOfTheDay,
+    day,
     screen,
     links,
     seen: feedSeen,

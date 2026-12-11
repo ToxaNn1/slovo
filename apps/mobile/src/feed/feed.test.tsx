@@ -211,20 +211,26 @@ describe('the Feed on its pager', () => {
 
   it('keeps the pager on the reader’s card when a hide drops a card before it', async () => {
     const { feed, pager } = await openFeed();
+    // Card 0 is today's Word of the Day, whose hide puts a stand-in in its
+    // place; hide an ordinary Word's card before the reader instead.
     await act(() => {
-      feed.result.current.onCardChange(1);
+      feed.result.current.onCardChange(3);
     });
-    pager.page = 1;
+    pager.page = 3;
     await waitFor(() => {
-      expect(feed.result.current.cards.length).toBeGreaterThan(2);
+      expect(feed.result.current.cards.length).toBeGreaterThan(4);
     });
-    const [hidden, reader] = feed.result.current.cards.map((card) => card.entryId);
+    const before = feed.result.current.cards;
+    const hidden = before[2];
+    const reader = before[3]?.entryId;
+    expect(hidden?.kind).toBe('word');
+    expect(reader).toBeDefined();
 
-    await act(() => mockComposition.hiddenEntries.hide(hidden ?? ''));
+    await act(() => mockComposition.hiddenEntries.hide(hidden?.entryId ?? ''));
 
-    expect(feed.result.current.cards[0]?.entryId).toBe(reader);
-    expect(pager.page).toBe(0);
-    expect(mockComposition.feed.position).toBe(0);
+    expect(feed.result.current.cards[2]?.entryId).toBe(reader);
+    expect(pager.page).toBe(2);
+    expect(mockComposition.feed.position).toBe(2);
   });
 
   it('downloads the media of the Words after the card the reader turned to', async () => {

@@ -417,3 +417,63 @@ describe('The Dashboard when nothing a reader sees changes', () => {
     expect(told).toBe(0);
   });
 });
+
+describe('A hidden Word of the Day on the Dashboard and in the Feed', () => {
+  /** The Words of the Feed's cards of today's Word of the Day, in order. */
+  const wordOfTheDayCards = ({ feed }: Awaited<ReturnType<typeof run>>['app']) =>
+    feed.cards.flatMap((card) =>
+      card.kind === 'word' && card.wordOfTheDay !== undefined ? [card.entryId] : [],
+    );
+
+  /** The Word the hero, the Feed's card of the Word of the Day and its landing all show. */
+  function agreedWordOf(app: Awaited<ReturnType<typeof run>>['app']): string {
+    const hero = heroOf(app.dashboard.blocks).wordId;
+    expect(wordOfTheDayCards(app)).toEqual([hero]);
+    const landing = app.feed.landOnWordOfTheDay();
+    expect(landing === undefined ? undefined : app.feed.cards[landing]?.entryId).toBe(hero);
+    return hero;
+  }
+
+  it('gives the Dashboard and the Feed one new Word of the Day once it is hidden', async () => {
+    const { app } = await run();
+    await app.feed.show(0);
+    const pinned = agreedWordOf(app);
+
+    await app.hiddenEntries.hide(pinned);
+
+    const standIn = agreedWordOf(app);
+    expect(standIn).not.toBe(pinned);
+    expect(app.feed.cards[app.feed.position]?.entryId).toBe(standIn);
+  });
+
+  it('brings the pinned Word of the Day back to both once it is restored, also after a relaunch', async () => {
+    const { app, records } = await run();
+    await app.feed.show(0);
+    const pinned = agreedWordOf(app);
+    await app.hiddenEntries.hide(pinned);
+    expect(agreedWordOf(app)).not.toBe(pinned);
+
+    await app.hiddenEntries.restore(pinned);
+
+    expect(agreedWordOf(app)).toBe(pinned);
+    expect(app.feed.cards[app.feed.position]?.entryId).toBe(pinned);
+    const { app: relaunched } = await run({ records });
+    expect(agreedWordOf(relaunched)).toBe(pinned);
+  });
+
+  it('keeps the new Word of the Day in both after a relaunch while it stays hidden, and the pinned one once restored', async () => {
+    const { app, records } = await run();
+    await app.feed.show(0);
+    const pinned = agreedWordOf(app);
+    await app.hiddenEntries.hide(pinned);
+    const standIn = agreedWordOf(app);
+
+    const { app: relaunched } = await run({ records });
+    expect(agreedWordOf(relaunched)).toBe(standIn);
+    await relaunched.hiddenEntries.restore(pinned);
+
+    expect(agreedWordOf(relaunched)).toBe(pinned);
+    const { app: again } = await run({ records });
+    expect(agreedWordOf(again)).toBe(pinned);
+  });
+});

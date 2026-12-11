@@ -537,7 +537,7 @@ One of the user's local times of day at which a notification comes, such as 09:0
 _Avoid_: Reminder, alarm, schedule
 
 **Word of the Day**:
-One unseen Word fixed for the user's local calendar day; it is revealed on the Dashboard, opens the Feed and is the morning notification. Each day its card was Seen joins the reader's archive «Слова дня» in Saved, synced, newest first; a Retired Word stays there.
+One unseen Word fixed for the user's local calendar day; it is revealed on the Dashboard, opens the Feed and is the morning notification. It is pinned for the whole day: while it is Hidden, Retired or out of the Mix, one other Word stands in for it on the Dashboard and in the Feed alike, and once it is eligible again, such as restored from the Hidden Entries, it is the day's again in both. Each day its card was Seen joins the reader's archive «Слова дня» in Saved, synced, newest first; a Retired Word stays there.
 _Avoid_: Daily word
 
 **Pronunciation**:

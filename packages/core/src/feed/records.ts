@@ -102,15 +102,16 @@ export const feedRecords = {
     height: (cycleId) => cycleId,
   }),
   /**
-   * The Word of the Day, the local date it belongs to and the Word of the Day
-   * of the date before it, so a Word chosen again that day is not the day
-   * before's; none in a record kept before it was there. It stays on the
-   * device: it is the Word of the morning notification this device's own plan
-   * Reserves.
+   * The Word of the Day pinned for its local date, the date, the Word of the
+   * Day of the date before it, so a Word chosen in its stead is not the day
+   * before's (none in a record kept before it was there), and the Word that
+   * stands in for the pinned one while it is not eligible, such as Hidden,
+   * if one was chosen. It stays on the device: it is the Word of the morning
+   * notification this device's own plan Reserves.
    */
   wordOfTheDay: declareRecord(
     'feed.wordOfTheDay',
-    EntryOnDateSchema.extend({ dayBefore: z.string().optional() }),
+    EntryOnDateSchema.extend({ dayBefore: z.string().optional(), standIn: z.string().optional() }),
     { sync: 'device-only' },
   ),
 };

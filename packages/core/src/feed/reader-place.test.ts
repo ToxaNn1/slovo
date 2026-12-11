@@ -376,32 +376,40 @@ describe('the cards changed', () => {
   it('keep the pager on the reader’s card when a hide drops a card before it', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { app, feed, pager, screen } = await openApp(clock);
+    // A card other than the Word of the Day's, whose place its stand-in takes.
     screen.swipe(1);
+    screen.swipe(2);
+    screen.swipe(3);
     await vi.waitFor(() => {
-      expect(feed().cards.length).toBeGreaterThan(2);
+      expect(feed().position).toBe(3);
+      expect(feed().cards.length).toBeGreaterThan(4);
     });
-    const [hidden, reader] = entryIds(feed().cards);
+    const [, , hidden, reader] = entryIds(feed().cards);
 
     await app.composition.hiddenEntries.hide(hidden ?? '');
 
-    expect(feed().cards[0]?.entryId).toBe(reader);
-    expect(pager.page).toBe(0);
-    expect(feed().position).toBe(0);
+    expect(feed().cards[2]?.entryId).toBe(reader);
+    expect(pager.page).toBe(2);
+    expect(feed().position).toBe(2);
   });
 
   it('while the Feed is out of sight, move the pager with the reader’s card at once', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
     const { app, feed, pager, place, screen } = await openApp(clock);
+    // A card other than the Word of the Day's, whose place its stand-in takes.
     screen.swipe(1);
+    screen.swipe(2);
+    screen.swipe(3);
     await vi.waitFor(() => {
-      expect(feed().cards.length).toBeGreaterThan(2);
+      expect(feed().position).toBe(3);
+      expect(feed().cards.length).toBeGreaterThan(4);
     });
-    const [hidden, reader] = entryIds(feed().cards);
+    const [, , hidden, reader] = entryIds(feed().cards);
     screen.sight(false);
 
     await app.composition.hiddenEntries.hide(hidden ?? '');
 
-    expect(pager.page).toBe(0);
+    expect(pager.page).toBe(2);
     expect(place.cardInFront()).toBeUndefined();
     screen.sight(true);
     expect(place.cardInFront()?.entryId).toBe(reader);

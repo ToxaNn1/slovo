@@ -908,7 +908,7 @@ describe('the Word of the Day in the Feed', () => {
     expect(reopened.startPosition).toBe(2);
   });
 
-  it('is chosen again, next after the card the reader was on, when the app reopens the same local day after it was Hidden', async () => {
+  it('is chosen again in the place of the Hidden one, and kept so when the app reopens the same local day', async () => {
     const records = new Map<string, string>();
     const app = await runApp({ records, clock: fakeClock('2026-10-11T09:00:00+03:00').clock });
     const { feed } = app;
@@ -920,8 +920,8 @@ describe('the Word of the Day in the Feed', () => {
     const reopened = await run({ records, clock: fakeClock('2026-10-11T21:00:00+03:00').clock });
     await reopened.show(reopened.startPosition);
 
-    expect(entryIdsOf(reopened.cards)[0]).toBe(feed.cards[0]?.entryId);
-    expect(wordOfTheDayOf(reopened.cards[1])).toEqual({ year: 2026, month: 10, day: 11 });
+    expect(entryIdsOf(reopened.cards).slice(0, 2)).toEqual(entryIdsOf(feed.cards).slice(0, 2));
+    expect(wordOfTheDayOf(reopened.cards[0])).toEqual({ year: 2026, month: 10, day: 11 });
     expect(entryIdsOf(reopened.cards)).not.toContain(hidden);
   });
 

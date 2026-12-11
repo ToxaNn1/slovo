@@ -703,7 +703,10 @@ describe('eligibility over the Mix', () => {
     await app.mix.takeOut(hidden.id);
 
     expect(entryIdsOf(app.feed.cards).filter(isWordOf(hidden))).toEqual([]);
-    expect(entryIdsOf(app.feed.cards).slice(0, 1)).toEqual(
+    // Today's Word of the Day, of the Category, leaves its place to the Word standing in for it.
+    const [standIn] = app.feed.cards;
+    expect(standIn?.kind === 'word' && standIn.wordOfTheDay !== undefined).toBe(true);
+    expect(entryIdsOf(app.feed.cards.slice(1)).slice(0, 1)).toEqual(
       before.filter((id) => !isWordOf(hidden)(id)).slice(0, 1),
     );
     const next = app.feed.cards[app.feed.position + 1];
