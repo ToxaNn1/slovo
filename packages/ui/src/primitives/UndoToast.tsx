@@ -563,15 +563,22 @@ export function ToastFace({
         <View style={[styles.countdownTrack, { left: round }]}>{countdown}</View>
       )}
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
-      <Text
-        {...roleTextSize('toast')}
+      {/* A long Word shrinks to its line rather than break inside it on the iPhone SE (QA 10.12). */}
+      <View
         ref={messageRef}
-        testID="undo-toast-message"
+        accessible
+        accessibilityLabel={message}
         {...voice}
-        style={[styles.message, typeStyle('toast', tokens), { color: colors.background }]}
+        style={styles.message}
       >
-        {unwidowed(message)}
-      </Text>
+        <WholeWordsText
+          {...roleTextSize('toast')}
+          testID="undo-toast-message"
+          text={unwidowed(message)}
+          typeRole="toast"
+          style={[typeStyle('toast', tokens), { color: colors.background }]}
+        />
+      </View>
       {children}
     </View>
   );

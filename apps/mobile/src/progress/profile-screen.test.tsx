@@ -349,9 +349,12 @@ describe('the Profile', () => {
     it('says today counts once the goal is met, with the Words Seen of the goal', async () => {
       await renderScreen({ goal: 10, rounds: 5 });
 
-      expect(screen.getByTestId('profile-today-pending')).toHaveTextContent(
-        'Сьогодні зарахується, коли виконаєш ціль: 0 з 10 слів',
-      );
+      // «0 з 10 слів» is held whole, so no line ends on «з» or a number (QA 10.12).
+      expect(
+        screen.getByText('Сьогодні зарахується, коли виконаєш ціль: 0\u00a0з\u00a010\u00a0слів', {
+          normalizer: (text: string) => text,
+        }),
+      ).toHaveProp('testID', 'profile-today-pending');
     });
 
     it('says nothing while the reader hides the counters («Без лічильників», ADR 0066)', async () => {

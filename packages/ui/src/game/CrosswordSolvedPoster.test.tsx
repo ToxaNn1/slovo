@@ -89,6 +89,7 @@ describe('CrosswordSolvedPoster', () => {
       <EditionProvider edition={{ locale: 'uk' }} strings={strings}>
         <CrosswordSolvedPoster
           time="3:42"
+          hinted={false}
           grid={fiveRows}
           share={{ title: 'SLOVO · Crossword 12', line: '3:42' }}
           onShare={jest.fn()}

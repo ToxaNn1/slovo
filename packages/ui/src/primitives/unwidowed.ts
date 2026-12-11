@@ -15,10 +15,12 @@ export function unwidowed(text: string): string {
 
 /**
  * The text as drawn with each one-letter word, such as «і», «у», «з» or «в»,
- * held to the word after it by a no-break space, so it never ends a line or
- * stands alone on one: «Людина і / тіло» wraps as «Людина / і тіло» (QA 10.12).
- * One space is swapped for one character, so a range in the text still holds.
+ * stressed or not, and each number held to the word after it by a no-break
+ * space, so it never ends a line or stands alone on one: «Людина і / тіло»
+ * wraps as «Людина / і тіло», «ціль: 1 з / 10 слів» as «ціль: / 1 з 10 слів»
+ * (QA 10.12). Only spaces between words are swapped, never a letter inside
+ * one, one space for one character, so a range in the text still holds.
  */
 export function shortWordsHeld(text: string): string {
-  return text.replace(/(?<=^|[\s«„“"'(])(\p{L}) (?=\S)/gu, `$1${NO_BREAK}`);
+  return text.replace(/(?<=^|[\s«„“"'(])(\p{L}\p{M}*|\p{Nd}+) (?=\S)/gu, `$1${NO_BREAK}`);
 }

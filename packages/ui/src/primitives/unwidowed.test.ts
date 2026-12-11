@@ -42,6 +42,14 @@ describe('shortWordsHeld', () => {
     expect(shortWordsHeld('Point A')).toBe('Point A');
   });
 
+  it('holds a stressed one-letter word and a number, never splitting a word (QA 10.12)', () => {
+    // QA 10.12: «ціль: 1 з / 10 слів» ended a line on «з»; a stress mark is a combining acute.
+    expect(shortWordsHeld('goal: 1 z 10 words')).toBe(`goal: 1${NBSP}z${NBSP}10${NBSP}words`);
+    expect(shortWordsHeld('i\u0301 sea')).toBe(`i\u0301${NBSP}sea`);
+    expect(shortWordsHeld('«magnani\u0301mity» hidden')).toBe('«magnani\u0301mity» hidden');
+    expect(shortWordsHeld('gre\u0301at a sea')).toBe(`gre\u0301at a${NBSP}sea`);
+  });
+
   it('keeps every character in place', () => {
     const text = 'Body a mind a world';
     expect(Array.from(shortWordsHeld(text))).toHaveLength(Array.from(text).length);
