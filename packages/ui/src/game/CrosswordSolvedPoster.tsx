@@ -1,10 +1,17 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
-import { blockGap, dailyCrosswordCard, space, typeStyle, roleTextSize } from '../tokens';
+import {
+  blockGap,
+  dailyCrosswordCard,
+  resultLayout,
+  space,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { ResultButtons, ResultPanel } from './ResultPanel';
 
 const { mini } = dailyCrosswordCard;
@@ -17,7 +24,9 @@ const { mini } = dailyCrosswordCard;
  * «До ігор». The buttons stay at the screen's foot under what scrolls, so
  * the way out shows on a short screen and at the largest text (app pass
  * 07.12, A-21, B-16), with a fading sign while more lies below. Nothing moves
- * on it, so it is the same with Reduce Motion on.
+ * on it, so it is the same with Reduce Motion on. On a short screen the red
+ * panel lowers so the whole grid and the share line fit the first screen (QA
+ * 10.12, №8), as the Game's end poster lowers its own.
  */
 export function CrosswordSolvedPoster({
   time,
@@ -48,6 +57,13 @@ export function CrosswordSolvedPoster({
   const { strings, voice } = useEdition();
   const texts = strings.game.dailyCrossword.solvedScreen;
   const scrollMore = useScrollMore(space[5]);
+  // The height the poster scrolls in and the height of what stands under the panel, as laid out.
+  const [room, setRoom] = useState<number | undefined>(undefined);
+  const [bodyHeight, setBodyHeight] = useState<number | undefined>(undefined);
+  const panelHeight =
+    room === undefined || bodyHeight === undefined
+      ? undefined
+      : Math.max(0, Math.min(resultLayout.panelHeight, room - bodyHeight - space[5]));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -58,7 +74,11 @@ export function CrosswordSolvedPoster({
           testID="crossword-solved-screen"
           contentContainerStyle={styles.scrolled}
           scrollEventThrottle={16}
-          onLayout={scrollMore.onLayout}
+          onLayout={(event) => {
+            scrollMore.onLayout(event);
+            const { height } = event.nativeEvent.layout;
+            setRoom((now) => (now === height ? now : height));
+          }}
           onContentSizeChange={scrollMore.onContentSizeChange}
           onScroll={scrollMore.onScroll}
         >
@@ -67,8 +87,17 @@ export function CrosswordSolvedPoster({
             line={time}
             lineTestID="crossword-solved-time"
             mascot={mascot}
+            testID="crossword-solved-panel-foot"
+            {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
           />
-          <View style={styles.body}>
+          <View
+            testID="crossword-solved-body"
+            style={styles.body}
+            onLayout={({ nativeEvent }) => {
+              const { height } = nativeEvent.layout;
+              setBodyHeight((now) => (now === height ? now : height));
+            }}
+          >
             <Text
               {...roleTextSize('eyebrow')}
               {...voice}

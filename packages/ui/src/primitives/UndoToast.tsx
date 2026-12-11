@@ -49,6 +49,7 @@ import { useFeedPage } from './FeedPage';
 import { Wedge } from './Wedge';
 import { WholeWordsText } from './WholeWordsText';
 import { bezier, REDUCED_FADE } from './timing';
+import { unwidowed } from './unwidowed';
 
 /** How long the toast stays, from the design. */
 const TOAST_MS = 4000;
@@ -562,15 +563,22 @@ export function ToastFace({
         <View style={[styles.countdownTrack, { left: round }]}>{countdown}</View>
       )}
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
-      <Text
-        {...roleTextSize('toast')}
+      {/* A long Word shrinks to its line rather than break inside it on the iPhone SE (QA 10.12). */}
+      <View
         ref={messageRef}
-        testID="undo-toast-message"
+        accessible
+        accessibilityLabel={message}
         {...voice}
-        style={[styles.message, typeStyle('toast', tokens), { color: colors.background }]}
+        style={styles.message}
       >
-        {message}
-      </Text>
+        <WholeWordsText
+          {...roleTextSize('toast')}
+          testID="undo-toast-message"
+          text={unwidowed(message)}
+          typeRole="toast"
+          style={[typeStyle('toast', tokens), { color: colors.background }]}
+        />
+      </View>
       {children}
     </View>
   );
@@ -631,7 +639,7 @@ function PlateFace({
         <WholeWordsText
           {...roleTextSize('toast')}
           testID="undo-toast-message"
-          text={withQuotesHeld(content.message)}
+          text={withQuotesHeld(unwidowed(content.message))}
           typeRole="toast"
           style={[typeStyle('toast', tokens), { color: key.background }]}
         />

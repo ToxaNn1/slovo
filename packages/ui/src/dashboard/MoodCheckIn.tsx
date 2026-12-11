@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PressedTile } from '../primitives/PressedTile';
 import { useUndoToast } from '../primitives/UndoToast';
+import { unwidowed } from '../primitives/unwidowed';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -75,7 +76,7 @@ export function MoodCheckIn({
             testID="dashboard-mood-effect"
             style={[typeStyle('moodNote', tokens), styles.effect, { color: tokens.colors.muted }]}
           >
-            {effect}
+            {unwidowed(effect)}
           </Text>
         )}
       </View>

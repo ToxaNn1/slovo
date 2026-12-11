@@ -270,6 +270,12 @@ describe('app config', () => {
     expect(appConfig(context).version).toBe('1.0');
   });
 
+  it('lets each screen set the status bar, which the iOS 27 SDK no longer lets the app set', () => {
+    expect(appConfig(context).ios?.infoPlist?.['UIViewControllerBasedStatusBarAppearance']).toBe(
+      true,
+    );
+  });
+
   it('turns on the React Compiler', () => {
     expect(appConfig(context).experiments?.reactCompiler).toBe(true);
   });

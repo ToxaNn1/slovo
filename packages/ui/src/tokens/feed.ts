@@ -1198,6 +1198,13 @@ export const categoryGridBox = {
 } as const;
 
 /**
+ * The box of a Curated Collection's grid tile: the k1 tile, taller by the
+ * count line it adds, so a three-line name and its count stay under the
+ * pictogram on a narrow column (QA 10.12, iPhone SE).
+ */
+export const curatedGridBox = { ...categoryGridBox, height: 132 } as const;
+
+/**
  * The box of a k2 grid tile (board 05.2): the k1 tile's corners and padding,
  * taller, with its own shapes' places; its width is the column's.
  */

@@ -431,6 +431,10 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // The local Spotlight module (`modules/spotlight`) opens a
         // tapped search result as the link `<scheme>://<route>`.
         SlovoLinkScheme: scheme,
+        // `<StatusBar>` follows the Theme through the view controllers: an app
+        // built with the iOS 27 SDK can no longer set the status bar app-wide,
+        // so with NO it kept the system's style under a forced Theme.
+        UIViewControllerBasedStatusBarAppearance: true,
       },
       entitlements: {
         // The widget extension gets the same App Group from the Apple targets plugin.

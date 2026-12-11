@@ -1,0 +1,21 @@
+diff --git a/ios/RNSScreenWindowTraits.mm b/ios/RNSScreenWindowTraits.mm
+index 6e96bd338c64e69afaa1a1f8fe00ef8c395cb1f7..a8b46e7e5a3f4e282244fde8c5176686d1a90468 100644
+--- a/ios/RNSScreenWindowTraits.mm
++++ b/ios/RNSScreenWindowTraits.mm
+@@ -41,12 +41,14 @@
+ + (UIStatusBarStyle)statusBarStyleForRNSStatusBarStyle:(RNSStatusBarStyle)statusBarStyle
+ {
+   switch (statusBarStyle) {
++    // The key window's style, which follows an app-set colour scheme too: the current trait
++    // collection outside a trait-aware callback is the system's.
+     case RNSStatusBarStyleAuto:
+-      return [UITraitCollection.currentTraitCollection userInterfaceStyle] == UIUserInterfaceStyleDark
++      return [RCTKeyWindow().traitCollection userInterfaceStyle] == UIUserInterfaceStyleDark
+           ? UIStatusBarStyleLightContent
+           : UIStatusBarStyleDarkContent;
+     case RNSStatusBarStyleInverted:
+-      return [UITraitCollection.currentTraitCollection userInterfaceStyle] == UIUserInterfaceStyleDark
++      return [RCTKeyWindow().traitCollection userInterfaceStyle] == UIUserInterfaceStyleDark
+           ? UIStatusBarStyleDarkContent
+           : UIStatusBarStyleLightContent;
+     case RNSStatusBarStyleLight:

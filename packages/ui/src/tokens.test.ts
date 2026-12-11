@@ -3,7 +3,9 @@ import { URL } from 'node:url';
 
 import { EditionTokensSchema } from '@slovo/contracts';
 import {
+  categoryTile,
   coreTokens,
+  curatedGridBox,
   designTokens,
   fontScaleCap,
   roleTextSize,
@@ -316,5 +318,16 @@ describe('titleScale', () => {
     const drawn = titleSize('idiomExpression', lemma);
     expect(drawn.fontSize).toBeCloseTo((26 * 51) / 44);
     expect(drawn.lineHeight).toBeCloseTo((typeRoles.idiomExpression.lineHeight * 51) / 44);
+  });
+});
+
+describe('a Curated Collection’s grid tile', () => {
+  it('keeps a three-line name and its count under the pictogram, off the art', () => {
+    // QA 10.12: on the iPhone SE «Лайка без матюків» and its count sat on the shapes.
+    const { big, small, padding, height } = curatedGridBox;
+    const art = Math.max(big.top + big.side, small.top + small.side);
+    const name = 3 * typeRoles.gridTileName.lineHeight;
+    const count = categoryTile.countGap + typeRoles.categoryCount.lineHeight;
+    expect(height - padding).toBeGreaterThanOrEqual(art + name + count);
   });
 });

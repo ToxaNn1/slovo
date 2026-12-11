@@ -327,6 +327,13 @@ export const vowelButtonsLayout = {
   height: 62,
   /** On the ground every letter takes a cell of the tile's width, this far apart, and the cells shrink to keep a long Word on one line. */
   cellGap: 4,
+  /** The room kept clear on each side of the Word, so a long Word's last tile never touches the edge (QA 10.12). */
+  sideInset: 12,
+  /**
+   * A plain letter's cell as a share of a vowel's once a long Word narrows them: the plain letters
+   * give up room first, so the tiles stay wide enough to read and tap (QA 10.12, «перлюстрація» on the SE).
+   */
+  consonantShare: 0.75,
   /** From the Word to its hint on the ground. */
   hintGap: 12,
   /** The red stress mark over a stressed vowel (board 06 «Наголос»): its bar, slant, rise over the tile and flight in. */
@@ -397,8 +404,8 @@ export const gameTypeRoles = {
   roundOriginWord: role('word', '900', 26, 26, -1),
   /** The Game Mode and the Round over the question on the ground (board «slogo game last»), such as «НАГОЛОС · 1/10». */
   roundKicker: role('word', '800', 12, 12, 2, 'uppercase'),
-  /** A letter of the Word on its cell in «Наголос» on the ground (board «slogo game last»), a vowel's tile or a muted consonant. */
-  vowelCell: withTextSize('number', role('word', '900', 26, 32.5, 0, 'uppercase')),
+  /** A letter of the Word on its cell in «Наголос» on the ground (board «slogo game last»), a vowel's tile or a muted consonant; it keeps its size in its fixed cell at every text size. */
+  vowelCell: withTextSize('fixed', role('word', '900', 26, 32.5, 0, 'uppercase')),
   /** The hint under the vowel buttons of «Наголос» (board 06): «Торкнись голосної, на яку падає наголос». */
   roundHint: role('ui', '500', 15, 21),
   /** A Quick Question's label on its ink tag (board f3), such as «ПОРАДА». */

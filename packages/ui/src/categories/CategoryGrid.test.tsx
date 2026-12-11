@@ -9,7 +9,7 @@ import {
   type DesignTokens,
   type GridTile,
 } from '@slovo/ui';
-import { categoryGrid } from '@slovo/ui/tokens';
+import { categoryGrid, typeRoles } from '@slovo/ui/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -153,9 +153,13 @@ describe('CategoryGrid with a quiet Category', () => {
     (StyleSheet.flatten(screen.getByTestId(`grid-${id}-name`).props['style']) as { color?: string })
       .color;
 
-  it.each(['light', 'dark'] as const)(
-    'mutes the quiet tile in the %s theme: the sunken ground, the name in muted ink',
-    async (scheme) => {
+  it.each([
+    ['light', 'muted'],
+    // QA 10.12: muted on the dark sunken ground read too faint; the shapes keep it quiet.
+    ['dark', 'ink'],
+  ] as const)(
+    'mutes the quiet tile in the %s theme: the sunken ground, the name in %s',
+    async (scheme, name) => {
       await render(
         <TokensProvider tokens={editionTokens} colorScheme={scheme}>
           <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -176,10 +180,46 @@ describe('CategoryGrid with a quiet Category', () => {
 
       const colors = editionTokens.colors[scheme];
       expect(groundOf('war')).toBe(colors.surfaceSunken);
-      expect(nameColor('war')).toBe(colors.muted);
+      expect(nameColor('war')).toBe(colors[name]);
       expect(groundOf('nature')).toBe(colors.accent);
     },
   );
+});
+
+describe('CategoryGrid with a hyphenated name', () => {
+  it('breaks the name at its hyphen and keeps it at the size of the others', async () => {
+    // QA 10.12: «Слова-хамелеони» was measured as one word and drawn far smaller than the rest.
+    await render(
+      <TokensProvider tokens={editionTokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <CategoryGrid
+            testID="grid"
+            title="Categories"
+            count="1"
+            tiles={[{ id: 'chameleon', name: 'Chameleon-words' }]}
+            columns={3}
+            box={box}
+            shapes={categoryGrid.shapes}
+            onOpen={() => undefined}
+          />
+        </EditionProvider>
+      </TokensProvider>,
+    );
+    const name = screen.getByTestId('grid-chameleon-name');
+    const line = name.parent;
+    if (line === null) throw new Error('The name has no line around it');
+    await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 90 } } });
+    const words = screen.getByTestId('grid-chameleon-name-words', { includeHiddenElements: true });
+    expect(words).toHaveTextContent('Chameleon-\nwords', { normalizer: (text) => text });
+    // Each part fits the line; the name as a whole would not.
+    await fireEvent(words, 'textLayout', {
+      nativeEvent: { lines: [{ width: 80 }, { width: 45 }] },
+    });
+
+    expect(name).toHaveTextContent('Chameleon-words');
+    expect(name).toHaveStyle({ fontSize: typeRoles.gridTileName.size });
+    expect(name).not.toHaveStyle({ opacity: 0 });
+  });
 });
 
 describe('CategoryGrid with a header, an empty state and its own tile labels', () => {

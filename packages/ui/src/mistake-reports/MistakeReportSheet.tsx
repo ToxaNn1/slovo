@@ -103,8 +103,9 @@ export function MistakeReportSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
-      {/* Above the scroll, so the title stays in sight while the keyboard is up (QA 10.12). */}
-      <SheetTitle>{sheet.action}</SheetTitle>
+      {/* Above the scroll, so the title stays in sight while the keyboard is up, and on one line
+          on every phone: «ПОВІДОМИТИ ПРО ПОМИЛКУ» wrapped even on the largest (QA 10.12). */}
+      <SheetTitle numberOfLines={1}>{sheet.action}</SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}

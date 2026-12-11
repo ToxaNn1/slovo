@@ -57,6 +57,14 @@ describe('MistakeReportSheet', () => {
     expect(screen.getByText('Comment (optional)', { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it('keeps its title to one line, shrinking it rather than wrapping (QA 10.12)', async () => {
+    await renderSheet();
+
+    const title = screen.getByRole('header', { name: 'Report a mistake' });
+    expect(title).toHaveProp('numberOfLines', 1);
+    expect(title).toHaveProp('adjustsFontSizeToFit', true);
+  });
+
   it('sends the chosen type with the comment as typed', async () => {
     const { onSend } = await renderSheet();
 

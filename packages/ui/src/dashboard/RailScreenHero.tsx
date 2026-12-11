@@ -18,6 +18,7 @@ import { HalftoneGround } from '../primitives/HalftoneGround';
 import { Icon } from '../primitives/Icon';
 import { Mascot } from '../primitives/Mascot';
 import { Wedge } from '../primitives/Wedge';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -114,14 +115,16 @@ export function RailScreenHero({
                 {kicker}
               </Text>
             </View>
-            <Text
+            {/* Whole words: a long title shrinks to its widest word rather than split it (QA 10.12). */}
+            <WholeWordsText
               {...roleTextSize('railTitle')}
               {...voice}
+              testID={`${id}-title`}
               accessibilityRole="header"
+              text={title}
+              typeRole="railTitle"
               style={text('railTitle')}
-            >
-              {title}
-            </Text>
+            />
             {description !== undefined && (
               <Text
                 {...voice}
