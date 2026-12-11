@@ -106,7 +106,9 @@ export function EntryScreen({
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
-        {/* The status bar sits on the red panel in both Themes. */}
+        {/* The status bar sits on the red panel in both Themes: dark text over it in the dark
+            Theme too. The stack asks iOS again each time the screen comes back in view, over
+            the Theme-in-effect style every other screen sets (QA 10.12). */}
         <Stack.Screen options={{ statusBarStyle: 'dark' }} />
         {reading.status === 'failed' && (
           <ReadFailed
@@ -121,7 +123,9 @@ export function EntryScreen({
             swipes={!inSaved}
             back={back}
             onBack={() => {
-              router.back();
+              // An Entry a link opened at launch has nothing under it: «Стрічка» opens the Feed (QA 10.12).
+              if (router.canGoBack()) router.back();
+              else router.navigate('/feed');
             }}
             topInset={top}
             bottomInset={bottom}

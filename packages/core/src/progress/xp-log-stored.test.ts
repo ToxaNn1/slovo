@@ -127,7 +127,8 @@ describe('the XP log entries kept in the user state', () => {
     ).toEqual([today('"source":"game-round","amount":1,"mode":"definition"')]);
     expect(
       written(
-        xpLog.award({ source: 'game-finished', mode: 'spelling', right: 4, played: 5 }).changes,
+        xpLog.award({ source: 'game-finished', mode: 'spelling', right: 4, played: 5, won: true })
+          .changes,
       ),
     ).toEqual([
       today('"source":"game-finished","amount":5,"mode":"spelling","right":4,"played":5'),

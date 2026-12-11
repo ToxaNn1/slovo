@@ -4,7 +4,7 @@
  * implementer session and no manual step.
  *
  * Per chunk: pick (`source:lemmas`, leaving out every Lemma an earlier run
- * picked) → the pre-filter (СУМ-11 dump cross-references dropped offline) → `source:words` with
+ * picked and every Lemma a held Word draft of the Content queue drafts) → the pre-filter (СУМ-11 dump cross-references dropped offline) → `source:words` with
  * the Category `?` → `verify` (the sourced gate) → the model step → the gate
  * of the rewritten drafts → back to the model step for its `fix` drafts, at
  * most `rounds` times → one held Batch, `conveyor <run> chunk <k>`.
@@ -46,6 +46,7 @@ import {
 import { refusalLines } from './api';
 import type { Model } from './backends';
 import { obviousLemmas, senseFlags } from './checks';
+import { heldWordLemmas } from './dedupe';
 import type { Suggest } from './forms';
 import { gate, type GateReport, type GateRequest, type GateVerdict } from './gate';
 import { readDraftFiles, withoutId, type Draft } from './input';
@@ -446,6 +447,13 @@ class Lanes {
    * once both checks are done, so a stopped pick resumes without checking twice.
    */
   private async pick(chunk: number): Promise<LaneA | undefined> {
+    // The Lemmas other runs, on this machine or another, already hold in the Content queue.
+    let queued: Set<string>;
+    try {
+      queued = await heldWordLemmas(this.ports.api, this.header.editionId);
+    } catch (error) {
+      return apiStop('the Content queue', error);
+    }
     for (let round = 1; round <= PICK_ROUNDS; round += 1) {
       const need = this.header.chunk - this.cleanLines(chunk).length;
       if (need <= 0) break;
@@ -457,7 +465,7 @@ class Lanes {
         count: need,
         pos: this.header.pos ?? undefined,
         rarity: this.header.rarity ?? undefined,
-        exclude: pickedLemmas(this.request.reviewDir),
+        exclude: new Set([...pickedLemmas(this.request.reviewDir), ...queued]),
         snapshot,
       });
       if (!picked.ok) return { kind: 'stop', reason: 'tool', message: picked.errors.join('; ') };
@@ -722,9 +730,9 @@ class Lanes {
   private async gateRounds(chunk: number): Promise<Stop | undefined> {
     const { rounds } = this.header;
     for (let round = (this.state().rounds.get(chunk) ?? 0) + 1; ; round += 1) {
-      const drafts = this.drafts(chunk);
-      if (!Array.isArray(drafts)) return drafts;
-      if (drafts.length === 0) break;
+      const read = this.drafts(chunk);
+      if (!Array.isArray(read)) return read;
+      if (read.length === 0) break;
       const snapshot = await this.snapshot();
       if (isStop(snapshot)) return snapshot;
       const { edition } = this.ports;
@@ -739,7 +747,9 @@ class Lanes {
         today: new Date(this.ports.clock.now()),
       });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
-      this.dropByGate(chunk, drafts, result.report, 'gate');
+      this.dropByGate(chunk, read, result.report, 'gate');
+      // The drafts the gate dropped are out of the folder: the round goes on with the rest.
+      const drafts = read.filter(({ file }) => existsSync(file));
       const report = await this.withSense(chunk, drafts, result.report, round);
       if (isStop(report)) return report;
       const { pass, fix, drop } = report.counts;

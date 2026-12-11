@@ -5,6 +5,7 @@ import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { State } from 'react-native-gesture-handler';
+import { Text } from 'react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import EntryLayout from '../app/entry/_layout';
@@ -136,6 +137,7 @@ async function renderEntry(entryId: string, url = `/entry/${entryId}`) {
   });
   const app = await renderApp(
     {
+      feed: () => <Text>The Feed's cards</Text>,
       'entry/_layout': EntryLayout,
       'entry/[entryId]': EntryFromLinkScreen,
       'search/_layout': SearchLayout,
@@ -434,6 +436,19 @@ describe('the Entry screen of each stack', () => {
       expect(backOnTop()).toHaveProp('accessibilityLabel', back);
     },
   );
+
+  it('opened by a link at launch, with nothing under it, goes to the Feed on «Стрічка» (QA 10.12)', async () => {
+    const app = await renderEntry('w_chemnyi');
+    expect(backOnTop()).toHaveProp('accessibilityLabel', editionStrings.tabs.home);
+
+    await act(async () => {
+      await fireEvent.press(backOnTop());
+      await jest.runAllTimersAsync();
+    });
+
+    expect(app.pathname()).toBe('/feed');
+    expect(screen.getByText("The Feed's cards")).toBeOnTheScreen();
+  });
 
   it('opens a linked Correction once its card is read, and draws it with no read of its own (27.11 pass)', async () => {
     const app = await renderEntry('w_chemnyi', '/saved/history/w_chemnyi');

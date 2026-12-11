@@ -20,6 +20,8 @@ export type XpAction =
       readonly mode: string;
       readonly right: number;
       readonly played: number;
+      /** Whether the Game is a win for a Badge (`winsBadge`). */
+      readonly won: boolean;
     }
   | { readonly source: 'game-best' }
   | {

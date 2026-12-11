@@ -39,11 +39,15 @@ export interface Copy {
 
 const STRESS_MARK = /́/g;
 
+/** A Lemma with case and stress marks aside. */
+function plainLemma(lemma: string): string {
+  return lemma.replace(STRESS_MARK, '').toLowerCase();
+}
+
 function keyOf(fields: Readonly<Record<string, unknown>>): string | undefined {
   const { lemma, partOfSpeech, stress } = fields;
   if (typeof lemma !== 'string') return undefined;
-  const plain = lemma.replace(STRESS_MARK, '').toLowerCase();
-  return JSON.stringify([plain, partOfSpeech, stress]);
+  return JSON.stringify([plainLemma(lemma), partOfSpeech, stress]);
 }
 
 /** The copies among the held Word drafts of `batches`, oldest Batch first. */
@@ -89,6 +93,22 @@ async function heldBatches(api: ApiClient, editionId: string): Promise<QueuedBat
     });
   }
   return read;
+}
+
+/**
+ * Every Lemma a held Word draft of the Edition's Content queue drafts, case
+ * and stress marks aside: the conveyor picks past them (spec #2658). The
+ * token must read every Batch (a Batch reader).
+ */
+export async function heldWordLemmas(api: ApiClient, editionId: string): Promise<Set<string>> {
+  const lemmas = new Set<string>();
+  for (const { drafts } of await heldBatches(api, editionId)) {
+    for (const { fields } of drafts) {
+      const { lemma } = fields;
+      if (typeof lemma === 'string') lemmas.add(plainLemma(lemma));
+    }
+  }
+  return lemmas;
 }
 
 /** Prints the copies, or withdraws them with `apply`. */

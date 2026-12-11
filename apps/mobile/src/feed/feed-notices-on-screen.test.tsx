@@ -351,7 +351,7 @@ describe('the Feed Notices on the Feed', () => {
     await act(async () => {
       for (let game = 0; game < 20; game += 1)
         composition.xpLog
-          .award({ source: 'game-finished', mode: 'x', right: 1, played: 1 })
+          .award({ source: 'game-finished', mode: 'x', right: 1, played: 1, won: true })
           .commit();
       await Promise.resolve();
     });

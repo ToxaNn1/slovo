@@ -1258,6 +1258,32 @@ describe('GameRound', () => {
       flash.mockRestore();
     });
 
+    // QA 10.12: on iPhone SE a long Definition showed three lines of the text face and read as cut.
+    it('sets a question taller than its room in the smaller face, and keeps it whole in its scroll', async () => {
+      const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);
+      await fireEvent(screen.getByTestId('game-round-scroll'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 540 } },
+      });
+      const promptText = () => screen.getByText('open and honest');
+      expect(promptText()).toHaveStyle({ fontSize: 26 });
+
+      const question = screen.getByTestId('game-question-scroll');
+      await fireEvent(question, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 100 } },
+      });
+      await fireEvent(question, 'contentSizeChange', 343, 200);
+
+      expect(promptText()).toHaveStyle({ fontSize: 17 });
+      expect(screen.getByText('open and honest')).not.toHaveProp(
+        'numberOfLines',
+        expect.anything(),
+      );
+
+      // The next Round starts again in the full face.
+      await rerender(<TimedRound game={movedOn(timed, true)} timeLeft={58_000} />);
+      expect(promptText()).toHaveStyle({ fontSize: 26 });
+    });
+
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
       impactMedium.mockClear();
       const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);

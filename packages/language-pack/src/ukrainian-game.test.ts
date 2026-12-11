@@ -391,7 +391,11 @@ describe('the idioms «Вгадай слово» asks about in the Ukrainian Lan
     // The Entries by the text an option shows, built once: reading every Entry per option is slow.
     const byText = new Map<string, (Word | Idiom)[]>();
     for (const entry of [...words, ...idioms]) {
-      const text = entry.kind === 'word' ? renderStress(entry) : entry.expression;
+      // An idiom's option opens with a capital, whatever case its expression has (QA 10.12).
+      const text =
+        entry.kind === 'word'
+          ? renderStress(entry)
+          : entry.expression.charAt(0).toLocaleUpperCase('uk') + entry.expression.slice(1);
       byText.set(text, [...(byText.get(text) ?? []), entry]);
     }
     const offered = (round: Round) =>

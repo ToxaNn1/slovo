@@ -9,7 +9,12 @@ export const SCREEN_OPEN_TIMEOUT_MS = 2000;
 
 /** The part of the router that opens a screen. */
 export interface ScreenRouter {
-  push: (href: string) => void;
+  push: (href: string, options?: OpenOptions) => void;
+}
+
+/** How the router opens the screen: `withAnchor` lays its stack's anchor under it. */
+export interface OpenOptions {
+  readonly withAnchor?: boolean;
 }
 
 /**
@@ -23,13 +28,14 @@ export interface ScreenRouter {
 export function createScreenOpener(clock: Clock) {
   let openedAt: number | undefined;
   return {
-    open: (router: ScreenRouter, href: string): boolean => {
+    open: (router: ScreenRouter, href: string, options?: OpenOptions): boolean => {
       const now = clock.now().getTime();
       if (openedAt !== undefined && now >= openedAt && now - openedAt < SCREEN_OPEN_TIMEOUT_MS) {
         return false;
       }
       openedAt = now;
-      router.push(href);
+      if (options === undefined) router.push(href);
+      else router.push(href, options);
       return true;
     },
     /** The screen last opened has finished its transition. */

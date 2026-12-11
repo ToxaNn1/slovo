@@ -10,7 +10,7 @@ const HIDDEN = { includeHiddenElements: true };
 
 const NAMES = { small: 'Small', medium: 'Medium', large: 'Large', lockScreen: 'Lock Screen' };
 
-async function renderPreviews(lockScreen: boolean) {
+async function renderPreviews(lockScreen: boolean, onPick?: (size: string) => void) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <WidgetPreviews
@@ -21,6 +21,7 @@ async function renderPreviews(lockScreen: boolean) {
         mode="ALL WORDS"
         lemma="word"
         definition="a short line"
+        {...(onPick !== undefined && { onPick })}
       />
     </EditionProvider>,
   );
@@ -46,6 +47,16 @@ describe('WidgetPreviews', () => {
     await fireEvent.press(screen.getByTestId('previews-lockScreen'));
     expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/word/);
     expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/ALL WORDS/);
+  });
+
+  it('tells each preview the reader picks', async () => {
+    const picked: string[] = [];
+    await renderPreviews(true, (size) => picked.push(size));
+
+    await fireEvent.press(screen.getByTestId('previews-lockScreen'));
+    await fireEvent.press(screen.getByTestId('previews-small'));
+
+    expect(picked).toEqual(['lockScreen', 'small']);
   });
 
   it('offers the lock-screen preview only when it is given', async () => {

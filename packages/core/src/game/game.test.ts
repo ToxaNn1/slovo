@@ -714,9 +714,12 @@ describe('the idioms «Вгадай слово» asks about', () => {
   const proverbs = numbered('i_proverb', 2);
   const entries: readonly (Word | Idiom)[] = [...words, ...idioms];
 
+  /** What an idiom's option reads: its expression, opening with a capital. */
+  const shown = (expression: string) => expression.charAt(0).toUpperCase() + expression.slice(1);
+
   /** What an option of the Entry reads. */
   const textOf = (entry: Word | Idiom) =>
-    entry.kind === 'word' ? renderStress(entry) : entry.expression;
+    entry.kind === 'word' ? renderStress(entry) : shown(entry.expression);
 
   /** The Entries a Round offers, in the order shown. */
   const offered = (round: Round) =>
@@ -763,10 +766,10 @@ describe('the idioms «Вгадай слово» asks about', () => {
       if (entry.kind !== 'idiom') throw new Error(`A Round asked about ${entry.id}`);
       expect(prompt).toBe(entry.primaryDefinition);
       expect(options).toHaveLength(4);
-      expect(options.map(({ text }) => text)).toContain(entry.expression);
+      expect(options.map(({ text }) => text)).toContain(shown(entry.expression));
       expect(options.every(({ stressedVowels }) => stressedVowels.length === 0)).toBe(true);
       expect(answer.sheet).toEqual({
-        answer: { text: entry.expression, stressedVowels: [] },
+        answer: { text: shown(entry.expression), stressedVowels: [] },
         example: entry.examples[0],
       });
     }
@@ -818,14 +821,16 @@ describe('the idioms «Вгадай слово» asks about', () => {
       const right = (round: Round) =>
         optionsOf(round).findIndex(
           ({ text }) =>
-            pack.find(({ expression }) => expression === text)?.primaryDefinition === round.prompt,
+            pack.find(({ expression }) => shown(expression) === text)?.primaryDefinition ===
+            round.prompt,
         );
-      while (current(app).round.prompt !== 'A narrow sense.') await play(app, true, right);
+      while (current(app).status === 'playing' && current(app).round.prompt !== 'A narrow sense.')
+        await play(app, true, right);
 
       const options = optionsOf(current(app).round).map(({ text }) => text);
 
-      expect(options).toContain('to narrow');
-      expect(options).not.toContain('to wide');
+      expect(options).toContain('To narrow');
+      expect(options).not.toContain('To wide');
     }
   });
 
@@ -1339,7 +1344,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
   });
 
   it('marks the Tip of a wrong answer «Не знаю», and leaves a Tip answered right unmarked', async () => {
-    const app = await runWith({ seed: 3 });
+    const app = await runWith({ seed: 1 });
 
     const played = await playAll(app, ['t_time', 't_greet', 't_comma']);
 
@@ -3192,7 +3197,11 @@ describe('«Вгадай слово» harder as it goes (L10)', () => {
       }
       await play(app, true, (round) => {
         const asked = askedIn(round);
-        const text = asked?.kind === 'word' ? renderStress(asked) : asked?.expression;
+        // An idiom's option opens with a capital.
+        const text =
+          asked?.kind === 'word'
+            ? renderStress(asked)
+            : asked && asked.expression.charAt(0).toUpperCase() + asked.expression.slice(1);
         const right = optionsOf(round).findIndex((option) => option.text === text);
         if (right < 0) throw new Error(`No option answers «${round.prompt}»`);
         return right;

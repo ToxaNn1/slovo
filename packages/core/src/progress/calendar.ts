@@ -4,7 +4,7 @@ import { dateKeyOf, dayNumber, localDateAfter, parseLocalDate } from '../local-d
  * A day of the Active Days calendar: an Active Day before today, or ahead of
  * it once the clock went back a day, a `missed`
  * day before today that isn't one, a day a Streak freeze covered, a day of a
- * Break, ahead of today too, today, outlined, with its dot once it is an
+ * Break, today and ahead of it too, today, outlined, with its dot once it is an
  * Active Day, or a day still to come.
  */
 export type CalendarDay = {
@@ -40,10 +40,11 @@ interface CalendarDays {
 }
 
 /**
- * The state of each day by its day number: today first in the calendar, a
- * Break day first in the Break's strip, where today is one of its days.
+ * The state of each day by its day number. A Break day reads as one before
+ * every other state, today's too, in the calendar as in the Break's strip, so
+ * both draw the days the Break screen counts (QA 10.12).
  */
-function dayOf({ activeDays, frozen, breaks, today }: CalendarDays, first: 'today' | 'break') {
+function dayOf({ activeDays, frozen, breaks, today }: CalendarDays) {
   const todayDate = parseLocalDate(today);
   const todayNumber = dayNumber(todayDate);
   const paused = new Set<number>();
@@ -55,9 +56,8 @@ function dayOf({ activeDays, frozen, breaks, today }: CalendarDays, first: 'toda
     const local = localDateAfter(todayDate, number - todayNumber);
     const date = dateKeyOf(local);
     const shown = { date, day: local.day, month: local.month };
-    if (first === 'break' && paused.has(number)) return { ...shown, state: 'break' };
-    if (number === todayNumber) return { ...shown, state: 'today', active: activeDays.has(date) };
     if (paused.has(number)) return { ...shown, state: 'break' };
+    if (number === todayNumber) return { ...shown, state: 'today', active: activeDays.has(date) };
     // An Active Day ahead of today, kept before the clock went back a day, stays one.
     if (activeDays.has(date)) return { ...shown, state: 'active' };
     if (number > todayNumber) return { ...shown, state: 'future' };
@@ -69,11 +69,11 @@ function dayOf({ activeDays, frozen, breaks, today }: CalendarDays, first: 'toda
  * The Active Days calendar on the local date `today`: the 35 days ending
  * with the Sunday of today's week, in five weeks, Monday first, across
  * months. The Break and frozen days come from the XP log's
- * records; a Break day reads as one before every state but today's.
+ * records; a Break day reads as one before every other state.
  */
 export function calendarWeeks(days: CalendarDays): readonly CalendarWeek[] {
   const todayNumber = dayNumber(parseLocalDate(days.today));
-  const day = dayOf(days, 'today');
+  const day = dayOf(days);
   // dayNumber counts from Thursday 1970-01-01; the calendar's weeks start on Monday.
   const weekday = (((todayNumber + 3) % DAYS_IN_WEEK) + DAYS_IN_WEEK) % DAYS_IN_WEEK;
   const first = todayNumber - weekday - (WEEKS - 1) * DAYS_IN_WEEK;
@@ -95,7 +95,7 @@ export function breakStrip({
   ...days
 }: CalendarDays & { lastDay: string }): CalendarDay[] {
   const end = dayNumber(parseLocalDate(lastDay)) + 1;
-  const day = dayOf(days, 'break');
+  const day = dayOf(days);
   return Array.from({ length: STRIP_DAYS }, (_, index) => day(end - STRIP_DAYS + 1 + index));
 }
 
@@ -105,7 +105,7 @@ export function breakStrip({
  */
 export function lastWeek(days: CalendarDays): readonly CalendarDay[] {
   const todayNumber = dayNumber(parseLocalDate(days.today));
-  const day = dayOf(days, 'today');
+  const day = dayOf(days);
   return Array.from({ length: DAYS_IN_WEEK }, (_, slot) =>
     day(todayNumber - DAYS_IN_WEEK + 1 + slot),
   );

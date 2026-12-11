@@ -154,11 +154,16 @@ export function GameEndPoster({
   const panel = (
     <ResultPanel
       title={upper(onTarget ? finish.won : finish.more)}
-      // «з 4 влучань»: the noun follows the Rounds played, not the hits.
-      line={fill(form(finish.hits, end.played), {
-        count: String(shownRight),
-        total: String(end.played),
-      })}
+      // «з 4 влучань»: the noun follows the Rounds played, not the hits. A Game that ran out
+      // with no answer has nothing to count, and never says «0 з 0» (QA 10.12).
+      line={
+        end.played === 0
+          ? undefined
+          : fill(form(finish.hits, end.played), {
+              count: String(shownRight),
+              total: String(end.played),
+            })
+      }
       mascot={mascot}
       onFootLayout={(height) => {
         setFootHeight((now) => (now === height ? now : height));

@@ -3,9 +3,18 @@ import type { Word } from '@slovo/contracts';
 import { definitionAmongSeveral } from '../entries/definition-among-several';
 import type { Random } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
-import { distractorOrder, optionsOf, pickDistractors } from './distractors';
+import {
+  distractorOrder,
+  holdsRootOf,
+  lengthsFit,
+  nearlySame,
+  optionsOf,
+  pickDistractors,
+  looksAlike,
+  sharesRoot,
+} from './distractors';
 import type { RoundContent, RoundOption } from './game-mode';
-import { areSynonyms, definitionOfEntry } from './guess-word';
+import { areSynonyms, definitionOfEntry, picksAsk } from './guess-word';
 
 /** The stable id analytics name the Word Meaning question by, where a Game Mode has its own. */
 export const WORD_MEANING_ID = 'word-meaning';
@@ -13,13 +22,19 @@ export const WORD_MEANING_ID = 'word-meaning';
 const optionOf = (text: string): RoundOption => ({ text, stressedVowels: [] });
 
 /**
- * Whether the Word Meaning question may ask the Word: not when the Definition
- * it would show, its Short Definition or else its primary Definition, holds
- * its own Lemma by the Edition's text comparison, which would give the answer
- * away.
+ * Whether the Word Meaning question may ask the Word: one of an open class
+ * (see `picksAsk`), and not when the Definition it would show, its Short
+ * Definition or else its primary Definition, holds its own Lemma by the
+ * Edition's text comparison, or another word of its root (`holdsRootOf`),
+ * which would give the answer away (QA 10.12).
  */
-export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean =>
-  comparison.find(definitionAmongSeveral(word), word.lemma) === undefined;
+export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean => {
+  if (!picksAsk(word)) return false;
+  const shown = definitionAmongSeveral(word);
+  return (
+    comparison.find(shown, word.lemma) === undefined && !holdsRootOf(comparison, shown, word.lemma)
+  );
+};
 
 /**
  * The Round of the Word Meaning question (CONTEXT.md): the Word's
@@ -30,7 +45,11 @@ export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean
  * Words of its part of speech, never another (`distractorOrder`), never a Word whose primary Definition or shown text is one of this
  * Word's own Definitions, nor a homonym's nor a synonym's, whichever of the
  * two lists the other, no two options with one Comparison Key of the text
- * shown. Nothing when four distinct Definitions cannot be found. Its sheet
+ * shown. Only when nothing else is left (QA 10.12), a Definition that reads
+ * as the right one or another option's (`nearlySame`), one of a Word whose
+ * Lemma shares the answer's root or that holds it, or one whose length stands
+ * out against the right one's (`lengthsFit`). Nothing when four distinct
+ * Definitions cannot be found. Its sheet
  * shows the primary Definition and the Word's first Example, if it has one.
  */
 export function wordMeaningRound({
@@ -65,11 +84,24 @@ export function wordMeaningRound({
           ruledOutBy: definitionOfEntry(comparison, other),
           shown,
           id: other.id,
+          lemma: other.lemma,
         },
       ];
     }
   };
-  const picked = pickDistractors(keyOf(right), offers(), { taken });
+  /**
+   * A Definition a reader could take for the right one or another option's, one of a
+   * Word of the answer's root or that holds it, or one that stands out by its length.
+   */
+  const shunned = (offer: { shown: string; lemma: string }, picked: readonly { shown: string }[]) =>
+    !lengthsFit(right, offer.shown) ||
+    sharesRoot(comparison, answer.lemma, offer.lemma) ||
+    looksAlike(comparison, answer.lemma, offer.lemma) ||
+    holdsRootOf(comparison, offer.shown, answer.lemma) ||
+    [right, ...picked.map(({ shown }) => shown)].some((option) =>
+      nearlySame(comparison, option, offer.shown),
+    );
+  const picked = pickDistractors(keyOf(right), offers(), { taken, shunned });
   const chosen = optionsOf(
     { shown: right, id: answer.id },
     picked.map(({ shown, id }) => ({ shown, id })),

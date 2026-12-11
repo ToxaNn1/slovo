@@ -17,6 +17,30 @@ import type {
 export const countsAsWon = ({ status }: { readonly status: GameOverStatus }): boolean =>
   status !== 'lost';
 
+/** Whether at least 60% of a Game's answers were right: «Влучно!» rather than «Не здавайся!» (spec #1880). */
+export const onTarget = ({
+  right,
+  played,
+}: {
+  readonly right: number;
+  readonly played: number;
+}): boolean => played > 0 && right * 5 >= played * 3;
+
+/**
+ * Whether a Game over is a win for a Badge: one on target, as its poster says
+ * (owner 10.12), that counts as won or is in a mode with no Round limit, which
+ * only its last Life ends; a Game lost with its last Life before its Round
+ * limit is none, whatever its answers (QA 10.12: «НЕ ЗДАВАЙСЯ!» stamped
+ * «Перша перемога»). The XP table's share of right answers decides, besides,
+ * whether the Game is recorded at all.
+ */
+export const winsBadge = (game: {
+  readonly status: GameOverStatus;
+  readonly roundLimit: number | undefined;
+  readonly right: number;
+  readonly played: number;
+}): boolean => onTarget(game) && (countsAsWon(game) || game.roundLimit === undefined);
+
 /**
  * How a Game ended (spec #1674): `finished` at its Round limit, `time-up` once
  * its time limit ran out, `lives-over` with its last Life lost. Each says the

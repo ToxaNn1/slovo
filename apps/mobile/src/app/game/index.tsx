@@ -70,7 +70,9 @@ function Game() {
   const actions = useGameActions();
   const inEffect = useEditionInEffect();
   const { colors } = useTokens();
-  usePauseInBackground();
+  // «Вийти з гри?» stops a timed Game's clock while it asks (QA 10.12).
+  const [exitAsked, setExitAsked] = useState(false);
+  usePauseInBackground(exitAsked);
   const { current } = state;
   const end = current?.end;
 
@@ -109,6 +111,7 @@ function Game() {
           onAnswer={actions.answer}
           onNext={actions.next}
           onLeave={actions.leave}
+          onExitAsked={setExitAsked}
           onOpenLetter={actions.openLetter}
           mascot={
             inEffect.isFeatureEnabled('gameRoundMascot')

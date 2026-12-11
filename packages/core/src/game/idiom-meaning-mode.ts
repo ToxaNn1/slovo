@@ -1,6 +1,6 @@
 import type { Idiom } from '@slovo/contracts';
 
-import { byEnding, pickOptions } from './distractors';
+import { byEnding, lengthsFit, nearlySame, pickOptions } from './distractors';
 import type { GameMode, RoundOption } from './game-mode';
 
 /** A Definition's first word in lower case, a rough sign of its grammatical class. */
@@ -22,7 +22,9 @@ const plays = (idiom: Idiom): boolean => idiom.idiomType !== 'placeName';
  * by its form, those whose first word shares the most of the last three
  * letters of the right Definition's first word (in lower case), random within
  * a tier; never one of this Idiom's own
- * Definitions, no two options alike. A place name is never asked or offered.
+ * Definitions, no two options alike; only when nothing else is left, a
+ * meaning that reads as another option's (`nearlySame`) or whose length
+ * stands out against the right one's (`lengthsFit`). A place name is never asked or offered.
  * Its sheet shows the primary Definition and the Idiom's first Example, if it
  * has one.
  */
@@ -51,6 +53,12 @@ export const idiomMeaningMode: GameMode = {
       {
         keyOf: ({ primaryDefinition }) => keyOf(primaryDefinition),
         taken: answer.extraDefinitions.map(keyOf),
+        // Two meanings that read as one, or one whose length gives the right one away (QA 10.12).
+        shunned: ({ primaryDefinition }, chosen) =>
+          !lengthsFit(right, primaryDefinition) ||
+          [right, ...chosen.map((each) => each.primaryDefinition)].some((option) =>
+            nearlySame(comparison, option, primaryDefinition),
+          ),
       },
       random,
     );

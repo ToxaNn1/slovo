@@ -61,7 +61,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
     // A Badge earned while the banner shows.
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10, won: true })
         .commit();
       await jest.advanceTimersByTimeAsync(0);
     });
@@ -81,7 +81,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
     await startMode('stress');
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10, won: true })
         .commit();
       await jest.advanceTimersByTimeAsync(0);
     });
@@ -120,7 +120,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
 
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10, won: true })
         .commit();
       await jest.advanceTimersByTimeAsync(0);
     });
@@ -151,7 +151,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10, won: true })
         .commit();
       await jest.advanceTimersByTimeAsync(0);
     });
@@ -163,7 +163,8 @@ describe('a Badge earned in a Game with the answer banner', () => {
     expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
     expect(screen.queryByTestId('badge-stamp')).toBeNull();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
-    await advance(POSTER_BEAT_MS);
+    // QA 10.12: a stamp 1.5 s in came down over the reader's first tap on «До ігор»; it lands within 0.6 s.
+    await advance(600);
     expect(screen.getByTestId('badge-stamp')).toBeOnTheScreen();
   });
 
@@ -172,7 +173,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
     await startMode('stress');
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'stress', right: 10, played: 10, won: true })
         .commit();
       await jest.advanceTimersByTimeAsync(0);
     });

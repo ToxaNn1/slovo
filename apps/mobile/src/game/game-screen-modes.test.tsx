@@ -736,6 +736,42 @@ describe('the Game screen', () => {
         expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();
       });
     });
+
+    // QA 10.12: the clock ran on under «Вийти з гри?».
+    it('stops the timer while «Вийти з гри?» asks, and runs it on from there on «Залишитись»', async () => {
+      await renderScreen();
+      await startMode('timed');
+      await waitFor(() => {
+        expect(timerLabel()).toBe('лишилося 60 секунд');
+      });
+      await pass(5_000);
+
+      await fireEvent.press(screen.getByTestId('game-exit'));
+      expect(screen.getByTestId('game-exit-dialog')).toBeOnTheScreen();
+      await pass(30_000);
+
+      expect(timerLabel()).toBe('лишилося 55 секунд');
+
+      await fireEvent.press(screen.getByTestId('game-exit-dialog-cancel'));
+      await pass(5_000);
+
+      expect(timerLabel()).toBe('лишилося 50 секунд');
+    });
+
+    // QA 10.12: a Game that ran out with no answer said «0 з 0 влучань».
+    it('ends a Game with no answer given in time without «0 з 0»', async () => {
+      await renderScreen();
+      await startMode('timed');
+      await waitFor(() => {
+        expect(timerLabel()).toBe('лишилося 60 секунд');
+      });
+      await pass(60_000);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();
+      });
+      expect(screen.queryByText(/0 з 0/)).toBeNull();
+    });
   });
 
   it('refuses «Звідки слово» with fewer than 8 Words with an origin in the Mix, saying why', async () => {

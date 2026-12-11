@@ -67,7 +67,7 @@ async function renderScreen({
 async function earnWinWords(composition: Awaited<ReturnType<typeof renderScreen>>) {
   await act(async () => {
     composition.xpLog
-      .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+      .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
       .commit();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -178,7 +178,7 @@ describe('the Badges screen', () => {
 
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
         .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -322,7 +322,7 @@ describe('the Badges screen', () => {
     const composition = await renderScreen({ switchedOff: 'badgeSheet' });
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
         .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -352,7 +352,7 @@ describe('the Badges screen', () => {
     const composition = await renderScreen();
     await act(async () => {
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
         .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -386,7 +386,7 @@ describe('the Badges screen', () => {
     await act(async () => {
       composition.xpLog.award({ source: 'daily-crossword', date: '2026-10-13' }).commit();
       composition.xpLog
-        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10 })
+        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
         .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });

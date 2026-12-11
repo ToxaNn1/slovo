@@ -2,6 +2,7 @@ import { staged, writeStaged, type StagedPiece } from '../user-state/staged-writ
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { GameRecords } from './game-xp';
+import { winsBadge } from './game-state';
 import type { EndedGame, PlayedRound } from './round-machine';
 
 const { gameBest } = userStateRecords;
@@ -111,6 +112,7 @@ export function createGameAwards({
           mode: ended.modeId,
           right,
           played: ended.played.length,
+          won: winsBadge({ ...ended, right, played: ended.played.length }),
         }),
         ...(newBest ? [xp.award({ source: 'game-best' })] : []),
       ];

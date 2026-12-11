@@ -30,6 +30,7 @@ const { mini } = dailyCrosswordCard;
  */
 export function CrosswordSolvedPoster({
   time,
+  hinted,
   grid,
   share,
   onShare,
@@ -38,6 +39,8 @@ export function CrosswordSolvedPoster({
 }: {
   /** The Solve time, e.g. «3:42»; none while the Edition keeps no Solve time. */
   time: string | undefined;
+  /** Whether the day was solved with a Hint: then it reads «Розгадано з підказками» (QA 10.12). */
+  hinted: boolean;
   /** The grid by rows: `true` for a cell of a Word, `false` for a block. */
   grid: readonly (readonly boolean[])[];
   /** The share line: its head, e.g. «SLOVO · Кросворд №12», and its line, e.g. «3:42 · без підказок». */
@@ -80,7 +83,7 @@ export function CrosswordSolvedPoster({
           onScroll={scrollMore.onScroll}
         >
           <ResultPanel
-            title={texts.title}
+            title={hinted ? texts.titleHinted : texts.title}
             line={time}
             lineTestID="crossword-solved-time"
             mascot={mascot}
