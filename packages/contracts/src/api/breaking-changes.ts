@@ -36,13 +36,7 @@ function same(a: unknown, b: unknown): boolean {
  * they break no app, so the description may record them once. An entry goes
  * once the change is on `main`, the base CI compares with.
  */
-export const UNSHIPPED_CHANGES: readonly string[] = [
-  // The Distractor pool came in #2690 on 11.12, after build 12 of 09.12 and with no update since (ADR 0232).
-  'GET /v1/editions/{editionId}/content/patch: 200 body.patch.words[].distractorIds changes its minItems from 6 to 3',
-  'GET /v1/editions/{editionId}/content/patch: 200 body.patch.idioms[].distractorIds changes its minItems from 6 to 3',
-  'GET /v1/editions/{editionId}/content/snapshot: 200 body.words[].distractorIds changes its minItems from 6 to 3',
-  'GET /v1/editions/{editionId}/content/snapshot: 200 body.idioms[].distractorIds changes its minItems from 6 to 3',
-];
+export const UNSHIPPED_CHANGES: readonly string[] = [];
 
 /** Bounds a value stays under, and bounds it stays over. */
 const UPPER_BOUNDS = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'maxProperties'];
