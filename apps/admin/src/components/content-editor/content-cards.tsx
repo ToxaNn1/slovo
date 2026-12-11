@@ -86,6 +86,9 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
 
   const categories = card.data?.categories ?? [];
   const levels = card.data?.levels.names ?? [];
+  const wordsIn = new Map(
+    (counted?.wordsPerCategory ?? []).map(({ categoryId, words }) => [categoryId, words]),
+  );
 
   return (
     <section
@@ -127,6 +130,11 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
                       style={{ background: DOTS[index % DOTS.length] }}
                     />
                     {category.displayName}
+                    {counted === undefined ? null : (
+                      <span className="font-mono text-[11px] text-subtle">
+                        {number(wordsIn.get(category.id) ?? 0)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -136,15 +144,15 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
                 <h3 className="text-[13px] font-semibold">Рівні</h3>
                 <span className="font-mono text-[11px] text-subtle">{levels.length}</span>
               </div>
-              <ul
+              <div
+                aria-hidden
                 className="grid items-end gap-1"
                 style={{ gridTemplateColumns: `repeat(${String(levels.length)},minmax(0,1fr))` }}
               >
                 {levels.map((name, index) => (
-                  <li key={name} className="flex min-w-0 flex-col gap-1.5">
+                  <div key={name} className="flex min-w-0 flex-col items-center gap-1">
                     <span
-                      aria-hidden
-                      className="rounded-[8px_8px_4px_4px]"
+                      className="w-full rounded-[8px_8px_4px_4px]"
                       // The Levels rise from the lowest up; the bars show the order, not a count.
                       style={{
                         height: 12 + Math.round((36 * (index + 1)) / levels.length),
@@ -154,15 +162,22 @@ export function ContentCards({ editionId }: { readonly editionId: string }) {
                         ),
                       }}
                     />
-                    <span
-                      title={name}
-                      className="truncate text-[10px] font-medium text-muted-foreground"
-                    >
-                      {name}
-                    </span>
+                    <span className="font-mono text-[10px] text-subtle">{index + 1}</span>
+                  </div>
+                ))}
+              </div>
+              {/* The names go in a legend of their own: under a narrow bar a long one was cut. */}
+              <ol className="flex flex-wrap gap-x-3 gap-y-1">
+                {levels.map((name, index) => (
+                  <li
+                    key={name}
+                    className="inline-flex items-baseline gap-1 text-[11px] font-medium text-muted-foreground"
+                  >
+                    <span className="font-mono text-[10px] text-subtle">{index + 1}</span>
+                    {name}
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
           </>
         )}
