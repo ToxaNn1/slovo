@@ -4,6 +4,7 @@ import type { AskableEntry, EligibleOfKind } from '../entries/entries';
 import { testComparison, word } from '../test-support';
 import type { AnswerSheet } from './answer-form';
 import type { GameMode, RoundContent } from './game-mode';
+import { buildGameReview } from './game-review';
 import {
   answerRound,
   firstGame,
@@ -221,6 +222,26 @@ describe('the Round machine', () => {
     );
     expect(picked.status === 'answered' && picked.reportable?.entryId).toBe('w-lis');
     expect(playing(nextRound(rules, plan, picked))).not.toHaveProperty('reportable');
+  });
+
+  it('keeps each pick Round played for a report from the Game Review, and no other Round', () => {
+    const rules = rulesOf();
+    const plan = planOf(pick('w-oko'), typed('w-lis'), pick('w-dub'));
+    let game = playing(answerRound(rules, plan, started(rules, plan), WRONG));
+    game = playing(nextRound(rules, plan, game));
+    game = playing(answerRound(rules, plan, game, { form: 'typed', text: 'lis' }));
+    game = playing(nextRound(rules, plan, game));
+    game = playing(answerRound(rules, plan, game, RIGHT));
+
+    const rows = buildGameReview(game.played);
+
+    expect(rows.map(({ reportable }) => reportable?.entryId)).toEqual([
+      'w-oko',
+      undefined,
+      'w-dub',
+    ]);
+    expect(rows[0]?.reportable?.round).toMatchObject({ right: 'w-oko', chosen: 'one' });
+    expect(rows[2]?.reportable?.round).toMatchObject({ right: 'w-dub', chosen: 'w-dub' });
   });
 
   it('takes no Life in a mode without Lives', () => {

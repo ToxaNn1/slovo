@@ -780,7 +780,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     const played = await playAll(app);
 
-    expect(buildGameReview(played)).toEqual(
+    expect(buildGameReview(played)).toMatchObject(
       played.map((round) => {
         if (round.entry.kind !== 'idiom') throw new Error(`A Round asked about ${round.entry.id}`);
         const { entry } = round;
@@ -1206,7 +1206,7 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
     expect(rows.some(({ row }) => row.right)).toBe(true);
     expect(rows.some(({ row }) => !row.right)).toBe(true);
     for (const { row, round, entry } of rows) {
-      expect(row).toEqual({
+      expect(row).toMatchObject({
         number: round.number,
         right: !['r_go', 'r_say'].includes(entry.id),
         word: { text: round.prompt, stressedVowels: [expect.any(String)] },
@@ -1368,7 +1368,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
     expect(rows).toHaveLength(live.length);
     expect(rows.filter(({ row }) => !row.right)).toHaveLength(2);
     for (const { row, round, entry } of rows) {
-      expect(row).toEqual({
+      expect(row).toMatchObject({
         number: round.number,
         right: !['t_time', 't_greet'].includes(entry.id),
         word: { text: entry.title, stressedVowels: [] },

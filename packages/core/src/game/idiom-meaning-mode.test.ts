@@ -235,7 +235,7 @@ describe('a Round of «Фразеологізми»', () => {
     });
     expect(app.knowledge.state.shown.get('i_proverb3')).toBe('unknown');
     expect(app.knowledge.state.due).toEqual([]);
-    expect(buildGameReview(current(app).played)).toEqual([
+    expect(buildGameReview(current(app).played)).toMatchObject([
       { number: 1, right: false, word: { text: 'expression proverb3', stressedVowels: [] } },
     ]);
   });
