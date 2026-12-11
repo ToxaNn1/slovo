@@ -41,4 +41,20 @@ describe('an Idiom', () => {
       ['expression', 'Expected the expression in Unicode NFC, with every letter composed'],
     ]);
   });
+
+  it('takes a Distractor pool of 6 to 10 other Idioms, never its own id or a Word', () => {
+    const pool = ['i_2', 'i_3', 'i_4', 'i_5', 'i_6', 'i_7'];
+
+    expect(IdiomSchema.parse({ ...placeName, distractorIds: pool }).distractorIds).toEqual(pool);
+    expect(IdiomSchema.parse(placeName).distractorIds).toBeUndefined();
+    expect(issuesOf({ ...placeName, distractorIds: pool }, IdiomOutputSchema)).toBeUndefined();
+    expect(issuesOf({ ...placeName, distractorIds: [...pool, 'i_1'] })).toEqual([
+      ['distractorIds', 'An Entry is not its own Distractor'],
+    ]);
+    expect(issuesOf({ ...placeName, distractorIds: [...pool, 'i_2'] })).toEqual([
+      ['distractorIds', 'Distractor ids must not repeat'],
+    ]);
+    expect(issuesOf({ ...placeName, distractorIds: pool.slice(1) })).toHaveLength(1);
+    expect(issuesOf({ ...placeName, distractorIds: [...pool.slice(1), 'w_2'] })).toHaveLength(1);
+  });
 });

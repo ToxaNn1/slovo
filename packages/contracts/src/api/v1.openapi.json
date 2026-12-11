@@ -46766,6 +46766,15 @@
                                     },
                                     "default": []
                                   },
+                                  "distractorIds": {
+                                    "type": "array",
+                                    "minItems": 6,
+                                    "maxItems": 10,
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^w_[a-z0-9]+$"
+                                    }
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -46883,6 +46892,15 @@
                                       4,
                                       5
                                     ]
+                                  },
+                                  "distractorIds": {
+                                    "type": "array",
+                                    "minItems": 6,
+                                    "maxItems": 10,
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^i_[a-z0-9]+$"
+                                    }
                                   },
                                   "retired": {
                                     "type": "boolean",
@@ -48024,6 +48042,15 @@
                             },
                             "default": []
                           },
+                          "distractorIds": {
+                            "type": "array",
+                            "minItems": 6,
+                            "maxItems": 10,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^w_[a-z0-9]+$"
+                            }
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -48141,6 +48168,15 @@
                               4,
                               5
                             ]
+                          },
+                          "distractorIds": {
+                            "type": "array",
+                            "minItems": 6,
+                            "maxItems": 10,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^i_[a-z0-9]+$"
+                            }
                           },
                           "retired": {
                             "type": "boolean",

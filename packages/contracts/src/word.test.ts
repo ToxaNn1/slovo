@@ -91,4 +91,33 @@ describe('a Word', () => {
       ['replacedBy', 'A Word is not replaced by itself'],
     ]);
   });
+
+  it('takes a Distractor pool of 6 to 10 other Words, and reads a Word without one as before', () => {
+    const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
+
+    expect(WordSchema.parse({ ...noun, distractorIds: pool }).distractorIds).toEqual(pool);
+    expect(WordSchema.parse(noun).distractorIds).toBeUndefined();
+    expect(issuesOf({ ...noun, distractorIds: [...pool, 'w_8', 'w_9', 'w_10', 'w_11'] })).toBeUndefined();
+    expect(issuesOf({ ...noun, distractorIds: pool }, WordOutputSchema)).toBeUndefined();
+  });
+
+  it('refuses a Distractor pool too short, too long, with repeats, with its own id or with another kind', () => {
+    const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
+
+    expect(issuesOf({ ...noun, distractorIds: pool.slice(1) })).toEqual([
+      ['distractorIds', 'Too small: expected array to have >=6 items'],
+    ]);
+    expect(
+      issuesOf({ ...noun, distractorIds: [...pool, 'w_8', 'w_9', 'w_10', 'w_11', 'w_12'] }),
+    ).toEqual([['distractorIds', 'Too big: expected array to have <=10 items']]);
+    expect(issuesOf({ ...noun, distractorIds: [...pool, 'w_2'] })).toEqual([
+      ['distractorIds', 'Distractor ids must not repeat'],
+    ]);
+    expect(issuesOf({ ...noun, distractorIds: [...pool, 'w_1'] })).toEqual([
+      ['distractorIds', 'An Entry is not its own Distractor'],
+    ]);
+    expect(issuesOf({ ...noun, distractorIds: [...pool.slice(1), 'i_2'] })?.[0]?.[0]).toBe(
+      'distractorIds.5',
+    );
+  });
 });

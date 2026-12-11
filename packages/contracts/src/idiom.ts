@@ -5,7 +5,9 @@ import {
   SourceSchema,
   EntryTextSchema,
   OptionalEntryRaritySchema,
+  distractorIdsSchema,
   recordIdSchema,
+  refuseOwnDistractor,
 } from './shared';
 import { ExampleOutputSchema, ExampleSchema } from './word';
 
@@ -42,6 +44,8 @@ const idiomShape = (
   etymology: EntryTextSchema.optional(),
   sources: z.array(source).min(1),
   rarity: OptionalEntryRaritySchema,
+  /** The Idiom's Distractor pool: 6 to 10 other Idioms Idiom Meaning draws from (ADR 0230). */
+  distractorIds: distractorIdsSchema(IdiomIdSchema),
   retired: z.boolean().default(false),
 });
 
@@ -49,6 +53,7 @@ const idiomRules = (
   idiom: z.output<z.ZodObject<ReturnType<typeof idiomShape>>>,
   context: z.RefinementCtx,
 ) => {
+  refuseOwnDistractor(idiom, context);
   if (idiom.idiomType === 'placeName' && idiom.etymology === undefined) {
     context.addIssue({
       code: 'custom',

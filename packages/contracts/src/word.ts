@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { CorrectionIdSchema } from './correction';
 import { OriginLanguageSchema } from './origin-language';
 import {
+  distractorIdsSchema,
   hasNoRepeats,
+  refuseOwnDistractor,
   RaritySchema,
   SourceOutputSchema,
   SourceSchema,
@@ -121,6 +123,7 @@ const wordShape = (
     .array(CorrectionIdSchema)
     .refine(hasNoRepeats, 'Linked Correction ids must not repeat')
     .default([]),
+  distractorIds: distractorIdsSchema(WordIdSchema),
   retired: z.boolean().default(false),
   replacedBy: WordIdSchema.optional(),
 });
@@ -152,6 +155,7 @@ const wordRules = (
       message: 'Only a Retired Word names the Word that replaces it',
     });
   }
+  refuseOwnDistractor(word, context);
   if (word.replacedBy === word.id) {
     context.addIssue({
       code: 'custom',
@@ -191,6 +195,9 @@ const wordRules = (
  * is a bare file name, never a path, so it can't point outside that folder.
  *
  * `correctionIds` links the Corrections the Word is the standard form for.
+ *
+ * `distractorIds` is the Word's Distractor pool: 6 to 10 other Words that
+ * pick Rounds draw their wrong options from (ADR 0230).
  *
  * `replacedBy` names the Word that replaces a Retired Word, another Word of
  * the Edition, so the reader's records move to it (ADR 0214); only a Retired
