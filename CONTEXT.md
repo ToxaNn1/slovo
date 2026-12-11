@@ -518,7 +518,7 @@ The question the onboarding asks a reader whose phone's region is in the EEA or 
 _Avoid_: Cookie banner, GDPR prompt, tracking prompt, opt-in
 
 **Mistake Report**:
-«Повідомлення про помилку»: what a reader sends from an Entry card's menu about a mistake in that Entry: its type (typo, Stress, Definition or other), an optional comment of at most 500 characters (required for other), the Edition, the Entry id, the app version and the content version. It carries no device id and no Install id; a signed-in reader's report names their Account, an anonymous one nothing. It waits on the device until it can be sent, and is kept on the server until the owner resolves it in the Owner admin's Content queue.
+«Повідомлення про помилку»: what a reader sends from an Entry card's menu about a mistake in that Entry: its type (typo, Stress, Definition or other), an optional comment of at most 500 characters (required for other), the Edition, the Entry id, the app version and the content version. From the answer banner of a pick Round, «Погане питання?» sends one of type `options` about the Round's Distractors: the Round's Game Mode, every option with its key and text, the right option and the reader's choice, and the Entry the Round asked about. It carries no device id and no Install id; a signed-in reader's report names their Account, an anonymous one nothing. It waits on the device until it can be sent, and is kept on the server until the owner resolves it in the Owner admin's Content queue.
 _Avoid_: Bug report, feedback, complaint
 
 **Daily Limit**:
