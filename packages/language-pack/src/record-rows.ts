@@ -66,6 +66,7 @@ const SQL = {
   `,
   equivalent: 'INSERT INTO correction_equivalents (correction_id, position, text) VALUES (?, ?, ?)',
   distractor: 'INSERT INTO correction_distractors (correction_id, position, text) VALUES (?, ?, ?)',
+  pool: 'INSERT INTO entry_distractors (entry_id, position, other_id) VALUES (?, ?, ?)',
   literaryUse: `
     INSERT INTO correction_literary_uses (
       correction_id, position, text, author, work, author_death_year, work_year, url
@@ -134,6 +135,7 @@ const CHILD_TABLES = {
     ['related_words', 'word_id'],
     ['word_registers', 'word_id'],
     ['word_corrections', 'word_id'],
+    ['entry_distractors', 'entry_id'],
     ['sources', 'entry_id'],
   ],
   correction: [
@@ -145,6 +147,7 @@ const CHILD_TABLES = {
   idiom: [
     ['idiom_definitions', 'idiom_id'],
     ['idiom_examples', 'idiom_id'],
+    ['entry_distractors', 'entry_id'],
     ['sources', 'entry_id'],
   ],
   synonymRow: [
@@ -170,6 +173,13 @@ export function childDeletes(kind: keyof typeof CHILD_TABLES, key: string): Stat
 
 export function entryRow({ id, kind }: Entry): Statement {
   return statement(SQL.entry, id, kind);
+}
+
+/** A Word's or an Idiom's Distractor pool, in its order; none when it has none (ADR 0230). */
+function poolRows({ id, distractorIds }: Word | Idiom): Statement[] {
+  return (distractorIds ?? []).map((otherId, position) =>
+    statement(SQL.pool, id, position, otherId),
+  );
 }
 
 function sourceRows({ id, sources }: Entry): Statement[] {
@@ -240,6 +250,7 @@ export function idiomRows(idiom: Idiom): Statement[] {
     ...idiom.examples.map((example, position) =>
       statement(SQL.idiomExample, idiom.id, position, example.text, example.author ?? null),
     ),
+    ...poolRows(idiom),
     ...sourceRows(idiom),
   ];
 }
@@ -285,6 +296,7 @@ export function wordRows(word: Word, needsNewRecording: boolean): Statement[] {
     ...word.correctionIds.map((correctionId, position) =>
       statement(SQL.correctionLink, word.id, position, correctionId),
     ),
+    ...poolRows(word),
     ...sourceRows(word),
   ];
 }

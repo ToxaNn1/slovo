@@ -492,10 +492,14 @@ describe('the build of a fixture Edition from its snapshot', () => {
     // one, the fixture's is short, and `apply-patch.test.ts` round-trips it through the same rows.
     // And the Word that replaces it: only a Retired Word names one, the fixture's Word is live,
     // and `apply-patch.test.ts` round-trips it too. And the aspect: only a verb has one, the
-    // fixture's Word is a noun, and `apply-patch.test.ts` round-trips it too.
+    // fixture's Word is a noun, and `apply-patch.test.ts` round-trips it too. And the Distractor
+    // pool: it names 6 other Words, more than the fixture has, and `apply-patch.test.ts`
+    // round-trips it too.
     expect(Object.keys(authored).toSorted()).toEqual(
       Object.keys(WordSchema.shape)
-        .filter((field) => !['shortDefinition', 'replacedBy', 'aspect'].includes(field))
+        .filter(
+          (field) => !['shortDefinition', 'replacedBy', 'aspect', 'distractorIds'].includes(field),
+        )
         .toSorted(),
     );
 

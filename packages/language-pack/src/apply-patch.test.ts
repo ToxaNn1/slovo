@@ -201,6 +201,35 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([correction.id])).toEqual([plain]);
   });
 
+  it("brings a Word and an Idiom their Distractor pools in order and takes them away again (ADR 0230)", async () => {
+    const pack = writablePack();
+    const [idiom] = snapshot.idioms;
+    if (!idiom) throw new Error('The UA snapshot has an Idiom');
+    const { distractorIds: _noWordPool, ...plainWord } = first;
+    const { distractorIds: _noIdiomPool, ...plainIdiom } = idiom;
+    const wordPool = ['w_zz', 'w_aa', second.id, 'w_mm', 'w_bb', 'w_yy'];
+    const idiomPool = ['i_zz', 'i_aa', 'i_mm', 'i_bb', 'i_yy', 'i_cc', 'i_dd'];
+    const pooledWord: Word = { ...plainWord, distractorIds: wordPool };
+    const pooledIdiom = { ...plainIdiom, distractorIds: idiomPool };
+
+    await applyPatch(pack.writer, patchOf({ words: [pooledWord], idioms: [pooledIdiom] }), '"next"');
+    expect(await pack.getEntries([first.id])).toEqual([pooledWord]);
+    expect(await pack.getEntries([idiom.id])).toEqual([pooledIdiom]);
+
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        words: [plainWord],
+        idioms: [plainIdiom],
+      }),
+      '"later"',
+    );
+    expect(await pack.getEntries([first.id])).toEqual([plainWord]);
+    expect(await pack.getEntries([idiom.id])).toEqual([plainIdiom]);
+  });
+
   it('brings a Word its Short Definition and takes it away again', async () => {
     const pack = writablePack();
     const short: Word = { ...first, shortDefinition: 'A short meaning.' };
