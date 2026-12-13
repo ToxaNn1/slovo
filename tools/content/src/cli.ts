@@ -121,7 +121,13 @@ import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
-import { poolSolverOn, poolWriterOn, writePoolsCommand, type PoolEntry } from './write-pools';
+import {
+  poolEntriesForAll,
+  poolSolverOn,
+  poolWriterOn,
+  writePoolsCommand,
+  type PoolEntry,
+} from './write-pools';
 import { add, check, edit, flag, retire, type Io } from './writes';
 
 const KINDS = RECORD_KINDS.join('|');
@@ -819,7 +825,7 @@ const WRITE_POOLS_OUT = fileURLToPath(
 
 /**
  * `write-pools`: the guards, then the Words or Idioms (those named, or every
- * live one of `--kind` with `--all`) of the content snapshot, their
+ * live one of `--kind` but the place-name Idioms with `--all`) of the content snapshot, their
  * candidates by the Core's own order, and the batches. It never writes to
  * the content database.
  */
@@ -828,7 +834,8 @@ async function runWritePools(
   ids: readonly string[],
   options: ModelOptions & { snapshot?: string; out?: string; batch?: string; kind?: string },
 ): Promise<number> {
-  if (ids.length === 0 && options.kind !== 'word' && options.kind !== 'idiom') {
+  const kind = options.kind === 'word' || options.kind === 'idiom' ? options.kind : undefined;
+  if (ids.length === 0 && kind === undefined) {
     console.error(
       `write-pools --all needs --kind word or --kind idiom, not ${options.kind ?? 'none'}`,
     );
@@ -851,7 +858,9 @@ async function runWritePools(
   const chosen =
     ids.length > 0
       ? all.filter((entry) => ids.includes(entry.id))
-      : all.filter((entry) => entry.kind === options.kind && !entry.retired);
+      : kind === undefined
+        ? []
+        : poolEntriesForAll(all, kind);
   // The Core reads the config as authored, before its contract fills it in.
   const comparison = inEffectWithoutRules(
     loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))),
