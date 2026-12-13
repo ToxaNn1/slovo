@@ -6,7 +6,7 @@ import type { GameSession, InTurn } from './game-session';
 import { inPlay, type GameModeOffer, type OfferedBest } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createOfferPlanning } from './offer-planning';
-import { eligibleInGames } from './in-games';
+import { eligibleInGames } from '../entries/in-games';
 import { replanRounds } from './round-machine';
 import { roundLimitOf, type RoundPlan, type RoundPlanner } from './round-plan';
 

@@ -17,7 +17,7 @@ import type { Clock, Random, UserStateChanges } from '../ports';
 import type { History, HistoryEntry } from '../saved/history';
 import type { TextComparison } from '../text/text-comparison';
 import { seededRandomOf } from '../game/seeded-random';
-import { inGames, ofGames } from '../game/in-games';
+import { inGames, ofGames } from '../entries/in-games';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import {

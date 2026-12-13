@@ -1,4 +1,4 @@
-import type { AskableEntry, EligibleOfKind } from '../entries/entries';
+import type { AskableEntry, EligibleOfKind } from './entries';
 
 /** An Entry a game or quiz may read: a Word or an Idiom may be kept out of them. */
 interface Playable {

@@ -9,7 +9,7 @@ import { pickForm, type PickAnswer, type PickRound as PickShown } from './pick-f
 import type { GameEdition, GameMode, RoundContent, RoundLabelKind, TextRange } from './game-mode';
 import { WORD_MEANING_ID, asksWordMeaning, wordMeaningRound } from './word-meaning';
 import type { GameXp } from './game-xp';
-import { eligibleInGames } from './in-games';
+import { eligibleInGames } from '../entries/in-games';
 import type { TextComparison } from '../text/text-comparison';
 
 /** A Round the reader answers by picking one of its options, as a Game Mode builds it. */

@@ -6,7 +6,7 @@ import type { GameEdition, GameMode } from './game-mode';
 import { offerOf, sameOffers } from './game-offers';
 import type { PlayTime } from './game-play-time';
 import type { GameSession } from './game-session';
-import { eligibleInGames } from './in-games';
+import { eligibleInGames } from '../entries/in-games';
 import type { MoveOn } from './move-on';
 import { firstGame, type RoundRules, type RoundsPlan } from './round-machine';
 import type { RoundPlan, RoundPlanner, StartPlanner } from './round-plan';

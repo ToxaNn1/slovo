@@ -17,7 +17,7 @@ import {
 } from './crossing-play';
 import { noXp, type CrosswordPorts, type CrosswordSolve } from './crossword-ports';
 import { seededRandomOf } from './seeded-random';
-import { ofGames } from './in-games';
+import { ofGames } from '../entries/in-games';
 
 const { crossingCrosswordProgress } = userStateRecords;
 

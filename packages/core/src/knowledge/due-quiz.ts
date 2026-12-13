@@ -3,7 +3,7 @@ import type { Word } from '@slovo/contracts';
 import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
-import { eligibleInGames, ofGames } from '../game/in-games';
+import { eligibleInGames, ofGames } from '../entries/in-games';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
 import { trackPick } from '../analytics/pick-answered';
 import { todayKey } from '../local-date';

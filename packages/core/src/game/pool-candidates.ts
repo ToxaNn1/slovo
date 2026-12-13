@@ -16,7 +16,7 @@ import {
 } from './distractors';
 import { areSynonyms } from './guess-word';
 import { idiomDistractorOrder, playsIdiomMeaning } from './idiom-meaning-mode';
-import { inGames } from './in-games';
+import { inGames } from '../entries/in-games';
 
 /**
  * The candidates for a Word's or an Idiom's Distractor pool, a window of
