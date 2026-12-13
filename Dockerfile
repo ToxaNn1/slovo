@@ -6,7 +6,7 @@
 # and reaches the app as Patches (ADR 0090). `.railway/railway.ts` names the release
 # command and the health route.
 # The tag names the version; the digest pins the image, which Dependabot moves.
-FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
 
 # `production` makes the server refuse to send to Mailpit and leaves the
 # development dependencies out of the install. Corepack keeps the pnpm of

@@ -5,7 +5,7 @@
 # Headless Shell and Remotion's own ffmpeg. It keeps no state; the backend
 # wakes it over Railway's private network. `.railway/railway.ts` names it.
 # The tag names the version; the digest pins the image, which Dependabot moves.
-FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
 ENV NODE_ENV=production \
     COREPACK_HOME=/usr/local/share/corepack \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
