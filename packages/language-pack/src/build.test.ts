@@ -377,6 +377,7 @@ describe('the build of a fixture Edition from its snapshot', () => {
         rarity: 3,
         sources: [{ title: 'Тестове джерело' }],
         correctionIds: ['c_fx0002'],
+        outOfGame: false,
         retired: false,
       });
       expect((await entries.eligible()).words[0]).toBe('w_fx0002');
@@ -983,6 +984,7 @@ describe('the build of a fixture Edition from its snapshot', () => {
       kind: 'idiom',
       extraDefinitions: [],
       examples: [],
+      outOfGame: false,
       retired: false,
     });
   });

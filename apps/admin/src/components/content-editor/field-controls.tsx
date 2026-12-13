@@ -67,6 +67,27 @@ export function FieldRow({
         {error}
       </p>
     );
+  if (control.type === 'toggle') {
+    return (
+      <div className="flex flex-col gap-1.5 text-[13px] font-medium">
+        <label htmlFor={id} className="flex items-center gap-2">
+          <input
+            id={id}
+            type="checkbox"
+            className="size-4"
+            checked={props.value === true}
+            aria-invalid={error !== undefined}
+            aria-describedby={describedBy}
+            onChange={(event) => {
+              props.onChange(event.target.checked);
+            }}
+          />
+          {label}
+        </label>
+        {message}
+      </div>
+    );
+  }
   if (isLeaf(control)) {
     const hint =
       control.type === 'long-text' && control.limit !== undefined

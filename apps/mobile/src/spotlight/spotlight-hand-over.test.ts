@@ -35,6 +35,7 @@ const content = createMemoryContentPort({
     rarity: 3,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   })),
 });

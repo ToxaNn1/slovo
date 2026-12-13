@@ -16,6 +16,7 @@ import {
 } from './distractors';
 import { areSynonyms } from './guess-word';
 import { idiomDistractorOrder, playsIdiomMeaning } from './idiom-meaning-mode';
+import { inGames } from '../entries/in-games';
 
 /**
  * The candidates for a Word's or an Idiom's Distractor pool, a window of
@@ -78,10 +79,12 @@ function preparedOf(entries: readonly (Word | Idiom)[], edition: TextComparisonE
   const fresh: Prepared = {
     edition,
     comparison: createTextComparison(edition),
-    words: entries.filter((entry): entry is Word => entry.kind === 'word' && !entry.retired),
+    words: entries.filter(
+      (entry): entry is Word => entry.kind === 'word' && !entry.retired && inGames(entry),
+    ),
     idioms: entries.filter(
       (entry): entry is Idiom =>
-        entry.kind === 'idiom' && !entry.retired && playsIdiomMeaning(entry),
+        entry.kind === 'idiom' && !entry.retired && inGames(entry) && playsIdiomMeaning(entry),
     ),
   };
   prepared.set(entries, fresh);

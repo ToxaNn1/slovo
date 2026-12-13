@@ -50,6 +50,7 @@ const wordOfTheDay: Word = {
   rarity: 3,
   sources: [{ title: 'Словник' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 };
 

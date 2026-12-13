@@ -156,6 +156,7 @@ const word = (index: number): Word => ({
   rarity: 3,
   sources: [{ title: 'Test source' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 });
 
@@ -200,6 +201,7 @@ const idiom = (index: number, longSense = false): Idiom => ({
   extraDefinitions: [],
   examples: [],
   sources: [{ title: 'Test source' }],
+  outOfGame: false,
   retired: false,
 });
 

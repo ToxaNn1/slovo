@@ -118,6 +118,7 @@ async function app() {
             rarity: 3 as const,
             sources: [{ title: 'Test source' }],
             correctionIds: [],
+            outOfGame: false,
             retired: false,
           })),
         }),

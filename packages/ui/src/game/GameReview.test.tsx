@@ -39,6 +39,7 @@ const candid: Word = {
   rarity: 3,
   sources: [],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 };
 
@@ -75,6 +76,7 @@ const spillTheBeans: Idiom = {
   examples: [{ text: 'Who spilled the beans?' }],
   etymology: 'from voting with beans in ancient Greece',
   sources: [],
+  outOfGame: false,
   retired: false,
 };
 

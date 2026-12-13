@@ -78,6 +78,7 @@ interface WordRow {
   short_definition: string | null;
   aspect: string | null;
   replaced_by: string | null;
+  out_of_game: number;
 }
 
 interface CorrectionRow {
@@ -108,6 +109,7 @@ interface IdiomRow {
   etymology: string | null;
   retired: number;
   rarity: number | null;
+  out_of_game: number;
 }
 
 interface SynonymRowRow {
@@ -380,6 +382,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         sources: (wordSources.get(row.id) ?? []).map(sourceOf),
         correctionIds: (links.get(row.id) ?? []).map((r) => r.correction_id),
         ...poolOf(pools.get(row.id)),
+        outOfGame: row.out_of_game === 1,
         retired: row.retired === 1,
       });
     });
@@ -434,6 +437,7 @@ export function createPackReader(db: PackDatabase): PackReader {
             sources: (idiomSources.get(row.id) ?? []).map(sourceOf),
             ...poolOf(pools.get(row.id)),
             ...rarityOf(row),
+            outOfGame: row.out_of_game === 1,
             retired: row.retired === 1,
           });
         });
@@ -680,7 +684,8 @@ export type PackOpening =
  * read. It refuses a pack of another pack format than the one this app reads,
  * a pack of that format built before the Word's Short Definition column, which
  * a Patch could not be applied to (ADR 0211), or before its aspect column
- * or the Correction's Distractors table (ADR 0228),
+ * or the Correction's Distractors table (ADR 0228), or before the Words'
+ * and Idioms' `out_of_game` column (ADR 0232),
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
  * serves another to. It throws when the pack's metadata is broken.
@@ -761,6 +766,18 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       reason:
         'The Language Pack was built before Distractor pools: it has no entry_distractors table. Rebuild the Language Pack.',
     };
+  }
+  for (const table of ['words', 'idioms']) {
+    const outOfGame = await db.getAllAsync<{ name: string }>(
+      `SELECT name FROM pragma_table_info('${table}') WHERE name = 'out_of_game'`,
+      [],
+    );
+    if (outOfGame.length === 0) {
+      return {
+        ok: false,
+        reason: `The Language Pack was built before an Entry could be kept out of the games: its ${table} have no out_of_game column. Rebuild the Language Pack.`,
+      };
+    }
   }
   const { bundle, native } = app;
   if ([native, editionId].every((id) => id === undefined || id === bundle)) {

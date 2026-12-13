@@ -51,6 +51,7 @@ function word(id: string, lemma: string, more: Partial<Word> = {}): Word {
     rarity: 3,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
     ...more,
   };
@@ -82,6 +83,7 @@ const idiom: Idiom = {
   examples: [{ text: 'Годі бити байдики!', author: 'Марко Вовчок' }],
   etymology: 'Байдики — дрібні тріски.',
   sources: [{ title: 'Словник фразеологізмів' }],
+  outOfGame: false,
   retired: false,
 };
 

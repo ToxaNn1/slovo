@@ -51,6 +51,7 @@ function word(id: string): Word {
     rarity: 3,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   };
 }

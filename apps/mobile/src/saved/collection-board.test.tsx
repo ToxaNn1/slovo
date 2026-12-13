@@ -53,6 +53,7 @@ const word = (id: string, lemma: string): Word => ({
   rarity: 3,
   sources: [{ title: 'Словник' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 });
 
@@ -65,6 +66,7 @@ const idiom: Idiom = {
   extraDefinitions: [],
   examples: [],
   sources: [{ title: 'Словник' }],
+  outOfGame: false,
   retired: false,
 };
 

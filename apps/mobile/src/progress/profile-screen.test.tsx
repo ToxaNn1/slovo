@@ -88,6 +88,7 @@ const sumyrnyi: Word = {
   rarity: 3,
   sources: [{ title: 'Словник' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 };
 

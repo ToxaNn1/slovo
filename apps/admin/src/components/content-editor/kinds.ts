@@ -33,6 +33,8 @@ export type FieldControl =
   /** A block of text; with a limit, its character count shows against it. */
   | { readonly type: 'long-text'; readonly limit?: number }
   | { readonly type: 'number' }
+  /** A yes or no, a tick that the record carries only when it is on. */
+  | { readonly type: 'toggle' }
   | { readonly type: 'choice'; readonly options: readonly Option[] }
   | { readonly type: 'category'; readonly of: 'categories' | 'correctionCategories' }
   /**
@@ -73,6 +75,10 @@ const NUMBER: FieldControl = { type: 'number' };
 const TEXTS: FieldControl = { type: 'list', item: TEXT };
 /** A Word's or an Idiom's Distractor pool: ids of other Entries of its kind (ADR 0232). */
 const DISTRACTOR_POOL = field('distractorIds', 'Пул хибних варіантів (3–10 id)', TEXTS);
+/** Whether a Word or an Idiom is kept out of every game and quiz (ADR 0232). */
+const OUT_OF_GAME = field('outOfGame', 'Не брати в ігри: не питати й не давати хибним варіантом', {
+  type: 'toggle',
+});
 /** The Categories of the Edition a Category field picks from. */
 export type CategoryOptions = Readonly<
   Record<'categories' | 'correctionCategories', readonly Option[]>
@@ -257,6 +263,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       SOURCES,
       field('correctionIds', 'Виправлення', TEXTS),
       DISTRACTOR_POOL,
+      OUT_OF_GAME,
     ],
   },
   {
@@ -272,6 +279,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       rarityField(IDIOM_RARITY_LINES),
       SOURCES,
       DISTRACTOR_POOL,
+      OUT_OF_GAME,
     ],
   },
   {
@@ -384,7 +392,12 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
 
 /** What a control holds while the owner edits it: texts as typed, lists and sub-fields as they are. */
 export type FormValue =
-  string | number | undefined | readonly FormValue[] | { readonly [name: string]: FormValue };
+  | string
+  | number
+  | boolean
+  | undefined
+  | readonly FormValue[]
+  | { readonly [name: string]: FormValue };
 
 /** The sub-fields of an object a control holds. */
 export type FormObject = Readonly<Record<string, FormValue>>;
@@ -435,6 +448,8 @@ export function formValueOf(control: FieldControl, value: unknown): FormValue {
       return typeof value === 'number' ? String(value) : typeof value === 'string' ? value : '';
     case 'rarity':
       return typeof value === 'number' ? value : undefined;
+    case 'toggle':
+      return value === true;
     case 'chips':
     case 'entries':
       return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
@@ -472,6 +487,8 @@ export function recordValueOf(control: FieldControl, value: FormValue): Read {
     }
     case 'rarity':
       return { ok: true, value: typeof value === 'number' ? value : undefined };
+    case 'toggle':
+      return value === true ? { ok: true, value: true } : EMPTY;
     case 'chips':
     case 'stress':
     case 'entries':
@@ -520,6 +537,8 @@ export function shownOf(control: FieldControl, value: FormValue): string {
         : '';
     case 'rarity':
       return typeof value === 'number' ? String(value) : '';
+    case 'toggle':
+      return value === true ? 'так' : '';
     case 'entries':
       return isList(value) ? value.filter((id) => typeof id === 'string').join('; ') : '';
     case 'list':

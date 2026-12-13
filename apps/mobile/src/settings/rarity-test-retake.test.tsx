@@ -66,6 +66,7 @@ function word(index: number, rarity: Rarity): Word {
     rarity,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   };
 }

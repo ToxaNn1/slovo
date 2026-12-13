@@ -41,6 +41,7 @@
         }
       ],
       "correctionIds": ["c_fx0003"],
+      "outOfGame": true,
       "retired": true
     },
     {

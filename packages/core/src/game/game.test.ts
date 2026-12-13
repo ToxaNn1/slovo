@@ -89,6 +89,7 @@ function word(
     rarity,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired,
   };
 }
@@ -611,6 +612,23 @@ describe('a Round of «Вгадай слово»', () => {
         example: { text: `An example of ${answer.id.slice(2)}s.`, author: 'An author' },
       },
     });
+  });
+
+  it('never asks a Word kept out of the games nor offers it as a Distractor (ADR 0232)', async () => {
+    const keptOut = ['w_nnoun01', 'w_nnoun02', 'w_snoun03'];
+    const pack = createMemoryContentPort({
+      categories,
+      words: words.map((each) => (keptOut.includes(each.id) ? { ...each, outOfGame: true } : each)),
+    });
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const app = await run({ seed, pack });
+
+      const shown = (await playGame(app))
+        .flatMap((round) => shownWordsOf(round))
+        .map(({ id }) => id);
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.filter((id) => keptOut.includes(id))).toEqual([]);
+    }
   });
 
   it('shows the Lemma alone for a Word without an Example', async () => {

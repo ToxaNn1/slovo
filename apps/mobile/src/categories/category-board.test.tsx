@@ -38,6 +38,7 @@ function word(id: string, lemma: string, categoryId: string, retired = false): W
     rarity: 3,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
+    outOfGame: false,
     retired,
   };
 }

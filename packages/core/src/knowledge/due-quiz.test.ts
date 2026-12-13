@@ -227,6 +227,21 @@ describe('the Due Quiz', () => {
     expect(await app.dueQuiz.questions()).toEqual([]);
   });
 
+  it('asks no Word kept out of the games and offers none as a Distractor (ADR 0232)', async () => {
+    const plain = [word('w_a'), word('w_b'), word('w_c')];
+    const asked = [word('w_a', { outOfGame: true }), word('w_b'), word('w_c')];
+    const offered = [word('w_a'), word('w_b'), word('w_c', { outOfGame: true })];
+    const questionsOver = async (content: typeof plain) => {
+      const records = new Map<string, string>();
+      await learning(records, ['w_a'], content);
+      return (await run({ records, on: '2026-05-02', content })).dueQuiz.questions();
+    };
+
+    expect(await questionsOver(plain)).toHaveLength(1);
+    expect(await questionsOver(asked)).toEqual([]);
+    expect(await questionsOver(offered)).toEqual([]);
+  });
+
   it('leaves out a due Word that is no longer eligible, outside the Rarity Range', async () => {
     const content = [
       word('w_a', { rarity: 3 }),

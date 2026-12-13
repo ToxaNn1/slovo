@@ -47433,6 +47433,10 @@
                                     "type": "string",
                                     "format": "date"
                                   },
+                                  "outOfGame": {
+                                    "type": "boolean",
+                                    "default": false
+                                  },
                                   "retired": {
                                     "type": "boolean",
                                     "default": false
@@ -47563,6 +47567,10 @@
                                   "distractorsCheckedOn": {
                                     "type": "string",
                                     "format": "date"
+                                  },
+                                  "outOfGame": {
+                                    "type": "boolean",
+                                    "default": false
                                   },
                                   "retired": {
                                     "type": "boolean",
@@ -48721,6 +48729,10 @@
                             "type": "string",
                             "format": "date"
                           },
+                          "outOfGame": {
+                            "type": "boolean",
+                            "default": false
+                          },
                           "retired": {
                             "type": "boolean",
                             "default": false
@@ -48851,6 +48863,10 @@
                           "distractorsCheckedOn": {
                             "type": "string",
                             "format": "date"
+                          },
+                          "outOfGame": {
+                            "type": "boolean",
+                            "default": false
                           },
                           "retired": {
                             "type": "boolean",

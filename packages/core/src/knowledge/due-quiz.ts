@@ -3,6 +3,7 @@ import type { Word } from '@slovo/contracts';
 import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
+import { eligibleInGames, ofGames } from '../entries/in-games';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
 import { trackPick } from '../analytics/pick-answered';
 import { todayKey } from '../local-date';
@@ -88,8 +89,8 @@ export function openDueQuiz({
     );
     if (due.length === 0) return [];
     const [eligible, underCeiling] = await Promise.all([
-      entries.eligibleOfKind('word'),
-      entries.wordsInRarityRange(),
+      entries.eligibleOfKind('word').then(eligibleInGames),
+      entries.wordsInRarityRange().then(ofGames),
     ]);
     if ('refusal' in eligible) return [];
     const wordOf = new Map<string, Word>(

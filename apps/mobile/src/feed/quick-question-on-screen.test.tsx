@@ -63,6 +63,7 @@ function word(id: string, lemma: string, primaryDefinition = `Значення �
     rarity: 3,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   };
 }

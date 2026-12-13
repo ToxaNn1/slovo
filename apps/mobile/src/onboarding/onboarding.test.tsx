@@ -56,6 +56,7 @@ function word(id: string, lemma: string): Word {
     rarity: 3,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   };
 }

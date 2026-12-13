@@ -103,6 +103,13 @@ describe('a Word', () => {
     expect(issuesOf({ ...noun, distractorIds: pool }, WordOutputSchema)).toBeUndefined();
   });
 
+  it('stays in every game unless the editor keeps it out, and refuses a mark that is not a yes or a no', () => {
+    expect(WordSchema.parse(noun).outOfGame).toBe(false);
+    expect(WordSchema.parse({ ...noun, outOfGame: true }).outOfGame).toBe(true);
+    expect(WordOutputSchema.parse({ ...noun, outOfGame: true }).outOfGame).toBe(true);
+    expect(issuesOf({ ...noun, outOfGame: 'yes' })?.map(([path]) => path)).toEqual(['outOfGame']);
+  });
+
   it('takes the day its wrong options were checked, with or without a pool, and refuses a day that is not one', () => {
     const pool = ['w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7'];
 

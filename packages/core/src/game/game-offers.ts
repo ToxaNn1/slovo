@@ -6,6 +6,7 @@ import type { GameSession, InTurn } from './game-session';
 import { inPlay, type GameModeOffer, type OfferedBest } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createOfferPlanning } from './offer-planning';
+import { eligibleInGames } from '../entries/in-games';
 import { replanRounds } from './round-machine';
 import { roundLimitOf, type RoundPlan, type RoundPlanner } from './round-plan';
 
@@ -150,7 +151,7 @@ export function createGameOffers({
     const read = await Promise.all(
       modes.map(async (mode) => ({
         mode,
-        eligible: await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
+        eligible: eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks)),
       })),
     );
     // Planned one after another, so the modes draw from the random source in turn.

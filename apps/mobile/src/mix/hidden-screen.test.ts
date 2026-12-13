@@ -44,6 +44,7 @@ function word(id: string, categoryId: string, extra: Partial<Word> = {}): Word {
     rarity: 3,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
     ...extra,
   };
@@ -96,6 +97,7 @@ const content = createMemoryContentPort({
       extraDefinitions: [],
       examples: [],
       sources: [{ title: 'Test source' }],
+      outOfGame: false,
       retired: false,
     },
   ],

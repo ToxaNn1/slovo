@@ -115,6 +115,21 @@ describe('Yesterday', () => {
     expect(await yesterdayOf(app)).toBeUndefined();
   });
 
+  it('shows no quiz when that Word is kept out of the games, and offers no Word kept out of them (ADR 0232)', async () => {
+    const { records, wordId } = await sawWordOfTheDay('2026-10-26');
+    const keptOut = words.map((each) => (each.id === wordId ? { ...each, outOfGame: true } : each));
+    const othersOut = words.map((each) =>
+      each.id === wordId ? each : { ...each, outOfGame: true },
+    );
+
+    expect(await yesterdayOf(await run({ records, on: '2026-10-27', content: keptOut }))).toBe(
+      undefined,
+    );
+    expect(await yesterdayOf(await run({ records, on: '2026-10-27', content: othersOut }))).toBe(
+      undefined,
+    );
+  });
+
   it('shows nothing when that Word is Retired since', async () => {
     const { records, wordId } = await sawWordOfTheDay('2026-10-26');
     const retired = words.map((each) => (each.id === wordId ? { ...each, retired: true } : each));
