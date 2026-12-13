@@ -453,6 +453,55 @@ describe('what the models answer', () => {
   });
 });
 
+describe('a slightly malformed answer', () => {
+  it('reads an answer with a trailing comma before a closing bracket, as a model sometimes writes it', async () => {
+    const solver: PoolSolver = {
+      ask: (request) =>
+        Promise.resolve({
+          text: JSON.stringify({
+            entries: request.entries.map((each) => ({
+              id: each.asked.id,
+              verdicts: verdicts(each.options.map(({ id }) => id)),
+              twins: [],
+            })),
+          })
+            .replaceAll('[]', '[],')
+            .replaceAll('}]', '},]'),
+          usage: USAGE,
+        }),
+    };
+    const writer = fakeWriter([kept(idsOf(1, 6)).replace('"]}', '",]},')]);
+    const { code, drafts } = await run([ASKED], writer, solver);
+
+    expect(code).toBe(0);
+    expect(drafts('01')[0]?.['distractorIds']).toEqual(idsOf(1, 6));
+  });
+
+  it('keeps a comma before a bracket inside a reason as it is', async () => {
+    const solver: PoolSolver = {
+      ask: (request) =>
+        Promise.resolve({
+          text: JSON.stringify({
+            entries: request.entries.map((each) => ({
+              id: each.asked.id,
+              verdicts: verdicts(
+                each.options.map(({ id }) => id),
+                { w_слово1: 'guess' },
+              ).map((verdict) =>
+                verdict.id === 'w_слово1' ? { ...verdict, reason: 'те саме ,] значення' } : verdict,
+              ),
+              twins: [],
+            })),
+          }).replace('}]', '},]'),
+          usage: USAGE,
+        }),
+    };
+    const { page } = await run([ASKED], fakeWriter([kept(idsOf(1, 7))]), solver);
+
+    expect(page('01')).toContain('те саме ,] значення');
+  });
+});
+
 describe('write-pools --all', () => {
   it('leaves out the retired Entries and the place-name Idioms, whose pool is the short one they have', () => {
     const idiom = (id: string, idiomType: Idiom['idiomType'], retired = false): Idiom => ({

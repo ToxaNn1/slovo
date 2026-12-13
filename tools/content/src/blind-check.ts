@@ -322,6 +322,24 @@ export class MalformedAnswer extends Error {}
  * enforced schema may put text, or a ```json fence, around it. Braces inside
  * the object's strings do not count; undefined when no object parses.
  */
+/** The JSON text without a comma right before a closing `}` or `]`, the strings untouched. */
+function withoutTrailingCommas(json: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < json.length; index++) {
+    const char = json[index] ?? '';
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === ',' && /^\s*[}\]]/u.test(json.slice(index + 1))) continue;
+    out += char;
+  }
+  return out;
+}
+
 export function firstJsonObject(text: string): unknown {
   for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
     let depth = 0;
@@ -336,10 +354,16 @@ export function firstJsonObject(text: string): unknown {
       } else if (char === '"') inString = true;
       else if (char === '{') depth++;
       else if (char === '}' && --depth === 0) {
+        const object = text.slice(start, index + 1);
         try {
-          return JSON.parse(text.slice(start, index + 1));
+          return JSON.parse(object);
         } catch {
-          break;
+          // A model sometimes leaves a comma before a closing bracket; read the answer without it.
+          try {
+            return JSON.parse(withoutTrailingCommas(object));
+          } catch {
+            break;
+          }
         }
       }
     }
