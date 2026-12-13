@@ -8,7 +8,9 @@ import type { Idiom, Word } from '@slovo/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  POOL_SOLVER_SYSTEM,
   POOL_WRITER_SYSTEM,
+  poolEntriesForAll,
   poolWriterPrompt,
   writePoolsCommand,
   type PoolSolver,
@@ -45,24 +47,25 @@ const CANDIDATES = Array.from({ length: 40 }, (_, index) => word(`слово${St
 const candidates = (_asked: Word | Idiom, skip: number, count: number) =>
   CANDIDATES.slice(skip, skip + count);
 
-const kept = (ids: readonly string[]) =>
-  JSON.stringify({ kept: ids.map((id) => ({ id, why: `пасує до теми ${id}` })) });
+/** One asked Entry's part of a writer's answer: the ids it keeps, no reasons. */
+const part = (ids: readonly string[], asked: string = ASKED.id) => ({ id: asked, kept: ids });
+/** A writer's answer for a group of asked Entries. */
+const group = (...parts: readonly ReturnType<typeof part>[]) => JSON.stringify({ entries: parts });
+/** A writer's answer for the one asked Entry `ASKED`. */
+const kept = (ids: readonly string[]) => group(part(ids));
 /** How the fake solver judges an option: right in a direction, silly, or fine. */
 type Flag = 'guess' | 'meaning' | 'silly';
-const verdicts = (
-  ids: readonly string[],
-  flags: Readonly<Record<string, Flag>> = {},
-  twins: readonly (readonly [string, string])[] = [],
-) =>
-  JSON.stringify({
-    verdicts: ids.map((id) => ({
+/** A solver's verdicts: a reason only for an option it drops. */
+const verdicts = (ids: readonly string[], flags: Readonly<Record<string, Flag>> = {}) =>
+  ids.map((id) => {
+    const flag = flags[id];
+    return {
       id,
-      fitsShownMeaning: flags[id] === 'guess',
-      fitsShownEntry: flags[id] === 'meaning',
-      silly: flags[id] === 'silly',
-      reason: flags[id] === undefined ? 'інше значення' : `погане: ${flags[id]}`,
-    })),
-    twins: twins.map(([one, other]) => ({ one, other, reason: 'означають те саме' })),
+      fitsShownMeaning: flag === 'guess',
+      fitsShownEntry: flag === 'meaning',
+      silly: flag === 'silly',
+      ...(flag === undefined ? {} : { reason: `погане: ${flag}` }),
+    };
   });
 const idsOf = (from: number, to: number) => CANDIDATES.slice(from - 1, to).map(({ id }) => id);
 
@@ -94,11 +97,16 @@ function fakeSolver(
     ask(request) {
       asked.push(request);
       return Promise.resolve({
-        text: verdicts(
-          request.options.map(({ id }) => id),
-          flags,
-          twins,
-        ),
+        text: JSON.stringify({
+          entries: request.entries.map((each) => ({
+            id: each.asked.id,
+            verdicts: verdicts(
+              each.options.map(({ id }) => id),
+              flags,
+            ),
+            twins: twins.map(([one, other]) => ({ one, other, reason: 'означають те саме' })),
+          })),
+        }),
         usage: USAGE,
       });
     },
@@ -120,7 +128,7 @@ async function run(
   asked: readonly (Word | Idiom)[],
   writer: PoolWriter,
   solver: PoolSolver,
-  options: { batch?: number; out?: string } = {},
+  options: { batch?: number; out?: string; group?: number } = {},
 ) {
   const out = options.out ?? mkdtempSync(join(tmpdir(), 'write-pools-'));
   const terminal = io();
@@ -134,6 +142,7 @@ async function run(
     out,
     io: terminal,
     checkedOn: CHECKED_ON,
+    ...(options.group === undefined ? {} : { group: options.group }),
   });
   const drafts = (name: string): Record<string, unknown>[] =>
     JSON.parse(readFileSync(join(out, `batch-${name}.json`), 'utf8')) as Record<string, unknown>[];
@@ -151,7 +160,7 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     const { code, drafts } = await run([ASKED], writer, solver);
 
     expect(code).toBe(0);
-    expect(writer.asked[0]?.candidates.map(({ id }) => id)).toEqual(idsOf(1, 20));
+    expect(writer.asked[0]?.entries[0]?.candidates.map(({ id }) => id)).toEqual(idsOf(1, 20));
     expect(drafts('01')).toEqual([
       { ...ASKED, distractorIds: idsOf(1, 8), distractorsCheckedOn: CHECKED_ON },
     ]);
@@ -195,14 +204,14 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     const { drafts } = await run([ASKED], writer, solver);
 
     expect(drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(1, 5), 'w_слово21', 'w_слово23']);
-    expect(solver.asked[1]?.pool.map(({ id }) => id)).toEqual(idsOf(1, 5));
+    expect(solver.asked[1]?.entries[0]?.pool.map(({ id }) => id)).toEqual(idsOf(1, 5));
   });
 
-  it("asks the solver blind: the asked Entry and the kept options, never the writer's reasons", async () => {
+  it('asks the solver blind: the asked Entry and the kept options', async () => {
     const solver = fakeSolver();
     await run([ASKED], fakeWriter([kept(idsOf(1, 6))]), solver);
 
-    const [request] = solver.asked;
+    const request = solver.asked[0]?.entries[0];
     expect(request?.asked).toEqual({
       id: ASKED.id,
       text: 'ранесенько',
@@ -210,7 +219,6 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
       extra: [],
     });
     expect(request?.options.map(({ id }) => id)).toEqual(idsOf(1, 6));
-    expect(JSON.stringify(request)).not.toContain('пасує до теми');
   });
 
   it("shows the solver the asked Entry's extra Definitions, as the games may", async () => {
@@ -219,10 +227,10 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
       extraDefinitions: ['Передчасно.'],
     });
     const solver = fakeSolver();
-    await run([asked], fakeWriter([kept(idsOf(1, 6))]), solver);
+    await run([asked], fakeWriter([group(part(idsOf(1, 6), asked.id))]), solver);
 
-    expect(solver.asked[0]?.asked.extra).toEqual(['Передчасно.']);
-    expect(solver.asked[0]?.pool).toEqual([]);
+    expect(solver.asked[0]?.entries[0]?.asked.extra).toEqual(['Передчасно.']);
+    expect(solver.asked[0]?.entries[0]?.pool).toEqual([]);
   });
 
   it('asks the writer about the next 20 when fewer than 6 survive, and keeps the survivors of both', async () => {
@@ -231,7 +239,7 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     const { code, drafts } = await run([ASKED], writer, solver);
 
     expect(code).toBe(0);
-    expect(writer.asked[1]?.candidates.map(({ id }) => id)).toEqual(idsOf(21, 40));
+    expect(writer.asked[1]?.entries[0]?.candidates.map(({ id }) => id)).toEqual(idsOf(21, 40));
     expect(drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(5, 6), ...idsOf(21, 26)]);
   });
 
@@ -267,7 +275,7 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
     const few = fakeWriter([kept(idsOf(1, 4)), kept(idsOf(21, 22))]);
     const short = await run([ASKED], few, fakeSolver());
     expect(short.code).toBe(0);
-    expect(few.asked[1]?.candidates.map(({ id }) => id)).toEqual(idsOf(21, 40));
+    expect(few.asked[1]?.entries[0]?.candidates.map(({ id }) => id)).toEqual(idsOf(21, 40));
     expect(short.drafts('01')[0]?.['distractorIds']).toEqual([...idsOf(1, 4), ...idsOf(21, 22)]);
 
     const solver = fakeSolver();
@@ -307,15 +315,169 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
       retired: false,
     };
     const solver = fakeSolver();
-    const { drafts } = await run([asked], fakeWriter([kept(idsOf(1, 7))]), solver);
+    const { drafts } = await run([asked], fakeWriter([group(part(idsOf(1, 7), asked.id))]), solver);
 
-    expect(solver.asked[0]?.asked).toEqual({
+    expect(solver.asked[0]?.entries[0]?.asked).toEqual({
       id: 'i_zmusu',
       text: 'з мусу',
       meaning: 'Не з власної волі, а з примусу.',
       extra: [],
     });
     expect(drafts('01')[0]?.['distractorIds']).toEqual(idsOf(1, 7));
+  });
+});
+
+describe('several Entries a call', () => {
+  const second = word('зарання', { primaryDefinition: 'Завчасно.' });
+  const third = word('вдосвіта', { primaryDefinition: 'До світанку.' });
+
+  it('asks the writer and the solver once for a group of Entries, and drafts each pool', async () => {
+    const writer = fakeWriter([group(part(idsOf(1, 6)), part(idsOf(2, 8), second.id))]);
+    const solver = fakeSolver();
+    const { code, drafts } = await run([ASKED, second], writer, solver);
+
+    expect(code).toBe(0);
+    expect(writer.asked).toHaveLength(1);
+    expect(writer.asked[0]?.entries.map(({ asked }) => asked.id)).toEqual([ASKED.id, second.id]);
+    expect(solver.asked).toHaveLength(1);
+    expect(solver.asked[0]?.entries.map(({ asked }) => asked.id)).toEqual([ASKED.id, second.id]);
+    expect(drafts('01').map((draft) => draft['distractorIds'])).toEqual([idsOf(1, 6), idsOf(2, 8)]);
+  });
+
+  it('splits the Entries into groups of --group', async () => {
+    const writer = fakeWriter([
+      group(part(idsOf(1, 6)), part(idsOf(1, 6), second.id)),
+      group(part(idsOf(1, 6), third.id)),
+    ]);
+    const { code } = await run([ASKED, second, third], writer, fakeSolver(), { group: 2 });
+
+    expect(code).toBe(0);
+    expect(writer.asked.map(({ entries }) => entries.length).sort()).toEqual([1, 2]);
+  });
+
+  it('asks a later window only for the Entries of the group whose pool is still short', async () => {
+    const writer = fakeWriter([
+      group(part(idsOf(1, 6)), part(idsOf(1, 3), second.id)),
+      group(part(idsOf(21, 23), second.id)),
+    ]);
+    const { drafts } = await run([ASKED, second], writer, fakeSolver());
+
+    expect(writer.asked[1]?.entries.map(({ asked }) => asked.id)).toEqual([second.id]);
+    expect(writer.asked[1]?.entries[0]?.already?.map(({ id }) => id)).toEqual(idsOf(1, 3));
+    expect(drafts('01').map((draft) => draft['distractorIds'])).toEqual([
+      idsOf(1, 6),
+      [...idsOf(1, 3), ...idsOf(21, 23)],
+    ]);
+  });
+
+  it('asks again only for the Entry the group answer left out or got wrong, then errors it alone', async () => {
+    const retried = fakeWriter([group(part(idsOf(1, 6))), group(part(idsOf(1, 7), second.id))]);
+    const fine = await run([ASKED, second], retried, fakeSolver());
+    expect(retried.asked[1]?.entries.map(({ asked }) => asked.id)).toEqual([second.id]);
+    expect(fine.drafts('01').map((draft) => draft['distractorIds'])).toEqual([
+      idsOf(1, 6),
+      idsOf(1, 7),
+    ]);
+
+    const wrong = group(part(idsOf(1, 6)), part(['w_чуже'], second.id));
+    const failed = await run([ASKED, second], fakeWriter([wrong, wrong]), fakeSolver());
+    expect(failed.code).toBe(1);
+    expect(failed.drafts('01').map((draft) => draft['id'])).toEqual([ASKED.id]);
+    expect(failed.page('01')).toContain('ERROR');
+  });
+
+  it('asks the solver again for an Entry its group answer left out, then errors it alone', async () => {
+    const writer = fakeWriter([group(part(idsOf(1, 6)), part(idsOf(1, 6), second.id))]);
+    const forgetful: PoolSolver & { asked: PoolSolverRequest[] } = {
+      asked: [],
+      ask(request) {
+        this.asked.push(request);
+        const [first] = request.entries;
+        const entries =
+          first?.asked.id === ASKED.id
+            ? [{ id: ASKED.id, verdicts: verdicts(idsOf(1, 6)), twins: [] }]
+            : [];
+        return Promise.resolve({ text: JSON.stringify({ entries }), usage: USAGE });
+      },
+    };
+    const { code, drafts } = await run([ASKED, second], writer, forgetful);
+
+    expect(forgetful.asked.map(({ entries }) => entries.map(({ asked }) => asked.id))).toEqual([
+      [ASKED.id, second.id],
+      [second.id],
+    ]);
+    expect(code).toBe(1);
+    expect(drafts('01').map((draft) => draft['id'])).toEqual([ASKED.id]);
+  });
+
+  it("shares a call's tokens among the Entries it asked about", async () => {
+    const writer = fakeWriter([group(part(idsOf(1, 6)), part(idsOf(1, 6), second.id))]);
+    const { terminal } = await run([ASKED, second], writer, fakeSolver());
+
+    expect(terminal.lines.find((line) => line.startsWith('batch '))).toMatch(
+      /writer 1000 in, 200 out.*solver 1000 in, 200 out/u,
+    );
+  });
+});
+
+describe('what the models answer', () => {
+  it('asks the writer for the kept ids only, and the solver for a reason only for an option it drops', () => {
+    expect(POOL_WRITER_SYSTEM).toContain('"kept":["');
+    expect(POOL_WRITER_SYSTEM).not.toContain('"why"');
+    expect(POOL_SOLVER_SYSTEM).toMatch(/reason.*лише/u);
+  });
+
+  it('drops a flagged option the solver gave no reason for, and names why on the page', async () => {
+    const solver: PoolSolver = {
+      ask: (request) =>
+        Promise.resolve({
+          text: JSON.stringify({
+            entries: request.entries.map((each) => ({
+              id: each.asked.id,
+              verdicts: each.options.map(({ id }) => ({
+                id,
+                fitsShownMeaning: id === 'w_слово1',
+                fitsShownEntry: false,
+                silly: false,
+              })),
+              twins: [],
+            })),
+          }),
+          usage: USAGE,
+        }),
+    };
+    const { drafts, page } = await run([ASKED], fakeWriter([kept(idsOf(1, 7))]), solver);
+
+    expect(drafts('01')[0]?.['distractorIds']).toEqual(idsOf(2, 7));
+    expect(page('01')).toContain('could be right');
+  });
+});
+
+describe('write-pools --all', () => {
+  it('leaves out the retired Entries and the place-name Idioms, whose pool is the short one they have', () => {
+    const idiom = (id: string, idiomType: Idiom['idiomType'], retired = false): Idiom => ({
+      kind: 'idiom',
+      id,
+      expression: id,
+      idiomType,
+      primaryDefinition: 'Значення.',
+      extraDefinitions: [],
+      examples: [],
+      sources: [{ title: 'СФУМ' }],
+      retired,
+      ...(idiomType === 'placeName' ? { etymology: 'Звідки.' } : {}),
+    });
+    const all = [
+      ASKED,
+      word('старе', { retired: true }),
+      idiom('i_a', 'idiom'),
+      idiom('i_b', 'proverb'),
+      idiom('i_c', 'placeName'),
+      idiom('i_d', 'idiom', true),
+    ];
+
+    expect(poolEntriesForAll(all, 'idiom').map(({ id }) => id)).toEqual(['i_a', 'i_b']);
+    expect(poolEntriesForAll(all, 'word').map(({ id }) => id)).toEqual([ASKED.id]);
   });
 });
 
@@ -334,7 +496,7 @@ describe('the batches', () => {
     expect(terminal.lines.filter((line) => line.startsWith('batch '))).toHaveLength(2);
   });
 
-  it('shows the owner the asked Entry, the pool before and the pool after with each kept one and why', async () => {
+  it('shows the owner the asked Entry, the pool before and the pool after', async () => {
     const before = { ...ASKED, distractorIds: idsOf(31, 36) };
     const { page } = await run([before], fakeWriter([kept(idsOf(1, 6))]), fakeSolver());
     const html = page('01');
@@ -343,7 +505,7 @@ describe('the batches', () => {
     expect(html).toContain('СТАЛО');
     expect(html).toContain('ранесенько');
     expect(html).toContain('слово31');
-    expect(html).toContain('пасує до теми w_слово1');
+    expect(html).toContain('Значення слова слово6.');
   });
 
   it('escapes the text it puts on the page', async () => {
@@ -357,10 +519,12 @@ describe('the batches', () => {
     const out = mkdtempSync(join(tmpdir(), 'write-pools-'));
     await run([ASKED], fakeWriter([kept(idsOf(1, 6))]), fakeSolver(), { out });
     const second = word('зарання');
-    const writer = fakeWriter([kept(idsOf(1, 6))]);
+    const writer = fakeWriter([group(part(idsOf(1, 6), second.id))]);
     const { terminal } = await run([ASKED, second], writer, fakeSolver(), { out });
 
-    expect(writer.asked.map(({ asked }) => asked.id)).toEqual([second.id]);
+    expect(writer.asked.flatMap(({ entries }) => entries.map(({ asked }) => asked.id))).toEqual([
+      second.id,
+    ]);
     expect(terminal.lines).toContain(`${ASKED.id}: skipped, already in batch-01.json`);
     expect(readdirSync(out)).toContain('batch-02.json');
   });
@@ -384,7 +548,9 @@ describe('what the writer is shown', () => {
   });
 
   it('shows the asked Entry and every candidate with its id and meaning', () => {
-    const prompt = poolWriterPrompt({ asked: ASKED, candidates: CANDIDATES.slice(0, 2) });
+    const prompt = poolWriterPrompt({
+      entries: [{ asked: ASKED, candidates: CANDIDATES.slice(0, 2) }],
+    });
 
     expect(prompt).toContain('ранесенько');
     expect(prompt).toContain('Дуже рано.');
@@ -394,9 +560,9 @@ describe('what the writer is shown', () => {
 
   it('shows the writer the pool already kept, so a second window tops it up', () => {
     const prompt = poolWriterPrompt({
-      asked: ASKED,
-      candidates: CANDIDATES.slice(20, 22),
-      already: CANDIDATES.slice(0, 2),
+      entries: [
+        { asked: ASKED, candidates: CANDIDATES.slice(20, 22), already: CANDIDATES.slice(0, 2) },
+      ],
     });
 
     expect(prompt).toContain('слово1');
