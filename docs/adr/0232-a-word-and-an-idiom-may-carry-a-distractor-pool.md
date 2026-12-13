@@ -1,5 +1,5 @@
 ---
-summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 3 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires; `distractorsCheckedOn` marks the day a Word's, an Idiom's or a Correction's wrong options were checked and a write that changes what the check read drops it; a batch is approved by the owner's yes on every flagged pool plus 30 random ones; a pool passes both game directions.
+summary: A Word and an Idiom may carry a Distractor pool (`distractorIds`), 3 to 10 ids of other live Entries of the same kind, checked by a writer model and a blind solver; Guess Word, Word Meaning, the meaning quiz and Idiom Meaning draw three at random from it first, drop retired or missing ids and fill from `distractorOrder` when fewer than three are left; a write refuses an id that is missing, of another kind or retired; a pack table `entry_distractors` under pack format 14, which `openPack` requires; `distractorsCheckedOn` marks the day a Word's, an Idiom's or a Correction's wrong options were checked and a write that changes what the check read drops it; a batch is approved by the owner's yes on every flagged pool plus 30 random ones; a pool passes both game directions; a Word or an Idiom no pool fits may be kept out of every game and quiz (`outOfGame`), never asked and never a Distractor, under pack columns `out_of_game` that `openPack` requires.
 ---
 
 # A Word and an Idiom may carry a Distractor pool
@@ -35,3 +35,11 @@ The owner's decisions of the same day on the Distractor algorithm.
 - A pool holds 3 to 10 ids. `write-pools` still reads windows until the pool holds 6; once they run out, 3 to 5 good ones are a **short pool** and pass, flagged on the review page. A small group (place names, proverbs, adverbs) is expected to give one; it is no failure. Under 3 is `fail`.
 - A Round still takes three of the pool and fills from today's order when fewer are left, so a short pool asks the same as a full one.
 - The pool came in after the last build and update, so the lower minimum is listed in ADR 0031's `UNSHIPPED_CHANGES` once.
+
+## Amendment of 2026-12-13: out of the games
+
+The owner's decision of the same day, for the 51 Words and 9 Idioms the check found no good pool for.
+
+- A Word and an Idiom carry `outOfGame`, false unless the editor ticks «Не брати в ігри» in the admin content editor. Such an Entry is never asked and never offered as a Distractor: every Game Mode, the Quick Question, the Daily Crossword, the Due Quiz and Yesterday's quiz leave it out (`inGames` in the Core), and `poolCandidates` never offers it for a pool. Yesterday shows no quiz, so no notice, for such a Word of the Day. The Feed, the widget, the cards and the lists show it as before.
+- The Language Pack keeps it as an `out_of_game` column of `words` and `idioms`, `NOT NULL DEFAULT 0`, under pack format 14: a build before it neither reads nor writes the column, and a Word or an Idiom it writes stays in the games. `openPack` requires the column, as it does the Distractor pool table.
+- The field only grows the API: no entry in ADR 0031's `UNSHIPPED_CHANGES`.

@@ -37,6 +37,7 @@ const word = (lemma: string, overrides: Partial<Word> = {}): Word => ({
   rarity: 4,
   sources: [{ title: 'СУМ-11' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
   ...overrides,
 });
@@ -312,6 +313,7 @@ describe('pnpm content write-pools: candidates, writer, blind solver', () => {
       extraDefinitions: [],
       examples: [],
       sources: [{ title: 'СФУМ' }],
+      outOfGame: false,
       retired: false,
     };
     const solver = fakeSolver();
@@ -513,6 +515,7 @@ describe('write-pools --all', () => {
       extraDefinitions: [],
       examples: [],
       sources: [{ title: 'СФУМ' }],
+      outOfGame: false,
       retired,
       ...(idiomType === 'placeName' ? { etymology: 'Звідки.' } : {}),
     });

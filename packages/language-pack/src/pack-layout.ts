@@ -64,7 +64,10 @@ CREATE TABLE words (
   -- The Word that replaces a Retired Word (ADR 0214); a build before it never reads the column.
   replaced_by TEXT,
   -- A verb's aspect; a build before it never reads the column.
-  aspect TEXT
+  aspect TEXT,
+  -- 1 when the editor keeps the Word out of every game (ADR 0232); a build before it never reads
+  -- or writes the column, so a Word it writes stays in.
+  out_of_game INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
 -- The live Words of a Category, read once per Category of the Mix. The primary
@@ -177,7 +180,9 @@ CREATE TABLE idioms (
   etymology TEXT,
   retired INTEGER NOT NULL,
   -- The editor's rarity (ADR 0217); none until it is written, and a build before it never reads the column.
-  rarity INTEGER
+  rarity INTEGER,
+  -- 1 when the editor keeps the Idiom out of every game (ADR 0232), as the Word's column.
+  out_of_game INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
 -- Position 0 is the primary Definition, the rest are extra Definitions.
@@ -368,7 +373,10 @@ CREATE TABLE media_illustrations (
  * and the `rarity` column of Corrections, Idioms, Synonym Rows and Tips
  * (ADR 0217), and the Word's `aspect` column, and the table
  * `correction_distractors` (ADR 0228), and the table `entry_distractors` of
- * Distractor pools (ADR 0232), which `openPack` requires alike.
+ * Distractor pools (ADR 0232), and the `out_of_game` column of Words and
+ * Idioms (ADR 0232), which `openPack` requires alike. A build before
+ * `out_of_game` neither reads nor writes it: its default keeps a Word or an
+ * Idiom that build writes in the games.
  */
 export const PACK_FORMAT = 14;
 

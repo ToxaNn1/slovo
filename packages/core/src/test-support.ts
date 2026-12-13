@@ -301,6 +301,7 @@ export function word(id: string, overrides: Partial<Word> = {}): Word {
     rarity: 3,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
     ...overrides,
   };
@@ -335,6 +336,7 @@ export function idiom(id: string, overrides: Partial<Idiom> = {}): Idiom {
     extraDefinitions: [],
     examples: [],
     sources: [{ title: 'Test source' }],
+    outOfGame: false,
     retired: false,
     ...overrides,
   };

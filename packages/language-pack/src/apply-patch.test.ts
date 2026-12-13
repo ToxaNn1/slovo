@@ -234,6 +234,61 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([idiom.id])).toEqual([plainIdiom]);
   });
 
+  it('keeps a Word and an Idiom out of the games and lets them back in (ADR 0232)', async () => {
+    const pack = writablePack();
+    const [idiom] = snapshot.idioms;
+    if (!idiom) throw new Error('The UA snapshot has an Idiom');
+    const keptOut = { word: { ...first, outOfGame: true }, idiom: { ...idiom, outOfGame: true } };
+
+    await applyPatch(
+      pack.writer,
+      patchOf({ words: [keptOut.word], idioms: [keptOut.idiom] }),
+      '"next"',
+    );
+    expect(await pack.getEntries([first.id])).toEqual([keptOut.word]);
+    expect(await pack.getEntries([idiom.id])).toEqual([keptOut.idiom]);
+
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        words: [{ ...first, outOfGame: false }],
+        idioms: [{ ...idiom, outOfGame: false }],
+      }),
+      '"later"',
+    );
+    expect(await pack.getEntries([first.id])).toEqual([{ ...first, outOfGame: false }]);
+    expect(await pack.getEntries([idiom.id])).toEqual([{ ...idiom, outOfGame: false }]);
+  });
+
+  it('lets a build before the mark write a new Word and Idiom, which then stay in the games', () => {
+    writablePack();
+    const file = join(dir, `pack-${String(copies)}.db`);
+    const [idiom] = snapshot.idioms;
+    if (!idiom) throw new Error('The UA snapshot has an Idiom');
+    const db = new DatabaseSync(file);
+    // The inserts of the build before, which name no `out_of_game` column.
+    db.prepare("INSERT INTO entries (id, kind) VALUES ('w_before', 'word')").run();
+    db.prepare(
+      `INSERT INTO words (id, lemma, part_of_speech, category_id, rarity, retired)
+       SELECT 'w_before', lemma, part_of_speech, category_id, rarity, 0 FROM words WHERE id = ?`,
+    ).run(first.id);
+    db.prepare("INSERT INTO entries (id, kind) VALUES ('i_before', 'idiom')").run();
+    db.prepare(
+      `INSERT INTO idioms (id, expression, idiom_type, etymology, retired, rarity)
+       SELECT 'i_before', expression, idiom_type, etymology, 0, rarity FROM idioms WHERE id = ?`,
+    ).run(idiom.id);
+
+    expect(db.prepare("SELECT out_of_game FROM words WHERE id = 'w_before'").get()).toEqual({
+      out_of_game: 0,
+    });
+    expect(db.prepare("SELECT out_of_game FROM idioms WHERE id = 'i_before'").get()).toEqual({
+      out_of_game: 0,
+    });
+    db.close();
+  });
+
   it('brings a Word its Short Definition and takes it away again', async () => {
     const pack = writablePack();
     const short: Word = { ...first, shortDefinition: 'A short meaning.' };

@@ -48,6 +48,15 @@ describe('the candidates for a Word', () => {
     expect(new Set(found)).toEqual(new Set([...ids(near), ...ids(far)]));
   });
 
+  it('never offer a Word kept out of the games (ADR 0232)', () => {
+    const [keptOut, ...rest] = near;
+    if (keptOut === undefined) throw new Error('No near Word');
+    const found = ids(candidatesOf(asked, [asked, { ...keptOut, outOfGame: true }, ...rest]));
+
+    expect(found).toEqual(expect.arrayContaining(ids(rest)));
+    expect(found).not.toContain(keptOut.id);
+  });
+
   it('come in windows: the next ones after those already offered', () => {
     const all = ids(candidatesOf(asked, entries));
 

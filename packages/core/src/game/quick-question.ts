@@ -9,6 +9,7 @@ import { pickForm, type PickAnswer, type PickRound as PickShown } from './pick-f
 import type { GameEdition, GameMode, RoundContent, RoundLabelKind, TextRange } from './game-mode';
 import { WORD_MEANING_ID, asksWordMeaning, wordMeaningRound } from './word-meaning';
 import type { GameXp } from './game-xp';
+import { eligibleInGames } from './in-games';
 import type { TextComparison } from '../text/text-comparison';
 
 /** A Round the reader answers by picking one of its options, as a Game Mode builds it. */
@@ -119,7 +120,7 @@ export function createQuickQuestion({
   const ofMode =
     (mode: GameMode): Candidate =>
     async (avoid) => {
-      const eligible = await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks);
+      const eligible = eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks));
       if ('refusal' in eligible) return undefined;
       for (const answer of shuffled(
         eligible.entries.filter(({ id }) => id !== avoid),
@@ -146,7 +147,7 @@ export function createQuickQuestion({
     };
 
   const wordMeaning: Candidate = async (avoid) => {
-    const eligible = await entries.eligibleOfKind('word');
+    const eligible = eligibleInGames(await entries.eligibleOfKind('word'));
     if ('refusal' in eligible) return undefined;
     const words = eligible.entries.filter((entry) => entry.kind === 'word');
     // The first that may be asked of a shuffle: the check reads a Definition, so not every Word pays it.

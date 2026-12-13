@@ -6,6 +6,7 @@ import {
   EntryTextSchema,
   OptionalEntryRaritySchema,
   DistractorsCheckedOnSchema,
+  OutOfGameSchema,
   distractorIdsSchema,
   recordIdSchema,
   refuseOwnDistractor,
@@ -49,6 +50,8 @@ const idiomShape = (
   distractorIds: distractorIdsSchema(IdiomIdSchema),
   /** The day the Idiom's wrong options were last checked (ADR 0232). */
   distractorsCheckedOn: DistractorsCheckedOnSchema,
+  /** Whether the Idiom is kept out of every game and quiz, asked or offered (ADR 0232). */
+  outOfGame: OutOfGameSchema,
   retired: z.boolean().default(false),
 });
 

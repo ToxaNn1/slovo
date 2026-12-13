@@ -42,6 +42,13 @@ describe('an Idiom', () => {
     ]);
   });
 
+  it('stays in every game unless the editor keeps it out, and refuses a mark that is not a yes or a no', () => {
+    expect(IdiomSchema.parse(placeName).outOfGame).toBe(false);
+    expect(IdiomSchema.parse({ ...placeName, outOfGame: true }).outOfGame).toBe(true);
+    expect(IdiomOutputSchema.parse({ ...placeName, outOfGame: true }).outOfGame).toBe(true);
+    expect(issuesOf({ ...placeName, outOfGame: 1 })?.map(([path]) => path)).toEqual(['outOfGame']);
+  });
+
   it('takes a Distractor pool of 3 to 10 other Idioms, never its own id or a Word', () => {
     const pool = ['i_2', 'i_3', 'i_4', 'i_5', 'i_6', 'i_7'];
 

@@ -17,6 +17,7 @@ import type { Clock, Random, UserStateChanges } from '../ports';
 import type { History, HistoryEntry } from '../saved/history';
 import type { TextComparison } from '../text/text-comparison';
 import { seededRandomOf } from '../game/seeded-random';
+import { inGames, ofGames } from '../game/in-games';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import {
@@ -220,9 +221,11 @@ export function openFeedNotices({
     const key = `${dayBefore}:${word.id}`;
     if (lastQuiz.key !== key) {
       const quiz = entries.wordsInRarityRange().then((words) => {
+        // A Word kept out of the games has no quiz, and no other gives it a meaning (ADR 0232).
+        if (!inGames(word)) return undefined;
         const keyed = meaningQuiz(
           word,
-          words.filter((other) => other.id !== word.id && !hiddenEntries.has(other.id)),
+          ofGames(words).filter((other) => other.id !== word.id && !hiddenEntries.has(other.id)),
           seeded(`yesterday:${key}`),
           comparison,
         );

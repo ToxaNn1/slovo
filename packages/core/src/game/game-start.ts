@@ -6,6 +6,7 @@ import type { GameEdition, GameMode } from './game-mode';
 import { offerOf, sameOffers } from './game-offers';
 import type { PlayTime } from './game-play-time';
 import type { GameSession } from './game-session';
+import { eligibleInGames } from './in-games';
 import type { MoveOn } from './move-on';
 import { firstGame, type RoundRules, type RoundsPlan } from './round-machine';
 import type { RoundPlan, RoundPlanner, StartPlanner } from './round-plan';
@@ -84,7 +85,7 @@ export function createStartGame({
   return async function start(modeId) {
     const mode = modes.find(({ id }) => id === modeId);
     if (mode === undefined) throw new Error(`No Game Mode «${modeId}» is on offer`);
-    const eligible = await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks);
+    const eligible = eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks));
     const { state } = session;
     const { offer, rounds } = startPlan(mode, eligible, state.modes);
     // The offer says what the plan does already, unless the mode's fair Rounds hang on the draw.

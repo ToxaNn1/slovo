@@ -70,6 +70,14 @@ export function distractorIdsSchema(idSchema: z.ZodString) {
 }
 
 /**
+ * Whether the editor keeps a Word or an Idiom out of every game and quiz:
+ * never asked and never offered as a Distractor, for one no Distractor pool
+ * fits (ADR 0232). The Feed, the widget, the cards and the lists show it as
+ * any other.
+ */
+export const OutOfGameSchema = z.boolean().default(false);
+
+/**
  * The day a Word's, an Idiom's or a Correction's wrong options were last
  * checked by a writer and a blind solver, an ISO date (ADR 0232). With a
  * Distractor pool, or a Correction's own Distractors, the check kept them;

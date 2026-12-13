@@ -33,6 +33,7 @@ const OUTSIDE_METERS = { ignore: '[aria-hidden="true"] *, script, style' };
 
 /** The field of a Word's or an Idiom's Distractor pool (ADR 0232). */
 const POOL_LABEL = 'Пул хибних варіантів (3–10 id)';
+const OUT_OF_GAME_LABEL = 'Не брати в ігри: не питати й не давати хибним варіантом';
 
 /** Opens the Word of the list in its editor. */
 async function openWord() {
@@ -295,6 +296,38 @@ test("a Word's Distractor pool is a list of ids that a save sends as edited", as
   await screen.findByText('Опубліковано, версія контенту 2');
 
   expect(bodies[0]?.['fields']).toMatchObject({ distractorIds: ['w_a2'] });
+});
+
+test('a Word is kept out of every game by a tick that a save sends, and an unticked box sends none', async () => {
+  const bodies = edits(
+    () => FIXTURES.content.edit,
+    () => FIXTURES.content.edit,
+  );
+  const user = await openWord();
+  const box = screen.getByRole('checkbox', { name: OUT_OF_GAME_LABEL });
+  expect(box).toHaveProperty('checked', false);
+
+  await user.click(box);
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  await screen.findByText('Опубліковано, версія контенту 2');
+  expect(bodies[0]?.['fields']).toMatchObject({ outOfGame: true });
+
+  await user.click(box);
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  await waitFor(() => {
+    expect(bodies).toHaveLength(2);
+  });
+  expect(bodies[1]?.['fields']).not.toHaveProperty('outOfGame');
+});
+
+test('an Idiom can be kept out of every game too', async () => {
+  const user = userEvent.setup();
+  render(<Admin />);
+  await screen.findByRole('region', { name: 'Картка Edition' });
+  await user.click(screen.getByRole('tab', { name: 'Ідіоми' }));
+  await user.click(await screen.findByRole('button', { name: 'Додати' }));
+
+  expect(await screen.findByRole('checkbox', { name: OUT_OF_GAME_LABEL })).toBeDefined();
 });
 
 test('an Idiom shows its Distractor pool', async () => {

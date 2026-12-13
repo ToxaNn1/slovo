@@ -86,6 +86,7 @@ describe('the Idioms of the UA Edition', () => {
           url: 'https://goroh.pp.ua/Тлумачення/байдики',
         },
       ],
+      outOfGame: false,
       retired: false,
     });
     expect(await entries.get('i_d5tc9n')).toMatchObject({

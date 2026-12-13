@@ -42,6 +42,7 @@ function word(id: string, overrides: Partial<Word> = {}): Word {
     rarity: 1,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
     ...overrides,
   };

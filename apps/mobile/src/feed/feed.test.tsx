@@ -101,6 +101,7 @@ const word = (index: number): Word => ({
   rarity: 3,
   sources: [{ title: 'Test source' }],
   correctionIds: ['c_one'],
+  outOfGame: false,
   retired: false,
 });
 

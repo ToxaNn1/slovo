@@ -26,6 +26,7 @@ function word(id: string, lemma: string, stress: number[] = []): Word {
     rarity: 3,
     sources: [{ title: 'Test source' }],
     correctionIds: [],
+    outOfGame: false,
     retired: false,
   };
 }

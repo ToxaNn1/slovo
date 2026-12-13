@@ -179,6 +179,19 @@ describe('openPack', () => {
     });
   });
 
+  it.each(['words', 'idioms'])(
+    'refuses a pack built before an Entry could be kept out of the games, whose %s have no column for it',
+    async (table) => {
+      const file = builtPack();
+      editMetadata(file, `ALTER TABLE ${table} DROP COLUMN out_of_game`);
+
+      expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+        ok: false,
+        reason: `The Language Pack was built before an Entry could be kept out of the games: its ${table} have no out_of_game column. Rebuild the Language Pack.`,
+      });
+    },
+  );
+
   it("refuses a pack built before a Correction's own Distractors, which has no table for them", async () => {
     const file = builtPack();
     editMetadata(file, 'DROP TABLE correction_distractors');

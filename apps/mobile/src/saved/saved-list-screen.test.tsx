@@ -48,6 +48,7 @@ const word = (id: string, lemma: string): Word => ({
   rarity: 3,
   sources: [{ title: 'Test source' }],
   correctionIds: [],
+  outOfGame: false,
   retired: false,
 });
 

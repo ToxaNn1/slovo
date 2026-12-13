@@ -26,6 +26,7 @@ function idiom(id: string, idiomType: IdiomType = 'idiom'): Idiom {
     examples: [{ text: `They said expression ${id.slice(2)}.` }],
     ...(idiomType === 'placeName' ? { etymology: `Named after ${id.slice(2)}.` } : {}),
     sources: [{ title: 'Test source' }],
+    outOfGame: false,
     retired: false,
   };
 }

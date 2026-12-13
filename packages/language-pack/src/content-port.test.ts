@@ -209,6 +209,7 @@ describe.each(adapters)('the content read port %s', (_, open) => {
       examples: [{ text: 'Цілий день він бив байдики.', author: 'Тестовий автор' }],
       etymology: 'Тестове походження: від назви цурпалків для дитячої гри.',
       sources: [{ title: 'Тестове джерело', url: 'https://example.org/baidyky' }],
+      outOfGame: false,
       retired: false,
     });
     expect(await one('i_fx0002')).toMatchObject({ idiomType: 'placeName', retired: true });

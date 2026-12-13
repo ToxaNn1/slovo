@@ -17,6 +17,7 @@ import {
 } from './crossing-play';
 import { noXp, type CrosswordPorts, type CrosswordSolve } from './crossword-ports';
 import { seededRandomOf } from './seeded-random';
+import { ofGames } from './in-games';
 
 const { crossingCrosswordProgress } = userStateRecords;
 
@@ -196,7 +197,7 @@ export function openDailyCrossword(ports: DailyCrosswordPorts): DailyCrossword {
       return { kind: 'open', crossword: crosswordOf(date, board, progress, ports) };
     const generation = generateCrossingCrossword({
       date,
-      words: await entries.wordsInRarityRange(),
+      words: ofGames(await entries.wordsInRarityRange()),
       alphabet: edition.languageTraits.alphabet,
       seeded: ports.seeded ?? seededRandomOf,
     });
