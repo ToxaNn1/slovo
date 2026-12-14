@@ -205,7 +205,7 @@ function checkText(ocr: string, lexicon: Lexicon): CheckedText {
 /** What a saying's text may hold besides letters: spaces and punctuation. */
 const STRAY = /[^\p{L}\p{Zs}'.,;:!?…—–\-«»„“"()]+/gu;
 
-/** Marks no saying has, a misread source note's or a page's, as `\\` or `1`. */
+/** Marks no saying has, a misread source note's or a page's, as a backslash or a digit. */
 function strayMarks(text: string): string[] {
   return [...text.matchAll(STRAY)].map((match) => match[0]);
 }
