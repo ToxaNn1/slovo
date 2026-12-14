@@ -26,10 +26,11 @@ function saying(id: string, text: string, section = 'Бог'): NomisSaying {
 function run(
   sayings: readonly NomisSaying[],
   options: { existing?: readonly string[]; review?: ReadonlyMap<string, ReviewDecision> } = {},
+  forms: Lexicon = lexicon,
 ) {
   return nomisCandidates({
     sayings,
-    lexicon,
+    lexicon: forms,
     existing: options.existing ?? [],
     review: options.review ?? new Map(),
   });
@@ -62,6 +63,25 @@ describe('nomisCandidates', () => {
       'Натопи хату — тепло буде.',
     ]);
     expect(result.candidates[0]?.fixed).toEqual([['Прпйде', 'Прийде']]);
+  });
+
+  it('modernises «-цьця» as well', () => {
+    expect(run([saying('9', 'Сміюцьця з людей.')]).candidates[0]?.text).toBe('Сміються з людей.');
+  });
+
+  it('never trades a word the dictionary lacks for another word by г/т, which the OCR rarely confuses', () => {
+    const result = run(
+      [saying('21', 'У Бога все мога.')],
+      {},
+      new Set(['у', 'бога', 'все', 'мота']),
+    );
+    expect(result.flagged.map((flagged) => flagged.unknown)).toEqual([['мога']]);
+  });
+
+  it('flags the stray marks of a misread source note, which no word check catches', () => {
+    const result = run([saying('640+10', 'Натопи хату — тепло буде.Л\\ Ном.')]);
+    expect(result.candidates).toEqual([]);
+    expect(result.flagged[0]?.unknown).toContain('\\');
   });
 
   it('reads Latin look-alikes as the Cyrillic letters they are', () => {

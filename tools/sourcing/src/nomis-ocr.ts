@@ -5,9 +5,9 @@
  * Every word is looked up as a lowercase form. Before the lookup the text
  * is put right where nothing can be lost: Latin look-alikes become the
  * Cyrillic letters they stand for, and the old spelling is modernised where
- * the meaning stays («-цця» → «-ться», the conjunction «и» → «і»). A word
+ * the meaning stays («-цця», «-цьця» → «-ться», the conjunction «и» → «і»). A word
  * the dictionary does not know is tried with the OCR's usual confusions
- * (п/и/н, і/ї/и, е/є, ш/щ, г/т, «іі» for «п»), at most two at a time, and
+ * (п/и/н, і/ї/и, е/є, ш/щ, «іі» for «п»), at most two at a time, and
  * fixed only when exactly one known form comes out. A saying that still has
  * an unknown word is flagged for the editor, who repairs it against the
  * scan in a review file or drops it; nothing is ever guessed.
@@ -171,7 +171,10 @@ function refuseFix(
     return `kept words the OCR text does not have: ${invented.join(', ')}`;
   }
   const kept = new Set(fix.kept.map(lower));
-  const unknown = words(fix.text).filter((word) => !lexicon.has(word) && !kept.has(word));
+  const unknown = [
+    ...words(fix.text).filter((word) => !lexicon.has(word) && !kept.has(word)),
+    ...strayMarks(fix.text),
+  ];
   return unknown.length > 0 ? `unknown words in the fix: ${unknown.join(', ')}` : undefined;
 }
 
@@ -195,7 +198,16 @@ function checkText(ocr: string, lexicon: Lexicon): CheckedText {
     fixed.push([word, written]);
     return written;
   });
+  unknown.push(...strayMarks(text));
   return { text, fixed, unknown };
+}
+
+/** What a saying's text may hold besides letters: spaces and punctuation. */
+const STRAY = /[^\p{L}\p{Zs}'.,;:!?…—–\-«»„“"()]+/gu;
+
+/** Marks no saying has, a misread source note's or a page's, as `\\` or `1`. */
+function strayMarks(text: string): string[] {
+  return [...text.matchAll(STRAY)].map((match) => match[0]);
 }
 
 /** A word: letters with apostrophes inside; a hyphen splits words. */
@@ -240,8 +252,8 @@ function normalise(text: string): string {
     .normalize('NFC')
     .replace(/[’ʼ`]/gu, "'")
     .replace(/[aceiïopxyABCEHIKMOPTXY]/gu, (letter) => LATIN_LOOK_ALIKES[letter] ?? letter)
-    .replace(/цця(?!\p{L})/gu, 'ться')
-    .replace(/ЦЦЯ(?!\p{L})/gu, 'ТЬСЯ')
+    .replace(/ць?ця(?!\p{L})/gu, 'ться')
+    .replace(/ЦЬ?ЦЯ(?!\p{L})/gu, 'ТЬСЯ')
     .replace(/(?<!\p{L})([иИ])(?![\p{L}'])/gu, (letter) => (letter === 'и' ? 'і' : 'І'));
 }
 
@@ -255,7 +267,6 @@ const CONFUSIONS: readonly (readonly [string, string])[] = [
   ['ї', 'и'],
   ['е', 'є'],
   ['ш', 'щ'],
-  ['г', 'т'],
   ['іі', 'п'],
 ];
 
