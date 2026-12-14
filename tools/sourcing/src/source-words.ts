@@ -178,9 +178,7 @@ function usageOf(
       gracUsage = await pending;
     }
     const plugUsage = plug(lemma);
-    const rarity = RaritySchema.safeParse(
-      'rarity' in draft.entry ? draft.entry.rarity : undefined,
-    );
+    const rarity = RaritySchema.safeParse('rarity' in draft.entry ? draft.entry.rarity : undefined);
     const evidence = [
       ...(rarity.success ? [`rarity ${String(rarity.data)}`] : []),
       `Zipf ${context.zipf(lemma).toFixed(2)}`,

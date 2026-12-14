@@ -75,7 +75,9 @@ function formatDraft(draft: DraftOutcome): string[] {
 
 function formatUsage({ grac, plug }: DraftUsage): string {
   return [
-    grac === undefined ? 'ГРАК —' : `ГРАК ${String(grac.hits)} (${String(grac.perMillion)} per million)`,
+    grac === undefined
+      ? 'ГРАК —'
+      : `ГРАК ${String(grac.hits)} (${String(grac.perMillion)} per million)`,
     plug === undefined
       ? 'PluG —'
       : `PluG ${String(plug.count)}, ${String(plug.sentences.length)} sentence(s)`,

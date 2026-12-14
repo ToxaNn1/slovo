@@ -16,7 +16,10 @@ import type {
   DraftOutcome,
   DraftSummary,
   DraftUsage,
-  Flag, LemmaOutcome, ReviewReport } from './review-report';
+  Flag,
+  LemmaOutcome,
+  ReviewReport,
+} from './review-report';
 import { matchKey, SOURCE_LANGUAGE } from './text';
 import type { z } from 'zod';
 

@@ -1470,9 +1470,7 @@ describe('usage from ГРАК and PluG', () => {
         plug: z.object({ count: z.number(), sentences: z.array(z.object({ text: z.string() })) }),
       })
       .parse(
-        JSON.parse(
-          readFileSync(join(options.outDir, 'words', 'usage', `${word.id}.json`), 'utf8'),
-        ),
+        JSON.parse(readFileSync(join(options.outDir, 'words', 'usage', `${word.id}.json`), 'utf8')),
       );
     expect(usage.grac.hits).toBe(1061);
     expect(usage.grac.lines.length).toBeGreaterThan(0);
