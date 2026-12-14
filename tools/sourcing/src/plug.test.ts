@@ -102,4 +102,32 @@ describe('buildPlugIndex', () => {
     expect(usage('вечір')).toBeUndefined();
     expect(asked).not.toContain('гуторила');
   });
+
+  it('keeps one sentence per author, chosen the same whatever order the texts come in', () => {
+    const many = ['Анна', 'Борис', 'Віра', 'Галина', 'Данило', 'Євген'].map((name, at) => ({
+      path: `${name}/text.txt`,
+      author: name,
+      text: `Сусід ${name} гуторив про погоду біля воріт номер ${String(at)}. Сусід ${name} гуторив про жнива на полі за річкою.`,
+    }));
+    const metadata = [
+      HEADER,
+      ...many.map(({ path, author }) => `"${path}"|"Твір"|"1900"|"UK"|"CONT"|"${author}"|""`),
+    ].join('\n');
+    const build = (texts: typeof many) =>
+      readPlugIndex(
+        buildPlugIndex({
+          documents: plugDocuments(metadata),
+          texts: () => texts,
+          lemmatise: lemmatiser({ гуторив: 'гуторити' }).lemmatise,
+        }),
+      )('гуторити');
+
+    const forward = build(many);
+    const backward = build([...many].reverse());
+
+    expect(forward?.count).toBe(12);
+    const authors = forward?.sentences.map(({ author }) => author) ?? [];
+    expect(new Set(authors).size).toBe(3);
+    expect(backward).toEqual(forward);
+  });
 });

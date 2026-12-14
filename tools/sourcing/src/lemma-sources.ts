@@ -271,6 +271,9 @@ function* sqlRows(gzipped: Uint8Array): Generator<string[]> {
 /** A Lemma at or above this Zipf is common, never a Rare Word (ADR 0146): PluG indexes the rest. */
 const PLUG_RARE_ZIPF = 2.5;
 
+/** The version of the PluG index's build: 2 picks one sentence per author by a stable lot. */
+const PLUG_INDEX_VERSION = 2;
+
 /**
  * A Lemma's usage in PluG (ADR 0235), from the index in the cache, built once
  * from the pinned texts and metadata: every rare Lemma of the dictionary the
@@ -279,7 +282,8 @@ const PLUG_RARE_ZIPF = 2.5;
 export async function loadPlugIndex(
   options: LemmaSourceOptions,
 ): Promise<(lemma: string) => PlugUsage | undefined> {
-  const name = `plug-index-${PLUG_TEXTS.sha256.slice(0, 12)}.tsv`;
+  // The version names how the index picks its sentences; a new pick builds it anew.
+  const name = `plug-index-v${String(PLUG_INDEX_VERSION)}-${PLUG_TEXTS.sha256.slice(0, 12)}.tsv`;
   const file = await cachedFile(options, name, async () => {
     const documents = plugDocuments(
       Buffer.from(await downloadVerified(options, PLUG_METADATA)).toString('utf8'),

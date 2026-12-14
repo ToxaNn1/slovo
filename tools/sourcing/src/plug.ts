@@ -44,7 +44,7 @@ export interface PlugSentence extends PlugDocument {
 export interface PlugUsage {
   /** Every use of the Lemma in the documents read. */
   readonly count: number;
-  /** A few sentences, each from another document. */
+  /** A few sentences, each by another author. */
   readonly sentences: readonly PlugSentence[];
 }
 
@@ -139,8 +139,41 @@ function formsOf(sentence: string): string[] {
   return (sentence.match(WORD) ?? []).map((form) => form.toLowerCase().replace(/[’ʼ]/gu, "'"));
 }
 
-/** The sentences a Lemma keeps in the index, each from another document. */
+/** The sentences a Lemma keeps in the index, each by another author. */
 const SENTENCES_PER_LEMMA = 3;
+
+/** FNV-1a of a sentence: the stable lot that picks the sentences a Lemma keeps. */
+function lotOf(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at += 1) {
+    hash ^= text.charCodeAt(at);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+interface Kept {
+  readonly lot: number;
+  readonly sentence: PlugSentence;
+}
+
+/**
+ * Offers a sentence to a Lemma's few: one per author, the lowest lots win, so
+ * the choice spreads over the corpus and is the same in any order of texts.
+ */
+function offer(kept: Kept[], candidate: Kept): void {
+  const same = kept.findIndex(({ sentence }) => sentence.author === candidate.sentence.author);
+  if (same !== -1) {
+    if (candidate.lot < (kept[same]?.lot ?? 0)) kept[same] = candidate;
+    return;
+  }
+  if (kept.length < SENTENCES_PER_LEMMA) {
+    kept.push(candidate);
+    return;
+  }
+  const highest = kept.reduce((top, one, at) => (one.lot > (kept[top]?.lot ?? 0) ? at : top), 0);
+  if (candidate.lot < (kept[highest]?.lot ?? 0)) kept[highest] = candidate;
+}
 
 /**
  * The index as text, one Lemma per line: `<lemma>\t<count>\t<sentences JSON>`.
@@ -164,7 +197,7 @@ export function buildPlugIndex({
   const lemmasOf = lemmatise(forms);
   forms.clear();
 
-  const index = new Map<string, { count: number; sentences: PlugSentence[]; paths: Set<string> }>();
+  const index = new Map<string, { count: number; kept: Kept[] }>();
   for (const { path, text } of texts()) {
     const document = documents.get(path);
     if (document === undefined) continue;
@@ -175,24 +208,23 @@ export function buildPlugIndex({
       for (const form of formsOf(clean))
         for (const lemma of lemmasOf.get(form) ?? []) uses.set(lemma, (uses.get(lemma) ?? 0) + 1);
       for (const [lemma, count] of uses) {
-        const entry = index.get(lemma) ?? { count: 0, sentences: [], paths: new Set() };
+        const entry = index.get(lemma) ?? { count: 0, kept: [] };
         index.set(lemma, entry);
         entry.count += count;
-        if (
-          quotable.has(clean) &&
-          !entry.paths.has(path) &&
-          entry.sentences.length < SENTENCES_PER_LEMMA
-        ) {
-          entry.paths.add(path);
-          entry.sentences.push({ text: clean, ...document });
+        if (quotable.has(clean)) {
+          offer(entry.kept, { lot: lotOf(clean), sentence: { text: clean, ...document } });
         }
       }
     }
   }
   return [...index]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([lemma, { count, sentences }]) =>
-      [lemma, String(count), JSON.stringify(sentences)].join('\t'),
+    .map(([lemma, { count, kept }]) =>
+      [
+        lemma,
+        String(count),
+        JSON.stringify([...kept].sort((a, b) => a.lot - b.lot).map(({ sentence }) => sentence)),
+      ].join('\t'),
     )
     .join('\n');
 }
