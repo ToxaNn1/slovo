@@ -31,9 +31,8 @@ import {
 } from './plug';
 import { sumArticleIndex, type SumArticle } from './sum-dump';
 import { sumHeadwordKeys } from './sum-registry';
-import { readWordfreq } from './wordfreq';
+import { readWordfreq, zipfOf } from './wordfreq';
 import { readZipEntry, zipEntries } from './zip';
-import { zipfOf } from './wordfreq';
 
 /** A file inside a downloaded archive. */
 export interface ArchiveSource {
