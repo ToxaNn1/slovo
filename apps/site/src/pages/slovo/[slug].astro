@@ -6,6 +6,7 @@ import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import WordSearch from '../../components/WordSearch.astro';
 import Base from '../../layouts/Base.astro';
+import { APP_STORE_URL } from '../../app-store';
 import { jsonLd } from '../../json-ld';
 import { landingEdition } from '../../landing-edition';
 import { sitePath } from '../../site-path';
@@ -276,13 +277,13 @@ const heading =
           Збережи «{word.lemma}» у колекцію — застосунок нагадає про нього через 1, 3, 7, 30 і 90
           днів.
         </p>
-        <div
-          aria-disabled="true"
-          class="flex cursor-default flex-col rounded-2xl bg-red px-[26px] py-3.5 leading-[1.1] text-coal"
+        <a
+          href={APP_STORE_URL}
+          class="flex flex-col rounded-2xl bg-red px-[26px] py-3.5 leading-[1.1] text-coal no-underline hover:text-coal"
         >
-          <span class="text-[13px] font-semibold">Скоро в</span>
+          <span class="text-[13px] font-semibold">Завантажити в</span>
           <span class="font-word text-[22px] font-extrabold whitespace-nowrap">App Store</span>
-        </div>
+        </a>
       </aside>
     </div>
 

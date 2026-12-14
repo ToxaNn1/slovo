@@ -1,4 +1,5 @@
 ---
+import { APP_STORE_URL } from '../app-store';
 import { sitePath } from '../site-path';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -28,11 +29,11 @@ const links = [
     </nav>
     <div class="flex-1"></div>
     <ThemeToggle client:load />
-    <span
-      aria-disabled="true"
-      class="flex h-[38px] flex-none items-center justify-center rounded-xl max-[379px]:basis-full bg-coal px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream"
+    <a
+      href={APP_STORE_URL}
+      class="flex h-[38px] flex-none items-center justify-center rounded-xl max-[379px]:basis-full bg-coal px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline hover:text-cream"
     >
-      Скоро в App Store
-    </span>
+      <span class="max-[559px]:hidden">Завантажити в&nbsp;</span>App Store
+    </a>
   </div>
 </header>

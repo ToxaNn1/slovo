@@ -1,7 +1,10 @@
 ---
+import { APP_STORE_URL } from '../app-store';
 import AppStoreBadge from './AppStoreBadge.astro';
 import LetterTiles, { type Tile } from './LetterTiles.astro';
 import Mascot from './Mascot.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 const tiles: Tile[] = [
   { ch: 'С', tilt: 'rotate(-5deg)' },
@@ -30,7 +33,17 @@ const tiles: Tile[] = [
         <br />
         слово.
       </h2>
-      <AppStoreBadge />
+      <div class="flex items-center gap-5">
+        <AppStoreBadge href={APP_STORE_URL} />
+        <!-- On a computer the reader scans the code with the phone; on a phone the button is enough. -->
+        <img
+          src={`${base}app-store-qr.svg`}
+          alt="QR-код: SLOVO в App Store"
+          width="92"
+          height="92"
+          class="hidden size-[92px] rounded-xl nav:block"
+        />
+      </div>
     </div>
     <div class="grid aspect-square w-full max-w-[460px] place-items-center justify-self-center">
       <Mascot state="celebrates" onRed class="w-[78%]" />
