@@ -49,7 +49,7 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /** Every byte sequence the CFSA2 automaton accepts. */
-function* sequences(dict: Uint8Array): Generator<Uint8Array> {
+export function* sequences(dict: Uint8Array): Generator<Uint8Array> {
   const magic = new TextDecoder().decode(dict.subarray(0, 4));
   if (magic !== MAGIC || dict[4] !== CFSA2_VERSION)
     throw new Error('Not a morfologik CFSA2 dictionary');
