@@ -19,6 +19,6 @@ Owner decision of 2026-11-19, before 1.0.
 ## Consequences
 
 - VoiceOver counts five tabs («Теми, вкладка 3 з 5»).
-- The first-week card of day 4 points to the tab «Теми», «унизу посередині».
+- The first-week card of day 4 says «Це — на вкладці «Теми», унизу.».
 - The app pass opens `/mix`.
 - Renamed by the owner on 21.11: the tab shows as «Теми» and the screen as «Мої Теми»; the glossary term stays Mix.

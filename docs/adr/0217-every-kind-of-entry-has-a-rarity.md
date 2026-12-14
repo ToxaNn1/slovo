@@ -1,5 +1,5 @@
 ---
-summary: Corrections, Idioms, Synonym Rows and Tips carry an optional rarity 1–5 too, set by the editor's judgement with no `wordfreq` (Idiom how well known, Synonym Row how rare its members, Correction how sneaky the mistake, Tip how hard the rule), and the Rarity Range filters every kind wherever it filters Words; an Entry whose rarity is not written yet stays in every range; Moods, the Rarity Test, the rarity-5 Badge, the Profile's counts by rarity and the Daily Crossword stay on Words; nullable `rarity` columns under pack format 14 (supersedes the "Words only" parts of 0156 and 0146); amended by 0231: a top of 1 filters Corrections as 2.
+summary: Corrections, Idioms, Synonym Rows and Tips carry an optional rarity 1–5 too, set by the editor's judgement with no `wordfreq` (Idiom how well known, Synonym Row how rare its members, Correction how sneaky the mistake, Tip how hard the rule), and the Rarity Range filters every kind wherever it filters Words; an Entry whose rarity is not written yet stays in every range; Moods, the Rarity Test, the rarity-5 Badge, the Profile's counts by rarity and the Daily Crossword stay on Words; nullable `rarity` columns under pack format 14 (supersedes the "Words only" parts of 0156 and 0146); amended by 0231: a top of 1 filters Corrections as 2; amended by 0228: a live Correction is written of rarity 2 or more.
 ---
 
 # Every kind of Entry has a rarity
@@ -13,7 +13,7 @@ ADR 0156 lets the Rarity Range filter Words alone, and ADR 0146 gives a rarity t
 - **Every kind has a rarity, 1 to 5.** A Word keeps its rarity as before (ADR 0146). A Correction, an Idiom, a Synonym Row and a Tip get an optional `rarity` of the same scale, meaning per kind:
   - an Idiom: how well known the expression is, 1 every speaker knows it, 5 almost nobody does;
   - a Synonym Row: how rare its members are, 1 every member is ordinary, 5 almost every member is rare;
-  - a Correction: how sneaky the mistake is, 1 everyone knows it is a mistake, 5 even educated speakers make it without knowing;
+  - a Correction: how sneaky the mistake is, 1 everyone knows it is a mistake, 5 even educated speakers make it without knowing (**amended by ADR 0228:** a write refuses a live Correction of rarity 1);
   - a Tip: how hard the rule is, 1 everyone keeps it, 5 a fine point few know.
 - **The editor's judgement sets it.** `wordfreq` is not required for these kinds: an expression, a mistake or a rule has no Lemma to count. The editor proposes the rarity with a one-line reason for 1 and 5, and nothing is written before the owner's yes (ADR 0146).
 - **The Rarity Range filters every kind** wherever it filters Words: the Feed, notifications, widgets and every Game Mode take only Entries within it. The Corrections a Word's card links follow the same rule, as they follow the Mix.

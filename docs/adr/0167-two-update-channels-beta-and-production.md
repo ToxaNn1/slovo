@@ -8,7 +8,7 @@ Owner decision of 2026-11-17 (spec #1961). ADR 0062 gives the app one Update cha
 
 **Two Update channels: `production` for readers, `beta` for testers.** The names are fixed in the contracts (`UpdateChannelSchema`), not named after an Edition: channels are per app, never per Edition (ADR 0065), and `updateChannel` leaves the AppConfig. An update is published to one channel; a tested `beta` update reaches readers by being promoted to `production` (spec #1961).
 
-**Each store build profile names its channel.** `eas.json` has the store profiles `beta` and `production`, each with its `channel`, both built from the EAS `production` environment, so the `beta` build talks to the production Deployment by default; the `testflight` profile goes, and the development profile stays without a channel. The AppConfig's `buildProfiles.ios.release` names the store profile of each channel. The channel comes from the build profile, never from the Core (ADR 0006).
+**Each store build profile names its channel.** `eas.json` has the store profiles `beta` and `production`, each with its `channel`, both built from the EAS `production` environment, so the `beta` build talks to the production Deployment by default; the `testflight` profile goes, and the development profile (`development-simulator`) stays without a channel. The AppConfig's `buildProfiles.ios.release` names the store profile of each channel. The channel comes from the build profile, never from the Core (ADR 0006).
 
 **The channel stays out of the fingerprinted app config.** EAS writes the profile's channel into the native project (`Expo.plist`, which `.fingerprintignore` leaves out) when it builds, so the app config carries no `expo-channel-name` header and `beta` and `production` give the same config, and the same fingerprint, for the same native code (ADR 0062 holds). One native build of each profile is needed, but one update group can serve both, since both share the runtime version.
 
@@ -16,7 +16,7 @@ Owner decision of 2026-11-17 (spec #1961). ADR 0062 gives the app one Update cha
 
 **The app reads its channel once, at the device facts.** `deviceFacts` (`apps/mobile/src/device/device-facts.ts`), which carries the app version and platform to the Rules and the force-update minimums, also carries `updateChannel`, the channel `expo-updates` reports, parsed with `UpdateChannelSchema`; it is undefined in a development build, under Metro or on a binary without `expo-updates`. About («Про застосунок») shows it beside the version, build and update id («Канал оновлень {channel}»), so a bug report names the channel too.
 
-**Testing.** Vitest: each store profile in `eas.json` is bound to its channel and the development one to none; the app config refuses a release with no or an unknown channel and gives `beta`, `production`, the development profile and Metro the same JSON config. Jest: About shows the channel. Whether a build listens to its channel is the owner's check on the first store builds (ADR 0004).
+**Testing.** Vitest: each store profile in `eas.json` is bound to its channel and the development one to none; the app config refuses a release with no or an unknown channel and gives `beta`, `production`, the development profile and Metro the same JSON config. Jest: About shows the channel. Whether a build listens to its channel is the owner's check on the first store builds (ADR 0226: native builds for devices and the stores run on EAS).
 
 ## Amendment: publishing to a channel and promoting beta to production (#1964)
 
@@ -26,7 +26,7 @@ The OTA workflow (`.github/workflows/ota-update.yml`, still started by hand only
 
 **An update for the Staging Deployment never reaches readers.** A `beta` update built against any address but the production Deployment's carries that address and no `EXPO_PUBLIC_POSTHOG_KEY` (ADR 0168), and its message ends with `[built against <address>]`; a promotion reads the source group and refuses one that is not on the `beta` channel's branch, one with that mark, or one whose message it cannot read.
 
-**Testing.** Vitest drives `checkInputs` and `otaPlan` (`apps/mobile/ota-plan.test.ts`), which take the channels from the contracts' `UpdateChannelSchema`: an unknown channel, an address with a line break, a Deployment address on a promotion and a `production` publish against another address are refused. The publish, widen and promotion themselves are the owner's check after the Apple purchase (spec #1961).
+**Testing.** Vitest drives `checkInputs` and `otaPlan` (`apps/mobile/ota-plan.test.ts`), which take the channels from the contracts' `UpdateChannelSchema`: an unknown channel, an address with a line break, a Deployment address on a promotion and a `production` publish against another address are refused. The publish, widen and promotion themselves are the owner's check, still open (spec #1961); the Apple account exists and the first store build is in review.
 
 ## Considered Options
 

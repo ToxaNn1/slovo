@@ -8,7 +8,7 @@ Status: accepted (owner, 14.11)
 
 ## Context
 
-ADR 0068 puts the one privacy switch «Ділитися анонімною статистикою» in the Settings list. Board 11 moves it to a screen «Конфіденційність» and adds «Експортувати мої дані» there (spec #1861).
+ADR 0068 puts the one privacy switch in the Settings list, then called «Ділитися анонімною статистикою»; on the screen «Конфіденційність» its row reads «Анонімна статистика». Board 11 moves it to a screen «Конфіденційність» and adds «Експортувати мої дані» there (spec #1861).
 
 ## Decision
 

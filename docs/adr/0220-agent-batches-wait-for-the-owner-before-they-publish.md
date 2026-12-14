@@ -1,5 +1,5 @@
 ---
-summary: An Агент's Batch is held, not published: its writes are checked and kept as drafts until the owner, in the Content queue's Batch window, publishes the ticked records (each through the ordinary save, a stale or now-refused one skipped and listed) and returns the rest to the Агент, or rejects the whole Batch; the owner may edit a draft there; admin saves still publish at once; Batches published before this keep «Переглянуто» and «Відкотити пачку» (supersedes the agent part of 0090).
+summary: An Агент's Batch is held, not published: its writes are checked and kept as drafts until the owner, in the Content queue's Batch window, publishes the ticked records (each through the ordinary save, a stale or now-refused one skipped and listed) and returns the rest to the Агент, or rejects the whole Batch; the owner may edit a draft there; admin saves still publish at once; Batches published before this keep «Позначити перевіреною» and «Відкотити пачку» (supersedes the agent part of 0090).
 ---
 
 # Agent Batches wait for the owner before they publish
@@ -16,7 +16,7 @@ Owner decision of 2026-12-01: «зроби усе як на дошці». The ad
 
 **Admin saves still publish at once**, as does everything outside an Агент token (editor, imports, the quote check).
 
-**Batches published before this change** keep their ADR 0090 actions, «Переглянуто» and «Відкотити пачку», until reviewed; the queue shows them as before.
+**Batches published before this change** keep their ADR 0090 actions, «Позначити перевіреною» and «Відкотити пачку», until reviewed; the queue shows them as before.
 
 **Testing.** Backend through the admin API: an Агент write leaves the content version and the live record unchanged; publishing ticked drafts publishes only those, skips a stale or refused one and returns the rest; rejecting returns all; editing a draft re-checks it; an admin save still publishes. CLI through its seam: a held write is reported as held. Admin through the screen with the mock API.
 

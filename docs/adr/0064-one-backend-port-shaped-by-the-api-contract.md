@@ -4,6 +4,8 @@ summary: The Core reaches the backend through one port, the contract's client; `
 
 # One Backend port shaped by the API contract
 
+**Amended by ADR 0227.** A try with no answer after 8 s fails as `no-answer` (`NoAnswerError`), a fourth reason beside `offline`, not as `offline`; `requestCode` and `resendCode` are never tried again; and the Account screen has no offline plate. Where the text below says otherwise, ADR 0227 holds.
+
 Until now the Core reached the backend through eight ports (`AccountApi`, `SyncApi`, `ReportsApi`, `CollectionLinksApi`, `ContentApi`, `CommunityWordApi`, `SwitchesApi`, `CountersApi`), each with its own failure union. Every port had one production adapter in the app, a pass-through over `answerOf` in `apps/mobile/src/api.ts`, and one hand-written fake in the Core. The mapping of no answer, a 429 and a 5xx to `RequestFailure` lived in the app, so the Core could not test how a feature behaves on each failure, and every fake re-encoded it. One new endpoint cost a port, a failure union, a fake, a `testing.ts` export, a barrel export, an app adapter, an adapter test and a key on `openComposition`. The architecture review of 30.10 rated this the strongest deepening.
 
 The Core has one Backend port, `Backend` in `packages/core/src/ports.ts`: the API contract's client, `ApiClient` of `@slovo/contracts/api`, one function per procedure. The interface is the contract itself (ADR 0031), so a new procedure adds nothing to the port, the fake or the shell.

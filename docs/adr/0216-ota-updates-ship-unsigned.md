@@ -14,7 +14,7 @@ Owner decision of 2026-11-29 (#2201). ADR 0062 makes the app accept only an upda
 
 **Builds made before this change refuse unsigned updates.** Build 7 and earlier embed the certificate, so they take no update from now on; only a build made after this change receives one. Removing the certificate changes the app config and so the fingerprint, which a new build needs anyway.
 
-**Testing.** Vitest: the updates block of the app config has no code-signing fields and is the same for every build profile; a release still refuses a missing or unknown channel. Whether an unsigned update reaches a phone is the owner's check on the first build made after this change (ADR 0004).
+**Testing.** Vitest: the updates block of the app config has no code-signing fields and is the same for every build profile; a release still refuses a missing or unknown channel. Whether an unsigned update reaches a phone is the owner's check on the first build made after this change (ADR 0226).
 
 ## Considered Options
 

@@ -1,10 +1,10 @@
 ---
-summary: Every Entry's text is the Edition's own plain Ukrainian, nothing copied from a dictionary, `sources` «Власна лексикографічна редакція», authors only from the public domain; rarity (Words only) by `wordfreq` Zipf on bands of the collection (≥2.5 / 1.93 / 1.48 / >0 / absent → 1–5), +1 for archaic or dialectal, the editor ±1 with a reason, a Word absent from the corpus lowered 1–2 when it is known; NFC and the schema always; nothing written before the owner's yes (amends 0090 for agents); new content gathered with 30% to spare, deduplicated against the snapshot; per-kind rules: Words 1–4 synonyms of their part of speech and 2–3 Examples, Corrections one standard equivalent in the same grammatical form, Idioms an exact Idiom Type and a real figurative meaning, Synonym Rows mixed in tone, Tips readable in seconds with their exceptions; existing Entries rewritten in batches through the admin API (supersedes the earlier quoting rules; amends 0090 and 0094); superseded by 0217 where only Words carry a rarity.
+summary: Every Entry's text is the Edition's own plain Ukrainian, nothing copied from a dictionary, `sources` «Власна лексикографічна редакція», authors only from the public domain; rarity (Words only) by `wordfreq` Zipf on bands of the collection (≥2.5 / 1.93 / 1.48 / >0 / absent → 1–5), +1 for archaic or dialectal, the editor ±1 with a reason, a Word absent from the corpus lowered 1–2 when it is known; NFC and the schema always; nothing written before the owner's yes (amends 0090 for agents, itself superseded by 0220 for the agent part); new content gathered with 30% to spare, deduplicated against the snapshot; per-kind rules: Words 1–4 synonyms of their part of speech and 2–3 Examples, Corrections one standard equivalent in the same grammatical form, Idioms an exact Idiom Type and a real figurative meaning, Synonym Rows mixed in tone, Tips readable in seconds with their exceptions; existing Entries rewritten in batches through the admin API (supersedes the earlier quoting rules; amends 0090 and 0094); amended by 0196, 0207 and 0229 (Word candidate sources), by 0220 (an Агент write is a held draft) and superseded by 0217 where only Words carry a rarity.
 ---
 
 # An Entry's text is the Edition's own
 
-Status: accepted (owner, 15.11). Supersedes the earlier quoting rules; amends ADRs 0090 and 0094.
+Status: accepted (owner, 15.11). Supersedes the earlier quoting rules; amends ADRs 0090 and 0094. Amended by ADRs 0196, 0207 and 0229 (where Word candidates and drafts come from) and 0220 (an Агент write is a held draft, not published at once); superseded by ADR 0217 where only Words carry a rarity.
 
 ## Context
 
@@ -17,9 +17,9 @@ The earlier rules had Definitions and Examples copied word for word from СУМ 
 - Every Definition, meaning, explanation, etymology and history is written by the Edition in plain modern literary Ukrainian. Nothing is copied from a dictionary: no sentence, no construction, no dictionary abbreviation.
 - `sources` is `[{ "title": "Власна лексикографічна редакція" }]`: no address, no dictionary name. Dictionaries stay working material for the editor, never shipped text.
 - An Example or a Literary Use by an author stays only when the author is in the public domain (died 70 or more years ago, as the public-domain rule has it) and the sentence is apt, not coarse or bleak, cleaned of editorial brackets and «..» cuts.
-- Rarity, 1 «чув, не вживаю» to 5 «майже ніхто не знає», follows present-day frequency and recognisability. Only Words carry one; the other kinds have no rarity. How a Word's rarity is set is under Words.
+- Rarity, 1 «чув, не вживаю» to 5 «майже ніхто не знає», follows present-day frequency and recognisability. **Superseded by ADR 0217:** every kind carries an optional rarity (an Entry whose rarity is not written yet stays in every range). The text below sets how a Word's rarity is set; the other kinds are in ADR 0217. How a Word's rarity is set is under Words.
 - Every text is in Unicode NFC, and every record matches its schema in `packages/contracts` before it is shown or written.
-- **Nothing is written before the owner confirms it.** An agent shows the result first: «БУЛО / СТАЛО» for a revision, the list of candidates for new content; it writes only after the owner's yes in the current conversation. This replaces, for agents, ADR 0090's «agents publish at once».
+- **Nothing is written before the owner confirms it.** An agent shows the result first: «БУЛО / СТАЛО» for a revision, the list of candidates for new content; it writes only after the owner's yes in the current conversation. This replaces, for agents, ADR 0090's «agents publish at once»; ADR 0220 later made an Агент's write a held draft of its Batch, which the owner publishes in the Content queue.
 
 ### Words
 
@@ -56,15 +56,15 @@ The earlier rules had Definitions and Examples copied word for word from СУМ 
 
 ### New content
 
-- Candidates are gathered with about 30% to spare for what is dropped: Words from goroh («Найцікавіші слова»), Грінченко, ЕСУМ and the ГРАК corpus, without officialese, Soviet abbreviations or medical Latin; Corrections and anglicisms from OnlineCorrector, «Мова — ДНК нації» and Словотвір; Idioms and proverbs from the phraseological dictionary, goroh «Фразеологія» and the collections of Номис and Франко; Synonym Rows from the synonym dictionaries (common dominants with 5–12 vivid members); Tips from Пономарів, Авраменко, Караванський and the current Правопис. These are working material; the shipped text is written anew under the rules above.
+- Candidates are gathered with about 30% to spare for what is dropped: Words from `pnpm source:lemmas` (ADR 0196: the morfologik headword list and `wordfreq`, no model; ADR 0207: Грінченко as a headword filter and a draft basis), drafted from the СУМ-11 dump (ADR 0229), without officialese, Soviet abbreviations or medical Latin; Corrections and anglicisms from OnlineCorrector, «Мова — ДНК нації» and Словотвір; Idioms and proverbs from the phraseological dictionary, goroh «Фразеологія» and the collections of Номис and Франко; Synonym Rows from the synonym dictionaries (common dominants with 5–12 vivid members); Tips from Пономарів, Авраменко, Караванський and the current Правопис. These are working material; the shipped text is written anew under the rules above.
 - Each candidate is checked against the live content (`pnpm content have`, the content snapshot), exact matches and words of the same root dropped; Stress, gender, part of speech and inflection are checked against ВЕСУМ or goroh.
-- After the owner's yes the candidates are written with `pnpm content add`, one run, one batch, so they are reviewed and rolled back together.
+- After the owner's yes the candidates are written with `pnpm content add`, one run, one Batch, held until the owner publishes it in the Content queue (ADR 0220).
 
 ## Consequences
 
-- Existing Entries are rewritten in one editorial pass through the admin write API (ADR 0090), kind by kind and in batches, so every save runs the fast checks and leaves the record unchecked for «Перегляд». Until an Entry is rewritten, ADR 0094 still binds its old text.
+- Existing Entries are rewritten in one editorial pass through the admin write API (ADR 0090), kind by kind and in batches; every save runs the fast checks. The pass is nearly done: 18 308 live Entries carry the Edition's own text and 76 still quote a dictionary. Until an Entry is rewritten, ADR 0094 still binds its old text.
 - The quote check has nothing to check in a rewritten Entry: it has no source page, so it drops out of the check.
-- The «Джерела» section of the «Умови користування» changes once the pass is done: it no longer names quoted dictionaries.
+- The «Джерела» section of the «Умови користування» changes once the pass is done: it no longer names quoted dictionaries. The pass is nearly done (the 76 above), so the section is being rewritten.
 - The `pnpm source:*` drafters give raw material; a draft is rewritten before `pnpm content add`.
 - A `history` or `placeName` fact loses its shipped reference (e.g. the register of repressed words). The editor checks it against a reliable source before writing it.
 - A Correction with several standard equivalents loses all but the first from `standardEquivalents`; the rest move into its explanation.

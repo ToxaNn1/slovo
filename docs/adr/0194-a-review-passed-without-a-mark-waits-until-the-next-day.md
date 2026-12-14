@@ -10,7 +10,7 @@ Owner report of 2026-11-18, decision «варіант А»: with the Rarity Rang
 
 **Decision.** Once the reader has read a due Entry's card in the Feed, on screen long enough to be Seen (the Feed's dwell), and left it without a Knowledge Mark, that Entry takes no Review slot and no Review turn of its kind for the rest of the local day. It stays due: «Вчу», the Game and an Entry screen still show it as a Review, and from the next local day it takes the slots again as before. A card swiped past too quickly to be Seen counts as not read and comes back at a later slot as before. The Feed keeps the days the cards were read in memory for the app session; no record is added and nothing syncs. No Feature Switch: this corrects how the Review slots of `knowledge` behave.
 
-**Consequences.** A reader who passes every Review by swiping up meets each due Entry once a day in the Feed instead of every 3rd card. An app run started again the same day may show a passed Review once more, because the day it was read is not stored. The rule lives in the Feed (`readToday` in `packages/core/src/feed/feed.ts`); the card order and the Knowledge module are unchanged.
+**Consequences.** A reader who passes every Review by swiping up meets each due Entry once a day in the Feed instead of every 3rd card. An app run started again the same day may show a passed Review once more, because the day it was read is not stored. The rule lives in the Feed (`readToday` in `packages/core/src/feed/feed-review.ts`); the card order and the Knowledge module are unchanged.
 
 ## Considered and rejected
 

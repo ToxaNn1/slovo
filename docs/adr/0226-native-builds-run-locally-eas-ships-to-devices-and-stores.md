@@ -13,7 +13,7 @@ Owner decision of 2026-12-05. This ADR supersedes ADR 0004.
 - **Local builds.** The development client and the widget extension are built locally for the iOS Simulator (`expo prebuild`, then `expo run:ios` or `xcodebuild`), and a native change is checked on the simulator right after it is written. Native changes no longer wait for a batch.
 - **EAS for devices and stores.** EAS Build makes every build that leaves the machine: device builds, TestFlight and the App Store, still only on the owner's word.
 - **Maestro.** An agent may run one or two flows itself to check its own change. The full app pass (`pnpm app-pass`) runs on the owner's command or before a release. The manual CI workflow `maestro.yml` stays as ADR 0004 described it.
-- **Load.** At most two agents use a simulator at once, and one Metro runs on port 8082, started only after the owner's yes.
+- **Load.** At most one agent uses a simulator or Metro at a time (owner, 07.12: more overloaded the laptop), and one Metro runs on port 8082, started only after the owner's yes.
 
 ## Consequences
 

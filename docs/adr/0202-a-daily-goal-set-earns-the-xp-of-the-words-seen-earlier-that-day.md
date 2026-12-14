@@ -8,7 +8,7 @@ Owner decision of 2026-11-20, ticket #2062: the first Word of the onboarding is 
 
 **Decision.** When the reader sets a Daily Goal, the XP log appends, in the same write as the `word-goal` record, the Seen-Word XP of every Word that was Seen today at a moment when no Daily Goal was in force and has no Seen-Word record yet. The other conditions stay as they are: the first Cycle, a Word, the Edition's `seenWordXp` switch, and at most as many Seen-Word records a day as the goal set. A Word has one Seen-Word record by its id, so a later change of the goal, another device or an app restart never earns it twice. A Word Seen past a goal in force earns nothing from a later, higher goal: the cap of the goal it was Seen under holds. «Без цілі» earns nothing.
 
-The rule is the XP log's (`setDailyGoal` in `packages/core/src/progress/xp-log.ts`), not the onboarding's, so a reader who skipped the goal in onboarding, saw Words and then set a goal in Settings the same day earns the same XP.
+The rule is the XP log's (`setDailyGoal` in `packages/core/src/progress/daily-goal-words.ts`), not the onboarding's, so a reader who skipped the goal in onboarding, saw Words and then set a goal in Settings the same day earns the same XP.
 
 **Consequences.** The XP records are dated today and timed at the moment the goal is set. After an app restart the Words are read from History by their Seen time, so the first Word earns its XP also when the app was closed between «Беру!» and the goal step. A Word whose Seen time moved to today some other way while it was in History before (History cleared and the Word Seen again in the first Cycle) may earn XP once; a Word earns it once ever, so this stays within one Word's XP.
 
