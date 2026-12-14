@@ -64,4 +64,29 @@ describe('the Examples of a Word (ADR 0146)', () => {
     expect(isPublicDomain('Леся Українка', 2026)).toBe(true);
     expect(isPublicDomain('Ю. Андрухович', 2026)).toBe(false);
   });
+
+  it('knows the public-domain authors of PluG the dry run met, by their whole name', () => {
+    for (const author of [
+      'Андрій Чайковський',
+      'Адріан Кащенко',
+      'Антін Крушельницький',
+      'Дмитро Яворницький',
+      'Дмитро Дорошенко',
+      'Архип Тесленко',
+      'Федір Заревич',
+      'Володимир Винниченко',
+      'Сергій Єфремов',
+      'Михайло Грушевський',
+      'Ольга Кобилянська',
+      'Наталя Кобринська',
+      'Юліан Опільський',
+      'Степан Руданський',
+      'Микола Голубець',
+      'Юрій Яновський',
+      'Всеволод Петрів',
+    ]) {
+      expect(isPublicDomain(author, 2026)).toBe(true);
+    }
+    expect(isPublicDomain('Петро Дорошенко', 2026)).toBe(false);
+  });
 });

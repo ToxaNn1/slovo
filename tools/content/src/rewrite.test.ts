@@ -18,6 +18,9 @@ import {
 
 const CONFIG = openEditionWithoutRecords(EDITIONS_DIR, 'uk').config;
 
+/** The day of the run: the public domain is counted from its year. */
+const TODAY = new Date('2026-12-14T09:00:00Z');
+
 const USAGE = { input: 900, output: 120, cacheRead: 0, cacheWrite: 0 };
 
 /** A model with no network behind it: each call is kept, each answer is the next the test gives. */
@@ -101,7 +104,7 @@ function verdicts({ outcomes }: RewriteResult): string[] {
 
 /** The model step on the drafts folder; a folder it cannot read fails the test. */
 async function rewrite(model: Model, gate?: GateReport) {
-  const result = await rewriteWords({ folder: drafts, config: CONFIG, model, gate });
+  const result = await rewriteWords({ folder: drafts, config: CONFIG, model, gate, today: TODAY });
   if (!result.ok) throw new Error(result.problems.join('\n'));
   return result;
 }
@@ -350,6 +353,103 @@ function fixGate(...flags: string[]): GateReport {
     ],
   };
 }
+
+/** The corpus usage `source:words` writes beside a draft, `words/usage/<id>.json` (ADR 0235). */
+function writeUsage(id: string, usage: unknown) {
+  mkdirSync(join(workDir, 'usage'), { recursive: true });
+  writeFileSync(join(workDir, 'usage', `${id}.json`), `${JSON.stringify(usage, null, 2)}\n`);
+}
+
+const CORPUS_USAGE = {
+  grac: {
+    hits: 61,
+    perMillion: 0.04,
+    lines: ['там жили [кожум’яки] та ковалі', 'старий [кожум’як] мочив шкури'],
+  },
+  plug: {
+    count: 3,
+    sentences: [
+      {
+        author: 'Іван Нечуй-Левицький',
+        work: 'Кайдашева сім’я',
+        year: 1879,
+        text: 'Кожум’яки на Подолі вичиняли шкури.',
+      },
+      {
+        author: 'Петро Невідомий',
+        work: 'Оповідання',
+        year: 1930,
+        text: 'Кожум’як вийшов на поріг.',
+      },
+      { author: 'Панас Мирний', work: 'Повія', text: 'Між кожум’яками сварка.' },
+    ],
+  },
+};
+
+describe('the model step, pass 1, with the corpus usage beside the draft (ADR 0235)', () => {
+  it('gives ГРАК lines as a basis not to quote, and only public-domain PluG sentences, numbered', async () => {
+    writeDrafts(sourced('w_000001'));
+    writeUsage('w_000001', CORPUS_USAGE);
+    const model = fakeModel(rewriteAnswer());
+
+    await rewrite(model);
+
+    const prompt = model.calls[0]?.prompt ?? '';
+    expect(prompt).toContain('ГРАК');
+    expect(prompt).toContain('старий [кожум’як] мочив шкури');
+    expect(prompt).toMatch(/не цитуй/u);
+    expect(prompt).toContain(
+      '0. «Кожум’яки на Подолі вичиняли шкури.» — Іван Нечуй-Левицький, «Кайдашева сім’я», 1879',
+    );
+    expect(prompt).toContain('1. «Між кожум’яками сварка.» — Панас Мирний, «Повія»');
+    expect(prompt).not.toContain('Петро Невідомий');
+    expect(model.calls[0]?.schema['required']).toContain('plugExamples');
+  });
+
+  it('quotes the PluG sentences the answer names as Examples with their author', async () => {
+    writeDrafts(sourced('w_000001'));
+    writeUsage('w_000001', CORPUS_USAGE);
+
+    const result = await rewrite(fakeModel(rewriteAnswer({ keptExamples: [], plugExamples: [1] })));
+
+    expect(verdicts(result)).toEqual(['rewritten']);
+    expect(readDraft('w_000001')).toMatchObject({
+      examples: [
+        { text: 'Між кожум’яками сварка.', author: 'Панас Мирний' },
+        { text: 'Дід розповідав, що його прадід був кожум’якою на Подолі.' },
+      ],
+    });
+  });
+
+  it('refuses a PluG number the prompt did not offer, and leaves the draft as it was', async () => {
+    writeDrafts(sourced('w_000001'));
+    writeUsage('w_000001', CORPUS_USAGE);
+
+    const result = await rewrite(fakeModel(rewriteAnswer({ plugExamples: [2] })));
+
+    expect(verdicts(result)[0]).toMatch(/^refused: .*plugExamples/u);
+    expect(readDraft('w_000001')).toEqual(sourced('w_000001'));
+  });
+
+  it('offers no corpus lines when the draft has no usage file', async () => {
+    writeDrafts(sourced('w_000001'));
+    const model = fakeModel(rewriteAnswer());
+
+    await rewrite(model);
+
+    expect(model.calls[0]?.prompt).not.toContain('ГРАК');
+    expect(model.calls[0]?.prompt).not.toContain('PluG');
+  });
+
+  it('refuses a draft whose usage file breaks its schema', async () => {
+    writeDrafts(sourced('w_000001'));
+    writeUsage('w_000001', { grac: { hits: 'many' } });
+
+    const result = await rewrite(fakeModel(rewriteAnswer()));
+
+    expect(verdicts(result)[0]).toMatch(/^refused: .*usage/u);
+  });
+});
 
 describe('the model step, pass 2: the fix of what the gate flagged', () => {
   it('asks only about the fix drafts, with the flags and the options shown, and sets the flagged field', async () => {

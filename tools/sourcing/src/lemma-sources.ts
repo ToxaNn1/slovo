@@ -19,11 +19,20 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-import { headwordList } from './morfologik';
+import { formLemmas, headwordList } from './morfologik';
+import {
+  buildPlugIndex,
+  PLUG_METADATA,
+  PLUG_TEXTS,
+  PLUG_TEXTS_FOLDER,
+  plugDocuments,
+  readPlugIndex,
+  type PlugUsage,
+} from './plug';
 import { sumArticleIndex, type SumArticle } from './sum-dump';
 import { sumHeadwordKeys } from './sum-registry';
-import { readWordfreq } from './wordfreq';
-import { readZipEntry } from './zip';
+import { readWordfreq, zipfOf } from './wordfreq';
+import { readZipEntry, zipEntries } from './zip';
 
 /** A file inside a downloaded archive. */
 export interface ArchiveSource {
@@ -257,6 +266,54 @@ function* sqlRows(gzipped: Uint8Array): Generator<string[]> {
       while (text[at] === '\n') at += 1;
     }
   }
+}
+
+/** A Lemma at or above this Zipf is common, never a Rare Word (ADR 0146): PluG indexes the rest. */
+const PLUG_RARE_ZIPF = 2.5;
+
+/** The version of the PluG index's build: 2 picks one sentence per author by a stable lot. */
+const PLUG_INDEX_VERSION = 2;
+
+/**
+ * A Lemma's usage in PluG (ADR 0235), from the index in the cache, built once
+ * from the pinned texts and metadata: every rare Lemma of the dictionary the
+ * texts use, with its count and a few sentences.
+ */
+export async function loadPlugIndex(
+  options: LemmaSourceOptions,
+): Promise<(lemma: string) => PlugUsage | undefined> {
+  // The version names how the index picks its sentences; a new pick builds it anew.
+  const name = `plug-index-v${String(PLUG_INDEX_VERSION)}-${PLUG_TEXTS.sha256.slice(0, 12)}.tsv`;
+  const file = await cachedFile(options, name, async () => {
+    const documents = plugDocuments(
+      Buffer.from(await downloadVerified(options, PLUG_METADATA)).toString('utf8'),
+    );
+    const archive = await downloadVerified(options, PLUG_TEXTS);
+    const dict = readZipEntry(
+      await downloadVerified(options, MORFOLOGIK_UKRAINIAN),
+      MORFOLOGIK_UKRAINIAN.entry,
+    );
+    const frequencies = await loadWordfreq(options);
+    options.log('Building the PluG index (once; a few minutes)');
+    const texts = function* () {
+      for (const entry of zipEntries(archive)) {
+        const path = entry.name.slice(PLUG_TEXTS_FOLDER.length);
+        if (!entry.name.startsWith(PLUG_TEXTS_FOLDER) || !documents.has(path)) continue;
+        yield { path, text: Buffer.from(entry.bytes()).toString('utf8') };
+      }
+    };
+    const index = buildPlugIndex({
+      documents,
+      texts,
+      lemmatise: (forms) =>
+        formLemmas(dict, {
+          form: (form) => forms.has(form),
+          lemma: (lemma) => zipfOf(frequencies, lemma) < PLUG_RARE_ZIPF,
+        }),
+    });
+    return Buffer.from(index, 'utf8');
+  });
+  return readPlugIndex(Buffer.from(file).toString('utf8'));
 }
 
 /** The file at `source.url`, refused unless its SHA-256 is the pinned one. */
