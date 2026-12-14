@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -23,6 +24,7 @@ import {
   type SourcingOptions,
   type SourcingResult,
 } from './index';
+import { gracUrl } from './grac';
 import { HRINCHENKO_SOURCE } from './hrinchenko';
 import { sumArticleIndex } from './sum-dump';
 import { seededRandom, editionWithSnapshot, UK_CONFIG_FILE } from './test-support';
@@ -980,7 +982,7 @@ function flagsOf(result: SourcingResult, lemma: string): Flag[] {
 }
 
 describe('the review report', () => {
-  it('ends with one line per ready draft: id, text, Category, Example count, Definition start', async () => {
+  it('ends with one line per ready draft: id, text, Category, Example count, Definition start, evidence', async () => {
     const { options } = setup({
       lemmaList: 'мжичка nature-weather 2\nножиці household-crafts 1\n',
     });
@@ -999,7 +1001,7 @@ describe('the review report', () => {
       '',
       ...ready.map(
         (word) =>
-          `- \`${word.id}\` | ${word.lemma} | ${word.categoryId} | Examples: ${String(word.examples.length)} | ${word.primaryDefinition.slice(0, 55)}`,
+          `- \`${word.id}\` | ${word.lemma} | ${word.categoryId} | Examples: ${String(word.examples.length)} | ${word.primaryDefinition.slice(0, 55)} | rarity ${String(word.rarity)} · Zipf 0.00`,
       ),
     ]);
     expect(ready.map((word) => word.lemma)).toContain('мжичка');
@@ -1437,5 +1439,58 @@ describe('СУМ-11 from the pinned dump', () => {
     await sourceWords(options);
 
     expect(net.requests).toContain(`${GOROH}Тлумачення/ятір`);
+  });
+});
+
+describe('usage from ГРАК and PluG', () => {
+  const gracAddress = decodeURI(gracUrl('мжичка'));
+  const plug = (lemma: string) =>
+    lemma === 'мжичка'
+      ? {
+          count: 4,
+          sentences: [
+            { text: 'Над селом мжичка висіла з самого ранку.', author: 'Автор', work: 'Твір' },
+          ],
+        }
+      : undefined;
+
+  it('writes the usage beside the draft and the ГРАК hits beside the rarity', async () => {
+    const { options, net } = setup(
+      { lemmaList: 'мжичка nature-weather 2\n', grac: 'on', plug },
+      { sumReachable: { [gracAddress]: 'grac/dzvonar.json' } },
+    );
+
+    await sourceWords(options);
+
+    const [word] = readDrafts(options.outDir).map((draft) => WordSchema.parse(draft));
+    if (word === undefined) throw new Error('No ready draft');
+    const usage = z
+      .object({
+        grac: z.object({ hits: z.number(), lines: z.array(z.string()) }),
+        plug: z.object({ count: z.number(), sentences: z.array(z.object({ text: z.string() })) }),
+      })
+      .parse(
+        JSON.parse(
+          readFileSync(join(options.outDir, 'words', 'usage', `${word.id}.json`), 'utf8'),
+        ),
+      );
+    expect(usage.grac.hits).toBe(1061);
+    expect(usage.grac.lines.length).toBeGreaterThan(0);
+    expect(usage.plug.sentences.map(({ text }) => text)).toEqual([
+      'Над селом мжичка висіла з самого ранку.',
+    ]);
+    expect(net.requests.filter((address) => address === gracAddress)).toHaveLength(1);
+    const report = readFileSync(join(options.outDir, 'words', 'review-report.md'), 'utf8');
+    expect(report).toContain(`| rarity ${String(word.rarity)} · Zipf 0.00 · ГРАК 1061`);
+    expect(report).toContain('  - usage: ГРАК 1061 (0.52 per million), PluG 4, 1 sentence(s)');
+  });
+
+  it('asks ГРАК nothing when it is off and writes no usage without one', async () => {
+    const { options, net } = setup({ lemmaList: 'мжичка nature-weather 2\n', grac: 'off' });
+
+    await sourceWords(options);
+
+    expect(net.requests.some((address) => address.includes('uacorpus'))).toBe(false);
+    expect(existsSync(join(options.outDir, 'words', 'usage'))).toBe(false);
   });
 });

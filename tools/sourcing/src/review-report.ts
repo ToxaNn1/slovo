@@ -1,3 +1,6 @@
+import type { GracUsage } from './grac';
+import type { PlugUsage } from './plug';
+
 import type { RequestStats } from './polite-client';
 
 export interface ReviewReport {
@@ -28,6 +31,14 @@ export interface DraftOutcome {
   readonly issues: readonly string[];
   readonly flags: readonly Flag[];
   readonly summary: DraftSummary;
+  /** How the corpora use the Lemma, when one of them was asked (ADR 0235). */
+  readonly usage?: DraftUsage;
+}
+
+/** A Lemma's usage in the corpora, written beside its draft for the writer (ADR 0235). */
+export interface DraftUsage {
+  readonly grac?: GracUsage;
+  readonly plug?: PlugUsage;
 }
 
 /** What the «Ready drafts» list shows of a draft. */
@@ -39,6 +50,8 @@ export interface DraftSummary {
   readonly examples: number;
   /** The primary Definition; empty when the sources gave none. */
   readonly definition: string;
+  /** Why it is rare, e.g. `rarity 3 · Zipf 1.62 · ГРАК 214`; Words only. */
+  readonly evidence?: string;
 }
 
 export type FlagKind =
