@@ -7,7 +7,8 @@
  * Cyrillic letters they stand for, and the old spelling is modernised where
  * the meaning stays («-цця», «-цьця» → «-ться», the conjunction «и» → «і»). A word
  * the dictionary does not know is tried with the OCR's usual confusions
- * (п/и/н, і/ї/и, е/є, ш/щ, «іі» for «п»), at most two at a time, and
+ * (п/и/н, і/ї/и, е/є, ш/щ, «іі» for «п»); a word of one or two letters
+ * counts only from the common short words, at most two at a time, and
  * fixed only when exactly one known form comes out. A saying that still has
  * an unknown word is flagged for the editor, who repairs it against the
  * scan in a review file or drops it; nothing is ever guessed.
@@ -172,7 +173,7 @@ function refuseFix(
   }
   const kept = new Set(fix.kept.map(lower));
   const unknown = [
-    ...words(fix.text).filter((word) => !lexicon.has(word) && !kept.has(word)),
+    ...words(fix.text).filter((word) => !isKnown(word, lexicon) && !kept.has(word)),
     ...strayMarks(fix.text),
   ];
   return unknown.length > 0 ? `unknown words in the fix: ${unknown.join(', ')}` : undefined;
@@ -188,7 +189,7 @@ function checkText(ocr: string, lexicon: Lexicon): CheckedText {
   const fixed: (readonly [string, string])[] = [];
   const unknown: string[] = [];
   const text = normalise(ocr).replace(WORD, (word) => {
-    if (lexicon.has(lower(word))) return word;
+    if (isKnown(lower(word), lexicon)) return word;
     const repaired = repair(lower(word), lexicon);
     if (repaired === undefined) {
       unknown.push(word);
@@ -267,7 +268,6 @@ const CONFUSIONS: readonly (readonly [string, string])[] = [
   ['ї', 'и'],
   ['е', 'є'],
   ['ш', 'щ'],
-  ['іі', 'п'],
 ];
 
 const MAX_CONFUSIONS = 2;
@@ -277,13 +277,15 @@ function repair(word: string, lexicon: Lexicon): string | undefined {
   const known = new Set<string>();
   let frontier = new Set([word]);
   const visited = new Set([word]);
-  for (let step = 0; step < MAX_CONFUSIONS; step += 1) {
+  // A short word becomes another short word too easily: one confusion at most.
+  const steps = Array.from(word).length <= 2 ? 1 : MAX_CONFUSIONS;
+  for (let step = 0; step < steps; step += 1) {
     const next = new Set<string>();
     for (const form of frontier) {
       for (const variant of variants(form)) {
         if (visited.has(variant)) continue;
         visited.add(variant);
-        if (lexicon.has(variant)) known.add(variant);
+        if (isKnown(variant, lexicon)) known.add(variant);
         next.add(variant);
       }
     }
@@ -293,7 +295,29 @@ function repair(word: string, lexicon: Lexicon): string | undefined {
   return known.size === 1 ? [...known][0] : undefined;
 }
 
+/**
+ * The words of one or two letters a saying has. The dictionary lists many
+ * more (abbreviations, Roman numerals, interjections), and the OCR makes
+ * them out of common ones: «па» for «на», «пе» for «не».
+ */
+const SHORT_WORDS: ReadonlySet<string> = new Set(
+  (
+    'а б в ж з і й о у я аж ах би ви во де до ей же за зо зі із їй їм їх ну ні не на но ой от ох ' +
+    'по та те ти то ту ті ще що як це ці чи ми мо мі ся ся тю уж ге го ко'
+  ).split(' '),
+);
+
+function isKnown(word: string, lexicon: Lexicon): boolean {
+  return Array.from(word).length <= 2 ? SHORT_WORDS.has(word) : lexicon.has(word);
+}
+
 function* variants(form: string): Generator<string> {
+  // A misread «п» comes out as «іі»; nothing is ever read the other way.
+  let split = form.indexOf('іі');
+  while (split !== -1) {
+    yield form.slice(0, split) + 'п' + form.slice(split + 2);
+    split = form.indexOf('іі', split + 1);
+  }
   for (const [a, b] of CONFUSIONS) {
     for (const [from, to] of [
       [a, b],

@@ -84,6 +84,15 @@ describe('nomisCandidates', () => {
     expect(result.flagged[0]?.unknown).toContain('\\');
   });
 
+  it('trusts a word of one or two letters only from the common short words, so «па» reads «на»', () => {
+    const forms = new Set([...lexicon, 'па', 'ги', 'іі']);
+    expect(run([saying('3', 'Прийде і па нас час.')], {}, forms).candidates[0]?.text).toBe(
+      'Прийде і на нас час.',
+    );
+    const result = run([saying('4', 'Прийде ги на нас п час.')], {}, forms);
+    expect(result.flagged.map((flagged) => flagged.unknown)).toEqual([['ги', 'п']]);
+  });
+
   it('reads Latin look-alikes as the Cyrillic letters they are', () => {
     expect(run([saying('8', 'Хтo зa вiру умирає.')]).candidates[0]?.text).toBe(
       'Хто за віру умирає.',
