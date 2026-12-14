@@ -332,3 +332,37 @@ function distance(a: string, b: string): number {
   }
   return previous[right.length] ?? 0;
 }
+
+/** The check as three tab-separated tables for the editor, each line one saying. */
+export function nomisTables(check: NomisCheck): {
+  readonly candidates: string;
+  readonly flagged: string;
+  readonly dropped: string;
+} {
+  const table = (header: string, rows: readonly (readonly string[])[]) =>
+    [`# ${header}`, ...rows.map((row) => row.join('\t'))].join('\n') + '\n';
+  return {
+    candidates: table(
+      'id\tsection\ttext\tOCR fixes',
+      check.candidates.map((candidate) => [
+        candidate.id,
+        candidate.section,
+        candidate.text,
+        candidate.fixed.map(([read, written]) => `${read} → ${written}`).join('; '),
+      ]),
+    ),
+    flagged: table(
+      'id\tsection\tunknown words\ttext',
+      check.flagged.map((saying) => [
+        saying.id,
+        saying.section,
+        saying.unknown.join(', '),
+        saying.text,
+      ]),
+    ),
+    dropped: table(
+      'id\treason\ttext',
+      check.dropped.map((saying) => [saying.id, saying.reason, saying.text]),
+    ),
+  };
+}

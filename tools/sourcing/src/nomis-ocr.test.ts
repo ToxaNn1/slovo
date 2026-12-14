@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NomisSaying } from './nomis';
-import { nomisCandidates, parseReview, type Lexicon, type ReviewDecision } from './nomis-ocr';
+import {
+  nomisCandidates,
+  nomisTables,
+  parseReview,
+  type Lexicon,
+  type ReviewDecision,
+} from './nomis-ocr';
 
 /** A word-form list as the morfologik dictionary gives it: lowercase forms, one apostrophe. */
 const lexicon: Lexicon = new Set(
@@ -96,9 +102,9 @@ describe('nomisCandidates', () => {
     const invented = new Map<string, ReviewDecision>([
       ['19', { kind: 'fix', text: 'Хто собі що обіцяє, тее Бог дасть.', kept: ['тее'] }],
     ]);
-    expect(run([original], { review: invented }).dropped).toEqual([
-      expect.objectContaining({ id: '19', reason: expect.stringMatching(/тее/u) }),
-    ]);
+    const [dropped] = run([original], { review: invented }).dropped;
+    expect(dropped?.id).toBe('19');
+    expect(dropped?.reason).toMatch(/тее/u);
   });
 
   it('refuses a fix that rewrites the saying instead of repairing it, and drops the saying', () => {
@@ -107,9 +113,8 @@ describe('nomisCandidates', () => {
     ]);
     const result = run([saying('21+7', 'Як би не Бог — хто б нам помігі')], { review });
     expect(result.candidates).toEqual([]);
-    expect(result.dropped).toEqual([
-      expect.objectContaining({ id: '21+7', reason: expect.stringMatching(/not an OCR repair/u) }),
-    ]);
+    expect(result.dropped.map((dropped) => dropped.id)).toEqual(['21+7']);
+    expect(result.dropped[0]?.reason).toMatch(/not an OCR repair/u);
   });
 
   it('drops what the editor drops, an obvious saying among them, with the reason', () => {
@@ -162,5 +167,28 @@ describe('parseReview', () => {
         'Line 2: expected "<id>\\tfix\\t<text>[\\t<kept words>]" or "<id>\\tdrop\\t<reason>"',
       ],
     });
+  });
+});
+
+describe('nomisTables', () => {
+  it('lists candidates with section and number, flagged and dropped sayings, one per line', () => {
+    const review = new Map<string, ReviewDecision>([['22', { kind: 'drop', reason: 'obvious' }]]);
+    const tables = nomisTables(
+      run(
+        [
+          saying('5', 'Прпйде і на нас час.'),
+          saying('19', 'Хто собі що обіцує, тое Бог нідує.'),
+          saying('22', 'Під Богом ходимо.'),
+        ],
+        { review },
+      ),
+    );
+    expect(tables.candidates).toBe(
+      '# id\tsection\ttext\tOCR fixes\n5\tБог\tПрийде і на нас час.\tПрпйде → Прийде\n',
+    );
+    expect(tables.flagged).toBe(
+      '# id\tsection\tunknown words\ttext\n19\tБог\tобіцує, тое, нідує\tХто собі що обіцує, тое Бог нідує.\n',
+    );
+    expect(tables.dropped).toBe('# id\treason\ttext\n22\tobvious\tПід Богом ходимо.\n');
   });
 });
