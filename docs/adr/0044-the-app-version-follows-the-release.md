@@ -16,4 +16,4 @@ The rule covers the app version only. The content version of a Language Pack is 
 
 - **Keep one fixed version until the store release**: rejected. About and the builds made before it would all name the same stale version.
 - **Keep the build number in the app config (`appVersionSource: local`)**: rejected at 0.9. EAS would have to write the raised number back into the config, and `app.config.ts` is code it cannot write; a number raised by hand is one more step to forget before each store build.
-- **Raise the version for each native build only**: rejected. Builds are batched (ADR 0004), so the version would say little about the code a build runs.
+- **Raise the version for each native build only**: rejected. Store builds are made only on the owner's word (ADR 0226), so the version would say little about the code a build runs.

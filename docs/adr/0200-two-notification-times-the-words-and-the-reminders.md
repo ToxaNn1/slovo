@@ -10,11 +10,11 @@ Owner decision of 2026-11-19 (audit D-10, ticket #2065).
 
 ## Decision
 
-- The reader has two Notification times: **«Слово»**, when the Word of the Day comes, and **«Нагадування»**, when the evening notification (the Streak warning or «Ціль ще не виконана») comes. The Edition declares them as its default list, first the Word's, last the Reminder's (UA 09:00 and 19:00).
+- The reader has two Notification times, named in the glossary as the Word's and the Reminder's and shown in Settings as **«Слово дня»**, when the Word of the Day comes, and **«Вечірнє нагадування»**, when the evening notification (the Streak warning or «Ціль ще не виконана») comes. The Edition declares them as its default list, first the Word's, last the Reminder's (UA 09:00 and 19:00).
 - One switch **«Сповіщення»** on top of the screen: on, both times are active; off, none is, and the two rows hide. Switching on again brings back the times the last switch off took away (kept on the device as `notifications.kept`), else the Edition's defaults (amended 07.12: losing one's own time to a day off was a bug, B-21). No time is added or removed.
 - The Reminder always comes after the Word: a Word time at or after the Reminder's, or a Reminder time at or before the Word's, is refused, and a one-line hint says so.
 - Storage stays the list of times: off is the empty list, on is `[word, reminder]`. A list kept before this ADR (up to 10 times) reads as the Word at its first time and the Reminder at its last, which is what the plan already did; one stored time is the Word with no Reminder until the reader sets one.
-- The onboarding's «Коли нагадати?» sets the Word's time; the Reminder is the Edition's default when that comes later, and none otherwise. «Без нагадувань» switches notifications off.
+- The onboarding's «Коли нагадати про слово?» sets the Word's time; the Reminder is the Edition's default when that comes later, and none otherwise (superseded by 0230: the Word's time alone, no Reminder). «Без нагадувань» switches notifications off.
 - The Settings row reads «09:00, 19:00» (the Word's alone with no Reminder), or «Вимкнено» while off or while iOS does not allow notifications.
 
 ## Consequences

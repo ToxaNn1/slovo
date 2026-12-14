@@ -29,7 +29,7 @@ The backend is one Deployment (ADR 0063): a backend change or a migration can on
 
 - **A second Railway project.** Twice the tokens and settings for one service; an environment of the same project shares the file.
 - **A local backend against a copy of the data.** It never runs the real image, Railway or the Cloudflare path in front.
-- **Staging with the Cron services.** The alerts Cron every 15 minutes and the hourly ones would keep Neon awake all month (≈ $19) for nothing the owner tests there.
+- **Staging with the Cron services.** The hourly Cron services would keep Neon awake all month (≈ $19) for nothing the owner tests there.
 
 ## Consequences
 

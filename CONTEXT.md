@@ -75,7 +75,7 @@ A person or token that signs in to the Owner admin: a row of its own table with 
 _Avoid_: Account, user (a reader)
 
 **Власник / Адмін / Агент**:
-The three roles of an Admin user (ADR 0088). Власник does everything and makes the others; the first is made by `pnpm admin owner add`. Адмін does everything but Безпека and Сервіси. Агент is the service token a coding agent writes content with, one per agent, named in the Action log; in English, an Agent token.
+The three roles of an Admin user (ADR 0088). Власник does everything and makes the others; the first is made by `pnpm admin owner add`. Адмін does everything but Безпека and Сервіси. Агент is the service token a coding agent writes content with, one per agent, named in the Action log; in English, an Agent token. An Агент token may also be a batch reader, which reads every Агент Batch but writes nothing (ADR 0198).
 _Avoid_: Admin (for Власник), bot, superuser
 
 **Action log**:
@@ -95,7 +95,7 @@ The encrypted store of the secret Service entries: sealed with AES-256-GCM under
 _Avoid_: Password manager
 
 **Content queue** («Черга контенту»):
-The list under Контент in the Owner admin of the agent Batches held for the owner, each its own card («понад поріг» or «готова») opening a Batch window where the owner reads every Draft beside the live record, edits it, ticks the ones to publish and publishes them or rejects the Batch; of Batches published before ADR 0220, still «не перевірено» with «Переглянуто» and «Відкотити пачку»; of agents' and the quote check's flags on records; and of Mistake Reports awaiting the owner (ADR 0088, 0090, 0220).
+The list under Контент in the Owner admin of the agent Batches held for the owner, each its own card («понад поріг» or «готова») opening a Batch window where the owner reads every Draft beside the live record, edits it, ticks the ones to publish and publishes them or rejects the Batch; of Batches published before ADR 0220, still «не перевірено» with «Позначити перевіреною» and «Відкотити пачку»; of agents' and the quote check's flags on records; and of Mistake Reports awaiting the owner (ADR 0088, 0090, 0220).
 _Avoid_: Inbox, moderation queue
 
 **Batch** («пачка»):

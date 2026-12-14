@@ -2,7 +2,7 @@
 summary: OTA updates are signed (superseded by 0216: they ship unsigned), bound to the native fingerprint, on the Update channel its store build profile names (`beta` or `production`, amended by 0167), published by hand.
 ---
 
-# OTA updates are signed and ship on the build's Update channel
+# OTA updates are bound to the native fingerprint and ship on the build's Update channel
 
 Until 0.9 every change to the app, JavaScript included, reached a reader only through a new native build (ADR 0004). ADR 0007 promised each Edition its own OTA update channel with staged rollout and left the how open. Spec #1293 wires `expo-updates` into the app: the app checks for an update at launch and runs the newest one it accepts. What the app accepts, which build an update may reach, how an update is published and who may publish one are decided here, since an update is code that runs on every reader's phone (security baseline of #1).
 
@@ -18,11 +18,11 @@ _Superseded by ADR 0216 (2026-11-29): updates ship unsigned; the certificate, th
 
 **Publishing is a deliberate act, never a side effect of merging.** An update is published by one command run by the owner, or by the `ota-update` `workflow_dispatch` workflow, which takes the channel and a rollout share and publishes, widens the rollout or promotes a beta update group to production, so no publish names an Edition; a second run widens the rollout, as EAS offers it, so a bad update is caught on a share of readers first. No workflow publishes on push to `main`: `main` is where the code lives, not where readers get it.
 
-**Testing.** The app config is tested in Vitest (Jest stays for components and routes): the updates block names no channel, the fingerprint runtime policy and the code-signing certificate, and the config refuses to build a release without them, and every build profile gets the same config, so its fingerprint does not depend on the profile. The About screen's version and build, its update day, and the absence of the update id, are tested in Jest. Whether an update reaches a phone, whether an unsigned one is refused and whether the rollout widens are the owner's checks on the TestFlight build of 0.9 (ADR 0004).
+**Testing.** The app config is tested in Vitest (Jest stays for components and routes): the updates block names no channel, the fingerprint runtime policy (the code-signing certificate and the check that refuses a release without it went with ADR 0216), and every build profile gets the same config, so its fingerprint does not depend on the profile. The About screen's version and build, its update day, and the absence of the update id, are tested in Jest. Whether an update reaches a phone, whether the rollout widens are the owner's checks on the TestFlight build of 0.9 (ADR 0004).
 
 ## Considered Options
 
-- **Unsigned updates, trusting EAS alone**: rejected. Anyone with the EAS account's credentials could push code to every reader; the signing key is one more thing an attacker needs, and it is never in the repository or the CI.
+- **Unsigned updates, trusting EAS alone**: rejected here, and chosen by ADR 0216 on 2026-11-29. Anyone with the EAS account's credentials could push code to every reader; the signing key is one more thing an attacker needs, and it is never in the repository or the CI.
 - **A hand-written runtime version (`1.0.0`, `2.0.0`…)**: rejected. The owner would have to notice every native change and bump the version by hand; a forgotten bump ships an update to a build that crashes on it.
 - **One channel per Edition**: rejected by ADR 0065. Every Edition ships inside the same app and native project, so one update carries every Edition; the fingerprint still keeps an update off a build whose native code it was not made for.
 - **Publish on every merge to `main`**: rejected. `main` takes many small changes a day; readers would receive untested combinations, and nothing could be caught on a share of readers first.

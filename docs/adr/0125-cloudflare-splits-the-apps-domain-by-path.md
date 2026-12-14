@@ -1,16 +1,16 @@
 ---
-summary: The app's domain is one proxied Cloudflare zone split by path: `/<edition>/c/*` and `/.well-known/*` go to the Deployment, everything else to the site on Cloudflare Pages (GitHub Pages until 06.12.2026); the API and the Owner admin stay at the Deployment's own address; the rule lives in Cloudflare and `docs/deploy.md` records it; amends 0049 and 0063
+summary: The app's domain is one proxied Cloudflare zone split by path: `/<edition>/c/*` and `/.well-known/*` go to the Deployment, everything else to the site on Cloudflare Pages; the API and the Owner admin stay at the Deployment's own address; the rule lives in Cloudflare and `docs/deploy.md` records it; amends 0049 and 0063
 ---
 
 # Cloudflare splits the app's domain by path
 
-Two sets of ADRs gave the app's domain (the AppConfig `domain`, `slovoapp.org` today) to two hosts. ADR 0049 publishes the landing and each Edition's legal pages there from GitHub Pages, and `apps/site/public/CNAME` names the domain. ADR 0063 has the Deployment answer at the same domain: a Collection Link's page at `/<edition>/c/<id>` and `/.well-known/apple-app-site-association` for universal links. No ADR said who divides the paths, so a Collection Link had nowhere to live outside a simulator (the ADR audit of 2026-11-14).
+Two sets of ADRs gave the app's domain (the AppConfig `domain`, `slovoapp.org` today) to two hosts. ADR 0049 published the landing and each Edition's legal pages there from GitHub Pages (state of 14.11, when `apps/site/public/CNAME` named the domain; the site is on Cloudflare Pages now). ADR 0063 has the Deployment answer at the same domain: a Collection Link's page at `/<edition>/c/<id>` and `/.well-known/apple-app-site-association` for universal links. No ADR said who divides the paths, so a Collection Link had nowhere to live outside a simulator (the ADR audit of 2026-11-14).
 
 **The app's domain is one Cloudflare zone, proxied, and Cloudflare sends each request by its path:**
 
 - `/<edition>/c/*` goes to the Deployment: the Collection Link pages.
 - `/.well-known/*` goes to the Deployment: `apple-app-site-association` and whatever a platform asks for there later.
-- Everything else goes to the site on Cloudflare Pages (GitHub Pages until 06.12.2026): the landing at the root and the legal pages under `/<edition>/` (ADR 0049).
+- Everything else goes to the site on Cloudflare Pages: the landing at the root and the legal pages under `/<edition>/` (ADR 0049).
 
 **The API and the Owner admin are not part of the split.** They stay at the Deployment's own address, the one the app takes from the EAS build environment (ADR 0063) and the Cloudflare zone already proxies for the Patch cache (ADR 0090). `/v1/*` and `/admin` at the app's domain reach the site and answer its `404`.
 
@@ -29,4 +29,4 @@ This amends ADRs 0049 and 0063: each keeps its decision and now names the split 
 
 ## Consequences
 
-The rule has to be configured in Cloudflare before a Collection Link opens on a real phone, and it is the owner's check: `https://<domain>/.well-known/apple-app-site-association` answers the backend's JSON with no redirect, `https://<domain>/<edition>/c/<id>` answers the backend's page, and the landing and the legal pages still answer from Pages. Cloudflare Pages issues the domain's certificate itself, so no path needs carving out of the rule. A second Deployment or a move off Cloudflare reopens the split.
+The rule has to be configured in Cloudflare before a Collection Link opens on a real phone, and it is the owner's check: `https://<domain>/.well-known/apple-app-site-association` answers the backend's JSON with no redirect, `https://<domain>/<edition>/c/<id>` answers the backend's page, and the landing and the legal pages still answer from Pages. Cloudflare Pages issues the domain's certificate itself, so no path needs carving out of the rule. A second Deployment or a move off Cloudflare reopens the split. The Staging Deployment (ADR 0168) is a separate host, `staging.slovoapp.org`, and is not part of the split.

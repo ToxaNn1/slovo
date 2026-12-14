@@ -141,8 +141,8 @@ export default {
       name: 'studio-imports-only-contracts-and-scenes',
       comment:
         'ADR 0219: Студія Рупора is a web app that talks to the backend over HTTP through ' +
-        "the contracts' studio API and plays a Scenario with the shared studio-scenes " +
-        'composition: no backend, server-core, Core, UI or mobile code.',
+        "the contracts' studio API and previews a Render (an overlay or a free-style video, ADR 0221) with " +
+        'studio-scenes: no backend, server-core, Core, UI or mobile code.',
       severity: 'error',
       from: { path: '^apps/studio/' },
       to: {

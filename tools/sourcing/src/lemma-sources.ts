@@ -46,8 +46,9 @@ const WORDFREQ_UK: ArchiveSource = {
 
 /**
  * The СУМ-11 tab file of bakustarver/ukr-dictionaries-list-opensource
- * (release `ukr-ukr_SUM-11_or_1`, 2023-07-20). Only its headwords are read,
- * as facts; the repository's AGPL code is not used and the text not kept.
+ * (release `ukr-ukr_SUM-11_or_1`, 2023-07-20). Its headwords are read as facts
+ * for the Lemma filter, and its articles as the basis of a Word draft
+ * (ADR 0229); the repository's AGPL code is not used and no text is committed.
  */
 const SUM_11_TABFILE: ArchiveSource = {
   url: 'https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip',

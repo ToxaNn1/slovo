@@ -9,7 +9,7 @@ The Core is not versioned or published. Every Edition always builds from the Cor
 - every behaviour change ships behind a Feature Switch that is turned on per Edition;
 - a remote Rule on our backend turns a Feature Switch on or off for the readers it targets, and the Kill switch turns a feature off for everyone at once (ADR 0089).
 
-**Amended by ADR 0089.** Until then the remote switches were only an emergency off button.
+**Amended by ADR 0089 and 0167.** Until then the remote switches were only an emergency off button.
 
 The Editions live inside one app (ADR 0065), so a native change ships as one store build per Update channel (`beta`, `production`, ADR 0167), and an OTA update reaches every Edition at once on its channel, with staged rollout (ADR 0062). No build or update names an Edition: every build bundles the AppConfig's default Edition.
 
