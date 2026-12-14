@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+
+import type { NomisSaying } from './nomis';
+import { nomisCandidates, parseReview, type Lexicon, type ReviewDecision } from './nomis-ocr';
+
+/** A word-form list as the morfologik dictionary gives it: lowercase forms, one apostrophe. */
+const lexicon: Lexicon = new Set(
+  (
+    'хто за віру умирає вмирає той собі царство заробляє прийде і час на нас натопи хату ' +
+    'тепло буде у бога все мога сміються з людей а самі не знають що робити як бог поможе ' +
+    "то гоже під богом ходимо поміг би б не нам хвалиться обіцяє дасть п'ять"
+  ).split(' '),
+);
+
+function saying(id: string, text: string, section = 'Бог'): NomisSaying {
+  const number = Number(id.split('+')[0]);
+  return { id, number, printed: !id.includes('+'), section, text };
+}
+
+function run(
+  sayings: readonly NomisSaying[],
+  options: { existing?: readonly string[]; review?: ReadonlyMap<string, ReviewDecision> } = {},
+) {
+  return nomisCandidates({
+    sayings,
+    lexicon,
+    existing: options.existing ?? [],
+    review: options.review ?? new Map(),
+  });
+}
+
+describe('nomisCandidates', () => {
+  it('passes a saying whose every word the dictionary knows, with its section and number', () => {
+    const result = run([saying('21', 'У Бога все мога.')]);
+    expect(result.candidates).toEqual([
+      { id: '21', section: 'Бог', text: 'У Бога все мога.', ocr: 'У Бога все мога.', fixed: [] },
+    ]);
+    expect(result.flagged).toEqual([]);
+  });
+
+  it('modernises the old spelling where the meaning stays: «-цця» and the conjunction «и»', () => {
+    const result = run([saying('7+1', 'Сміюцця з людей, а самі не знають, що робити.')]);
+    expect(result.candidates[0]?.text).toBe('Сміються з людей, а самі не знають, що робити.');
+    expect(run([saying('7+2', 'Прийде и на нас час.')]).candidates[0]?.text).toBe(
+      'Прийде і на нас час.',
+    );
+  });
+
+  it('fixes an OCR confusion when exactly one known word comes out of it, and says so', () => {
+    const result = run([
+      saying('5', 'Прпйде і на нас час.'),
+      saying('6', 'Натопп хату — тепло буде.'),
+    ]);
+    expect(result.candidates.map((candidate) => candidate.text)).toEqual([
+      'Прийде і на нас час.',
+      'Натопи хату — тепло буде.',
+    ]);
+    expect(result.candidates[0]?.fixed).toEqual([['Прпйде', 'Прийде']]);
+  });
+
+  it('reads Latin look-alikes as the Cyrillic letters they are', () => {
+    expect(run([saying('8', 'Хтo зa вiру умирає.')]).candidates[0]?.text).toBe(
+      'Хто за віру умирає.',
+    );
+  });
+
+  it('flags a saying with a word the dictionary does not know, never guessing it', () => {
+    const result = run([saying('19', 'Хто собі що обіцує, тое Бог нідує.')]);
+    expect(result.candidates).toEqual([]);
+    expect(result.flagged).toEqual([
+      {
+        id: '19',
+        section: 'Бог',
+        text: 'Хто собі що обіцує, тое Бог нідує.',
+        unknown: ['обіцує', 'тое', 'нідує'],
+      },
+    ]);
+  });
+
+  it('takes the editor fix of a flagged saying when it only repairs the OCR', () => {
+    const review = new Map<string, ReviewDecision>([
+      ['21+7', { kind: 'fix', text: 'Як би не Бог — хто б нам поміг!', kept: [] }],
+    ]);
+    const result = run([saying('21+7', 'Як би не Бог — хто б нам помігі')], { review });
+    expect(result.candidates).toEqual([
+      expect.objectContaining({ id: '21+7', text: 'Як би не Бог — хто б нам поміг!' }),
+    ]);
+  });
+
+  it('keeps a word the editor read on the scan only when the OCR text has it', () => {
+    const kept = new Map<string, ReviewDecision>([
+      ['19', { kind: 'fix', text: 'Хто собі що обіцяє, тое Бог дасть.', kept: ['тое'] }],
+    ]);
+    const original = saying('19', 'Хто собі що обіцяє, тое Бог дасть.');
+    expect(run([original], { review: kept }).candidates).toHaveLength(1);
+    const invented = new Map<string, ReviewDecision>([
+      ['19', { kind: 'fix', text: 'Хто собі що обіцяє, тее Бог дасть.', kept: ['тее'] }],
+    ]);
+    expect(run([original], { review: invented }).dropped).toEqual([
+      expect.objectContaining({ id: '19', reason: expect.stringMatching(/тее/u) }),
+    ]);
+  });
+
+  it('refuses a fix that rewrites the saying instead of repairing it, and drops the saying', () => {
+    const review = new Map<string, ReviewDecision>([
+      ['21+7', { kind: 'fix', text: 'Як Бог поможе, то все буде гоже.', kept: [] }],
+    ]);
+    const result = run([saying('21+7', 'Як би не Бог — хто б нам помігі')], { review });
+    expect(result.candidates).toEqual([]);
+    expect(result.dropped).toEqual([
+      expect.objectContaining({ id: '21+7', reason: expect.stringMatching(/not an OCR repair/u) }),
+    ]);
+  });
+
+  it('drops what the editor drops, an obvious saying among them, with the reason', () => {
+    const review = new Map<string, ReviewDecision>([['21', { kind: 'drop', reason: 'obvious' }]]);
+    expect(run([saying('21', 'У Бога все мога.')], { review }).dropped).toEqual([
+      { id: '21', text: 'У Бога все мога.', reason: 'obvious' },
+    ]);
+  });
+
+  it('drops a saying the collection has and a repeat of an earlier candidate', () => {
+    const result = run(
+      [
+        saying('21', 'У Бога все мога.'),
+        saying('22', 'Під Богом ходимо.'),
+        saying('23', 'Під богом ходимо!'),
+      ],
+      { existing: ['У Бога все мога'] },
+    );
+    expect(result.candidates.map((candidate) => candidate.id)).toEqual(['22']);
+    expect(result.dropped.map((dropped) => dropped.reason)).toEqual([
+      'the collection has it',
+      'a repeat of 22',
+    ]);
+  });
+});
+
+describe('parseReview', () => {
+  it('reads fixes, kept words and drops, one saying per line', () => {
+    const parsed = parseReview(
+      '# id\tfix|drop\ttext or reason\tkept words\n' +
+        '21+7\tfix\tЯк би не Бог — хто б нам поміг!\n' +
+        '19\tfix\tХто собі що обіцяє, тое Бог дасть.\tтое\n' +
+        '21\tdrop\tobvious\n',
+    );
+    expect(parsed).toEqual({
+      ok: true,
+      decisions: new Map([
+        ['21+7', { kind: 'fix', text: 'Як би не Бог — хто б нам поміг!', kept: [] }],
+        ['19', { kind: 'fix', text: 'Хто собі що обіцяє, тое Бог дасть.', kept: ['тое'] }],
+        ['21', { kind: 'drop', reason: 'obvious' }],
+      ]),
+    });
+  });
+
+  it('names every line it cannot read', () => {
+    expect(parseReview('21\tkeep\n22\tfix\n')).toEqual({
+      ok: false,
+      errors: [
+        'Line 1: expected "<id>\\tfix\\t<text>[\\t<kept words>]" or "<id>\\tdrop\\t<reason>"',
+        'Line 2: expected "<id>\\tfix\\t<text>[\\t<kept words>]" or "<id>\\tdrop\\t<reason>"',
+      ],
+    });
+  });
+});
