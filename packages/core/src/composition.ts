@@ -8,7 +8,7 @@ import { openCollectionLinks } from './composition-collection-links';
 import { createAppOpenings, withLinkOpening } from './composition-opening';
 import { openDashboardParts } from './composition-dashboard';
 import { openDayParts } from './composition-day';
-import { leaveUnhandled, type CompositionDependencies } from './composition-dependencies';
+import type { CompositionDependencies } from './composition-dependencies';
 import { createEntryCards } from './composition-entry-card';
 import { openFeedParts } from './composition-feed';
 import { coreGameModes } from './composition-game-modes';
@@ -29,6 +29,7 @@ import { createRarityTest } from './mix/rarity-test';
 import { openOnboarding } from './onboarding/onboarding';
 import { openStreakBreak } from './progress/streak-break';
 import { moveToReplacingWords } from './replaced-words/replaced-words';
+import { leaveUnhandled } from './report-error';
 import { createRecentQueries } from './search/recent-queries';
 import { createSearch, withNoResultEvent, withNotFoundQuery } from './search/search';
 import { openProgressShareCards } from './share/progress-share-cards';
@@ -103,7 +104,16 @@ export async function openComposition({
     consent,
     signedIn,
   });
-  const session = { edition, userState, clock, random, comparison, analytics, subjects };
+  const session = {
+    edition,
+    userState,
+    clock,
+    random,
+    comparison,
+    analytics,
+    subjects,
+    reportError,
+  };
   const { cycle, wordOfTheDay, history, recorder, xpLog, readerName, activeDays, day } =
     await openDayParts({
       session,
@@ -236,6 +246,7 @@ export async function openComposition({
     backend,
     notifications,
     consent,
+    reportError,
   });
   const { entryCard, openedFromOutside } = createEntryCards({
     entries,

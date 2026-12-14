@@ -53,15 +53,9 @@ export interface CompositionDependencies {
   signedIn?: () => boolean;
   /**
    * Where an error goes that the Core goes on past, as one following
-   * eligibility after a change already written; without it, the error is
-   * left unhandled, which the app's crash reports take.
+   * eligibility after a change already written or a write the next launch
+   * makes again; without it, the error is left unhandled, which the app's
+   * crash reports take.
    */
   reportError?: (error: unknown) => void;
-}
-
-/** Leaves the error unhandled, as a rejection no one awaits. */
-export function leaveUnhandled(error: unknown): void {
-  void Promise.resolve().then(() => {
-    throw error;
-  });
 }

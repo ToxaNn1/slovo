@@ -36,7 +36,6 @@ export {
   type FeedNotices,
   type FirstWeekDay,
   type GoalReachedWord,
-  type WeeklyRecapContent,
   type YesterdayContent,
   type YesterdayQuiz,
 } from './feed-notice-content';

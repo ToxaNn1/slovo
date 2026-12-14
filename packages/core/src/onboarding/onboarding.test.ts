@@ -15,7 +15,7 @@ import {
   type TestEditionOverrides,
   analyticsInto,
 } from '../test-support';
-import type { NotificationSchedulerPort } from '../ports';
+import type { NotificationSchedulerPort, UserStatePort } from '../ports';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const content = createMemoryContentPort({
@@ -42,9 +42,12 @@ async function run({
   overrides = {},
   scheduler,
   pack = content,
+  port = createMemoryUserStatePort(records),
 }: {
   pack?: ReturnType<typeof createMemoryContentPort>;
   records?: Map<string, string>;
+  /** The user state port, the memory port over the records unless given. */
+  port?: UserStatePort;
   on?: readonly FeatureSwitch[];
   api?: FakeBackend;
   overrides?: TestEditionOverrides;
@@ -55,7 +58,9 @@ async function run({
     track: (event, properties) => void events.push([event, properties]),
     stop: () => undefined,
   };
-  const userState = await openUserState({ port: createMemoryUserStatePort(records) });
+  const userState = await openUserState({ port });
+  /** The errors the composition went on past. */
+  const reported: unknown[] = [];
   // The switches in effect as the Edition reads them, with what each depends on.
   const edition = testEdition({
     ...overrides,
@@ -70,6 +75,7 @@ async function run({
     random: { next: () => 0.25 },
     analytics: analyticsInto(analytics),
     backend: api.backend,
+    reportError: (error) => reported.push(error),
     ...(scheduler === undefined
       ? {}
       : {
@@ -83,7 +89,7 @@ async function run({
           },
         }),
   });
-  return { app, events, api, settings };
+  return { app, events, api, settings, reported };
 }
 
 /** The step on screen, or nothing once the onboarding is finished. */
@@ -454,6 +460,29 @@ describe('the onboarding', () => {
       ]);
       const again = await run({ records });
       expect(stepsViewed(again.events)).toEqual([['onboardingStepViewed', { step: 'welcome' }]]);
+    });
+
+    it('goes on to the step and reports the error when the step viewed fails to be kept', async () => {
+      const memory = createMemoryUserStatePort();
+      const failure = new Error('The disk is full');
+      const { app, events, reported } = await run({
+        port: {
+          ...memory,
+          write: (changes) =>
+            changes.has('onboarding.stepViewed') ? Promise.reject(failure) : memory.write(changes),
+        },
+      });
+      expect(kinds(app)).toBe('welcome');
+      expect(reported).toEqual([failure]);
+
+      await app.onboarding.next();
+
+      expect(kinds(app)).toBe('firstWord');
+      expect(reported).toEqual([failure, failure]);
+      expect(stepsViewed(events)).toEqual([
+        ['onboardingStepViewed', { step: 'welcome' }],
+        ['onboardingStepViewed', { step: 'firstWord' }],
+      ]);
     });
   });
   // Spec #2060, ticket #2062: the Dashboard asked «Розкрий слово» for the Word «Беру!» took.
