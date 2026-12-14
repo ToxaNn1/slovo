@@ -45,6 +45,14 @@ const DEATH_YEARS: Readonly<Record<string, number>> = {
   'Грицько Григоренко': 1924,
   Кримський: 1942,
   Шевченко: 1861,
+  // PluG authors (ADR 0235), by their whole name where the surname is shared.
+  'Андрій Чайковський': 1935,
+  'Адріан Кащенко': 1921,
+  'Антін Крушельницький': 1937,
+  'Дмитро Яворницький': 1940,
+  'Дмитро Дорошенко': 1951,
+  'Архип Тесленко': 1911,
+  'Федір Заревич': 1879,
 };
 
 /** The table for the model step's prompt: `Франко (1916), …`. */
