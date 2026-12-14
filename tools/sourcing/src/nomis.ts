@@ -183,7 +183,10 @@ function opensHere(
 
 function oneDigitApart(a: number, b: number): boolean {
   const [x, y] = [String(a), String(b)];
-  return x.length === y.length && [...x].filter((digit, at) => digit !== y[at]).length <= 1;
+  return (
+    x.length === y.length &&
+    Array.from(x, (digit, at) => digit !== y[at]).filter(Boolean).length <= 1
+  );
 }
 
 function sectionOf(sections: readonly Section[], number: number): string | undefined {
@@ -311,7 +314,7 @@ function* segments(
       }
     }
     // A misread final mark («поміг!» read «помігі»): the paragraph's last abbreviation alone.
-    if (tail === undefined && next === undefined && /\.$/u.test(token.text) && end > from)
+    if (tail === undefined && next === undefined && token.text.endsWith('.') && end > from)
       tail = end;
     if (tail === undefined || !hasDot(list, tail, end)) continue;
     yield leading(list.slice(from, tail).map((item) => item.text));
