@@ -231,8 +231,9 @@ describe('the onboarding', () => {
       expect(screen.getByTestId('mascot-shouts')).not.toHaveTextContent(line);
     }
     await press('onboarding-start');
+    // The first Word's bare red band shows no Mascot (owner, 15.12).
     expect(screen.queryByTestId('mascot-shouts')).toBeNull();
-    expect(screen.getByTestId('mascot-happy')).toBeTruthy();
+    expect(screen.queryByTestId('mascot-happy')).toBeNull();
 
     await renderOnboarding({
       ...shipped,

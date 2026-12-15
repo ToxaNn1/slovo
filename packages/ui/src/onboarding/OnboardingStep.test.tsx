@@ -60,9 +60,11 @@ async function renderWelcome(on: Metrics = metrics, step = 1) {
   );
 }
 
-/** How far the step is from its place, sideways, and how opaque. */
+/** How far the step's content is from its place, sideways, and how opaque. */
 function stepNow(): { aside: number; opacity: number } {
-  const style = getAnimatedStyle(screen.getByTestId('onboarding')) as {
+  // The intro moves as a whole; any other step slides its content in over a ground that stands.
+  const sliding = screen.queryByTestId('onboarding-sliding', { includeHiddenElements: true });
+  const style = getAnimatedStyle(sliding ?? screen.getByTestId('onboarding')) as {
     transform?: { translateX: number }[];
     opacity?: number;
   };
@@ -171,6 +173,15 @@ describe('An onboarding step', () => {
     await pass(150);
 
     expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
+  });
+
+  it('stands on an opaque ground with its red top from its first frame, the Feed behind never blinking through', async () => {
+    await renderWelcome();
+
+    const ground: unknown = StyleSheet.flatten(screen.getByTestId('onboarding').props['style']);
+    expect(ground).toMatchObject({ backgroundColor: expect.stringMatching(/^#/) });
+    expect(getAnimatedStyle(screen.getByTestId('onboarding')).opacity ?? 1).toBe(1);
+    expect(stepNow().opacity).toBeLessThan(1);
   });
 
   it('fades in where it is, with Reduce Motion', async () => {
@@ -402,7 +413,7 @@ describe('An onboarding step', () => {
   });
 });
 
-describe('The first Word’s step, which opens on its red top over the whole screen', () => {
+describe('The first Word’s step, which opens at once under a red band', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     reduceMotion(false);
@@ -433,79 +444,25 @@ describe('The first Word’s step, which opens on its red top over the whole scr
     );
   }
 
-  /** How far a view is moved up or down from its place. */
-  function shift(testID: string): number {
-    // Where it sits, whether or not VoiceOver reaches it yet.
-    const view = screen.getByTestId(testID, { includeHiddenElements: true });
-    const style = getAnimatedStyle(view) as {
-      transform?: { translateY?: number }[];
-    };
-    return style.transform?.[0]?.translateY ?? 0;
-  }
-
-  // On iPhone SE: the dots' room is 6 + 8 + 40 points, the band «Пропустити»'s row and the cut.
-  const cover = small.frame.height - (6 + 8 + 40);
+  // On iPhone SE: «Пропустити»'s row under the status bar, and the wedge's cut.
   const band = small.insets.top + 44 + 24;
 
-  it('stands opaque in its place from its first frame, the screen behind it never showing through', async () => {
+  it('shows its band, its content and its buttons from its first frame, nothing moving', async () => {
     await renderIntro();
 
     expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
-    await pass(100);
-    expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
-  });
-
-  it('covers the screen down to its dots, the content waiting under the red', async () => {
-    await renderIntro();
-    await pass(50);
-
-    expect(styleOf('onboarding-hero')['height']).toBe(cover);
-    expect(shift('onboarding-hero')).toBeCloseTo(0);
-    expect(shift('onboarding-content')).toBeCloseTo(cover - band);
-    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
-  });
-
-  it('hides the content and the buttons from VoiceOver while the red covers the screen', async () => {
-    await renderIntro();
-    await pass(100);
-
-    expect(screen.queryByText('Card', { includeHiddenElements: false })).toBeNull();
-    expect(screen.queryByText('Take', { includeHiddenElements: false })).toBeNull();
-    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('onboarding-intro'));
-    await pass(500 + 50);
-
+    expect(styleOf('onboarding-hero')['height']).toBe(band);
     expect(screen.getByText('Card', { includeHiddenElements: false })).toBeTruthy();
     expect(screen.getByText('Take', { includeHiddenElements: false })).toBeTruthy();
+    expect(screen.getByTestId('onboarding-skip')).toBeTruthy();
+    await pass(600);
+    expect(stepNow()).toEqual({ aside: 0, opacity: 1 });
   });
 
-  it('gives way to its band once the shout word has flown in and held, the content risen to its place', async () => {
+  it('shouts no word and shows no Mascot on its band', async () => {
     await renderIntro();
-    await pass(600 + 400 + 500 + 50);
 
-    expect(shift('onboarding-hero')).toBeCloseTo(band - cover);
-    expect(shift('onboarding-content')).toBeCloseTo(0);
-    expect(screen.queryByTestId('onboarding-intro')).toBeNull();
-  });
-
-  it('gives way at once at a tap while the red covers the screen', async () => {
-    await renderIntro();
-    await pass(100);
-    await fireEvent.press(screen.getByTestId('onboarding-intro'));
-    await pass(500 + 50);
-
-    expect(shift('onboarding-hero')).toBeCloseTo(band - cover);
-    expect(shift('onboarding-content')).toBeCloseTo(0);
-  });
-
-  it('opens at once, nothing moving, with Reduce Motion', async () => {
-    reduceMotion(true);
-    await renderIntro();
-    await pass(0);
-
-    expect(shift('onboarding-hero')).toBeCloseTo(band - cover);
-    expect(shift('onboarding-content')).toBeCloseTo(0);
-    expect(screen.queryByTestId('onboarding-intro')).toBeNull();
+    expect(screen.queryByText('HOLD!', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('onboarding-art', { includeHiddenElements: true })).toBeNull();
   });
 });

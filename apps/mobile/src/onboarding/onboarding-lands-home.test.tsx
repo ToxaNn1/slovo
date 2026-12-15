@@ -108,11 +108,14 @@ const shouts = [
   strings.notificationTime.shout,
 ];
 
-/** Expects step `number` of the nine on screen, under its shout and no other. */
+/** The first Word's step opens under a bare red band, its shout never shown (owner, 15.12). */
+const unshown = strings.firstWord.shout;
+
+/** Expects step `number` of the nine on screen, under its shout (if it shows one) and no other. */
 function expectStep(number: number) {
   const shout = shouts[number - 1] ?? '';
   expect(screen.getByLabelText(`Крок ${String(number)} з ${String(shouts.length)}`)).toBeTruthy();
-  expect(screen.getByText(shout)).toBeTruthy();
+  if (shout !== unshown) expect(screen.getByText(shout)).toBeTruthy();
   for (const other of shouts.filter((each) => each !== shout)) {
     expect(screen.queryByText(other)).toBeNull();
   }

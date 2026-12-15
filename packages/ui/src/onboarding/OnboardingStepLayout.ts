@@ -1,6 +1,6 @@
 import { minTouchTarget, onboardingLayout } from '../tokens';
 
-const { shout: shoutAt, intro, dot } = onboardingLayout;
+const { shout: shoutAt, intro } = onboardingLayout;
 
 /** Where a step's art sits: its width and scale from the board's size, and its shout word's top. */
 export interface OnboardingStepArtPlace {
@@ -69,45 +69,17 @@ function shoutTopIn(artWidth: number, skipBottom: number): number {
 }
 
 /**
- * The first Word's red top over the whole screen, `width` × `height`, down to
- * the step's dots, which stay in sight: how tall it is, the band it gives way
- * to at the top, which holds «Пропустити» over the wedge's cut, how far it
- * travels up, and its art at the board's size or smaller, in its middle.
+ * The first Word's red top: a band that holds «Пропустити» over the wedge's
+ * cut, `intro.cut` points deep, with no art (owner, 15.12).
  */
-export function introCover({
-  width,
-  height,
-  top,
-  bottom,
-  shoutRoom,
-}: {
-  width: number;
-  height: number;
-  top: number;
-  bottom: number;
-  shoutRoom: number;
-}) {
-  const skipBottom = top + minTouchTarget;
-  const band = skipBottom + intro.cut;
-  const dotsRoom =
-    onboardingLayout.contentTop + dot.height + Math.max(bottom, onboardingLayout.bottom);
-  const cover = Math.max(band, height - dotsRoom);
-  const scale = Math.min(1, cover / onboardingLayout.heroHeight);
-  const artWidth = width / scale;
-  const artTop = (cover - onboardingLayout.heroHeight * scale) / 2;
+export function introBand({ top }: { top: number }) {
+  const height = top + minTouchTarget + intro.cut;
   return {
-    cover,
-    band,
-    travel: cover - band,
-    scale,
-    artWidth,
-    artTop,
-    shoutTop: shoutTopIn(artWidth, (skipBottom - artTop) / scale + shoutRoom),
-    // The board's cut, its depth kept at `intro.cut` points however tall the red is.
+    height,
     points: [
       [0, 0],
       [1, 0],
-      [1, 1 - intro.cut / cover],
+      [1, 1 - intro.cut / height],
       [0, 1],
     ] as const,
   };
