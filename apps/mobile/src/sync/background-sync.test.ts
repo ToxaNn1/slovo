@@ -72,11 +72,16 @@ async function held<T>(opening: Opening<T>): Promise<T> {
  * settings and the composition open as the shell opens them, and Sync opens
  * apart, when the test lets it (`openSyncModule`).
  */
-async function app() {
+async function app({ onboarded = true }: { onboarded?: boolean } = {}) {
   const time = fakeClock('2026-10-18T09:00:00.000Z');
   const server = createFakeBackend({ clock: time.clock });
   // This install has run before, so the Account keeps the Session it finds.
-  const userState = await seedUserState({ installed: true }, { clock: time.clock });
+  const userState = await seedUserState(
+    onboarded
+      ? { installed: true, onboardingFinished: '2026-10-01T09:00:00.000Z' }
+      : { installed: true },
+    { clock: time.clock },
+  );
   const account = await openAccount({
     backend: server.backend,
     edition: ukrainian,
@@ -295,6 +300,33 @@ describe('the shell syncs in the background', () => {
     reports.stop();
   });
 
+  it('keeps the open onboarding responsive through a sync that changed the user state, and reopens once it is finished', async () => {
+    const { server, composition, time, openSyncModule, reports } = await app({ onboarded: false });
+    const first = await held(composition);
+    expect(first.onboarding.state.status).toBe('open');
+    const changedAt = time.clock.now().getTime() + 1_000;
+    const elsewhere = { context: { token: (await signInByCode(server)).token } };
+    await server.backend.sync.push(
+      { editionId: ukrainian.id, changes: [{ key: 'mix.corrections', value: false, changedAt }] },
+      elsewhere,
+    );
+
+    openSyncModule();
+    await settled();
+
+    // A reopen reads every Entry again on the JS thread: while the onboarding is open, it waits.
+    expect(await held(composition)).toBe(first);
+
+    await first.onboarding.finish();
+    await settled();
+
+    const second = await held(composition);
+    expect(second).not.toBe(first);
+    expect(second.mix.state.kinds.correction).toBe(false);
+    expect(second.onboarding.state.status).toBe('finished');
+    reports.stop();
+  });
+
   it('leaves the composition as it is after a sync that changed nothing', async () => {
     const { composition, widgetWrites, openSyncModule, reports } = await app();
     const first = await held(composition);
@@ -312,7 +344,11 @@ describe('the shell syncs in the background', () => {
     const composition = openOnce(
       () =>
         ++opens === 1
-          ? Promise.resolve({ opens, game: { state: { current: undefined } } })
+          ? Promise.resolve({
+              opens,
+              game: { state: { current: undefined } },
+              onboarding: { state: { status: 'finished' } },
+            })
           : Promise.reject(new Error('refused')),
       { onError: () => undefined },
     );

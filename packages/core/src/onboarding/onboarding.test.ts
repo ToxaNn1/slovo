@@ -15,7 +15,7 @@ import {
   type TestEditionOverrides,
   analyticsInto,
 } from '../test-support';
-import type { NotificationSchedulerPort } from '../ports';
+import type { NotificationSchedulerPort, UserStatePort } from '../ports';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const content = createMemoryContentPort({
@@ -42,8 +42,10 @@ async function run({
   overrides = {},
   scheduler,
   pack = content,
+  port = createMemoryUserStatePort(records),
 }: {
   pack?: ReturnType<typeof createMemoryContentPort>;
+  port?: UserStatePort;
   records?: Map<string, string>;
   on?: readonly FeatureSwitch[];
   api?: FakeBackend;
@@ -55,7 +57,7 @@ async function run({
     track: (event, properties) => void events.push([event, properties]),
     stop: () => undefined,
   };
-  const userState = await openUserState({ port: createMemoryUserStatePort(records) });
+  const userState = await openUserState({ port });
   // The switches in effect as the Edition reads them, with what each depends on.
   const edition = testEdition({
     ...overrides,
@@ -750,6 +752,28 @@ describe('the onboarding, step by step', () => {
       ]);
     });
     expect(kinds(app)).toBe('notificationTime');
+  });
+
+  it('takes a tap on a step the moment it is on screen, while the write that the step was viewed still waits', async () => {
+    const records = new Map<string, string>();
+    const memory = createMemoryUserStatePort(records);
+    let held = false;
+    // On a fresh install the device's writes can wait seconds behind the language pack.
+    const port: UserStatePort = {
+      ...memory,
+      write: (changes) =>
+        held && changes.has('onboarding.stepViewed')
+          ? new Promise<void>(() => undefined)
+          : memory.write(changes),
+    };
+    const { app } = await run({ records, port });
+    held = true;
+    void app.onboarding.next();
+    await vi.waitFor(() => {
+      expect(kinds(app)).toBe('firstWord');
+    });
+    await app.onboarding.next();
+    expect(kinds(app)).toBe('level');
   });
 
   it('does nothing for a call once finished', async () => {
