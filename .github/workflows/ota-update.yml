@@ -162,15 +162,52 @@ jobs:
         shell: bash
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # The app config sets the Sentry plugin from this token, so the
+          # fingerprint, the update's runtime version, depends on it: without
+          # it no build on the channel takes the update.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           ADDRESS: ${{ steps.plan.outputs.address }}
           PRODUCTION: ${{ steps.plan.outputs.production }}
         run: |
+          if [[ -z "$SENTRY_AUTH_TOKEN" ]]; then
+            echo "::error::The secret SENTRY_AUTH_TOKEN is not set; without it the update's runtime version matches no build"
+            exit 1
+          fi
+          # EAS takes a share of 1 to 99 per cent; a whole rollout is the
+          # update without one.
+          if [[ "$((10#$ROLLOUT))" == "100" ]]; then
+            export ROLLOUT_FLAG=""
+          else
+            export ROLLOUT_FLAG="--rollout-percentage $((10#$ROLLOUT))"
+          fi
+          # The update reaches only builds of its runtime version, so it must
+          # match the newest finished iOS build on the channel; otherwise
+          # nothing is published.
+          build=$(npx --yes "$EAS_CLI" build:list --platform ios --channel "$CHANNEL" \
+            --status finished --limit 1 --json --non-interactive 2>/dev/null \
+            | jq -r '.[0].runtime.version // empty')
+          if [[ "$PRODUCTION" == "true" ]]; then
+            fingerprint=$(npx --yes "$EAS_CLI" fingerprint:generate --platform ios \
+              --environment "$EAS_ENVIRONMENT" --json 2>/dev/null)
+          else
+            fingerprint=$(npx --yes "$EAS_CLI" env:exec "$EAS_ENVIRONMENT" \
+              'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
+                npx --yes "$EAS_CLI" fingerprint:generate --platform ios --json' \
+              --non-interactive 2>/dev/null)
+          fi
+          # eas-cli prints a line on the loaded variables before the JSON.
+          fingerprint=$(printf '%s\n' "$fingerprint" | sed -n '/^{/,$p' | jq -r '.hash')
+          if [[ -z "$build" || "$fingerprint" != "$build" ]]; then
+            echo "::error::The update's runtime version ${fingerprint:-unknown} does not match the newest iOS build on $CHANNEL (${build:-none}); nothing is published"
+            exit 1
+          fi
+          echo "Runtime version $fingerprint matches the newest iOS build on $CHANNEL."
           if [[ "$PRODUCTION" == "true" ]]; then
             npx --yes "$EAS_CLI" update \
               --channel "$CHANNEL" \
               --platform ios \
               --message "$MESSAGE" \
-              --rollout-percentage "$ROLLOUT" \
+              $ROLLOUT_FLAG \
               --environment "$EAS_ENVIRONMENT" \
               --non-interactive \
               --json > "$RUNNER_TEMP/update.json"
@@ -182,7 +219,7 @@ jobs:
                   --channel "$CHANNEL" \
                   --platform ios \
                   --message "$MESSAGE" \
-                  --rollout-percentage "$ROLLOUT" \
+                  $ROLLOUT_FLAG \
                   --non-interactive \
                   --json > "$RUNNER_TEMP/update.json"' \
               --non-interactive
@@ -245,12 +282,27 @@ jobs:
             echo "::error::The update group $UPDATE_GROUP was built against another Deployment than production: $source_message"
             exit 1
           fi
+          # The group reaches only production builds of its runtime version.
+          runtime=$(jq -r '.[0].runtimeVersion' "$RUNNER_TEMP/source.json")
+          build=$(npx --yes "$EAS_CLI" build:list --platform ios --channel production \
+            --status finished --limit 1 --json --non-interactive 2>/dev/null \
+            | jq -r '.[0].runtime.version // empty')
+          if [[ -z "$build" || "$runtime" != "$build" ]]; then
+            echo "::error::The update group's runtime version $runtime does not match the newest iOS build on production (${build:-none})"
+            exit 1
+          fi
+          # EAS takes a share of 1 to 99 per cent; a whole rollout is the
+          # update without one.
+          rollout_flag=()
+          if [[ "$((10#$ROLLOUT))" != "100" ]]; then
+            rollout_flag=(--rollout-percentage "$((10#$ROLLOUT))")
+          fi
           npx --yes "$EAS_CLI" update:republish \
             --group "$UPDATE_GROUP" \
             --destination-channel production \
             --platform ios \
             --message "$source_message" \
-            --rollout-percentage "$ROLLOUT" \
+            "${rollout_flag[@]}" \
             --non-interactive \
             --json > "$RUNNER_TEMP/update.json"
           group=$(jq -r '.[0].group' "$RUNNER_TEMP/update.json")
