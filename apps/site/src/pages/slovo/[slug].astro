@@ -19,7 +19,7 @@ import {
   similarWords,
   synonymLinks,
 } from '../../word-page';
-import { alphabetNeighbours, alphabetical, letterOf } from '../../word-index';
+import { alphabetNeighbours, letterOf } from '../../word-index';
 
 /** A page for every live Word, at /slovo/<slug>. */
 export async function getStaticPaths() {
@@ -36,11 +36,11 @@ interface Props {
 }
 
 const { word, slug } = Astro.props;
-const { words, slugs, pathOf } = await siteWords();
+const { words, slugs, pathOf, alphabetical } = await siteWords();
 const { wordCard, categories, originLanguages } = await landingEdition();
 const category = categories.find((c) => c.id === word.categoryId);
 const letter = letterOf(word.lemma);
-const { previous, next } = alphabetNeighbours(word, alphabetical(words));
+const { previous, next } = alphabetNeighbours(word, alphabetical);
 const antonyms = synonymLinks(word.antonyms, words, slugs);
 const registerNames = word.registers.map((r) => wordCard.registers[r].full);
 const register =
