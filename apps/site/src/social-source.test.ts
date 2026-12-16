@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { socialSourceFrom, withSocialSource } from './social-source';
 
-const hero =
-  'https://apps.apple.com/app/apple-store/id6839821318?pt=129880892&ct=site_hero&mt=8';
+const hero = 'https://apps.apple.com/app/apple-store/id6839821318?pt=129880892&ct=site_hero&mt=8';
 
 describe('the social network a visitor came from', () => {
   it('reads the short link’s mark from the address', () => {
