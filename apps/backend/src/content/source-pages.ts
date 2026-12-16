@@ -2,9 +2,13 @@
 // a content writer, so the Cron service asks only public hosts: a host that is,
 // or resolves to, a loopback, private, link-local, shared (CGNAT), multicast or
 // reserved address, or a name under `.internal` or `localhost`, is refused with
-// no request made, and every redirect hop is checked the same way.
+// no request made, and every redirect hop is checked the same way. The request
+// goes to the very address that was checked, never to a second answer of the
+// host's DNS, so a host cannot pass the check and then rebind to an inside one.
 import { lookup } from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
 
 import type { Clock } from '@slovo/server-core';
 
@@ -46,8 +50,11 @@ for (const [network, prefix] of [
   ['::', 127], // unspecified, loopback
   ['::ffff:0:0', 96], // IPv4-mapped
   ['64:ff9b::', 96], // IPv4/IPv6 translation
+  ['64:ff9b:1::', 48], // local IPv4/IPv6 translation
   ['100::', 64], // discard
+  ['2001::', 32], // Teredo, which carries IPv4 inside
   ['2001:db8::', 32], // documentation
+  ['2002::', 16], // 6to4, which carries IPv4 inside
   ['fc00::', 7], // unique local
   ['fe80::', 10], // link-local
   ['ff00::', 8], // multicast
@@ -71,17 +78,100 @@ function isInternalName(hostname: string): boolean {
   );
 }
 
+/** What a request to a source page is sent with. */
+export interface PageRequest {
+  readonly headers: Readonly<Record<string, string>>;
+  readonly signal: AbortSignal;
+}
+
 export interface SourcePagesPorts {
-  readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
+  /** Asks the URL of the server at `address`, not following a redirect. */
+  readonly fetch: (url: string, address: string, init: PageRequest) => Promise<Response>;
   /** Every address the host name resolves to. */
   readonly resolve: (hostname: string) => Promise<readonly string[]>;
   readonly clock: Clock;
   readonly wait: (ms: number) => Promise<void>;
 }
 
+/** Statuses whose response has no body, which a `Response` refuses one for. */
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
+/** The body of a Node response as a web stream, read as fast as it is taken. */
+function streamOf(message: IncomingMessage): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      message.on('data', (chunk: Buffer) => {
+        controller.enqueue(new Uint8Array(chunk));
+        if ((controller.desiredSize ?? 0) <= 0) message.pause();
+      });
+      message.on('end', () => {
+        controller.close();
+      });
+      message.on('error', (error) => {
+        controller.error(error);
+      });
+    },
+    pull() {
+      message.resume();
+    },
+    cancel() {
+      message.destroy();
+    },
+  });
+}
+
+/** The headers of a Node response as web `Headers`, each repeated one kept. */
+function headersOf(message: IncomingMessage): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(message.headers)) {
+    for (const one of Array.isArray(value) ? value : [value ?? '']) headers.append(name, one);
+  }
+  return headers;
+}
+
+/**
+ * Asks the URL of the server at `address` alone: the connection's lookup
+ * answers that address and asks no DNS, while the request keeps the URL's
+ * host for its Host header and TLS server name, and a redirect is answered
+ * as it is.
+ */
+export function connectTo(
+  url: string,
+  address: string,
+  { headers, signal }: PageRequest,
+): Promise<Response> {
+  const target = new URL(url);
+  const family = isIP(address);
+  if (family === 0) return Promise.reject(new Error(`not an address: ${address}`));
+  const pinned: LookupFunction = (_hostname, options, callback) => {
+    if (options.all === true) callback(null, [{ address, family }]);
+    else callback(null, address, family);
+  };
+  const request = target.protocol === 'https:' ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const outgoing = request(
+      target,
+      { method: 'GET', headers, signal, lookup: pinned },
+      (message) => {
+        const status = message.statusCode ?? 0;
+        const body = NULL_BODY_STATUSES.has(status) ? null : streamOf(message);
+        if (body === null) message.resume();
+        try {
+          resolve(new Response(body, { status, headers: headersOf(message) }));
+        } catch (error) {
+          message.destroy();
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      },
+    );
+    outgoing.on('error', reject);
+    outgoing.end();
+  });
+}
+
 /** The ports of the running Cron service: the network and the system's resolver. */
 export const NETWORK_PORTS: SourcePagesPorts = {
-  fetch: (url, init) => fetch(url, init),
+  fetch: connectTo,
   resolve: async (hostname) =>
     (await lookup(hostname, { all: true, order: 'verbatim' })).map(({ address }) => address),
   clock: { now: () => new Date() },
@@ -125,25 +215,27 @@ function safeDecode(url: string): string {
 export function networkSourcePages(ports: SourcePagesPorts = NETWORK_PORTS): SourcePages {
   const lastAt = new Map<string, number>();
 
-  async function assertPublic(url: URL): Promise<void> {
+  /** The public address the URL's host is asked at, its host resolved once. */
+  async function publicAddressOf(url: URL): Promise<string> {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       throw new Error(`refused: ${url.protocol} is not a web address`);
     }
     const hostname = url.hostname.replace(/^\[(.*)\]$/, '$1');
     if (isInternalName(hostname)) throw new Error(`refused: ${hostname} is an internal name`);
     const addresses = isIP(hostname) === 0 ? await ports.resolve(hostname) : [hostname];
-    if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
+    const [first] = addresses;
+    if (first === undefined || !addresses.every(isPublicAddress)) {
       throw new Error(`refused: ${hostname} is not a public address`);
     }
+    return first;
   }
 
-  async function politely(url: URL): Promise<Response> {
+  async function politely(url: URL, address: string): Promise<Response> {
     const wait = (lastAt.get(url.host) ?? 0) + POLITE_INTERVAL_MS - ports.clock.now().getTime();
     if (wait > 0) await ports.wait(wait);
     lastAt.set(url.host, ports.clock.now().getTime());
-    return ports.fetch(url.href, {
+    return ports.fetch(url.href, address, {
       headers: { 'user-agent': 'SLOVO quote check' },
-      redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   }
@@ -152,8 +244,8 @@ export function networkSourcePages(ports: SourcePagesPorts = NETWORK_PORTS): Sou
     async get(sourceUrl) {
       let url = new URL(encodeURI(safeDecode(sourceUrl)));
       for (let hop = 0; ; hop += 1) {
-        await assertPublic(url);
-        const response = await politely(url);
+        const address = await publicAddressOf(url);
+        const response = await politely(url, address);
         const location = response.headers.get('location');
         if (response.status < 300 || response.status >= 400 || location === null) {
           return { status: response.status, body: await cappedText(response) };
