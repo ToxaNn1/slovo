@@ -13,7 +13,7 @@ import Screens from '../components/Screens.astro';
 import WordOfDay from '../components/WordOfDay.astro';
 import Base from '../layouts/Base.astro';
 import { faqItems, faqPage } from '../faq';
-import { jsonLd } from '../json-ld';
+import { inlineJson } from '../inline-json';
 import { APP_STORE_URL } from '../site-path';
 import { siteWords } from '../site-words';
 
@@ -25,7 +25,7 @@ const description =
 const home = 'https://slovoapp.org/';
 // Who the site belongs to, the app it offers and the FAQ, for search engines.
 // The app is free for good (owner, 03.12): its offer is a price of 0 and nothing else.
-const structuredData = jsonLd({
+const structuredData = inlineJson({
   '@context': 'https://schema.org',
   '@graph': [
     {
