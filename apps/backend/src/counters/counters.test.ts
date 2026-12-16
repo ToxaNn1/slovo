@@ -134,10 +134,13 @@ describe('counters.send', () => {
   });
 
   it('takes one away when a mark or a Favorite is removed', async () => {
-    const { client, database } = testApp();
+    const { client, clientFrom, database } = testApp();
     const word = newEntryId();
     await client.counters.send({ editionId: 'uk', events: [event(word, { known: 1, saved: 1 })] });
-    await client.counters.send({ editionId: 'uk', events: [event(word, { known: 1, saved: 1 })] });
+    await clientFrom(newIp()).counters.send({
+      editionId: 'uk',
+      events: [event(word, { known: 1, saved: 1 })],
+    });
 
     await client.counters.send({
       editionId: 'uk',
@@ -340,10 +343,10 @@ describe('counters.send', () => {
 
 describe('the Favorites adds of an ISO week', () => {
   it('adds a saved +1 to the ISO week (UTC) it arrives in, across a Sunday/Monday boundary', async () => {
-    const { client, database } = testApp();
+    const { clientFrom, database } = testApp();
     const word = newEntryId();
     const save = () =>
-      client.counters.send({ editionId: 'uk', events: [event(word, { saved: 1 })] });
+      clientFrom(newIp()).counters.send({ editionId: 'uk', events: [event(word, { saved: 1 })] });
 
     // Monday 26 October 2026 at midnight UTC opens the week.
     vi.setSystemTime(new Date('2026-10-26T00:00:00Z'));
@@ -359,6 +362,59 @@ describe('the Favorites adds of an ISO week', () => {
       { week: '2026-10-26', adds: 2 },
       { week: '2026-11-02', adds: 1 },
     ]);
+  });
+
+  it('counts one saved +1 of an Entry from one IP subject a week, and ignores the rest', async () => {
+    const { request, clientFrom, database } = testApp();
+    const word = newEntryId();
+    vi.setSystemTime(new Date('2026-10-26T09:00:00Z'));
+    // Two addresses of one /64 network are one IP subject.
+    const addresses = ['2001:db8:5:7::1', '2001:db8:5:7::2'];
+
+    for (let sent = 0; sent < 10; sent++) {
+      const response = await request(
+        '/v1/counters/events',
+        post({ editionId: 'uk', events: [event(word, { saved: 1 })] }),
+        addresses[sent % 2],
+      );
+      expect(response.status).toBe(202);
+    }
+    await expect(weeklyAddsOf(database, word)).resolves.toEqual([{ week: '2026-10-26', adds: 1 }]);
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 0, saved: 1 }]);
+
+    // Another network counts, and so does the same network the next week.
+    await clientFrom(newIp()).counters.send({
+      editionId: 'uk',
+      events: [event(word, { saved: 1 })],
+    });
+    vi.setSystemTime(new Date('2026-11-02T09:00:00Z'));
+    await clientFrom(addresses[0] ?? '').counters.send({
+      editionId: 'uk',
+      events: [event(word, { saved: 1 })],
+    });
+
+    await expect(weeklyAddsOf(database, word)).resolves.toEqual([
+      { week: '2026-10-26', adds: 2 },
+      { week: '2026-11-02', adds: 1 },
+    ]);
+  });
+
+  it('counts the adds of one IP subject in windows that name no IP address', async () => {
+    const { clientFrom, database } = testApp();
+    const word = newEntryId();
+    await clientFrom('2001:db8:9:6::15').counters.send({
+      editionId: 'uk',
+      events: [event(word, { saved: 1 })],
+    });
+
+    const keys = (await database.db.select({ key: rateLimits.key }).from(rateLimits)).map(
+      (row) => row.key,
+    );
+    for (const key of keys) {
+      expect(key).not.toContain('2001:db8');
+      expect(key).not.toContain(word);
+      expect(key).not.toContain(':');
+    }
   });
 
   it('keeps an ISO week that spans two years under its Monday', async () => {
@@ -402,12 +458,17 @@ describe('the Favorites adds of an ISO week', () => {
   });
 
   it('keeps the adds of each Edition apart, with no row that names a reader', async () => {
-    const { client, database, ip } = testApp({ editions: testEditions(['uk', 'other']).read() });
+    const { client, clientFrom, database, ip } = testApp({
+      editions: testEditions(['uk', 'other']).read(),
+    });
     const word = newEntryId();
     vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
 
     await client.counters.send({ editionId: 'uk', events: [event(word, { saved: 1 })] });
-    await client.counters.send({ editionId: 'uk', events: [event(word, { saved: 1 })] });
+    await clientFrom(newIp()).counters.send({
+      editionId: 'uk',
+      events: [event(word, { saved: 1 })],
+    });
     await client.counters.send({ editionId: 'other', events: [event(word, { saved: 1 })] });
 
     const rows = await database.db
@@ -675,26 +736,26 @@ describe('counters.communityWord', () => {
     return { editionId, ...backend };
   };
 
-  /** One device adding each Entry to Favorites, on the test's clock. */
+  /** A device of its own adding each Entry to Favorites, on the test's clock. */
   const addToFavorites = (
-    client: ReturnType<typeof testApp>['client'],
+    clientFrom: ReturnType<typeof testApp>['clientFrom'],
     editionId: string,
     entryIds: readonly string[],
   ) =>
-    client.counters.send({
+    clientFrom(newIp()).counters.send({
       editionId,
       events: entryIds.map((entryId) => event(entryId, { saved: 1 })),
     });
 
   it('answers the Entry most added to Favorites last ISO week, with its adds', async () => {
-    const { editionId, client, request } = await ownEdition();
+    const { editionId, client, clientFrom, request } = await ownEdition();
     // The ISO week of Monday 2026-10-26.
     vi.setSystemTime(new Date('2026-10-26T00:00:00Z'));
-    await addToFavorites(client, editionId, ['w_a', 'w_b', 'w_c']);
+    await addToFavorites(clientFrom, editionId, ['w_a', 'w_b', 'w_c']);
     vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
-    await addToFavorites(client, editionId, ['w_b', 'w_c']);
+    await addToFavorites(clientFrom, editionId, ['w_b', 'w_c']);
     vi.setSystemTime(new Date('2026-11-01T23:59:59Z'));
-    await addToFavorites(client, editionId, ['w_b']);
+    await addToFavorites(clientFrom, editionId, ['w_b']);
     // A Favorite removed takes nothing from the week's adds.
     await client.counters.send({ editionId, events: [event('w_b', { saved: -1 })] });
 
@@ -708,10 +769,10 @@ describe('counters.communityWord', () => {
   });
 
   it('passes over an Entry retired since the week it was added in', async () => {
-    const { editionId, client, database } = await ownEdition();
+    const { editionId, client, clientFrom, database } = await ownEdition();
     vi.setSystemTime(new Date('2026-10-27T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_a', 'w_b']);
-    await addToFavorites(client, editionId, ['w_a']);
+    await addToFavorites(clientFrom, editionId, ['w_a', 'w_b']);
+    await addToFavorites(clientFrom, editionId, ['w_a']);
     await database.db
       .update(contentWords)
       .set({ retired: true })
@@ -725,10 +786,10 @@ describe('counters.communityWord', () => {
   });
 
   it('gives a tie to the lower Entry id', async () => {
-    const { editionId, client } = await ownEdition();
+    const { editionId, client, clientFrom } = await ownEdition();
     vi.setSystemTime(new Date('2026-10-27T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_b', 'w_ab', 'w_a1']);
-    await addToFavorites(client, editionId, ['w_b', 'w_ab', 'w_a1', 'w_a']);
+    await addToFavorites(clientFrom, editionId, ['w_b', 'w_ab', 'w_a1']);
+    await addToFavorites(clientFrom, editionId, ['w_b', 'w_ab', 'w_a1', 'w_a']);
 
     vi.setSystemTime(new Date('2026-11-02T09:00:00Z'));
 
@@ -739,9 +800,9 @@ describe('counters.communityWord', () => {
   });
 
   it('answers none for a week nobody added anything in, whatever the weeks around it had', async () => {
-    const { editionId, client } = await ownEdition();
+    const { editionId, client, clientFrom } = await ownEdition();
     vi.setSystemTime(new Date('2026-10-21T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_a']);
+    await addToFavorites(clientFrom, editionId, ['w_a']);
     // Marks and a Favorite removed are no adds.
     vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
     await client.counters.send({
@@ -749,7 +810,7 @@ describe('counters.communityWord', () => {
       events: [event('w_b', { known: 1 }), event('w_a', { saved: -1 })],
     });
     vi.setSystemTime(new Date('2026-11-03T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_c']);
+    await addToFavorites(clientFrom, editionId, ['w_c']);
 
     await expect(client.counters.communityWord({ edition: editionId })).resolves.toEqual({
       communityWord: null,
@@ -757,12 +818,12 @@ describe('counters.communityWord', () => {
   });
 
   it('ignores the current week until it is over, by UTC', async () => {
-    const { editionId, client } = await ownEdition();
+    const { editionId, client, clientFrom } = await ownEdition();
     vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_a']);
+    await addToFavorites(clientFrom, editionId, ['w_a']);
     vi.setSystemTime(new Date('2026-11-03T09:00:00Z'));
-    await addToFavorites(client, editionId, ['w_b']);
-    await addToFavorites(client, editionId, ['w_b']);
+    await addToFavorites(clientFrom, editionId, ['w_b']);
+    await addToFavorites(clientFrom, editionId, ['w_b']);
 
     vi.setSystemTime(new Date('2026-11-08T23:59:59Z'));
     await expect(client.counters.communityWord({ edition: editionId })).resolves.toEqual({
@@ -777,11 +838,13 @@ describe('counters.communityWord', () => {
 
   it('answers from the Edition’s own adds, not another’s', async () => {
     const editionId = newEditionId();
-    const { client, database } = testApp({ editions: testEditions([editionId, 'other']).read() });
+    const { client, clientFrom, database } = testApp({
+      editions: testEditions([editionId, 'other']).read(),
+    });
     await contentWordsOf(database, editionId, NAMED);
     vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
-    await addToFavorites(client, 'other', ['w_a']);
-    await addToFavorites(client, editionId, ['w_b']);
+    await addToFavorites(clientFrom, 'other', ['w_a']);
+    await addToFavorites(clientFrom, editionId, ['w_b']);
 
     vi.setSystemTime(new Date('2026-11-04T09:00:00Z'));
     await expect(client.counters.communityWord({ edition: editionId })).resolves.toEqual({
@@ -814,10 +877,10 @@ describe('counters.communityWord', () => {
         ? config
         : { ...config, featureSwitches: { ...config.featureSwitches, [feature]: 'off' } };
     });
-    const { client, kill } = testApp({ editions: folder.read() });
+    const { client, clientFrom, kill } = testApp({ editions: folder.read() });
     // Adds kept before the counters went off remotely give no Community Word after.
     vi.setSystemTime(new Date('2026-10-28T09:00:00Z'));
-    await addToFavorites(client, 'counters-remote', ['w_a']);
+    await addToFavorites(clientFrom, 'counters-remote', ['w_a']);
     await kill('remote', 'communityWord');
     await kill('counters-remote', 'communityCounters');
     vi.setSystemTime(new Date('2026-11-04T09:00:00Z'));
@@ -1297,6 +1360,47 @@ describe('the counts of use: seen, listened, shared, Game right and Game wrong',
     expect(next.status).toBe(429);
     expect(next.headers.get('retry-after')).not.toBeNull();
     await expect(usesOf(database, word)).resolves.toEqual([]);
+  });
+
+  it('count a use above 50 in one event as 50, so an older app’s 1000 is taken', async () => {
+    const { client, database } = testApp();
+    const word = newEntryId();
+
+    await client.counters.send({
+      editionId: 'uk',
+      events: [{ entryId: word, seen: 1000, listened: 51, shared: 50, gameRight: 7 }],
+    });
+
+    await expect(usesOf(database, word)).resolves.toEqual([
+      { ...NONE, seen: 50, listened: 50, shared: 50, gameRight: 7 },
+    ]);
+  });
+
+  it('stop at the largest count the column holds, and the rest of the batch is counted', async () => {
+    const { client, database } = testApp();
+    const full = newEntryId();
+    const other = newEntryId();
+    const nearlyFull = 2147483000;
+    await client.counters.send({ editionId: 'uk', events: [{ entryId: full, seen: 1 }] });
+    await database.db
+      .update(communityCounters)
+      .set({ seen: nearlyFull, gameWrong: 2147483647 })
+      .where(and(eq(communityCounters.editionId, 'uk'), eq(communityCounters.entryId, full)));
+
+    for (let sent = 0; sent < 20; sent++) {
+      await client.counters.send({
+        editionId: 'uk',
+        events: [
+          { entryId: full, seen: 1000, gameWrong: 1 },
+          { entryId: other, seen: 1 },
+        ],
+      });
+    }
+
+    await expect(usesOf(database, full)).resolves.toEqual([
+      { ...NONE, seen: 2147483647, gameWrong: 2147483647 },
+    ]);
+    await expect(usesOf(database, other)).resolves.toEqual([{ ...NONE, seen: 20 }]);
   });
 
   it('count nothing for an Edition with Community Counters switched off', async () => {
