@@ -1058,6 +1058,11 @@
                   "editionId": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   }
                 },
                 "required": [
@@ -2543,7 +2548,7 @@
       "post": {
         "operationId": "admin.signIn",
         "summary": "Signs in with the emailed code and a TOTP or a recovery code",
-        "description": "Sets the admin session cookie. A recovery code signs in once, in place of the TOTP.",
+        "description": "Sets the admin session cookie. A recovery code signs in once, in place of the TOTP. An Admin user whose recovery codes were derived from the TOTP secret gets new random ones, answered at each sign-in until `recoveryCodesSaved`.",
         "tags": [
           "admin"
         ],
@@ -2631,6 +2636,12 @@
                         "admin"
                       ],
                       "type": "string"
+                    },
+                    "recoveryCodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -3888,6 +3899,276 @@
                   },
                   "required": [
                     "signedOut"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The request is not valid"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "No admin session, or the Агент token is unknown or revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Refused for this caller: an Агент writes content only, an Адмін has no Безпека and no Сервіси, a write needs the admin header"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not found"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/recovery-codes/saved": {
+      "post": {
+        "operationId": "admin.recoveryCodesSaved",
+        "summary": "«Коди збережено»: the new recovery codes are no longer shown at sign-in",
+        "description": "The codes stay in force; only the signed-in Admin user’s own are marked saved.",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "saved": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "saved"
                   ]
                 }
               }
@@ -49750,7 +50031,7 @@
       "post": {
         "operationId": "counters.send",
         "summary": "Count the changes of marks and Favorites a device made",
-        "description": "Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1 (0 when left out), and may add how many times the Entry was seen, its Pronunciation listened to, it was shared, and answered right and wrong in a Game (`seen`, `listened`, `shared`, `gameRight`, `gameWrong`, each 0 to 1000; the read does not answer them); a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC). A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.",
+        "description": "Each event names an Entry once and changes its known, unknown and saved counts by −1, 0 or +1 (0 when left out), and may add how many times the Entry was seen, its Pronunciation listened to, it was shared, and answered right and wrong in a Game (`seen`, `listened`, `shared`, `gameRight`, `gameWrong`, each 0 to 1000, counted as at most 50 and never past the largest count the backend keeps; the read does not answer them); a saved +1 also adds to the Entry’s Favorites adds of the current ISO week (UTC), once a week per Entry from one IP address (one /64 network for IPv6), a further one counting as 0. A request names 1 to 100 Entries and is counted whole or not at all, except that an id that is no live Entry of the Edition counts nothing. The backend keeps the totals only: no Account, no device id, no IP address.",
         "tags": [
           "counters"
         ],
@@ -51858,7 +52139,7 @@
       "post": {
         "operationId": "sync.push",
         "summary": "Keep a device's changes of its records",
-        "description": "Each change replaces the record kept under its key only when its change time is later; a change time later than the server's own time counts as the server's. A change that is not later is ignored without an error: the next pull answers the record kept. A key has at most 200 characters and a value at most 8 KB as compact JSON in UTF-8, nested at most 32 levels deep; a push with one over is BAD_REQUEST. An Account keeps at most 20 000 records in an Edition, a tombstone not one, so a deletion frees the room of its record; a push that would go over is TOO_MANY_RECORDS. Either is refused whole. Of the tombstones the latest 20 000 are kept.",
+        "description": "Each change replaces the record kept under its key only when its change time is later; a change time later than the server's own time counts as the server's. A change that is not later is ignored without an error: the next pull answers the record kept. A key has at most 200 characters and a value at most 8 KB as compact JSON in UTF-8, nested at most 32 levels deep; a push with one over is BAD_REQUEST. An Account keeps at most 20 000 records in an Edition, a tombstone not one, so a deletion frees the room of its record; a push that would go over is TOO_MANY_RECORDS. So is one that would take the values of the Account in every Edition over 20 MB as Postgres writes their JSON, unless it takes none more. Either is refused whole. Of the tombstones the latest 20 000 are kept.",
         "tags": [
           "sync"
         ],

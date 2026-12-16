@@ -26,17 +26,30 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
       # React, React Native and the Expo ecosystem must match the Expo SDK
-      # (expo/bundledNativeModules.json). They move together with an SDK
-      # upgrade via `expo install --fix`, never one by one.
+      # (expo/bundledNativeModules.json). A new major moves together with an
+      # SDK upgrade via `expo install --fix`, never one by one; minor and patch
+      # releases (security fixes among them) still come in.
       - dependency-name: 'expo'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@expo/*'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'react-native'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'react-native-*'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@react-native/*'
+        update-types: ['version-update:semver-major']
+      # The Railway CLI's binary is checked against the sha256 pinned in
+      # scripts/install-railway-cli.sh, so it is bumped by hand together with it.
+      - dependency-name: '@railway/cli'
 
   # The Node base image of Dockerfile and recordings.Dockerfile, pinned by
   # digest; Node stays on 22 (.nvmrc).

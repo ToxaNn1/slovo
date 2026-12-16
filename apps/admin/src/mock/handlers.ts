@@ -67,6 +67,7 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
     sessions: handlerOf('sessions', fixtures.sessions),
     signOut: handlerOf('signOut', fixtures.signOut),
     signOutEverywhere: handlerOf('signOutEverywhere', fixtures.signOutEverywhere),
+    recoveryCodesSaved: handlerOf('recoveryCodesSaved', fixtures.recoveryCodesSaved),
     actions: handlerOf('actions', fixtures.actions),
     people: handlerOf('people', fixtures.people),
     invite: handlerOf('invite', fixtures.invite),

@@ -234,24 +234,32 @@ export interface NotificationSchedulerPort {
  * (ADR 0047). The sheet never rejects: the reader signs in, dismisses it, or
  * it fails.
  */
-export interface SignInSheet {
+export interface SignInSheet<
+  Proof extends { readonly idToken: string } = { readonly idToken: string },
+> {
   /**
    * Shows the sheet and answers the identity token of the reader who signed
-   * in, that the reader cancelled, or that it found no network or failed
-   * otherwise.
+   * in, with what else the provider's proof holds, that the reader
+   * cancelled, or that it found no network or failed otherwise.
    */
   signIn(): Promise<
-    | { readonly ok: true; readonly idToken: string }
+    | ({ readonly ok: true } & Proof)
     | { readonly ok: false; readonly reason: 'cancelled' | 'offline' | 'unexpected' }
   >;
 }
 
 /**
  * Apple's sign-in sheet: the shell implements this port on Expo's Apple
- * authentication module, on iOS only. Apple keeps nothing on the device for
- * SLOVO to forget when the Session ends.
+ * authentication module, on iOS only. Each sign-in makes a fresh random
+ * nonce, hands Apple its SHA-256 in hex, which Apple puts in the token, and
+ * answers the raw nonce with the token, for the backend to check the two
+ * against each other (#2736). Apple keeps nothing on the device for SLOVO to
+ * forget when the Session ends.
  */
-export interface AppleSignInSheet extends SignInSheet {
+export interface AppleSignInSheet extends SignInSheet<{
+  readonly idToken: string;
+  readonly nonce: string;
+}> {
   /**
    * Shows Apple's sheet again before an Account with Sign in with Apple is
    * deleted, and answers the fresh authorization code the backend revokes

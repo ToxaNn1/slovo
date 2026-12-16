@@ -1,0 +1,1 @@
+ALTER TABLE "admin_users" ADD COLUMN "recovery_codes_random" boolean DEFAULT false NOT NULL;

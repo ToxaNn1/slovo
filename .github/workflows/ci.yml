@@ -355,20 +355,21 @@ jobs:
       cancel-in-progress: false
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      # The Railway CLI, pinned; the root `railway` package is the SDK that
-      # .railway/railway.ts imports, and it needs this CLI 5.42.1 or newer.
-      RAILWAY_CLI_VERSION: 5.71.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The Railway CLI is the root's @railway/cli, pinned by the lockfile; its
+      # binary is checked against a pinned sha256. The root `railway` package
+      # is the SDK that .railway/railway.ts imports, and it needs this CLI
+      # 5.42.1 or newer.
       - name: Install the Railway CLI
-        run: npm install --global "@railway/cli@$RAILWAY_CLI_VERSION"
+        run: scripts/install-railway-cli.sh
       # Without --confirm-destructive, an apply that would delete a resource
       # fails here instead of deleting it.
       - name: Apply the Railway project file
-        run: railway config apply --yes
+        run: pnpm exec railway config apply --yes
       - name: Deploy the services
         shell: bash
         run: |
@@ -385,7 +386,7 @@ jobs:
           pids=()
           for service in "${services[@]}"; do
             echo "Deploying $service"
-            (set -o pipefail; railway up --ci --service "$service" 2>&1 | sed -u "s/^/[$service] /") &
+            (set -o pipefail; pnpm exec railway up --ci --service "$service" 2>&1 | sed -u "s/^/[$service] /") &
             pids+=("$!")
           done
           failed=0

@@ -1057,6 +1057,16 @@ describe('the Account signs in with Apple', () => {
     expect(reopened.state).toMatchObject({ status: 'signed-in', email: 'anna@mail.com' });
   });
 
+  it("sends the backend the raw nonce whose hash Apple's sheet put in the token", async () => {
+    const { account, api, appleSheet } = await setup();
+    appleSheet.signsIn('anna@mail.com');
+
+    await account.signInWithApple();
+
+    expect(account.state).toMatchObject({ status: 'signed-in', email: 'anna@mail.com' });
+    expect(api.account.appleNonces).toEqual(['apple-nonce:1']);
+  });
+
   it('signs a private relay address in like any email', async () => {
     const { account, api, appleSheet } = await setup();
     appleSheet.signsIn('abc123@privaterelay.appleid.com');

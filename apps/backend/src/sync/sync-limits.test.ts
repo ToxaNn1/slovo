@@ -353,6 +353,123 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
   });
 });
 
+// Each test keeps 20 MB, six pushes of 4 MB.
+describe('the bytes an Account keeps in Sync', { timeout: 60_000 }, () => {
+  const MB = 1024 * 1024;
+  /** A string value whose JSON takes `bytes` bytes, its quotes included. */
+  const ofBytes = (bytes: number, letter = 'a') => letter.repeat(bytes - 2);
+  const tooMany = { code: 'TOO_MANY_RECORDS', status: 409, defined: true };
+
+  /** Keeps `big.0` to `big.2558` of 8 KB and `rest` of 7 KB: 20 MB less 1 KB of values. */
+  async function fillToOneKbBelow(device: ApiClient, changedAt: number) {
+    for (let start = 0; start < 2559; start += 500) {
+      const changes = Array.from({ length: Math.min(500, 2559 - start) }, (_, index) => ({
+        key: `big.${String(start + index)}`,
+        value: ofBytes(8 * 1024),
+        changedAt,
+      }));
+      await device.sync.push({ editionId: 'uk', changes });
+    }
+    await device.sync.push({
+      editionId: 'uk',
+      changes: [{ key: 'rest', value: ofBytes(20 * MB - 1024 - 2559 * 8 * 1024), changedAt }],
+    });
+  }
+
+  it('are at most 20 MB of values: a 4 KB value at 1 KB below is TOO_MANY_RECORDS; a smaller replacement is kept', async () => {
+    const { signIn } = syncing();
+    const email = newEmail();
+    const { device: phone } = await signIn(email);
+    const { device: tablet } = await signIn(email);
+    const now = Date.now();
+    await fillToOneKbBelow(phone, now - 2);
+    const kept = await pullAll(tablet);
+    expect(kept.records).toHaveLength(2560);
+
+    const fourKb = { key: 'notes.new', value: ofBytes(4 * 1024, 'n'), changedAt: now };
+    await expect(phone.sync.push({ editionId: 'uk', changes: [fourKb] })).rejects.toMatchObject(
+      tooMany,
+    );
+    await expect(tablet.sync.pull({ editionId: 'uk', after: kept.cursor })).resolves.toMatchObject({
+      records: [],
+    });
+
+    // 8 KB replaced with 4 KB frees 4 KB, which the new value then takes.
+    const smaller = { key: 'big.0', value: ofBytes(4 * 1024, 's'), changedAt: now - 1 };
+    await expect(phone.sync.push({ editionId: 'uk', changes: [smaller] })).resolves.toEqual({});
+    await expect(phone.sync.push({ editionId: 'uk', changes: [fourKb] })).resolves.toEqual({});
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [{ key: 'notes.one-more', value: ofBytes(4 * 1024), changedAt: now }],
+      }),
+    ).rejects.toMatchObject(tooMany);
+    // A replacement that grows counts its growth.
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [{ ...smaller, value: ofBytes(8 * 1024), changedAt: now }],
+      }),
+    ).rejects.toMatchObject(tooMany);
+    await expect(tablet.sync.pull({ editionId: 'uk', after: kept.cursor })).resolves.toMatchObject({
+      records: [smaller, fourKb],
+    });
+  });
+
+  it('stay right after deletions, tombstones and changes that are not later', async () => {
+    const { signIn } = syncing();
+    const email = newEmail();
+    const { device: phone } = await signIn(email);
+    const now = Date.now();
+    await fillToOneKbBelow(phone, now - 3);
+    const fourKb = (key: string, changedAt = now) => ({
+      key,
+      value: ofBytes(4 * 1024),
+      changedAt,
+    });
+
+    // A deletion frees its 8 KB, also for the push it comes in.
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [{ key: 'big.0', value: null, changedAt: now - 2 }, fourKb('notes.a')],
+      }),
+    ).resolves.toEqual({});
+    await expect(
+      phone.sync.push({ editionId: 'uk', changes: [fourKb('notes.b')] }),
+    ).resolves.toEqual({});
+    // A change that is not later is ignored and takes no room.
+    await expect(
+      phone.sync.push({ editionId: 'uk', changes: [fourKb('big.1', now - 4)] }),
+    ).resolves.toEqual({});
+    await expect(
+      phone.sync.push({ editionId: 'uk', changes: [fourKb('notes.c')] }),
+    ).rejects.toMatchObject(tooMany);
+    // A tombstone changed again takes no room, and a record in its place takes its own.
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [{ key: 'big.0', value: null, changedAt: now - 1 }],
+      }),
+    ).resolves.toEqual({});
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [{ key: 'big.0', value: ofBytes(1025), changedAt: now }],
+      }),
+    ).rejects.toMatchObject(tooMany);
+    await expect(
+      phone.sync.push({
+        editionId: 'uk',
+        changes: [
+          { key: 'big.2', value: null, changedAt: now - 1 },
+          { key: 'big.0', value: ofBytes(1025), changedAt: now },
+        ],
+      }),
+    ).resolves.toEqual({});
+  });
+});
+
 describe('the Sync requests of one Session', () => {
   // A reader on a card every 5 s syncs after each (the Core's SYNC_AFTER_WRITE):
   // 120 syncs of a pull and a push in 10 minutes, which the limit fits twice over.

@@ -83,6 +83,7 @@ const app = createApp({
   random: systemRandom,
   logger,
   app: appConfig,
+  apiDocs: config.apiDocs,
   editions,
   mailer,
   alerts: ownerAlertsOf(database, config, logger),

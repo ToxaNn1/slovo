@@ -152,31 +152,67 @@ describe('the codes sent to one email in a day', () => {
 });
 
 describe('the code checks for one email in a day', () => {
-  it('are at most 25: the 26th is TOO_MANY_REQUESTS with Retry-After until the day ends', async () => {
+  it('are at most 25 from one IP address: the 26th is TOO_MANY_REQUESTS with Retry-After until the day ends', async () => {
     const { verifyCode } = limitedApp();
     const email = newEmail();
-    // Each from an IP address of its own, so only the limit of the email holds.
+    const ip = newIp();
     for (let checked = 0; checked < 25; checked++) {
-      await expect(verifyCode(email, newIp())).resolves.toMatchObject({ status: 400 });
+      await expect(verifyCode(email, ip)).resolves.toMatchObject({ status: 400 });
+      // Past the 10 minutes of the IP address's own limit.
+      if (checked % 20 === 19) passTime(10 * MINUTE);
     }
     passTime(HOUR);
 
-    const twentySixth = await verifyCode(email, newIp());
+    const twentySixth = await verifyCode(email, ip);
 
     expect(await refusal(twentySixth)).toEqual({
       status: 429,
       code: 'TOO_MANY_REQUESTS',
       message: 'Too many requests',
-      retryAfter: String(23 * 60 * 60),
+      retryAfter: String(23 * 60 * 60 - 10 * 60),
     });
     // Another email is not held back.
+    await expect(verifyCode(newEmail(), ip)).resolves.toMatchObject({ status: 400 });
+  });
+
+  it('from one IP address leave a right code from another signing in, below the ceiling of the email', async () => {
+    const { clientFrom, verifyCode, mailer } = limitedApp();
+    const email = newEmail();
+    const attacker = newIp();
+    for (let checked = 0; checked < 25; checked++) {
+      await verifyCode(email, attacker);
+      if (checked % 20 === 19) passTime(10 * MINUTE);
+    }
+    expect((await verifyCode(email, attacker)).status).toBe(429);
+
+    const reader = newIp();
+    await clientFrom(reader).account.requestCode({ email, editionId: 'uk' });
+    await expect(
+      clientFrom(reader).account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('are at most 100 from every IP address together: the 101st is TOO_MANY_REQUESTS until the day ends', async () => {
+    const { verifyCode } = limitedApp();
+    const email = newEmail();
+    for (let checked = 0; checked < 100; checked++) {
+      await expect(verifyCode(email, newIp())).resolves.toMatchObject({ status: 400 });
+    }
+    passTime(HOUR);
+
+    const hundredFirst = await verifyCode(email, newIp());
+
+    expect(await refusal(hundredFirst)).toMatchObject({
+      status: 429,
+      retryAfter: String(23 * 60 * 60),
+    });
     await expect(verifyCode(newEmail(), newIp())).resolves.toMatchObject({ status: 400 });
   });
 
   it('open again the next day', async () => {
     const { clientFrom, verifyCode, mailer } = limitedApp();
     const email = newEmail();
-    for (let checked = 0; checked < 25; checked++) {
+    for (let checked = 0; checked < 100; checked++) {
       await verifyCode(email, newIp());
     }
     expect((await verifyCode(email, newIp())).status).toBe(429);

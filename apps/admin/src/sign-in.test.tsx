@@ -12,7 +12,7 @@ const refused = (status: number, code: string, data?: object) =>
   refusal(status, { defined: true, code, status, message: code, ...(data ? { data } : {}) });
 
 /** A backend with no session until a sign-in succeeds; the bodies it was sent, in order. */
-function signedOut(role: 'owner' | 'admin' = 'owner') {
+function signedOut(role: 'owner' | 'admin' = 'owner', recoveryCodes?: string[]) {
   let signedIn = false;
   const bodies: unknown[] = [];
   const me = { email: `${role}@example.com`, role };
@@ -29,7 +29,7 @@ function signedOut(role: 'owner' | 'admin' = 'owner') {
     override('signIn', async ({ request }) => {
       bodies.push(await request.json());
       signedIn = true;
-      return me;
+      return recoveryCodes === undefined ? me : { ...me, recoveryCodes };
     }),
     override('signOutEverywhere', () => {
       signedIn = false;
@@ -82,6 +82,40 @@ test('without a session the admin signs in by the emailed code and a TOTP it set
       factor: { kind: 'totp', totp: '654321' },
     },
   ]);
+});
+
+test('an Admin user given new recovery codes sees them before the admin, and tells when they are saved', async () => {
+  signedOut('owner', ['k7qm2xpa3d', 'zr4tlw9e5f']);
+  let saved = 0;
+  server.use(
+    override('verifyCode', () => ({ next: 'totp' })),
+    override('recoveryCodesSaved', () => {
+      saved += 1;
+      return { saved: true };
+    }),
+  );
+  render(<Admin />);
+
+  await typeInto('Пошта', 'owner@example.com', 'Надіслати код');
+  await typeInto('Код із листа', '123456', 'Далі');
+  expect(await screen.findByRole('heading', { name: 'Код із застосунку' })).toBeDefined();
+  const user = userEvent.setup();
+  await user.type(screen.getByRole('textbox', { name: 'Код із застосунку' }), '654321');
+  await user.click(screen.getByRole('button', { name: 'Увійти' }));
+
+  expect(await screen.findByRole('heading', { name: 'Нові коди відновлення' })).toBeDefined();
+  expect(currentStep()).toBe('Коди');
+  const codes = within(screen.getByRole('list', { name: 'Коди відновлення' }));
+  expect(codes.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'k7qm2xpa3d',
+    'zr4tlw9e5f',
+  ]);
+  expect(screen.queryByRole('navigation', { name: 'Розділи' })).toBeNull();
+  expect(saved).toBe(0);
+  await user.click(screen.getByRole('button', { name: 'Коди збережено' }));
+
+  expect(await screen.findByRole('navigation', { name: 'Розділи' })).toBeDefined();
+  expect(saved).toBe(1);
 });
 
 test('a wrong code shows the attempts left, and a blocked email when to try again', async () => {

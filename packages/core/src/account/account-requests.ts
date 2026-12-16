@@ -100,10 +100,13 @@ export function accountRequests(backend: Pick<Backend, 'account'>, editionId: st
      * Signs in with an Apple identity token (ADR 0047); the answer is the new
      * Session's token and the Account's email, a private relay address
      * included. The backend refuses a token that is not Apple's, has expired
-     * or is for another app.
+     * or is for another app, or doesn't carry the hash of the raw `nonce`.
      */
-    async signInWithApple(idToken: string): Promise<IdTokenSignIn> {
-      const answer = await answerOf(account.signInWithApple({ idToken, editionId }), refusedSignIn);
+    async signInWithApple(idToken: string, nonce: string): Promise<IdTokenSignIn> {
+      const answer = await answerOf(
+        account.signInWithApple({ idToken, nonce, editionId }),
+        refusedSignIn,
+      );
       if (!answer.ok) return answer;
       return { ok: true, token: answer.output.token, email: answer.output.email };
     },
