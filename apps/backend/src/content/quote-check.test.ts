@@ -25,6 +25,7 @@ import {
   QUOTE_CHECK_PAGE_MAX_CHARS,
   type SourcePages,
 } from './quote-check';
+import { networkSourcePages } from './source-pages';
 
 /** A source that holds the given pages and counts every fetch; it answers `missing` for any other page. */
 function fakePages(
@@ -215,5 +216,115 @@ describe('the quote check job', () => {
     expect(cached.map(({ pageUrl }) => pageUrl)).toEqual([url]);
     expect(cached[0]?.body.length).toBe(QUOTE_CHECK_PAGE_MAX_CHARS);
     expect(await quoteCheckOf(agent)).toEqual({ unverified: 0, failed: 0 });
+  });
+});
+
+/**
+ * The network's source pages over a fake web: `public.example` resolves to a
+ * public address and answers `answers[url]`, or a page holding QUOTE; every
+ * request is recorded and nothing waits.
+ */
+function fakeWeb(answers: Record<string, Response> = {}) {
+  const requested: string[] = [];
+  const addresses: Record<string, readonly string[]> = {
+    'public.example': ['93.184.215.14'],
+    'rebound.example': ['93.184.215.14', '10.1.2.3'],
+  };
+  const pages = networkSourcePages({
+    fetch: (url) => {
+      requested.push(url);
+      return Promise.resolve(answers[url] ?? new Response(pageWith(QUOTE), { status: 200 }));
+    },
+    resolve: (hostname) => Promise.resolve(addresses[hostname] ?? []),
+    clock: systemClock,
+    wait: () => Promise.resolve(),
+  });
+  return { pages, requested };
+}
+
+const redirectTo = (location: string) => new Response(null, { status: 302, headers: { location } });
+
+/** Creates a Word quoting QUOTE from the given source page. */
+async function createSourcedAt(client: ApiClient, agent: ApiClient, batchId: string, url: string) {
+  const [word] = (await client.content.snapshot({ editionId: 'uk' })).words;
+  const [source] = word?.sources ?? [];
+  if (word === undefined || source === undefined) throw new Error('no Word with a source');
+  const { id: _id, ...fields } = word;
+  await agent.admin.content.create({
+    editionId: 'uk',
+    kind: 'word',
+    batchId,
+    fields: {
+      ...fields,
+      lemma: 'обручичок',
+      stress: [3],
+      primaryDefinition: QUOTE,
+      sources: [{ ...source, url }],
+    },
+  });
+}
+
+describe('the quote check over the network', () => {
+  it.each([
+    'http://127.0.0.1:1/',
+    'http://x.railway.internal/',
+    'http://[::1]/',
+    'http://169.254.169.254/latest',
+    'http://100.64.0.1/',
+    'http://192.168.0.1/',
+    'http://rebound.example/',
+  ])('counts the source %s unfetched and makes no request', async (url) => {
+    const { client, agent, batchId, job } = await quoteCheckBackend();
+    await createSourcedAt(client, agent, batchId, url);
+    const { pages, requested } = fakeWeb();
+
+    expect(await job(pages)).toEqual({ verified: 0, failed: 0, unfetched: 1 });
+    expect(requested).toEqual([]);
+  });
+
+  it('verifies a quote on a public page', async () => {
+    const { client, agent, batchId, job } = await quoteCheckBackend();
+    await createSourcedAt(client, agent, batchId, 'https://public.example/word');
+    const { pages, requested } = fakeWeb();
+
+    expect(await job(pages)).toEqual({ verified: 1, failed: 0, unfetched: 0 });
+    expect(requested).toEqual(['https://public.example/word']);
+  });
+
+  it('follows a redirect to a public page', async () => {
+    const { client, agent, batchId, job } = await quoteCheckBackend();
+    await createSourcedAt(client, agent, batchId, 'https://public.example/old');
+    const { pages, requested } = fakeWeb({
+      'https://public.example/old': redirectTo('/new'),
+    });
+
+    expect(await job(pages)).toEqual({ verified: 1, failed: 0, unfetched: 0 });
+    expect(requested).toEqual(['https://public.example/old', 'https://public.example/new']);
+  });
+
+  it('does not follow a redirect to a private address', async () => {
+    const { client, agent, batchId, job } = await quoteCheckBackend();
+    await createSourcedAt(client, agent, batchId, 'https://public.example/word');
+    const { pages, requested } = fakeWeb({
+      'https://public.example/word': redirectTo('http://10.0.0.1/admin'),
+    });
+
+    expect(await job(pages)).toEqual({ verified: 0, failed: 0, unfetched: 1 });
+    expect(requested).toEqual(['https://public.example/word']);
+  });
+
+  it('stops after five redirects', async () => {
+    const { client, agent, batchId, job } = await quoteCheckBackend();
+    await createSourcedAt(client, agent, batchId, 'https://public.example/0');
+    const answers = Object.fromEntries(
+      Array.from({ length: 10 }, (_, hop) => [
+        `https://public.example/${String(hop)}`,
+        redirectTo(`/${String(hop + 1)}`),
+      ]),
+    );
+    const { pages, requested } = fakeWeb(answers);
+
+    expect(await job(pages)).toEqual({ verified: 0, failed: 0, unfetched: 1 });
+    expect(requested).toHaveLength(6);
   });
 });
