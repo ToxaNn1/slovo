@@ -87,7 +87,12 @@ ${STUB}`,
     expect(names).toContain('PATH');
     expect(names).not.toContain('DATABASE_URL');
     expect(
-      names.filter((name) => !['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'].includes(name)),
+      names.filter(
+        (name) =>
+          !['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'].includes(name) &&
+          // macOS adds its own text encoding to every process it starts.
+          name !== '__CF_USER_TEXT_ENCODING',
+      ),
     ).toEqual(['MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS']);
   });
 
