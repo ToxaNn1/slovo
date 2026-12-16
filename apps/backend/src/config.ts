@@ -285,7 +285,10 @@ function refineStudio(variables: StudioVariables, context: z.RefinementCtx): voi
 }
 
 /** Whether the studio is mounted: as STUDIO_ENABLED says, else everywhere but production. */
-function studioEnabled(STUDIO_ENABLED: 'true' | 'false' | undefined, NODE_ENV: string): boolean {
+function studioEnabled(
+  STUDIO_ENABLED: 'true' | 'false' | undefined,
+  NODE_ENV: string | undefined,
+): boolean {
   return STUDIO_ENABLED === undefined ? NODE_ENV !== 'production' : STUDIO_ENABLED === 'true';
 }
 
