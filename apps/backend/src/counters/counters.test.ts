@@ -364,7 +364,7 @@ describe('the Favorites adds of an ISO week', () => {
     ]);
   });
 
-  it('counts one saved +1 of an Entry from one IP subject a week, and ignores the rest', async () => {
+  it('counts one saved +1 of an Entry from one IP subject a week as an add, and every one in the totals', async () => {
     const { request, clientFrom, database } = testApp();
     const word = newEntryId();
     vi.setSystemTime(new Date('2026-10-26T09:00:00Z'));
@@ -380,7 +380,7 @@ describe('the Favorites adds of an ISO week', () => {
       expect(response.status).toBe(202);
     }
     await expect(weeklyAddsOf(database, word)).resolves.toEqual([{ week: '2026-10-26', adds: 1 }]);
-    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 0, saved: 1 }]);
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 0, saved: 10 }]);
 
     // Another network counts, and so does the same network the next week.
     await clientFrom(newIp()).counters.send({
@@ -397,6 +397,21 @@ describe('the Favorites adds of an ISO week', () => {
       { week: '2026-10-26', adds: 2 },
       { week: '2026-11-02', adds: 1 },
     ]);
+  });
+
+  it('keeps the total of an Entry kept again in Favorites by one network in the week', async () => {
+    const { clientFrom, database } = testApp();
+    const word = newEntryId();
+    vi.setSystemTime(new Date('2026-10-27T09:00:00Z'));
+    const home = clientFrom('203.0.113.77');
+
+    // Added, removed, and added again from one network, as one reader or two behind one address.
+    for (const saved of [1, -1, 1] as const) {
+      await home.counters.send({ editionId: 'uk', events: [event(word, { saved })] });
+    }
+
+    await expect(countsOf(database, word)).resolves.toEqual([{ known: 0, unknown: 0, saved: 1 }]);
+    await expect(weeklyAddsOf(database, word)).resolves.toEqual([{ week: '2026-10-26', adds: 1 }]);
   });
 
   it('counts the adds of one IP subject in windows that name no IP address', async () => {

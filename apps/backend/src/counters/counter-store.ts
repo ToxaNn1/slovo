@@ -137,7 +137,7 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
     );
 
   return {
-    async add(editionId, given, { week, day }) {
+    async add(editionId, given, { week, day, weekAdds }) {
       // An id that is no live Entry of the Edition counts nothing, so no one
       // can fill the tables or steer the Community Word with made-up ids.
       const live = await liveIds(
@@ -169,8 +169,9 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         }),
         sql`, `,
       );
-      // An Entry is named once in a batch, so each saved +1 is one add.
-      const added = counted.filter(({ saved }) => saved === 1);
+      // An Entry is named once in a batch, so each saved +1 it names is one add.
+      const named = new Set(weekAdds);
+      const added = counted.filter(({ entryId, saved }) => saved === 1 && named.has(entryId));
       // One transaction, so a batch is counted whole or not at all: a row of
       // zeros for each Entry not counted yet, its rows locked in order, then
       // each delta added, no count going below zero, then the week's adds.

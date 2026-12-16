@@ -774,9 +774,9 @@ export interface UserRecords {
  */
 export interface CounterStore {
   /**
-   * Adds the events' deltas to their Entries' counts, and each saved +1 to
-   * the Entry's adds of the week, all of them or none. The week is its Monday
-   * (UTC) as `YYYY-MM-DD`. An event whose id is no live Entry of the Edition
+   * Adds the events' deltas to their Entries' counts, and the saved +1 of
+   * each Entry `weekAdds` names to the Entry's adds of the week, all of them
+   * or none. The week is its Monday (UTC) as `YYYY-MM-DD`. An event whose id is no live Entry of the Edition
    * (unknown, retired, or another Edition's) counts nothing. The deltas are
    * also added to the day's, `YYYY-MM-DD` in Kyiv: a day that fails to be
    * written is lost, and never fails the counts of all time.
@@ -784,7 +784,12 @@ export interface CounterStore {
   add(
     editionId: string,
     events: readonly CounterEvent[],
-    when: { readonly week: string; readonly day: string },
+    when: {
+      readonly week: string;
+      readonly day: string;
+      /** The Entries whose saved +1 in this batch counts among the week's adds. */
+      readonly weekAdds: readonly string[];
+    },
   ): Promise<void>;
   /** The counts kept of those of the Entries ever counted, in any order. */
   read(editionId: string, entryIds: readonly string[]): Promise<readonly EntryCounts[]>;

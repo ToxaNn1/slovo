@@ -105,8 +105,8 @@ export interface CommunityCounters {
    * the rest of its batch counting. A batch that takes its IP address
    * over the day's limit of events is refused whole; one its Edition doesn't
    * take counts nothing. Each use of an event counts as at most 50, and an
-   * IP subject's saved +1 of an Entry counts once an ISO week: a further
-   * one counts as 0, not refused.
+   * IP subject's saved +1 of an Entry counts once an ISO week among the
+   * week's adds: a further one counts in the totals only, not refused.
    */
   send(
     request: {
@@ -203,21 +203,22 @@ export function createCommunityCounters({
       if (refused !== undefined) return refused;
       const now = clock.now();
       const week = isoWeekOf(now);
-      const counted: CounterEvent[] = [];
-      for (const counterEvent of events) {
-        const clamped = clampUses(counterEvent);
-        // One network adds an Entry to Favorites once a week, so it cannot choose the Community Word.
-        const added =
-          clamped.saved !== 1 ||
-          (await countRequest(
-            rateLimits,
-            `favoritesAddPerIp:${ipSubject(ip)}:${editionId}:${week}:${clamped.entryId}`,
-            ADDS_PER_IP,
-            now,
-          )) === undefined;
-        counted.push(added ? clamped : { ...clamped, saved: 0 });
+      const counted = events.map(clampUses);
+      // One network adds an Entry to Favorites once a week, so it cannot choose
+      // the Community Word; every add still counts in the totals, as every
+      // removal does, so readers behind one address keep them right.
+      const weekAdds: string[] = [];
+      for (const { entryId, saved } of counted) {
+        if (saved !== 1) continue;
+        const refused = await countRequest(
+          rateLimits,
+          `favoritesAddPerIp:${ipSubject(ip)}:${editionId}:${week}:${entryId}`,
+          ADDS_PER_IP,
+          now,
+        );
+        if (refused === undefined) weekAdds.push(entryId);
       }
-      await store.add(editionId, counted, { week, day: kyivDateOf(now) });
+      await store.add(editionId, counted, { week, day: kyivDateOf(now), weekAdds });
       return { ok: true };
     },
 
