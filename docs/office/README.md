@@ -1,6 +1,6 @@
 # The SLOVO Office
 
-The Office is a team of seven AI agents that grows SLOVO the way a mid-size company would. The owner decides; the agents prepare, do the internal work and report.
+The Office is eight roles that grows SLOVO the way a mid-size company would. The owner decides; the agents prepare, do the internal work and report.
 
 ## Goals
 
@@ -14,7 +14,7 @@ SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, 
 
 ## The team
 
-| Agent file   | Card `agent` | Owns                                                                 |
+| Skill/agent  | Card `agent` | Owns                                                                 |
 | ------------ | ------------ | -------------------------------------------------------------------- |
 | `ceo`        | `ceo`        | The master plan, the morning standup, task hand-out, the three KPIs  |
 | `cto`        | `cto`        | Stability, bugs, dependencies, staging, release, docs matching code  |
@@ -31,10 +31,9 @@ A missing role is proposed as a card. Nobody adds a role alone.
 
 ## Running an agent
 
-The definitions live in `.claude/agents/`. Start one in a thread of its own:
+Seven roles are skills in `.claude/skills/<name>/SKILL.md`: `ceo`, `cto`, `seo`, `marketer`, `copywriter`, `smm`, `community`. A session loads a role when the task needs it (`/copywriter <task>` or «як копірайтер: …») and can load several in turn, so one session keeps the whole conversation and one voice; nothing is lost in a hand-over between agents.
 
-- In T3 Code or Claude Code: `Запусти агента cto: <task>`.
-- From a terminal: `claude --agent cto "<task>"`.
+`security` stays a subagent in `.claude/agents/`: its review must not see the conclusions it checks. Start it in a thread of its own (`Запусти агента security: <task>`, or `claude --agent security "<task>"` from a terminal). Other subagents only for independent work that runs in parallel.
 
 The morning standup is the CEO run described in `docs/office/standup.md`. It runs every day at 08:30 Europe/Kyiv as the cloud scheduled task «SLOVO Office: ранкова планірка».
 
