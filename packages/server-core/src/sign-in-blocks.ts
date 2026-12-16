@@ -1,8 +1,5 @@
-import type { Alerts } from './admin/alerts';
+import type { Alerts, SignInBlockOf } from './admin/alerts';
 import type { Clock, RateLimits, RequestLimit } from './ports';
-
-/** Whose sign-in a limit refused: an Admin user's or a reader's. */
-export type SignInBlockOf = 'admin' | 'reader';
 
 const HOUR = 60 * 60;
 

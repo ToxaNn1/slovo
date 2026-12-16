@@ -156,6 +156,7 @@ export {
   thresholdsOf,
   type Alert,
   type Alerts,
+  type SignInBlockOf,
   type AlertSettings,
   type AlertStore,
   type AlertThresholds,
@@ -218,12 +219,7 @@ export {
   type SignedInAdmin,
   type SignInRefused,
 } from './admin/admin-sign-in';
-export {
-  createSignInBlocks,
-  SIGN_IN_BLOCK_THRESHOLDS,
-  type SignInBlockOf,
-  type SignInBlocks,
-} from './sign-in-blocks';
+export { createSignInBlocks, SIGN_IN_BLOCK_THRESHOLDS, type SignInBlocks } from './sign-in-blocks';
 export type { ServiceStore } from './services/services';
 export {
   createServiceEntries,

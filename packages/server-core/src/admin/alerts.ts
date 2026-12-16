@@ -2,7 +2,6 @@ import type { FeatureSwitch } from '@slovo/contracts';
 import type { AlertThresholdKey } from '@slovo/contracts/admin-api';
 
 import type { LimitUsage } from '../services/service-usage';
-import type { SignInBlockOf } from '../sign-in-blocks';
 import type { AccessWrite, Actor, AdminAccess } from './admin-access';
 
 /** What the owner hears of: a Kill switch at once, the rest from a Cron run. */
@@ -104,6 +103,9 @@ export type Alert =
       readonly of: SignInBlockOf;
       readonly threshold: number;
     };
+
+/** Whose sign-in a limit refused: an Admin user's or a reader's. */
+export type SignInBlockOf = 'admin' | 'reader';
 
 /** Tells the owner of an Alert at once (Telegram in the backend). */
 export interface Alerts {
