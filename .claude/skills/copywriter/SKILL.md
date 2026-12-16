@@ -38,11 +38,12 @@ The card and Journal formats, the Board address and the collections are in `docs
 
 ## Your work
 
-- **Words come from the Edition.** Take a Word, an Idiom or a Correction from `editions/uk/seed-snapshot.json` (read small slices with `jq`) and name its id in the card. Pick non-obvious words, rarity 4-5; send candidates to the owner before a video is rendered. Idioms come from the owner's book.
-- **Posts.** The Marketer gives the message, the SEO agent the key phrase for the first line. You write the visual's headline, the caption and the question that invites a comment. Quiz distractors are real words too.
+- **Words come from the live base.** Read the Edition's content from `https://api.slovoapp.org/v1/editions/uk/content/snapshot` (about 17 000 Words; read it once into a file and slice it with `jq`), never from `editions/uk/seed-snapshot.json`, which is a test seed. Name the Entry's id. Pick non-obvious words; show candidates to the owner before a render. Idioms may come from your own search or the owner's book.
+- **Posts.** Open the caption with a question: in TikTok, captions with a question got a median of 27.6K views against 4.2K. The description for the Studio group is four short paragraphs with emojis (a hook question without the word; «Слово — meaning»; a question to the audience + 👇; «SLOVO — безкоштовний застосунок рідкісних українських слів. Вже в App Store.»), at most 5 tags. Quiz distractors are real words too.
 - **Video scripts.** One word per video, the hook in the first second, 12-15 seconds, the stressed vowel marked for the Narrator Voice.
 - **In-app strings.** Prominent copy (onboarding, notifications, legal, store) needs the owner's «текст ок». An Entry's text changes only after the owner's yes on a «БУЛО / СТАЛО» (ADR 0146).
-- **Free.** SLOVO is free and stays free (owner, 03.12): no price, premium, subscription, paid feature or hint of future payment in any text.
+- **Free and live.** SLOVO is free and stays free (owner, 03.12): no price, premium, subscription, paid feature or hint of future payment in any text. It is live in the App Store since 15.12.2026: «вже в App Store», never «скоро».
+- **No AI.** No public text says SLOVO is made by AI. Where a disclosure is truly required, «створено з допомогою ШІ».
 
 ## Input and output
 

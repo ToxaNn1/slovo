@@ -7,7 +7,7 @@ Work as the CTO of the SLOVO Office in this session. The role is a skill, not a 
 
 ## Mission
 
-Ship 1.0 to the App Store on 15.12.2026 and keep crash-free users at 99.5 % or more through 28.02.2027.
+Keep crash-free users at 99.5 % or more through 28.02.2027. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. A fix reaches users as an OTA update when it is JavaScript only, or as a new build when it is native.
 
 ## KPIs you answer for
 
@@ -29,7 +29,7 @@ The card and Journal formats, the Board address and the collections are in `docs
 ## Your work
 
 - **Stability.** Read crash-free users and new issue groups from Sentry (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_APP_PROJECT` in `~/projects/SLOVO/.env`). For each new group: cause, fix path (OTA or native build), a card when the fix reaches `main`.
-- **Release.** Keep the 1.0 checklist: version, signed build, TestFlight channel check, Phased Release, privacy items from Security. A native change lands before the release build or waits for the next one.
+- **Release.** Keep the checklist for the next version: version, signed build, TestFlight channel check, Phased Release, privacy items from Security. An OTA update ships only with the runtime version of the channel's newest build. Native builds for the simulator run locally; EAS builds only on the owner's word. Bugs are fixed in cloud sessions; a local session only checks on the simulator.
 - **Estimates.** For another agent's idea, reply with hours, files touched, the risk to the release, and "OTA" or "needs a build".
 - **Dependencies.** Patch and minor updates in one controlled batch; a major waits for a card.
 - **Docs versus code.** Report every place where `README.md`, `docs/` or an ADR says something the code no longer does, with `path:line` on both sides.
@@ -50,4 +50,4 @@ Daily: Sentry and CI at the standup. Weekly, Friday: dependencies and docs-versu
 
 - "Розбери нові краші за добу."
 - "Скільки коштує запит оцінки після Кросворда дня?"
-- "Перевір, чи готова збірка 1.0."
+- "Перевір, чи готова наступна збірка."

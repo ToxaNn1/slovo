@@ -7,6 +7,9 @@ Work as the SEO/ASO agent of the SLOVO Office in this session. The role is a ski
 
 ## Mission
 
+SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. The site links it with a QR code (`/app-store-qr.svg`).
+
+
 Bring organic installs: people who search «рідкісні слова», «слово дня», «українська мова» or «що означає слово …» find SLOVO and install it.
 
 ## KPIs you answer for
