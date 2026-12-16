@@ -16,8 +16,16 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const SESSION_IDLE_MS = 8 * 60 * 60 * 1000;
 /** …and this long after it began, used or not. */
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-/** Failed attempts on a code or a TOTP an email takes before it is blocked. */
+/**
+ * Failed attempts on a code or a TOTP an email takes from one IP address
+ * before it is blocked there…
+ */
 const ATTEMPTS = 3;
+/**
+ * …and from every IP address together before it is blocked everywhere: one
+ * address alone never keeps the owner out (#2731).
+ */
+const EMAIL_ATTEMPTS = 10;
 const BLOCK_SECONDS = 15 * 60;
 const RECOVERY_CODES = 10;
 const TOTP_STEP_SECONDS = 30;
@@ -54,6 +62,12 @@ export type CodeAccepted =
       readonly recoveryCodes: readonly string[];
     };
 
+/** A key the failed attempts of a sign-in count under, and how many it takes. */
+interface AttemptKey {
+  readonly key: string;
+  readonly attempts: number;
+}
+
 /** The second factor of a sign-in. */
 export type SecondFactor =
   | { readonly kind: 'totp'; readonly totp: string }
@@ -82,10 +96,18 @@ export interface AdminSignIn {
    * and per email; tells nothing of whether one exists or a limit refused it.
    */
   requestCode(email: string, ip: string): Promise<void>;
-  /** Checks the emailed code without spending it, and answers what comes next. */
-  verifyCode(email: string, code: string): Promise<CodeAccepted | SignInRefused>;
+  /**
+   * Checks the emailed code from the IP address without spending it, and
+   * answers what comes next.
+   */
+  verifyCode(email: string, code: string, ip: string): Promise<CodeAccepted | SignInRefused>;
   /** Spends the code and the second factor, and begins a session. */
-  signIn(email: string, code: string, factor: SecondFactor): Promise<AdminSignedIn | SignInRefused>;
+  signIn(
+    email: string,
+    code: string,
+    factor: SecondFactor,
+    ip: string,
+  ): Promise<AdminSignedIn | SignInRefused>;
   /** The Admin user of a session's token, while the session lasts; it counts as a use. */
   sessionOf(token: string): Promise<SignedInAdmin | undefined>;
   /** The sessions of the token's Admin user. */
@@ -132,12 +154,16 @@ export function createAdminSignIn({
 }): AdminSignIn {
   const letters = (length: number, alphabet = LETTERS) =>
     Array.from({ length }, () => alphabet.charAt(random.int(alphabet.length))).join('');
-  const failuresKey = (email: string) => `adminSignIn:${email}`;
+  /** The failures of a sign-in counted from the IP address, then from every one. */
+  const failureKeysOf = (email: string, ip: string): readonly AttemptKey[] => [
+    { key: `adminSignIn:${email} ${ipSubject(ip)}`, attempts: ATTEMPTS },
+    { key: `adminSignIn:${email}`, attempts: EMAIL_ATTEMPTS },
+  ];
   const confirmsKey = (email: string) => `adminTotpConfirm:${email}`;
   const codeHashOf = (email: string, code: string) => hash(`${email}:${code.trim()}`);
 
-  const attemptLimit = () => ({
-    attempts: ATTEMPTS,
+  const attemptLimit = (attempts = ATTEMPTS) => ({
+    attempts,
     blockSeconds: BLOCK_SECONDS,
     now: clock.now(),
   });
@@ -187,20 +213,51 @@ export function createAdminSignIn({
     return theirs;
   }
 
-  /** Answers the refusal a wrong attempt, already taken, earns. */
-  async function failed(email: string, key = failuresKey(email)): Promise<AttemptRefused> {
-    const result = await attemptFailed(rateLimits, key, attemptLimit());
-    return 'attemptsLeft' in result
-      ? { ok: false, reason: 'wrong-code', attemptsLeft: result.attemptsLeft }
-      : result;
+  /** Takes an attempt under each key, or answers the first block; a block gives back the ones taken. */
+  async function takeAttempts(keys: readonly AttemptKey[]): Promise<TooManyRequests | undefined> {
+    for (const [index, { key, attempts }] of keys.entries()) {
+      const blocked = await takeAttempt(rateLimits, key, attemptLimit(attempts));
+      if (blocked !== undefined) {
+        await giveBack(keys.slice(0, index));
+        return blocked;
+      }
+    }
+    return undefined;
+  }
+
+  async function giveBack(keys: readonly AttemptKey[]): Promise<void> {
+    for (const { key } of keys) await giveBackAttempt(rateLimits, key);
+  }
+
+  async function clear(keys: readonly AttemptKey[]): Promise<void> {
+    for (const { key } of keys) await clearFailures(rateLimits, key);
   }
 
   /**
-   * The user whose emailed code is right, with an attempt taken that a right
-   * sign-in clears or gives back; a refusal when it isn't or the email is blocked.
+   * Answers the refusal a wrong attempt, already taken under each key, earns:
+   * the first block it starts, else the fewest attempts left.
    */
-  async function withCode(email: string, code: string): Promise<AdminUser | AttemptRefused> {
-    const blocked = await takeAttempt(rateLimits, failuresKey(email), attemptLimit());
+  async function failed(keys: readonly AttemptKey[]): Promise<AttemptRefused> {
+    let attemptsLeft = Infinity;
+    for (const { key, attempts } of keys) {
+      const result = await attemptFailed(rateLimits, key, attemptLimit(attempts));
+      if (!('attemptsLeft' in result)) return result;
+      attemptsLeft = Math.min(attemptsLeft, result.attemptsLeft);
+    }
+    return { ok: false, reason: 'wrong-code', attemptsLeft };
+  }
+
+  /**
+   * The user whose emailed code is right, with an attempt taken under each
+   * key that a right sign-in clears or gives back; a refusal when it isn't or
+   * the email is blocked.
+   */
+  async function withCode(
+    email: string,
+    code: string,
+    keys: readonly AttemptKey[],
+  ): Promise<AdminUser | AttemptRefused> {
+    const blocked = await takeAttempts(keys);
     if (blocked !== undefined) return blocked;
     const [user, kept] = await Promise.all([
       store.adminUserByEmail(email),
@@ -211,7 +268,7 @@ export function createAdminSignIn({
       kept !== undefined &&
       kept.expiresAt > clock.now() &&
       kept.codeHash === codeHashOf(email, code);
-    return right ? user : failed(email);
+    return right ? user : failed(keys);
   }
 
   async function sessionRow(token: string) {
@@ -250,12 +307,13 @@ export function createAdminSignIn({
       mailer.send({ to: email, ...codeEmail(code) }).catch(onCodeNotSent);
     },
 
-    async verifyCode(given, code) {
+    async verifyCode(given, code, ip) {
       const email = normalized(given);
-      const user = await withCode(email, code);
+      const keys = failureKeysOf(email, ip);
+      const user = await withCode(email, code, keys);
       if ('ok' in user) return user;
       // The code is checked, not spent: its attempt is not one of the failures.
-      await giveBackAttempt(rateLimits, failuresKey(email));
+      await giveBack(keys);
       if (totpUnreadable(user)) return unreadable;
       if (user.totp.state === 'on') return { ok: true, next: 'totp' };
       const secret = await pendingSecret(user);
@@ -270,12 +328,13 @@ export function createAdminSignIn({
       };
     },
 
-    async signIn(given, code, factor) {
+    async signIn(given, code, factor, ip) {
       const email = normalized(given);
-      const user = await withCode(email, code);
+      const keys = failureKeysOf(email, ip);
+      const user = await withCode(email, code, keys);
       if ('ok' in user) return user;
       if (totpUnreadable(user)) {
-        await giveBackAttempt(rateLimits, failuresKey(email));
+        await giveBack(keys);
         return unreadable;
       }
       const now = clock.now();
@@ -284,8 +343,8 @@ export function createAdminSignIn({
           ? await spendTotp(user, factor.totp, now)
           : user.totp.state === 'on' &&
             (await store.spendRecoveryCode(user.id, hash(factor.recoveryCode.trim()), now));
-      if (!passed) return failed(email);
-      await clearFailures(rateLimits, failuresKey(email));
+      if (!passed) return failed(keys);
+      await clear(keys);
       await store.deleteSignInCode(email);
       if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
       const token = letters(40);
@@ -327,14 +386,14 @@ export function createAdminSignIn({
 
     async confirmTotp(given, totp) {
       const email = normalized(given);
-      const key = confirmsKey(email);
-      const blocked = await takeAttempt(rateLimits, key, attemptLimit());
+      const keys = [{ key: confirmsKey(email), attempts: ATTEMPTS }];
+      const blocked = await takeAttempts(keys);
       if (blocked !== undefined) return blocked;
       const user = await store.adminUserByEmail(email);
       if (user === undefined || !(await spendTotp(user, totp, clock.now()))) {
-        return failed(email, key);
+        return failed(keys);
       }
-      await clearFailures(rateLimits, key);
+      await clear(keys);
       return { ok: true };
     },
 

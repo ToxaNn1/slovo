@@ -40,8 +40,8 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
       return { sent: true as const };
     }),
 
-    verifyCode: os.verifyCode.handler(async ({ input, errors }) => {
-      const result = await signIn.verifyCode(input.email, input.code);
+    verifyCode: os.verifyCode.handler(async ({ context, input, errors }) => {
+      const result = await signIn.verifyCode(input.email, input.code, context.ip);
       if (!result.ok) refused(result, errors);
       return result.next === 'totp'
         ? { next: 'totp' as const }
@@ -54,7 +54,7 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
     }),
 
     signIn: os.signIn.handler(async ({ context, input, errors }) => {
-      const result = await signIn.signIn(input.email, input.code, input.factor);
+      const result = await signIn.signIn(input.email, input.code, input.factor, context.ip);
       if (!result.ok) refused(result, errors);
       context.resHeaders?.append('set-cookie', cookie(result.token, COOKIE_MAX_AGE_SECONDS));
       return { email: result.email, role: result.role };
