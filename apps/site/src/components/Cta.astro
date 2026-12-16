@@ -1,5 +1,5 @@
 ---
-import { APP_STORE_URL } from '../site-path';
+import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
 import LetterTiles, { type Tile } from './LetterTiles.astro';
 import Mascot from './Mascot.astro';
@@ -34,7 +34,7 @@ const tiles: Tile[] = [
         слово.
       </h2>
       <div class="flex items-center gap-5">
-        <AppStoreBadge href={APP_STORE_URL} />
+        <AppStoreBadge href={appStoreLink('site_cta')} />
         <!-- On a computer the reader scans the code with the phone; on a phone the button is enough. -->
         <img
           src={`${base}app-store-qr.svg`}

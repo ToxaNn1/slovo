@@ -12,32 +12,56 @@ import Promo from '../components/Promo.astro';
 import Screens from '../components/Screens.astro';
 import WordOfDay from '../components/WordOfDay.astro';
 import Base from '../layouts/Base.astro';
+import { faqItems, faqPage } from '../faq';
 import { jsonLd } from '../json-ld';
+import { APP_STORE_URL } from '../site-path';
+import { siteWords } from '../site-words';
 
-const description = 'Спочатку було слово. Потім його забули. Повертаємо.';
-// Who the site belongs to, for search engines.
+const { words } = await siteWords();
+const title = 'SLOVO — рідкісні українські слова щодня | iPhone';
+// One sentence that says what SLOVO is, for search results and AI answers alike.
+const description =
+  'SLOVO — безкоштовний застосунок для iPhone: рідкісні українські слова щодня з тлумаченням, наголосом і прикладом. Стрічка, слово дня, кросворд та ігри.';
+const home = 'https://slovoapp.org/';
+// Who the site belongs to, the app it offers and the FAQ, for search engines.
+// The app is free for good (owner, 03.12): its offer is a price of 0 and nothing else.
 const structuredData = jsonLd({
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'Organization',
       name: 'SLOVO',
-      url: 'https://slovoapp.org/',
-      logo: 'https://slovoapp.org/og.png',
+      url: home,
+      logo: 'https://slovoapp.org/icon-512.png',
+      sameAs: ['https://instagram.com/slovoapp_official', 'https://tiktok.com/@slovoapp_official'],
     },
-    { '@type': 'WebSite', name: 'SLOVO', url: 'https://slovoapp.org/', inLanguage: 'uk' },
+    { '@type': 'WebSite', name: 'SLOVO', url: home, inLanguage: 'uk' },
+    {
+      '@type': 'MobileApplication',
+      name: 'SLOVO',
+      description,
+      operatingSystem: 'iOS',
+      applicationCategory: 'EducationalApplication',
+      inLanguage: 'uk',
+      url: home,
+      downloadUrl: APP_STORE_URL,
+      installUrl: APP_STORE_URL,
+      image: 'https://slovoapp.org/icon-512.png',
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'UAH' },
+    },
+    faqPage(faqItems(words.length)),
   ],
 });
 ---
 
 <Base
-  title="SLOVO — Тримай слово."
-  description="Рідкісні українські слова щодня: стрічка, слово дня, кросворд та ігри. Спочатку було слово. Потім його забули. Повертаємо."
+  title={title}
+  description={description}
+  social={{ title, description: 'Спочатку було слово. Потім його забули. Повертаємо.' }}
+  skipTo="#top"
   lang="uk"
 >
   <Fragment slot="head">
-    <meta property="og:title" content="SLOVO — Тримай слово." />
-    <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <script type="application/ld+json" set:html={structuredData} />
   </Fragment>
