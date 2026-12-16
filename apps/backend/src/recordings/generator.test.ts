@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { engineGenerator, scriptGenerator, type RecordingGenerator } from './generator';
 
@@ -68,7 +68,7 @@ ${STUB}`,
 ${STUB}`,
     );
     const lines: string[] = [];
-    process.env.DATABASE_URL = 'postgres://secret';
+    vi.stubEnv('DATABASE_URL', 'postgres://secret');
     try {
       const generator = scriptGenerator({
         command: [process.execPath, environment],
@@ -77,7 +77,7 @@ ${STUB}`,
       });
       await generator.record([{ voice: 'oksana', text: 'обру́ч' }]);
     } finally {
-      delete process.env.DATABASE_URL;
+      vi.unstubAllEnvs();
     }
     const names =
       lines

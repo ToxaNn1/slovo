@@ -83,7 +83,7 @@ export interface SourcePagesPorts {
 export const NETWORK_PORTS: SourcePagesPorts = {
   fetch: (url, init) => fetch(url, init),
   resolve: async (hostname) =>
-    (await lookup(hostname, { all: true, verbatim: true })).map(({ address }) => address),
+    (await lookup(hostname, { all: true, order: 'verbatim' })).map(({ address }) => address),
   clock: { now: () => new Date() },
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
