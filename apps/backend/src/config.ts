@@ -228,7 +228,10 @@ const ServerVariablesSchema = z.object({
   // «Студія» Anthropic API key; the shared Telegram group the bot posts to
   // (TELEGRAM_BOT_TOKEN's bot); the `studio-render` service and its shared
   // secret, both or neither (neither: every Render is made in the browser);
-  // and the studio's host, studio.slovoapp.org unless set.
+  // and the studio's host, studio.slovoapp.org unless set. STUDIO_ENABLED
+  // switches it on or off with its variables set; unset, it is off in
+  // production (the studio is postponed) and on elsewhere.
+  STUDIO_ENABLED: unsetWhenEmpty(z.enum(['true', 'false'])),
   STUDIO_PASSWORD_HASH: unsetWhenEmpty(
     z.string().regex(STUDIO_HASH_PATTERN, 'must be a hash of pnpm --filter backend studio:hash'),
   ),
@@ -279,16 +282,22 @@ function refineStudio(variables: StudioVariables, context: z.RefinementCtx): voi
   }
 }
 
+/** Whether the studio is mounted: as STUDIO_ENABLED says, else everywhere but production. */
+function studioEnabled(STUDIO_ENABLED: 'true' | 'false' | undefined, NODE_ENV: string): boolean {
+  return STUDIO_ENABLED === undefined ? NODE_ENV !== 'production' : STUDIO_ENABLED === 'true';
+}
+
 /** The studio's settings, or none while it is off. */
 function studioOf({
+  enabled,
   STUDIO_PASSWORD_HASH,
   STUDIO_ANTHROPIC_API_KEY,
   STUDIO_TELEGRAM_GROUP_ID,
   STUDIO_RENDER_URL,
   STUDIO_RENDER_SECRET,
   STUDIO_HOST,
-}: StudioVariables & { STUDIO_HOST: string }) {
-  if (STUDIO_PASSWORD_HASH === undefined || STUDIO_ANTHROPIC_API_KEY === undefined)
+}: StudioVariables & { enabled: boolean; STUDIO_HOST: string }) {
+  if (!enabled || STUDIO_PASSWORD_HASH === undefined || STUDIO_ANTHROPIC_API_KEY === undefined)
     return undefined;
   return {
     host: STUDIO_HOST,
@@ -503,7 +512,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
   refineR2(variables, context);
 }).transform(
   ({
-    NODE_ENV: _environment,
+    NODE_ENV,
     ZEPTOMAIL_API_URL,
     ZEPTOMAIL_TOKEN,
     MAILPIT_URL,
@@ -524,6 +533,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     APPLE_TEAM_ID,
     APPLE_KEY_ID,
     APPLE_PRIVATE_KEY,
+    STUDIO_ENABLED,
     STUDIO_PASSWORD_HASH,
     STUDIO_ANTHROPIC_API_KEY,
     STUDIO_TELEGRAM_GROUP_ID,
@@ -534,6 +544,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
   }) => ({
     ...rest,
     studio: studioOf({
+      enabled: studioEnabled(STUDIO_ENABLED, NODE_ENV),
       STUDIO_PASSWORD_HASH,
       STUDIO_ANTHROPIC_API_KEY,
       STUDIO_TELEGRAM_GROUP_ID,

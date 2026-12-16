@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { request as httpRequest } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Writable } from 'node:stream';
@@ -664,6 +665,76 @@ describe('the variables documents', () => {
   });
 });
 
+/** What a production backend needs to start, with the studio's variables set too. */
+const PRODUCTION_WITH_STUDIO = {
+  ...VALID_ENV,
+  PORT: '0',
+  NODE_ENV: 'production',
+  ZEPTOMAIL_TOKEN: 'a-send-mail-token',
+  MAIL_FROM: 'no-reply@example.com',
+  MEDIA_BASE: 'https://media.example.com',
+  R2_ACCOUNT_ID: 'account',
+  R2_BUCKET: 'media',
+  R2_ACCESS_KEY_ID: 'key',
+  R2_SECRET_ACCESS_KEY: 'secret',
+  TRUSTED_PROXY_HOPS: '1',
+  STUDIO_PASSWORD_HASH: TEST_STUDIO_PASSWORD_HASH,
+  STUDIO_ANTHROPIC_API_KEY: 'a-studio-key',
+};
+
+/** The status a running backend answers a request to the studio's host with. */
+async function studioStatus(
+  server: ReturnType<typeof runServer>,
+  method: string,
+  path: string,
+): Promise<number | undefined> {
+  await server.listening;
+  const port = /"port":(\d+)/.exec(server.output().stdout)?.[1];
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(
+      { port: Number(port), path, method, headers: { host: 'studio.slovoapp.org' } },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      },
+    );
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+describe('the studio switch of the running backend', () => {
+  it('mounts no studio in production, though its variables are set: its pages and render callback answer 404', async () => {
+    const server = runServer({ ...PRODUCTION_WITH_STUDIO, DATABASE_URL: testDatabaseUrl() });
+
+    expect(await studioStatus(server, 'GET', '/')).toBe(404);
+    expect(await studioStatus(server, 'POST', '/api/render-callback')).toBe(404);
+    expect(await studioStatus(server, 'POST', '/api/session')).toBe(404);
+  });
+
+  it('mounts the studio in production only when STUDIO_ENABLED says so', async () => {
+    const server = runServer({
+      ...PRODUCTION_WITH_STUDIO,
+      DATABASE_URL: testDatabaseUrl(),
+      STUDIO_ENABLED: 'true',
+    });
+
+    // The studio's own guard refuses a write without its header: it is mounted.
+    expect(await studioStatus(server, 'POST', '/api/render-callback')).toBe(403);
+  });
+
+  it('mounts the studio in development', async () => {
+    const server = runServer({
+      ...PRODUCTION_WITH_STUDIO,
+      DATABASE_URL: testDatabaseUrl(),
+      NODE_ENV: 'development',
+    });
+
+    // The studio's own guard refuses a write without its header: it is mounted.
+    expect(await studioStatus(server, 'POST', '/api/render-callback')).toBe(403);
+  });
+});
+
 describe('the test harness', () => {
   it('asks to start Docker when Postgres is not reachable', async () => {
     await expect(createTestDatabase(DOWN_DATABASE_URL)).rejects.toThrow(/Start Docker Desktop/);
@@ -708,6 +779,31 @@ describe('the studio variables', () => {
         secret: 'x'.repeat(32),
       },
     );
+  });
+
+  it('stay off in production unless STUDIO_ENABLED is true', () => {
+    const production = PRODUCTION_WITH_STUDIO;
+    expect(ServerConfigSchema.parse(production).studio).toBeUndefined();
+    expect(
+      ServerConfigSchema.parse({ ...production, STUDIO_ENABLED: 'false' }).studio,
+    ).toBeUndefined();
+    expect(
+      ServerConfigSchema.parse({ ...production, STUDIO_ENABLED: 'true' }).studio,
+    ).toBeDefined();
+  });
+
+  it('are off in development and tests when STUDIO_ENABLED is false', () => {
+    expect(
+      ServerConfigSchema.parse({ ...VALID_ENV, ...studio, STUDIO_ENABLED: 'false' }).studio,
+    ).toBeUndefined();
+    expect(
+      ServerConfigSchema.parse({ ...VALID_ENV, ...studio, NODE_ENV: 'test', STUDIO_ENABLED: '' })
+        .studio,
+    ).toBeDefined();
+  });
+
+  it('refuse a STUDIO_ENABLED that is neither true nor false', () => {
+    expect(issues({ ...studio, STUDIO_ENABLED: 'yes' })).toEqual(['STUDIO_ENABLED']);
   });
 
   it('refuse a half-set studio', () => {
