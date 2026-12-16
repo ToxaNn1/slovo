@@ -87,13 +87,13 @@ You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulat
 
    ```sh
    cd apps/mobile
-   npx eas-cli build -p ios --profile development-simulator
+   pnpm exec eas build -p ios --profile development-simulator
    ```
 
    When the build is done, install the latest one on the booted simulator:
 
    ```sh
-   npx eas-cli build:run -p ios --latest --profile development-simulator
+   pnpm exec eas build:run -p ios --latest --profile development-simulator
    ```
 
    To install a build by hand instead, download its `.tar.gz` from the EAS dashboard, unpack it and run `xcrun simctl install booted SLOVO.app`.

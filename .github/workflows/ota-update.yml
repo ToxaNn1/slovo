@@ -60,7 +60,6 @@ concurrency:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
-  EAS_CLI: eas-cli@24.13.0
   EAS_ENVIRONMENT: production
   ACTION: ${{ inputs.action }}
   CHANNEL: ${{ inputs.channel }}
@@ -117,7 +116,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx --yes "$EAS_CLI" update:edit "$UPDATE_GROUP" --rollout-percentage "$ROLLOUT" --non-interactive
+          pnpm exec eas update:edit "$UPDATE_GROUP" --rollout-percentage "$ROLLOUT" --non-interactive
           echo "Update group \`$UPDATE_GROUP\` now reaches $ROLLOUT% of its channel." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Read the production Deployment's address
@@ -127,7 +126,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx --yes "$EAS_CLI" env:exec "$EAS_ENVIRONMENT" \
+          pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
             'printf "%s" "$EXPO_PUBLIC_SLOVO_API_URL" > "$RUNNER_TEMP/production-address"' \
             --non-interactive
           echo "PRODUCTION_ADDRESS=$(cat "$RUNNER_TEMP/production-address")" >> "$GITHUB_ENV"
@@ -148,7 +147,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ADDRESS: ${{ steps.plan.outputs.address }}
         run: |
-          npx --yes "$EAS_CLI" env:exec "$EAS_ENVIRONMENT" \
+          pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
             'env -u EXPO_TOKEN EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" pnpm --dir ../.. build:pack' \
             --non-interactive
 
@@ -183,16 +182,16 @@ jobs:
           # The update reaches only builds of its runtime version, so it must
           # match the newest finished iOS build on the channel; otherwise
           # nothing is published.
-          build=$(npx --yes "$EAS_CLI" build:list --platform ios --channel "$CHANNEL" \
+          build=$(pnpm exec eas build:list --platform ios --channel "$CHANNEL" \
             --status finished --limit 1 --json --non-interactive 2>/dev/null \
             | jq -r '.[0].runtime.version // empty')
           if [[ "$PRODUCTION" == "true" ]]; then
-            fingerprint=$(npx --yes "$EAS_CLI" fingerprint:generate --platform ios \
+            fingerprint=$(pnpm exec eas fingerprint:generate --platform ios \
               --environment "$EAS_ENVIRONMENT" --json 2>/dev/null)
           else
-            fingerprint=$(npx --yes "$EAS_CLI" env:exec "$EAS_ENVIRONMENT" \
+            fingerprint=$(pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
               'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
-                npx --yes "$EAS_CLI" fingerprint:generate --platform ios --json' \
+                pnpm exec eas fingerprint:generate --platform ios --json' \
               --non-interactive 2>/dev/null)
           fi
           # eas-cli prints a line on the loaded variables before the JSON.
@@ -203,7 +202,7 @@ jobs:
           fi
           echo "Runtime version $fingerprint matches the newest iOS build on $CHANNEL."
           if [[ "$PRODUCTION" == "true" ]]; then
-            npx --yes "$EAS_CLI" update \
+            pnpm exec eas update \
               --channel "$CHANNEL" \
               --platform ios \
               --message "$MESSAGE" \
@@ -213,9 +212,9 @@ jobs:
               --json > "$RUNNER_TEMP/update.json"
           else
             export MESSAGE="$MESSAGE $STAGING_MARK$ADDRESS]"
-            npx --yes "$EAS_CLI" env:exec "$EAS_ENVIRONMENT" \
+            pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
               'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
-                npx --yes "$EAS_CLI" update \
+                pnpm exec eas update \
                   --channel "$CHANNEL" \
                   --platform ios \
                   --message "$MESSAGE" \
@@ -269,7 +268,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx --yes "$EAS_CLI" update:view "$UPDATE_GROUP" --json > "$RUNNER_TEMP/source.json"
+          pnpm exec eas update:view "$UPDATE_GROUP" --json > "$RUNNER_TEMP/source.json"
           if ! jq -e 'length > 0 and all(.[]; .branch == "beta")' "$RUNNER_TEMP/source.json" > /dev/null; then
             echo "::error::The update group $UPDATE_GROUP is not on the channel beta"
             exit 1
@@ -284,7 +283,7 @@ jobs:
           fi
           # The group reaches only production builds of its runtime version.
           runtime=$(jq -r '.[0].runtimeVersion' "$RUNNER_TEMP/source.json")
-          build=$(npx --yes "$EAS_CLI" build:list --platform ios --channel production \
+          build=$(pnpm exec eas build:list --platform ios --channel production \
             --status finished --limit 1 --json --non-interactive 2>/dev/null \
             | jq -r '.[0].runtime.version // empty')
           if [[ -z "$build" || "$runtime" != "$build" ]]; then
@@ -297,7 +296,7 @@ jobs:
           if [[ "$((10#$ROLLOUT))" != "100" ]]; then
             rollout_flag=(--rollout-percentage "$((10#$ROLLOUT))")
           fi
-          npx --yes "$EAS_CLI" update:republish \
+          pnpm exec eas update:republish \
             --group "$UPDATE_GROUP" \
             --destination-channel production \
             --platform ios \
