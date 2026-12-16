@@ -53,6 +53,7 @@ describe('the alert thresholds', () => {
       health: { up: () => Promise.resolve(true) },
       batches: { open: () => Promise.resolve([]) },
       usage: { all: () => Promise.resolve([]) },
+      growth: { newAccounts: () => Promise.resolve(0), databaseBytes: () => Promise.resolve(0) },
       editionIds: ['uk'],
       // 05:00 Kyiv: before the digest.
       clock: { now: () => new Date('2026-11-20T03:00:00Z') },

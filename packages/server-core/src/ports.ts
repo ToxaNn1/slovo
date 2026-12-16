@@ -714,6 +714,14 @@ export interface KeptRecord extends RecordChange {
   readonly sequence: number;
 }
 
+/** What an Account would keep in Sync with a push, for its limits. */
+export interface RecordsKept {
+  /** The records of the Account in the Edition, a tombstone not one. */
+  readonly records: number;
+  /** The bytes of the Account's values in every Edition, before the push and with it. */
+  readonly bytes: { readonly before: number; readonly after: number };
+}
+
 /**
  * The records of every Account's user state, per Edition (Postgres in the
  * backend). It keeps them without reading their keys or values (ADR 0041).
@@ -727,11 +735,13 @@ export interface UserRecords {
    * never misses a record kept below it. Each key comes once. An Account
    * deleted meanwhile keeps nothing.
    *
-   * It keeps nothing and answers the refusal when `refuse`, given how many
-   * records the Account would keep in the Edition with the changes, a
-   * tombstone not one, names one: a change that would not be kept counts for
-   * nothing. The count and the changes kept come in the same transaction, and
-   * no other push of the Account comes between them.
+   * It keeps nothing and answers the refusal when `refuse` names one, given
+   * how many records the Account would keep in the Edition with the changes,
+   * a tombstone not one, and the bytes of the values the Account keeps in
+   * every Edition before and with them, each as Postgres writes its JSON in
+   * UTF-8, a tombstone none: a change that would not be kept counts for
+   * nothing. The counts and the changes kept come in the same transaction,
+   * and no other push of the Account comes between them.
    *
    * Of the Account's tombstones in the Edition it keeps the `tombstonesKept`
    * latest by sequence, and deletes the rest for good (ADR 0205).
@@ -740,7 +750,7 @@ export interface UserRecords {
     accountId: string,
     editionId: string,
     changes: readonly RecordChange[],
-    refuse: (records: number) => Refusal | undefined,
+    refuse: (kept: RecordsKept) => Refusal | undefined,
     tombstonesKept: number,
   ): Promise<Refusal | undefined>;
   /** At most `limit` records of the Account in the Edition kept after the sequence number, in sequence order. */

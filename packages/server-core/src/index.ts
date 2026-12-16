@@ -142,6 +142,7 @@ export {
   type Random,
   type RateLimits,
   type RecordChange,
+  type RecordsKept,
   type SwitchRuleStore,
   type SignedIn,
   type SignInCounts,
@@ -152,6 +153,7 @@ export {
 } from './ports';
 export {
   ALERT_THRESHOLD_DEFAULTS,
+  GROWTH_THRESHOLDS,
   createAlertSettings,
   thresholdsOf,
   type Alert,
@@ -172,6 +174,7 @@ export {
   type Monitor,
   type OpenBatch,
   type OpenBatches,
+  type Growth,
 } from './admin/monitor';
 export {
   createAdminAccess,

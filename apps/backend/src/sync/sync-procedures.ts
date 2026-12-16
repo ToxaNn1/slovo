@@ -28,7 +28,9 @@ export function syncProcedures(sync: Sync, accounts: Accounts) {
           throw errors.TOO_MANY_REQUESTS();
         case 'too-large':
           throw errors.BAD_REQUEST();
+        // The device keeps what it has either way, so one answer tells it the Account is full.
         case 'too-many-records':
+        case 'too-many-bytes':
           throw errors.TOO_MANY_RECORDS();
       }
     }),
