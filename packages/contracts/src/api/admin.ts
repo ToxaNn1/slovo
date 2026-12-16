@@ -1835,7 +1835,7 @@ export const adminContract = {
       path: '/admin/sign-in',
       summary: 'Signs in with the emailed code and a TOTP or a recovery code',
       description:
-        'Sets the admin session cookie. A recovery code signs in once, in place of the TOTP.',
+        'Sets the admin session cookie. A recovery code signs in once, in place of the TOTP. An Admin user whose recovery codes were derived from the TOTP secret gets new random ones, answered this once.',
       tags: ['admin'],
     })
     .errors(SIGN_IN_ERRORS)
@@ -1849,7 +1849,12 @@ export const adminContract = {
         ]),
       }),
     )
-    .output(SignedInAdminSchema),
+    .output(
+      SignedInAdminSchema.extend({
+        /** New recovery codes, shown this once, in place of the ones derived from the TOTP secret. */
+        recoveryCodes: z.array(z.string()).optional(),
+      }),
+    ),
 
   me: procedure
     .route({

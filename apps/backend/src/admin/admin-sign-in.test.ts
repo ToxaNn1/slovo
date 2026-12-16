@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { eq } from 'drizzle-orm';
 
-import { adminUsers } from '../database/schema';
+import { adminUsers, recoveryCodes } from '../database/schema';
 import { systemRandom } from '../random';
 import { adminCommandDeps, adminHeaders, passTime, signedInAdmin, testApp } from '../test-support';
 import { runAdminCommand } from './admin-command';
@@ -40,6 +40,26 @@ async function signInAgain(
     headers: { 'content-type': 'application/json', ...adminHeaders() },
     body: JSON.stringify({ email, code, factor }),
   });
+}
+
+/**
+ * The recovery codes the TOTP secret used to answer before #2737: ten letters
+ * of its HMAC each, which anyone holding the secret could work out.
+ */
+function codesDerivedFrom(secret: string): string[] {
+  const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = Array.from(secret.toUpperCase())
+    .map((letter) => BASE32.indexOf(letter).toString(2).padStart(5, '0'))
+    .join('');
+  const key = Uint8Array.from({ length: Math.floor(bits.length / 8) }, (_, i) =>
+    parseInt(bits.slice(i * 8, i * 8 + 8), 2),
+  );
+  const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+  return Array.from({ length: 10 }, (_, index) =>
+    Array.from(hmacSha1(key, new TextEncoder().encode(`recovery:${String(index)}`)).slice(0, 10))
+      .map((byte) => alphabet.charAt(byte % alphabet.length))
+      .join(''),
+  );
 }
 
 describe('the admin sign-in', () => {
@@ -98,6 +118,73 @@ describe('the admin sign-in', () => {
     const [recoveryCode] = enrolment.recoveryCodes;
     if (recoveryCode === undefined) throw new Error('no recovery code shown');
 
+    expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
+      200,
+    );
+    expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
+      401,
+    );
+  });
+
+  it('takes no recovery code worked out from the TOTP secret', async () => {
+    const backend = await adminOn();
+    const { email, enrolment } = await signedInAdmin(backend, 'admin');
+    const derived = codesDerivedFrom(enrolment.secret);
+
+    expect(enrolment.recoveryCodes.filter((code) => derived.includes(code))).toEqual([]);
+    for (const recoveryCode of derived.slice(0, 2)) {
+      expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
+        401,
+      );
+    }
+  });
+
+  it('keeps the recovery codes by hash only', async () => {
+    const backend = await adminOn();
+    const { email, enrolment } = await signedInAdmin(backend, 'admin');
+    const [user] = await backend.database.db
+      .select({ id: adminUsers.id })
+      .from(adminUsers)
+      .where(eq(adminUsers.email, email));
+    const kept = await backend.database.db
+      .select({ codeHash: recoveryCodes.codeHash })
+      .from(recoveryCodes)
+      .where(eq(recoveryCodes.adminUserId, user?.id ?? ''));
+
+    expect(kept.map(({ codeHash }) => codeHash).sort()).toEqual(
+      enrolment.recoveryCodes.map((code) => hashToken(code)).sort(),
+    );
+  });
+
+  it('gives an Admin user with the old derived codes new ones at the next TOTP sign-in, shown once', async () => {
+    const backend = await adminOn();
+    const { email, enrolment } = await signedInAdmin(backend, 'admin');
+    const [user] = await backend.database.db
+      .update(adminUsers)
+      .set({ recoveryCodesRandom: false })
+      .where(eq(adminUsers.email, email))
+      .returning({ id: adminUsers.id });
+    if (user === undefined) throw new Error('no Admin user');
+    const derived = codesDerivedFrom(enrolment.secret);
+    await backend.database.db.delete(recoveryCodes).where(eq(recoveryCodes.adminUserId, user.id));
+    await backend.database.db
+      .insert(recoveryCodes)
+      .values(derived.map((code) => ({ codeHash: hashToken(code), adminUserId: user.id })));
+    const [old] = derived;
+    if (old === undefined) throw new Error('no derived code');
+
+    expect(
+      (await signInAgain(backend, email, { kind: 'recovery', recoveryCode: old })).status,
+    ).toBe(401);
+    const totp = (at: number) => totpOf(hmacSha1, enrolment.secret, new Date(Date.now() + at));
+    const signedIn = await signInAgain(backend, email, { kind: 'totp', totp: totp(30_000) });
+    expect(signedIn.status).toBe(200);
+    const { recoveryCodes: fresh } = (await signedIn.json()) as { recoveryCodes?: string[] };
+    expect(fresh).toHaveLength(10);
+    expect(fresh?.filter((code) => derived.includes(code))).toEqual([]);
+    const later = await signInAgain(backend, email, { kind: 'totp', totp: totp(60_000) });
+    expect(await later.json()).not.toHaveProperty('recoveryCodes');
+    const recoveryCode = fresh?.[0] ?? '';
     expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
       200,
     );
@@ -213,7 +300,7 @@ describe('the admin sign-in', () => {
     expect(sent()).toBe(before);
   });
 
-  it('answers the TOTP set-up it showed again to a repeated request, which then signs in', async () => {
+  it('answers the TOTP set-up it showed again to a repeated request with new recovery codes, the last of which sign in', async () => {
     const backend = await adminOn();
     const email = `admin-${randomUUID()}@example.com`;
     await createAdminStore(backend.database).addAdminUser({
@@ -223,17 +310,26 @@ describe('the admin sign-in', () => {
     });
     await backend.anonymous.admin.requestCode({ email });
     const code = backend.mailer.codeSentTo(email);
-    const verify = () => backend.anonymous.admin.verifyCode({ email, code });
+    const verify = async () => {
+      const shown = await backend.anonymous.admin.verifyCode({ email, code });
+      if (shown.next !== 'enrol') throw new Error('no TOTP set-up shown');
+      return shown;
+    };
 
     const together = await Promise.all([verify(), verify()]);
     const again = await verify();
 
-    expect(together[0]).toMatchObject({ next: 'enrol' });
-    expect(together[1]).toEqual(together[0]);
-    expect(again).toEqual(together[0]);
-    if (again.next !== 'enrol') throw new Error('no TOTP set-up shown');
+    expect(together[1].secret).toBe(together[0].secret);
+    expect(again.secret).toBe(together[0].secret);
+    expect(again.otpauthUrl).toBe(together[0].otpauthUrl);
+    expect(again.recoveryCodes).toHaveLength(10);
+    expect(
+      again.recoveryCodes.filter((shown) => together[0].recoveryCodes.includes(shown)),
+    ).toEqual([]);
     const [recoveryCode] = again.recoveryCodes;
-    if (recoveryCode === undefined) throw new Error('no recovery code shown');
+    const [earlier] = together[0].recoveryCodes;
+    if (recoveryCode === undefined || earlier === undefined)
+      throw new Error('no recovery code shown');
     const signIn = await backend.request('/v1/admin/sign-in', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...adminHeaders() },
@@ -244,6 +340,10 @@ describe('the admin sign-in', () => {
       }),
     });
     expect(signIn.status).toBe(200);
+    expect(await signIn.json()).not.toHaveProperty('recoveryCodes');
+    expect(
+      (await signInAgain(backend, email, { kind: 'recovery', recoveryCode: earlier })).status,
+    ).toBe(401);
     expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
       200,
     );

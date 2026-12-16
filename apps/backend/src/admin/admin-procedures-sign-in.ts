@@ -57,7 +57,11 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
       const result = await signIn.signIn(input.email, input.code, input.factor);
       if (!result.ok) refused(result, errors);
       context.resHeaders?.append('set-cookie', cookie(result.token, COOKIE_MAX_AGE_SECONDS));
-      return { email: result.email, role: result.role };
+      return {
+        email: result.email,
+        role: result.role,
+        ...(result.recoveryCodes === undefined ? {} : { recoveryCodes: [...result.recoveryCodes] }),
+      };
     }),
 
     me: os.me.handler(({ context }) => {

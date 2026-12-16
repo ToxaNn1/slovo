@@ -23,7 +23,16 @@ export type AdminRole = 'owner' | 'admin';
 export type AdminTotp =
   | { readonly state: 'none' }
   | { readonly state: 'pending'; readonly sealedSecret: string }
-  | { readonly state: 'on'; readonly sealedSecret: string };
+  | {
+      readonly state: 'on';
+      readonly sealedSecret: string;
+      /**
+       * The recovery codes in force: `random` ones drawn at enrolment, or the
+       * `derived` ones made from the TOTP secret before #2737, which no longer
+       * sign in and give way to random ones at the next TOTP sign-in.
+       */
+      readonly recoveryCodes: 'random' | 'derived';
+    };
 
 /** Seals a secret the store keeps, and opens it again. */
 export interface SecretVault {
@@ -66,6 +75,16 @@ export interface AdminStore {
   setPendingTotp(
     adminUserId: string,
     replacing: string | null,
+    sealedSecret: string,
+    recoveryCodeHashes: readonly string[],
+  ): Promise<boolean>;
+  /**
+   * Sets new random recovery codes by hash in place of all the user's codes,
+   * while the user's sealed secret is still `sealedSecret`; `false`, setting
+   * nothing, when it is not.
+   */
+  replaceRecoveryCodes(
+    adminUserId: string,
     sealedSecret: string,
     recoveryCodeHashes: readonly string[],
   ): Promise<boolean>;

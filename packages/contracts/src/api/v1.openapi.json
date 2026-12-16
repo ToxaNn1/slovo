@@ -2543,7 +2543,7 @@
       "post": {
         "operationId": "admin.signIn",
         "summary": "Signs in with the emailed code and a TOTP or a recovery code",
-        "description": "Sets the admin session cookie. A recovery code signs in once, in place of the TOTP.",
+        "description": "Sets the admin session cookie. A recovery code signs in once, in place of the TOTP. An Admin user whose recovery codes were derived from the TOTP secret gets new random ones, answered this once.",
         "tags": [
           "admin"
         ],
@@ -2631,6 +2631,12 @@
                         "admin"
                       ],
                       "type": "string"
+                    },
+                    "recoveryCodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [

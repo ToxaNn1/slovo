@@ -35,6 +35,9 @@ function useMe() {
       }
     },
     retry: false,
+    // Without a session the sign-in stays put when the window regains focus:
+    // it may be showing new recovery codes that would otherwise vanish.
+    refetchOnWindowFocus: (query) => query.state.data !== null,
   });
 }
 
