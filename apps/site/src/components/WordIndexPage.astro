@@ -5,7 +5,7 @@ import Footer from './Footer.astro';
 import Header from './Header.astro';
 import WordSearch from './WordSearch.astro';
 import Base from '../layouts/Base.astro';
-import { jsonLd } from '../json-ld';
+import { inlineJson } from '../inline-json';
 import { sitePath } from '../site-path';
 
 /** A page that lists Words: the index of all Words, one Category's or one letter's. */
@@ -23,7 +23,7 @@ interface Props {
 
 const { title, heading, lead, description, path, crumbs, words, pathOf } = Astro.props;
 const home = new URL('/', Astro.site).href;
-const structuredData = jsonLd({
+const structuredData = inlineJson({
   '@context': 'https://schema.org',
   '@graph': [
     {
