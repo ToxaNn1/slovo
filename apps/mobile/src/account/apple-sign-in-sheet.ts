@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { AppleSignInSheet } from '@slovo/core';
 
 /** What the sheet uses of Expo's Apple authentication module. */
@@ -29,19 +31,32 @@ function isCancelled(error: unknown): boolean {
  * A dismissed sheet is cancelled; any other failure, or a sign-in without an
  * identity token, is unexpected: Apple's module tells a lost network from
  * nothing else. Apple keeps nothing on the device for SLOVO to forget.
+ * Every sign-in makes a fresh nonce from `newNonce`, hands Apple its SHA-256
+ * in hex, which Apple puts in the token, and answers the raw nonce with the
+ * token for the backend to check against it (#2736).
  * Before an Account with Apple is deleted it shows the sheet again, asking
  * for nothing, for the fresh authorization code the backend revokes with.
  */
-export function createAppleSignInSheet(module: AppleAuthenticationModule): AppleSignInSheet {
+export function createAppleSignInSheet(
+  module: AppleAuthenticationModule,
+  {
+    newNonce,
+  }: {
+    /** A fresh, unguessable nonce: the device's cryptographic randomness. */
+    readonly newNonce: () => string;
+  },
+): AppleSignInSheet {
   return {
     async signIn() {
       try {
+        const nonce = newNonce();
         const { identityToken } = await module.signInAsync({
           requestedScopes: [module.AppleAuthenticationScope.EMAIL],
+          nonce: bytesToHex(sha256(utf8ToBytes(nonce))),
         });
         return identityToken === null
           ? { ok: false, reason: 'unexpected' }
-          : { ok: true, idToken: identityToken };
+          : { ok: true, idToken: identityToken, nonce };
       } catch (error) {
         return { ok: false, reason: isCancelled(error) ? 'cancelled' : 'unexpected' };
       }
