@@ -7,6 +7,7 @@ import '../styles/global.css';
 // fetched with the page, so the heading never shows in a stand-in font first.
 import wordFont from '@fontsource-variable/unbounded/files/unbounded-cyrillic-wght-normal.woff2?url';
 
+import InAppHint from '../components/InAppHint.astro';
 import { landingEdition } from '../landing-edition';
 import { APP_STORE_ID } from '../site-path';
 import { themeVariables } from '../theme';
@@ -104,8 +105,18 @@ const ogImage = new URL('/og.png', Astro.site).href;
                 ? 'dark'
                 : 'light';
         };
+        // TikTok's own browser, which cannot open the App Store (InAppHint.astro).
+        const markInApp = () => {
+          if (/BytedanceWebview|musical_ly|TikTok/i.test(navigator.userAgent)) {
+            document.documentElement.dataset.inapp = 'tiktok';
+          }
+        };
         apply();
-        document.addEventListener('astro:after-swap', apply);
+        markInApp();
+        document.addEventListener('astro:after-swap', () => {
+          apply();
+          markInApp();
+        });
       })();
     </script>
     <!-- Links between the site's pages swap the page in place and cross-fade, no reload. -->
@@ -119,6 +130,7 @@ const ogImage = new URL('/og.png', Astro.site).href;
     >
       Перейти до змісту
     </a>
+    <InAppHint />
     <slot />
   </body>
 </html>
