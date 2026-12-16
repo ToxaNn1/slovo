@@ -10,6 +10,7 @@ import { adminUsers, recoveryCodes } from '../database/schema';
 import { systemRandom } from '../random';
 import {
   adminCommandDeps,
+  adminCookieOf,
   adminHeaders,
   newIp,
   passTime,
@@ -163,7 +164,7 @@ describe('the admin sign-in', () => {
     );
   });
 
-  it('gives an Admin user with the old derived codes new ones at the next TOTP sign-in, shown once', async () => {
+  it('gives an Admin user with the old derived codes new ones, shown at each sign-in until saved', async () => {
     const backend = await adminOn();
     const { email, enrolment } = await signedInAdmin(backend, 'admin');
     const [user] = await backend.database.db
@@ -179,25 +180,55 @@ describe('the admin sign-in', () => {
       .values(derived.map((code) => ({ codeHash: hashToken(code), adminUserId: user.id })));
     const [old] = derived;
     if (old === undefined) throw new Error('no derived code');
+    const codesOf = async (response: Response) => {
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { recoveryCodes?: string[] }).recoveryCodes;
+    };
+    /** A TOTP of a step after the last one taken. */
+    const totp = () => {
+      passTime(30_000);
+      return totpOf(hmacSha1, enrolment.secret, new Date());
+    };
 
     expect(
       (await signInAgain(backend, email, { kind: 'recovery', recoveryCode: old })).status,
     ).toBe(401);
-    const totp = (at: number) => totpOf(hmacSha1, enrolment.secret, new Date(Date.now() + at));
-    const signedIn = await signInAgain(backend, email, { kind: 'totp', totp: totp(30_000) });
-    expect(signedIn.status).toBe(200);
-    const { recoveryCodes: fresh } = (await signedIn.json()) as { recoveryCodes?: string[] };
+    const signedIn = await signInAgain(backend, email, { kind: 'totp', totp: totp() });
+    const fresh = await codesOf(signedIn);
     expect(fresh).toHaveLength(10);
     expect(fresh?.filter((code) => derived.includes(code))).toEqual([]);
-    const later = await signInAgain(backend, email, { kind: 'totp', totp: totp(60_000) });
-    expect(await later.json()).not.toHaveProperty('recoveryCodes');
-    const recoveryCode = fresh?.[0] ?? '';
-    expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
-      200,
-    );
-    expect((await signInAgain(backend, email, { kind: 'recovery', recoveryCode })).status).toBe(
-      401,
-    );
+
+    // The answer was lost: the next sign-in, by a TOTP or a new code, shows the same codes.
+    const again = await signInAgain(backend, email, { kind: 'totp', totp: totp() });
+    expect(await codesOf(again)).toEqual(fresh);
+    const [first, second] = fresh ?? [];
+    if (first === undefined || second === undefined) throw new Error('no new codes');
+    const byCode = await signInAgain(backend, email, { kind: 'recovery', recoveryCode: first });
+    expect(await codesOf(byCode)).toEqual(fresh);
+
+    // «Коди збережено» ends the showing; the codes stay in force, each signing in once.
+    const client = backend.clientWith(adminHeaders(adminCookieOf(byCode)));
+    await expect(client.admin.recoveryCodesSaved()).resolves.toEqual({ saved: true });
+    const later = await signInAgain(backend, email, { kind: 'totp', totp: totp() });
+    expect(await codesOf(later)).toBeUndefined();
+    expect(
+      (await signInAgain(backend, email, { kind: 'recovery', recoveryCode: first })).status,
+    ).toBe(401);
+    expect(
+      (await signInAgain(backend, email, { kind: 'recovery', recoveryCode: second })).status,
+    ).toBe(200);
+  });
+
+  it('keeps the codes of a set-up from being shown again at a sign-in', async () => {
+    const backend = await adminOn();
+    const { email, enrolment } = await signedInAdmin(backend, 'admin');
+    passTime(30_000);
+    const totp = totpOf(hmacSha1, enrolment.secret, new Date());
+
+    const signedIn = await signInAgain(backend, email, { kind: 'totp', totp });
+
+    expect(signedIn.status).toBe(200);
+    expect(await signedIn.json()).not.toHaveProperty('recoveryCodes');
   });
 
   it('refuses a TOTP no newer than the last one it took', async () => {

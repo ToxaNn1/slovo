@@ -306,6 +306,7 @@ export const FIXTURES: AdminApiOutputs = {
   },
   signOut: { signedOut: true },
   signOutEverywhere: { signedOut: true },
+  recoveryCodesSaved: { saved: true },
   actions: {
     total: 1,
     perDay: daysTo8Nov([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),

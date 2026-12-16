@@ -813,6 +813,11 @@ export const adminUsers = pgTable('admin_users', {
    * the ones derived from the TOTP secret before #2737, which no longer sign in.
    */
   recoveryCodesRandom: boolean('recovery_codes_random').notNull().default(false),
+  /**
+   * The random codes that replaced the derived ones, sealed like the TOTP
+   * secret and shown at each sign-in until the Admin user saves them; then null.
+   */
+  unsavedRecoveryCodes: text('unsaved_recovery_codes'),
   state: text('state').$type<'active' | 'removed'>().notNull(),
   createdAt: time('created_at'),
 });

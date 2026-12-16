@@ -16,7 +16,11 @@ export const userOf = (row: typeof adminUsers.$inferSelect): AdminUser => {
         : {
             state: 'on',
             sealedSecret: row.totpSecret,
-            recoveryCodes: row.recoveryCodesRandom ? 'random' : 'derived',
+            recoveryCodes: !row.recoveryCodesRandom
+              ? { kind: 'derived' }
+              : row.unsavedRecoveryCodes === null
+                ? { kind: 'random' }
+                : { kind: 'unsaved', sealedCodes: row.unsavedRecoveryCodes },
           };
   return { id: row.id, email: row.email, role: row.role, totp };
 };
@@ -110,6 +114,7 @@ export function createAdminUsers({
             totpConfirmedAt: null,
             totpLastStep: null,
             recoveryCodesRandom: false,
+            unsavedRecoveryCodes: null,
           })
           .where(and(eq(adminUsers.email, email), eq(adminUsers.state, 'removed')))
           .returning({ id: adminUsers.id });

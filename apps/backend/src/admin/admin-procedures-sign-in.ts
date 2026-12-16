@@ -94,5 +94,10 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
       context.resHeaders?.append('set-cookie', cookie('', 0));
       return { signedOut: true as const };
     }),
+
+    recoveryCodesSaved: os.recoveryCodesSaved.handler(async ({ context }) => {
+      await signIn.recoveryCodesSaved(personOf(context.caller).token);
+      return { saved: true as const };
+    }),
   };
 }

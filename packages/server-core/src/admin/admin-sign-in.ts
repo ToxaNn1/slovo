@@ -88,8 +88,9 @@ export type AdminSignedIn = {
   readonly ok: true;
   readonly token: string;
   /**
-   * New random recovery codes, shown this once: given to an Admin user whose
-   * codes were still the ones derived from the TOTP secret.
+   * New random recovery codes given to an Admin user whose codes were still
+   * the ones derived from the TOTP secret, answered at each sign-in until
+   * `recoveryCodesSaved`, so a lost answer loses no code.
    */
   readonly recoveryCodes?: readonly string[];
 } & SignedInAdmin;
@@ -133,6 +134,8 @@ export interface AdminSignIn {
   confirmTotp(email: string, totp: string): Promise<{ readonly ok: true } | AttemptRefused>;
   /** Ends every session of the token's Admin user, and of no one else. */
   signOutEverywhere(token: string): Promise<void>;
+  /** «Коди збережено»: the token's Admin user's new recovery codes are shown no more. */
+  recoveryCodesSaved(token: string): Promise<void>;
 }
 
 const normalized = (email: string) => email.trim().toLowerCase();
@@ -215,8 +218,8 @@ export function createAdminSignIn({
 
   /**
    * The pending TOTP secret the user enrols with, and new recovery codes kept
-   * by hash only: the secret already pending, so a repeated request answers
-   * the QR just shown, with codes in place of those shown before; else a new
+   * by hash: the secret already pending, so a repeated request answers the
+   * QR just shown, with codes in place of those shown before; else a new
    * secret, set unless a request beside it set its own first.
    */
   async function enrolment(
@@ -231,7 +234,14 @@ export function createAdminSignIn({
       const hashes = recoveryCodes.map((recovery) => hash(recovery));
       const kept = totpSecretOf(user);
       if (user.totp.state === 'pending' && kept !== undefined) {
-        if (await store.replaceRecoveryCodes(user.id, user.totp.sealedSecret, hashes)) {
+        if (
+          await store.setPendingTotp(
+            user.id,
+            user.totp.sealedSecret,
+            user.totp.sealedSecret,
+            hashes,
+          )
+        ) {
           return { secret: kept, recoveryCodes };
         }
       } else {
@@ -249,14 +259,20 @@ export function createAdminSignIn({
   }
 
   /**
-   * New random recovery codes for an Admin user whose codes are still the
-   * derived ones; none when they are random already or the TOTP changed.
+   * The recovery codes a sign-in shows: the unsaved ones again, or new random
+   * ones in place of the derived ones, kept sealed until saved; none when
+   * they are saved or the TOTP changed.
    */
-  async function replacedDerivedCodes(user: AdminUser): Promise<readonly string[] | undefined> {
-    if (user.totp.state !== 'on' || user.totp.recoveryCodes === 'random') return undefined;
+  async function codesToShow(user: AdminUser): Promise<readonly string[] | undefined> {
+    if (user.totp.state !== 'on') return undefined;
+    const { recoveryCodes: kept, sealedSecret } = user.totp;
+    if (kept.kind === 'random') return undefined;
+    const unsaved = kept.kind === 'unsaved' ? vault.open(kept.sealedCodes) : undefined;
+    if (unsaved !== undefined) return unsaved.split(' ');
     const recoveryCodes = newRecoveryCodes();
     const hashes = recoveryCodes.map((recovery) => hash(recovery));
-    const replaced = await store.replaceRecoveryCodes(user.id, user.totp.sealedSecret, hashes);
+    const sealed = vault.seal(recoveryCodes.join(' '));
+    const replaced = await store.replaceRecoveryCodes(user.id, sealedSecret, hashes, sealed);
     return replaced ? recoveryCodes : undefined;
   }
 
@@ -395,13 +411,13 @@ export function createAdminSignIn({
         factor.kind === 'totp'
           ? await spendTotp(user, factor.totp, now)
           : user.totp.state === 'on' &&
-            user.totp.recoveryCodes === 'random' &&
+            user.totp.recoveryCodes.kind !== 'derived' &&
             (await store.spendRecoveryCode(user.id, hash(factor.recoveryCode.trim()), now));
       if (!passed) return failed(keys);
       await clear(keys);
       await store.deleteSignInCode(email);
       if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
-      const recoveryCodes = await replacedDerivedCodes(user);
+      const recoveryCodes = await codesToShow(user);
       const token = letters(40);
       await store.addAdminSession({
         tokenHash: hash(token),
@@ -461,6 +477,11 @@ export function createAdminSignIn({
     async signOutEverywhere(token) {
       const row = await sessionRow(token);
       if (row !== undefined) await store.deleteAdminSessionsOf(row.user.id);
+    },
+
+    async recoveryCodesSaved(token) {
+      const row = await sessionRow(token);
+      if (row !== undefined) await store.recoveryCodesSaved(row.user.id);
     },
   };
 }

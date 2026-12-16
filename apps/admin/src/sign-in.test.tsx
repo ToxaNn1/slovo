@@ -84,9 +84,16 @@ test('without a session the admin signs in by the emailed code and a TOTP it set
   ]);
 });
 
-test('an Admin user given new recovery codes at the sign-in sees them once before the admin', async () => {
+test('an Admin user given new recovery codes sees them before the admin, and tells when they are saved', async () => {
   signedOut('owner', ['k7qm2xpa3d', 'zr4tlw9e5f']);
-  server.use(override('verifyCode', () => ({ next: 'totp' })));
+  let saved = 0;
+  server.use(
+    override('verifyCode', () => ({ next: 'totp' })),
+    override('recoveryCodesSaved', () => {
+      saved += 1;
+      return { saved: true };
+    }),
+  );
   render(<Admin />);
 
   await typeInto('Пошта', 'owner@example.com', 'Надіслати код');
@@ -104,9 +111,11 @@ test('an Admin user given new recovery codes at the sign-in sees them once befor
     'zr4tlw9e5f',
   ]);
   expect(screen.queryByRole('navigation', { name: 'Розділи' })).toBeNull();
+  expect(saved).toBe(0);
   await user.click(screen.getByRole('button', { name: 'Коди збережено' }));
 
   expect(await screen.findByRole('navigation', { name: 'Розділи' })).toBeDefined();
+  expect(saved).toBe(1);
 });
 
 test('a wrong code shows the attempts left, and a blocked email when to try again', async () => {

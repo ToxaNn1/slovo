@@ -414,6 +414,13 @@
       "when": 1797437386227,
       "tag": "0061_sync_bytes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797439492637,
+      "tag": "0062_unsaved_recovery_codes",
+      "breakpoints": true
     }
   ]
 }

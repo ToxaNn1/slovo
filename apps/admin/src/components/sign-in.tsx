@@ -149,6 +149,8 @@ export function SignIn() {
         key="codes"
         className="flex flex-col gap-3"
         onSubmit={run(async () => {
+          // Until this lands, every sign-in shows the same codes again.
+          await adminApi.recoveryCodesSaved();
           await queryClient.invalidateQueries({ queryKey: ME_KEY });
         })}
       >

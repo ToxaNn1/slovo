@@ -1,0 +1,1 @@
+ALTER TABLE "admin_users" ADD COLUMN "unsaved_recovery_codes" text;
