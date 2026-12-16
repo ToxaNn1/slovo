@@ -91,4 +91,11 @@ export interface AppDependencies {
   readonly vault: ServiceVault;
   /** Студія Рупора on its own host (ADR 0219); none while its variables are unset. */
   readonly studio?: StudioDependencies | undefined;
+  /**
+   * What /docs/openapi.json describes: `public` leaves the admin's procedures
+   * out, as a production server does; `full` is every procedure.
+   */
+  readonly apiDocs: ApiDocs;
 }
+
+export type ApiDocs = 'full' | 'public';

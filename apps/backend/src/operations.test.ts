@@ -250,6 +250,34 @@ describe('/docs', () => {
       servers: [{ url: 'http://backend.test/' }],
     });
   });
+
+  it('describes no admin procedure on a production server, and the public ones still', async () => {
+    const { request } = testApp({ apiDocs: 'public' });
+
+    const response = await request('/docs/openapi.json');
+
+    const paths = Object.keys(((await response.json()) as { paths: object }).paths);
+    expect(paths.filter((path) => path.startsWith('/v1/admin'))).toEqual([]);
+    expect(paths).toContain('/v1/editions/{editionId}/records');
+  });
+
+  it('reads a production environment as a server that describes no admin procedure', () => {
+    const production = ServerConfigSchema.parse({
+      ...VALID_ENV,
+      NODE_ENV: 'production',
+      ZEPTOMAIL_TOKEN: 'a-send-mail-token',
+      MAIL_FROM: 'no-reply@example.com',
+      MEDIA_BASE: 'https://media.example.com',
+      R2_ACCOUNT_ID: 'account',
+      R2_BUCKET: 'media',
+      R2_ACCESS_KEY_ID: 'key',
+      R2_SECRET_ACCESS_KEY: 'secret',
+      TRUSTED_PROXY_HOPS: '1',
+    });
+
+    expect(production.apiDocs).toBe('public');
+    expect(ServerConfigSchema.parse(VALID_ENV).apiDocs).toBe('full');
+  });
 });
 
 describe('the logs', () => {

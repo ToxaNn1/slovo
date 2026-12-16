@@ -503,7 +503,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
   refineR2(variables, context);
 }).transform(
   ({
-    NODE_ENV: _environment,
+    NODE_ENV,
     ZEPTOMAIL_API_URL,
     ZEPTOMAIL_TOKEN,
     MAILPIT_URL,
@@ -533,6 +533,8 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     ...rest
   }) => ({
     ...rest,
+    // A production server describes no admin procedure at /docs/openapi.json.
+    apiDocs: NODE_ENV === 'production' ? ('public' as const) : ('full' as const),
     studio: studioOf({
       STUDIO_PASSWORD_HASH,
       STUDIO_ANTHROPIC_API_KEY,
