@@ -6,7 +6,7 @@ import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import WordSearch from '../../components/WordSearch.astro';
 import Base from '../../layouts/Base.astro';
-import { jsonLd } from '../../json-ld';
+import { inlineJson } from '../../inline-json';
 import { landingEdition } from '../../landing-edition';
 import { appStoreLink, sitePath } from '../../site-path';
 import { siteWords, wordPagePath } from '../../site-words';
@@ -59,7 +59,7 @@ const description = metaDescription(word);
 const url = new URL(`/slovo/${slug}`, Astro.site).href;
 const home = new URL('/', Astro.site).href;
 // The Word as a term of SLOVO's dictionary, and where its page stands.
-const structuredData = jsonLd({
+const structuredData = inlineJson({
   '@context': 'https://schema.org',
   '@graph': [
     {
