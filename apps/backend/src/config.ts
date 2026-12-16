@@ -55,7 +55,9 @@ function refineVaultKey(
 /** Every variable the server reads at start. `.env.example` lists them. */
 const ServerVariablesSchema = z.object({
   // `production` on a host: the server then refuses to send to Mailpit.
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Unset, development, except on Railway, which must name it (#2731): a
+  // forgotten variable never turns the production checks off.
+  NODE_ENV: z.enum(['development', 'test', 'production']).optional(),
   // `staging` on the Staging Deployment (ADR 0168): no Analytics, no Media
   // Store write, Sentry environment `staging`. Unset, the Deployment.
   DEPLOYMENT: emptyAsUnset(z.enum(['production', 'staging']).default('production')),
@@ -352,7 +354,9 @@ const STAGING_REFUSED_VARIABLES = [
 ] as const;
 
 /** Names each R2 variable that is unset when production needs it, or when another one is set. */
-function refineR2(variables: R2Variables & { NODE_ENV: string }, context: z.RefinementCtx): void {
+function refineR2(
+  variables: R2Variables & { NODE_ENV?: string | undefined },
+  context: z.RefinementCtx): void {
   const unset = R2_VARIABLES.filter((name) => variables[name] === undefined);
   const production = variables.NODE_ENV === 'production';
   if (!production && unset.length === R2_VARIABLES.length) return;
@@ -457,6 +461,22 @@ function mailOf({
 }
 
 /**
+ * Whether the server runs on Railway, which sets these variables on every
+ * Deployment; `local` is RAILWAY_DEPLOYMENT_ID's own default off it.
+ */
+function onRailway(variables: {
+  RAILWAY_DEPLOYMENT_ID: string;
+  RAILWAY_PROJECT_ID?: string | undefined;
+  RAILWAY_ENVIRONMENT_ID?: string | undefined;
+}): boolean {
+  return (
+    variables.RAILWAY_DEPLOYMENT_ID !== 'local' ||
+    variables.RAILWAY_PROJECT_ID !== undefined ||
+    variables.RAILWAY_ENVIRONMENT_ID !== undefined
+  );
+}
+
+/**
  * The environment the server reads at start, with the mail settings gathered
  * into the transport of the mail client.
  */
@@ -476,6 +496,18 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
         message: 'must be 1 or more in production',
       });
     }
+    // Without the edge secret a Cloudflare Worker of any zone can reach the
+    // backend through Cloudflare and name the client of its choosing (#2731).
+    if (variables.TRUSTED_PROXY_HOPS === 2 && variables.EDGE_SECRET === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['EDGE_SECRET'],
+        message: 'must be set in production with TRUSTED_PROXY_HOPS=2',
+      });
+    }
+  }
+  if (variables.NODE_ENV === undefined && onRailway(variables)) {
+    context.addIssue({ code: 'custom', path: ['NODE_ENV'], message: 'must be set on Railway' });
   }
   if (variables.EDGE_SECRET !== undefined && variables.TRUSTED_PROXY_HOPS !== 2) {
     context.addIssue({

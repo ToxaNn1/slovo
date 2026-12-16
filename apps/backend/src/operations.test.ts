@@ -582,6 +582,13 @@ describe('the server', { timeout: 30_000 }, () => {
     expect(server.output().stderr).toContain('EDGE_SECRET: needs TRUSTED_PROXY_HOPS=2');
   });
 
+  it('refuses to start on Railway with NODE_ENV unset, naming it', async () => {
+    const server = runServer({ ...VALID_ENV, RAILWAY_DEPLOYMENT_ID: 'deployment-1' });
+
+    expect(await server.exited).toBe(1);
+    expect(server.output().stderr).toContain('NODE_ENV: is not set');
+  });
+
   it('stops on SIGTERM', async () => {
     const server = runServer({ ...VALID_ENV, DATABASE_URL: testDatabaseUrl(), PORT: '0' });
     await server.listening;
@@ -617,6 +624,49 @@ describe('the server', { timeout: 30_000 }, () => {
     await stopped;
     await expect(database.ping()).rejects.toThrow();
     await expect(fetch(`http://localhost:${String(server.port)}/health`)).rejects.toThrow();
+  });
+});
+
+describe('the production checks', () => {
+  const production = {
+    ...VALID_ENV,
+    NODE_ENV: 'production',
+    ZEPTOMAIL_TOKEN: 'a-send-mail-token',
+    MAIL_FROM: 'no-reply@example.com',
+    MEDIA_BASE: 'https://media.example.com',
+    R2_ACCOUNT_ID: 'account',
+    R2_BUCKET: 'media',
+    R2_ACCESS_KEY_ID: 'key',
+    R2_SECRET_ACCESS_KEY: 'secret',
+  };
+  const problemsOf = (env: Record<string, string>) =>
+    ServerConfigSchema.safeParse(env).error?.issues.map(
+      ({ path, message }) => `${path.join('.')}: ${message}`,
+    ) ?? [];
+
+  it('refuse two trusted hops without an EDGE_SECRET, which would trust a forged X-Forwarded-For', () => {
+    expect(problemsOf({ ...production, TRUSTED_PROXY_HOPS: '2' })).toEqual([
+      'EDGE_SECRET: must be set in production with TRUSTED_PROXY_HOPS=2',
+    ]);
+    expect(
+      problemsOf({ ...production, TRUSTED_PROXY_HOPS: '2', EDGE_SECRET: 'a'.repeat(32) }),
+    ).toEqual([]);
+    expect(problemsOf({ ...production, TRUSTED_PROXY_HOPS: '1' })).toEqual([]);
+  });
+
+  it('fail closed on Railway: any RAILWAY_* variable needs NODE_ENV set', () => {
+    for (const name of ['RAILWAY_DEPLOYMENT_ID', 'RAILWAY_PROJECT_ID', 'RAILWAY_ENVIRONMENT_ID']) {
+      expect(problemsOf({ ...VALID_ENV, [name]: 'railway-id' })).toEqual([
+        'NODE_ENV: must be set on Railway',
+      ]);
+      expect(problemsOf({ ...VALID_ENV, [name]: 'railway-id', NODE_ENV: 'development' })).toEqual(
+        [],
+      );
+    }
+  });
+
+  it('leave a local run with NODE_ENV unset as development', () => {
+    expect(problemsOf({ ...VALID_ENV, RAILWAY_DEPLOYMENT_ID: '' })).toEqual([]);
   });
 });
 
