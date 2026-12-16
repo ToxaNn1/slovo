@@ -154,7 +154,9 @@ export function SignIn() {
           await queryClient.invalidateQueries({ queryKey: ME_KEY });
         })}
       >
-        <Hint>Старі коди відновлення більше не діють. Збережіть нові: вони показані один раз.</Hint>
+        <Hint>
+          Старі коди відновлення більше не діють. Збережіть нові й натисніть «Коди збережено».
+        </Hint>
         <RecoveryCodes recoveryCodes={step.recoveryCodes} />
         <Button className={BIG} disabled={busy}>
           Коди збережено
