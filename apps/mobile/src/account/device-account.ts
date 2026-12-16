@@ -1,4 +1,5 @@
 import { openAccount, type Account } from '@slovo/core';
+import { uuid } from 'expo';
 
 import { nativeModules } from '../device/device-native-modules';
 import type { DevicePorts } from '../shell-value';
@@ -68,11 +69,18 @@ const appleAuthentication = nativeModules.load(
  */
 export const hasAppleSignIn = appleAuthentication !== undefined;
 
+/**
+ * A fresh nonce for an Apple sign-in: two version 4 UUIDs from Expo's native
+ * generator, which draws on the system's cryptographic randomness, so 244
+ * random bits every build already has.
+ */
+const newAppleNonce = () => `${uuid.v4()}${uuid.v4()}`.replaceAll('-', '');
+
 /** The Apple sign-in sheet of this device: Apple's own, or the sheet of a build without the module. */
 const appleSignInSheet =
   appleAuthentication === undefined
     ? noAppleSignInSheet
-    : createAppleSignInSheet(appleAuthentication);
+    : createAppleSignInSheet(appleAuthentication, { newNonce: newAppleNonce });
 
 /**
  * Opens the reader's Account over the device ports, once per app run apart

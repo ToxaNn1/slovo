@@ -125,12 +125,14 @@ export interface Accounts {
    * email claim, a private relay address included, names the Account any
    * Sign-in method reaches; the first sign-in of an email creates it. An
    * Edition that doesn't serve Sign in with Apple refuses as switched off,
-   * and so does a request from the IP address `ip` over its limit.
+   * and so does a request from the IP address `ip` over its limit. With the
+   * raw `nonce` the app sent, the token must carry its hash (#2736).
    */
   signInWithApple(
     idToken: string,
     editionId: string,
     ip: string,
+    nonce?: string,
   ): Promise<({ readonly ok: true } & SignedIn) | AppleRefused | NotServing | TooManyRequests>;
   /**
    * The Session the token carries, the one way to act on an Account; using a
@@ -332,14 +334,14 @@ export function createAccounts({
       return { ok: true, ...signedIn };
     },
 
-    async signInWithApple(idToken, editionId, ip) {
+    async signInWithApple(idToken, editionId, ip, nonce) {
       const serving = await editions.serving(editionId, 'signInWithApple');
       if (!serving.ok) return serving;
       const overLimit = await limits.appleSignIn(ip);
       if (overLimit !== undefined) return overLimit;
 
       // The app's bundle id is SLOVO's client id at Apple (ADR 0047).
-      const check = await apple.verify(idToken, bundleId);
+      const check = await apple.verify(idToken, bundleId, nonce);
       if (!check.ok) return check;
       // Apple gives emails, so one that is not an email is no token of Apple's.
       const email = normalised(check.identity.email);

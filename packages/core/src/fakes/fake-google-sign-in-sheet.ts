@@ -60,7 +60,7 @@ export function createFakeGoogleSignInSheet(): FakeGoogleSignInSheet {
     },
     forgotten,
     signsIn(email, { verified = true } = {}) {
-      sheet.handsOut(`${TOKEN_PREFIX}${email}${verified ? '' : UNVERIFIED_SUFFIX}`);
+      sheet.handsOut({ idToken: `${TOKEN_PREFIX}${email}${verified ? '' : UNVERIFIED_SUFFIX}` });
     },
     cancels: sheet.cancels,
     fails: sheet.fails,

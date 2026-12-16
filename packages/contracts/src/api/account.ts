@@ -120,7 +120,11 @@ export const accountContract = {
       tags: ['account'],
     })
     .errors({
-      /** The token is not an Apple identity token, its signature doesn't check, or it has expired. */
+      /**
+       * The token is not an Apple identity token, its signature doesn't check,
+       * it has expired or is over ten minutes old, its email is not verified,
+       * or it doesn't carry the hash of the nonce sent.
+       */
       INVALID_TOKEN: { status: 401, message: 'The token is not valid' },
       /** The token was issued to an app that is not the Edition's. */
       FOREIGN_AUDIENCE: { status: 401, message: 'The token is for another app' },
@@ -129,7 +133,18 @@ export const accountContract = {
       /** Over the limit of Apple sign-ins per IP; `Retry-After` says, in seconds, when to try again. */
       TOO_MANY_REQUESTS: { message: 'Too many requests' },
     })
-    .input(z.strictObject({ idToken: IdTokenSchema, editionId: EditionIdSchema }))
+    .input(
+      z.strictObject({
+        idToken: IdTokenSchema,
+        editionId: EditionIdSchema,
+        /**
+         * The raw nonce whose SHA-256, in hex, the app handed Apple's sheet;
+         * the token's `nonce` claim must be that hash. Optional while apps
+         * released without it are supported (#2736).
+         */
+        nonce: z.string().min(1).max(256).optional(),
+      }),
+    )
     .output(SessionSchema),
 
   me: signedIn

@@ -22,7 +22,7 @@ import type {
   RequestFailure,
 } from '../ports';
 import { systemClock } from '../ports';
-import { fakeAppleIdentityOf } from './fake-apple-sign-in-sheet';
+import { fakeAppleIdentityOf, fakeNonceHashOf } from './fake-apple-sign-in-sheet';
 import { fakeGoogleIdentityOf } from './fake-google-sign-in-sheet';
 
 /** A procedure of the API contract by its name, `account.requestCode`. */
@@ -112,6 +112,8 @@ export interface FakeBackend {
       readonly email: string;
       readonly appleAuthorizationCode: string | undefined;
     }[];
+    /** The nonces the Apple sign-ins sent, oldest first. */
+    readonly appleNonces: readonly (string | undefined)[];
     /** Lets every Sign-in code sent so far expire. */
     expireCodes(): void;
     /** Ends every Session there is, as signing out everywhere on another device does. */
@@ -240,6 +242,7 @@ export function createFakeBackend({
   domain = 'links.example',
 }: { clock?: Clock; domain?: string } = {}): FakeBackend {
   const calls: ProcedureName[] = [];
+  const appleNonces: (string | undefined)[] = [];
   const failures: FakeFailure[] = [];
   let held: Promise<void> | undefined;
   /** Each request under way, by the headers it came with, which its procedure sees as `context.headers`. */
@@ -423,8 +426,16 @@ export function createFakeBackend({
       },
       async signInWithApple({ input, context, errors }) {
         await arrive('account.signInWithApple', context);
+        appleNonces.push(input.nonce);
         const identity = fakeAppleIdentityOf(input.idToken);
-        if (identity === undefined || identity.expired) throw errors.INVALID_TOKEN();
+        if (
+          identity === undefined ||
+          identity.expired ||
+          input.nonce === undefined ||
+          fakeNonceHashOf(input.nonce) !== identity.nonceHash
+        ) {
+          throw errors.INVALID_TOKEN();
+        }
         return startSession(identity.email.trim().toLowerCase(), 'apple');
       },
       async me({ context }) {
@@ -645,6 +656,9 @@ export function createFakeBackend({
     account: {
       get sentCodes() {
         return [...sentCodes];
+      },
+      get appleNonces() {
+        return [...appleNonces];
       },
       get accounts() {
         return [...accounts.keys()];

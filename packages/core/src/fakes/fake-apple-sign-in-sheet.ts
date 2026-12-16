@@ -1,17 +1,29 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+
 import type { AppleSignInSheet } from '../ports';
 import { createFakeSignInSheet } from './fake-sign-in-sheet';
 
 /** What Apple's sheet answers before a deletion. */
 type Authorization = Awaited<ReturnType<AppleSignInSheet['authorize']>>;
 
-/** The identity a fake Apple identity token names: its email and whether the token still holds. */
+/**
+ * The identity a fake Apple identity token names: its email, whether the
+ * token still holds, and the SHA-256 in hex of the nonce the sheet handed
+ * Apple.
+ */
 export interface FakeAppleIdentity {
   readonly email: string;
   readonly expired: boolean;
+  readonly nonceHash: string;
 }
 
 const TOKEN_PREFIX = 'apple-id-token:';
 const EXPIRED_SUFFIX = ':expired';
+const NONCE_SEPARATOR = '#nonce=';
+
+/** SHA-256 of a raw nonce in hex, as the app hands it to Apple. */
+export const fakeNonceHashOf = (nonce: string) => bytesToHex(sha256(utf8ToBytes(nonce)));
 
 /**
  * The identity a token the fake sheet handed out names, or undefined for a
@@ -19,9 +31,13 @@ const EXPIRED_SUFFIX = ':expired';
  */
 export function fakeAppleIdentityOf(idToken: string): FakeAppleIdentity | undefined {
   if (!idToken.startsWith(TOKEN_PREFIX)) return undefined;
-  const claims = idToken.slice(TOKEN_PREFIX.length);
+  const [claims = '', nonceHash = ''] = idToken.slice(TOKEN_PREFIX.length).split(NONCE_SEPARATOR);
   const expired = claims.endsWith(EXPIRED_SUFFIX);
-  return { email: expired ? claims.slice(0, -EXPIRED_SUFFIX.length) : claims, expired };
+  return {
+    email: expired ? claims.slice(0, -EXPIRED_SUFFIX.length) : claims,
+    expired,
+    nonceHash,
+  };
 }
 
 /**
@@ -35,6 +51,8 @@ export interface FakeAppleSignInSheet extends AppleSignInSheet {
   /**
    * The next sheet signs the reader in as the email, with an Apple identity
    * token for it that the fake Account API takes; an expired one, it refuses.
+   * The token carries the hash of the sheet's nonce, `apple-nonce:1`,
+   * `apple-nonce:2` and so on, which the sheet answers with it.
    */
   signsIn(email: string, options?: { readonly expired?: boolean }): void;
   /** The reader dismisses the next sheet. */
@@ -57,7 +75,8 @@ export interface FakeAppleSignInSheet extends AppleSignInSheet {
 }
 
 export function createFakeAppleSignInSheet(): FakeAppleSignInSheet {
-  const sheet = createFakeSignInSheet();
+  const sheet = createFakeSignInSheet<{ readonly idToken: string; readonly nonce: string }>();
+  let nonces = 0;
   const authorizations: Authorization[] = [];
   let authorized = 0;
   let codes = 0;
@@ -66,7 +85,13 @@ export function createFakeAppleSignInSheet(): FakeAppleSignInSheet {
       return sheet.shown;
     },
     signsIn(email, { expired = false } = {}) {
-      sheet.handsOut(`${TOKEN_PREFIX}${email}${expired ? EXPIRED_SUFFIX : ''}`);
+      nonces += 1;
+      const nonce = `apple-nonce:${String(nonces)}`;
+      const claims = `${email}${expired ? EXPIRED_SUFFIX : ''}`;
+      sheet.handsOut({
+        idToken: `${TOKEN_PREFIX}${claims}${NONCE_SEPARATOR}${fakeNonceHashOf(nonce)}`,
+        nonce,
+      });
     },
     cancels: sheet.cancels,
     fails: sheet.fails,

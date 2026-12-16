@@ -1058,6 +1058,11 @@
                   "editionId": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   }
                 },
                 "required": [

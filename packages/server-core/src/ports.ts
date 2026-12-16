@@ -95,19 +95,24 @@ export interface AppleIdentity {
 /** What verifying an Apple identity token gives. */
 export type AppleTokenCheck =
   | { readonly ok: true; readonly identity: AppleIdentity }
-  /** The token is not an Apple identity token, its signature doesn't check, or it has expired. */
+  /**
+   * The token is not an Apple identity token, its signature doesn't check, it
+   * has expired or is too old, its email is not verified, or its nonce is not
+   * the hash of the one sent.
+   */
   | { readonly ok: false; readonly reason: 'invalid-token' }
   /** The token was issued to an app that is not the Edition's: its audience is not the bundle id. */
   | { readonly ok: false; readonly reason: 'foreign-audience' };
 
 /**
  * Verifies Apple identity tokens (`jose` with Apple's kept keys in the
- * backend): the signature against Apple's keys, the issuer, the expiry and
- * the audience against the Edition's bundle id, SLOVO's client id at Apple
- * (ADR 0047).
+ * backend): the signature against Apple's keys, the issuer, the expiry, its
+ * age, the audience against the Edition's bundle id, SLOVO's client id at
+ * Apple (ADR 0047), and that Apple verified the email. With the raw `nonce`
+ * the app sent, the token's `nonce` claim must be its SHA-256 in hex.
  */
 export interface AppleVerifier {
-  verify(idToken: string, bundleId: string): Promise<AppleTokenCheck>;
+  verify(idToken: string, bundleId: string, nonce?: string): Promise<AppleTokenCheck>;
 }
 
 /** What revoking SLOVO at Apple with an authorization code gives. */
