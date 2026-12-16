@@ -34,6 +34,9 @@ import {
 /** The counts of use an event may add to, each never taken away. */
 const USES = ['seen', 'listened', 'shared', 'gameRight', 'gameWrong'] as const;
 
+/** The most an `integer` column holds: a count of use stops there, never failing its batch. */
+const MAX_COUNT = 2147483647;
+
 /** The event with each count of use it left out as zero. */
 const usesOf = ({
   entryId,
@@ -158,11 +161,11 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
         sql`, `,
       );
       const { known, unknown, saved } = communityCounters;
-      /** `column = column + deltas.<column>` for each count of use. */
+      /** `column = column + deltas.<column>` for each count of use, stopping at the most the column holds. */
       const usesAdded = sql.join(
         USES.map((use) => {
           const name = sql.identifier(communityCounters[use].name);
-          return sql`${name} = ${communityCounters[use]} + deltas.${name}`;
+          return sql`${name} = least(${communityCounters[use]}::bigint + deltas.${name}, ${MAX_COUNT})`;
         }),
         sql`, `,
       );
@@ -221,11 +224,11 @@ export function createCounterStore({ db }: Database, logger: Logger): CounterSto
               known: sql`${days.known} + excluded.known`,
               unknown: sql`${days.unknown} + excluded.unknown`,
               saved: sql`${days.saved} + excluded.saved`,
-              seen: sql`${days.seen} + excluded.seen`,
-              listened: sql`${days.listened} + excluded.listened`,
-              shared: sql`${days.shared} + excluded.shared`,
-              gameRight: sql`${days.gameRight} + excluded.game_right`,
-              gameWrong: sql`${days.gameWrong} + excluded.game_wrong`,
+              seen: sql`least(${days.seen}::bigint + excluded.seen, ${MAX_COUNT})`,
+              listened: sql`least(${days.listened}::bigint + excluded.listened, ${MAX_COUNT})`,
+              shared: sql`least(${days.shared}::bigint + excluded.shared, ${MAX_COUNT})`,
+              gameRight: sql`least(${days.gameRight}::bigint + excluded.game_right, ${MAX_COUNT})`,
+              gameWrong: sql`least(${days.gameWrong}::bigint + excluded.game_wrong, ${MAX_COUNT})`,
             },
           }),
       );
