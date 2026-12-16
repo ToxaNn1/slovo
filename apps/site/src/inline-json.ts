@@ -1,8 +1,9 @@
 /**
- * The data as JSON for a `<script type="application/ld+json">`: every `<`
- * written as `<`, which JSON reads back the same, so no text of an
- * Entry can close the script element or open a comment in it.
+ * A value as JSON to inline in a `<script>`: a JSON-LD data block or a
+ * script that reads it as a literal. Every `<` is written as `<`,
+ * which JSON and JavaScript read back the same, so no text can close the
+ * script element or open a comment in it. The one way the site inlines JSON.
  */
-export function jsonLd(data: unknown): string {
+export function inlineJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
