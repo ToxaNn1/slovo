@@ -29,6 +29,8 @@ const OWN_PARTS = {
 };
 /** Tested by a part or a job of their own, never by "other packages". */
 const NOT_OTHER = ['@slovo/backend', '@slovo/core', '@slovo/ui', '@slovo/mobile', '@slovo/site'];
+/** Deprecated and postponed by the owner (CLAUDE.md, «Deprecated: Студія Рупора»): never tested. */
+const DEPRECATED = ['@slovo/studio', '@slovo/studio-render', '@slovo/studio-scenes'];
 
 const DOCS = /^docs\/|\.md$/;
 const IN_PACKAGES = /^(apps|packages|tools)\//;
@@ -87,7 +89,9 @@ const JOBS = [
   })),
 ];
 
-const ALL_OTHER_FILTERS = NOT_OTHER.map((name) => `--filter=!${name}`).join(' ');
+const ALL_OTHER_FILTERS = [...NOT_OTHER, ...DEPRECATED]
+  .map((name) => `--filter=!${name}`)
+  .join(' ');
 
 /** Every part on. */
 function all(reason) {
@@ -113,7 +117,9 @@ function partsFor(changed, affected) {
   );
   if (code.some((file) => SITE_ONLY.test(file))) flags.site = true;
   if (code.some((file) => MOBILE_ONLY.test(file))) flags.mobile = true;
-  const others = names.filter((name) => !NOT_OTHER.includes(name)).sort();
+  const others = names
+    .filter((name) => !NOT_OTHER.includes(name) && !DEPRECATED.includes(name))
+    .sort();
   flags.other = others.length > 0;
   return {
     reason: `affected: ${names.join(' ') || 'none'}`,
