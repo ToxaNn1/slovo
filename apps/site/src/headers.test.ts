@@ -82,7 +82,7 @@ describe('the headers of every page', () => {
     expect(everyPage.get('x-content-type-options')).toBe('nosniff');
     expect(everyPage.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(everyPage.get('x-frame-options')).toBe('DENY');
-    expect(everyPage.get('strict-transport-security')).toBe('max-age=31536000');
+    expect(everyPage.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains');
   });
 
   it('lets no other site frame a page, take a form, plug in or move the base', () => {
