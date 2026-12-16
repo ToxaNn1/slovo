@@ -153,6 +153,7 @@ export {
 } from './ports';
 export {
   ALERT_THRESHOLD_DEFAULTS,
+  GROWTH_THRESHOLDS,
   createAlertSettings,
   thresholdsOf,
   type Alert,
@@ -173,6 +174,7 @@ export {
   type Monitor,
   type OpenBatch,
   type OpenBatches,
+  type Growth,
 } from './admin/monitor';
 export {
   createAdminAccess,

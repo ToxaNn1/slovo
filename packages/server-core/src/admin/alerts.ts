@@ -61,6 +61,18 @@ export type Alert =
       readonly threshold: number;
     }
   | {
+      /** More Accounts made in the 24 hours before the run than the threshold. */
+      readonly kind: 'new-accounts';
+      readonly accounts: number;
+      readonly threshold: number;
+    }
+  | {
+      /** The database larger than the threshold, in MB. */
+      readonly kind: 'database-size';
+      readonly megabytes: number;
+      readonly threshold: number;
+    }
+  | {
       /** A limit of a Service's plan used to 90 % or more in the period, a UTC month `YYYY-MM`. */
       readonly kind: 'service-limit';
       readonly service: string;
@@ -158,6 +170,21 @@ export const ALERT_THRESHOLD_DEFAULTS: Readonly<Record<AlertThresholdKey, number
   batchRecords: 200,
   activityDrop: 50,
 };
+
+/**
+ * The thresholds of the backend's growth (#2733), fixed in the code: the
+ * owner's thresholds are a closed list of /v1, which a new one would break
+ * (ADR 0031).
+ */
+export const GROWTH_THRESHOLDS = {
+  /**
+   * New Accounts in 24 hours: far above the sign-ups of a launch day, so it
+   * tells of a flood, as from a catch-all mail domain.
+   */
+  newAccounts: 300,
+  /** The database's size in MB, below the 5 GB of its volume. */
+  databaseMegabytes: 4000,
+} as const;
 
 export type AlertThresholds = Readonly<Record<AlertThresholdKey, number>>;
 

@@ -10,13 +10,16 @@ import {
   type SentryAlertRead,
   type SentryRead,
 } from '@slovo/server-core';
+import { randomUUID } from 'node:crypto';
+
+import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { createFakePostHog } from '../analytics/fake-posthog';
 import { createDatabase } from '../database/database';
 import { silentLogger, testDatabaseUrl } from '../test-support';
 import { createAlertStore } from './alert-store';
-import { openBatchesOf } from './cron-command';
+import { growthOf, openBatchesOf } from './cron-command';
 import { alertText } from './owner-chat';
 
 /**
@@ -36,6 +39,9 @@ function cron(start: string) {
   const posthog = createFakePostHog();
   const failures: string[] = [];
   let batchesFail = false;
+  let newAccounts = 0;
+  let databaseBytes = 0;
+  const newAccountsSince: Date[] = [];
   let healthFails = false;
   let runFails = false;
   let chatTakes = true;
@@ -102,6 +108,13 @@ function cron(start: string) {
         batchesFail ? Promise.reject(new Error('connection reset')) : Promise.resolve(batches),
     },
     usage,
+    growth: {
+      newAccounts: (since) => {
+        newAccountsSince.push(since);
+        return Promise.resolve(newAccounts);
+      },
+      databaseBytes: () => Promise.resolve(databaseBytes),
+    },
     editionIds: ['uk'],
     logFailure,
     clock,
@@ -118,6 +131,9 @@ function cron(start: string) {
     /** The run as the Cron command makes it: the owner is told when it fails whole. */
     runTold: () => runTold({ monitor, store, chat, clock, logFailure }),
     failBatches: () => (batchesFail = true),
+    newAccounts: (count: number) => (newAccounts = count),
+    newAccountsSince,
+    databaseBytes: (bytes: number) => (databaseBytes = bytes),
     failHealth: () => (healthFails = true),
     /** Whether the whole run fails, as with the thresholds out of reach. */
     failRun: (fails: boolean) => (runFails = fails),
@@ -372,6 +388,57 @@ describe('the Cron service', () => {
     expect(c.alerts()).toEqual([
       { kind: 'batch-size', batchId: 'b-201', editionId: 'uk', records: 201, threshold: 200 },
     ]);
+  });
+
+  it('fires the new-Accounts alert above 300 in the 24 hours before the run, once a Kyiv day', async () => {
+    const run = cron('2027-03-02T10:00:00Z');
+    run.newAccounts(300);
+    await run.run();
+    expect(run.alerts()).toEqual([]);
+    expect(run.newAccountsSince.at(-1)).toEqual(new Date('2027-03-01T10:00:00Z'));
+
+    run.newAccounts(301);
+    await run.run();
+    run.at('2027-03-02T11:00:00Z');
+    run.newAccounts(400);
+    await run.run();
+
+    expect(run.alerts()).toEqual([{ kind: 'new-accounts', accounts: 301, threshold: 300 }]);
+    expect(alertText({ kind: 'new-accounts', accounts: 1301, threshold: 300 })).toBe(
+      '👥 За добу з’явилося 1\u00a0301 нових акаунтів (поріг 300). Можливо, реєструються масово, наприклад з однієї поштової адреси.',
+    );
+  });
+
+  it('fires the database-size alert above 4000 MB, once a Kyiv day', async () => {
+    const run = cron('2027-03-04T10:00:00Z');
+    const MB = 1024 * 1024;
+    run.databaseBytes(4000 * MB);
+    await run.run();
+    expect(run.alerts()).toEqual([]);
+
+    run.databaseBytes(4000 * MB + 1);
+    await run.run();
+    run.at('2027-03-04T11:00:00Z');
+    run.databaseBytes(4100 * MB);
+    await run.run();
+
+    expect(run.alerts()).toEqual([{ kind: 'database-size', megabytes: 4001, threshold: 4000 }]);
+    expect(alertText({ kind: 'database-size', megabytes: 4321, threshold: 4000 })).toBe(
+      '🗄️ База займає 4\u00a0321 МБ (поріг 4\u00a0000 МБ). Подивіться, що в ній росте.',
+    );
+  });
+
+  it('counts the Accounts made since a time, and reads the size of the database', async () => {
+    const database = createDatabase(testDatabaseUrl(), silentLogger);
+    await database.db.execute(sql`
+      insert into accounts (email, name, email_verified, created_at, updated_at) values
+        (${`old-${randomUUID()}@mail.com`}, '', true, '2031-05-01T09:59:59Z', now()),
+        (${`new-${randomUUID()}@mail.com`}, '', true, '2031-05-01T10:00:00Z', now()),
+        (${`newer-${randomUUID()}@mail.com`}, '', true, '2031-05-02T09:00:00Z', now())`);
+    const growth = growthOf(database);
+
+    await expect(growth.newAccounts(new Date('2031-05-01T10:00:00Z'))).resolves.toBe(2);
+    await expect(growth.databaseBytes()).resolves.toBeGreaterThan(1024 * 1024);
   });
 
   it('fires the CI alert for a red push to main, once', async () => {

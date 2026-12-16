@@ -44,6 +44,10 @@ export function alertText(alert: Alert): string {
       return '🚨 Бекенд не відповідає на перевірку здоровʼя.';
     case 'batch-size':
       return `📦 Велика пачка у черзі ${alert.editionId}: ${n(alert.records)} записів (поріг ${n(alert.threshold)}).`;
+    case 'new-accounts':
+      return `👥 За добу з’явилося ${n(alert.accounts)} нових акаунтів (поріг ${n(alert.threshold)}). Можливо, реєструються масово, наприклад з однієї поштової адреси.`;
+    case 'database-size':
+      return `🗄️ База займає ${n(alert.megabytes)} МБ (поріг ${n(alert.threshold)} МБ). Подивіться, що в ній росте.`;
     case 'service-limit':
       return `🟡 ${alert.service}: ліміт «${alert.usage.name}» використано на ${n(Math.floor((alert.usage.used / alert.usage.limit) * 100))} % — ${n(alert.usage.used)} з ${n(alert.usage.limit)} ${alert.usage.unit} за ${alert.period}.`;
     case 'recordings-stalled':

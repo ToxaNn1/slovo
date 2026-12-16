@@ -12,15 +12,18 @@ import {
   runTold,
   systemClock,
   thresholdsOf,
+  type Growth,
   type HealthProbe,
   type OpenBatches,
 } from '@slovo/server-core';
+import { count, gte, sql } from 'drizzle-orm';
 
 import { cleanUpSignInCodes } from '../account/authenticator';
 import { createPostHogClient, unavailablePostHog } from '../analytics/posthog-client';
 import { CronConfigSchema, readConfig } from '../config';
 import { createContentQueue } from '../content/content-queue';
-import { createDatabase } from '../database/database';
+import { createDatabase, type Database } from '../database/database';
+import { accounts } from '../database/schema';
 import { readEditions } from '../edition/edition-folders';
 import { createLogger } from '../logger';
 import { r2MediaStore } from '../media/media-store';
@@ -93,6 +96,25 @@ export function openBatchesOf(
   };
 }
 
+/** How the database grows: the Accounts made and its size. */
+export function growthOf({ db }: Database): Growth {
+  return {
+    async newAccounts(since) {
+      const [made] = await db
+        .select({ accounts: count() })
+        .from(accounts)
+        .where(gte(accounts.createdAt, since));
+      return made?.accounts ?? 0;
+    },
+    async databaseBytes() {
+      const [size] = await db
+        .execute<{ bytes: string }>(sql`select pg_database_size(current_database()) as bytes`)
+        .then(({ rows }) => rows);
+      return Number(size?.bytes ?? 0);
+    },
+  };
+}
+
 async function main(): Promise<number> {
   const config = readConfig(CronConfigSchema, process.env);
   const logger = createLogger();
@@ -120,6 +142,7 @@ async function main(): Promise<number> {
         ports: usagePortsOf(config, { clock, logger, services: createServiceStore(database) }),
         clock,
       }),
+      growth: growthOf(database),
       editionIds: readEditions(config.EDITIONS_DIR).map(({ config: edition }) => edition.id),
       clock,
       logFailure,
