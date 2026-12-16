@@ -1,34 +1,9 @@
 ---
-/**
- * The questions; `mail` is an address the answer links to. SLOVO is free and
- * stays free (owner, 03.12), so the answer names no price and no paid feature.
- */
-const items: { q: string; a: string; mail?: string }[] = [
-  {
-    q: 'Звідки слова?',
-    a: 'З академічних словників української мови. Кожне слово має тлумачення, наголос і приклад вживання.',
-  },
-  { q: 'Чи працює без інтернету?', a: 'Так. Стрічка, ігри й колекції працюють офлайн.' },
-  { q: 'Це безкоштовно?', a: 'Так, SLOVO безкоштовний.' },
-  {
-    q: 'Навіщо акаунт?',
-    a: 'Щоб колекції, повторення й прогрес зберігалися і не губилися при зміні телефона.',
-  },
-  {
-    q: 'Які дані ви збираєте?',
-    a: 'Для акаунта — пошту, а синхронізація зберігає твої слова й прогрес. Анонімну статистику використання (PostHog) можна вимкнути в налаштуваннях, звіти про збої (Sentry) не містять особистих даних, оновлення застосунку надходять через Expo, а відвідування цього сайту рахує Cloudflare Web Analytics. Докладно — у Політиці приватності.',
-  },
-  { q: 'Є на Android?', a: 'Поки що SLOVO — лише для iPhone.' },
-  {
-    q: 'Для кого це?',
-    a: 'Для тих, кому звичайних слів замало: хто любить мову, читає і грає у словесні ігри.',
-  },
-  {
-    q: 'Я знайшов помилку в слові.',
-    a: 'Дякуємо! Напиши нам — виправимо.',
-    mail: 'support@slovoapp.org',
-  },
-];
+import { faqItems } from '../faq';
+import { siteWords } from '../site-words';
+
+const { words } = await siteWords();
+const items = faqItems(words.length);
 /** The design opens the second question first. */
 const OPEN = 1;
 ---

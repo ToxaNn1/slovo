@@ -136,10 +136,16 @@ describe('a Word page', () => {
 
   it('describes the page by its definition, cut at a word when it is long', () => {
     expect(metaDescription({ lemma: 'обруч', primaryDefinition: 'Зігнута кільцем смуга.' })).toBe(
-      'обруч — Зігнута кільцем смуга.',
+      'обруч — зігнута кільцем смуга.',
     );
     const long = metaDescription({ lemma: 'слово', primaryDefinition: 'дуже довге, '.repeat(30) });
     expect(long.length).toBeLessThanOrEqual(155);
     expect(long).toMatch(/довге…$/);
+  });
+
+  it('keeps an abbreviation at the start of the definition in capitals', () => {
+    expect(metaDescription({ lemma: 'медіа', primaryDefinition: 'ЗМІ загалом.' })).toBe(
+      'медіа — ЗМІ загалом.',
+    );
   });
 });

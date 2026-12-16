@@ -48,10 +48,8 @@ const headingStyle =
   'font-word font-black tracking-[-0.03em] origin-left [transform:rotate(-3deg)_skewX(-6deg)]';
 ---
 
-<Base title={title} description={description} lang="uk">
+<Base title={title} description={description} social={{ title: heading, description }} lang="uk">
   <Fragment slot="head">
-    <meta property="og:title" content={heading} />
-    <meta property="og:description" content={description} />
     <script type="application/ld+json" set:html={structuredData} />
   </Fragment>
   <Header />
@@ -91,7 +89,10 @@ const headingStyle =
       <p class="m-0 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] font-medium">{lead}</p>
     </div>
   </section>
-  <main class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,72px)] pb-[clamp(72px,9vw,136px)]">
+  <main
+    id="main"
+    class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,72px)] pb-[clamp(72px,9vw,136px)]"
+  >
     <slot />
     {words.length > 0 && (
       <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-x-3.5 gap-y-[18px] p-0">

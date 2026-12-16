@@ -174,12 +174,21 @@ function slugsByLemma(
   return byLemma;
 }
 
-/** The page's meta description: the primary definition, cut at a word near 155 characters. */
+/**
+ * The page's meta description: the Lemma, a dash and the primary definition
+ * going on in lower case, as one sentence, cut at a word near 155 characters.
+ * An abbreviation that opens the definition keeps its capitals.
+ */
 export function metaDescription({
   lemma,
   primaryDefinition,
 }: Pick<Word, 'lemma' | 'primaryDefinition'>): string {
-  const text = `${lemma} — ${primaryDefinition}`;
+  const [first = '', second = ''] = Array.from(primaryDefinition);
+  const abbreviation = second !== second.toLowerCase();
+  const definition = abbreviation
+    ? primaryDefinition
+    : `${first.toLowerCase()}${primaryDefinition.slice(first.length)}`;
+  const text = `${lemma} — ${definition}`;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
   return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.—-]+$/, '')}…`;
