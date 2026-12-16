@@ -207,17 +207,21 @@ export function createCommunityCounters({
       // One network adds an Entry to Favorites once a week, so it cannot choose
       // the Community Word; every add still counts in the totals, as every
       // removal does, so readers behind one address keep them right.
-      const weekAdds: string[] = [];
-      for (const { entryId, saved } of counted) {
-        if (saved !== 1) continue;
-        const refused = await countRequest(
-          rateLimits,
-          `favoritesAddPerIp:${ipSubject(ip)}:${editionId}:${week}:${entryId}`,
-          ADDS_PER_IP,
-          now,
-        );
-        if (refused === undefined) weekAdds.push(entryId);
-      }
+      // Each add has its own key, so the batch takes them all at once.
+      const adds = counted.filter(({ saved }) => saved === 1);
+      const refusals = await Promise.all(
+        adds.map(({ entryId }) =>
+          countRequest(
+            rateLimits,
+            `favoritesAddPerIp:${ipSubject(ip)}:${editionId}:${week}:${entryId}`,
+            ADDS_PER_IP,
+            now,
+          ),
+        ),
+      );
+      const weekAdds = adds
+        .filter((_, index) => refusals[index] === undefined)
+        .map(({ entryId }) => entryId);
       await store.add(editionId, counted, { week, day: kyivDateOf(now), weekAdds });
       return { ok: true };
     },
