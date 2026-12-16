@@ -76,6 +76,12 @@ export const accounts = pgTable('accounts', {
   image: text('image'),
   createdAt: time('created_at'),
   updatedAt: time('updated_at'),
+  /**
+   * The bytes of the values the Account keeps in Sync in every Edition, as
+   * Postgres writes their JSON, kept by each push (#2733); null until its
+   * first push counts them.
+   */
+  syncBytes: bigint('sync_bytes', { mode: 'number' }),
 });
 
 /**

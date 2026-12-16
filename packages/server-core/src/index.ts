@@ -142,6 +142,7 @@ export {
   type Random,
   type RateLimits,
   type RecordChange,
+  type RecordsKept,
   type SwitchRuleStore,
   type SignedIn,
   type SignInCounts,
