@@ -376,6 +376,8 @@ jobs:
           # The recordings service builds recordings.Dockerfile, which comes
           # with the Media Store (ADR 0099).
           if [ -f recordings.Dockerfile ]; then services+=(recordings); fi
+          # The daily Backup of Postgres into its private R2 bucket.
+          services+=(backup)
           # The studio's render service (ADR 0219) is not deployed: the Studio
           # is deprecated and postponed by the owner (CLAUDE.md).
           # All at once, each line prefixed with its service; the step fails

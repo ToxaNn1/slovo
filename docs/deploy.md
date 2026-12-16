@@ -124,6 +124,7 @@ To undo, empty `EDGE_SECRET`: the backend answers every request again.
 | `alerts`        | `Dockerfile`               | `pnpm cron`        | `0 * * * *`            | never               |
 | `quote-check`   | `Dockerfile`               | `pnpm quote-check` | `0 * * * *`            | never               |
 | `recordings`    | `recordings.Dockerfile`    | `pnpm recordings`  | `0 * * * *`            | never               |
+| `backup`        | `backup.Dockerfile`        | `backup`           | `30 1 * * *`           | never               |
 | `studio-render` | `studio-render.Dockerfile` | the image's `CMD`  | none, asleep when idle | on failure, 5 times |
 
 No service has a source: nothing links the project to a GitHub account, and a deploy is `railway up` with a project token, which CI runs (see «Deploying»). The file holds no secret. Every variable of the backend in «Variables» is `preserve()`, so Railway keeps the value set in its variables, where the owner sets it once; even `TRUSTED_PROXY_HOPS`, which is `1` behind Railway's proxy alone and `2` once Cloudflare is in front (ADR 0099). The Cron services take the backend's variables by reference, so each secret is set once, on the backend.
@@ -166,7 +167,7 @@ CI deploys: on a push to `main` that changed what a service is built from, count
 
 1. installs the Railway CLI at the version the job pins (`@railway/cli`; the root `railway` package is only the SDK the file imports);
 2. runs `railway config apply --yes`, which brings the project to `.railway/railway.ts`; an apply that would delete a resource fails the job instead, since it has no `--confirm-destructive`;
-3. runs `railway up --ci --service <name>` for `backend`, `alerts` and `quote-check`, and for `recordings` once `recordings.Dockerfile` exists;
+3. runs `railway up --ci --service <name>` for `backend`, `alerts`, `quote-check` and `backup`, and for `recordings` once `recordings.Dockerfile` exists;
 4. when the push changed what can break the stored content (the content Contract, the content rules, the backend's content or database code, its migrations), waits for the backend to roll out, then asks for `GET /v1/editions/<edition>/content/snapshot` of every Edition folder and fails on anything but 200 ([Importing an Edition's content](#importing-an-editions-content)).
 
 The job runs in the GitHub environment `production` (as does the OTA update workflow, which only a run from `main` goes on with) and signs in with its secret `RAILWAY_TOKEN`, a Railway project token of the `production` environment (project `slovo` → Settings → Tokens); to rotate it, make a new token there and set the secret to it. A pull request never deploys, and the concurrency group `railway-deploy` keeps deploys from overlapping: a newer push waits for the running deploy. To deploy by hand, set `RAILWAY_TOKEN` in the shell to that token and run the same commands from the repository root.
@@ -239,6 +240,27 @@ pnpm recordings
 ```
 
 Run it until it prints `0 Words recorded`. A batch of 1500 Words in Соломія takes about five minutes on an Apple silicon laptop, well inside the engine's time limit. The backlog needs only the HolosTTS engine: a run that meets a Word in all voices fails that Word's old voices without ukrainian-tts on the laptop and leaves the Word to the hourly job. `ffmpeg` must be on the `PATH`.
+
+## The Backup Cron service
+
+Neon's own history (the restore window) keeps 6 hours on the Free plan, and nothing else keeps a copy of the database. The `backup` service does: once a day at 01:30 UTC it runs `apps/backend/backup/backup.sh` on `backup.Dockerfile` (Postgres 18's image plus curl). The script dumps Neon's `main` branch with `pg_dump --format=custom --no-owner --no-privileges` over the direct connection (`DATABASE_URL` without `-pooler`, since pg_dump does not go through PgBouncer), checks the file with `pg_restore --list`, and puts it into the private Backups bucket in R2 as `slovo-<UTC date>.dump`. A failed run sends the owner one Telegram message («Бекап бази … не вдався»); a good one stays quiet and logs the file's size and SHA-256.
+
+Its variables are references to the backend's `DATABASE_URL`, `R2_ACCOUNT_ID`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, and three of its own, set once in Railway: `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY`. The Backups bucket is never the Media Store's: that one serves its files publicly behind the CDN, and a Backup holds every account.
+
+Set up on 2026-12-16, in Cloudflare (R2); to set it up anew:
+
+1. Create the bucket `slovo-backups` (it sits in Eastern Europe), with no public access and no custom domain.
+2. In its Settings → Object lifecycle rules, add a rule for the whole bucket: delete objects 30 days after upload.
+3. R2 → Manage API tokens → create an Account API token (`slovo-backup-writer`) with «Object Read & Write», applied to `slovo-backups` alone; set its Access Key ID and Secret Access Key in Railway as the two `BACKUP_R2_*` keys and `BACKUP_R2_BUCKET=slovo-backups`.
+4. Run the `backup` service once by hand in Railway and see the file in the bucket.
+
+Restoring a Backup: download the file from the bucket, create a fresh Neon branch (or database) to restore into, then
+
+```sh
+pg_restore --no-owner --no-privileges --dbname='<the unpooled connection string of the target>' slovo-<date>.dump
+```
+
+check it, and only then point `DATABASE_URL` at it or copy the rows that were lost. Never restore over `main` in place. For a mistake younger than 6 hours, Neon's own restore to a point in time (Console → Restore) is faster.
 
 ## The alerts Cron service
 
