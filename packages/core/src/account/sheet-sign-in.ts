@@ -17,14 +17,15 @@ export function sheetSignIn({
   /**
    * Signs in through a provider's sheet as the request `name`, when signed
    * out: shows the sheet, which counts as the request in flight, and sends
-   * the identity token it answers with `send`. A sheet the reader cancels
+   * the proof it answers, the identity token and for Apple the nonce, with
+   * `send`. A sheet the reader cancels
    * leaves the Account as it was, with no problem; a refused token is the
    * problem `refused`.
    */
-  async function signInThrough(
+  async function signInThrough<Proof extends { readonly idToken: string }>(
     name: SheetSignIn,
-    sheet: SignInSheet,
-    send: (idToken: string) => Promise<IdTokenSignIn>,
+    sheet: SignInSheet<Proof>,
+    send: (proof: Proof) => Promise<IdTokenSignIn>,
   ): Promise<void> {
     const from = session.state;
     if (
@@ -32,7 +33,9 @@ export function sheetSignIn({
       !flight.begin({ ...from, inFlight: name, problem: undefined, tryAgainAt: undefined })
     )
       return;
-    let shown: Awaited<ReturnType<SignInSheet['signIn']>>;
+    let shown:
+      | ({ readonly ok: true } & Proof)
+      | { readonly ok: false; readonly reason: 'cancelled' | 'offline' | 'unexpected' };
     try {
       shown = await sheet.signIn();
     } catch (error) {
@@ -48,7 +51,7 @@ export function sheetSignIn({
       return;
     }
     await flight.complete(
-      () => send(shown.idToken),
+      () => send(shown),
       (answer) =>
         answer.ok
           ? session.start(
@@ -61,8 +64,12 @@ export function sheetSignIn({
 
   return {
     signInWithGoogle: () =>
-      signInThrough('signInWithGoogle', googleSheet, (idToken) => api.signInWithGoogle(idToken)),
+      signInThrough('signInWithGoogle', googleSheet, ({ idToken }) =>
+        api.signInWithGoogle(idToken),
+      ),
     signInWithApple: () =>
-      signInThrough('signInWithApple', appleSheet, (idToken) => api.signInWithApple(idToken)),
+      signInThrough('signInWithApple', appleSheet, ({ idToken, nonce }) =>
+        api.signInWithApple(idToken, nonce),
+      ),
   };
 }
