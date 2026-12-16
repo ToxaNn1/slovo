@@ -27,6 +27,7 @@ import { createHiding } from './mix/hiding';
 import { openEligibility } from './mix/open-eligibility';
 import { createRarityTest } from './mix/rarity-test';
 import { openOnboarding } from './onboarding/onboarding';
+import { openStoreReview } from './store-review/store-review';
 import { openStreakBreak } from './progress/streak-break';
 import { moveToReplacingWords } from './replaced-words/replaced-words';
 import { createRecentQueries } from './search/recent-queries';
@@ -280,6 +281,7 @@ export async function openComposition({
     readerName,
     weeklyRecap,
     progressShareCards: openProgressShareCards({ edition, clock, xpLog, badges, activeDays }),
+    storeReview: openStoreReview({ edition, clock, userState, activeDays }),
     resume: () => day.resume(),
     notifications,
     game,

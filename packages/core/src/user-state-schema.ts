@@ -11,6 +11,7 @@ import { feedRecords } from './feed/records';
 import { gameRecords } from './game/records';
 import { knowledgeRecords } from './knowledge/records';
 import { mistakeReportRecords } from './mistake-reports/records';
+import { storeReviewRecords } from './store-review/records';
 import { mixKindRecords, mixRecords } from './mix/records';
 import { moodRecords } from './mood/records';
 import { notificationRecords } from './notifications/records';
@@ -111,6 +112,7 @@ const domains = [
   syncRecords,
   communityCounterRecords,
   mistakeReportRecords,
+  storeReviewRecords,
   moodRecords,
   dashboardRecords,
   analyticsRecords,
@@ -138,6 +140,7 @@ export const userStateRecords = {
   ...syncRecords,
   ...communityCounterRecords,
   ...mistakeReportRecords,
+  ...storeReviewRecords,
   ...moodRecords,
   ...dashboardRecords,
   ...analyticsRecords,
