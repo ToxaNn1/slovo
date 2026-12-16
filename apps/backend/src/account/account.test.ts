@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { fill } from '@slovo/contracts';
-import type { ApiClient } from '@slovo/contracts/api';
+import { apiContract, type ApiClient } from '@slovo/contracts/api';
 import { EDITIONS_DIR, openEditionWithoutRecords } from '@slovo/language-pack/edition';
 import { eq, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -654,5 +654,23 @@ describe('one Account', () => {
     await expect(
       request('/v1/account/me', { headers: { authorization: `Bearer ${token}` } }),
     ).resolves.toMatchObject({ status: 200 });
+  });
+});
+
+describe('the account answers', () => {
+  it('are never kept: every account procedure answers cache-control no-store, as they carry Session tokens', async () => {
+    const { request } = testApp();
+    const routes = Object.values(apiContract.account).map((procedure) => procedure['~orpc'].route);
+    expect(routes.length).toBeGreaterThan(0);
+    for (const { method, path } of routes) {
+      const response = await request(path ?? '', {
+        method: method ?? 'GET',
+        headers: { 'content-type': 'application/json' },
+        ...(method === 'GET' ? {} : { body: '{}' }),
+      });
+      expect(response.headers.get('cache-control'), `${String(method)} ${String(path)}`).toBe(
+        'no-store',
+      );
+    }
   });
 });
