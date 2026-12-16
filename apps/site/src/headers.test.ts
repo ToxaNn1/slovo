@@ -66,9 +66,7 @@ async function astroIslandScripts(): Promise<string[]> {
   ]);
 }
 
-const rules = parseHeaders(
-  readFileSync(new URL('../public/_headers', import.meta.url), 'utf8'),
-);
+const rules = parseHeaders(readFileSync(new URL('../public/_headers', import.meta.url), 'utf8'));
 const everyPage = rules.get('/*') ?? new Map<string, string>();
 const csp = directives(everyPage.get('content-security-policy') ?? '');
 
@@ -84,9 +82,7 @@ describe('the headers of every page', () => {
     expect(everyPage.get('x-content-type-options')).toBe('nosniff');
     expect(everyPage.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(everyPage.get('x-frame-options')).toBe('DENY');
-    expect(everyPage.get('strict-transport-security')).toBe(
-      'max-age=31536000',
-    );
+    expect(everyPage.get('strict-transport-security')).toBe('max-age=31536000');
   });
 
   it('lets no other site frame a page, take a form, plug in or move the base', () => {
@@ -116,9 +112,7 @@ describe('the headers of every page', () => {
   it('allows exactly the inline scripts the pages carry', async () => {
     const inline = [themeScript(), ...(await astroIslandScripts())].map(sha256);
 
-    const hashes = (csp.get('script-src') ?? []).filter((source) =>
-      source.startsWith("'sha256-"),
-    );
+    const hashes = (csp.get('script-src') ?? []).filter((source) => source.startsWith("'sha256-"));
 
     expect(new Set(hashes)).toEqual(new Set(inline));
   });

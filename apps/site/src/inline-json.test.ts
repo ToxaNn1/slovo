@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { describe, expect, it } from 'vitest';
 
 import { inlineJson } from './inline-json';
@@ -18,6 +20,8 @@ describe('JSON inlined in a script element', () => {
 
     const text = inlineJson(data);
 
-    expect(new Function(`return ${text};`)()).toEqual(data);
+    const value: unknown = runInNewContext(`(${text})`);
+
+    expect(value).toEqual(data);
   });
 });
