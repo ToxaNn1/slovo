@@ -409,22 +409,22 @@ describe('the Cron service', () => {
     );
   });
 
-  it('fires the database-size alert above 4000 MB, once a Kyiv day', async () => {
+  it('fires the database-size alert above 1000 MB, once a Kyiv day', async () => {
     const run = cron('2027-03-04T10:00:00Z');
     const MB = 1024 * 1024;
-    run.databaseBytes(4000 * MB);
+    run.databaseBytes(1000 * MB);
     await run.run();
     expect(run.alerts()).toEqual([]);
 
-    run.databaseBytes(4000 * MB + 1);
+    run.databaseBytes(1000 * MB + 1);
     await run.run();
     run.at('2027-03-04T11:00:00Z');
-    run.databaseBytes(4100 * MB);
+    run.databaseBytes(1100 * MB);
     await run.run();
 
-    expect(run.alerts()).toEqual([{ kind: 'database-size', megabytes: 4001, threshold: 4000 }]);
-    expect(alertText({ kind: 'database-size', megabytes: 4321, threshold: 4000 })).toBe(
-      '🗄️ База займає 4\u00a0321 МБ (поріг 4\u00a0000 МБ). Подивіться, що в ній росте.',
+    expect(run.alerts()).toEqual([{ kind: 'database-size', megabytes: 1001, threshold: 1000 }]);
+    expect(alertText({ kind: 'database-size', megabytes: 1234, threshold: 1000 })).toBe(
+      '🗄️ База займає 1\u00a0234 МБ (поріг 1\u00a0000 МБ). Подивіться, що в ній росте.',
     );
   });
 

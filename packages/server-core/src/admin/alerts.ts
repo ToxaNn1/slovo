@@ -194,8 +194,12 @@ export const GROWTH_THRESHOLDS = {
    * tells of a flood, as from a catch-all mail domain.
    */
   newAccounts: 300,
-  /** The database's size in MB, below the 5 GB of its volume. */
-  databaseMegabytes: 4000,
+  /**
+   * The database's size in MB. The database is Neon's, billed by the storage
+   * it holds, with no fixed volume to fill; `main` is about 280 MB, so this
+   * tells of growth well before the bill does.
+   */
+  databaseMegabytes: 1000,
 } as const;
 
 export type AlertThresholds = Readonly<Record<AlertThresholdKey, number>>;
