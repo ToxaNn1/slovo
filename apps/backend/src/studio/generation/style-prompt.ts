@@ -6,7 +6,7 @@ import {
 } from '@slovo/contracts/studio';
 
 /**
- * The SLOVO voice as the copywriter agent keeps it (`.claude/agents/copywriter.md`,
+ * The SLOVO voice as the copywriter skill keeps it (`.claude/skills/copywriter/SKILL.md`,
  * «The voice»), word for word; a test keeps the two in step. The backend's
  * image holds no `.claude`, so the rules live here.
  */
