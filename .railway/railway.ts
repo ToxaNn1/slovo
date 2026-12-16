@@ -1,5 +1,5 @@
 // The Deployment's Railway project as Infrastructure as Code (ADR 0103):
-// the backend, its three Cron services and the studio's render service
+// the backend, its four Cron services and the studio's render service
 // (ADR 0219), all in EU West (Amsterdam), one replica each. The `staging` environment is the Staging Deployment (ADR
 // 0168): the backend alone, asleep when idle, with no Cron service. No service has a source: CI deploys with `railway up`. The
 // repository holds no secret, so every secret and every value that belongs to
@@ -141,6 +141,24 @@ export default defineRailway((ctx) => {
     },
   });
 
+  // The daily Backup of the Deployment's Postgres into the private Backups
+  // bucket in R2, kept 30 days by the bucket's lifecycle rule
+  // (apps/backend/backup/backup.sh). 01:30 UTC is the quietest hour.
+  const backup = service('backup', {
+    build: dockerfile('backup.Dockerfile'),
+    deploy: cron('backup', '30 1 * * *'),
+    replicas: EU_WEST_AMSTERDAM,
+    env: {
+      DATABASE_URL: backend.env.DATABASE_URL,
+      R2_ACCOUNT_ID: backend.env.R2_ACCOUNT_ID,
+      BACKUP_R2_BUCKET: preserve(),
+      BACKUP_R2_ACCESS_KEY_ID: preserve(),
+      BACKUP_R2_SECRET_ACCESS_KEY: preserve(),
+      TELEGRAM_BOT_TOKEN: backend.env.TELEGRAM_BOT_TOKEN,
+      TELEGRAM_CHAT_ID: backend.env.TELEGRAM_CHAT_ID,
+    },
+  });
+
   // The studio's stateless render service (ADR 0219): asleep while no Render
   // runs, woken by the backend over the private network, no public domain.
   // The deploy job in ci.yml uploads it with the other services.
@@ -157,7 +175,7 @@ export default defineRailway((ctx) => {
   });
 
   return project('slovo', {
-    resources: [backend, alerts, quoteCheck, recordings, studioRender],
+    resources: [backend, alerts, quoteCheck, recordings, backup, studioRender],
   });
 });
 
