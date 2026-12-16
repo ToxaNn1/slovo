@@ -20,6 +20,10 @@ const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const ATTEMPTS = 3;
 const BLOCK_SECONDS = 15 * 60;
 const RECOVERY_CODES = 10;
+/** Ten letters of 31 each, about 50 bits of the system's randomness a code. */
+const RECOVERY_CODE_LENGTH = 10;
+/** The letters of a recovery code: no 0, 1, i, l or o to misread. */
+const RECOVERY_LETTERS = '23456789abcdefghjkmnpqrstuvwxyz';
 const TOTP_STEP_SECONDS = 30;
 /** Sign-in codes sent to one email in an hour. */
 const CODES_PER_EMAIL = { requests: 10, windowSeconds: 60 * 60 } as const;
@@ -65,7 +69,15 @@ export interface SignedInAdmin {
   readonly role: AdminRole;
 }
 
-export type AdminSignedIn = { readonly ok: true; readonly token: string } & SignedInAdmin;
+export type AdminSignedIn = {
+  readonly ok: true;
+  readonly token: string;
+  /**
+   * New random recovery codes, shown this once: given to an Admin user whose
+   * codes were still the ones derived from the TOTP secret.
+   */
+  readonly recoveryCodes?: readonly string[];
+} & SignedInAdmin;
 
 /** One of an Admin user's sessions, as «Мої сесії» lists it. */
 export interface AdminSessionView {
@@ -167,24 +179,55 @@ export function createAdminSignIn({
     return step !== undefined && (await store.spendTotpStep(user.id, step));
   }
 
+  /** Ten new recovery codes from the system's randomness, none of them made from the TOTP secret. */
+  const newRecoveryCodes = () =>
+    Array.from({ length: RECOVERY_CODES }, () => letters(RECOVERY_CODE_LENGTH, RECOVERY_LETTERS));
+
   /**
-   * The pending TOTP secret the user enrols with: the one already pending, so
-   * a repeated request answers the QR and recovery codes just shown; else a
-   * new one, set unless a request beside it set its own first.
+   * The pending TOTP secret the user enrols with, and new recovery codes kept
+   * by hash only: the secret already pending, so a repeated request answers
+   * the QR just shown, with codes in place of those shown before; else a new
+   * secret, set unless a request beside it set its own first.
    */
-  async function pendingSecret(user: AdminUser): Promise<string> {
-    const kept = totpSecretOf(user);
-    if (user.totp.state === 'pending' && kept !== undefined) return kept;
-    const secret = letters(32, BASE32);
-    const replacing = user.totp.state === 'none' ? null : user.totp.sealedSecret;
-    const hashes = recoveryCodesOf(hmacSha1, secret).map((recovery) => hash(recovery));
-    if (await store.setPendingTotp(user.id, replacing, vault.seal(secret), hashes)) return secret;
-    const now = await store.adminUserByEmail(user.email);
-    const theirs = now === undefined ? undefined : totpSecretOf(now);
-    if (now?.totp.state !== 'pending' || theirs === undefined) {
-      throw new Error('The pending TOTP changed under the enrolment and is not pending');
+  async function enrolment(
+    given: AdminUser,
+  ): Promise<{ secret: string; recoveryCodes: readonly string[] }> {
+    let user = given;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (user.totp.state === 'on') {
+        throw new Error('The TOTP turned on under the enrolment');
+      }
+      const recoveryCodes = newRecoveryCodes();
+      const hashes = recoveryCodes.map((recovery) => hash(recovery));
+      const kept = totpSecretOf(user);
+      if (user.totp.state === 'pending' && kept !== undefined) {
+        if (await store.replaceRecoveryCodes(user.id, user.totp.sealedSecret, hashes)) {
+          return { secret: kept, recoveryCodes };
+        }
+      } else {
+        const secret = letters(32, BASE32);
+        const replacing = user.totp.state === 'none' ? null : user.totp.sealedSecret;
+        if (await store.setPendingTotp(user.id, replacing, vault.seal(secret), hashes)) {
+          return { secret, recoveryCodes };
+        }
+      }
+      const now = await store.adminUserByEmail(user.email);
+      if (now === undefined) throw new Error('The Admin user went away under the enrolment');
+      user = now;
     }
-    return theirs;
+    throw new Error('The pending TOTP kept changing under the enrolment');
+  }
+
+  /**
+   * New random recovery codes for an Admin user whose codes are still the
+   * derived ones; none when they are random already or the TOTP changed.
+   */
+  async function replacedDerivedCodes(user: AdminUser): Promise<readonly string[] | undefined> {
+    if (user.totp.state !== 'on' || user.totp.recoveryCodes === 'random') return undefined;
+    const recoveryCodes = newRecoveryCodes();
+    const hashes = recoveryCodes.map((recovery) => hash(recovery));
+    const replaced = await store.replaceRecoveryCodes(user.id, user.totp.sealedSecret, hashes);
+    return replaced ? recoveryCodes : undefined;
   }
 
   /** Answers the refusal a wrong attempt, already taken, earns. */
@@ -258,8 +301,7 @@ export function createAdminSignIn({
       await giveBackAttempt(rateLimits, failuresKey(email));
       if (totpUnreadable(user)) return unreadable;
       if (user.totp.state === 'on') return { ok: true, next: 'totp' };
-      const secret = await pendingSecret(user);
-      const recoveryCodes = recoveryCodesOf(hmacSha1, secret);
+      const { secret, recoveryCodes } = await enrolment(user);
       const label = encodeURIComponent(`SLOVO admin:${email}`);
       return {
         ok: true,
@@ -283,11 +325,13 @@ export function createAdminSignIn({
         factor.kind === 'totp'
           ? await spendTotp(user, factor.totp, now)
           : user.totp.state === 'on' &&
+            user.totp.recoveryCodes === 'random' &&
             (await store.spendRecoveryCode(user.id, hash(factor.recoveryCode.trim()), now));
       if (!passed) return failed(email);
       await clearFailures(rateLimits, failuresKey(email));
       await store.deleteSignInCode(email);
       if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
+      const recoveryCodes = await replacedDerivedCodes(user);
       const token = letters(40);
       await store.addAdminSession({
         tokenHash: hash(token),
@@ -295,7 +339,13 @@ export function createAdminSignIn({
         createdAt: now,
         expiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS),
       });
-      return { ok: true, token, email: user.email, role: user.role };
+      return {
+        ok: true,
+        token,
+        email: user.email,
+        role: user.role,
+        ...(recoveryCodes === undefined ? {} : { recoveryCodes }),
+      };
     },
 
     async sessionOf(token) {
@@ -367,20 +417,6 @@ function hotp(hmacSha1: HmacSha1, secret: string, counter: number): string {
   const binary =
     new DataView(mac.buffer, mac.byteOffset, mac.byteLength).getUint32(offset) & 0x7fffffff;
   return (binary % 1_000_000).toString().padStart(6, '0');
-}
-
-/**
- * The recovery codes of a TOTP secret: ten letters of its HMAC each, so the
- * pending secret answers the same codes again; the store keeps their hashes.
- */
-function recoveryCodesOf(hmacSha1: HmacSha1, secret: string): string[] {
-  const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
-  const key = base32Bytes(secret);
-  return Array.from({ length: RECOVERY_CODES }, (_, index) => {
-    const message = Uint8Array.from(`recovery:${String(index)}`, (letter) => letter.charCodeAt(0));
-    const mac = hmacSha1(key, message).slice(0, 10);
-    return Array.from(mac, (byte) => alphabet.charAt(byte % alphabet.length)).join('');
-  });
 }
 
 const stepOf = (at: Date) => Math.floor(at.getTime() / 1000 / TOTP_STEP_SECONDS);
