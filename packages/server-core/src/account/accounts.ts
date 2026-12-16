@@ -34,6 +34,7 @@ import {
   type DayCount,
 } from '../kyiv-days';
 import { createSignInLimits } from './sign-in-limits';
+import type { SignInBlocks } from '../sign-in-blocks';
 
 /** The Kyiv days the count of new Accounts covers, today included. */
 const SIGNUP_DAYS = 7;
@@ -250,6 +251,7 @@ export function createAccounts({
   mailer,
   rateLimits,
   signInCounts,
+  signInBlocks,
   records,
   clock,
 }: {
@@ -265,10 +267,12 @@ export function createAccounts({
   rateLimits: RateLimits;
   /** The Sign-in codes sent and the refusals of the sign-in limits, for Безпека. */
   signInCounts: SignInCounts;
+  /** Tells the owner when the sign-in limits refuse more than an hour should hold. */
+  signInBlocks: SignInBlocks;
   records: UserRecords;
   clock: Clock;
 }): Accounts {
-  const limits = createSignInLimits({ rateLimits, signInCounts, clock });
+  const limits = createSignInLimits({ rateLimits, signInCounts, signInBlocks, clock });
   return {
     async requestCode(typedEmail, editionId, ip) {
       const email = normalised(typedEmail);

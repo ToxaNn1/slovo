@@ -356,7 +356,8 @@ const STAGING_REFUSED_VARIABLES = [
 /** Names each R2 variable that is unset when production needs it, or when another one is set. */
 function refineR2(
   variables: R2Variables & { NODE_ENV?: string | undefined },
-  context: z.RefinementCtx): void {
+  context: z.RefinementCtx,
+): void {
   const unset = R2_VARIABLES.filter((name) => variables[name] === undefined);
   const production = variables.NODE_ENV === 'production';
   if (!production && unset.length === R2_VARIABLES.length) return;

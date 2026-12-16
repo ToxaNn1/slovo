@@ -3,6 +3,7 @@ import type { SignInLimit } from '@slovo/contracts/admin-api';
 import type { Clock, RateLimits, RequestLimit, SignInCounts } from '../ports';
 import { kyivDateOf } from '../kyiv-days';
 import { countRequest, ipSubject, type TooManyRequests } from '../rate-limit';
+import type { SignInBlocks } from '../sign-in-blocks';
 
 const HOUR = 60 * 60;
 const DAY = 24 * HOUR;
@@ -54,13 +55,16 @@ export interface SignInLimits {
 export function createSignInLimits({
   rateLimits,
   signInCounts,
+  signInBlocks,
   clock,
 }: {
   rateLimits: RateLimits;
   signInCounts: SignInCounts;
+  signInBlocks: SignInBlocks;
   clock: Clock;
 }): SignInLimits {
-  // A refusal adds one to its limit's count of the day, for Безпека.
+  // A refusal adds one to its limit's count of the day, for Безпека, and to
+  // the hour's that tells the owner.
   const count = async (
     limit: SignInLimit,
     subject: string,
@@ -68,7 +72,10 @@ export function createSignInLimits({
   ) => {
     const now = clock.now();
     const refused = await countRequest(rateLimits, `${limit}:${subject}`, requestLimit, now);
-    if (refused !== undefined) await signInCounts.add({ kind: 'refused', limit }, kyivDateOf(now));
+    if (refused !== undefined) {
+      await signInCounts.add({ kind: 'refused', limit }, kyivDateOf(now));
+      await signInBlocks.refused('reader');
+    }
     return refused;
   };
 

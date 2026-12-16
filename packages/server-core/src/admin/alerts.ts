@@ -2,6 +2,7 @@ import type { FeatureSwitch } from '@slovo/contracts';
 import type { AlertThresholdKey } from '@slovo/contracts/admin-api';
 
 import type { LimitUsage } from '../services/service-usage';
+import type { SignInBlockOf } from '../sign-in-blocks';
 import type { AccessWrite, Actor, AdminAccess } from './admin-access';
 
 /** What the owner hears of: a Kill switch at once, the rest from a Cron run. */
@@ -93,6 +94,15 @@ export type Alert =
        */
       readonly kind: 'run-failed';
       readonly kept: boolean;
+    }
+  | {
+      /**
+       * The sign-in limits of the admin or of the readers refused more than
+       * `threshold` requests in an hour: told once an hour (#2731).
+       */
+      readonly kind: 'sign-in-blocks';
+      readonly of: SignInBlockOf;
+      readonly threshold: number;
     };
 
 /** Tells the owner of an Alert at once (Telegram in the backend). */

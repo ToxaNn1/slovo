@@ -8,6 +8,7 @@ import {
   takeAttempt,
   type TooManyRequests,
 } from '../rate-limit';
+import type { SignInBlocks } from '../sign-in-blocks';
 import type { AdminRole, AdminStore, AdminUser, SecretVault } from './admin-access';
 
 /** How long an emailed code lives. */
@@ -131,6 +132,7 @@ export function createAdminSignIn({
   hash,
   mailer,
   rateLimits,
+  signInBlocks,
   hmacSha1,
   vault,
   codeEmail,
@@ -143,6 +145,8 @@ export function createAdminSignIn({
   hash: (secret: string) => string;
   mailer: Mailer;
   rateLimits: RateLimits;
+  /** Tells the owner when the sign-in limits refuse more than an hour should hold. */
+  signInBlocks: SignInBlocks;
   /** HMAC-SHA1 of the message under the key, the hash of the TOTP. */
   hmacSha1: HmacSha1;
   /** Seals the TOTP secrets the store keeps. */
@@ -219,6 +223,7 @@ export function createAdminSignIn({
       const blocked = await takeAttempt(rateLimits, key, attemptLimit(attempts));
       if (blocked !== undefined) {
         await giveBack(keys.slice(0, index));
+        await signInBlocks.refused('admin');
         return blocked;
       }
     }
@@ -241,7 +246,10 @@ export function createAdminSignIn({
     let attemptsLeft = Infinity;
     for (const { key, attempts } of keys) {
       const result = await attemptFailed(rateLimits, key, attemptLimit(attempts));
-      if (!('attemptsLeft' in result)) return result;
+      if (!('attemptsLeft' in result)) {
+        await signInBlocks.refused('admin');
+        return result;
+      }
       attemptsLeft = Math.min(attemptsLeft, result.attemptsLeft);
     }
     return { ok: false, reason: 'wrong-code', attemptsLeft };
@@ -293,7 +301,10 @@ export function createAdminSignIn({
           CODE_REQUESTS_PER_IP,
           clock.now(),
         )) ?? (await countRequest(rateLimits, `adminCodes:${email}`, CODES_PER_EMAIL, clock.now()));
-      if (refused !== undefined) return;
+      if (refused !== undefined) {
+        await signInBlocks.refused('admin');
+        return;
+      }
       const user = await store.adminUserByEmail(email);
       if (user === undefined) return;
       const code = letters(6, '0123456789');
