@@ -60,6 +60,37 @@ ${STUB}`,
     expect(lines).toContain('threads 2,2,2');
   });
 
+  it("gives the script none of the server's secrets, only what it runs on", async () => {
+    const environment = join(dir, 'environment.cjs');
+    writeFileSync(
+      environment,
+      `console.log('env ' + Object.keys(process.env).sort().join(','));
+${STUB}`,
+    );
+    const lines: string[] = [];
+    process.env.DATABASE_URL = 'postgres://secret';
+    try {
+      const generator = scriptGenerator({
+        command: [process.execPath, environment],
+        modelDir: dir,
+        log: (line) => lines.push(line),
+      });
+      await generator.record([{ voice: 'oksana', text: 'обру́ч' }]);
+    } finally {
+      delete process.env.DATABASE_URL;
+    }
+    const names =
+      lines
+        .find((line) => line.startsWith('env '))
+        ?.slice(4)
+        .split(',') ?? [];
+    expect(names).toContain('PATH');
+    expect(names).not.toContain('DATABASE_URL');
+    expect(
+      names.filter((name) => !['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'].includes(name)),
+    ).toEqual(['MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS']);
+  });
+
   it('stops a hung script at its time limit and fails the batch', async () => {
     const hung = join(dir, 'hung.cjs');
     writeFileSync(hung, 'setTimeout(() => {}, 60_000);');
