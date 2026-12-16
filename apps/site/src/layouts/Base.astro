@@ -119,6 +119,27 @@ const ogImage = new URL('/og.png', Astro.site).href;
         });
       })();
     </script>
+    <!-- A visitor from a social profile's short link (social-source.ts): the network rides
+         along in every App Store link's campaign, on this page and the next ones. -->
+    <script>
+      import { socialSourceFrom, withSocialSource, type SocialSource } from '../social-source';
+
+      const KEY = 'slovo-from';
+      const markLinks = () => {
+        let source: SocialSource | null = socialSourceFrom(location.search);
+        try {
+          if (source !== null) sessionStorage.setItem(KEY, source);
+          else source = socialSourceFrom(`?from=${sessionStorage.getItem(KEY) ?? ''}`);
+        } catch {}
+        if (source === null) return;
+        for (const link of document.querySelectorAll<HTMLAnchorElement>(
+          'a[href^="https://apps.apple.com/"]',
+        )) {
+          link.href = withSocialSource(link.href, source);
+        }
+      };
+      document.addEventListener('astro:page-load', markLinks);
+    </script>
     <!-- Links between the site's pages swap the page in place and cross-fade, no reload. -->
     <ClientRouter />
     <style is:global set:html={css}></style>
