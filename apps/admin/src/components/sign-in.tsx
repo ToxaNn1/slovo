@@ -12,7 +12,10 @@ import { Input } from './ui/input';
 
 type Enrolment = Extract<AdminApiOutputs['verifyCode'], { next: 'enrol' }>;
 
-/** Where the sign-in is: the email, the emailed code, then the TOTP (set up the first time). */
+/**
+ * Where the sign-in is: the email, the emailed code, then the TOTP (set up the
+ * first time), and new recovery codes when the backend gave some.
+ */
 type Step =
   | { readonly at: 'email' }
   | { readonly at: 'code'; readonly email: string }
@@ -21,7 +24,9 @@ type Step =
       readonly email: string;
       readonly code: string;
       readonly enrolment?: Enrolment;
-    };
+    }
+  /** New recovery codes in place of the ones derived from the TOTP secret, shown once after the sign-in. */
+  | { readonly at: 'codes'; readonly recoveryCodes: readonly string[] };
 
 /** The design's step bar; the TOTP set-up shows the recovery codes too, so it lights «Коди». */
 const STEPS = ['Email', 'Код з листа', 'TOTP', 'Коди'] as const;
@@ -136,6 +141,24 @@ export function SignIn() {
         {resendButton(step.email)}
       </form>
     );
+  } else if (step.at === 'codes') {
+    title = 'Нові коди відновлення';
+    reached = 3;
+    body = (
+      <form
+        key="codes"
+        className="flex flex-col gap-3"
+        onSubmit={run(async () => {
+          await queryClient.invalidateQueries({ queryKey: ME_KEY });
+        })}
+      >
+        <Hint>Старі коди відновлення більше не діють. Збережіть нові: вони показані один раз.</Hint>
+        <RecoveryCodes recoveryCodes={step.recoveryCodes} />
+        <Button className={BIG} disabled={busy}>
+          Коди збережено
+        </Button>
+      </form>
+    );
   } else {
     const enrolling = step.enrolment !== undefined;
     title = enrolling ? 'Налаштуйте TOTP' : recovery ? 'Код відновлення' : 'Код із застосунку';
@@ -146,14 +169,18 @@ export function SignIn() {
         className="flex flex-col gap-3"
         onSubmit={run(async (form) => {
           const value = text(form, 'factor');
-          await adminApi.signIn({
+          const signedIn = await adminApi.signIn({
             email: step.email,
             code: step.code,
             factor: recovery
               ? { kind: 'recovery', recoveryCode: value }
               : { kind: 'totp', totp: value },
           });
-          await queryClient.invalidateQueries({ queryKey: ME_KEY });
+          if (signedIn.recoveryCodes === undefined) {
+            await queryClient.invalidateQueries({ queryKey: ME_KEY });
+          } else {
+            setStep({ at: 'codes', recoveryCodes: signedIn.recoveryCodes });
+          }
         })}
       >
         {step.enrolment === undefined ? null : <Enrol enrolment={step.enrolment} />}
@@ -241,15 +268,22 @@ function Enrol({ enrolment }: { readonly enrolment: Enrolment }) {
         </a>
       </p>
       <p>Коди відновлення показано один раз. Збережіть їх: кожен входить один раз замість коду.</p>
-      <ul
-        aria-label="Коди відновлення"
-        className="grid grid-cols-2 gap-1.5 rounded-xl bg-sunk p-3 font-mono text-[13px] font-medium text-foreground"
-      >
-        {enrolment.recoveryCodes.map((recoveryCode) => (
-          <li key={recoveryCode}>{recoveryCode}</li>
-        ))}
-      </ul>
+      <RecoveryCodes recoveryCodes={enrolment.recoveryCodes} />
     </div>
+  );
+}
+
+/** The recovery codes as the sign-in shows them, once. */
+function RecoveryCodes({ recoveryCodes }: { readonly recoveryCodes: readonly string[] }) {
+  return (
+    <ul
+      aria-label="Коди відновлення"
+      className="grid grid-cols-2 gap-1.5 rounded-xl bg-sunk p-3 font-mono text-[13px] font-medium text-foreground"
+    >
+      {recoveryCodes.map((recoveryCode) => (
+        <li key={recoveryCode}>{recoveryCode}</li>
+      ))}
+    </ul>
   );
 }
 
