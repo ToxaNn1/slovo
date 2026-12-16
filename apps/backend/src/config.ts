@@ -543,6 +543,8 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     ...rest
   }) => ({
     ...rest,
+    // A production server describes no admin procedure at /docs/openapi.json.
+    apiDocs: NODE_ENV === 'production' ? ('public' as const) : ('full' as const),
     studio: studioOf({
       enabled: studioEnabled(STUDIO_ENABLED, NODE_ENV),
       STUDIO_PASSWORD_HASH,

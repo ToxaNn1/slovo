@@ -71,6 +71,7 @@ import type { CommandDeps } from './admin/admin-command';
 import { createAdminStore, hmacSha1 } from './admin/admin-store';
 import { createOwnerCheckStore } from './admin/owner-check-store';
 import { createApp } from './app';
+import type { ApiDocs } from './app-dependencies';
 import { deleteCollectionLink } from './collection-links/collection-link-delete';
 import { createDatabase, type Database } from './database/database';
 import { migrateDatabase } from './database/migrate';
@@ -712,6 +713,8 @@ export function createFakeEas(): EasSource & FakeSource {
 }
 
 interface TestAppOptions {
+  /** Every procedure described at /docs/openapi.json unless given. */
+  readonly apiDocs?: ApiDocs;
   /** A database of the test's own, which the test closes; the file's database unless given. */
   readonly database?: Database;
   /** A silent logger unless given. */
@@ -777,6 +780,7 @@ export function testApp({
   onAnswer,
   vault = createVault(randomBytes(32)),
   studio: studioOption,
+  apiDocs = 'full',
 }: TestAppOptions = {}) {
   const studioPorts = createFakeStudioPorts();
   const database = given ?? createDatabase(testDatabaseUrl(), silentLogger);
@@ -793,6 +797,7 @@ export function testApp({
   const served: ServedRequest[] = [];
   const sentry = createFakeSentry();
   const app = createApp({
+    apiDocs,
     database,
     clock: systemClock,
     random,

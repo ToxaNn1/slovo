@@ -73,6 +73,7 @@ export function createAppApi({
   mediaStore,
   vault,
   studio,
+  apiDocs,
 }: AppDependencies) {
   const editionRegistry = createEditions({ database, clock, editions, alerts });
   const rateLimits = createRateLimits(database, { secret: authSecret });
@@ -154,6 +155,7 @@ export function createAppApi({
   });
   const contentWrites = createContentWrites({ database, clock, random, editions: editionRegistry });
   const api = createApiHandler({
+    apiDocs,
     accounts,
     admin,
     adminAnalytics,
