@@ -100,7 +100,12 @@ export function accountProcedures(accounts: Accounts) {
     }),
 
     signInWithApple: account.signInWithApple.handler(async ({ input, context, errors }) => {
-      const check = await accounts.signInWithApple(input.idToken, input.editionId, context.ip);
+      const check = await accounts.signInWithApple(
+        input.idToken,
+        input.editionId,
+        context.ip,
+        input.nonce,
+      );
       if (check.ok) return { token: check.token, email: check.account.email };
       switch (check.reason) {
         case 'invalid-token':
