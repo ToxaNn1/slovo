@@ -105,7 +105,19 @@ export type Alert =
        */
       readonly kind: 'run-failed';
       readonly kept: boolean;
+    }
+  | {
+      /**
+       * The sign-in limits of the admin or of the readers refused more than
+       * `threshold` requests in an hour: told once an hour (#2731).
+       */
+      readonly kind: 'sign-in-blocks';
+      readonly of: SignInBlockOf;
+      readonly threshold: number;
     };
+
+/** Whose sign-in a limit refused: an Admin user's or a reader's. */
+export type SignInBlockOf = 'admin' | 'reader';
 
 /** Tells the owner of an Alert at once (Telegram in the backend). */
 export interface Alerts {

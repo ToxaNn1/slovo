@@ -8,7 +8,14 @@ import { eq } from 'drizzle-orm';
 
 import { adminUsers, recoveryCodes } from '../database/schema';
 import { systemRandom } from '../random';
-import { adminCommandDeps, adminHeaders, passTime, signedInAdmin, testApp } from '../test-support';
+import {
+  adminCommandDeps,
+  adminHeaders,
+  newIp,
+  passTime,
+  signedInAdmin,
+  testApp,
+} from '../test-support';
 import { runAdminCommand } from './admin-command';
 import { createAdminStore, createSecretVault, hashToken, hmacSha1 } from './admin-store';
 
@@ -237,6 +244,63 @@ describe('the admin sign-in', () => {
 
     const right = { kind: 'totp', totp: totpOf(hmacSha1, enrolment.secret, new Date()) } as const;
     expect((await signInAgain(backend, email, right)).status).toBe(200);
+  });
+
+  it('blocks an email from one IP address only: a right code from another still signs in', async () => {
+    const backend = await adminOn();
+    const email = `fresh-${randomUUID()}@example.com`;
+    await createAdminStore(backend.database).addAdminUser({
+      email,
+      role: 'owner',
+      createdAt: new Date(),
+    });
+    const from = (ip: string) => backend.clientWith(adminHeaders(), ip);
+    const attacker = from(newIp());
+    await attacker.admin.requestCode({ email });
+    const code = backend.mailer.codeSentTo(email);
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await expect(attacker.admin.verifyCode({ email, code: wrong })).rejects.toMatchObject({
+        code: attempt < 2 ? 'UNAUTHORIZED' : 'TOO_MANY_REQUESTS',
+      });
+    }
+    await expect(attacker.admin.verifyCode({ email, code })).rejects.toMatchObject({
+      code: 'TOO_MANY_REQUESTS',
+    });
+
+    await expect(from(newIp()).admin.verifyCode({ email, code })).resolves.toMatchObject({
+      next: 'enrol',
+    });
+  });
+
+  it('blocks an email from every IP address after ten failures together, for 15 minutes', async () => {
+    const backend = await adminOn();
+    const email = `fresh-${randomUUID()}@example.com`;
+    await createAdminStore(backend.database).addAdminUser({
+      email,
+      role: 'owner',
+      createdAt: new Date(),
+    });
+    const from = (ip: string) => backend.clientWith(adminHeaders(), ip);
+    await from(newIp()).admin.requestCode({ email });
+    const code = backend.mailer.codeSentTo(email);
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await expect(from(newIp()).admin.verifyCode({ email, code: wrong })).rejects.toMatchObject({
+        code: attempt < 9 ? 'UNAUTHORIZED' : 'TOO_MANY_REQUESTS',
+      });
+    }
+    await expect(from(newIp()).admin.verifyCode({ email, code })).rejects.toMatchObject({
+      code: 'TOO_MANY_REQUESTS',
+    });
+
+    passTime(15 * MINUTE + 1000);
+    await from(newIp()).admin.requestCode({ email });
+    await expect(
+      from(newIp()).admin.verifyCode({ email, code: backend.mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ next: 'enrol' });
   });
 
   it('checks at most three codes of an email, however many come together', async () => {

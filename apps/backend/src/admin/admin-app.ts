@@ -39,7 +39,7 @@ const adminPageFresh: MiddlewareHandler = async (c, next) => {
 };
 
 /**
- * The headers of an admin API or Sync answer: JSON that no page frames or
+ * The headers of an admin API, account or Sync answer: JSON that no page frames or
  * runs, and that no browser or CDN keeps, since it holds an Admin user's or
  * a reader's own data.
  */
