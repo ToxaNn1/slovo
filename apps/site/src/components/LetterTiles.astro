@@ -23,9 +23,10 @@ const grounds = {
 };
 ---
 
-<div aria-hidden="true" class:list={['grid gap-1.5', className]}>
+<div aria-hidden="true" data-tiles class:list={['grid gap-1.5', className]}>
   {tiles.map((tile) => (
     <span
+      data-tile={tile.ground ?? 'paper'}
       style={`transform:${tile.tilt}`}
       class:list={[
         'grid aspect-[1/1.1] place-items-center rounded-[14px] font-word font-black',

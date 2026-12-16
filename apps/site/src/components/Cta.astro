@@ -28,6 +28,12 @@ const tiles: Tile[] = [
         class="w-full grid-cols-[repeat(7,minmax(0,64px))]"
         size="text-[clamp(17px,2vw,26px)]"
       />
+      <p
+        data-tiles-meaning
+        class="-mt-[clamp(12px,1.5vw,20px)] mb-0 rounded-full bg-coal px-4 py-2.5 font-word text-[clamp(12px,1.2vw,14px)] font-semibold text-cream"
+      >
+        Сонце, Місяць і Земля на одній прямій
+      </p>
       <h2 class="m-0 origin-bottom-left [transform:rotate(-4deg)_skewX(-6deg)] font-word text-[clamp(56px,7vw,104px)] leading-[0.88] font-black tracking-[-0.045em]">
         Тримай
         <br />
@@ -55,3 +61,65 @@ const tiles: Tile[] = [
     class="h-[clamp(56px,8vw,120px)] bg-coal [clip-path:polygon(0_100%,100%_0,100%_100%)]"
   ></div>
 </section>
+
+<script>
+  // When the section comes into view, the tiles fly in one by one and land on
+  // their tilts, the stressed coal «і» clicks and the meaning rises under
+  // them. Reduced motion keeps the still layout the page renders.
+  document.addEventListener('astro:page-load', () => {
+    const row = document.querySelector<HTMLElement>('#cta [data-tiles]');
+    const meaning = document.querySelector<HTMLElement>('#cta [data-tiles-meaning]');
+    if (!row || !meaning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tiles = [...row.querySelectorAll<HTMLElement>('[data-tile]')];
+    const ease = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const hide = (el: HTMLElement) => (el.style.opacity = '0');
+    tiles.forEach(hide);
+    hide(meaning);
+
+    const play = () => {
+      tiles.forEach((tile, i) => {
+        tile.style.opacity = '';
+        const rest = tile.style.transform || 'none';
+        const dx = (i - (tiles.length - 1) / 2) * 38 + (i % 2 ? 24 : -24);
+        const spin = (i % 2 ? 1 : -1) * (40 + i * 9);
+        tile.animate(
+          [
+            { transform: `translate(${dx}px, -220px) rotate(${spin}deg)`, opacity: 0 },
+            { opacity: 1, offset: 0.3 },
+            { transform: `${rest} translateY(5px)`, offset: 0.82 },
+            { transform: rest },
+          ],
+          { duration: 850, delay: i * 85, easing: ease, fill: 'backwards' },
+        );
+      });
+      const landed = 850 + (tiles.length - 1) * 85;
+      // The coal tile is the stressed letter: it clicks once more after landing.
+      const stressed = row.querySelector<HTMLElement>('[data-tile="coal"]');
+      if (stressed) {
+        const rest = stressed.style.transform || 'none';
+        stressed.animate(
+          [{ transform: rest }, { transform: `${rest} scale(1.18)` }, { transform: rest }],
+          { duration: 320, delay: landed, easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)' },
+        );
+      }
+      meaning.style.opacity = '';
+      meaning.animate(
+        [
+          { transform: 'translateY(12px)', opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 420, delay: landed + 220, easing: ease, fill: 'backwards' },
+      );
+    };
+
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        play();
+      },
+      { threshold: 0.5 },
+    );
+    seen.observe(row);
+  });
+</script>
