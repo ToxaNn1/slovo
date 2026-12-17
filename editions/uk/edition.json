@@ -198,6 +198,7 @@
     "progressReset": "on",
     "dataExport": "on",
     "readerName": "on",
+    "storeReview": "on",
     "widgetPreviews": "on",
     "fastReveal": "on",
     "mood": "on",

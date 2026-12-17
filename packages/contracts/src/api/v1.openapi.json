@@ -11750,6 +11750,14 @@
                             "unavailable"
                           ],
                           "type": "string"
+                        },
+                        "storeReview": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -11890,7 +11898,8 @@
                         "readerName",
                         "widgetPreviews",
                         "statisticsOffCounter",
-                        "statisticsConsent"
+                        "statisticsConsent",
+                        "storeReview"
                       ]
                     },
                     "rules": {
@@ -13585,6 +13594,14 @@
                             "unavailable"
                           ],
                           "type": "string"
+                        },
+                        "storeReview": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -13725,7 +13742,8 @@
                         "readerName",
                         "widgetPreviews",
                         "statisticsOffCounter",
-                        "statisticsConsent"
+                        "statisticsConsent",
+                        "storeReview"
                       ]
                     },
                     "rules": {
@@ -15344,6 +15362,14 @@
                             "unavailable"
                           ],
                           "type": "string"
+                        },
+                        "storeReview": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -15484,7 +15510,8 @@
                         "readerName",
                         "widgetPreviews",
                         "statisticsOffCounter",
-                        "statisticsConsent"
+                        "statisticsConsent",
+                        "storeReview"
                       ]
                     },
                     "rules": {

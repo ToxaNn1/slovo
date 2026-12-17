@@ -20,6 +20,7 @@ import { useEditionInEffect } from '@/edition/remote-switches';
 import { edition, editionStrings } from '@/edition/edition';
 import { todayText } from '@/feed/today-text';
 import { StatsPillAndSheet } from '@/progress/progress';
+import { useStoreReviewOnStreak } from '@/progress/store-review';
 
 /**
  * The home behind «Стрічка», the Dashboard, which opens the Feed:
@@ -28,6 +29,8 @@ import { StatsPillAndSheet } from '@/progress/progress';
  * room above it. A Mood's reply comes as a toast.
  */
 export default function HomeScreen() {
+  // On the fifth Active Day in a row the app may ask for an App Store rating (seo-004).
+  useStoreReviewOnStreak();
   return (
     <UndoToastProvider>
       <DashboardBlocks />

@@ -37,6 +37,7 @@ import type { RecentQueries } from './search/recent-queries';
 import type { Search } from './search/search';
 import type { ReaderName } from './settings/reader-name';
 import type { ProgressShareCards } from './share/progress-share-cards';
+import type { StoreReview } from './store-review/store-review';
 import type { ShareCardKind } from './analytics/analytics';
 import type { Spotlight } from './spotlight/spotlight';
 import type { Widget } from './widget/widget';
@@ -117,6 +118,8 @@ export interface Composition extends Hiding {
   readonly weeklyRecap: WeeklyRecap;
   /** The progress Share Cards on offer today: a Level reached, a Badge earned, a Streak milestone. */
   readonly progressShareCards: ProgressShareCards;
+  /** Whether to show the system request for an App Store rating at a moment of success (seo-004). */
+  readonly storeReview: StoreReview;
   /**
    * Tells the composition the app is in the foreground: it came back from the
    * background, or the shell's timer fired when the next local day started

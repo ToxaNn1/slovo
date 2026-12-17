@@ -9,7 +9,7 @@ import {
   useTokens,
 } from '@slovo/ui';
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +20,7 @@ import { useCrossingCrossword, type CrossingCrosswordPlay } from '@/game/crossin
 import { useDailyCrossword } from '@/game/daily-crossword';
 import { useScreenReader } from '@/game/screen-reader';
 import { MascotAs } from '@/mascot/mascot';
+import { useStoreReviewAt } from '@/progress/store-review';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
 const { game: strings } = editionStrings;
@@ -102,6 +103,9 @@ function CrossingCrosswordScreen({ opened }: { opened: CrossingCrossword }) {
   const accessibleMode = useScreenReader();
   const { solve, miss } = crossword;
   const solved = solve !== undefined;
+  // A day solved before the screen opened is no moment of success.
+  const [solvedOnOpen] = useState(solved);
+  useStoreReviewAt('crosswordSolved', solved && !solvedOnOpen ? 'solved' : undefined);
   const texts = strings.dailyCrossword;
   const inEffect = useEditionInEffect();
   const solvedScreen = inEffect.isFeatureEnabled('crosswordSolvedScreen');
