@@ -5,7 +5,6 @@
  * render queue itself calls no model and posts nothing.
  */
 import { SIZES } from '@slovo/contracts/studio';
-import type { Clock } from '@slovo/server-core';
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
@@ -16,7 +15,7 @@ import {
   studioSources,
 } from '../../database/schema';
 import { freestyleCaption } from '../freestyle/caption';
-import type { StudioLimits } from '../limits/studio-limits';
+import type { ModelSteps } from '../model-step';
 import type { GroupPostOutcome, StudioPorts } from '../studio-ports';
 import { type FinishedRender, groupPost, plainCaption, sourceTitle } from '../telegram/group-post';
 
@@ -30,11 +29,9 @@ const WORD_CHARACTERS = 60;
 
 export interface RenderPostDependencies {
   readonly database: Database;
-  readonly clock: Clock;
-  /** The writer writes a free-style video's caption. */
-  readonly ports: Pick<StudioPorts, 'files' | 'messenger' | 'writer'>;
-  /** The month's budget a free-style video's caption is asked within. */
-  readonly limits: Pick<StudioLimits, 'spend'>;
+  readonly ports: Pick<StudioPorts, 'files' | 'messenger'>;
+  /** The paid step a free-style video's caption is written in. */
+  readonly steps: Pick<ModelSteps, 'inRequest'>;
   /** A page of the studio by its path, `/generations/<id>` say, for the post's link. */
   readonly studioUrl: (path: string) => string;
 }
@@ -44,9 +41,8 @@ export type RenderPost = (row: RenderRow) => Promise<GroupPostOutcome>;
 
 export function createRenderPost({
   database,
-  clock,
   ports,
-  limits,
+  steps,
   studioUrl,
 }: RenderPostDependencies): RenderPost {
   const { db } = database;
@@ -82,7 +78,7 @@ export function createRenderPost({
     }
     const title = prompt.slice(0, WORD_CHARACTERS);
     const ready = await freestyleCaption(
-      { database, writer: ports.writer, now: () => clock.now(), limits },
+      { database, steps },
       { id: freestyleId, prompt, caption: found.caption },
     ).catch(() => undefined);
     return {
