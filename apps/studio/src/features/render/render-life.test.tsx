@@ -277,7 +277,7 @@ test('«Надіслати ще раз» posts the Render to the group as a writ
     (status: number): typeof fetch =>
     (input, init) => {
       calls.push({ url: typeof input === 'string' ? input : '', init });
-      return Promise.resolve(Response.json({}, { status }));
+      return Promise.resolve(Response.json(status === 200 ? { group: 'sent' } : {}, { status }));
     };
   const renderId = '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f';
   await postToGroup(fetcher(200), renderId);

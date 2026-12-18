@@ -1,14 +1,15 @@
 import {
   BROWSER_FALLBACK_AFTER_SECONDS,
   type GroupPostState,
+  RENDER_ROUTES,
   type RenderState,
-  STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 import { type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SoftButton } from '../../components/kit';
 import { cn } from '../../lib/utils';
+import { studioClient } from '../../studio-client';
 import { NoRecorderError } from './canvas-recording';
 
 /**
@@ -63,16 +64,15 @@ export interface RenderLife<R extends RenderLike> {
   };
 }
 
-const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
-
 /**
  * «Надіслати ще раз» over HTTP: `POST /api/renders/:id/group` serves every
  * Render (Scenario, overlay, free-style); it rejects when the post failed.
  */
 export async function postToGroup(fetcher: typeof fetch, renderId: string): Promise<void> {
-  const path = `/api/renders/${encodeURIComponent(renderId)}/group`;
-  const response = await fetcher(path, { ...write, method: 'POST' });
-  if (!response.ok) throw new Error(`POST ${path}: ${String(response.status)}`);
+  await studioClient(fetcher).call(RENDER_ROUTES.group, {
+    params: { id: renderId },
+    body: undefined,
+  });
 }
 
 const inProgress = (state: RenderState | undefined) =>
