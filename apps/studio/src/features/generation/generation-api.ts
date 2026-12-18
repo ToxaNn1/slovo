@@ -1,6 +1,7 @@
 import {
   type Generation,
   GENERATION_ROUTES,
+  LIBRARY_ROUTES,
   type GenerationRequest,
   type Reading,
   READINGS_PER_GENERATION,
@@ -12,7 +13,6 @@ import {
   type Spend,
   STUDIO_WRITE_HEADER,
   type WordHit,
-  WordHitSchema,
 } from '@slovo/contracts/studio';
 
 import { type AnswerSchema, parseAnswer } from '../../answer';
@@ -68,11 +68,7 @@ async function readJson<T>(response: Response, what: string, schema: AnswerSchem
 export function httpGenerationApi(fetcher: typeof fetch = fetch): GenerationApi {
   const client = studioClient(fetcher);
   return {
-    async words(q) {
-      const path = `/api/words?q=${encodeURIComponent(q)}`;
-      const response = await fetcher(path, { credentials: 'same-origin' });
-      return readJson(response, 'GET /api/words', WordHitSchema.array());
-    },
+    words: (q) => client.call(LIBRARY_ROUTES.words, { params: {}, body: { q } }),
     spend: () => client.call(GENERATION_ROUTES.spend, { params: {}, body: undefined }),
     async uploadReference(upload) {
       const body = new FormData();

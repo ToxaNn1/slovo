@@ -9,11 +9,15 @@ import { z } from 'zod';
 import {
   GenerationRequestSchema,
   GenerationSchema,
+  HistoryPageSchema,
+  RatingSchema,
   RewriteSchema,
   ScenarioSchema,
   SignInSchema,
   SpendSchema,
   StudioSessionSchema,
+  WordHitSchema,
+  WordSearchSchema,
 } from './studio';
 import {
   PostItemSchema,
@@ -57,7 +61,7 @@ export interface StudioRoute<Path extends string, Body, Answer, Refusable extend
   readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Under `/api`, with `:params`. */
   readonly path: Path;
-  /** `NO_BODY` for a route that takes none. */
+  /** `NO_BODY` for a route that takes none; a GET's body is its query string. */
   readonly body: z.ZodType<Body>;
   readonly answer: z.ZodType<Answer>;
   /** The status of the answer. */
@@ -237,5 +241,47 @@ export const GENERATION_ROUTES = {
     answer: GenerationSchema,
     status: 200,
     refusable: true,
+  }),
+} as const;
+
+/** A page of the shared history: `q` searches by word, `cursor` is the page after a `next`. */
+export const HistoryQuerySchema = z.object({
+  q: z.string().optional(),
+  cursor: z.string().optional(),
+});
+export type HistoryQuery = z.infer<typeof HistoryQuerySchema>;
+
+/**
+ * The library: Word search, the shared history and the ratings. The
+ * library's handlers read them by the declaration but answer a bad request
+ * in their own words (`BAD_REQUEST`).
+ */
+export const LIBRARY_ROUTES = {
+  /** Words of our database like `q`; an empty `q` suggests Words with no video yet. */
+  words: studioRoute({
+    method: 'GET',
+    path: '/words',
+    body: WordSearchSchema,
+    answer: WordHitSchema.array(),
+    status: 200,
+    refusable: false,
+  }),
+  /** One page of the shared history, newest first. */
+  history: studioRoute({
+    method: 'GET',
+    path: '/history',
+    body: HistoryQuerySchema,
+    answer: HistoryPageSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Rates one Scenario of a Generation; the answer is the rating as kept. */
+  rate: studioRoute({
+    method: 'PUT',
+    path: '/generations/:id/ratings/:scenario',
+    body: RatingSchema,
+    answer: RatingSchema,
+    status: 200,
+    refusable: false,
   }),
 } as const;

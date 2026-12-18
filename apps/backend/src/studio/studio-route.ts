@@ -22,7 +22,10 @@ export function studioRoute<Path extends string, Body, Answer>(
   }) => Promise<StudioReply<NoInfer<Answer>>>,
 ) {
   return async (c: Context) => {
-    const body = await bodyOf(c.req.raw, route.body);
+    const body =
+      route.method === 'GET'
+        ? route.body.safeParse(c.req.query())
+        : await bodyOf(c.req.raw, route.body);
     const params = c.req.param();
     if (!body.success || !hasParams(route.path, params)) {
       return c.json({ code: 'INVALID_REQUEST' }, 400);

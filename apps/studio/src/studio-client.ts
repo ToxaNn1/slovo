@@ -27,6 +27,16 @@ export type StudioAsked<T> =
 const whatOf = (route: { readonly method: string; readonly path: string }) =>
   `${route.method} /api${route.path}`;
 
+/** A GET's body as its query string: each field that is set, `?` only when there is one. */
+function queryOf(body: unknown): string {
+  if (typeof body !== 'object' || body === null) return '';
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(body)) {
+    if (typeof value === 'string' || typeof value === 'number') query.set(name, String(value));
+  }
+  return query.size > 0 ? `?${query.toString()}` : '';
+}
+
 /**
  * The studio's one client of its declared routes (ADR 0219): the path, the
  * method, the write header and the body from the declaration, the answer read
@@ -37,11 +47,15 @@ export function studioClient(fetcher: typeof fetch) {
     route: StudioRoute<Path, Body, unknown, boolean>,
     { params, body }: StudioInput<Path, Body>,
   ): Promise<Response> {
+    const path = studioPath(route.path, params);
+    if (route.method === 'GET') {
+      return fetcher(`${path}${queryOf(body)}`, { method: 'GET', credentials: 'same-origin' });
+    }
     const json = body === undefined ? {} : { 'content-type': 'application/json' };
-    return fetcher(studioPath(route.path, params), {
+    return fetcher(path, {
       method: route.method,
       credentials: 'same-origin',
-      ...(route.method === 'GET' ? {} : { headers: { [STUDIO_WRITE_HEADER]: '1', ...json } }),
+      headers: { [STUDIO_WRITE_HEADER]: '1', ...json },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   }

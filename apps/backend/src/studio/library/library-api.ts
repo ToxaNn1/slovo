@@ -1,4 +1,4 @@
-import { MUSIC_BYTES, RatingSchema, WordSearchSchema } from '@slovo/contracts/studio';
+import { LIBRARY_ROUTES, MUSIC_BYTES } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -32,25 +32,26 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export function studioLibraryApi({ database, clock, files, renders }: LibraryDependencies) {
   return new Hono()
-    .get('/words', async (c) => {
-      const query = WordSearchSchema.safeParse({ q: c.req.query('q') });
+    .on(LIBRARY_ROUTES.words.method, LIBRARY_ROUTES.words.path, async (c) => {
+      const query = LIBRARY_ROUTES.words.body.safeParse({ q: c.req.query('q') });
       if (!query.success) return c.json(BAD_REQUEST, 400);
       return c.json(await searchWords(database, query.data.q));
     })
-    .get('/history', async (c) => {
-      const q = c.req.query('q')?.trim().slice(0, 60);
-      const cursorText = c.req.query('cursor');
+    .on(LIBRARY_ROUTES.history.method, LIBRARY_ROUTES.history.path, async (c) => {
+      const query = LIBRARY_ROUTES.history.body.parse(c.req.query());
+      const q = query.q?.trim().slice(0, 60);
+      const cursorText = query.cursor;
       const cursor = cursorText === undefined ? undefined : readCursor(cursorText);
       if (cursorText !== undefined && cursor === undefined) return c.json(BAD_REQUEST, 400);
       return c.json(await historyPage(database, renders, { q: q === '' ? undefined : q, cursor }));
     })
-    .put('/generations/:id/ratings/:scenario', async (c) => {
+    .on(LIBRARY_ROUTES.rate.method, LIBRARY_ROUTES.rate.path, async (c) => {
       const id = c.req.param('id');
       const scenario = Number(c.req.param('scenario'));
       if (!UUID.test(id) || !Number.isInteger(scenario) || scenario < 0) {
         return c.json(NOT_FOUND, 404);
       }
-      const rating = RatingSchema.safeParse(await c.req.json().catch(() => undefined));
+      const rating = LIBRARY_ROUTES.rate.body.safeParse(await c.req.json().catch(() => undefined));
       if (!rating.success) return c.json(BAD_REQUEST, 400);
       const rated = await rateScenario(database, clock, {
         generationId: id,
