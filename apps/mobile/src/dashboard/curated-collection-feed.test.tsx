@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
-import CuratedCollectionScreen from '../app/curated-collection/[collectionId]';
+import CuratedCollectionScreen from '../app/(home)/curated-collection/[collectionId]';
 import CuratedCollectionFeedScreen from '../app/curated-collection-feed/[collectionId]';
 import EntryFromSearchScreen from '../app/search/[entryId]';
 import { activeEditionFiles } from '../edition/edition';
