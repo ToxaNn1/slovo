@@ -15,7 +15,7 @@ function filesUnder(folder: string): string[] {
 
 /**
  * The route of each screen file of Expo Router, by its path: `settings/about.tsx`
- * is `/settings/about`, `saved/index.tsx` is `/saved`. Layouts (`_layout`) and
+ * is `/settings/about`, `saved/index.tsx` is `/saved`, `(home)/categories.tsx` is `/categories`. Layouts (`_layout`) and
  * the files Expo Router reads for itself (`+native-intent`) are no screens.
  */
 function screenRoutes(): Map<string, string> {
@@ -24,7 +24,11 @@ function screenRoutes(): Map<string, string> {
     const path = relative(appFolder, file).split(sep).join('/');
     const name = path.split('/').at(-1) ?? '';
     if (!name.endsWith('.tsx') || name.startsWith('_') || name.startsWith('+')) continue;
-    const route = `/${path.replace(/\.tsx$/, '')}`.replace(/\/index$/, '');
+    // A group, such as `(home)`, leaves no segment in the path.
+    const route = `/${path.replace(/\.tsx$/, '').replace(/\([^/]+\)\//g, '')}`.replace(
+      /\/index$/,
+      '',
+    );
     routes.set(route === '' ? '/' : route, path);
   }
   return routes;
@@ -41,7 +45,8 @@ function passRoutes(): Set<string> {
 describe('the app pass', () => {
   it('finds the screen routes', () => {
     const routes = screenRoutes();
-    expect(routes.get('/')).toBe('index.tsx');
+    expect(routes.get('/')).toBe('(home)/index.tsx');
+    expect(routes.get('/categories')).toBe('(home)/categories.tsx');
     expect(routes.get('/saved/collections/[collectionId]')).toBe(
       'saved/collections/[collectionId]/index.tsx',
     );

@@ -341,8 +341,11 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
   const words = editionStrings.stats;
   return (
     <View style={styles.streak}>
+      {/* VoiceOver reads the number and its words as one, «12 днів поспіль»; the words beside it stay silent. */}
       <Text
         testID="profile-streak"
+        {...voice}
+        accessibilityLabel={`${String(streak)} ${count(words.streak, streak)}`}
         {...roleTextSize('profileStreak')}
         style={[typeStyle('profileStreak', tokens), { color: colors.accent }]}
       >
@@ -351,6 +354,8 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
       <Text
         {...voice}
         testID="profile-streak-words"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
         // A heading beside the giant number: at a large text size it stops growing, so «поспіль» stays whole.
         {...roleTextSize('profileStreakLabel')}
         style={[typeStyle('profileStreakLabel', tokens), styles.streakWords, { color: colors.ink }]}

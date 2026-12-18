@@ -1,4 +1,5 @@
 import {
+  adminApiContract,
   OPEN_ENTRY_TYPES,
   ServiceEntryTypeSchema,
   type Service,
@@ -9,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { adminApi } from '../../api';
-import { codeOf } from '../../session';
+import { refusalOf, refusalText } from '../../refusal';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
@@ -40,9 +41,8 @@ const inputClass = 'silk-field';
 const isOpen = (type: ServiceEntryType) => OPEN_ENTRY_TYPES.some((open) => open === type);
 
 /** What the Власник reads of a refused entry write. */
-function refusalOf(error: unknown): string {
-  return codeOf(error) === 'VAULT_OFF' ? VAULT_OFF_TEXT : 'Не вдалося. Спробуйте ще раз.';
-}
+const entryRefusalText = (error: unknown): string =>
+  refusalText(adminApiContract.services.deleteEntry, error, { VAULT_OFF: VAULT_OFF_TEXT });
 
 /**
  * The entries of a Service in its window: a login and a link
@@ -197,7 +197,7 @@ export function ServiceEntries({ service }: { readonly service: Service }) {
           onClose={() => {
             setPending(null);
           }}
-          refusalText={refusalOf}
+          refusalText={entryRefusalText}
         />
       )}
     </>
@@ -240,11 +240,11 @@ function SealedValue({
 
   /** What a refused read leaves: the code asked for first when the Vault is locked, then `retry`. */
   const refused = (error: unknown, retry: () => void) => {
-    if (codeOf(error) === 'LOCKED') {
+    if (refusalOf(adminApiContract.services.revealEntry, error)?.code === 'LOCKED') {
       askCode(retry);
       return;
     }
-    setNote(refusalOf(error));
+    setNote(entryRefusalText(error));
   };
 
   const reveal = () => {

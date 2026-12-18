@@ -225,6 +225,24 @@ export {
   type MistakeReport,
   type MistakeType,
 } from './mistake-report';
+export {
+  byRecordKind,
+  bySnapshotKey,
+  CONTENT_RECORD_KINDS,
+  eachRecordKind,
+  ENTRY_KINDS,
+  isEntryKind,
+  labelFieldOf,
+  lineFieldOf,
+  PREFIXED_RECORD_KINDS,
+  RECORD_KIND,
+  snapshotKeyOf,
+  type ContentRecordKind,
+  type PrefixedRecordKind,
+  type RecordIdRule,
+  type SnapshotKey,
+  type SnapshotKeyOf,
+} from './record-kinds';
 export { fitsSyncRecord, SYNC_BATCH_SIZE, SYNC_RECORD_LIMITS, utf8Bytes } from './sync';
 export {
   ID_PREFIX,
@@ -306,7 +324,6 @@ export {
 export {
   ACTION_SHAPES,
   CONTENT_ACTION_OPS,
-  CONTENT_RECORD_KINDS,
   ContentActionSideSchema,
   contentActionOf,
   isNamedActionKey,
@@ -314,7 +331,6 @@ export {
   type ActionSide,
   type ContentActionKey,
   type ContentActionOp,
-  type ContentRecordKind,
   type NamedActionKey,
 } from './action-log-catalogue';
 export { ContentTargetsSchema, type ContentTargets } from './content-targets';

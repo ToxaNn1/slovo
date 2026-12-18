@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import {
-  PostPickRequestSchema,
+  POST_ROUTES,
   postSlideCount,
-  WordPostCarouselSchema,
+  type RefusalStatus,
   type PostItem,
   type PostPick,
   type WordPostCarousel,
@@ -15,8 +15,8 @@ import { Hono } from 'hono';
 import type { Database } from '../../database/database';
 import { studioPosts } from '../../database/schema';
 import { MODEL_FAILED, type ModelSteps, type Read } from '../model-step';
-import { bodyOf } from '../request-body';
 import type { GroupAlbum, StudioPorts } from '../studio-ports';
+import { studioRoute } from '../studio-route';
 import { pickAsk, readPick, repairPick } from './post-pick';
 import { candidatesFor, draftsOf } from './post-words';
 import { storedZip } from './stored-zip';
@@ -38,7 +38,9 @@ const MESSAGES = {
   NO_RENDERER: 'Сервер рендеру не налаштований, тож слайди не намалювати.',
   RENDER_FAILED: 'Сервер рендеру не намалював слайди. Спробуй ще раз.',
 } as const;
-const failure = (code: keyof typeof MESSAGES) => ({ code, message: MESSAGES[code] });
+/** A refusal the owner reads, in the owner's words. */
+const refused = (status: RefusalStatus, code: keyof typeof MESSAGES) =>
+  ({ kind: 'refused', status, refusal: { code, message: MESSAGES[code] } }) as const;
 const NOT_FOUND = { code: 'NOT_FOUND' } as const;
 
 const slideKey = (id: string, n: number) => `studio/posts/${id}/${String(n)}.png`;
@@ -124,60 +126,72 @@ export function postRoutes({ database, clock, ports, steps }: PostDependencies) 
   }
 
   return new Hono()
-    .get('/posts/words/:wordId', async (c) => {
-      const [draft] = await draftsOf(database, [c.req.param('wordId')]);
-      return draft === undefined ? c.json(NOT_FOUND, 404) : c.json(draft);
-    })
+    .on(
+      POST_ROUTES.word.method,
+      POST_ROUTES.word.path,
+      studioRoute(POST_ROUTES.word, async ({ params }) => {
+        const [draft] = await draftsOf(database, [params.wordId]);
+        return draft === undefined ? { kind: 'not-found' } : { kind: 'answer', answer: draft };
+      }),
+    )
 
-    .post('/posts/pick', async (c) => {
-      const parsed = await bodyOf(c.req.raw, PostPickRequestSchema);
-      if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-      const { theme, count } = parsed.data;
-      const step = await pick(theme, count);
-      if (step.kind === 'refused') return c.json(step.refusal, 429);
-      if (step.kind === 'taken') return c.json(NOT_FOUND, 404);
-      const result = step.ended;
-      if (result.kind === 'too-few') return c.json(failure('TOO_FEW_WORDS'), 422);
-      if (result.kind === 'failed') return c.json(failure('MODEL_FAILED'), 502);
-      if (result.kind === 'malformed') return c.json(failure('MALFORMED'), 502);
-      const answer: PostPick = {
-        cover: result.value.cover,
-        words: await draftsOf(database, result.value.wordIds),
-      };
-      return c.json(answer);
-    })
+    .on(
+      POST_ROUTES.pick.method,
+      POST_ROUTES.pick.path,
+      studioRoute(POST_ROUTES.pick, async ({ body: { theme, count } }) => {
+        const step = await pick(theme, count);
+        if (step.kind === 'refused') return { kind: 'refused', status: 429, refusal: step.refusal };
+        if (step.kind === 'taken') return { kind: 'not-found' };
+        const result = step.ended;
+        if (result.kind === 'too-few') return refused(422, 'TOO_FEW_WORDS');
+        if (result.kind === 'failed') return refused(502, 'MODEL_FAILED');
+        if (result.kind === 'malformed') return refused(502, 'MALFORMED');
+        const answer: PostPick = {
+          cover: result.value.cover,
+          words: await draftsOf(database, result.value.wordIds),
+        };
+        return { kind: 'answer', answer };
+      }),
+    )
 
-    .post('/posts', async (c) => {
-      const parsed = await bodyOf(c.req.raw, WordPostCarouselSchema);
-      if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-      const carousel = parsed.data;
-      if (ports.renderer === undefined) return c.json(failure('NO_RENDERER'), 503);
-      const pngs = await ports.renderer.postStills(carousel).catch(() => undefined);
-      if (pngs?.length !== postSlideCount(carousel)) return c.json(failure('RENDER_FAILED'), 502);
+    .on(
+      POST_ROUTES.make.method,
+      POST_ROUTES.make.path,
+      studioRoute(POST_ROUTES.make, async ({ body: carousel }) => {
+        if (ports.renderer === undefined) return refused(503, 'NO_RENDERER');
+        const pngs = await ports.renderer.postStills(carousel).catch(() => undefined);
+        if (pngs?.length !== postSlideCount(carousel)) return refused(502, 'RENDER_FAILED');
 
-      const id = randomUUID();
-      const slides = pngs.map((bytes, at) => ({
-        file: { bytes, mime: 'image/png' },
-        fileName: slideName(at + 1),
-      }));
-      await Promise.all(slides.map(({ file }, at) => ports.files.put(slideKey(id, at + 1), file)));
-      const group = await postAlbum(carousel, slides);
-      const [row] = await db
-        .insert(studioPosts)
-        .values({ id, createdAt: clock.now(), carousel, groupPost: group })
-        .returning();
-      if (row === undefined) throw new Error('the post was not stored');
-      return c.json(itemOf(row), 201);
-    })
+        const id = randomUUID();
+        const slides = pngs.map((bytes, at) => ({
+          file: { bytes, mime: 'image/png' },
+          fileName: slideName(at + 1),
+        }));
+        await Promise.all(
+          slides.map(({ file }, at) => ports.files.put(slideKey(id, at + 1), file)),
+        );
+        const group = await postAlbum(carousel, slides);
+        const [row] = await db
+          .insert(studioPosts)
+          .values({ id, createdAt: clock.now(), carousel, groupPost: group })
+          .returning();
+        if (row === undefined) throw new Error('the post was not stored');
+        return { kind: 'answer', answer: itemOf(row) };
+      }),
+    )
 
-    .get('/posts', async (c) => {
-      const rows = await db
-        .select()
-        .from(studioPosts)
-        .orderBy(desc(studioPosts.createdAt))
-        .limit(LISTED);
-      return c.json({ items: rows.map(itemOf) });
-    })
+    .on(
+      POST_ROUTES.list.method,
+      POST_ROUTES.list.path,
+      studioRoute(POST_ROUTES.list, async () => {
+        const rows = await db
+          .select()
+          .from(studioPosts)
+          .orderBy(desc(studioPosts.createdAt))
+          .limit(LISTED);
+        return { kind: 'answer', answer: { items: rows.map(itemOf) } };
+      }),
+    )
 
     .get('/posts/:id/slides/:file', async (c) => {
       const n = Number(/^(\d{1,2})\.png$/.exec(c.req.param('file'))?.[1]);
@@ -205,15 +219,19 @@ export function postRoutes({ database, clock, ports, steps }: PostDependencies) 
       });
     })
 
-    .post('/posts/:id/group', async (c) => {
-      const row = await stored(c.req.param('id'));
-      if (row === undefined) return c.json(NOT_FOUND, 404);
-      const group = await postAlbum(row.carousel, await slidesOf(row));
-      const [updated] = await db
-        .update(studioPosts)
-        .set({ groupPost: group })
-        .where(eq(studioPosts.id, row.id))
-        .returning();
-      return c.json(itemOf(updated ?? row));
-    });
+    .on(
+      POST_ROUTES.group.method,
+      POST_ROUTES.group.path,
+      studioRoute(POST_ROUTES.group, async ({ params }) => {
+        const row = await stored(params.id);
+        if (row === undefined) return { kind: 'not-found' };
+        const group = await postAlbum(row.carousel, await slidesOf(row));
+        const [updated] = await db
+          .update(studioPosts)
+          .set({ groupPost: group })
+          .where(eq(studioPosts.id, row.id))
+          .returning();
+        return { kind: 'answer', answer: itemOf(updated ?? row) };
+      }),
+    );
 }
