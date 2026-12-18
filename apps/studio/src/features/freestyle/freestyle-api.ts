@@ -3,7 +3,7 @@ import {
   type FreestyleErrorReport,
   type FreestyleItem,
   FreestyleItemSchema,
-  FreestyleListSchema,
+  FREESTYLE_ROUTES,
   type FreestyleRender,
   FreestyleRenderSchema,
   type FreestyleRequest,
@@ -11,10 +11,15 @@ import {
   type RenderState,
   type Size,
   STUDIO_WRITE_HEADER,
+  type StudioReply,
+  type StudioRoute,
+  studioPath,
 } from '@slovo/contracts/studio';
-
-import { type AnswerSchema, parseAnswer } from '../../answer';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
+
+import { parseAnswer } from '../../answer';
+import { serve, servedInProcess } from '../../served-in-process';
+import { type StudioAsked, type StudioInput, studioClient } from '../../studio-client';
 
 import { fakeRenders } from '../render/fake-renders';
 import { postToGroup } from '../render/render-life';
@@ -58,28 +63,18 @@ export interface FreestyleApi {
   sendToGroup(renderId: string): Promise<void>;
 }
 
-const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
-const json = { ...write.headers, 'content-type': 'application/json' };
-
-function field(body: unknown, name: 'message' | 'item'): unknown {
-  if (typeof body !== 'object' || body === null) return undefined;
-  if (name === 'message') return 'message' in body ? body.message : undefined;
-  return 'item' in body ? body.item : undefined;
-}
-
-async function readResult(response: Response, what: string): Promise<FreestyleResult> {
-  if (response.ok) {
-    return { kind: 'ready', item: parseAnswer(FreestyleItemSchema, await response.json(), what) };
-  }
-  const body: unknown = await response.json().catch(() => undefined);
-  const said = field(body, 'message');
-  const message = typeof said === 'string' ? said : `${what}: ${String(response.status)}`;
-  if (response.status === 429 || response.status === 409) return { kind: 'refused', message };
-  if (response.status === 502) {
-    const item = FreestyleItemSchema.safeParse(field(body, 'item'));
+/** A call to Claude's answer or refusal, as the page reads it. */
+function resultOf(asked: StudioAsked<FreestyleItem>, what: string): FreestyleResult {
+  if (asked.kind === 'ok') return { kind: 'ready', item: asked.value };
+  const { status, message, body } = asked;
+  if (status === 429 || status === 409) return { kind: 'refused', message };
+  if (status === 502) {
+    const item = FreestyleItemSchema.safeParse(
+      typeof body === 'object' && body !== null && 'item' in body ? body.item : undefined,
+    );
     return { kind: 'failed', message, item: item.success ? item.data : null };
   }
-  throw new Error(`${what}: ${String(response.status)}`);
+  throw new Error(`${what}: ${String(status)}`);
 }
 
 /** The owner's words when a video's model step ended without its own. */
@@ -114,81 +109,66 @@ const POLLING: FreestylePolling = {
     }),
 };
 
-async function readJson<T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> {
-  if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-  return parseAnswer(schema, await response.json(), what);
-}
-
 /** The free-style calls over HTTP, under `/api` on the studio's own host. */
 export function httpFreestyleApi(
   fetcher: typeof fetch = fetch,
   polling: FreestylePolling = POLLING,
 ): FreestyleApi {
-  const post = (path: string, body: unknown) =>
-    fetcher(path, { ...write, method: 'POST', headers: json, body: JSON.stringify(body) });
-  const at = (id: string) => `/api/freestyle/${encodeURIComponent(id)}`;
-  const renderAt = (id: string) => `/api/freestyle/renders/${encodeURIComponent(id)}`;
+  const client = studioClient(fetcher);
+  const read = (id: string) =>
+    client.call(FREESTYLE_ROUTES.read, { params: { id }, body: undefined });
   /**
    * The server answers a call to Claude at once with the video `generating`
    * (a module can take longer than Cloudflare's 100 s) and writes it after;
    * this polls the video until Claude is done.
    */
-  async function claude(path: string, body: unknown): Promise<FreestyleResult> {
-    const what = `POST ${path}`;
-    const result = await readResult(await post(path, body), what);
+  async function claude<Path extends string, Body>(
+    route: StudioRoute<Path, Body, FreestyleItem, true>,
+    input: StudioInput<Path, Body>,
+  ): Promise<FreestyleResult> {
+    const what = `${route.method} ${studioPath(route.path, input.params)}`;
+    const result = resultOf(await client.ask(route, input), what);
     if (result.kind !== 'ready') return result;
     const started = result.item;
     let item = started;
     for (let waited = 0; item.freestyle.status === 'generating'; waited += polling.everyMs) {
       if (waited >= polling.patienceMs) throw new Error(`${what}: Claude is still writing`);
       await polling.wait(polling.everyMs);
-      const itemAt = at(item.freestyle.id);
-      const response = await fetcher(itemAt, { credentials: 'same-origin' });
-      item = await readJson(response, `GET ${itemAt}`, FreestyleItemSchema);
+      item = await read(item.freestyle.id);
     }
     return endOf(started, item);
   }
   return {
     async listFreestyles() {
-      const path = '/api/freestyle';
-      const response = await fetcher(path, { credentials: 'same-origin' });
-      return (await readJson(response, `GET ${path}`, FreestyleListSchema)).items;
+      const list = await client.call(FREESTYLE_ROUTES.list, { params: {}, body: undefined });
+      return list.items;
     },
-    createFreestyle(request) {
-      return claude('/api/freestyle', request);
-    },
-    scenarioVideo(generationId, scenario) {
-      const path = `/api/generations/${encodeURIComponent(generationId)}/scenarios/${String(scenario)}/video`;
-      return claude(path, {});
-    },
-    rewriteFreestyle(id, note) {
-      return claude(`${at(id)}/rewrite`, { note });
-    },
-    repairFreestyle(id, report) {
-      return claude(`${at(id)}/repair`, report);
-    },
-    async rateFreestyle(id, rating) {
-      const path = `${at(id)}/rating`;
-      return readJson(await post(path, rating), `POST ${path}`, FreestyleItemSchema);
-    },
-    async requestFreestyleRender(id, size) {
-      const path = `${at(id)}/renders`;
-      return readJson(await post(path, { size }), `POST ${path}`, FreestyleRenderSchema);
-    },
-    async freestyleRender(renderId) {
-      const path = renderAt(renderId);
-      const response = await fetcher(path, { credentials: 'same-origin' });
-      return readJson(response, `GET ${path}`, FreestyleRenderSchema);
-    },
+    createFreestyle: (request) => claude(FREESTYLE_ROUTES.create, { params: {}, body: request }),
+    scenarioVideo: (generationId, scenario) =>
+      claude(FREESTYLE_ROUTES.scenarioVideo, {
+        params: { id: generationId, index: String(scenario) },
+        body: {},
+      }),
+    rewriteFreestyle: (id, note) =>
+      claude(FREESTYLE_ROUTES.rewrite, { params: { id }, body: { note } }),
+    repairFreestyle: (id, report) =>
+      claude(FREESTYLE_ROUTES.repair, { params: { id }, body: report }),
+    rateFreestyle: (id, rating) =>
+      client.call(FREESTYLE_ROUTES.rate, { params: { id }, body: rating }),
+    requestFreestyleRender: (id, size) =>
+      client.call(FREESTYLE_ROUTES.requestRender, { params: { id }, body: { size } }),
+    freestyleRender: (renderId) =>
+      client.call(FREESTYLE_ROUTES.render, { params: { id: renderId }, body: undefined }),
     async uploadFreestyleVideo(renderId, video) {
-      const path = `${renderAt(renderId)}/video`;
+      const path = `/api/freestyle/renders/${encodeURIComponent(renderId)}/video`;
       const response = await fetcher(path, {
-        ...write,
         method: 'PUT',
-        headers: { ...write.headers, 'content-type': 'video/mp4' },
+        credentials: 'same-origin',
+        headers: { [STUDIO_WRITE_HEADER]: '1', 'content-type': 'video/mp4' },
         body: video,
       });
-      return readJson(response, `PUT ${path}`, FreestyleRenderSchema);
+      if (!response.ok) throw new Error(`PUT ${path}: ${String(response.status)}`);
+      return parseAnswer(FreestyleRenderSchema, await response.json(), `PUT ${path}`);
     },
     sendToGroup(renderId) {
       return postToGroup(fetcher, renderId);
@@ -286,117 +266,156 @@ export function fakeFreestyleApi({
       .filter((render) => render.freestyleId === freestyle.id)
       .reverse(),
   });
+  /** The video each call to Claude ends with, shown once the video is read again. */
+  const ended = new Map<string, Freestyle>();
+  /** A call to Claude as the server answers it: the video `generating` at once, its end on a read. */
+  const start = (generating: Freestyle, end: Freestyle): StudioReply<FreestyleItem> => {
+    videos.set(generating.id, { ...generating, status: 'generating', error: null });
+    ended.set(generating.id, end);
+    return { kind: 'answer', answer: itemOf(videos.get(generating.id) ?? generating) };
+  };
+  const refused = (status: 409 | 429, message: string): StudioReply<FreestyleItem> => ({
+    kind: 'refused',
+    status,
+    refusal: { code: status === 429 ? 'CAP_SPENT' : 'REPAIR_SPENT', message },
+  });
   const call = (
-    kind: 'create' | 'rewrite' | 'repair',
+    kind: 'rewrite' | 'repair',
     freestyle: Freestyle,
     written: (spent: Freestyle) => Freestyle,
-  ): Promise<FreestyleResult> => {
+  ): StudioReply<FreestyleItem> => {
     const answered = answer(kind);
+    if (answered.kind === 'refused') return refused(429, answered.message);
     const spent = { ...freestyle, costUsd: Math.round((freestyle.costUsd + 0.2) * 100) / 100 };
-    if (answered.kind === 'refused') return Promise.resolve(answered);
-    const next = answered.kind === 'module' ? written(spent) : spent;
-    videos.set(next.id, next);
-    return Promise.resolve(
-      answered.kind === 'module'
-        ? { kind: 'ready', item: itemOf(next) }
-        : { kind: 'failed', message: answered.message, item: itemOf(next) },
+    return start(
+      freestyle,
+      answered.kind === 'module' ? written(spent) : { ...spent, error: answered.message },
     );
   };
+  const create = (request: FreestyleRequest): StudioReply<FreestyleItem> => {
+    log.requests.push(request);
+    const fresh: Freestyle = {
+      id: crypto.randomUUID(),
+      createdAt: stamp(),
+      request,
+      status: 'generating',
+      error: null,
+      module: '',
+      version: 0,
+      repaired: false,
+      costUsd: 0,
+      rating: null,
+    };
+    const answered = answer('create');
+    if (answered.kind === 'refused') return refused(429, answered.message);
+    if (answered.kind === 'failed') {
+      return start(fresh, { ...fresh, status: 'failed', error: answered.message, costUsd: 0.2 });
+    }
+    return start(fresh, {
+      ...fresh,
+      status: 'ready',
+      module: SAMPLE_FREESTYLE_MODULE,
+      version: 1,
+      costUsd: 0.2,
+    });
+  };
+  const served = httpFreestyleApi(
+    servedInProcess([
+      serve(FREESTYLE_ROUTES.list, () => ({
+        kind: 'answer',
+        answer: { items: [...videos.values()].reverse().map(itemOf) },
+      })),
+      serve(FREESTYLE_ROUTES.read, ({ params }) => {
+        const end = ended.get(params.id);
+        if (end !== undefined) {
+          videos.set(end.id, end);
+          ended.delete(end.id);
+        }
+        const found = videos.get(params.id);
+        return found === undefined
+          ? { kind: 'not-found' }
+          : { kind: 'answer', answer: itemOf(found) };
+      }),
+      serve(FREESTYLE_ROUTES.create, ({ body }) => create(body)),
+      serve(FREESTYLE_ROUTES.scenarioVideo, ({ params }) => {
+        const scenario = Number(params.index);
+        log.scenarioVideos.push({ generationId: params.id, scenario });
+        return create({
+          prompt: `Сценарій ${String(scenario + 1)}`,
+          seconds: 12,
+          size: '9:16',
+          screenshots: [],
+          endCard: true,
+          look: 'slovo',
+          post: null,
+        });
+      }),
+      serve(FREESTYLE_ROUTES.rewrite, ({ params, body: { note } }) => {
+        log.notes.push(note);
+        const found = videos.get(params.id);
+        if (found === undefined) return { kind: 'not-found' };
+        return call('rewrite', found, (spent) => ({
+          ...spent,
+          module: `${SAMPLE_FREESTYLE_MODULE}\n// ${note.replace(/\s+/g, ' ')}`,
+          version: spent.version + 1,
+          repaired: false,
+        }));
+      }),
+      serve(FREESTYLE_ROUTES.repair, ({ params, body: report }) => {
+        log.repairs.push(report);
+        const found = videos.get(params.id);
+        if (found === undefined) return { kind: 'not-found' };
+        if (found.repaired || found.version !== report.version) {
+          return refused(
+            409,
+            'Відео не відтворюється і після автоматичного виправлення. Опиши, що змінити, у «Попросити Claude».',
+          );
+        }
+        return call('repair', found, (spent) => ({
+          ...spent,
+          module: SAMPLE_FREESTYLE_MODULE,
+          version: spent.version + 1,
+          repaired: true,
+        }));
+      }),
+      serve(FREESTYLE_ROUTES.rate, ({ params, body: rating }) => {
+        const found = videos.get(params.id);
+        if (found === undefined) return { kind: 'not-found' };
+        const rated = { ...found, rating };
+        videos.set(rated.id, rated);
+        return { kind: 'answer', answer: itemOf(rated) };
+      }),
+      serve(FREESTYLE_ROUTES.requestRender, ({ params, body: { size } }) => {
+        if (!videos.has(params.id)) return { kind: 'not-found' };
+        const render = renders.add((state) => ({
+          id: crypto.randomUUID(),
+          freestyleId: params.id,
+          size,
+          createdAt: stamp(),
+          state,
+        }));
+        return { kind: 'answer', answer: render };
+      }),
+      serve(FREESTYLE_ROUTES.render, async ({ params }) => ({
+        kind: 'answer',
+        answer: await renders.read(params.id),
+      })),
+    ]),
+    { everyMs: 0, patienceMs: 1, wait: () => Promise.resolve() },
+  );
   return {
     ...log,
     advance: renders.advance,
     failGroupNext: renders.failGroupNext,
     holdGroupNext: renders.holdGroupNext,
-    listFreestyles() {
-      return Promise.resolve([...videos.values()].reverse().map(itemOf));
-    },
-    createFreestyle(request) {
-      log.requests.push(request);
-      const fresh: Freestyle = {
-        id: crypto.randomUUID(),
-        createdAt: stamp(),
-        request,
-        status: 'generating',
-        error: null,
-        module: '',
-        version: 0,
-        repaired: false,
-        costUsd: 0,
-        rating: null,
-      };
-      const failed = answer('create');
-      if (failed.kind === 'failed') {
-        const kept = { ...fresh, status: 'failed' as const, error: failed.message, costUsd: 0.2 };
-        videos.set(kept.id, kept);
-        return Promise.resolve({ kind: 'failed', message: failed.message, item: itemOf(kept) });
-      }
-      if (failed.kind === 'refused') return Promise.resolve(failed);
-      const ready: Freestyle = {
-        ...fresh,
-        status: 'ready',
-        module: SAMPLE_FREESTYLE_MODULE,
-        version: 1,
-        costUsd: 0.2,
-      };
-      videos.set(ready.id, ready);
-      return Promise.resolve({ kind: 'ready', item: itemOf(ready) });
-    },
-    scenarioVideo(generationId, scenario) {
-      log.scenarioVideos.push({ generationId, scenario });
-      return this.createFreestyle({
-        prompt: `Сценарій ${String(scenario + 1)}`,
-        seconds: 12,
-        size: '9:16',
-        screenshots: [],
-        endCard: true,
-        look: 'slovo',
-        post: null,
-      });
-    },
-    rewriteFreestyle(id, note) {
-      log.notes.push(note);
-      return call('rewrite', find(id), (spent) => ({
-        ...spent,
-        module: `${SAMPLE_FREESTYLE_MODULE}\n// ${note.replace(/\s+/g, ' ')}`,
-        version: spent.version + 1,
-        repaired: false,
-      }));
-    },
-    repairFreestyle(id, report) {
-      log.repairs.push(report);
-      const found = find(id);
-      if (found.repaired || found.version !== report.version) {
-        return Promise.resolve({
-          kind: 'refused',
-          message:
-            'Відео не відтворюється і після автоматичного виправлення. Опиши, що змінити, у «Попросити Claude».',
-        });
-      }
-      return call('repair', found, (spent) => ({
-        ...spent,
-        module: SAMPLE_FREESTYLE_MODULE,
-        version: spent.version + 1,
-        repaired: true,
-      }));
-    },
-    rateFreestyle(id, rating) {
-      const rated = { ...find(id), rating };
-      videos.set(id, rated);
-      return Promise.resolve(itemOf(rated));
-    },
-    requestFreestyleRender(id, size) {
-      find(id);
-      return Promise.resolve(
-        renders.add((state) => ({
-          id: crypto.randomUUID(),
-          freestyleId: id,
-          size,
-          createdAt: stamp(),
-          state,
-        })),
-      );
-    },
-    freestyleRender: renders.read,
+    listFreestyles: () => served.listFreestyles(),
+    createFreestyle: (request) => served.createFreestyle(request),
+    scenarioVideo: (generationId, scenario) => served.scenarioVideo(generationId, scenario),
+    rewriteFreestyle: (id, note) => served.rewriteFreestyle(id, note),
+    repairFreestyle: (id, report) => served.repairFreestyle(id, report),
+    rateFreestyle: (id, rating) => served.rateFreestyle(id, rating),
+    requestFreestyleRender: (id, size) => served.requestFreestyleRender(id, size),
+    freestyleRender: (renderId) => served.freestyleRender(renderId),
     uploadFreestyleVideo: renders.upload,
     sendToGroup: renders.sendToGroup,
   };
