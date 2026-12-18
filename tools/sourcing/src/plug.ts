@@ -1,6 +1,6 @@
 /**
  * PluG, the public-domain part of ГРАК (Zenodo record 19482961, CC BY 4.0),
- * as a Word source (ADR 0235): an index of Lemma → how often the texts use it
+ * as a Word source (ADR 0196): an index of Lemma → how often the texts use it
  * and a few sentences with their author, work and year, built once offline
  * from the pinned files and kept in the sourcing cache, never committed.
  */

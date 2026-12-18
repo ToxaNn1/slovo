@@ -14,7 +14,7 @@ import type { ImageSourcePropType } from 'react-native';
 export interface EditionPresentation {
   /** The Edition's UI strings. */
   readonly strings: EditionStrings;
-  /** Where the texts that send the reader to their Mix send them, by the mixTab switch in effect (ADR 0201). */
+  /** Where the texts that send the reader to their Mix send them, by the mixTab switch in effect (CONTEXT.md, Mix). */
   readonly mixPlace: MixPlace;
   /**
    * The props that make VoiceOver read in the Edition's language (BCP 47).

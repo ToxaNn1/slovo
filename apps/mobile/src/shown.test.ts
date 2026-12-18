@@ -51,7 +51,7 @@ describe('what the reader is shown', () => {
       },
     ],
     [
-      'the four tabs of before, no «Мікс», and the texts sending to Settings, with the mixTab switch off (ADR 0201)',
+      'the four tabs of before, no «Мікс», and the texts sending to Settings, with the mixTab switch off (CONTEXT.md, Mix)',
       {
         off: ['mixTab'],
         shown: { tabs: ['home', 'game', 'saved', 'settings'], mixPlace: 'settings' },

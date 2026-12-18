@@ -117,7 +117,7 @@ export function crossReferencePrefilter(sumArticle: SumArticle): Prefilter {
   };
 }
 
-/** The host of the ГРАК concordance (ADR 0235). */
+/** The host of the ГРАК concordance (ADR 0196). */
 const GRAC_HOST = 'sketch.uacorpus.org';
 
 /** The kind of page a request asks for: goroh's section, «ГРАК», else the host. */

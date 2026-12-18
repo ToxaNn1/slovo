@@ -137,7 +137,7 @@ async function steps(device: Awaited<ReturnType<typeof run>>): Promise<string[]>
 
 // Ticket #2082; ADR 0210: an EEA reader is asked before anything is sent.
 describe('Statistics consent', () => {
-  // ADR 0212: the phone's time zone counts as well as its region.
+  // ADR 0210: the phone's time zone counts as well as its region.
   it('asks a reader whose time zone is in the EEA though the region is outside, and sends nothing before they choose', async () => {
     const reader = await run({ region: 'UA', timeZone: 'Europe/Berlin' });
 
@@ -458,7 +458,7 @@ const finishedBefore0210 = (choice?: boolean) =>
     ...(choice === undefined ? [] : ([['settings.shareCounters', String(choice)]] as const)),
   ]);
 
-// ADR 0212: a one-time migration for a reader who finished the onboarding before ADR 0210.
+// ADR 0210: a one-time migration for a reader who finished the onboarding before ADR 0210.
 describe('the Statistics consent migration', () => {
   it('keeps the switch off for a reader with no choice who would be asked, by region, time zone or an unknown region', async () => {
     for (const phone of [

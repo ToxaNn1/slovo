@@ -1,6 +1,6 @@
 /**
  * The files `source:idioms --from nomis` reads, each downloaded once into the
- * sourcing cache at run time and never kept in the repo (ADR 0236):
+ * sourcing cache at run time and never kept in the repo (ADR 0196):
  *
  * - archive.org's OCR text of Номис 1864, `nomis1864_djvu.txt` (public
  *   domain), pinned by its SHA-256;

@@ -2,7 +2,7 @@ name: OTA update
 
 # Publishes an unsigned OTA update of the one app, every Edition inside it, to
 # one of its two Update channels, `beta` or `production`, for a Rollout share
-# of its readers (ADR 0062, 0167, 0216). Started by hand only: Actions → OTA update
+# of its readers (ADR 0167). Started by hand only: Actions → OTA update
 # → Run workflow. Publishing is never a side effect of merging, so there is no
 # push trigger and no schedule. Three actions:
 #
@@ -22,7 +22,7 @@ name: OTA update
 # EAS; only the steps that call EAS see it, and only a run from main goes on.
 # The EAS environment "production" holds the bundle's EXPO_PUBLIC_* variables, the production
 # Deployment's address among them (EXPO_PUBLIC_SLOVO_API_URL). Updates are
-# not code-signed (ADR 0216): whoever holds EXPO_TOKEN can publish.
+# not code-signed (ADR 0167): whoever holds EXPO_TOKEN can publish.
 on:
   workflow_dispatch:
     inputs:

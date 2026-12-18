@@ -375,7 +375,7 @@ export const userStateMigrations: readonly UserStateMigration[] = [
     },
   },
   // 1.0: the Statistics consent of a reader who finished the onboarding before
-  // ADR 0210 and kept no choice is settled once (ADR 0212): marked here, since
+  // ADR 0210 and kept no choice is settled once: marked here, since
   // the region and the time zone are known only to the composition, which
   // keeps the switch off where the reader would be asked and removes the mark.
   {

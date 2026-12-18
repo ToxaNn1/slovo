@@ -220,7 +220,7 @@ describe('the Notification times', () => {
   });
 
   // Spec #1553, ticket #1559: the onboarding's «Коли нагадати?».
-  it("keep the time chosen on the onboarding as the Word's alone, with no Reminder (ADR 0230)", async () => {
+  it("keep the time chosen on the onboarding as the Word's alone, with no Reminder (ADR 0200)", async () => {
     const records = new Map<string, string>();
     const { notifications } = await run({ records });
 

@@ -13,7 +13,7 @@ export interface ScenarioSource {
 }
 
 /**
- * The Scenario at `index` of a ready Generation about a Word (ADR 0221);
+ * The Scenario at `index` of a ready Generation about a Word (ADR 0219);
  * undefined for a Generation that is missing, not ready or about an idea,
  * and for an index with no Scenario.
  */

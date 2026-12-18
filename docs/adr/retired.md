@@ -13,9 +13,9 @@ Every ADR number with no file, one line each: unused, merged into another ADR, o
 - 0038: unused.
 - 0039: merged into 0064.
 - 0040: superseded by 0089.
-- 0042: merged into 0004.
-- 0050: merged into 0033.
-- 0053: merged into 0027.
+- 0042: merged into 0226.
+- 0050: removed, not a lasting decision; the history is in the commit log.
+- 0053: removed, not a lasting decision; the history is in the commit log.
 - 0061: merged into 0006.
 - 0069: superseded by 0088.
 - 0106: unused.
@@ -59,7 +59,7 @@ Every ADR number with no file, one line each: unused, merged into another ADR, o
 - 0058: removed, not a lasting decision; the history is in the commit log.
 - 0059: removed, not a lasting decision; the history is in the commit log.
 - 0060: removed, not a lasting decision; the history is in the commit log.
-- 0067: superseded by 0206.
+- 0067: removed, not a lasting decision; the history is in the commit log.
 - 0070: removed, not a lasting decision; the history is in the commit log.
 - 0071: removed, not a lasting decision; the history is in the commit log.
 - 0072: removed, not a lasting decision; the history is in the commit log.
@@ -164,3 +164,21 @@ Every ADR number with no file, one line each: unused, merged into another ADR, o
 - 0191: removed, not a lasting decision; the history is in the commit log.
 - 0192: removed, not a lasting decision; the history is in the commit log.
 - 0197: removed, not a lasting decision; a Game of «На час» lasts 60 seconds (`TIMED_GAME_LENGTH`, the glossary's Game Mode); the history is in the commit log.
+- 0004: merged into 0226.
+- 0062: merged into 0167.
+- 0094: merged into 0146.
+- 0207: merged into 0196.
+- 0212: merged into 0210.
+- 0216: merged into 0167.
+- 0218: merged into 0222.
+- 0221: merged into 0219.
+- 0223: merged into 0219.
+- 0229: merged into 0196.
+- 0230: merged into 0200.
+- 0231: merged into 0217.
+- 0235: merged into 0196.
+- 0236: merged into 0196.
+- 0194: removed, not a lasting decision; the rule is in CONTEXT.md (Feed).
+- 0201: removed, not a lasting decision; the rule is in CONTEXT.md (Mix).
+- 0202: removed, not a lasting decision; the rule is in CONTEXT.md (XP).
+- 0206: removed, not a lasting decision; the rule is in CONTEXT.md (Narrator Voice).

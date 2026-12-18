@@ -38,7 +38,7 @@ export function LaterQuestionNotice({ question }: { question: LaterQuestion }) {
     turnToNext.current = pageTurnToNext;
   }, [pageTurnToNext]);
   const openScreen = useOpenScreen();
-  // «Мої Теми» lives on its tab while the tab is shown, never as a copy in Settings (ADR 0201).
+  // «Мої Теми» lives on its tab while the tab is shown, never as a copy in Settings (CONTEXT.md, Mix).
   const myMix = useEditionInEffect().isFeatureEnabled('mixTab') ? '/mix' : '/settings/mix';
 
   // One answer at a time: a second tap before the first is kept would write it
