@@ -1,16 +1,14 @@
 import type { CommandFailureConfig } from '../config';
 import { reportOf, type ErrorReporter } from '../error-reporter';
 import { createSentryReporter } from '../sentry-reporter';
-import { ownerBotOf } from './owner-chat';
-import type { TelegramPort } from './telegram-bot';
+import { ownerBotOf, type OwnerBot } from './owner-chat';
 
 /** Sentry as a command uses it: a report, then a wait for it to leave before the process exits. */
 export interface CommandReporter extends ErrorReporter {
   flush(): Promise<void>;
 }
 
-/** The owner's Telegram bot and chat, or none while the bot is not set up. */
-export type OwnerBot = { readonly telegram: TelegramPort; readonly chatId: string } | undefined;
+export type { OwnerBot } from './owner-chat';
 
 /** The message the owner reads when a command fails: the command and the error's kind alone. */
 export function commandFailedText(command: string, kind: string): string {

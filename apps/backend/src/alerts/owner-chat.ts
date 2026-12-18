@@ -13,7 +13,6 @@ import type { Logger } from 'pino';
 import type { TelegramConfig } from '../config';
 import type { Database } from '../database/database';
 import { createAlertStore } from './alert-store';
-import type { OwnerBot } from './command-failure';
 import { createTelegramBot, type TelegramPort } from './telegram-bot';
 
 const number = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 });
@@ -129,6 +128,9 @@ function createOwnerAlerts({
 export function ownerChatOf(telegram: TelegramConfig, logger: Logger): OwnerChat {
   return createOwnerChat(ownerBotOf(telegram), logger);
 }
+
+/** The owner's Telegram bot and chat, or none while the bot is not set up. */
+export type OwnerBot = { readonly telegram: TelegramPort; readonly chatId: string } | undefined;
 
 /** The owner's bot the environment sets up, or none. */
 export function ownerBotOf({ TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID }: TelegramConfig): OwnerBot {
