@@ -8,6 +8,7 @@ import {
 } from 'expo-sqlite';
 
 import { nativeModules } from '../device/device-native-modules';
+import { readWhileWriting } from '../device/sqlite-journal';
 import { logError } from '../diagnostics/log';
 import { activeEditionFiles, activeEditionId } from '../edition/edition';
 import { storeMedia } from '../media/store-media';
@@ -52,6 +53,10 @@ async function evictRetiredMedia(
 async function open(name: string): Promise<OpenedPack<PackReader>> {
   const db = await openDatabaseAsync(name);
   try {
+    // A Patch commits on a connection of its own while the screens read the pack: at the first
+    // launch after the app's data is cleared, a Patch lands at once and locked the Daily
+    // Crossword's read out.
+    await readWhileWriting(db);
     // The one app carries no Edition in its native config (ADR 0065): the pack must be the active Edition's.
     const opening = await openPack(db, { bundle: activeEditionId, native: undefined });
     if (!opening.ok) throw new Error(opening.reason);

@@ -2,6 +2,7 @@ import { openTrackedUserState, type TrackedUserState } from '@slovo/core';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { deviceClock } from '../device/device-clock';
+import { readWhileWriting } from '../device/sqlite-journal';
 import { logError } from '../diagnostics/log';
 import { openOnce, type Opening } from '../opening';
 import { openSqliteUserState, type UserStateDatabase } from './user-state-sqlite';
@@ -37,8 +38,7 @@ async function openStoredUserState(
   openDatabase: OpenDatabase,
 ): Promise<StoredUserState> {
   const db = await openDatabase(userStateDatabaseName(editionId));
-  // Reads go on while a write commits on its own connection.
-  await db.execAsync('PRAGMA journal_mode = WAL');
+  await readWhileWriting(db);
   const port = await openSqliteUserState(db);
   return { kind: 'stored', userState: await openTrackedUserState({ port, clock: deviceClock }) };
 }
