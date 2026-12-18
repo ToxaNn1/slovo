@@ -8,7 +8,7 @@ import {
 } from 'expo-sqlite';
 
 import { nativeModules } from '../device/device-native-modules';
-import { logError } from '../diagnostics/log';
+import { logError, logWarning } from '../diagnostics/log';
 import { activeEditionFiles, activeEditionId } from '../edition/edition';
 import { storeMedia } from '../media/store-media';
 import { openOnce, type Opening } from '../opening';
@@ -116,6 +116,10 @@ export function languagePackOpening({
         openContentUpdate: openDeviceContentUpdate,
         onError(error) {
           logError('Could not close a Language Pack at launch', error);
+        },
+        onReplaced(error) {
+          // The first launch has no patched pack yet, so this is a warning, not an error.
+          logWarning('Put the bundled Language Pack over the patched one', error);
         },
       });
     },
