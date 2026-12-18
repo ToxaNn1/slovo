@@ -6,6 +6,8 @@
 import { STRESS_MARK } from '@slovo/contracts';
 import { parse } from 'node-html-parser';
 
+import type { AuthoredRecord } from './parse-record';
+
 const GOROH_HOST = 'goroh.pp.ua';
 
 /** goroh's name for text a language model wrote; it is never quoted. */
@@ -171,4 +173,42 @@ export function quotedTextOf(record: QuotedRecord): string {
     case 'synonymRow':
       return record.fields.meaning;
   }
+}
+
+/** What a record quotes from its first source: its quoted text, and every named field checked against a book. */
+export interface Quoted {
+  readonly text: string;
+  readonly url: string | undefined;
+  /** A Tip quotes every field from its book; any other record only its quoted text, as `quote`. */
+  readonly bookFields: readonly (readonly [field: string, text: string])[];
+}
+
+/** What an authored record quotes; nothing for a Curated Collection or a Crossword day, which quote no source. */
+export function quotedOf(record: AuthoredRecord): Quoted | undefined {
+  if (record.kind === 'crosswordDay' || record.kind === 'curatedCollection') return undefined;
+  const text = quotedTextOf(
+    record.kind === 'word' || record.kind === 'idiom'
+      ? { kind: record.kind, fields: record.entry }
+      : record.kind === 'synonymRow'
+        ? { kind: record.kind, fields: record.entry }
+        : { kind: record.kind, fields: record.entry },
+  );
+  const url = record.entry.sources[0]?.url;
+  if (record.kind !== 'tip') return { text, url, bookFields: [['quote', text]] };
+  const tip = record.entry;
+  const fields: readonly (readonly [string, string | undefined])[] = [
+    ['title', tip.title],
+    ['nonStandardForm', tip.nonStandardForm],
+    ['standardForm', tip.standardForm],
+    ['explanation', tip.explanation],
+    ['example', tip.example?.text],
+    ['rightAnswer', tip.gameQuestion.rightAnswer],
+  ];
+  return {
+    text,
+    url,
+    bookFields: fields.filter(
+      (field): field is readonly [string, string] => field[1] !== undefined,
+    ),
+  };
 }

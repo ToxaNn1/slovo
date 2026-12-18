@@ -1,4 +1,5 @@
 import { ID_PREFIX, checkWrite, contentSetOf, type RecordKind } from '@slovo/content-rules';
+import type { PrefixedRecordKind } from '@slovo/contracts';
 import { editionDateOf, type Clock, type Edition, type Random } from '@slovo/server-core';
 
 import { actionLog, contentIds } from '../database/schema';
@@ -36,7 +37,7 @@ export function createRecordWrites({
   kept: KeptRecords;
 }): RecordWrites {
   /** A new id of the kind that the Edition never gave, registered at once. */
-  async function newId(tx: Tx, editionId: string, kind: Exclude<RecordKind, 'crosswordDay'>) {
+  async function newId(tx: Tx, editionId: string, kind: PrefixedRecordKind) {
     for (;;) {
       let id = ID_PREFIX[kind];
       for (let index = 0; index < ID_LENGTH; index += 1) {
