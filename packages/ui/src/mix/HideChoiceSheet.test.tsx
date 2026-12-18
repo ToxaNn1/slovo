@@ -10,13 +10,16 @@ const metrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
+const hideEntry = jest.fn();
+const hideCategory = jest.fn();
 const options: ComponentProps<typeof HideChoiceSheet>['options'] = [
-  { key: 'entry', label: 'Hide this Entry' },
-  { key: 'category', label: 'Hide the Category “Nature”' },
+  { key: 'entry', label: 'Hide this Entry', choose: hideEntry },
+  { key: 'category', label: 'Hide the Category “Nature”', choose: hideCategory },
 ];
 
 async function renderSheet(visible = true, shown: typeof options = options) {
-  const onChoose = jest.fn();
+  hideEntry.mockClear();
+  hideCategory.mockClear();
   const onCancel = jest.fn();
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
@@ -25,13 +28,12 @@ async function renderSheet(visible = true, shown: typeof options = options) {
           visible={visible}
           options={shown}
           cancelLabel="Cancel"
-          onChoose={onChoose}
           onCancel={onCancel}
         />
       </EditionProvider>
     </SafeAreaProvider>,
   );
-  return { onChoose, onCancel };
+  return { onCancel };
 }
 
 describe('HideChoiceSheet', () => {
@@ -49,36 +51,39 @@ describe('HideChoiceSheet', () => {
     expect(screen.queryByText('Hide this Entry')).not.toBeOnTheScreen();
   });
 
-  it('asks for the option the reader taps, and not to cancel', async () => {
-    const { onChoose, onCancel } = await renderSheet();
+  it('chooses the option the reader taps, and does not cancel', async () => {
+    const { onCancel } = await renderSheet();
 
     await fireEvent.press(screen.getByTestId('hide-choice-category'));
 
-    expect(onChoose).toHaveBeenCalledWith('category');
+    expect(hideCategory).toHaveBeenCalledTimes(1);
+    expect(hideEntry).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('asks to cancel from the cancel row without choosing', async () => {
-    const { onChoose, onCancel } = await renderSheet();
+    const { onCancel } = await renderSheet();
 
     await fireEvent.press(screen.getByTestId('hide-choice-cancel'));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onChoose).not.toHaveBeenCalled();
+    expect(hideCategory).not.toHaveBeenCalled();
+    expect(hideEntry).not.toHaveBeenCalled();
   });
 
   it('asks to cancel from a tap beside the sheet', async () => {
-    const { onChoose, onCancel } = await renderSheet();
+    const { onCancel } = await renderSheet();
 
     await fireEvent.press(screen.getByTestId('hide-choice-scrim'));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onChoose).not.toHaveBeenCalled();
+    expect(hideCategory).not.toHaveBeenCalled();
+    expect(hideEntry).not.toHaveBeenCalled();
   });
 
   it('offers a row with a disabled hint dimmed, takes no tap on it, and says why', async () => {
-    const { onChoose } = await renderSheet(true, [
-      { key: 'entry', label: 'Hide this Entry' },
+    await renderSheet(true, [
+      { key: 'entry', label: 'Hide this Entry', choose: hideEntry },
       { key: 'category', label: 'Hide the Category “Work”', disabledHint: 'It is the last one.' },
     ]);
 
@@ -86,7 +91,7 @@ describe('HideChoiceSheet', () => {
     expect(row).toBeDisabled();
     expect(row).toHaveProp('accessibilityHint', 'It is the last one.');
     await fireEvent.press(row);
-    expect(onChoose).not.toHaveBeenCalled();
+    expect(hideEntry).not.toHaveBeenCalled();
     // The line is hidden from VoiceOver, which reads it as the row's hint instead.
     expect(
       screen.getByTestId('hide-choice-category-hint', { includeHiddenElements: true }),

@@ -1,7 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
-import { APP_START_SAMPLE_RATE, startCrashReports, type CrashReportsSdk } from './crash-reports';
+import {
+  APP_START_SAMPLE_RATE,
+  MAX_LOGGED_ERRORS_PER_LAUNCH,
+  startCrashReports,
+  type CrashReportsSdk,
+} from './crash-reports';
+import { logError, logWarning } from './log';
 
 const EMAIL = 'reader@example.com';
 const IP = '203.0.113.7';
@@ -15,12 +21,14 @@ function fakeSentry() {
     name: 'AppStart',
     standalone: options?.standalone,
   }));
-  const load = vi.fn(() => ({ init, appLoaded, appStartIntegration }));
+  const captureException = vi.fn<CrashReportsSdk['captureException']>(() => 'event-id');
+  const load = vi.fn(() => ({ init, appLoaded, appStartIntegration, captureException }));
   const options = () => init.mock.calls[0]?.[0];
   return {
     load,
     init,
     appLoaded,
+    captureException,
     /** The integrations the SDK would run, given its defaults' names. */
     integrations(defaults: readonly string[]) {
       const chosen = options()?.integrations;
@@ -273,5 +281,90 @@ describe('crash reports', () => {
 
     startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', sentry.load).appLoaded();
     expect(sentry.appLoaded).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('errors the app logs', () => {
+  const DSN = 'https://key@o1.ingest.sentry.io/1';
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Keeps the console quiet: the device log is not what these tests read. */
+  function quietConsole() {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  }
+
+  it('go to Sentry as handled errors, named by what failed, once crash reports are started', () => {
+    quietConsole();
+    const sentry = fakeSentry();
+    startCrashReports(DSN, 'production', sentry.load);
+
+    logError('Could not open the Language Pack', new Error('disk full'));
+
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+    const [error, hint] = sentry.captureException.mock.calls[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('disk full');
+    expect(hint).toEqual({ tags: { failure: 'Could not open the Language Pack' } });
+  });
+
+  it('reach Sentry with no email, IP address or Account id in them', () => {
+    quietConsole();
+    const sentry = fakeSentry();
+    startCrashReports(DSN, 'production', sentry.load);
+
+    logError(`Could not refresh ${EMAIL}`, new Error(`Account ${ACCOUNT_ID} from ${IP}`));
+    logError('Could not read the settings', `refused for ${EMAIL}`);
+
+    const sent = JSON.stringify(
+      sentry.captureException.mock.calls.map(([error, hint]) => [
+        error instanceof Error ? `${error.message} ${error.stack ?? ''}` : error,
+        hint,
+      ]),
+    );
+    expect(sentry.captureException).toHaveBeenCalledTimes(2);
+    for (const secret of [EMAIL, IP, ACCOUNT_ID]) expect(sent).not.toContain(secret);
+    const [notAnError] = sentry.captureException.mock.calls[1] ?? [];
+    expect(notAnError).toBeInstanceOf(Error);
+  });
+
+  it('go once per failure per launch, so one failure in a loop does not spend the quota', () => {
+    quietConsole();
+    const sentry = fakeSentry();
+    startCrashReports(DSN, 'production', sentry.load);
+
+    for (let i = 0; i < 5; i += 1)
+      logError('Could not read a Recording', new Error(`try ${String(i)}`));
+    logError('Could not open the store', new Error('no store'));
+
+    expect(sentry.captureException).toHaveBeenCalledTimes(2);
+  });
+
+  it('stop going after a cap per launch', () => {
+    quietConsole();
+    const sentry = fakeSentry();
+    startCrashReports(DSN, 'production', sentry.load);
+
+    for (let i = 0; i < MAX_LOGGED_ERRORS_PER_LAUNCH + 5; i += 1) {
+      logError(`Failure number ${String.fromCharCode(97 + i)}`, new Error('x'));
+    }
+
+    expect(sentry.captureException).toHaveBeenCalledTimes(MAX_LOGGED_ERRORS_PER_LAUNCH);
+  });
+
+  it('stay on the device without a DSN, and warnings never go', () => {
+    quietConsole();
+    const started = fakeSentry();
+    startCrashReports(DSN, 'production', started.load);
+    logWarning('Crash reports are off', 'just a warning');
+    expect(started.captureException).not.toHaveBeenCalled();
+
+    startCrashReports(undefined, 'production', started.load);
+    logError('Could not open the store', new Error('no store'));
+
+    expect(started.captureException).not.toHaveBeenCalled();
   });
 });

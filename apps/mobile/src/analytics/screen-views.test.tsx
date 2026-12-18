@@ -34,17 +34,27 @@ async function shellKeepingScreens() {
 describe('ScreenViews', () => {
   it('tells the composition each screen viewed by its route', async () => {
     const { shell, screens } = await shellKeepingScreens();
-    mockSegments = ['(tabs)', 'settings'];
+    mockSegments = ['settings'];
     const view = await renderApp(<ScreenViews />, { shell });
     await waitFor(() => {
-      expect(screens).toEqual(['/(tabs)/settings']);
+      expect(screens).toEqual(['/settings']);
     });
 
     mockSegments = ['entry', '[id]'];
     await view.rerender(<ScreenViews />);
 
     await waitFor(() => {
-      expect(screens).toEqual(['/(tabs)/settings', '/entry/[id]']);
+      expect(screens).toEqual(['/settings', '/entry/[id]']);
+    });
+  });
+
+  it('names a screen of a group by its path, without the group', async () => {
+    const { shell, screens } = await shellKeepingScreens();
+    mockSegments = ['(home)', 'category', '[categoryId]'];
+    await renderApp(<ScreenViews />, { shell });
+
+    await waitFor(() => {
+      expect(screens).toEqual(['/category/[categoryId]']);
     });
   });
 });

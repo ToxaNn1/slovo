@@ -12,6 +12,7 @@ import {
 } from '../../database/schema';
 import { silentLogger, testDatabaseUrl } from '../../test-support';
 import { createStudioLimits } from '../limits/studio-limits';
+import { createModelSteps } from '../model-step';
 import { createFakeStudioPorts } from '../studio-fakes';
 import { freestyleCaption } from './caption';
 
@@ -49,6 +50,7 @@ async function captioning() {
     clock: systemClock,
     messenger: fakes.messenger,
   });
+  const steps = createModelSteps({ database, clock: systemClock, writer: fakes.writer, limits });
   const [row] = await database.db
     .insert(studioFreestyles)
     .values({
@@ -67,11 +69,18 @@ async function captioning() {
       .from(studioFreestyles)
       .where(eq(studioFreestyles.id, row.id));
     return freestyleCaption(
-      { database, writer: fakes.writer, now: () => new Date(), limits },
+      { database, steps },
       { id: row.id, prompt: PROMPT, caption: found?.caption ?? null },
     );
   };
-  return { database, writer: fakes.writer, limits, caption };
+  const videoCost = async () => {
+    const [found] = await database.db
+      .select({ costUsd: studioFreestyles.costUsd })
+      .from(studioFreestyles)
+      .where(eq(studioFreestyles.id, row.id));
+    return found?.costUsd;
+  };
+  return { database, writer: fakes.writer, messenger: fakes.messenger, limits, caption, videoCost };
 }
 
 beforeEach(async () => {
@@ -103,6 +112,15 @@ describe("the caption of a free-style video's group post", () => {
     const spend = await s.limits.spend();
     expect(spend.monthUsd).toBeGreaterThan(0);
     expect(spend.generationsToday).toBe(0);
+    expect(await s.videoCost()).toBe(spend.monthUsd);
+  });
+
+  it('is written past the day cap of generations: only the month guards it', async () => {
+    const s = await captioning();
+    await s.database.db.insert(studioSettings).values({ id: 1, dailyGenerations: 0 });
+    s.writer.answer({ text: JSON.stringify(ANSWER), usage: USAGE });
+
+    expect(await s.caption()).toBe(CAPTION);
   });
 
   it('is written once and kept on the video', async () => {
@@ -122,7 +140,9 @@ describe("the caption of a free-style video's group post", () => {
     expect(await s.caption()).toBeUndefined();
     expect(s.writer.asks).toHaveLength(2);
     expect(s.writer.asks[1]?.prompt).toContain('80');
-    expect(await s.database.db.select().from(studioModelCalls)).toHaveLength(2);
+    const calls = await s.database.db.select().from(studioModelCalls);
+    expect(calls).toMatchObject([{ kind: 'caption', inputTokens: 3000, outputTokens: 1000 }]);
+    expect(await s.videoCost()).toBe((await s.limits.spend()).monthUsd);
   });
 
   it('gives none when the model call fails', async () => {
@@ -139,5 +159,6 @@ describe("the caption of a free-style video's group post", () => {
 
     expect(await s.caption()).toBeUndefined();
     expect(s.writer.asks).toEqual([]);
+    expect(s.messenger.ownerMessages).toHaveLength(1);
   });
 });

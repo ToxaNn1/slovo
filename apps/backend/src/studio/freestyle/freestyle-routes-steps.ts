@@ -42,11 +42,11 @@ export function createFreestyleSteps(
    * as cut off, with what `crashed` adds.
    */
   function step<Worked>(
-    paid: Omit<PaidStep<FreestyleRow, Worked, unknown>, 'calls'>,
+    paid: Omit<PaidStep<FreestyleRow, Worked, unknown, 'freestyle'>, 'kind' | 'calls'>,
     crashed: FreestyleUpdate = {},
   ) {
     return steps.inBackground(
-      { ...paid, calls: (row) => ({ kind: 'freestyle', freestyleId: row.id }) },
+      { ...paid, kind: 'freestyle', calls: (row) => ({ freestyleId: row.id }) },
       (row) => update(row.id, { ...FREESTYLES.cutOff, ...crashed }),
     );
   }

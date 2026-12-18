@@ -296,8 +296,11 @@ const AnalyticsHabitsSchema = z.object({
 });
 export type AnalyticsHabits = z.infer<typeof AnalyticsHabitsSchema>;
 
-/** The five numbers of the weekly snapshot of a reader, as «Звички й поступ» shows them. */
-export const SNAPSHOT_NUMBERS = ['streak', 'level', 'favorites', 'collections', 'known'] as const;
+/**
+ * The numbers of the weekly snapshot of a reader «Звички й поступ» shows by
+ * band. The snapshot's Level is not one: «Рівні» draws it from the levels reached.
+ */
+export const SNAPSHOT_NUMBERS = ['streak', 'favorites', 'collections', 'known'] as const;
 export type SnapshotNumber = (typeof SNAPSHOT_NUMBERS)[number];
 
 /**
@@ -307,7 +310,6 @@ export type SnapshotNumber = (typeof SNAPSHOT_NUMBERS)[number];
  */
 export const SNAPSHOT_BANDS: Readonly<Record<SnapshotNumber, readonly number[]>> = {
   streak: [0, 1, 3, 7, 14, 30, 100],
-  level: [0, 1, 3, 5, 10, 20],
   favorites: [0, 1, 10, 50, 100],
   collections: [0, 1, 2, 5, 10],
   known: [0, 1, 50, 200, 500],
@@ -321,7 +323,6 @@ export const SNAPSHOT_BANDS: Readonly<Record<SnapshotNumber, readonly number[]>>
  */
 const AnalyticsSnapshotsSchema = z.object({
   streak: z.array(AnalyticsCountSchema),
-  level: z.array(AnalyticsCountSchema),
   favorites: z.array(AnalyticsCountSchema),
   collections: z.array(AnalyticsCountSchema),
   known: z.array(AnalyticsCountSchema),
@@ -1380,12 +1381,6 @@ const QueueBatchSchema = z.object({
   /** The Агент token's name the batch came from. */
   author: z.string(),
   createdAt: z.string(),
-  /**
-   * `held`: its writes are Drafts the owner publishes or rejects (ADR 0220);
-   * `published-unreviewed`: a batch published before ADR 0220, which is
-   * reviewed or rolled back (ADR 0090).
-   */
-  state: z.enum(['held', 'published-unreviewed']),
   /** What the Агент said the Batch is about; none when it said nothing. */
   description: z.string().nullable(),
   /** Records the batch created. */
@@ -1463,8 +1458,7 @@ const QueueReportSchema = z.object({
 const queuePath = '/admin/content-queue';
 
 /**
- * The Content queue (ADR 0090, 0220): the Агент Batches held for the owner
- * and those published before ADR 0220 «не перевірено» with their rollback,
+ * The Content queue (ADR 0090, 0220): the Агент Batches held for the owner,
  * the open flags and the Mistake Reports. Every write takes the
  * admin header and a reason; an Агент token is refused. An Агент reads the
  * records of its own batches; a Batch reader token (the local Агент) reads
@@ -1475,7 +1469,7 @@ const contentQueueContract = {
     .route({
       method: 'GET',
       path: `${queuePath}/batches`,
-      summary: 'The Агент batches held or not reviewed yet, oldest first',
+      summary: 'The Агент batches held for the owner, oldest first',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
@@ -1493,35 +1487,6 @@ const contentQueueContract = {
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ batchId: BatchIdSchema }))
     .output(z.object({ records: z.array(QueueBatchRecordSchema) })),
-  review: procedure
-    .route({
-      method: 'POST',
-      path: `${queuePath}/batches/{batchId}/review`,
-      summary: 'Marks a batch reviewed: it leaves the queue',
-      tags: ['admin'],
-    })
-    .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ batchId: BatchIdSchema, reason: ReasonSchema }))
-    .output(z.object({ reviewed: z.literal(true) })),
-  rollback: procedure
-    .route({
-      method: 'POST',
-      path: `${queuePath}/batches/{batchId}/rollback`,
-      summary: 'Rolls a batch back as one publish',
-      description:
-        'Retires the records the batch created and restores the ones it changed to their version before it; a record changed after the batch is skipped.',
-      tags: ['admin'],
-    })
-    .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ batchId: BatchIdSchema, reason: ReasonSchema }))
-    .output(
-      z.object({
-        contentVersion: z.number().int().positive(),
-        retired: z.array(z.string()),
-        restored: z.array(z.string()),
-        skipped: z.array(z.string()),
-      }),
-    ),
   publishBatch: procedure
     .route({
       method: 'POST',
