@@ -1,5 +1,5 @@
 import {
-  OverlayRenderRequestSchema,
+  OVERLAY_ROUTES,
   SOURCE_BYTES,
   SOURCE_MIMES,
   SourceFactsSchema,
@@ -84,19 +84,19 @@ export function overlayRoutes({
         return c.json(sourceOf(row), 201);
       },
     )
-    .post('/overlays/renders', async (c) => {
+    .on(OVERLAY_ROUTES.request.method, OVERLAY_ROUTES.request.path, async (c) => {
       const raw: unknown = await c.req.json().catch(() => undefined);
-      const request = OverlayRenderRequestSchema.safeParse(raw);
+      const request = OVERLAY_ROUTES.request.body.safeParse(raw);
       if (!request.success) return c.json(BAD_REQUEST, 400);
       const { size, ...ask } = request.data;
       const made = await queue.renders.overlay.request(ask, size);
       if (!made.ok) return c.json(NOT_FOUND, 404);
       return c.json(made.render, made.created ? 201 : 200);
     })
-    .get('/overlays/renders', async (c) =>
+    .on(OVERLAY_ROUTES.list.method, OVERLAY_ROUTES.list.path, async (c) =>
       c.json({ items: await queue.renders.overlay.list({ limit: HISTORY_LIMIT }) }),
     )
-    .get('/overlays/renders/:id', async (c) => {
+    .on(OVERLAY_ROUTES.read.method, OVERLAY_ROUTES.read.path, async (c) => {
       const id = Id.safeParse(c.req.param('id'));
       if (!id.success) return c.json(NOT_FOUND, 404);
       const render = await queue.renders.overlay.get(id.data);

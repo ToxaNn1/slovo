@@ -1,4 +1,5 @@
 import {
+  OVERLAY_ROUTES,
   type OverlayRender,
   type OverlayRenderRequest,
   OverlayRenderSchema,
@@ -13,6 +14,8 @@ import {
 
 import { parseAnswer } from '../../answer';
 
+import { serve, servedInProcess } from '../../served-in-process';
+import { studioClient } from '../../studio-client';
 import { fakeRenders } from '../render/fake-renders';
 import { postToGroup } from '../render/render-life';
 
@@ -49,6 +52,7 @@ async function readRender(response: Response, what: string): Promise<OverlayRend
 
 /** The overlay calls over HTTP, under `/api` on the studio's own host. */
 export function httpOverlayApi(fetcher: typeof fetch = fetch): OverlayApi {
+  const client = studioClient(fetcher);
   return {
     async uploadSource({ file, mime, facts }) {
       const query = new URLSearchParams({
@@ -66,19 +70,10 @@ export function httpOverlayApi(fetcher: typeof fetch = fetch): OverlayApi {
       if (!response.ok) throw new Error(`PUT /api/overlays/sources: ${String(response.status)}`);
       return parseAnswer(SourceSchema, await response.json(), 'PUT /api/overlays/sources');
     },
-    async requestOverlayRender(request) {
-      const response = await fetcher('/api/overlays/renders', {
-        ...write,
-        method: 'POST',
-        headers: { ...write.headers, 'content-type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-      return readRender(response, 'POST /api/overlays/renders');
-    },
-    async overlayRender(renderId) {
-      const path = `/api/overlays/renders/${encodeURIComponent(renderId)}`;
-      return readRender(await fetcher(path, { credentials: 'same-origin' }), `GET ${path}`);
-    },
+    requestOverlayRender: (request) =>
+      client.call(OVERLAY_ROUTES.request, { params: {}, body: request }),
+    overlayRender: (renderId) =>
+      client.call(OVERLAY_ROUTES.read, { params: { id: renderId }, body: undefined }),
     async uploadOverlayVideo(renderId, video) {
       const path = `/api/overlays/renders/${encodeURIComponent(renderId)}/video`;
       const response = await fetcher(path, {
@@ -140,6 +135,28 @@ export function fakeOverlayApi({
     uploads: renders.uploads,
     sentToGroup: renders.sentToGroup,
   };
+  const served = httpOverlayApi(
+    servedInProcess([
+      serve(OVERLAY_ROUTES.request, ({ body: request }) => {
+        log.requests.push(request);
+        const source = log.sources.find(({ id }) => id === request.sourceId);
+        if (source === undefined) return { kind: 'not-found' };
+        const render = renders.add((state) => ({
+          id: crypto.randomUUID(),
+          source,
+          overlay: request.overlay,
+          size: request.size,
+          createdAt: new Date(now()).toISOString(),
+          state,
+        }));
+        return { kind: 'answer', answer: render };
+      }),
+      serve(OVERLAY_ROUTES.read, async ({ params }) => ({
+        kind: 'answer',
+        answer: await renders.read(params.id),
+      })),
+    ]),
+  );
   return {
     ...log,
     advance: renders.advance,
@@ -156,22 +173,8 @@ export function fakeOverlayApi({
       log.sources.push(source);
       return Promise.resolve(source);
     },
-    requestOverlayRender(request) {
-      log.requests.push(request);
-      const source = log.sources.find(({ id }) => id === request.sourceId);
-      if (source === undefined) return Promise.reject(new Error('no such source'));
-      return Promise.resolve(
-        renders.add((state) => ({
-          id: crypto.randomUUID(),
-          source,
-          overlay: request.overlay,
-          size: request.size,
-          createdAt: new Date(now()).toISOString(),
-          state,
-        })),
-      );
-    },
-    overlayRender: renders.read,
+    requestOverlayRender: (request) => served.requestOverlayRender(request),
+    overlayRender: (renderId) => served.overlayRender(renderId),
     uploadOverlayVideo: renders.upload,
     sendToGroup: renders.sendToGroup,
   };

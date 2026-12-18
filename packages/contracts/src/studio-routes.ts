@@ -11,6 +11,8 @@ import {
   GenerationSchema,
   HistoryPageSchema,
   MusicTrackSchema,
+  OverlayRenderRequestSchema,
+  OverlayRenderSchema,
   RatingSchema,
   RewriteSchema,
   ScenarioSchema,
@@ -298,6 +300,45 @@ export const MUSIC_ROUTES = {
     path: '/music',
     body: NO_BODY,
     answer: MusicTrackSchema.array(),
+    status: 200,
+    refusable: false,
+  }),
+} as const;
+
+/** The overlays' Renders, newest first. */
+export const OverlayRenderListSchema = z.strictObject({ items: z.array(OverlayRenderSchema) });
+
+/**
+ * «Оверлей»: our logo over an uploaded video. The source and the browser's
+ * video are uploads and go with the binary routes. The overlay's handlers
+ * read these by the declaration but answer a bad request in their own words
+ * (`BAD_REQUEST`).
+ */
+export const OVERLAY_ROUTES = {
+  /** Queues a server Render in one size: 201, or 200 when that Render already exists. */
+  request: studioRoute({
+    method: 'POST',
+    path: '/overlays/renders',
+    body: OverlayRenderRequestSchema,
+    answer: OverlayRenderSchema,
+    status: 201,
+    refusable: false,
+  }),
+  /** The latest overlay Renders. */
+  list: studioRoute({
+    method: 'GET',
+    path: '/overlays/renders',
+    body: NO_BODY,
+    answer: OverlayRenderListSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** An overlay's Render as it stands now. */
+  read: studioRoute({
+    method: 'GET',
+    path: '/overlays/renders/:id',
+    body: NO_BODY,
+    answer: OverlayRenderSchema,
     status: 200,
     refusable: false,
   }),
