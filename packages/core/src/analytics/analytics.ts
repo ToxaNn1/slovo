@@ -205,7 +205,7 @@ export type OutsideEntryPoint = 'widget' | 'notification' | 'collectionLink';
  * names the Visit's opening: the system hands the app its widget, notification
  * or link at about the time it comes to the foreground, in either order.
  */
-export const OPENING_WINDOW_MS = 10_000;
+const OPENING_WINDOW_MS = 10_000;
 
 /**
  * The Feature Switch each event of the admin's Аналітика goes behind, beside

@@ -181,7 +181,6 @@ describe('pnpm content against the content write API', () => {
     expect(batches).toEqual([
       expect.objectContaining({
         id: batchId,
-        state: 'held',
         description: 'Слова про бондарство',
         added: 2,
         changed: 0,

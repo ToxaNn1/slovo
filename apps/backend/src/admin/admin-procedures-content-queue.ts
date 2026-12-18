@@ -35,19 +35,6 @@ export function contentQueueProcedures({
       if (records === undefined) throw errors.NOT_FOUND();
       return { records };
     }),
-    review: queue.review.handler(async ({ context, input, errors }) => {
-      const { email } = personOf(context.caller);
-      const reviewed = await batches.review(email, input.batchId, input.reason);
-      if (!reviewed.ok) throw errors.NOT_FOUND();
-      return { reviewed: true as const };
-    }),
-    rollback: queue.rollback.handler(async ({ context, input, errors }) => {
-      const { email } = personOf(context.caller);
-      const rolledBack = await batches.rollback(email, input.batchId, input.reason);
-      if (!rolledBack.ok) throw errors.NOT_FOUND();
-      const { ok: _ok, ...answer } = rolledBack;
-      return answer;
-    }),
     publishBatch: queue.publishBatch.handler(async ({ context, input, errors }) => {
       const { email } = personOf(context.caller);
       const published = await batches.publish(email, input.batchId, input.records, input.reason);

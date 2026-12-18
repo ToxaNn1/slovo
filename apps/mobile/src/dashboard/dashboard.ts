@@ -89,7 +89,7 @@ export function useDashboardScreen(): DashboardScreen {
       void keep("the unpick of today's Mood", mood.unpick());
     },
     openPreviousWord: (entryId) => {
-      openEntryScreen(entryId, `/search/${entryId}?back=${encodeURIComponent(previousWordsTitle)}`);
+      openEntryScreen(entryId, `/word/${entryId}?back=${encodeURIComponent(previousWordsTitle)}`);
     },
     openCorrectionType: (type) => {
       openScreen(`/correction-type/${type}`);

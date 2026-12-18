@@ -4,7 +4,8 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
 import { actionLog } from '../database/schema';
-import { holdContentVersion, TABLES } from './content-records';
+import { createEditionContentChange } from './content-change';
+import { TABLES } from './content-records';
 import { importedVersion, READ_ONLY } from './content-writes-records';
 
 /** A live record not checked at its record version: of no check, or of a write since. */
@@ -31,6 +32,7 @@ export function createContentChecks({
   editions: EditionRegistry;
 }) {
   const { db } = database;
+  const changeEditionContent = createEditionContentChange({ database, clock, editions });
 
   /**
    * The records of a kind «Перегляд» shows: the count of the live records not
@@ -79,11 +81,7 @@ export function createContentChecks({
       recordVersion,
     }: { editionId: string; kind: RecordKind; id: string; recordVersion: number },
   ) {
-    if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' } as const;
-    return db.transaction(async (tx) => {
-      if ((await holdContentVersion(tx, editionId)) === undefined) {
-        return { ok: false, reason: 'not-imported' } as const;
-      }
+    return changeEditionContent(editionId, async ({ tx, log }) => {
       const table = TABLES[kind];
       const [current] = await tx
         .select({ recordVersion: table.recordVersion })
@@ -97,15 +95,11 @@ export function createContentChecks({
         .update(table)
         .set({ checkedVersion: recordVersion })
         .where(and(eq(table.editionId, editionId), eq(table.id, id)));
-      await tx.insert(actionLog).values({
+      await log({
         who: { kind: 'admin-user', email },
-        at: clock.now(),
         what: `content.${kind}.check`,
         before: null,
         after: { id, recordVersion },
-        reason: null,
-        editionId,
-        batchId: null,
       });
       return { ok: true, checked: { id, recordVersion } } as const;
     });
@@ -126,11 +120,7 @@ export function createContentChecks({
       reason,
     }: { editionId: string; kind: RecordKind; total: number; reason: string },
   ) {
-    if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' } as const;
-    return db.transaction(async (tx) => {
-      if ((await holdContentVersion(tx, editionId)) === undefined) {
-        return { ok: false, reason: 'not-imported' } as const;
-      }
+    return changeEditionContent(editionId, async ({ tx, now }) => {
       const table = TABLES[kind];
       const where = uncheckedOf(kind, editionId);
       const [counted] = await tx
@@ -142,7 +132,7 @@ export function createContentChecks({
       const who: Actor = { kind: 'admin-user', email };
       await tx.execute(sql`
         insert into ${actionLog} (who, at, what, before, after, reason, edition_id, batch_id)
-        select ${JSON.stringify(who)}::jsonb, ${clock.now().toISOString()}::timestamptz,
+        select ${JSON.stringify(who)}::jsonb, ${now.toISOString()}::timestamptz,
           ${`content.${kind}.check`}, null,
           jsonb_build_object('id', ${table.id}, 'recordVersion', ${table.recordVersion}),
           ${reason}, ${editionId}, null

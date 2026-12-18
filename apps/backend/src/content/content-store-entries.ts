@@ -1,4 +1,4 @@
-import type { Entry } from '@slovo/contracts';
+import type { Entry, EntryKind } from '@slovo/contracts';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
@@ -9,7 +9,7 @@ import {
   contentTips,
   contentWords,
 } from '../database/schema';
-import { type EntryKind, TABLES } from './content-records';
+import { TABLES } from './content-records';
 
 /** The live Entries of an Edition, read by their ids. */
 export function createEntryRead({ database }: { database: Database }) {

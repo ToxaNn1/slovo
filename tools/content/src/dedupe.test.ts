@@ -41,7 +41,6 @@ describe('dedupe words', () => {
     editionId: 'uk',
     author: 'local-mac',
     createdAt: '2026-12-10T21:00:00.000Z',
-    state: 'held',
     description,
     added: 1,
     changed: 0,

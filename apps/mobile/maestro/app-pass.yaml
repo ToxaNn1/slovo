@@ -214,6 +214,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/mix'
       LINK_PATH: 'mix'
       SCREEN: mix
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/mix/category/[categoryId]'
+      LINK_PATH: 'mix/category/emotions-character'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/category/[categoryId]'
+      LINK_PATH: 'settings/category/emotions-character'
+      SCREEN: category
 
 # Saved
 - runFlow:
@@ -334,6 +346,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/search/[entryId]'
       LINK_PATH: "search/${ENTRY_ID || 'w_0wr2ne'}"
+      SCREEN: entry-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/word/[entryId]'
+      LINK_PATH: "word/${ENTRY_ID || 'w_0wr2ne'}"
       SCREEN: entry-screen
 
 # Settings

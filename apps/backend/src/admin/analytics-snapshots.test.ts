@@ -21,7 +21,6 @@ async function analyticsBackend() {
 /** The query kinds of the weekly snapshot cards, one per card. */
 const SNAPSHOT_KINDS = [
   'snapshotStreak',
-  'snapshotLevel',
   'snapshotFavorites',
   'snapshotCollections',
   'snapshotKnown',
@@ -54,13 +53,8 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
     expect(snapshots.fetchedAt).toBe(new Date().toISOString());
   });
 
-  it('answers the Level, Favorites, Collections and Known bands', async () => {
+  it('answers the Favorites, Collections and Known bands, and no Level', async () => {
     const { app, client, ids } = await analyticsBackend();
-    app.posthog.answer('snapshotLevel', [
-      { key: '1', count: 6 },
-      { key: '4', count: 2 },
-      { key: '25', count: 1 },
-    ]);
     app.posthog.answer('snapshotFavorites', [{ key: '12', count: 3 }]);
     app.posthog.answer('snapshotCollections', [
       { key: '0', count: 7 },
@@ -70,14 +64,6 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
 
     const snapshots = await client.admin.analyticsSnapshots({ editionId: ids[0], ...PERIOD });
 
-    expect(snapshots.level).toEqual([
-      { key: '0', count: 0 },
-      { key: '1', count: 6 },
-      { key: '3', count: 2 },
-      { key: '5', count: 0 },
-      { key: '10', count: 0 },
-      { key: '20', count: 1 },
-    ]);
     expect(snapshots.favorites).toEqual([
       { key: '0', count: 0 },
       { key: '1', count: 0 },
@@ -93,6 +79,7 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
       { key: '10', count: 0 },
     ]);
     expect(snapshots.known.at(-1)).toEqual({ key: '500', count: 1 });
+    expect(snapshots).not.toHaveProperty('level');
   });
 
   it('answers no rows, never a 0, for a number no snapshot came with', async () => {
@@ -102,7 +89,6 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
 
     expect(snapshots).toEqual({
       streak: [],
-      level: [],
       favorites: [],
       collections: [],
       known: [],

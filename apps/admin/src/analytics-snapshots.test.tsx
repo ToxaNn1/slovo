@@ -56,7 +56,6 @@ test('a snapshot card says «Немає даних» while the event never came,
   server.use(
     override('analyticsSnapshots', () => ({
       streak: [],
-      level: [],
       favorites: [],
       collections: [],
       known: [],

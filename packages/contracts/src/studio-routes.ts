@@ -1,0 +1,180 @@
+/**
+ * The Studio's routes under `/api`, each declared once: its method, path,
+ * body, answer and whether the owner reads its refusals. The backend serves
+ * them, apps/studio calls them through one typed client, and the studio's
+ * tests serve them in process (spec #2747, ADR 0219, after ADR 0064).
+ */
+import { z } from 'zod';
+
+import { SignInSchema, StudioSessionSchema } from './studio';
+import {
+  PostItemSchema,
+  PostListSchema,
+  PostPickRequestSchema,
+  PostPickSchema,
+  PostWordDraftSchema,
+  WordPostCarouselSchema,
+} from './studio-post';
+
+/** A refusal the owner reads: its code and the owner's words. */
+export const StudioRefusalSchema = z.object({ code: z.string(), message: z.string() });
+export type StudioRefusal = z.infer<typeof StudioRefusalSchema>;
+
+/**
+ * The statuses of a refusal the owner reads on a route that has them: a
+ * request the server cannot do (422), a spent limit (429), a model or a
+ * renderer that failed (502) and a part not set up (503).
+ */
+export const REFUSAL_STATUSES = [422, 429, 502, 503] as const;
+export type RefusalStatus = (typeof REFUSAL_STATUSES)[number];
+
+export const isRefusalStatus = (status: number): status is RefusalStatus =>
+  REFUSAL_STATUSES.some((refusal) => refusal === status);
+
+/** The names of a path's `:params`. */
+export type ParamNames<Path extends string> = Path extends `${string}:${infer Name}/${infer Rest}`
+  ? Name | ParamNames<`/${Rest}`>
+  : Path extends `${string}:${infer Name}`
+    ? Name
+    : never;
+
+/** A path's `:params` and their values. */
+export type ParamsOf<Path extends string> = Readonly<Record<ParamNames<Path>, string>>;
+
+/** The body of a route that takes none: whatever comes is left unread. */
+export const NO_BODY = z.unknown().transform(() => undefined);
+
+/** One route of the Studio's API. */
+export interface StudioRoute<Path extends string, Body, Answer, Refusable extends boolean> {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  /** Under `/api`, with `:params`. */
+  readonly path: Path;
+  /** `NO_BODY` for a route that takes none. */
+  readonly body: z.ZodType<Body>;
+  readonly answer: z.ZodType<Answer>;
+  /** The status of the answer. */
+  readonly status: 200 | 201;
+  /** Whether the owner reads its refusals of `REFUSAL_STATUSES`. */
+  readonly refusable: Refusable;
+}
+
+/** What a route's handler answers: the answer, a refusal the owner reads, or nothing found. */
+export type StudioReply<Answer> =
+  | { readonly kind: 'answer'; readonly answer: Answer }
+  | { readonly kind: 'refused'; readonly status: RefusalStatus; readonly refusal: StudioRefusal }
+  | { readonly kind: 'not-found' };
+
+/** Whether a request's params hold every `:param` of the path. */
+export function hasParams<Path extends string>(
+  path: Path,
+  params: Readonly<Record<string, string>>,
+): params is ParamsOf<Path> {
+  return [...path.matchAll(/:(\w+)/g)].every(([, name]) => name !== undefined && name in params);
+}
+
+/** Any declared route. */
+export type AnyStudioRoute = StudioRoute<string, unknown, unknown, boolean>;
+
+/** A route a request fits: what its method and path ask. */
+function studioRoute<const Path extends string, Body, Answer, Refusable extends boolean>(
+  route: StudioRoute<Path, Body, Answer, Refusable>,
+): StudioRoute<Path, Body, Answer, Refusable> {
+  return route;
+}
+
+/** The path of a route with its params filled in, under `/api`. */
+export function studioPath(path: string, params: Readonly<Record<string, string>>): string {
+  return `/api${path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(params[name] ?? ''))}`;
+}
+
+/** The params of a request's path when it is the route's, under `/api`; undefined when it is not. */
+export function matchStudioPath(
+  path: string,
+  pathname: string,
+): Readonly<Record<string, string>> | undefined {
+  const names: string[] = [];
+  const pattern = path.replace(/:(\w+)/g, (_, name: string) => {
+    names.push(name);
+    return '([^/]+)';
+  });
+  const found = new RegExp(`^/api${pattern}$`).exec(pathname);
+  if (found === null) return undefined;
+  return Object.fromEntries(
+    names.map((name, at) => [name, decodeURIComponent(found[at + 1] ?? '')]),
+  );
+}
+
+/** «Пост»: Word carousels drawn by the Render service and posted to the group. */
+export const POST_ROUTES = {
+  /** A Word slide drafted from the Entry, and the Word's Rarity. */
+  word: studioRoute({
+    method: 'GET',
+    path: '/posts/words/:wordId',
+    body: NO_BODY,
+    answer: PostWordDraftSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Claude picks Words of a theme from our base. */
+  pick: studioRoute({
+    method: 'POST',
+    path: '/posts/pick',
+    body: PostPickRequestSchema,
+    answer: PostPickSchema,
+    status: 200,
+    refusable: true,
+  }),
+  /** Draws the carousel, keeps it and posts it to the group. */
+  make: studioRoute({
+    method: 'POST',
+    path: '/posts',
+    body: WordPostCarouselSchema,
+    answer: PostItemSchema,
+    status: 201,
+    refusable: true,
+  }),
+  /** The latest carousels, newest first. */
+  list: studioRoute({
+    method: 'GET',
+    path: '/posts',
+    body: NO_BODY,
+    answer: PostListSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Sends a carousel's album to the group once more. */
+  group: studioRoute({
+    method: 'POST',
+    path: '/posts/:id/group',
+    body: NO_BODY,
+    answer: PostItemSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;
+
+/**
+ * The owner's session. A 401 is part of the answer here: no session, or a
+ * wrong password. The backend's door serves them, so it reads the body by
+ * the declaration but answers in its own words (`studio-auth-routes.ts`).
+ */
+export const SESSION_ROUTES = {
+  /** The session the browser holds. */
+  read: studioRoute({
+    method: 'GET',
+    path: '/session',
+    body: NO_BODY,
+    answer: StudioSessionSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Signs in with the owner's password and sets the session cookie. */
+  signIn: studioRoute({
+    method: 'POST',
+    path: '/session',
+    body: SignInSchema,
+    answer: StudioSessionSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { FEATURE_SWITCHES } from '@slovo/contracts';
+import { ANALYTICS_EVENT, FEATURE_SWITCHES } from '@slovo/contracts';
 import { expect, test } from 'vitest';
 
 import { controlName, eventName, featureName, screenName } from './analytics-names';
@@ -11,13 +11,20 @@ const appRoutes = join(import.meta.dirname, '../../mobile/src/app');
 
 /**
  * Every screen route of the app as `ScreenViews` names it: the file's path
- * under `app`, an `index` the folder itself, layouts and native intents none.
+ * under `app`, an `index` the folder itself, a route group such as `(home)` no
+ * segment, layouts and native intents none.
  */
 function screenRoutes(): string[] {
   return readdirSync(appRoutes, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.tsx'))
     .map((file) => file.replace(/\\/g, '/').replace(/\.tsx$/, ''))
     .filter((file) => !file.split('/').some((part) => part.startsWith('_') || part.startsWith('+')))
+    .map((file) =>
+      file
+        .split('/')
+        .filter((part) => !/^\(.+\)$/.test(part))
+        .join('/'),
+    )
     .map((file) => `/${file.replace(/(^|\/)index$/, '')}`);
 }
 
@@ -75,6 +82,13 @@ test('an event has a Ukrainian name, an unknown one none', () => {
   expect(eventName('screenViewed')).toBe('Перегляд екрана');
   expect(eventName('sessionStarted')).toBe('Початок сесії');
   expect(eventName('$pageview')).toBeUndefined();
+  expect(eventName('toString')).toBeUndefined();
+});
+
+test('every event of the Analytics catalogue has its own Ukrainian name', () => {
+  const names = Object.keys(ANALYTICS_EVENT).map((event) => eventName(event));
+  expect(names.filter((name) => name === undefined)).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
 });
 
 test('an unknown screen has no name', () => {

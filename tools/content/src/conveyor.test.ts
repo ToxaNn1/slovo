@@ -368,7 +368,6 @@ function fakeBackend(
                   editionId: 'uk',
                   author: 'cloud-content',
                   createdAt: '2026-12-10T21:00:00.000Z',
-                  state: 'held',
                   description: 'conveyor other chunk 1',
                   added: options.queued.length,
                   changed: 0,

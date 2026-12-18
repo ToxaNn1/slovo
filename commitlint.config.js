@@ -12,6 +12,10 @@ const workspaceFolders = ['apps', 'packages', 'tools', 'editions'].flatMap((dir)
 
 export default {
   extends: ['@commitlint/config-conventional'],
+  // A cloud session ends its branch with an empty status commit whose subject
+  // starts with DONE, FAILED or STUCK and whose body is its report. The squash
+  // merge leaves it off main, so it is not held to Conventional Commits.
+  ignores: [(message) => /^(DONE|FAILED|STUCK)\b/.test(message)],
   rules: {
     'type-enum': [2, 'always', ['feat', 'fix', 'docs', 'chore', 'test', 'refactor', 'style']],
     // A workspace package by its folder name, `deps` and `deps-dev` for
