@@ -1,4 +1,5 @@
 import type { Composition } from '@slovo/core';
+import { useUndoToast } from '@slovo/ui';
 import { useCallback } from 'react';
 
 import { keep } from './keep';
@@ -20,5 +21,39 @@ export function useUndo(): (subject: string, undo: Undo) => void {
       void keep(subject, compositionOpening.opened().then(undo));
     },
     [compositionOpening],
+  );
+}
+
+/**
+ * A change an undo toast takes back, such as a hide or a «Показати»: keeps
+ * the change, then shows the toast with the message for what it did and its
+ * undo, run as `useUndo` runs it. A change that could not be kept is logged
+ * and shows nothing; so does one with no message, as an Entry hidden already.
+ * Needs an `UndoToastProvider` above it.
+ */
+export function useUndoableChange(): <T extends { readonly undo: Undo }>(change: {
+  readonly subject: string;
+  readonly made: Promise<T | undefined>;
+  readonly message: (result: T) => string | undefined;
+  readonly undoLabel: string;
+}) => void {
+  const undo = useUndo();
+  const showToast = useUndoToast();
+  return useCallback(
+    ({ subject, made, message, undoLabel }) => {
+      void keep(subject, made).then((result) => {
+        if (result === undefined) return;
+        const text = message(result);
+        if (text === undefined) return;
+        showToast({
+          message: text,
+          undoLabel,
+          onUndo() {
+            undo(`the undo of ${subject}`, result.undo);
+          },
+        });
+      });
+    },
+    [undo, showToast],
   );
 }
