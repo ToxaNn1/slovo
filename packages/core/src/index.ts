@@ -200,10 +200,8 @@ export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-
 export { insteadOf } from './game/game-offers';
 export {
   categoryTarget,
-  categoryPlace,
   kindsShown,
   mixGroupToggle,
-  type CategoryPlace,
   type EntryToHide,
   type HideOption,
   type HideTarget,
