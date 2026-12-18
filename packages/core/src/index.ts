@@ -148,12 +148,7 @@ export {
 } from './local-date';
 export { type PuzzlePlace } from './game/crossword-puzzle';
 export { type CrossingPuzzle, type CrossingWord } from './game/crossing-crossword';
-export {
-  crossingCellKey,
-  crossingCellsOf,
-  type CrossingCellView,
-  type CrossingPlay,
-} from './game/crossing-play';
+export { crossingCellsOf, type CrossingPlay } from './game/crossing-play';
 export {
   type CrossingCrossword,
   type CrossingCrosswordOpening,
