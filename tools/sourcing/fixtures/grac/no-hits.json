@@ -1,0 +1,17 @@
+{
+ "Lines": [],
+ "finished": 1,
+ "concsize": 0,
+ "fullsize": 0,
+ "asyn": 0,
+ "Desc": [
+  {
+   "op": "Query",
+   "arg": "[lemma=\"жжхфф\"]",
+   "nicearg": "жжхфф",
+   "rel": 0.0,
+   "size": 0
+  }
+ ],
+ "api_version": "open-5.71.15"
+}

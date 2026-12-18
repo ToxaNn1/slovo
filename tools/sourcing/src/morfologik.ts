@@ -44,12 +44,45 @@ export function headwordList(dict: Uint8Array): string {
   return [...lines].join('\n');
 }
 
+/**
+ * The Lemmas of each form, for nouns, verbs, adjectives and adverbs: only the
+ * forms and Lemmas the caller keeps, so a whole corpus can be lemmatised
+ * without holding every form of the dictionary.
+ */
+export function formLemmas(
+  dict: Uint8Array,
+  keep: { readonly form: (form: string) => boolean; readonly lemma: (lemma: string) => boolean },
+): Map<string, string[]> {
+  const forms = new Map<string, string[]>();
+  const decoder = new TextDecoder();
+  for (const sequence of sequences(dict)) {
+    const first = sequence.indexOf(SEPARATOR);
+    const second = sequence.indexOf(SEPARATOR, first + 1);
+    if (first < 0 || second < 0) continue;
+    const pos = decoder.decode(sequence.subarray(second + 1)).split(':')[0] ?? '';
+    if (!LISTED_POS.has(pos)) continue;
+    const formBytes = sequence.subarray(0, first);
+    const form = decoder.decode(formBytes);
+    if (!keep.form(form)) continue;
+    const cut = ((sequence[first + 1] ?? 0) - 0x41) & 0xff;
+    const append = sequence.subarray(first + 2, second);
+    const stem =
+      cut === REMOVE_EVERYTHING ? new Uint8Array() : formBytes.subarray(0, formBytes.length - cut);
+    const lemma = decoder.decode(Buffer.concat([stem, append]));
+    if (!keep.lemma(lemma)) continue;
+    const lemmas = forms.get(form);
+    if (lemmas === undefined) forms.set(form, [lemma]);
+    else if (!lemmas.includes(lemma)) lemmas.push(lemma);
+  }
+  return forms;
+}
+
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((byte, index) => byte === b[index]);
 }
 
 /** Every byte sequence the CFSA2 automaton accepts. */
-function* sequences(dict: Uint8Array): Generator<Uint8Array> {
+export function* sequences(dict: Uint8Array): Generator<Uint8Array> {
   const magic = new TextDecoder().decode(dict.subarray(0, 4));
   if (magic !== MAGIC || dict[4] !== CFSA2_VERSION)
     throw new Error('Not a morfologik CFSA2 dictionary');
