@@ -26,8 +26,6 @@ struct EntryMoment: TimelineEntry {
 struct EntryTimeline: AppIntentTimelineProvider {
   /// How long each Entry stays on the home screen.
   static let step: TimeInterval = 5 * 60
-  /// A day, should the calendar give no next local midnight.
-  static let span: TimeInterval = 24 * 60 * 60
   /// The phone's time zone in the Gregorian calendar, as the Core writes
   /// `wordOfTheDaySeenOn`, whatever calendar the reader chose.
   static var calendar: Calendar {
@@ -38,23 +36,23 @@ struct EntryTimeline: AppIntentTimelineProvider {
 
   /// The mode's Entries from `start`, one every five minutes up to the next
   /// local midnight and one at it, in a shuffle taken in turn, so none comes
-  /// back before every one has shown. The timeline ends at midnight, so the
-  /// Streak and the sleeping Mascot go with the day they speak of. The widget shuffles with the
-  /// system random source.
+  /// back before every one has shown; an empty or broken state shows at
+  /// `start` and at midnight. The timeline ends at midnight, so the Streak
+  /// and the sleeping Mascot go with the day they speak of. The widget
+  /// shuffles with the system random source.
   static func moments<R: RandomNumberGenerator>(
     of content: ModeContent, on background: BackgroundChoice, from start: Date,
     using random: inout R
-  ) -> [EntryMoment] {
-    let midnight = nextMidnight(after: start)
+  ) -> (moments: [EntryMoment], reload: Date) {
     let shuffled = content.entries.shuffled(using: &random)
-    // An empty or broken state stays as it is until midnight.
-    let times =
-      shuffled.isEmpty ? [start] : Array(stride(from: start, to: midnight, by: step))
-    return (times + [midnight]).enumerated().map { index, date in
+    let schedule = WidgetDay.schedule(
+      from: start, entries: shuffled.count, step: step, in: calendar)
+    let moments = schedule.moments.enumerated().map { index, date in
       moment(
         of: content, on: background, at: date,
         showing: shuffled.isEmpty ? nil : shuffled[index % shuffled.count])
     }
+    return (moments, schedule.reload)
   }
 
   /// What the gallery and a loading widget show: the first Entry of the
@@ -74,8 +72,7 @@ struct EntryTimeline: AppIntentTimelineProvider {
 
   /// The next local midnight after `start`, or a day later should the calendar give none.
   static func nextMidnight(after start: Date) -> Date {
-    calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: start))
-      ?? start.addingTimeInterval(span)
+    WidgetDay.nextMidnight(after: start, in: calendar)
   }
 
   private static func moment(
@@ -85,20 +82,14 @@ struct EntryTimeline: AppIntentTimelineProvider {
     EntryMoment(
       date: date, overline: content.overline, entry: entry, emptyState: content.emptyState,
       linkKey: content.linkKey, wordOfTheDaySeen: content.wordOfTheDaySeenOn == localDate(date),
-      streak: content.streak.flatMap { (streak: WidgetStreak) -> Int? in
-        if streak.on == localDate(date) { return streak.days }
-        // The next day keeps the Streak the Core says (ADR 0066); later, none.
-        let dayBefore = calendar.date(byAdding: .day, value: -1, to: date) ?? date
-        return streak.on == localDate(dayBefore) ? streak.tomorrow : nil
-      },
+      streak: WidgetDay.streakDays(of: content.streak, at: date, in: calendar),
       lockScreenWidget: content.lockScreenWidget, allEntries: content.allEntries,
       background: background)
   }
 
   /// The local date of `date` as the Widget Snapshot writes it: `yyyy-MM-dd`.
   static func localDate(_ date: Date) -> String {
-    let day = calendar.dateComponents([.year, .month, .day], from: date)
-    return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
+    WidgetDay.localDate(date, in: calendar)
   }
 
   func placeholder(in context: Context) -> EntryMoment {
@@ -118,10 +109,10 @@ struct EntryTimeline: AppIntentTimelineProvider {
   {
     var random = SystemRandomNumberGenerator()
     let content = ModeContent(of: SnapshotStore.latest(), configuration)
-    let moments = Self.moments(
+    let timeline = Self.moments(
       of: content, on: configuration.background, from: Date(), using: &random)
-    // An empty or broken state waits, after its midnight moment, for the
-    // app's reload after its next write.
-    return Timeline(entries: moments, policy: content.entries.isEmpty ? .never : .atEnd)
+    // Built again at midnight, empty or not: the new day's Streak and Mascot
+    // follow from the same snapshot until the app writes the next one.
+    return Timeline(entries: timeline.moments, policy: .after(timeline.reload))
   }
 }
