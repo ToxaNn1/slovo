@@ -19,7 +19,7 @@ The records of the Edition's content changed since the content version the app h
 _Avoid_: OTA (that is an update of the app's JavaScript), delta, whole pack
 
 **Patch**:
-The changed records of an Edition since a content version, whole records the app fetches and applies at once inside one transaction over its open Language Pack; the unit of a Content update. It carries a format number an older app may refuse, keeping what it has.
+The changed records of an Edition since a content version, whole records the app fetches and applies at once inside one transaction over its open Language Pack; the unit of a Content update. It carries a format number an older app may refuse, keeping what it has, and the Edition's whole lists of Categories, which replace the pack's, so a new Category reaches an installed app.
 _Avoid_: Delta, diff (that is what the editor shows on a version conflict), OTA
 
 **Content version**:
