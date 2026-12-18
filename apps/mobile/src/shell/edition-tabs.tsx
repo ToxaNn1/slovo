@@ -242,7 +242,7 @@ export function useTabStackSettled(): (tabKey: string, onFirst: boolean) => void
  * with a hidden button draw nothing, so they need no link. Each tab's
  * accessibility label is its own, so the shorter list changes no label.
  */
-export function withButtonsOnly(props: BarProps): BarProps {
+function withButtonsOnly(props: BarProps): BarProps {
   const { state, descriptors } = props;
   const focusedKey = state.routes[state.index]?.key;
   const routes = state.routes.filter(

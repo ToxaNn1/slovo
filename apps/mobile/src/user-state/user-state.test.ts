@@ -127,6 +127,75 @@ describe.each(adapters)('the user state %s', (_, createStore) => {
     expect(await port.list('a_b.')).toEqual(new Map([['a_b.1', 'underscore']]));
   });
 
+  it('lists every record under an empty prefix', async () => {
+    const port = await createStore().open();
+    const records = new Map([
+      ['a', 'one'],
+      ['favorites.w_1', 'two'],
+      ['\u{10ffff}', 'last'],
+    ]);
+    await port.write(records);
+
+    expect(await port.list('')).toEqual(records);
+  });
+
+  it('lists a record under a prefix whatever character follows the prefix', async () => {
+    const port = await createStore().open();
+    const under = new Map([
+      ['p.', 'the prefix itself'],
+      ['p.a', 'a letter'],
+      ['p.~', 'the last of ASCII'],
+      ['p.я', 'Cyrillic'],
+      ['p.\u{ffff}z', 'the last of the basic plane'],
+      ['p.\u{1f600}', 'beyond the basic plane'],
+      ['p.\u{10ffff}', 'the last character there is'],
+      ['p.\u{10ffff}\u{10ffff}z', 'and more after it'],
+    ]);
+    await port.write(
+      new Map([
+        ...under,
+        ['p', 'shorter'],
+        ['p-', 'the character before the dot'],
+        ['p/', 'the character after the dot'],
+        ['p/a', 'under the character after the dot'],
+        ['q.a', 'another prefix'],
+      ]),
+    );
+
+    expect(await port.list('p.')).toEqual(under);
+  });
+
+  it.each([
+    ['the last character there is', 'p\u{10ffff}', 'q'],
+    ['the last character there is, twice', 'p\u{10ffff}\u{10ffff}', 'q'],
+    ['the last character before the surrogates', 'p\u{d7ff}', 'p\u{e000}'],
+    ['the last character of the basic plane', 'p\u{ffff}', 'p\u{10000}'],
+    ['a character beyond the basic plane', 'p\u{1f600}', 'p\u{1f601}'],
+  ])('lists under a prefix that ends in %s', async (_, prefix, next) => {
+    const port = await createStore().open();
+    const under = new Map([
+      [prefix, 'the prefix itself'],
+      [`${prefix}a`, 'a letter'],
+      [`${prefix}\u{10ffff}`, 'the last character there is'],
+    ]);
+    await port.write(
+      new Map([...under, ['p', 'shorter'], [next, 'the next prefix'], [`${next}a`, 'under it']]),
+    );
+
+    expect(await port.list(prefix)).toEqual(under);
+  });
+
+  it('lists under a prefix of nothing but the last character there is', async () => {
+    const port = await createStore().open();
+    const under = new Map([
+      ['\u{10ffff}', 'the prefix itself'],
+      ['\u{10ffff}a', 'a letter'],
+    ]);
+    await port.write(new Map([...under, ['z', 'before it']]));
+
+    expect(await port.list('\u{10ffff}')).toEqual(under);
+  });
+
   it('applies writes made at the same time in the order they were made', async () => {
     const port = await createStore().open();
 
@@ -257,5 +326,32 @@ describe.each(adapters)('the user state %s', (_, createStore) => {
     const port = await store.open();
     await openTrackedUserState({ port, clock });
     expect(await port.get('kept')).toBe('yes');
+  });
+});
+
+describe('the user state in SQLite', () => {
+  // The Core lists by prefix at dozens of places, most of them on every
+  // launch: each must read its own records, not the whole table.
+  it('reads a prefix as one range of the primary key, never the whole table', async () => {
+    const db = nodeDriver(join(mkdtempSync(join(tmpdir(), 'slovo-user-state-')), 'user-state.db'));
+    databases.push(db);
+    const queries: { sql: string; params: string[] }[] = [];
+    const port = await openSqliteUserState({
+      ...db,
+      getAllAsync: (sql, params) => {
+        queries.push({ sql, params });
+        return db.getAllAsync(sql, params);
+      },
+    });
+
+    await port.list('favorites.');
+
+    expect(queries).toHaveLength(1);
+    for (const { sql, params } of queries) {
+      const plan = await db.getAllAsync<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, params);
+      expect(plan.map(({ detail }) => detail)).toEqual([
+        'SEARCH records USING PRIMARY KEY (key>? AND key<?)',
+      ]);
+    }
   });
 });
