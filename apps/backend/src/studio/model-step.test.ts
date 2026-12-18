@@ -68,8 +68,9 @@ async function stepsOf() {
 /** A «Пост» pick: no row of its own, one ask that may be repaired once. */
 const pick = (overrides: Partial<PaidStep<string, unknown, unknown>> = {}) =>
   ({
+    kind: 'post-pick',
     begin: () => Promise.resolve('picked'),
-    calls: () => ({ kind: 'post-pick' }),
+    calls: () => undefined,
     work: (_owner, model) => model.ask(askOf('pick'), number, 2),
     end: (_owner, worked, spent) => Promise.resolve({ worked, spent }),
     ...overrides,

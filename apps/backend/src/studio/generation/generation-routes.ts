@@ -196,6 +196,7 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
         if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
         const request = parsed.data;
         const step = await steps.inRequest({
+          kind: 'generation',
           begin: async (now) => {
             const [created] = await db
               .insert(studioGenerations)
@@ -209,7 +210,7 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
             if (created === undefined) throw new Error('the Generation was not stored');
             return created.id;
           },
-          calls: (generationId) => ({ kind: 'generation', generationId }),
+          calls: (generationId) => ({ generationId }),
           work: (_id, model) => make(request, model),
           end: async (id, answer, spent) => ({
             answer,
@@ -270,8 +271,9 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
           return c.json({ code: 'NOT_FOUND' }, 404);
 
         const step = await steps.inRequest({
+          kind: 'rewrite',
           begin: () => Promise.resolve(found.id),
-          calls: (generationId) => ({ kind: 'rewrite', generationId }),
+          calls: (generationId) => ({ generationId }),
           work: async (_id, model) => {
             const [entry, ratings] = await Promise.all([
               entryOf(database, subject.wordId),

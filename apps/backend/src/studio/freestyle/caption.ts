@@ -2,10 +2,9 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Database } from '../../database/database';
-import { studioFreestyles, studioModelCalls } from '../../database/schema';
-import { NO_USAGE, costUsd, paidUsage } from '../generation/pricing';
-import type { StudioLimits } from '../limits/studio-limits';
-import type { ScenarioAsk, ScenarioWriter, TokenUsage } from '../studio-ports';
+import { studioFreestyles } from '../../database/schema';
+import type { ModelSteps, Read } from '../model-step';
+import type { ScenarioAsk } from '../studio-ports';
 
 /**
  * The ready-to-copy caption of a free-style video's group post (04.12): the
@@ -134,69 +133,52 @@ function repairCaption(ask: ScenarioAsk, reply: string, problem: string): Scenar
   };
 }
 
+/** A reply read as a caption, or its problem and the ask that repairs it. */
+function captionOf(ask: ScenarioAsk): (reply: string) => Read<string> {
+  return (reply) => {
+    const read = readCaption(reply);
+    return 'caption' in read
+      ? { ok: true, value: read.caption }
+      : { ok: false, problem: read.problem, repair: repairCaption(ask, reply, read.problem) };
+  };
+}
+
 export interface CaptionDependencies {
   readonly database: Database;
-  readonly writer: ScenarioWriter;
-  readonly now: () => Date;
-  /** The month's budget: with it spent, nothing is asked. */
-  readonly limits: Pick<StudioLimits, 'spend'>;
+  /** The paid step it is asked in, past the month's budget alone. */
+  readonly steps: Pick<ModelSteps, 'inRequest'>;
 }
 
 /**
  * The caption of a free-style video's group post: the one kept, or one the
  * model writes now (asked once more when its reply cannot be taken), kept on
- * the video. Every call is logged with its cost toward the month; with the
- * month's budget spent nothing is asked. Undefined when there is none, and
- * the post goes as before: a caption never holds a video back.
+ * the video. The call is a paid step of the kind `caption`: logged with its
+ * cost toward the month, added to the video's cost, and asked only while the
+ * month's budget has room. Undefined when there is none, and the post goes
+ * as before: a caption never holds a video back.
  */
 export async function freestyleCaption(
-  { database, writer, now, limits }: CaptionDependencies,
+  { database, steps }: CaptionDependencies,
   freestyle: { readonly id: string; readonly prompt: string; readonly caption: string | null },
 ): Promise<string | undefined> {
   if (freestyle.caption !== null) return freestyle.caption;
-  const spend = await limits.spend();
-  if (spend.monthUsd >= spend.monthCapUsd) return undefined;
-
-  const log = async (usage: TokenUsage) => {
-    const cost = costUsd(usage);
-    await database.db.insert(studioModelCalls).values({
-      at: now(),
-      freestyleId: freestyle.id,
-      kind: 'caption',
-      inputTokens: usage.input,
-      outputTokens: usage.output,
-      cacheReadTokens: usage.cacheRead,
-      cacheWriteTokens: usage.cacheWrite,
-      costUsd: cost,
-    });
-    await database.db
-      .update(studioFreestyles)
-      .set({ costUsd: sql`${studioFreestyles.costUsd} + ${cost}` })
-      .where(eq(studioFreestyles.id, freestyle.id));
-  };
-
   const ask = captionAsk(freestyle.prompt);
-  let next = ask;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    let reply: string;
-    try {
-      const answer = await writer.write(next);
-      await log(answer.usage);
-      reply = answer.text;
-    } catch (cause) {
-      const paid = paidUsage(cause);
-      if (paid !== NO_USAGE) await log(paid);
-      return undefined;
-    }
-    const read = readCaption(reply);
-    if ('caption' in read) {
+  const step = await steps.inRequest({
+    kind: 'caption',
+    begin: () => Promise.resolve(freestyle.id),
+    calls: (freestyleId) => ({ freestyleId }),
+    work: (_freestyleId, model) => model.ask(ask, captionOf(ask), 2),
+    end: async (freestyleId, answer, spent) => {
+      const caption = answer.kind === 'answered' ? answer.value : undefined;
       await database.db
         .update(studioFreestyles)
-        .set({ caption: read.caption })
-        .where(eq(studioFreestyles.id, freestyle.id));
-      return read.caption;
-    }
-    next = repairCaption(ask, reply, read.problem);
-  }
-  return undefined;
+        .set({
+          costUsd: sql`${studioFreestyles.costUsd} + ${spent.costUsd}`,
+          ...(caption === undefined ? {} : { caption }),
+        })
+        .where(eq(studioFreestyles.id, freestyleId));
+      return caption;
+    },
+  });
+  return step.kind === 'ended' ? step.ended : undefined;
 }
