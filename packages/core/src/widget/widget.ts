@@ -22,7 +22,7 @@ import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
 import type { UserState } from '../user-state/user-state';
-import { userStateRecords } from '../user-state-schema';
+import { readCountersShown } from '../settings/counters-shown';
 import type { Clock } from '../ports';
 import { withoutStress } from '../entries/stress';
 
@@ -112,24 +112,6 @@ function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined 
 type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;
 type WidgetDailyGoal = NonNullable<WidgetSnapshot['dailyGoal']>;
 
-/**
- * Whether the widgets show the reader's counters, the Streak and the Daily
- * Goal: while the widget's Streak and statistics are on and «Без
- * лічильників» doesn't hide them.
- */
-async function countersShown({
-  edition,
-  userState,
-}: {
-  edition: Pick<Edition, 'isFeatureEnabled'>;
-  userState: Pick<UserState, 'read'>;
-}): Promise<boolean> {
-  if (!edition.isFeatureEnabled('widgetGoalRing')) return false;
-  // The counters are hidden while statistics are off.
-  if (!edition.isFeatureEnabled('statistics')) return false;
-  return (await userState.read(userStateRecords.noCounters)) !== true;
-}
-
 /** The Streak the widgets show, dated today, with the Streak tomorrow keeps. */
 function streakOf({
   progress,
@@ -203,7 +185,7 @@ export function createWidget({
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
-      const counters = await countersShown({ edition, userState });
+      const counters = (await readCountersShown({ edition, userState })).widget;
       const streak = counters ? streakOf({ progress, activeDays, clock }) : undefined;
       const dailyGoal = counters ? dailyGoalOf({ xpLog, clock }) : undefined;
       return {
