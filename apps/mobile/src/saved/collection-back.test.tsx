@@ -176,15 +176,17 @@ describe('«Назад» on a Collection', () => {
     expect(screen.getByText('Collections')).toBeOnTheScreen();
   });
 
-  it('leaves for the Collections it was opened from, with no second one, once the Collection is deleted elsewhere', async () => {
+  it('goes back to the Collections it was opened from, with no second one, from a Collection deleted elsewhere', async () => {
     const created = await composition.collections.create('Осінь', 'w_one');
     if (!created.ok) throw new Error(`The Collection was refused: ${created.reason}`);
     const app = await openApp('/saved/collections');
     await settle(() => {
       router.push(`/saved/collections/${created.collection.id}`);
     });
-
     await settle(() => composition.collections.delete(created.collection.id));
+    expect(screen.getByTestId('collection-gone')).toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: editionStrings.back })));
 
     expect(app.pathname()).toBe('/saved/collections');
     expect(screen.getByText('Collections')).toBeOnTheScreen();
