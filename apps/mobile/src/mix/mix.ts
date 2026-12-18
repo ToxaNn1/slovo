@@ -1,5 +1,5 @@
 import type { QuickQuestionEvery } from '@slovo/contracts';
-import type { Composition, MixKind, MixState, OutOfMix } from '@slovo/core';
+import type { CategoryKind, Composition, MixKind, MixState, OutOfMix } from '@slovo/core';
 import { useEdition } from '@slovo/ui';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
@@ -51,6 +51,12 @@ export function useMixSummary(): string {
 }
 
 type ChosenMix = Composition['chosenMix'];
+
+/** What the reader is told for a list whose last Category can't be taken out, by its kind. */
+export const lastCategoryHint: Readonly<Record<CategoryKind, string>> = {
+  word: editionStrings.mix.lastCategoryHint,
+  correction: editionStrings.mix.corrections.lastCategoryHint,
+};
 
 /**
  * The Mix as the reader chose it on «Теми» (the Core's Chosen Mix): what the
