@@ -96,8 +96,9 @@ export function postRoutes({ database, clock, ports, steps }: PostDependencies) 
   /** The writer's pick of `count` Words of a theme, asked once more when its reply cannot be taken. */
   function pick(theme: string, count: number) {
     return steps.inRequest({
+      kind: 'post-pick',
       begin: () => Promise.resolve(theme),
-      calls: () => ({ kind: 'post-pick' }),
+      calls: () => undefined,
       work: async (_theme, model) => {
         const candidates = await candidatesFor(database, theme);
         if (candidates.length < count) return { kind: 'too-few' } as const;
