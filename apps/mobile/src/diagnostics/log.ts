@@ -12,15 +12,35 @@ function withoutPersonalData(error: unknown): unknown {
   return copy;
 }
 
+/** Where a logged error goes past the device's log: crash reports, once they start. */
+export type LoggedErrorReporter = (what: string, error: Error) => void;
+
+let reporter: LoggedErrorReporter | undefined;
+
 /**
- * Writes an error to the device's log. A release build keeps that log where
- * anyone with the unlocked phone and a Mac can read it, so the message and the
- * error are scrubbed the way crash reports are: no email, token, IP address or
- * Sign-in code.
+ * Sends every error {@link logError} writes to `next` as well, already
+ * scrubbed, or stops sending them with undefined. Crash reports call it once
+ * at launch.
+ */
+export function reportLoggedErrorsTo(next: LoggedErrorReporter | undefined): void {
+  reporter = next;
+}
+
+/**
+ * Writes an error to the device's log, and to crash reports once they have
+ * started. A release build keeps that log where anyone with the unlocked phone
+ * and a Mac can read it, so the message and the error are scrubbed the way
+ * crash reports are: no email, token, IP address or Sign-in code.
  */
 export function logError(what: string, error: unknown): void {
   errorLogged = true;
-  console.error(scrubbed(what), withoutPersonalData(error));
+  const scrubbedWhat = scrubbed(what);
+  const scrubbedError = withoutPersonalData(error);
+  console.error(scrubbedWhat, scrubbedError);
+  reporter?.(
+    scrubbedWhat,
+    scrubbedError instanceof Error ? scrubbedError : new Error(String(scrubbedError)),
+  );
 }
 
 let errorLogged = false;
