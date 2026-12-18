@@ -75,7 +75,7 @@ import type { ApiDocs } from './app-dependencies';
 import { deleteCollectionLink } from './collection-links/collection-link-delete';
 import { createDatabase, type Database } from './database/database';
 import { migrateDatabase } from './database/migrate';
-import { newBatch } from './content/batches';
+import { newBatch } from './content/batch';
 import { createMediaRows } from './content/media-rows';
 import { createContentStore } from './content/content-store';
 import { accounts, contentBatches, contentWords, sessions, signInMethods } from './database/schema';

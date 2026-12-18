@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import type { Database } from '../database/database';
 import { accounts, actionLog, mistakeReports } from '../database/schema';
-import { batchList } from './batches';
+import { batchList } from './batch';
 import { RecordKindSchema, TABLES } from './content-records';
 
 // A Crossword day takes no flag.
