@@ -1,8 +1,9 @@
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import { useState } from 'react';
 
 import { adminApi } from '../../api';
+import { refusalOf } from '../../refusal';
 import { refusalText } from '../../session';
-import { RefusedSchema } from './record-form';
 
 /** A Word's live Illustration, as the content editor shows it (ADR 0099). */
 interface LiveIllustration {
@@ -38,10 +39,10 @@ export function IllustrationUpload({
       setLive(answer.illustration);
       onUploaded(answer.contentVersion);
     } catch (error) {
-      const refusal = RefusedSchema.safeParse(error);
+      const refusal = refusalOf(adminApiContract.content.uploadIllustration, error);
       setErrors(
-        refusal.success
-          ? refusal.data.data.refusals.map(({ rule, message }) => `${rule}: ${message}`)
+        refusal?.code === 'REFUSED'
+          ? refusal.data.refusals.map(({ rule, message }) => `${rule}: ${message}`)
           : [refusalText(error)],
       );
     } finally {

@@ -3,6 +3,7 @@ import {
   ANONYMOUS_READERS_PAGE_SIZE,
   AccessRefusalSchema,
   ACTION_PAGE_SIZE,
+  adminApiContract,
   type AdminApiOutputs,
   type AlertThresholdKey,
   COUNTER_LIMITS,
@@ -14,6 +15,7 @@ import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import type { z } from 'zod';
 
+import { countText } from '../count';
 import { signInMethodsText } from '../account-records';
 import { changeOf, ROLE_LABELS, THRESHOLD_LABELS, whatOf } from '../action-texts';
 import { adminApi } from '../api';
@@ -33,7 +35,8 @@ import { StudioBlock } from '../components/studio-block';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Loading, Skeleton, SkeletonBody } from '../components/ui/skeleton';
-import { codeOf, refusalData, useSignedInAdmin } from '../session';
+import { refusalText } from '../refusal';
+import { useSignedInAdmin } from '../session';
 import { DEFAULT_PERIOD, PERIOD_LABELS } from '../filters';
 import { formatMoment } from '../format';
 import { NO_DATA } from '../components/no-data';
@@ -109,20 +112,14 @@ const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]
 /** A row of the Action log: one line of 12px text, cut where its fixed column ends. */
 const logCellClass =
   'truncate bg-row px-3 py-2.5 text-xs first:rounded-l-[14px] last:rounded-r-[14px]';
-const words = new Intl.PluralRules('uk-UA');
-const count = (value: number, forms: Readonly<Record<'one' | 'few' | 'many', string>>) => {
-  const form = words.select(value);
-  return `${String(value)} ${form === 'one' ? forms.one : form === 'few' ? forms.few : forms.many}`;
-};
 
 /** What the Власник reads of a refused write. */
-function refusalOf(error: unknown): string {
-  if (codeOf(error) === 'PRECONDITION_FAILED') {
-    return 'Це останній Власник: спершу зробіть Власником когось іншого.';
-  }
-  const refused = AccessRefusalSchema.safeParse(refusalData(error)).data;
-  return refused === undefined ? 'Не вдалося. Спробуйте ще раз.' : REFUSALS[refused.refusal];
-}
+const refusalOf = (error: unknown): string =>
+  // `setRole` declares the most: every other Безпека write declares these or fewer.
+  refusalText(adminApiContract.setRole, error, {
+    PRECONDITION_FAILED: 'Це останній Власник: спершу зробіть Власником когось іншого.',
+    CONFLICT: ({ refusal }) => REFUSALS[refusal],
+  });
 
 /** Who wrote a row of the Action log. */
 function authorOf(who: Action['who']): string {
@@ -278,7 +275,7 @@ function Summary() {
         figure={people.isPending ? 'loading' : people.data?.people.length}
         percent={100}
         gradient="sky"
-        note={`${count(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${count(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
+        note={`${countText(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${countText(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
       />
       <Tile
         title="Токени Агентів"
