@@ -22,6 +22,11 @@ import {
   ScenarioSchema,
   SignInSchema,
   SIZES,
+  SOURCE_BYTES,
+  SOURCE_MIMES,
+  SourceFactsSchema,
+  SourceSchema,
+  STUDIO_UPLOAD_BYTES,
   SpendSchema,
   StudioSessionSchema,
   WordHitSchema,
@@ -84,6 +89,30 @@ export interface StudioRoute<Path extends string, Body, Answer, Refusable extend
   readonly refusable: Refusable;
 }
 
+/**
+ * A Studio route whose body is a file's bytes, not JSON: its query, the MIME
+ * types it takes, its largest size, and its JSON answer. A body of another
+ * type answers 415, a larger one 413, an empty one 400.
+ */
+export interface StudioUpload<Path extends string, Query, Mime extends string, Answer> {
+  readonly method: 'PUT';
+  /** Under `/api`, with `:params`. */
+  readonly path: Path;
+  /** `NO_BODY` for an upload that takes none. */
+  readonly query: z.ZodType<Query>;
+  readonly mimes: readonly Mime[];
+  readonly maxBytes: number;
+  readonly answer: z.ZodType<Answer>;
+  readonly status: 200 | 201;
+}
+
+/** A file the browser reads by its URL (an image, a download): its path alone. */
+export interface StudioDownload<Path extends string> {
+  readonly method: 'GET';
+  /** Under `/api`, with `:params`. */
+  readonly path: Path;
+}
+
 /** What a route's handler answers: the answer, a refusal the owner reads, or nothing found. */
 export type StudioReply<Answer> =
   | { readonly kind: 'answer'; readonly answer: Answer }
@@ -106,6 +135,18 @@ function studioRoute<const Path extends string, Body, Answer, Refusable extends 
   route: StudioRoute<Path, Body, Answer, Refusable>,
 ): StudioRoute<Path, Body, Answer, Refusable> {
   return route;
+}
+
+/** Declares an upload: the declaration is checked, its types kept. */
+export function studioUpload<Path extends string, Query, Mime extends string, Answer>(
+  route: StudioUpload<Path, Query, Mime, Answer>,
+): StudioUpload<Path, Query, Mime, Answer> {
+  return route;
+}
+
+/** Declares a file the browser reads by its URL. */
+export function studioDownload<Path extends string>(path: Path): StudioDownload<Path> {
+  return { method: 'GET', path };
 }
 
 /** The path of a route with its params filled in, under `/api`. */
@@ -177,6 +218,10 @@ export const POST_ROUTES = {
     status: 200,
     refusable: false,
   }),
+  /** One slide of the carousel, `1.png` and on. */
+  slide: studioDownload('/posts/:id/slides/:file'),
+  /** The carousel's slides and caption in one ZIP. */
+  zip: studioDownload('/posts/:id/slovo-post.zip'),
 } as const;
 
 /**
@@ -338,8 +383,8 @@ export const RENDER_ROUTES = {
 
 /**
  * «Оверлей»: our logo over an uploaded video. The source and the browser's
- * video are uploads and go with the binary routes. The overlay's handlers
- * read these by the declaration but answer a bad request in their own words
+ * video are uploads (`studioUpload`). The overlay's JSON handlers read these
+ * by the declaration but answer a bad request in their own words
  * (`BAD_REQUEST`).
  */
 export const OVERLAY_ROUTES = {
@@ -370,6 +415,26 @@ export const OVERLAY_ROUTES = {
     status: 200,
     refusable: false,
   }),
+  /** The video the logo goes over, its facts in the query. */
+  uploadSource: studioUpload({
+    method: 'PUT',
+    path: '/overlays/sources',
+    query: SourceFactsSchema,
+    mimes: SOURCE_MIMES,
+    maxBytes: SOURCE_BYTES,
+    answer: SourceSchema,
+    status: 201,
+  }),
+  /** The browser's video of a Render; it is then done «by browser». */
+  uploadVideo: studioUpload({
+    method: 'PUT',
+    path: '/overlays/renders/:id/video',
+    query: NO_BODY,
+    mimes: ['video/mp4'],
+    maxBytes: STUDIO_UPLOAD_BYTES,
+    answer: OverlayRenderSchema,
+    status: 200,
+  }),
 } as const;
 
 /** The size a free-style video's Render is asked in. */
@@ -380,7 +445,7 @@ export const FreestyleSizeSchema = z.strictObject({ size: z.enum(SIZES) });
  * video `generating`; its refusals are a spent cap (429) and a repair spent
  * for good (409). The Render's request answers 201, or 200 when that Render
  * already exists, so its handler is the route's own; the browser's video is
- * an upload and goes with the binary routes.
+ * an upload (`studioUpload`).
  */
 export const FREESTYLE_ROUTES = {
   /** The latest free-style videos. */
@@ -463,5 +528,15 @@ export const FREESTYLE_ROUTES = {
     answer: FreestyleRenderSchema,
     status: 200,
     refusable: false,
+  }),
+  /** The browser's video of a Render; it is then done «by browser». */
+  uploadVideo: studioUpload({
+    method: 'PUT',
+    path: '/freestyle/renders/:id/video',
+    query: NO_BODY,
+    mimes: ['video/mp4'],
+    maxBytes: STUDIO_UPLOAD_BYTES,
+    answer: FreestyleRenderSchema,
+    status: 200,
   }),
 } as const;

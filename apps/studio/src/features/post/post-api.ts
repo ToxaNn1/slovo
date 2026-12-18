@@ -4,6 +4,7 @@ import {
   type PostPick,
   type PostWordDraft,
   postSlideCount,
+  studioPath,
   type WordPostCarousel,
 } from '@slovo/contracts/studio';
 
@@ -76,11 +77,10 @@ export function fakePostApi({
         id,
         createdAt: new Date(0).toISOString(),
         carousel,
-        slides: Array.from(
-          { length: postSlideCount(carousel) },
-          (_, at) => `/api/posts/${id}/slides/${String(at + 1)}.png`,
+        slides: Array.from({ length: postSlideCount(carousel) }, (_, at) =>
+          studioPath(POST_ROUTES.slide.path, { id, file: `${String(at + 1)}.png` }),
         ),
-        zip: `/api/posts/${id}/slovo-post.zip`,
+        zip: studioPath(POST_ROUTES.zip.path, { id }),
         group: 'sent',
       };
       items.unshift(item);

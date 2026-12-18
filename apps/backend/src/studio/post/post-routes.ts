@@ -7,6 +7,7 @@ import {
   type PostItem,
   type PostPick,
   type WordPostCarousel,
+  studioPath,
 } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
 import { desc, eq } from 'drizzle-orm';
@@ -55,11 +56,10 @@ function itemOf(row: PostRow): PostItem {
     id: row.id,
     createdAt: row.createdAt.toISOString(),
     carousel: row.carousel,
-    slides: Array.from(
-      { length: count },
-      (_, at) => `/api/posts/${row.id}/slides/${String(at + 1)}.png`,
+    slides: Array.from({ length: count }, (_, at) =>
+      studioPath(POST_ROUTES.slide.path, { id: row.id, file: `${String(at + 1)}.png` }),
     ),
-    zip: `/api/posts/${row.id}/slovo-post.zip`,
+    zip: studioPath(POST_ROUTES.zip.path, { id: row.id }),
     group: row.groupPost,
   };
 }
@@ -193,7 +193,7 @@ export function postRoutes({ database, clock, ports, steps }: PostDependencies) 
       }),
     )
 
-    .get('/posts/:id/slides/:file', async (c) => {
+    .on(POST_ROUTES.slide.method, POST_ROUTES.slide.path, async (c) => {
       const n = Number(/^(\d{1,2})\.png$/.exec(c.req.param('file'))?.[1]);
       const row = await stored(c.req.param('id'));
       if (row === undefined || !(n >= 1 && n <= postSlideCount(row.carousel)))
@@ -206,7 +206,7 @@ export function postRoutes({ database, clock, ports, steps }: PostDependencies) 
       });
     })
 
-    .get('/posts/:id/slovo-post.zip', async (c) => {
+    .on(POST_ROUTES.zip.method, POST_ROUTES.zip.path, async (c) => {
       const row = await stored(c.req.param('id'));
       if (row === undefined) return c.json(NOT_FOUND, 404);
       const slides = await slidesOf(row);

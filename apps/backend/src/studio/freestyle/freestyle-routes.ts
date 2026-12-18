@@ -1,16 +1,10 @@
-import {
-  FREESTYLE_ROUTES,
-  type FreestyleItem,
-  type StudioReply,
-  STUDIO_UPLOAD_BYTES,
-} from '@slovo/contracts/studio';
+import { FREESTYLE_ROUTES, type FreestyleItem, type StudioReply } from '@slovo/contracts/studio';
 import { desc } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 
 import { studioFreestyles } from '../../database/schema';
 import { bodyOf } from '../request-body';
-import { studioRoute } from '../studio-route';
+import { studioRoute, studioUploadRoute } from '../studio-route';
 import { createFreestyles, type Repaired } from './freestyle';
 import {
   createFreestyleStore,
@@ -165,22 +159,16 @@ export function freestyleRoutes({ database, clock, ports, queue, steps }: Freest
         }),
       )
 
-      .put(
-        '/freestyle/renders/:id/video',
-        bodyLimit({
-          maxSize: STUDIO_UPLOAD_BYTES,
-          onError: (c) => c.json({ code: 'TOO_LARGE' }, 413),
+      .on(
+        FREESTYLE_ROUTES.uploadVideo.method,
+        FREESTYLE_ROUTES.uploadVideo.path,
+        ...studioUploadRoute(FREESTYLE_ROUTES.uploadVideo, async ({ params, bytes }) => {
+          const id = Id.safeParse(params.id);
+          const render = id.success
+            ? await queue.freestyle.browserVideo(id.data, bytes)
+            : undefined;
+          return render === undefined ? { kind: 'not-found' } : { kind: 'answer', answer: render };
         }),
-        async (c) => {
-          const id = Id.safeParse(c.req.param('id'));
-          if (!id.success) return c.json(NOT_FOUND, 404);
-          if (c.req.header('content-type')?.split(';')[0]?.trim() !== 'video/mp4')
-            return c.json({ code: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
-          const bytes = new Uint8Array(await c.req.arrayBuffer());
-          if (bytes.byteLength === 0) return c.json({ code: 'BAD_REQUEST' }, 400);
-          const render = await queue.freestyle.browserVideo(id.data, bytes);
-          return render === undefined ? c.json(NOT_FOUND, 404) : c.json(render);
-        },
       )
   );
 }

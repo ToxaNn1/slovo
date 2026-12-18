@@ -5,6 +5,7 @@ import {
   STUDIO_WRITE_HEADER,
   StudioRefusalSchema,
   type StudioRoute,
+  type StudioUpload,
   studioPath,
 } from '@slovo/contracts/studio';
 
@@ -14,6 +15,14 @@ import { parseAnswer } from './answer';
 export interface StudioInput<Path extends string, Body> {
   readonly params: ParamsOf<Path>;
   readonly body: Body;
+}
+
+/** What an upload sends: its path's params, its query, and the file with its type. */
+export interface StudioFile<Path extends string, Query, Mime extends string> {
+  readonly params: ParamsOf<Path>;
+  readonly query: Query;
+  readonly mime: Mime;
+  readonly file: Blob;
 }
 
 /** What a route the owner reads refusals of gives back. */
@@ -68,6 +77,22 @@ export function studioClient(fetcher: typeof fetch) {
       input: StudioInput<Path, Body>,
     ): Promise<Answer> {
       const response = await send(route, input);
+      const what = whatOf(route);
+      if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
+      return parseAnswer(route.answer, await response.json(), what);
+    },
+
+    /** Sends a file's bytes as the upload declares; the answer, anything else throws. */
+    async upload<Path extends string, Query, Mime extends string, Answer>(
+      route: StudioUpload<Path, Query, Mime, Answer>,
+      { params, query, mime, file }: StudioFile<Path, Query, Mime>,
+    ): Promise<Answer> {
+      const response = await fetcher(`${studioPath(route.path, params)}${queryOf(query)}`, {
+        method: route.method,
+        credentials: 'same-origin',
+        headers: { [STUDIO_WRITE_HEADER]: '1', 'content-type': mime },
+        body: file,
+      });
       const what = whatOf(route);
       if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
       return parseAnswer(route.answer, await response.json(), what);

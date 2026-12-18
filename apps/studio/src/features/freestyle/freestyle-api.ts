@@ -5,19 +5,16 @@ import {
   FreestyleItemSchema,
   FREESTYLE_ROUTES,
   type FreestyleRender,
-  FreestyleRenderSchema,
   type FreestyleRequest,
   type Rating,
   type RenderState,
   type Size,
-  STUDIO_WRITE_HEADER,
   type StudioReply,
   type StudioRoute,
   studioPath,
 } from '@slovo/contracts/studio';
 import { SAMPLE_FREESTYLE_MODULE } from '@slovo/studio-scenes';
 
-import { parseAnswer } from '../../answer';
 import { serve, servedInProcess } from '../../served-in-process';
 import { type StudioAsked, type StudioInput, studioClient } from '../../studio-client';
 
@@ -159,17 +156,13 @@ export function httpFreestyleApi(
       client.call(FREESTYLE_ROUTES.requestRender, { params: { id }, body: { size } }),
     freestyleRender: (renderId) =>
       client.call(FREESTYLE_ROUTES.render, { params: { id: renderId }, body: undefined }),
-    async uploadFreestyleVideo(renderId, video) {
-      const path = `/api/freestyle/renders/${encodeURIComponent(renderId)}/video`;
-      const response = await fetcher(path, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { [STUDIO_WRITE_HEADER]: '1', 'content-type': 'video/mp4' },
-        body: video,
-      });
-      if (!response.ok) throw new Error(`PUT ${path}: ${String(response.status)}`);
-      return parseAnswer(FreestyleRenderSchema, await response.json(), `PUT ${path}`);
-    },
+    uploadFreestyleVideo: (renderId, video) =>
+      client.upload(FREESTYLE_ROUTES.uploadVideo, {
+        params: { id: renderId },
+        query: undefined,
+        mime: 'video/mp4',
+        file: video,
+      }),
     sendToGroup(renderId) {
       return postToGroup(fetcher, renderId);
     },
