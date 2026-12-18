@@ -17,7 +17,9 @@ function fakeSchedule() {
   return {
     schedule,
     delays: () => waiting.map(({ delay }) => delay),
-    pass: () => waiting.splice(0).forEach(({ run }) => run()),
+    pass: () => {
+      for (const { run } of waiting.splice(0)) run();
+    },
   };
 }
 
@@ -31,7 +33,9 @@ describe("a Category screen's «У ТЕМАХ»", () => {
     );
     expect(hook.result.current.inMix).toBe(true);
 
-    await settled(() => hook.result.current.toggleMix());
+    await settled(() => {
+      hook.result.current.toggleMix();
+    });
 
     expect(hook.result.current.inMix).toBe(false);
     expect(composition.mix.state.categoryIds).toContain(nature.id);
@@ -51,8 +55,12 @@ describe("a Category screen's «У ТЕМАХ»", () => {
     const changes = jest.fn();
     composition.mix.subscribe(changes);
 
-    await settled(() => hook.result.current.toggleMix());
-    await settled(() => hook.result.current.toggleMix());
+    await settled(() => {
+      hook.result.current.toggleMix();
+    });
+    await settled(() => {
+      hook.result.current.toggleMix();
+    });
     await settled(time.pass);
 
     expect(hook.result.current.inMix).toBe(true);
@@ -70,8 +78,12 @@ describe("a Category screen's «У ТЕМАХ»", () => {
       { schedule: time.schedule },
     );
 
-    await settled(() => hook.result.current.crafts.toggleMix());
-    await settled(() => hook.result.current.nature.toggleMix());
+    await settled(() => {
+      hook.result.current.crafts.toggleMix();
+    });
+    await settled(() => {
+      hook.result.current.nature.toggleMix();
+    });
     await settled(time.pass);
 
     expect(hook.result.current.nature.inMix).toBe(true);
