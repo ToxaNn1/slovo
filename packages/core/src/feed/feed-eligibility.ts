@@ -14,8 +14,9 @@ import type { WordOfTheDay } from './word-of-the-day';
  * covers leave it, but for the card of today's Word of the Day while it
  * stays the day's, and the dropped ones it covers again come back, as the
  * page of a Weekly Recap folded with nothing left under it does. A Feed
- * Notice got ready ahead that went stale leaves too, never from the
- * reader's screen, which a swipe closes.
+ * Notice whose content changed takes its new content in place, on the
+ * reader's screen too; one got ready ahead that no longer comes leaves,
+ * never from the reader's screen, which a swipe closes.
  *
  * Only the card of the Word that is today's Word of the Day shows as one:
  * when the pinned Word leaves, such as Hidden, the card of the Word chosen
@@ -39,7 +40,7 @@ export function createFeedEligibility({
   seen,
   noticeCards,
   notices,
-  cards: { session },
+  cards: { session, tell },
   inTurn,
 }: {
   cycle: Cycle;
@@ -49,10 +50,24 @@ export function createFeedEligibility({
   links: Pick<EntryCardLinks, 'refresh'>;
   seen: Pick<FeedSeen, 'inTurnTelling'>;
   noticeCards: Pick<FeedNoticeCards, 'fold'>;
-  notices: Pick<FeedNoticeQueue, 'stale'>;
+  notices: Pick<FeedNoticeQueue, 'stale' | 'renewed'>;
   cards: FeedCards;
   inTurn: InTurn;
 }): FeedEligibility {
+  /** Puts each Feed Notice whose content changed in its place with its new content, and tells. */
+  function renewNotices(): void {
+    const renewed = new Map<FeedCard, FeedCard>();
+    for (const card of session.all) {
+      if (card.kind !== 'notice') continue;
+      const content = notices.renewed(card);
+      if (content !== undefined && content !== card)
+        renewed.set(card, { ...content, kind: 'notice', day: card.day });
+    }
+    if (renewed.size === 0) return;
+    session.renew((card) => renewed.get(card) ?? card);
+    tell();
+  }
+
   /**
    * Drops and puts back the cards by what the Cycle covers, and the page of
    * a Weekly Recap folded with no Yesterday under it, which shows nothing.
@@ -106,6 +121,7 @@ export function createFeedEligibility({
   return {
     async follow() {
       await seen.inTurnTelling(async () => {
+        renewNotices();
         await followTodays();
         const seenId = await followCovered();
         keepOpening();

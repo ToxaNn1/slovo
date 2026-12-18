@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { FeatureSwitch, Word } from '@slovo/contracts';
 
 import { openComposition, type Composition, type FeedCard } from '../index';
 import { createMemoryContentPort } from '../testing';
 import { correction, fakeClock, randomOf, testEdition, tip, word } from '../test-support';
-import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { createMemoryUserStatePort, openUserState, type UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
 const words: readonly Word[] = Array.from({ length: 40 }, (_, index) =>
@@ -16,7 +16,7 @@ const dayOne = '2026-10-11T09:00:00+03:00';
 const dayTwo = '2026-10-12T09:00:00+03:00';
 const goalSwitches: readonly FeatureSwitch[] = ['xpLog', 'dailyGoal', 'seenWordXp'];
 
-type App = Composition & { advance: (ms: number) => void };
+type App = Composition & { advance: (ms: number) => void; userState: UserState };
 
 /** The Core composition of one app run on the day, over the records, so the user state survives between runs. */
 async function run({
@@ -29,6 +29,7 @@ async function run({
   switches?: readonly FeatureSwitch[];
 }): Promise<App> {
   const { clock, advance } = fakeClock(at);
+  const userState = await openUserState({ port: createMemoryUserStatePort(records) });
   const app = await openComposition({
     content: createMemoryContentPort({
       words,
@@ -36,11 +37,11 @@ async function run({
       tips: [0, 1, 2].map((index) => tip(`t_${String(index)}`)),
     }),
     edition: testEdition({ isFeatureEnabled: (feature) => switches.includes(feature) }),
-    userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+    userState,
     clock,
     random: randomOf(0.25),
   });
-  return Object.assign(app, { advance });
+  return Object.assign(app, { advance, userState });
 }
 
 const isGoalReached = (card: FeedCard | undefined) =>
@@ -198,6 +199,47 @@ describe('«Ціль дня виконано!»', () => {
     expect(kinds.slice(0, 11).filter((kind) => kind === 'word')).toHaveLength(8);
     expect(kinds.slice(9, 12)).toEqual(['correction', 'tip', 'word']);
     expect(at).toBe(13);
+  });
+
+  // Ticket #2752: the card on screen keeps up with History and the counters, the route no longer does.
+  describe('on screen', () => {
+    /** Meets a Daily Goal of 3 and turns to its card: the app and the card's position. */
+    async function onTheCard(switches?: readonly FeatureSwitch[]) {
+      const app = await run({ at: dayOne, ...(switches === undefined ? {} : { switches }) });
+      await app.xpLog.setDailyGoal(3);
+      const at = await readOn(app, 0, 5);
+      expect(at).toBe(4);
+      await app.feed.show(4);
+      return { app, card: () => app.feed.cards[4] };
+    }
+
+    it('names no Word once History is cleared, and stays on screen', async () => {
+      const { app, card } = await onTheCard();
+      expect(card()).toMatchObject({ notice: 'goalReached', words: lemmasOf(app, 0, 3) });
+
+      await app.history.clear();
+
+      await vi.waitFor(() => {
+        expect(card()).toMatchObject({ notice: 'goalReached', goal: 3, words: [] });
+      });
+    });
+
+    it('names the Streak while the counters show, and none once the reader hides them', async () => {
+      const { app, card } = await onTheCard([...goalSwitches, 'goalReachedCard', 'statistics']);
+      expect(card()).toMatchObject({ notice: 'goalReached', streak: app.progress.state.streak });
+      expect(app.progress.state.streak).toBeGreaterThan(0);
+
+      await app.userState.write(userStateRecords.noCounters.change(true));
+
+      await vi.waitFor(() => {
+        expect(card()).toMatchObject({ notice: 'goalReached', streak: undefined });
+      });
+    });
+
+    it('names no Streak while statistics are off', async () => {
+      const { card } = await onTheCard();
+      expect(card()).toMatchObject({ notice: 'goalReached', streak: undefined });
+    });
   });
 
   describe('in a later app run of the day the goal was met, before the card was turned past', () => {
