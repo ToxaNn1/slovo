@@ -36,6 +36,16 @@ async function tracked(records = new Map<string, string>(), port?: UserStatePort
 
 // Spec #378, "The device side": every write of a synced record leaves its pending change.
 describe('the tracked user state', () => {
+  it('tells a watcher the keys each write wrote, its pending changes with them', async () => {
+    const { userState } = await tracked();
+    const written: ReadonlySet<string>[] = [];
+    userState.watch((keys) => written.push(keys));
+
+    await userState.write(favorites.record('w_1').change('2026-10-18T08:59:00.000Z'));
+
+    expect(written).toEqual([new Set(['favorites.w_1', 'sync.pending.favorites.w_1'])]);
+  });
+
   it('writes the pending change of a synced record, with the clock’s time, in the same batch', async () => {
     const { userState, writes } = await tracked();
 

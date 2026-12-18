@@ -615,6 +615,16 @@ describe('Sync, when the device fails to write a sync', () => {
     expect(sync.state.syncedAt).toEqual(time.clock.now());
   });
 
+  it('says the user state may have changed when the store refuses a pull’s write', async () => {
+    const { sync, pushFromElsewhere, disk, advance, changes } = await device();
+    await pushFromElsewhere([{ key: 'settings.theme', value: 'dark', changedAt: 1 }]);
+    disk.refuses = () => true;
+    sync.foreground();
+    await advance(HOUR);
+
+    expect(changes()).toBe(1);
+  });
+
   it('says the user state may have changed when it fails after a pull wrote', async () => {
     const { sync, pushFromElsewhere, disk, userState, addFavorite, advance, changes } =
       await device();

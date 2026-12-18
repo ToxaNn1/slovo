@@ -4,9 +4,14 @@ import type { UserState } from '../user-state/user-state';
 import { openComposition, systemRandom, type Clock } from '../index';
 import { createMemoryContentPort, seedUserState, type UserStateFacts } from '../testing';
 import { correction, fakeClock, testEdition, word } from '../test-support';
-import type { Feed } from './feed';
+import { SEEN_DWELL_MS, type Feed } from './feed';
 import type { FeedCard } from './feed-card';
-import { createReaderPlace, type FeedPager, type ReaderPlace } from './reader-place';
+import {
+  createReaderPlace,
+  type FeedPager,
+  type PlacedFeed,
+  type ReaderPlace,
+} from './reader-place';
 
 const words = Array.from({ length: 10 }, (_, index) =>
   word(`w_${String(index)}`, { correctionIds: ['c_one'] }),
@@ -465,5 +470,198 @@ describe('the card in front of the reader', () => {
     screen.swipe(1);
 
     expect(told).toBe(1);
+  });
+});
+
+describe('the Feed out of sight', () => {
+  it('tells a Feed seen first out of sight nothing, nor one a reopen gave while the Feed before was in sight', () => {
+    const place = placeAlone();
+    const first = placedFeed([]);
+    place.see(first.feed, false);
+    place.see(first.feed, true);
+    const reopened = placedFeed([]);
+
+    place.see(reopened.feed, false);
+
+    expect(first.shown).toEqual([0]);
+    expect(reopened.shown).toEqual([]);
+  });
+
+  it('is told the card on screen left, so a card read long enough is Seen, and the subscribers are told once', async () => {
+    const time = fakeClock('2026-10-26T09:00:00Z');
+    const { app, feed, place, screen } = await openApp(time.clock);
+    const read = feed().cards[feed().startPosition]?.entryId;
+    let told = 0;
+    place.subscribe(() => (told += 1));
+    time.advance(SEEN_DWELL_MS);
+
+    screen.sight(false);
+
+    expect(told).toBe(1);
+    await vi.waitFor(() => {
+      expect(app.composition.history.list.map(({ entryId }) => entryId)).toContain(read);
+    });
+  });
+});
+
+/** A Feed the place is told of, over `cards`, which keeps the positions it is told. */
+function placedFeed(cards: readonly FeedCard[], landsAt?: number) {
+  const shown: (number | undefined)[] = [];
+  const feed: PlacedFeed = {
+    cards,
+    position: 0,
+    show: (position) => {
+      shown.push(position);
+      return Promise.resolve();
+    },
+    landOnWordOfTheDay: () => landsAt,
+  };
+  return { feed, shown };
+}
+
+/** A pager that keeps every page it is asked to show or turn to. */
+function recordingPager() {
+  const asked: string[] = [];
+  const pager: FeedPager = {
+    turnTo: (position) => asked.push(`turn ${String(position)}`),
+    showPage: (position) => asked.push(`show ${String(position)}`),
+  };
+  return { pager, asked };
+}
+
+const placeAlone = () => createReaderPlace({ kept: (_, change) => change });
+
+/** Today's Word of the Day card of a Feed opened on 2026-10-26, on `clock`. */
+async function todaysCard(clock: Clock): Promise<FeedCard> {
+  const { feed } = await openApp(clock);
+  const card = feed().cards[0];
+  if (wordOfTheDayOn(card) !== '2026-10-26' || card === undefined) throw new Error('no card');
+  return card;
+}
+
+describe('the Reader’s Place before any Feed is seen', () => {
+  it('has no card in front of the reader, keeps no turn and moves no pager', () => {
+    const place = placeAlone();
+    const { pager, asked } = recordingPager();
+
+    place.turn(1);
+    place.cardsChanged(pager);
+    place.cardsChanged(null);
+
+    expect(place.cardInFront()).toBeUndefined();
+    expect(place.positionInFront()).toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('a turn asked, told', () => {
+  it('is kept until a pager takes it, telling the subscribers of the ask and of the turn', () => {
+    const place = placeAlone();
+    let told = 0;
+    place.subscribe(() => (told += 1));
+    const { pager, asked } = recordingPager();
+
+    place.askTurn(3);
+    expect(place.askedTurn()).toBe(3);
+    expect(told).toBe(1);
+
+    place.takeTurn(pager);
+    expect(asked).toEqual(['turn 3']);
+    expect(place.askedTurn()).toBeUndefined();
+    expect(told).toBe(2);
+  });
+
+  it('is dropped with no pager drawn yet', () => {
+    const place = placeAlone();
+    place.askTurn(3);
+
+    place.takeTurn(null);
+
+    expect(place.askedTurn()).toBeUndefined();
+  });
+});
+
+describe('the cards changed, told', () => {
+  it('tell the subscribers, and show the reader’s page only while the Feed has a card there', () => {
+    const place = placeAlone();
+    let told = 0;
+    place.subscribe(() => (told += 1));
+    const { pager, asked } = recordingPager();
+    const empty = placedFeed([]);
+    place.see(empty.feed, true);
+    told = 0;
+
+    place.cardsChanged(pager);
+    place.cardsChanged(null);
+
+    expect(asked).toEqual([]);
+    expect(told).toBe(2);
+    place.see(placedFeed([{ kind: 'end-of-cycle' }]).feed, true);
+    place.cardsChanged(null);
+    place.cardsChanged(pager);
+    expect(asked).toEqual(['show 0']);
+  });
+});
+
+describe('a landing asked, told', () => {
+  it('keeps who opens the Feed, a new ask each time, and tells the subscribers of each ask and of its landing', () => {
+    const place = placeAlone();
+    let told = 0;
+    const stop = place.subscribe(() => (told += 1));
+
+    place.landing.landed();
+    expect(told).toBe(0);
+    place.landing.ask('dashboard');
+    const first = place.landing.asked();
+    expect(first).toEqual({ feedOpener: 'dashboard' });
+    place.landing.ask('dashboard');
+    expect(place.landing.asked()).not.toBe(first);
+    expect(told).toBe(2);
+    place.landing.landed();
+    expect(place.landing.asked()).toBeUndefined();
+    expect(told).toBe(3);
+
+    stop();
+    place.landing.ask('link');
+    expect(told).toBe(3);
+  });
+
+  it('lands with no pager drawn yet, and moves nothing when the Feed puts the reader nowhere', async () => {
+    const { clock } = fakeClock('2026-10-26T09:00:00Z');
+    const card = await todaysCard(clock);
+    const place = placeAlone();
+    const { pager, asked } = recordingPager();
+    const nowhere = placedFeed([card]);
+    place.see(nowhere.feed, true);
+    nowhere.shown.length = 0;
+
+    place.landing.ask('link');
+    place.land(nowhere.feed, pager, clock);
+    expect(place.landing.asked()).toBeUndefined();
+    expect(asked).toEqual([]);
+    expect(nowhere.shown).toEqual([]);
+
+    const lands = placedFeed([card], 0);
+    place.landing.ask('link');
+    place.land(lands.feed, null, clock);
+    expect(place.landing.asked()).toBeUndefined();
+  });
+
+  it('tells a Feed not seen yet nothing, nor the Feed in sight', async () => {
+    const { clock } = fakeClock('2026-10-26T09:00:00Z');
+    const card = await todaysCard(clock);
+    const place = placeAlone();
+    const { pager, asked } = recordingPager();
+    const inSight = placedFeed([card, card]);
+    place.see(inSight.feed, true);
+    inSight.shown.length = 0;
+    const notSeen = placedFeed([card, card], 1);
+
+    place.landing.ask('link');
+    place.land(notSeen.feed, pager, clock);
+
+    expect(asked).toEqual(['show 1']);
+    expect(inSight.shown).toEqual([]);
+    expect(notSeen.shown).toEqual([]);
   });
 });

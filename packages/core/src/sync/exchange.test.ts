@@ -868,6 +868,28 @@ describe('a device whose clock is behind another’s', () => {
     expect(await tablet.userState.read(guessWordBest)).toBe(12);
   });
 
+  it('keeps the latest time the Account holds when a later pull brings only older changes', async () => {
+    const { device, server, time } = account('2026-10-18T12:00:00.000Z');
+    const tablet = await device();
+    const phone = await device(undefined, undefined, { behind: 2 * MINUTE });
+    const old = await device(undefined, undefined, { behind: 5 * MINUTE });
+    await old.settings.update({ narratorVoice: 'boris' });
+    await tablet.settings.update({ theme: 'dark' });
+    await tablet.sync();
+    await phone.sync();
+    // A change made at 11:55 by its clock reaches the Account after the 12:00 one.
+    await old.sync();
+    await phone.sync();
+    time.advance(30_000);
+
+    await phone.settings.update({ theme: 'light' });
+    await phone.sync();
+    await tablet.sync();
+
+    expect(server.sync.recordsOf('anna@mail.com').get('settings.theme')?.value).toBe('light');
+    expect((await tablet.settings.read()).theme).toBe('light');
+  });
+
   it('keeps the time of its clock when that is later than what the Account holds', async () => {
     const { device, server, time } = account('2026-10-18T12:00:00.000Z');
     const tablet = await device();

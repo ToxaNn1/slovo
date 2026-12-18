@@ -16,7 +16,7 @@ import type { Feed } from './feed';
 import { type FeedNoticeContent, type FeedNotices } from './feed-notices';
 import { dateKeyOf } from '../local-date';
 import { createMemoryContentPort } from '../testing';
-import { correction, fakeClock, idiom, randomOf, testEdition, word } from '../test-support';
+import { correction, fakeClock, idiom, randomOf, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
@@ -507,5 +507,45 @@ describe('Level milestones reached together', () => {
 
     expect(await milestonesShown(records, '2026-10-14')).toEqual([20]);
     expect(await milestonesShown(records, '2026-10-15')).toEqual([]);
+  });
+});
+
+// A Daily Goal chosen in Settings answers its question waiting in the Feed.
+describe('A Feed Notice gone stale', () => {
+  /** The app of a reader who finished the onboarding before it asked a Daily Goal, with the Daily Goal question in its Feed. */
+  async function withGoalQuestion() {
+    const records = new Map<string, string>();
+    const userState = await openUserState({ port: createMemoryUserStatePort(records) });
+    await userState.write(userStateRecords.onboardingFinished.change('2026-01-10T09:00:00.000Z'));
+    const app = await run({
+      records,
+      at: dayOne,
+      switches: ['laterQuestions', 'xpLog', 'dailyGoal'],
+    });
+    await firstCards(app.feed, 3);
+    expect(shownBy(app.feed.cards)).toContain('wordGoalChoice');
+    return app;
+  }
+
+  it('leaves the Feed it waits in, with no swipe, the moment the reader chooses a Daily Goal in Settings', async () => {
+    const app = await withGoalQuestion();
+    await app.feed.show(0);
+
+    await app.xpLog.setDailyGoal(10);
+    await settle();
+
+    expect(shownBy(app.feed.cards)).not.toContain('wordGoalChoice');
+    expect(app.feed.cards[0]?.kind).toBe('word');
+  });
+
+  it("stays on the reader's screen, which a swipe closes", async () => {
+    const app = await withGoalQuestion();
+    const onScreen = shownBy(app.feed.cards).indexOf('wordGoalChoice');
+    await app.feed.show(onScreen);
+
+    await app.xpLog.setDailyGoal(10);
+    await settle();
+
+    expect(shownBy(app.feed.cards)[app.feed.position]).toBe('wordGoalChoice');
   });
 });
