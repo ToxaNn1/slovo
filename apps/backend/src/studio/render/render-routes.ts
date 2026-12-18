@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 
 import {
   type GroupPostResult,
+  RENDER_ROUTES,
   RenderCallbackSchema,
   STUDIO_RENDER_SECRET_HEADER,
   STUDIO_UPLOAD_BYTES,
@@ -39,7 +40,9 @@ async function bodyOf<T>(request: Request, schema: z.ZodType<T>): Promise<T | un
  * again; each kind is asked for and followed under its own routes.
  */
 export function renderRoutes(queue: RenderQueue) {
-  return new Hono().post('/renders/:id/group', async (c) => {
+  const { group } = RENDER_ROUTES;
+  // Its own handler: its refusals carry a code alone.
+  return new Hono().on(group.method, group.path, async (c) => {
     const id = Id.safeParse(c.req.param('id'));
     if (!id.success) return c.json(NOT_FOUND, 404);
     const posted = await queue.postAgain(id.data);

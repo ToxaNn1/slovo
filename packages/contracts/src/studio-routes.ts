@@ -12,6 +12,7 @@ import {
   FreestyleRenderSchema,
   GenerationRequestSchema,
   GenerationSchema,
+  GroupPostResultSchema,
   HistoryPageSchema,
   MusicTrackSchema,
   OverlayRenderRequestSchema,
@@ -317,6 +318,23 @@ export const MUSIC_ROUTES = {
 
 /** The overlays' Renders, newest first. */
 export const OverlayRenderListSchema = z.strictObject({ items: z.array(OverlayRenderSchema) });
+
+/**
+ * A Render of any kind (Scenario, overlay, free-style). Its handler answers
+ * a Render not done or a group not set (409) and a failed post (502) in its
+ * own words, without a message: the page says the post failed.
+ */
+export const RENDER_ROUTES = {
+  /** «Надіслати ще раз»: the bot posts the done Render to the shared group again. */
+  group: studioRoute({
+    method: 'POST',
+    path: '/renders/:id/group',
+    body: NO_BODY,
+    answer: GroupPostResultSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;
 
 /**
  * «Оверлей»: our logo over an uploaded video. The source and the browser's
