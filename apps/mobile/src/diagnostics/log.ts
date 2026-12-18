@@ -19,7 +19,18 @@ function withoutPersonalData(error: unknown): unknown {
  * Sign-in code.
  */
 export function logError(what: string, error: unknown): void {
+  errorLogged = true;
   console.error(scrubbed(what), withoutPersonalData(error));
+}
+
+let errorLogged = false;
+
+/**
+ * Whether an error was logged in this app run, so the app never asks for an
+ * App Store rating after one (seo-004).
+ */
+export function errorLoggedThisRun(): boolean {
+  return errorLogged;
 }
 
 /** Writes a warning to the device's log, scrubbed like {@link logError}. */

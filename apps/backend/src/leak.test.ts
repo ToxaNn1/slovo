@@ -328,6 +328,9 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         signOut: async () => {
           await client.admin.signOut().catch(refused);
         },
+        recoveryCodesSaved: async () => {
+          await client.admin.recoveryCodesSaved().catch(refused);
+        },
         signOutEverywhere: async () => {
           await client.admin.signOutEverywhere().catch(refused);
         },

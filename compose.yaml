@@ -3,7 +3,8 @@
 # repo root). The project name is fixed, so a second worktree finds the same
 # containers instead of starting its own. Postgres is published on 55432, not
 # on its default 5432, which other projects on the machine may hold; Mailpit
-# keeps its own ports. Each port can be moved with the variable beside it.
+# keeps its own ports. Each port can be moved with the variable beside it,
+# and is published on this machine's loopback only.
 name: slovo
 
 services:
@@ -16,7 +17,7 @@ services:
       POSTGRES_PASSWORD: slovo
       POSTGRES_DB: slovo
     ports:
-      - '${SLOVO_POSTGRES_PORT:-55432}:5432'
+      - '127.0.0.1:${SLOVO_POSTGRES_PORT:-55432}:5432'
     volumes:
       - postgres:/var/lib/postgresql
     healthcheck:
@@ -30,7 +31,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.31
     ports:
-      - '${SLOVO_MAILPIT_PORT:-8025}:8025'
+      - '127.0.0.1:${SLOVO_MAILPIT_PORT:-8025}:8025'
 
 volumes:
   postgres:

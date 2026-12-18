@@ -23,6 +23,19 @@ import { searchWordOf } from './search-word';
 /** The counter events one IP address may send in a day, each event of a batch counting. */
 const EVENTS_PER_IP = { requests: 500, windowSeconds: 24 * 60 * 60 } as const;
 
+/**
+ * The most of one use one event counts: a reader rarely uses an Entry more
+ * between two batches. Older apps may send up to the contract's 1000, so a
+ * use above is counted as this, not refused.
+ */
+const USES_PER_EVENT = 50;
+
+/** The uses of an event, each counted as at most `USES_PER_EVENT`. */
+const USES = ['seen', 'listened', 'shared', 'gameRight', 'gameWrong'] as const;
+
+/** A Favorites add of an Entry one IP subject may count in an ISO week (UTC). */
+const ADDS_PER_IP = { requests: 1, windowSeconds: 8 * 24 * 60 * 60 } as const;
+
 /** The questionnaire answers one IP address may send in a day (ADR 0068). */
 const ANSWERS_PER_IP = { requests: 100, windowSeconds: 24 * 60 * 60 } as const;
 
@@ -72,6 +85,16 @@ export interface UnknownAnswer {
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** The event with each use it names counted as at most `USES_PER_EVENT`. */
+function clampUses(counterEvent: CounterEvent): CounterEvent {
+  const clamped = { ...counterEvent };
+  for (const use of USES) {
+    const uses = counterEvent[use];
+    if (uses !== undefined) clamped[use] = Math.min(uses, USES_PER_EVENT);
+  }
+  return clamped;
+}
+
 /** The Community Counters readers' devices send their changes to. */
 export interface CommunityCounters {
   /**
@@ -81,7 +104,9 @@ export interface CommunityCounters {
    * enter; an event whose id is no live Entry of the Edition counts nothing,
    * the rest of its batch counting. A batch that takes its IP address
    * over the day's limit of events is refused whole; one its Edition doesn't
-   * take counts nothing.
+   * take counts nothing. Each use of an event counts as at most 50, and an
+   * IP subject's saved +1 of an Entry counts once an ISO week among the
+   * week's adds: a further one counts in the totals only, not refused.
    */
   send(
     request: {
@@ -177,7 +202,27 @@ export function createCommunityCounters({
       );
       if (refused !== undefined) return refused;
       const now = clock.now();
-      await store.add(editionId, events, { week: isoWeekOf(now), day: kyivDateOf(now) });
+      const week = isoWeekOf(now);
+      const counted = events.map(clampUses);
+      // One network adds an Entry to Favorites once a week, so it cannot choose
+      // the Community Word; every add still counts in the totals, as every
+      // removal does, so readers behind one address keep them right.
+      // Each add has its own key, so the batch takes them all at once.
+      const adds = counted.filter(({ saved }) => saved === 1);
+      const refusals = await Promise.all(
+        adds.map(({ entryId }) =>
+          countRequest(
+            rateLimits,
+            `favoritesAddPerIp:${ipSubject(ip)}:${editionId}:${week}:${entryId}`,
+            ADDS_PER_IP,
+            now,
+          ),
+        ),
+      );
+      const weekAdds = adds
+        .filter((_, index) => refusals[index] === undefined)
+        .map(({ entryId }) => entryId);
+      await store.add(editionId, counted, { week, day: kyivDateOf(now), weekAdds });
       return { ok: true };
     },
 

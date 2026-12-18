@@ -69,9 +69,12 @@ export function reopenAfterSync({
  * and does what the launch did: the composition makes the notification plan
  * as it opens, and the Widget Snapshot is written from the composition that
  * opened. A reopen that failed keeps the composition the snapshot was written
- * from, and writes none. The Game on screen, in play or its result, lives in
- * the composition alone, so a reopen asked meanwhile waits until
- * it is left, and the asks made while it waits reopen once.
+ * from, and writes none. The Game on screen, in play or its result, and the
+ * open onboarding live in the composition alone, and a reopen reads every
+ * eligible Entry again on the JS thread, which froze the onboarding's taps
+ * for a second at a new install's first switches and Patch (owner, 15.12):
+ * a reopen asked meanwhile waits until both are left, and the asks made
+ * while it waits reopen once.
  */
 export function reopenComposition(
   composition: Opening<Composition>,
@@ -84,10 +87,12 @@ export function reopenComposition(
     const { state } = composition;
     if (state.status === 'ready' && state !== before) writeWidgetSnapshot(state.value.widget);
   }
-  return () => {
+  return async () => {
+    // An ask that comes while the composition still opens, such as the first switches, waits for it.
+    if (composition.state.status === 'loading') await composition.opened().catch(() => undefined);
     const { state } = composition;
-    if (state.status !== 'ready' || state.value.game.state.current === undefined) return reopen();
-    waiting ??= gameLeft(state.value.game).then(() => {
+    if (state.status !== 'ready' || !busy(state.value)) return reopen();
+    waiting ??= left(state.value).then(() => {
       waiting = undefined;
       return reopen();
     });
@@ -95,13 +100,20 @@ export function reopenComposition(
   };
 }
 
-/** Settles once the Game has no Game on screen, neither in play nor its result. */
-function gameLeft(game: Composition['game']): Promise<void> {
+/** Whether a reopen now would drop the Game on screen or stall the open onboarding. */
+function busy({ game, onboarding }: Composition): boolean {
+  return game.state.current !== undefined || onboarding.state.status !== 'finished';
+}
+
+/** Settles once neither the Game nor the onboarding is on screen. */
+function left(composition: Composition): Promise<void> {
   return new Promise((resolve) => {
-    const stop = game.subscribe(() => {
-      if (game.state.current !== undefined) return;
-      stop();
-      resolve();
-    });
+    const stops = [composition.game, composition.onboarding].map((module) =>
+      module.subscribe(() => {
+        if (busy(composition)) return;
+        for (const stop of stops) stop();
+        resolve();
+      }),
+    );
   });
 }

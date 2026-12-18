@@ -385,9 +385,14 @@ export async function openOnboarding({
       : new Map();
   }
 
-  async function show(step: OnboardingStep): Promise<void> {
+  /**
+   * Puts `step` on screen, where it takes a tap at once: the record that it
+   * was viewed is written behind it, as a device's write can wait seconds
+   * (a fresh install's first launch) and a tap held until then was lost.
+   */
+  function show(step: OnboardingStep): void {
     change({ status: 'open', step });
-    await viewed(step);
+    void viewed(step);
   }
 
   /** Goes on from the step of `kind` to the next one, or finishes past the last; the Rarity Test goes on as «Рівень». */
@@ -397,7 +402,7 @@ export async function openOnboarding({
       await keepFinished(false);
       return;
     }
-    await show(step);
+    show(step);
   }
 
   /** Whether `answerId` is the «Рівень» option that opens the Rarity Test, while the test is on. */
@@ -440,7 +445,7 @@ export async function openOnboarding({
         analytics
           .track('questionnaireAnswered', { question: kind, answer: answerId })
           .catch(() => undefined);
-        if (rarityTest) await show({ kind: 'rarityTest', number, total });
+        if (rarityTest) show({ kind: 'rarityTest', number, total });
         else await goOn(kind);
       }),
     chooseDailyGoal: (goal) =>

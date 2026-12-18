@@ -76,6 +76,12 @@ export const accounts = pgTable('accounts', {
   image: text('image'),
   createdAt: time('created_at'),
   updatedAt: time('updated_at'),
+  /**
+   * The bytes of the values the Account keeps in Sync in every Edition, as
+   * Postgres writes their JSON, kept by each push (#2733); null until its
+   * first push counts them.
+   */
+  syncBytes: bigint('sync_bytes', { mode: 'number' }),
 });
 
 /**
@@ -802,6 +808,16 @@ export const adminUsers = pgTable('admin_users', {
   totpConfirmedAt: timestamp('totp_confirmed_at', { withTimezone: true }),
   /** The 30-second step of the last TOTP that signed in: a TOTP of this step or before is refused. */
   totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+  /**
+   * Whether the recovery codes are random ones drawn at enrolment; `false` for
+   * the ones derived from the TOTP secret before #2737, which no longer sign in.
+   */
+  recoveryCodesRandom: boolean('recovery_codes_random').notNull().default(false),
+  /**
+   * The random codes that replaced the derived ones, sealed like the TOTP
+   * secret and shown at each sign-in until the Admin user saves them; then null.
+   */
+  unsavedRecoveryCodes: text('unsaved_recovery_codes'),
   state: text('state').$type<'active' | 'removed'>().notNull(),
   createdAt: time('created_at'),
 });

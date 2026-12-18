@@ -471,10 +471,18 @@ function SlottedCard({ card, selfCheck = false }: { card: AnyEntryCard; selfChec
   );
 }
 
-/** The card of the Entry with the slots the feed gives it. */
-async function renderSlotted(entryId: string, selfCheck = false): Promise<AnyEntryCard> {
-  const card = await composition.entryCard(entryId);
-  if (card === undefined) throw new Error(`No card for ${entryId}`);
+/**
+ * The card of the Entry with the slots the feed gives it. The only Word here
+ * is today's Word of the Day, so it is drawn as an ordinary Word card unless
+ * `asWordOfTheDay`.
+ */
+async function renderSlotted(
+  entryId: string,
+  { selfCheck = false, asWordOfTheDay = false } = {},
+): Promise<AnyEntryCard> {
+  const found = await composition.entryCard(entryId);
+  if (found === undefined) throw new Error(`No card for ${entryId}`);
+  const card = found.kind === 'word' && !asWordOfTheDay ? ordinaryWordCard(found) : found;
   await renderApp(
     <UndoToastProvider>
       <SlottedCard card={card} selfCheck={selfCheck} />
@@ -482,6 +490,12 @@ async function renderSlotted(entryId: string, selfCheck = false): Promise<AnyEnt
     { shell: shell() },
   );
   return card;
+}
+
+/** A Word's card without the day it is the Word of the Day on. */
+function ordinaryWordCard(card: Extract<AnyEntryCard, { kind: 'word' }>): AnyEntryCard {
+  const { wordOfTheDay: _day, ...ordinary } = card;
+  return ordinary;
 }
 
 /** Lets the given milliseconds pass on the faked timers. */
@@ -631,6 +645,16 @@ describe('the corner of an Entry card', () => {
     expect((await screen.findAllByTestId(/^hide-choice/)).length).toBeGreaterThan(0);
   });
 
+  it('offers no «Не показувати» on the Word of the Day, which can never be hidden', async () => {
+    const card = await renderSlotted('w_test', { asWordOfTheDay: true });
+    expect(card.kind === 'word' && card.wordOfTheDay).toBeTruthy();
+    await openMenu();
+
+    const menu = within(screen.getByTestId('entry-menu'));
+    expect(menu.getByRole('button', { name: 'Поділитися' })).toBeOnTheScreen();
+    expect(menu.queryByRole('button', { name: 'Не показувати' })).toBeNull();
+  });
+
   it('reports a mistake from the sheet', async () => {
     await renderSlotted('w_test');
     await openMenu();
@@ -641,7 +665,7 @@ describe('the corner of an Entry card', () => {
   });
 
   it('has no mark items on a concealed card', async () => {
-    await renderSlotted('w_test', true);
+    await renderSlotted('w_test', { selfCheck: true });
     await openMenu();
 
     const menu = within(screen.getByTestId('entry-menu'));

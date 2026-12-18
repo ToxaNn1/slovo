@@ -2,7 +2,7 @@
  * Drafts Words for a list of Lemmas, for human review:
  *
  *   pnpm source:words <lemma-list> --edition <id> [--snapshot <file>] [--out <dir>] [--cache <dir>]
- *                     [--sum off|auto|direct|wayback]
+ *                     [--sum off|auto|direct|wayback] [--grac on|off] [--plug on|off]
  *
  * The list has one Lemma per line, `<lemma> <category id> <rarity>`, with
  * `#` comments; a Category `?` drafts the Word without one, flagged
@@ -15,20 +15,23 @@
  * only article points at another is followed one step, judged by `wordfreq`.
  * A Lemma no explanatory dictionary has is drafted from Грінченко, once
  * `pnpm source:hrinchenko` has built its index, else from ЕСУМ's gloss, both
- * flagged `write-fresh`.
+ * flagged `write-fresh`. With `--grac on`, ГРАК is asked once per Lemma for its
+ * hits and lines; with `--plug on`, the PluG index (built once into the cache)
+ * gives its sentences: both go to `words/usage/<id>.json` (ADR 0235).
  */
 import { parseArgs } from 'node:util';
 
 import { prepareRun, printSummary } from './cli-common';
 import { cachedHrinchenko } from './hrinchenko';
 import { sourceWords, type SumAccess } from './index';
-import { loadSumArticles, loadWordfreq } from './lemma-sources';
+import { loadPlugIndex, loadSumArticles, loadWordfreq } from './lemma-sources';
 import { fetchBytes } from './node-ports';
 import { zipfOf } from './wordfreq';
 
 const USAGE =
-  'Usage: pnpm source:words <lemma-list> --edition <id> [--snapshot <file>] [--out <dir>] [--cache <dir>] [--sum off|auto|direct|wayback]';
+  'Usage: pnpm source:words <lemma-list> --edition <id> [--snapshot <file>] [--out <dir>] [--cache <dir>] [--sum off|auto|direct|wayback] [--grac on|off] [--plug on|off]';
 const SUM_ACCESS: readonly SumAccess[] = ['auto', 'direct', 'wayback', 'off'];
+const SWITCH = ['on', 'off'] as const;
 
 async function main(): Promise<number> {
   const { positionals, values } = parseArgs({
@@ -39,12 +42,18 @@ async function main(): Promise<number> {
       cache: { type: 'string' },
       snapshot: { type: 'string' },
       sum: { type: 'string', default: 'off' },
+      grac: { type: 'string', default: 'off' },
+      plug: { type: 'string', default: 'off' },
     },
   });
   const [listFile] = positionals;
   const sumAccess = SUM_ACCESS.find((access) => access === values.sum);
   const { edition } = values;
+  const grac = SWITCH.find((value) => value === values.grac);
+  const plugSwitch = SWITCH.find((value) => value === values.plug);
   if (
+    grac === undefined ||
+    plugSwitch === undefined ||
     listFile === undefined ||
     positionals.length > 1 ||
     edition === undefined ||
@@ -74,6 +83,8 @@ async function main(): Promise<number> {
   const frequencies = await loadWordfreq(files);
   // СУМ-11 from the pinned dump, asked before goroh's «Тлумачення» (ADR 0229).
   const sumArticle = await loadSumArticles(files);
+  // PluG's sentences, from the index built once into the cache (ADR 0235).
+  const plug = plugSwitch === 'on' ? await loadPlugIndex(files) : undefined;
   return printSummary(
     await sourceWords({
       ...run.options,
@@ -82,6 +93,8 @@ async function main(): Promise<number> {
       hrinchenko,
       sumArticle,
       zipf: (lemma) => zipfOf(frequencies, lemma),
+      grac,
+      ...(plug === undefined ? {} : { plug }),
     }),
   );
 }

@@ -12,7 +12,14 @@ import {
 
 import { POLITE_INTERVAL_MS, PoliteClient, type Clock, type Fetch } from './polite-client';
 import { formatReviewReport } from './report';
-import type { DraftOutcome, DraftSummary, Flag, LemmaOutcome, ReviewReport } from './review-report';
+import type {
+  DraftOutcome,
+  DraftSummary,
+  DraftUsage,
+  Flag,
+  LemmaOutcome,
+  ReviewReport,
+} from './review-report';
 import { matchKey, SOURCE_LANGUAGE } from './text';
 import type { z } from 'zod';
 
@@ -72,6 +79,8 @@ export interface KindDraft {
   readonly issues: readonly string[];
   readonly flags: readonly Flag[];
   readonly summary: DraftSummary;
+  /** How the corpora use the Lemma, written to `usage/<id>.json` beside the draft. */
+  readonly usage?: DraftUsage;
 }
 
 /** What a kind's drafter found for one line of the list. */
@@ -116,6 +125,8 @@ export function draftIssues<T>(
 export const REPORT_FILE = 'review-report.md';
 const DRAFTS_DIR = 'drafts';
 const INCOMPLETE_DIR = 'incomplete';
+/** A draft's usage in the corpora, `usage/<id>.json`, which the writer reads (ADR 0235). */
+const USAGE_DIR = 'usage';
 
 /**
  * One sourcing run: refuses an Edition the Ukrainian sources can't serve and a
@@ -206,6 +217,13 @@ export async function runSourcing<R>(
         if (ready) readyIds.set(key, kindDraft.entry.id);
         const file = `${ready ? DRAFTS_DIR : INCOMPLETE_DIR}/${kindDraft.entry.id}.json`;
         writeFileSync(join(dir, file), `${JSON.stringify(kindDraft.entry, null, 2)}\n`);
+        if (kindDraft.usage !== undefined) {
+          mkdirSync(join(dir, USAGE_DIR), { recursive: true });
+          writeFileSync(
+            join(dir, USAGE_DIR, `${kindDraft.entry.id}.json`),
+            `${JSON.stringify(kindDraft.usage, null, 2)}\n`,
+          );
+        }
         return {
           id: kindDraft.entry.id,
           file,
@@ -214,6 +232,7 @@ export async function runSourcing<R>(
           issues: kindDraft.issues,
           flags,
           summary: kindDraft.summary,
+          ...(kindDraft.usage === undefined ? {} : { usage: kindDraft.usage }),
         };
       });
       lemmas.push({ lemma: text, line, drafts, flags: outcome.flags });

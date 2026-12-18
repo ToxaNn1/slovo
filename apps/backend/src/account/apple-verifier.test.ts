@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { systemClock, type Clock } from '@slovo/server-core';
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose';
@@ -20,27 +20,46 @@ async function appleKey() {
 
 type AppleKey = Awaited<ReturnType<typeof appleKey>>;
 
+/** SHA-256 of the raw nonce, in hex, as the app hands it to Apple and Apple puts it in the token. */
+const hashOf = (nonce: string) => createHash('sha256').update(nonce).digest('hex');
+
 /**
  * An identity token for the email as Apple signs it with the key, issued at
- * the time for ten minutes, by Apple for the UA Edition's app unless
- * another issuer or audience is named.
+ * the time for ten minutes (or `lifetime`), by Apple for the UA Edition's
+ * app unless another issuer or audience is named, with the email verified
+ * unless told otherwise, and with the hash of a nonce when one is named.
  */
 function tokenOf(
   key: { kid: string; privateKey: CryptoKey },
   email: string,
   {
     at = new Date(),
+    lifetime = 10 * MINUTE,
     audience = UK_BUNDLE_ID,
     issuer = APPLE_ISSUER,
-  }: { at?: Date; audience?: string; issuer?: string } = {},
+    emailVerified = 'true',
+    nonce,
+  }: {
+    at?: Date;
+    lifetime?: number;
+    audience?: string;
+    issuer?: string;
+    emailVerified?: string | boolean;
+    nonce?: string;
+  } = {},
 ) {
-  return new SignJWT({ email, email_verified: 'true', is_private_email: 'false' })
+  return new SignJWT({
+    email,
+    email_verified: emailVerified,
+    is_private_email: 'false',
+    ...(nonce === undefined ? {} : { nonce: hashOf(nonce), nonce_supported: true }),
+  })
     .setProtectedHeader({ alg: 'RS256', kid: key.kid })
     .setIssuer(issuer)
     .setAudience(audience)
     .setSubject(`001234.${email}`)
     .setIssuedAt(at)
-    .setExpirationTime(new Date(at.getTime() + 10 * MINUTE))
+    .setExpirationTime(new Date(at.getTime() + lifetime))
     .sign(key.privateKey);
 }
 
@@ -84,8 +103,12 @@ async function backendWithApple(clock: Clock = systemClock) {
   const keys = [key];
   const endpoint = appleKeysEndpoint(keys);
   const backend = testApp({ apple: createAppleVerifier({ fetch: endpoint.fetch, clock }) });
-  const signIn = async (idToken: string) =>
-    backend.client.account.signInWithApple({ idToken, editionId: 'uk' });
+  const signIn = async (idToken: string, nonce?: string) =>
+    backend.client.account.signInWithApple({
+      idToken,
+      editionId: 'uk',
+      ...(nonce === undefined ? {} : { nonce }),
+    });
   return { ...backend, key, keys, endpoint, signIn };
 }
 
@@ -104,6 +127,20 @@ describe("a token Apple signed for the Edition's app", () => {
       accountRows: 1,
       signInMethods: [{ providerId: 'apple', providerAccountId: `001234.${email}` }],
     });
+  });
+
+  it('signs the email in when its nonce is the one the app sent, its email verified either way Apple writes it', async () => {
+    const { key, signIn } = await backendWithApple();
+    const email = newEmail();
+    const nonce = randomUUID();
+
+    await expect(signIn(await tokenOf(key, email, { nonce }), nonce)).resolves.toMatchObject({
+      email,
+    });
+    const other = newEmail();
+    await expect(signIn(await tokenOf(key, other, { emailVerified: true }))).resolves.toMatchObject(
+      { email: other },
+    );
   });
 
   it('signs a private relay address in', async () => {
@@ -189,6 +226,72 @@ describe('a token is refused as INVALID_TOKEN, with no Account made, when it', (
     await expect(signIn(idToken)).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
     expect((await rowsOf(email)).account).toBeUndefined();
   });
+
+  it('was issued more than ten minutes ago, though it has not expired', async () => {
+    const { key, signIn, rowsOf } = await backendWithApple();
+    const email = newEmail();
+    const idToken = await tokenOf(key, email, {
+      at: new Date(Date.now() - 11 * MINUTE),
+      lifetime: HOUR,
+    });
+
+    await expect(signIn(idToken)).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
+    expect((await rowsOf(email)).account).toBeUndefined();
+  });
+
+  it('carries the hash of another nonce than the one the app sent', async () => {
+    const { key, signIn, rowsOf } = await backendWithApple();
+    const email = newEmail();
+    const idToken = await tokenOf(key, email, { nonce: 'nonce-apple-saw' });
+
+    await expect(signIn(idToken, 'nonce-the-app-sent')).rejects.toMatchObject({
+      code: 'INVALID_TOKEN',
+    });
+    expect((await rowsOf(email)).account).toBeUndefined();
+  });
+
+  it('carries no nonce though the app sent one', async () => {
+    const { key, signIn } = await backendWithApple();
+
+    await expect(signIn(await tokenOf(key, newEmail()), 'nonce')).rejects.toMatchObject({
+      code: 'INVALID_TOKEN',
+    });
+  });
+
+  it('carries the raw nonce the app sent, not its hash', async () => {
+    const { key, signIn } = await backendWithApple();
+    const nonce = 'nonce-the-app-sent';
+    const raw = await new SignJWT({ email: newEmail(), email_verified: 'true', nonce })
+      .setProtectedHeader({ alg: 'RS256', kid: key.kid })
+      .setIssuer(APPLE_ISSUER)
+      .setAudience(UK_BUNDLE_ID)
+      .setSubject('001234.raw')
+      .setIssuedAt()
+      .setExpirationTime('10m')
+      .sign(key.privateKey);
+
+    await expect(signIn(raw, nonce)).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
+  });
+
+  it.each(['false', false, undefined])(
+    'names an email Apple has not verified (email_verified %j)',
+    async (emailVerified) => {
+      const { key, signIn, rowsOf } = await backendWithApple();
+      const email = newEmail();
+      const claims = emailVerified === undefined ? {} : { email_verified: emailVerified };
+      const idToken = await new SignJWT({ email, ...claims })
+        .setProtectedHeader({ alg: 'RS256', kid: key.kid })
+        .setIssuer(APPLE_ISSUER)
+        .setAudience(UK_BUNDLE_ID)
+        .setSubject(`001234.${email}`)
+        .setIssuedAt()
+        .setExpirationTime('10m')
+        .sign(key.privateKey);
+
+      await expect(signIn(idToken)).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
+      expect((await rowsOf(email)).account).toBeUndefined();
+    },
+  );
 
   it('names no email', async () => {
     const { key, signIn } = await backendWithApple();

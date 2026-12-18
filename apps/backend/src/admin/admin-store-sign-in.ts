@@ -13,6 +13,8 @@ export function createAdminSignIn({
   | 'signInCode'
   | 'deleteSignInCode'
   | 'setPendingTotp'
+  | 'replaceRecoveryCodes'
+  | 'recoveryCodesSaved'
   | 'confirmTotp'
   | 'clearTotp'
   | 'spendTotpStep'
@@ -42,7 +44,13 @@ export function createAdminSignIn({
       db.transaction(async (tx) => {
         const set = await tx
           .update(adminUsers)
-          .set({ totpSecret: sealedSecret, totpConfirmedAt: null, totpLastStep: null })
+          .set({
+            totpSecret: sealedSecret,
+            totpConfirmedAt: null,
+            totpLastStep: null,
+            recoveryCodesRandom: true,
+            unsavedRecoveryCodes: null,
+          })
           .where(
             and(
               eq(adminUsers.id, adminUserId),
@@ -60,6 +68,30 @@ export function createAdminSignIn({
         return true;
       }),
 
+    // The update locks the user's row to the commit, so two replacements take
+    // turns and the second deletes every code of the first.
+    replaceRecoveryCodes: (adminUserId, sealedSecret, codeHashes, sealedCodes) =>
+      db.transaction(async (tx) => {
+        const set = await tx
+          .update(adminUsers)
+          .set({ recoveryCodesRandom: true, unsavedRecoveryCodes: sealedCodes })
+          .where(and(eq(adminUsers.id, adminUserId), eq(adminUsers.totpSecret, sealedSecret)))
+          .returning({ id: adminUsers.id });
+        if (set.length === 0) return false;
+        await tx.delete(recoveryCodes).where(eq(recoveryCodes.adminUserId, adminUserId));
+        await tx
+          .insert(recoveryCodes)
+          .values(codeHashes.map((codeHash) => ({ codeHash, adminUserId })));
+        return true;
+      }),
+
+    async recoveryCodesSaved(adminUserId) {
+      await db
+        .update(adminUsers)
+        .set({ unsavedRecoveryCodes: null })
+        .where(eq(adminUsers.id, adminUserId));
+    },
+
     async confirmTotp(adminUserId, at) {
       await db
         .update(adminUsers)
@@ -71,7 +103,13 @@ export function createAdminSignIn({
       await db.transaction(async (tx) => {
         await tx
           .update(adminUsers)
-          .set({ totpSecret: null, totpConfirmedAt: null, totpLastStep: null })
+          .set({
+            totpSecret: null,
+            totpConfirmedAt: null,
+            totpLastStep: null,
+            recoveryCodesRandom: false,
+            unsavedRecoveryCodes: null,
+          })
           .where(eq(adminUsers.id, adminUserId));
         await tx.delete(recoveryCodes).where(eq(recoveryCodes.adminUserId, adminUserId));
         await tx.delete(adminSessions).where(eq(adminSessions.adminUserId, adminUserId));

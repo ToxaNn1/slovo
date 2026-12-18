@@ -71,7 +71,8 @@ interface EntryCardActions {
   collection: ReactNode;
   share: OpenedAction | undefined;
   report: OpenedAction | undefined;
-  onHide: () => void;
+  /** None on the Word of the Day, which can never be hidden (owner, 18.12). */
+  onHide: (() => void) | undefined;
   sheets: ReactNode;
 }
 
@@ -93,7 +94,7 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
     collection: collection.button,
     share,
     report,
-    onHide: hide.open,
+    onHide: card.kind === 'word' && card.wordOfTheDay !== undefined ? undefined : hide.open,
     sheets: (
       <>
         <HideChoiceSheet {...hide.choice} />
@@ -120,7 +121,7 @@ export function useEntrySlots(card: AnyEntryCard): EntryCardSlots {
 /**
  * The corner of an Entry card (XSwipe): the heart, the «До колекції»
  * bookmark and the «⋯» button, whose sheet also shares, hides and reports
- * the Entry, each while it is on.
+ * the Entry, each while it is on. The Word of the Day has no hide.
  */
 function EntryCorner({ actions }: { actions: EntryCardActions }) {
   return (

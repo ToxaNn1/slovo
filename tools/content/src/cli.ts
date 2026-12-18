@@ -622,6 +622,7 @@ async function runRewrite(
     config: edition.config,
     model: subscriptionModel(options.writer ?? WRITER_MODEL),
     gate: options.gate === undefined ? undefined : readGateReport(here(options.gate)),
+    today: new Date(),
   });
   if (!result.ok) {
     for (const problem of result.problems) terminal.problem(problem);

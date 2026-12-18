@@ -38,7 +38,9 @@ import {
   type SourcingKind,
   type SourcingResult,
 } from './pipeline';
-import type { Flag, FlagKind } from './review-report';
+import { fetchGrac, type GracUsage } from './grac';
+import type { PlugUsage } from './plug';
+import type { DraftUsage, Flag, FlagKind } from './review-report';
 import type { DictionaryArticle } from './article';
 import { CATEGORY_PLACEHOLDER, rarityBand } from './lemma-candidates';
 import { esumSigla, regionOfSigla, type SiglumPlace } from './regions';
@@ -70,6 +72,10 @@ export type SourcingOptions = PipelineOptions & {
    * dictionary article names it; `undefined` when the list leaves it open.
    */
   readonly aspectOf?: (lemma: string) => Aspect | undefined;
+  /** ГРАК, asked once per drafted Lemma for its hits and lines (ADR 0235): `off` by default. */
+  readonly grac?: 'on' | 'off';
+  /** A Lemma's usage in the PluG index, read offline (ADR 0235). */
+  readonly plug?: (lemma: string) => PlugUsage | undefined;
 };
 
 /**
@@ -91,6 +97,8 @@ export function sourceWords(options: SourcingOptions): Promise<SourcingResult> {
       zipf: options.zipf ?? (() => 0),
       sumArticle: options.sumArticle ?? (() => undefined),
       aspectOf: options.aspectOf ?? (() => undefined),
+      grac: options.grac ?? 'off',
+      plug: options.plug ?? (() => undefined),
     }),
   );
 }
@@ -109,7 +117,11 @@ function wordsKind({
   zipf,
   sumArticle,
   aspectOf,
+  grac,
+  plug,
 }: {
+  grac: 'on' | 'off';
+  plug: (lemma: string) => PlugUsage | undefined;
   sumAccess: SumAccess;
   hrinchenko: HrinchenkoIndex;
   zipf: (lemma: string) => number;
@@ -136,11 +148,51 @@ function wordsKind({
             .map((entry) => entry.text),
         ),
       };
+      const usage = usageOf(context, grac, plug);
       return async (request) => {
-        const outcome = await draftLemma(request, context);
+        const drafted = await draftLemma(request, context);
+        const outcome = { ...drafted, drafts: await Promise.all(drafted.drafts.map(usage)) };
         return request.categoryId === undefined ? withCategoryUnassigned(outcome) : outcome;
       };
     },
+  };
+}
+
+/**
+ * A draft with its Lemma's usage in ГРАК and PluG, and the evidence of its
+ * rarity in its summary. ГРАК is asked once per Lemma, however many drafts
+ * (homonyms) the Lemma has.
+ */
+function usageOf(
+  context: Context,
+  grac: 'on' | 'off',
+  plug: (lemma: string) => PlugUsage | undefined,
+): (draft: KindDraft) => Promise<KindDraft> {
+  const asked = new Map<string, Promise<GracUsage | undefined>>();
+  return async (draft) => {
+    const lemma = draft.summary.text;
+    let gracUsage: GracUsage | undefined;
+    if (grac === 'on') {
+      const pending = asked.get(lemma) ?? fetchGrac(context.client, lemma);
+      asked.set(lemma, pending);
+      gracUsage = await pending;
+    }
+    const plugUsage = plug(lemma);
+    const rarity = RaritySchema.safeParse('rarity' in draft.entry ? draft.entry.rarity : undefined);
+    const evidence = [
+      ...(rarity.success ? [`rarity ${String(rarity.data)}`] : []),
+      `Zipf ${context.zipf(lemma).toFixed(2)}`,
+      ...(gracUsage === undefined ? [] : [`ГРАК ${String(gracUsage.hits)}`]),
+    ].join(' · ');
+    const usage: DraftUsage = {
+      ...(gracUsage === undefined ? {} : { grac: gracUsage }),
+      ...(plugUsage === undefined ? {} : { plug: plugUsage }),
+    };
+    return {
+      ...draft,
+      summary: { ...draft.summary, evidence },
+      ...(gracUsage === undefined && plugUsage === undefined ? {} : { usage }),
+    };
   };
 }
 

@@ -57,6 +57,43 @@ interface RowTexts {
   members: readonly { text: string }[];
 }
 
+const byIdOrder = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
+
+/** Positions in a list of Words, each list in the Words' id order. */
+interface SimilarIndex {
+  /** The Words of each Lemma. */
+  byLemma: ReadonlyMap<string, readonly number[]>;
+  /** The Words that name a Lemma as a Synonym or an Antonym. */
+  naming: ReadonlyMap<string, readonly number[]>;
+  /** The Words of each Category. */
+  byCategory: ReadonlyMap<string, readonly number[]>;
+}
+
+/** Built once per list of Words, which every Word page shares, so a page costs no pass over them all. */
+const similarIndexes = new WeakMap<readonly Similar[], SimilarIndex>();
+
+function similarIndex(words: readonly Similar[]): SimilarIndex {
+  const known = similarIndexes.get(words);
+  if (known !== undefined) return known;
+  const push = (map: Map<string, number[]>, key: string, at: number) => {
+    const list = map.get(key);
+    if (list === undefined) map.set(key, [at]);
+    else if (list.at(-1) !== at) list.push(at);
+  };
+  const byLemma = new Map<string, number[]>();
+  const naming = new Map<string, number[]>();
+  const byCategory = new Map<string, number[]>();
+  const inIdOrder = words.map((word, at) => ({ id: word.id, word, at })).sort(byIdOrder);
+  for (const { word, at } of inIdOrder) {
+    push(byLemma, plain(word.lemma), at);
+    for (const text of [...word.synonyms, ...word.antonyms]) push(naming, plain(text), at);
+    push(byCategory, word.categoryId, at);
+  }
+  const index = { byLemma, naming, byCategory };
+  similarIndexes.set(words, index);
+  return index;
+}
+
 /**
  * The live Words a Word page offers next, closest first: the Words it names
  * as Synonyms or Antonyms or that name it, then the Words of a Synonym Row it
@@ -78,16 +115,18 @@ export function similarWords<T extends Similar>(
       .filter((texts) => texts.includes(lemma))
       .flat(),
   );
-  const sameCategory = words
-    .filter((other) => other.categoryId === word.categoryId)
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
-  const at = sameCategory.findIndex((other) => other.id === word.id);
-  const following = [...sameCategory.slice(at + 1), ...sameCategory.slice(0, Math.max(at, 0))];
-  const byId = [...words].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const index = similarIndex(words);
+  const at = (positions: readonly number[] | undefined) =>
+    (positions ?? []).flatMap((position) => words[position] ?? []);
+  const sameCategory = at(index.byCategory.get(word.categoryId));
+  const here = sameCategory.findIndex((other) => other.id === word.id);
+  const following = [...sameCategory.slice(here + 1), ...sameCategory.slice(0, Math.max(here, 0))];
+  const withLemmas = (lemmas: Iterable<string>) =>
+    [...new Set([...lemmas].flatMap((text) => at(index.byLemma.get(text))))].sort(byIdOrder);
   const tiers = [
-    byId.filter((other) => named.has(plain(other.lemma))),
-    byId.filter((other) => [...other.synonyms, ...other.antonyms].map(plain).includes(lemma)),
-    byId.filter((other) => rowKin.has(plain(other.lemma))),
+    withLemmas(named),
+    at(index.naming.get(lemma)),
+    withLemmas(rowKin),
     following.filter((other) => other.partOfSpeech === word.partOfSpeech),
     following,
   ];
@@ -111,20 +150,45 @@ export function synonymLinks(
   words: readonly Pick<Word, 'id' | 'lemma'>[],
   slugs: ReadonlyMap<string, string>,
 ): { text: string; slug: string | undefined }[] {
+  const byLemma = slugsByLemma(words, slugs);
+  return synonyms.map((text) => ({ text, slug: byLemma.get(plain(text)) }));
+}
+
+/** Each Lemma's slug, the lowest id's when Lemmas repeat; built once per list of Words, which every Word page shares. */
+const lemmaSlugs = new WeakMap<object, WeakMap<object, ReadonlyMap<string, string>>>();
+
+function slugsByLemma(
+  words: readonly Pick<Word, 'id' | 'lemma'>[],
+  slugs: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+  const forWords = lemmaSlugs.get(words) ?? new WeakMap<object, ReadonlyMap<string, string>>();
+  lemmaSlugs.set(words, forWords);
+  const known = forWords.get(slugs);
+  if (known !== undefined) return known;
   const byLemma = new Map<string, string>();
   for (const word of [...words].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const slug = slugs.get(word.id);
     if (slug !== undefined && !byLemma.has(plain(word.lemma))) byLemma.set(plain(word.lemma), slug);
   }
-  return synonyms.map((text) => ({ text, slug: byLemma.get(plain(text)) }));
+  forWords.set(slugs, byLemma);
+  return byLemma;
 }
 
-/** The page's meta description: the primary definition, cut at a word near 155 characters. */
+/**
+ * The page's meta description: the Lemma, a dash and the primary definition
+ * going on in lower case, as one sentence, cut at a word near 155 characters.
+ * An abbreviation that opens the definition keeps its capitals.
+ */
 export function metaDescription({
   lemma,
   primaryDefinition,
 }: Pick<Word, 'lemma' | 'primaryDefinition'>): string {
-  const text = `${lemma} — ${primaryDefinition}`;
+  const [first = '', second = ''] = Array.from(primaryDefinition);
+  const abbreviation = second !== second.toLowerCase();
+  const definition = abbreviation
+    ? primaryDefinition
+    : `${first.toLowerCase()}${primaryDefinition.slice(first.length)}`;
+  const text = `${lemma} — ${definition}`;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
   return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.—-]+$/, '')}…`;

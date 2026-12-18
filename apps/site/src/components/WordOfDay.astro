@@ -1,6 +1,9 @@
 ---
 import { landingEdition } from '../landing-edition';
+import { sitePath } from '../site-path';
 import { siteWords } from '../site-words';
+import { WORDS, countOf } from '../word-index';
+import { indexNav } from '../word-index-nav';
 import { wordOfDay } from '../word-of-day';
 import { grammarLine, lemmaParts, rarityBars } from '../word-page';
 
@@ -8,8 +11,12 @@ import { grammarLine, lemmaParts, rarityBars } from '../word-page';
 const { words, pathOf } = await siteWords();
 const word = wordOfDay(words, new Date());
 if (word === undefined) throw new Error('No live Word is rare enough to be the Word of the Day.');
-const { wordCard } = await landingEdition();
+const { wordCard, categories } = await landingEdition();
 const example = word.examples[0];
+/** The eight Categories with the most Words: links from the landing into the Word index. */
+const topics = indexNav(words, categories)
+  .categories.toSorted((a, b) => b.count - a.count)
+  .slice(0, 8);
 ---
 
 <section id="word" class="mt-[clamp(88px,11vw,168px)] bg-sf2">
@@ -59,5 +66,26 @@ const example = word.examples[0];
         </div>
       </div>
     </article>
+    <nav aria-labelledby="topics" class="mt-[clamp(56px,7vw,104px)] flex flex-col gap-5">
+      <h3 id="topics" class="m-0 text-lg font-bold">
+        Слова за темами
+      </h3>
+      <ul class="m-0 flex list-none flex-wrap gap-2.5 p-0">
+        {topics.map((topic) => (
+          <li>
+            <a
+              href={sitePath(`slovo/tema/${topic.id}`)}
+              class="flex items-baseline gap-2 rounded-xl bg-tile px-4 py-2.5 text-[15px] font-bold text-ink no-underline shadow-[0_4px_0_var(--edge)] hover:text-ink"
+            >
+              {topic.displayName}
+              <span class="text-[13px] font-semibold text-mute">{countOf(topic.count, WORDS)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a href={sitePath('slovo')} class="self-start text-lg font-bold">
+        Усі слова від А до Я →
+      </a>
+    </nav>
   </div>
 </section>

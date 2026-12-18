@@ -2,6 +2,7 @@ import {
   createAccounts,
   createAdminAccess,
   createServiceEntries,
+  createSignInBlocks,
   createAlertSettings,
   createOwnerChecks,
   createAdminSignIn,
@@ -73,6 +74,7 @@ export function createAppApi({
   mediaStore,
   vault,
   studio,
+  apiDocs,
 }: AppDependencies) {
   const editionRegistry = createEditions({ database, clock, editions, alerts });
   const rateLimits = createRateLimits(database, { secret: authSecret });
@@ -83,6 +85,14 @@ export function createAppApi({
   const userRecords = createUserRecords(database);
   const authenticator = createAuthenticator(database, { secret: authSecret, logger });
   const signInCounts = createSignInCounts(database, logger);
+  const signInBlocks = createSignInBlocks({
+    rateLimits,
+    clock,
+    alerts,
+    onAlertFailed: (error) => {
+      logger.error({ err: error }, 'sign-in blocks alert not sent');
+    },
+  });
   const accounts = createAccounts({
     editions: editionRegistry,
     authenticator,
@@ -93,6 +103,7 @@ export function createAppApi({
     mailer,
     rateLimits,
     signInCounts,
+    signInBlocks,
     records: userRecords,
     clock,
   });
@@ -136,6 +147,7 @@ export function createAppApi({
     hash: hashToken,
     mailer,
     rateLimits,
+    signInBlocks,
     hmacSha1,
     vault: createSecretVault(authSecret),
     codeEmail: adminCodeEmail,
@@ -154,6 +166,7 @@ export function createAppApi({
   });
   const contentWrites = createContentWrites({ database, clock, random, editions: editionRegistry });
   const api = createApiHandler({
+    apiDocs,
     accounts,
     admin,
     adminAnalytics,

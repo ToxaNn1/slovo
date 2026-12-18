@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { capitalMarkRoom, minTouchTarget, onboardingLayout, roleSize } from '../tokens';
-import { introCover, onboardingHero } from './OnboardingStepLayout';
+import { introBand, onboardingHero } from './OnboardingStepLayout';
 
 /**
  * The room a step's parts take on the screen: the red top's height and its
@@ -48,14 +48,14 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     footer: inline ? 0 : footerHeight,
     minHeight: minHeroHeight,
   });
-  // The intro: its red top over the whole screen.
-  const cover = introCover({ width, height, top, bottom, shoutRoom });
+  // The intro: its red band.
+  const band = introBand({ top });
   return {
     top,
     bottom,
     width,
     hero,
-    cover,
+    band,
     inline,
     short,
     setContent,

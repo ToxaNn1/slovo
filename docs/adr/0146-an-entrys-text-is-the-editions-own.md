@@ -4,7 +4,7 @@ summary: Every Entry's text is the Edition's own plain Ukrainian, nothing copied
 
 # An Entry's text is the Edition's own
 
-Status: accepted (owner, 15.11). Supersedes the earlier quoting rules; amends ADRs 0090 and 0094. Amended by ADRs 0196, 0207 and 0229 (where Word candidates and drafts come from) and 0220 (an Агент write is a held draft, not published at once); superseded by ADR 0217 where only Words carry a rarity.
+Status: accepted (owner, 15.11). Supersedes the earlier quoting rules; amends ADRs 0090 and 0094. Amended by ADRs 0196, 0207, 0229 and 0235 (where Word candidates, drafts and their usage come from) and 0220 (an Агент write is a held draft, not published at once); superseded by ADR 0217 where only Words carry a rarity.
 
 ## Context
 
@@ -16,7 +16,7 @@ The earlier rules had Definitions and Examples copied word for word from СУМ 
 
 - Every Definition, meaning, explanation, etymology and history is written by the Edition in plain modern literary Ukrainian. Nothing is copied from a dictionary: no sentence, no construction, no dictionary abbreviation.
 - `sources` is `[{ "title": "Власна лексикографічна редакція" }]`: no address, no dictionary name. Dictionaries stay working material for the editor, never shipped text.
-- An Example or a Literary Use by an author stays only when the author is in the public domain (died 70 or more years ago, as the public-domain rule has it) and the sentence is apt, not coarse or bleak, cleaned of editorial brackets and «..» cuts.
+- An Example or a Literary Use by an author stays only when the author is in the public domain (died 70 or more years ago, as the public-domain rule has it) and the sentence is apt, not coarse or bleak, cleaned of editorial brackets and «..» cuts. A Word's authored Example may come from a dictionary's citations or from PluG (ADR 0235); ГРАК lines are never quoted.
 - Rarity, 1 «чув, не вживаю» to 5 «майже ніхто не знає», follows present-day frequency and recognisability. **Superseded by ADR 0217:** every kind carries an optional rarity (an Entry whose rarity is not written yet stays in every range). The text below sets how a Word's rarity is set; the other kinds are in ADR 0217. How a Word's rarity is set is under Words.
 - Every text is in Unicode NFC, and every record matches its schema in `packages/contracts` before it is shown or written.
 - **Nothing is written before the owner confirms it.** An agent shows the result first: «БУЛО / СТАЛО» for a revision, the list of candidates for new content; it writes only after the owner's yes in the current conversation. This replaces, for agents, ADR 0090's «agents publish at once»; ADR 0220 later made an Агент's write a held draft of its Batch, which the owner publishes in the Content queue.

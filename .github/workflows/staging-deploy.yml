@@ -28,8 +28,6 @@ concurrency:
 env:
   TURBO_TELEMETRY_DISABLED: 1
   REF: ${{ inputs.ref }}
-  # The Railway CLI, pinned as in ci.yml's deploy.
-  RAILWAY_CLI_VERSION: 5.71.0
 
 jobs:
   deploy:
@@ -70,13 +68,14 @@ jobs:
       # production's Cron services to staging, which keep Neon awake.
       - name: Check the ref's Railway project file
         run: node "$RUNNER_TEMP/staging.mts" check-definition .railway/railway.ts
+      # The ref's own pinned Railway CLI, as in ci.yml's deploy.
       - name: Install the Railway CLI
-        run: npm install --global "@railway/cli@$RAILWAY_CLI_VERSION"
+        run: scripts/install-railway-cli.sh
       - name: Apply the Railway project file
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
-        run: railway config apply --yes
+        run: pnpm exec railway config apply --yes
       - name: Deploy the backend
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
-        run: railway up --ci --service backend
+        run: pnpm exec railway up --ci --service backend

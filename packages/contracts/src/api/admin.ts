@@ -1835,7 +1835,7 @@ export const adminContract = {
       path: '/admin/sign-in',
       summary: 'Signs in with the emailed code and a TOTP or a recovery code',
       description:
-        'Sets the admin session cookie. A recovery code signs in once, in place of the TOTP.',
+        'Sets the admin session cookie. A recovery code signs in once, in place of the TOTP. An Admin user whose recovery codes were derived from the TOTP secret gets new random ones, answered at each sign-in until `recoveryCodesSaved`.',
       tags: ['admin'],
     })
     .errors(SIGN_IN_ERRORS)
@@ -1849,7 +1849,12 @@ export const adminContract = {
         ]),
       }),
     )
-    .output(SignedInAdminSchema),
+    .output(
+      SignedInAdminSchema.extend({
+        /** New recovery codes in place of the ones derived from the TOTP secret, shown until saved. */
+        recoveryCodes: z.array(z.string()).optional(),
+      }),
+    ),
 
   me: procedure
     .route({
@@ -1898,6 +1903,17 @@ export const adminContract = {
     })
     .errors(ADMIN_ERRORS)
     .output(z.object({ signedOut: z.literal(true) })),
+
+  recoveryCodesSaved: procedure
+    .route({
+      method: 'POST',
+      path: '/admin/recovery-codes/saved',
+      summary: '«Коди збережено»: the new recovery codes are no longer shown at sign-in',
+      description: 'The codes stay in force; only the signed-in Admin user’s own are marked saved.',
+      tags: ['admin'],
+    })
+    .errors(ADMIN_ERRORS)
+    .output(z.object({ saved: z.literal(true) })),
 
   actions: procedure
     .route({

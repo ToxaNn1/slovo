@@ -1,0 +1,173 @@
+{
+ "Lines": [
+  {
+   "toknum": 1,
+   "hitlen": 1,
+   "Refs": [
+    "doc#1"
+   ],
+   "Tbl_refs": [
+    "doc#1"
+   ],
+   "Left": [
+    {
+     "str": "уранці"
+    },
+    {
+     "str": "старий"
+    }
+   ],
+   "Kwic": [
+    {
+     "str": "дзвонар",
+     "coll": 1
+    }
+   ],
+   "Right": [
+    {
+     "str": "вийшов"
+    },
+    {
+     "str": "на"
+    },
+    {
+     "str": "дзвіницю"
+    },
+    {
+     "str": "й"
+    },
+    {
+     "str": "ударив"
+    },
+    {
+     "str": "у"
+    },
+    {
+     "str": "великий"
+    },
+    {
+     "str": "дзвін"
+    }
+   ],
+   "Links": [],
+   "linegroup": "_",
+   "linegroup_id": 0
+  },
+  {
+   "toknum": 1,
+   "hitlen": 1,
+   "Refs": [
+    "doc#2"
+   ],
+   "Tbl_refs": [
+    "doc#2"
+   ],
+   "Left": [
+    {
+     "str": "усе"
+    },
+    {
+     "str": "село"
+    },
+    {
+     "str": "знало"
+    },
+    {
+     "str": ","
+    },
+    {
+     "str": "що"
+    }
+   ],
+   "Kwic": [
+    {
+     "str": "дзвонаря",
+     "coll": 1
+    }
+   ],
+   "Right": [
+    {
+     "str": "кличуть"
+    },
+    {
+     "str": "на"
+    },
+    {
+     "str": "весілля"
+    },
+    {
+     "str": "раніше"
+    },
+    {
+     "str": "за"
+    },
+    {
+     "str": "музик"
+    }
+   ],
+   "Links": [],
+   "linegroup": "_",
+   "linegroup_id": 0
+  },
+  {
+   "toknum": 1,
+   "hitlen": 1,
+   "Refs": [
+    "doc#3"
+   ],
+   "Tbl_refs": [
+    "doc#3"
+   ],
+   "Left": [],
+   "Kwic": [
+    {
+     "str": "Дзвонарі",
+     "coll": 1
+    }
+   ],
+   "Right": [
+    {
+     "str": "з"
+    },
+    {
+     "str": "сусідніх"
+    },
+    {
+     "str": "парафій"
+    },
+    {
+     "str": "зійшлися"
+    },
+    {
+     "str": "на"
+    },
+    {
+     "str": "свято"
+    }
+   ],
+   "Links": [],
+   "linegroup": "_",
+   "linegroup_id": 0
+  }
+ ],
+ "fromp": 1,
+ "concsize": 1061,
+ "concordance_size_limit": 10000000,
+ "finished": 1,
+ "fullsize": 1061,
+ "relsize": 0.52,
+ "Desc": [
+  {
+   "op": "Query",
+   "arg": "[lemma=\"дзвонар\"]",
+   "nicearg": "дзвонар",
+   "rel": 0.52,
+   "size": 1061
+  }
+ ],
+ "api_version": "open-5.71.15",
+ "request": {
+  "corpname": "grac19a",
+  "format": "json"
+ }
+}

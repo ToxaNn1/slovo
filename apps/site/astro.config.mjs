@@ -18,5 +18,11 @@ export default defineConfig({
   // next page opens at once; static pages only, no API call.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [react()],
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    // The site's own scripts stay files in /_astro/, never inline in a page,
+    // so the CSP in public/_headers allows them as 'self' with no hash to
+    // keep. Other assets inline as Vite decides.
+    build: { assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined) },
+  },
 });

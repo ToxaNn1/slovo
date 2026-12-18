@@ -142,6 +142,7 @@ export {
   type Random,
   type RateLimits,
   type RecordChange,
+  type RecordsKept,
   type SwitchRuleStore,
   type SignedIn,
   type SignInCounts,
@@ -152,10 +153,12 @@ export {
 } from './ports';
 export {
   ALERT_THRESHOLD_DEFAULTS,
+  GROWTH_THRESHOLDS,
   createAlertSettings,
   thresholdsOf,
   type Alert,
   type Alerts,
+  type SignInBlockOf,
   type AlertSettings,
   type AlertStore,
   type AlertThresholds,
@@ -172,6 +175,7 @@ export {
   type Monitor,
   type OpenBatch,
   type OpenBatches,
+  type Growth,
 } from './admin/monitor';
 export {
   createAdminAccess,
@@ -218,6 +222,7 @@ export {
   type SignedInAdmin,
   type SignInRefused,
 } from './admin/admin-sign-in';
+export { createSignInBlocks, SIGN_IN_BLOCK_THRESHOLDS, type SignInBlocks } from './sign-in-blocks';
 export type { ServiceStore } from './services/services';
 export {
   createServiceEntries,

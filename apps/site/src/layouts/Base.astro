@@ -3,16 +3,26 @@ import { ClientRouter } from 'astro:transitions';
 
 import '../styles/global.css';
 
+// The word font's Cyrillic letters, which the first screen's heading is set in:
+// fetched with the page, so the heading never shows in a stand-in font first.
+import wordFont from '@fontsource-variable/unbounded/files/unbounded-cyrillic-wght-normal.woff2?url';
+
+import InAppHint from '../components/InAppHint.astro';
 import { landingEdition } from '../landing-edition';
+import { APP_STORE_ID } from '../site-path';
 import { themeVariables } from '../theme';
 
 interface Props {
   title: string;
   description?: string;
+  /** The title and text a link preview shows (Open Graph and X); none on a page no one shares. */
+  social?: { title: string; description: string };
+  /** Where «Перейти до змісту» leads: the page's <main>. */
+  skipTo?: string;
   lang: string;
 }
 
-const { title, description, lang } = Astro.props;
+const { title, description, social, skipTo = '#main', lang } = Astro.props;
 const { tokens } = await landingEdition();
 const { light, dark } = tokens.colors;
 const { word, ui } = tokens.fontFamilies;
@@ -22,7 +32,8 @@ const { word, ui } = tokens.fontFamilies;
 // the black sections.
 const fixed = `--red:${light.accent};--red-edge:${light.accentEdge};--coal:${light.ink};--cream:${light.background};--paper:${light.surface};--paper-sunk:${light.surfaceSunken};--paper-edge:${light.tileEdge};--paper-mute:${light.muted};--coal-sunk:${dark.surfaceSunken};--coal-tile:${dark.tile};--coal-edge:${dark.tileEdge};--coal-mute:${dark.muted};--font-word:'${word} Variable',${word},sans-serif;--font-ui:'${ui} Variable',${ui},system-ui,sans-serif;`;
 const css = `:root{${fixed}}[data-th='light']{${themeVariables(light)}}[data-th='dark']{${themeVariables(dark)}}`;
-const favicon = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}favicon.svg`;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const favicon = `${base}favicon.svg`;
 // Search engines and link previews get the app's domain, not the pages.dev
 // address.
 const path = `/${Astro.url.pathname
@@ -42,6 +53,12 @@ const ogImage = new URL('/og.png', Astro.site).href;
     {description !== undefined && <meta name="description" content={description} />}
     <meta name="theme-color" content={light.accent} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
+    <link rel="icon" type="image/png" sizes="192x192" href={`${base}icon-192.png`} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}site.webmanifest`} />
+    <link rel="preload" href={wordFont} as="font" type="font/woff2" crossorigin />
+    <!-- Safari on iPhone shows SLOVO's App Store banner above the page. -->
+    <meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} />
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content="SLOVO" />
     <meta property="og:locale" content="uk_UA" />
@@ -49,7 +66,19 @@ const ogImage = new URL('/og.png', Astro.site).href;
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="SLOVO. Тримай слово. Рідкісні українські слова — щодня в кишені."
+    />
     <meta name="twitter:card" content="summary_large_image" />
+    {social !== undefined && (
+      <>
+        <meta property="og:title" content={social.title} />
+        <meta property="og:description" content={social.description} />
+        <meta name="twitter:title" content={social.title} />
+        <meta name="twitter:description" content={social.description} />
+      </>
+    )}
     <slot name="head" />
     <!-- Cloudflare Web Analytics: cookieless visits. The token is public. -->
     <script
@@ -76,15 +105,53 @@ const ogImage = new URL('/og.png', Astro.site).href;
                 ? 'dark'
                 : 'light';
         };
+        // TikTok's own browser, which cannot open the App Store (InAppHint.astro).
+        const markInApp = () => {
+          if (/BytedanceWebview|musical_ly|TikTok/i.test(navigator.userAgent)) {
+            document.documentElement.dataset.inapp = 'tiktok';
+          }
+        };
         apply();
-        document.addEventListener('astro:after-swap', apply);
+        markInApp();
+        document.addEventListener('astro:after-swap', () => {
+          apply();
+          markInApp();
+        });
       })();
+    </script>
+    <!-- A visitor from a social profile's short link (social-source.ts): the network rides
+         along in every App Store link's campaign, on this page and the next ones. -->
+    <script>
+      import { socialSourceFrom, withSocialSource, type SocialSource } from '../social-source';
+
+      const KEY = 'slovo-from';
+      const markLinks = () => {
+        let source: SocialSource | null = socialSourceFrom(location.search);
+        try {
+          if (source !== null) sessionStorage.setItem(KEY, source);
+          else source = socialSourceFrom(`?from=${sessionStorage.getItem(KEY) ?? ''}`);
+        } catch {}
+        if (source === null) return;
+        for (const link of document.querySelectorAll<HTMLAnchorElement>(
+          'a[href^="https://apps.apple.com/"]',
+        )) {
+          link.href = withSocialSource(link.href, source);
+        }
+      };
+      document.addEventListener('astro:page-load', markLinks);
     </script>
     <!-- Links between the site's pages swap the page in place and cross-fade, no reload. -->
     <ClientRouter />
     <style is:global set:html={css}></style>
   </head>
   <body class="m-0 min-h-screen overflow-x-hidden bg-bg text-ink transition-colors duration-300">
+    <a
+      href={skipTo}
+      class="fixed top-3 left-3 z-50 -translate-y-[200%] rounded-xl bg-coal px-4 py-3 text-[15px] font-bold text-cream no-underline focus:translate-y-0 hover:text-cream"
+    >
+      Перейти до змісту
+    </a>
+    <InAppHint />
     <slot />
   </body>
 </html>
