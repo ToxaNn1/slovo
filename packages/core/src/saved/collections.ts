@@ -31,18 +31,30 @@ export interface Collection {
  */
 export const COLLECTION_UNDO_MS = 10_000;
 
-/** The undo of one delete of a Collection. */
+/**
+ * The undo of one delete of a Collection, which `Collections.restore` takes.
+ * It holds no composition of its own, so the undo runs in the composition
+ * open when it is tapped, also when an outside change reopened it since the
+ * delete.
+ */
 export interface DeletedCollection {
-  /**
-   * Brings the Collection back as it was: writes again, in one write, the
-   * very records the delete removed (same id, name, time, source and Entry
-   * records), so sync and Collection Links see the same Collection. Resolves
-   * to it, or to nothing once `COLLECTION_UNDO_MS` have passed since the
-   * delete, after it was brought back once, or when a Collection of that name
-   * was made meanwhile.
-   */
-  restore(): Promise<Collection | undefined>;
+  /** The id of the Collection deleted. */
+  readonly collectionId: string;
 }
+
+/** What a delete took away, for `restore` to write back. */
+interface Deletion {
+  readonly name: string;
+  readonly createdAt: Date;
+  readonly source: string | undefined;
+  /** The records of its Entries as they were, also of an Entry the Language Pack no longer has. */
+  readonly entryRecords: readonly (readonly [key: string, added: string])[];
+  readonly deletedAt: number;
+  restored: boolean;
+}
+
+/** The deletes still known, by their undo; outside every composition, as the undo outlives a reopen. */
+const deletions = new WeakMap<DeletedCollection, Deletion>();
 
 /** The longest name a Collection may have, in characters. */
 export const COLLECTION_NAME_MAX_LENGTH = 40;
@@ -136,6 +148,16 @@ export interface Collections {
    * exist is skipped and resolves to nothing.
    */
   delete(collectionId: string): Promise<DeletedCollection | undefined>;
+  /**
+   * Brings a deleted Collection back as it was: writes again, in one write,
+   * the very records the delete removed (same id, name, time, source and
+   * Entry records), so sync and Collection Links see the same Collection. It
+   * runs in this composition, whichever composition made the delete.
+   * Resolves to it, or to nothing once `COLLECTION_UNDO_MS` have passed since
+   * the delete, after it was brought back once, or when a Collection of that
+   * id or name is there meanwhile.
+   */
+  restore(deleted: DeletedCollection): Promise<Collection | undefined>;
   /**
    * Adds the Entry to the Collection, as of now. An Entry already in it keeps
    * the time it was added; an Entry the Language Pack doesn't have, and a
@@ -433,34 +455,59 @@ export async function openCollections({
     entriesOf.delete(collectionId);
     remake();
     subscribers.tell();
-    const deletedAt = clock.now().getTime();
-    let restored = false;
-    return {
-      restore: () =>
-        inTurn(async () => {
-          if (
-            restored ||
-            clock.now().getTime() - deletedAt >= COLLECTION_UNDO_MS ||
-            collections.has(collectionId) ||
-            refusalOf(collection.name) !== undefined
-          ) {
-            return undefined;
-          }
-          const back = new Map<string, string | undefined>(
-            collectionRecords.record(collectionId).change({
-              name: collection.name,
-              createdAt: collection.createdAt.toISOString(),
-              ...(collection.source === undefined ? {} : { source: collection.source }),
-            }),
-          );
-          for (const [key, added] of entryRecords) {
-            mergeInto(back, collectionEntryRecords.record(key).change(added));
-          }
-          await write(back);
-          restored = true;
-          return change(collection);
-        }),
-    };
+    const deleted: DeletedCollection = Object.freeze({ collectionId });
+    deletions.set(deleted, {
+      name: collection.name,
+      createdAt: collection.createdAt,
+      source: collection.source,
+      entryRecords,
+      deletedAt: clock.now().getTime(),
+      restored: false,
+    });
+    return deleted;
+  }
+
+  async function restore(deleted: DeletedCollection): Promise<Collection | undefined> {
+    const deletion = deletions.get(deleted);
+    const { collectionId } = deleted;
+    if (
+      deletion === undefined ||
+      deletion.restored ||
+      clock.now().getTime() - deletion.deletedAt >= COLLECTION_UNDO_MS ||
+      collections.has(collectionId) ||
+      refusalOf(deletion.name) !== undefined
+    ) {
+      return undefined;
+    }
+    const { name, createdAt, source, entryRecords } = deletion;
+    const prefix = `${collectionId}.`;
+    const added = new Map(entryRecords.map(([key, at]) => [key.slice(prefix.length), at]));
+    // The rows as this composition's Language Pack has them, as `openCollections` reads them.
+    const rowOf = await rows.rows([...added.keys()]);
+    const back = new Map<string, string | undefined>(
+      collectionRecords.record(collectionId).change({
+        name,
+        createdAt: createdAt.toISOString(),
+        ...(source === undefined ? {} : { source }),
+      }),
+    );
+    for (const [key, at] of entryRecords) {
+      mergeInto(back, collectionEntryRecords.record(key).change(at));
+    }
+    await write(back);
+    deletion.restored = true;
+    const filed = new Map<string, Filed>();
+    for (const [entryId, at] of added) {
+      const row = rowOf.get(entryId);
+      if (row !== undefined) filed.set(entryId, { addedAt: new Date(at), row });
+    }
+    return change({
+      id: collectionId,
+      name,
+      createdAt,
+      filed,
+      ...(source === undefined ? {} : { source }),
+    });
   }
 
   async function add(collectionId: string, entryId: string): Promise<void> {
@@ -493,6 +540,7 @@ export async function openCollections({
     createCopy: (name, entryIds, source) => inTurn(() => createCopy(name, entryIds, source)),
     rename: (collectionId, name) => inTurn(() => rename(collectionId, name)),
     delete: (collectionId) => inTurn(() => deleteCollection(collectionId)),
+    restore: (deleted) => inTurn(() => restore(deleted)),
     add: (collectionId, entryId) => inTurn(() => add(collectionId, entryId)),
     remove: (collectionId, entryId) => inTurn(() => remove(collectionId, entryId)),
     subscribe: subscribers.subscribe,
