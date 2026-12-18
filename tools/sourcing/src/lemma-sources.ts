@@ -29,6 +29,7 @@ import {
   readPlugIndex,
   type PlugUsage,
 } from './plug';
+import type { PinnedFile } from './pinned-file';
 import { sumArticleIndex, type SumArticle } from './sum-dump';
 import { sumHeadwordKeys } from './sum-registry';
 import { readWordfreq, zipfOf } from './wordfreq';
@@ -64,12 +65,6 @@ const SUM_11_TABFILE: ArchiveSource = {
   sha256: 'df5887bc7aefd4e02baa077d8c4796b2ea3ede27202940a9564451306170f23d',
   entry: 'Formats/Tabfile/ukr-ukr_SUM-11_or_1/ukr-ukr_SUM-11_or_1.txt',
 };
-
-/** A downloaded file, pinned by its SHA-256. */
-export interface PinnedFile {
-  readonly url: string;
-  readonly sha256: string;
-}
 
 /** The three tables of a dated Wiktionary dump that say which pages a category holds. */
 export interface WiktionaryDump {

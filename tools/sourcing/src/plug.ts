@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 
-import type { PinnedFile } from './lemma-sources';
+import type { PinnedFile } from './pinned-file';
 
 const ZENODO = 'https://zenodo.org/api/records/19482961/files';
 
