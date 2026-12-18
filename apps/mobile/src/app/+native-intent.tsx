@@ -21,7 +21,8 @@ const outsideLinks = createOutsideLinks({
 
 /**
  * Each link from outside the app. In a development build a test state link
- * loads its state first (spec #1551, the list in docs/agents); a
+ * loads its state first (spec #1551, the list in docs/agents) and
+ * a test error link fires a test error at crash reports; a
  * production build drops that branch, the module behind it included.
  */
 export async function redirectSystemPath(link: {
@@ -32,6 +33,9 @@ export async function redirectSystemPath(link: {
     const { openTestStateLink } = await import('@/shell/test-state-link');
     const opened = openTestStateLink(link);
     if (opened !== undefined) return opened;
+    const { openTestErrorLink } = await import('@/diagnostics/test-error-link');
+    const tested = openTestErrorLink(link.path);
+    if (tested !== undefined) return tested;
   }
   return outsideLinks(link);
 }

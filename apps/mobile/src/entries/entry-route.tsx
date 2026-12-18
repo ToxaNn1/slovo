@@ -57,6 +57,14 @@ const stacks = {
     inSaved: false,
     routeOf: () => '/search',
   },
+  /** A Word of «Попередні слова», on the Dashboard's stack, which makes nothing Seen. */
+  dashboard: {
+    useDefaultBack: () => editionStrings.dashboard.previousWords.title,
+    openedFrom: () => 'search',
+    playsOnOpen: playsNothing,
+    inSaved: false,
+    routeOf: () => '/word',
+  },
   history: {
     useDefaultBack: () => editionStrings.history.title,
     openedFrom: fromList,

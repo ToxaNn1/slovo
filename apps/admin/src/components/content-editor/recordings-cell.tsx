@@ -1,8 +1,8 @@
-import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
+import { adminApiContract, type AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { useState } from 'react';
 
 import { adminApi } from '../../api';
-import { codeOf, refusalData } from '../../session';
+import { refusalText } from '../../refusal';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog } from '../confirm-dialog';
 import { cssGradient } from '../charts';
@@ -13,17 +13,19 @@ type Recordings = NonNullable<
 >;
 
 /** What the admin reads of a refused «Додати інші голоси». */
-export function refusalOf(error: unknown): string {
-  const code = codeOf(error);
-  if (code === 'NOT_ADDABLE') {
-    const data = refusalData(error);
-    return typeof data === 'object' && data !== null && 'reason' in data && data.reason === 'listed'
-      ? 'Слово вже чекає запису в усіх голосах'
-      : 'Слово виведене з ужитку або його немає';
-  }
-  if (code === 'FORBIDDEN') return 'Інші голоси додає лише Власник або Адмін';
-  return 'Не вдалося додати голоси';
-}
+export const voicesRefusalText = (error: unknown): string =>
+  refusalText(
+    adminApiContract.content.addOtherVoices,
+    error,
+    {
+      NOT_ADDABLE: ({ reason }) =>
+        reason === 'listed'
+          ? 'Слово вже чекає запису в усіх голосах'
+          : 'Слово виведене з ужитку або його немає',
+      FORBIDDEN: 'Інші голоси додає лише Власник або Адмін',
+    },
+    'Не вдалося додати голоси',
+  );
 
 /**
  * A Word's Recordings in the Words list as «N з M» (ADR 0195): a Word in
@@ -94,7 +96,7 @@ export function RecordingsCell({
           onClose={() => {
             setConfirming(false);
           }}
-          refusalText={refusalOf}
+          refusalText={voicesRefusalText}
         >
           <p>Наступний запуск запису озвучить це слово в голосах, яких йому бракує.</p>
         </ConfirmDialog>

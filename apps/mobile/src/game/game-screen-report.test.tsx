@@ -89,6 +89,29 @@ describe('«Погане питання?» on an answered pick Round', () => {
     expect(round.right).toBe(report.entryId);
   });
 
+  it('says to try tomorrow over the daily limit', async () => {
+    await open(withBanner);
+    const api = createFakeBackend();
+    api.failNext({ reason: 'too-many-requests', retryAfter: 3600 });
+    await renderScreen({ mistakeReports: await reportsInto(api) });
+    await startMode('guess-word');
+    await pickAnotherWord();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Погане питання?' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Надіслати' }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+
+    expect(api.reports.received).toEqual([]);
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
+      'Забагато повідомлень сьогодні. Спробуй завтра.',
+    );
+  });
+
   it('is not offered while Mistake Reports are off', async () => {
     await open({ ...withBanner, switchedOff: ['mistakeReports'] });
     await renderScreen();

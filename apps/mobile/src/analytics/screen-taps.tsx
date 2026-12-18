@@ -1,8 +1,8 @@
 import { TapsProvider } from '@slovo/ui';
-import { useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useShell } from '../shell-value';
+import { useScreenName } from './screen-name';
 
 /**
  * Tells the composition each named control tapped below (ADR 0068): the
@@ -12,7 +12,7 @@ import { useShell } from '../shell-value';
  */
 export function ScreenTaps({ children }: { children: ReactNode }) {
   const { composition } = useShell();
-  const screen = `/${useSegments().join('/')}`;
+  const screen = useScreenName();
   // The route is read at the tap, not built into the call: a call that stays the same across
   // navigations draws no control again, as one new on each push and pop drew every one of them.
   const onScreen = useRef(screen);

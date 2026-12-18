@@ -425,23 +425,27 @@ describe('the remote Feature Switches', () => {
     expect(told).toBe(1);
   });
 
-  it('never rejects, even when the answer can’t be kept', async () => {
+  it('never rejects, even when the answer can’t be kept, and reports the error', async () => {
     const backend = createFakeBackend();
     backend.switches.turnOff('game');
     const userState = await openUserState({ port: createMemoryUserStatePort() });
+    const failure = new Error('The disk is full');
+    const reported: unknown[] = [];
     const switches = await openRemoteSwitches({
       edition: editionWithout(),
       states: switchStatesOf(editionWithout()),
       facts: readerFacts,
       clock: fakeClock().clock,
       backend: backend.backend,
-      userState: { ...userState, write: () => Promise.reject(new Error('The disk is full')) },
+      userState: { ...userState, write: () => Promise.reject(failure) },
       schedule: immediateSchedule().schedule,
       random: randomOf(0.5),
+      reportError: (error) => reported.push(error),
     });
 
     await expect(switches.ask()).resolves.toBe(true);
     expect(switches.edition.isFeatureEnabled('game')).toBe(false);
+    expect(reported).toEqual([failure]);
   });
 
   describe('while the app runs', () => {
@@ -598,6 +602,48 @@ describe('the remote Feature Switches', () => {
 
     expect(fake.switches.asked.at(-1)).toEqual(expect.any(String));
     expect(switches.edition.isFeatureEnabled('game')).toBe(false);
+  });
+
+  it('follows the backend’s clock and reports the error when the clock can’t be kept', async () => {
+    const device = fakeClock('2026-11-08T12:00:00Z');
+    const backendTime = fakeClock('2026-11-08T12:00:00Z');
+    const fake = createFakeBackend({ clock: backendTime.clock });
+    fake.switches.setRules([
+      {
+        id: 'later',
+        feature: 'game',
+        verdict: 'off',
+        targets: { schedule: { from: '2026-11-08T12:30:00Z' } },
+      },
+    ]);
+    const userState = await openUserState({ port: createMemoryUserStatePort() });
+    const failure = new Error('The disk is full');
+    const failing = { on: false };
+    const reported: unknown[] = [];
+    const switches = await openRemoteSwitches({
+      edition: editionWithout(),
+      states: switchStatesOf(editionWithout()),
+      facts: readerFacts,
+      backend: fake.backend,
+      userState: {
+        ...userState,
+        write: (changes) => (failing.on ? Promise.reject(failure) : userState.write(changes)),
+      },
+      schedule: immediateSchedule().schedule,
+      random: randomOf(0.5),
+      clock: device.clock,
+      reportError: (error) => reported.push(error),
+    });
+    await switches.ask();
+    expect(reported).toEqual([]);
+
+    // The Rules are unchanged, the backend's clock is not, and the store refuses it.
+    failing.on = true;
+    backendTime.advance(40 * 60 * 1000);
+    await expect(switches.ask()).resolves.toBe(true);
+
+    expect(switches.edition.isFeatureEnabled('game')).toBe(false);
+    expect(reported).toEqual([failure]);
   });
 
   it('tells no one when a new answer brings the minimums the app keeps', async () => {

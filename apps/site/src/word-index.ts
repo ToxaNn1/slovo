@@ -76,9 +76,20 @@ export function alphabetNeighbours<T extends Pick<Word, 'id' | 'lemma'>>(
   word: Pick<Word, 'id'>,
   sorted: readonly T[],
 ): { previous: T | undefined; next: T | undefined } {
-  const at = sorted.findIndex((other) => other.id === word.id);
-  if (at < 0) return { previous: undefined, next: undefined };
+  const at = positionsOf(sorted).get(word.id);
+  if (at === undefined) return { previous: undefined, next: undefined };
   return { previous: sorted[at - 1], next: sorted[at + 1] };
+}
+
+/** Each Word's place in a sorted list, built once per list, which every Word page shares. */
+const positions = new WeakMap<readonly object[], ReadonlyMap<string, number>>();
+
+function positionsOf(sorted: readonly Pick<Word, 'id'>[]): ReadonlyMap<string, number> {
+  const known = positions.get(sorted);
+  if (known !== undefined) return known;
+  const built = new Map(sorted.map(({ id }, at) => [id, at]));
+  positions.set(sorted, built);
+  return built;
 }
 
 /**

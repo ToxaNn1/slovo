@@ -1,29 +1,19 @@
-import { WrongCodeSchema } from '@slovo/contracts/admin-api';
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import { useId, useRef, useState, type SyntheticEvent } from 'react';
 
 import { adminApi } from '../../api';
-import { codeOf, refusalData } from '../../session';
+import { refusalText } from '../../refusal';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Input } from '../ui/input';
 
 /** What the Власник reads of a refused unlock. */
-function refusalOf(error: unknown): string {
-  switch (codeOf(error)) {
-    case 'WRONG_CODE': {
-      const left = WrongCodeSchema.safeParse(refusalData(error)).data?.attemptsLeft;
-      return left === undefined
-        ? 'Невірний код.'
-        : `Невірний код. Спроб лишилося: ${String(left)}.`;
-    }
-    case 'TOO_MANY_REQUESTS':
-      return 'Забагато невірних кодів. Спробуйте пізніше.';
-    case 'VAULT_OFF':
-      return 'Сховище вимкнене: на сервері не задано VAULT_KEY.';
-    default:
-      return 'Не вдалося. Спробуйте ще раз.';
-  }
-}
+const refusalOf = (error: unknown): string =>
+  refusalText(adminApiContract.services.unlockVault, error, {
+    WRONG_CODE: ({ attemptsLeft }) => `Невірний код. Спроб лишилося: ${String(attemptsLeft)}.`,
+    TOO_MANY_REQUESTS: 'Забагато невірних кодів. Спробуйте пізніше.',
+    VAULT_OFF: 'Сховище вимкнене: на сервері не задано VAULT_KEY.',
+  });
 
 /**
  * The TOTP prompt of a locked Vault: a fresh code from the

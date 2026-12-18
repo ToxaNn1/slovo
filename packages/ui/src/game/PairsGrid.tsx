@@ -48,7 +48,7 @@ type Look = 'rest' | 'selected' | 'right' | 'wrong';
  * nothing pops, drops or turns. Nothing shakes; the screen plays the
  * answer's haptic. A pair answered in an earlier Round leaves its places
  * empty, which VoiceOver skips. VoiceOver reads each Word with its Stress and
- * each Definition by its text. Key it by the Round, so a new Round starts
+ * each Definition by its text, a judged pair's cells then right or chosen. Key it by the Round, so a new Round starts
  * with nothing selected.
  */
 export function PairsGrid({
@@ -77,6 +77,13 @@ export function PairsGrid({
   };
   const textColor = (look: Look): string =>
     ({ rest: colors.ink, selected: colors.background, right: keyInk, wrong: colors.muted })[look];
+  /** What VoiceOver reads after a judged cell, as a pick Round's options say right and chosen. */
+  const labelOf = (text: string, look: Look): string =>
+    look === 'right'
+      ? `${text}, ${strings.game.round.correct}`
+      : look === 'wrong'
+        ? `${text}, ${strings.game.round.chosen}`
+        : text;
   /** Whether a cell leaves its place empty: answered in an earlier Round. */
   const emptyOf = (state: GridCellState) => state !== 'open';
   const inert = answer !== undefined;
@@ -91,7 +98,7 @@ export function PairsGrid({
       <Cell
         key={place}
         testID={`pairs-word-${String(place)}`}
-        label={stressLabel(strings.wordCard, shown.text, shown.stressedVowels)}
+        label={labelOf(stressLabel(strings.wordCard, shown.text, shown.stressedVowels), look)}
         look={look}
         turn={-CELL_TURN}
         empty={emptyOf(state)}
@@ -119,7 +126,7 @@ export function PairsGrid({
       <Cell
         key={place}
         testID={`pairs-definition-${String(place)}`}
-        label={shown}
+        label={labelOf(shown, look)}
         look={look}
         turn={CELL_TURN}
         empty={emptyOf(state)}

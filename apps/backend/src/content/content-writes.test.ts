@@ -19,7 +19,6 @@ import {
   silentLogger,
   testApp,
   passTime,
-  signedInAdmin,
   testDatabaseUrl,
   publishedAtOnce,
 } from '../test-support';
@@ -787,34 +786,6 @@ describe("a Curated Collection's publish date", () => {
       appearedAt: '2026-11-20T22:00:00.000Z',
     });
   });
-  it('rolls a moved date back with the appearance of the date it restores', async () => {
-    const backend = await collectionBackend();
-    const { agent, save, record } = backend;
-    vi.setSystemTime(new Date('2026-11-18T10:00:00.000Z'));
-    const { id } = await save('2026-12-01');
-    const later = await publishedAtOnce(
-      backend.database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    const { fields, recordVersion } = await record(id);
-    await agent.admin.content.edit({
-      editionId: 'uk',
-      kind: 'curatedCollection',
-      id,
-      batchId: later.batchId,
-      recordVersion,
-      fields: { ...fields, publishedOn: '2026-11-20' },
-    });
-    const owner = (await signedInAdmin(backend, 'owner')).client;
-
-    await owner.admin.contentQueue.rollback({ batchId: later.batchId, reason: 'Не та дата' });
-
-    expect(await record(id)).toMatchObject({
-      fields: { publishedOn: '2026-12-01' },
-      appearedAt: '2026-11-30T22:00:00.000Z',
-    });
-  });
-
   it('retires an appeared collection and brings it back, keeping its appearance', async () => {
     const backend = await collectionBackend();
     const { agent, batchId, client, database, save, record } = backend;
@@ -870,51 +841,6 @@ describe("a Curated Collection's publish date", () => {
       appearedAt: '2026-11-19T22:00:00.000Z',
     });
     expect(await retiredColumn()).toEqual([false]);
-  });
-
-  it('rolls a retire back to the live collection, and a create back to a Retired one', async () => {
-    const backend = await collectionBackend();
-    const { agent, database, save, record } = backend;
-    const { id } = await save();
-    const retiredColumn = async (of: string) =>
-      (
-        await database.db
-          .select({ retired: contentCuratedCollections.retired })
-          .from(contentCuratedCollections)
-          .where(eq(contentCuratedCollections.id, of))
-      ).map(({ retired }) => retired);
-    const later = await publishedAtOnce(
-      backend.database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    await agent.admin.content.retire({
-      editionId: 'uk',
-      kind: 'curatedCollection',
-      id,
-      batchId: later.batchId,
-      recordVersion: (await record(id)).recordVersion,
-    });
-    const owner = (await signedInAdmin(backend, 'owner')).client;
-
-    await owner.admin.contentQueue.rollback({ batchId: later.batchId, reason: 'Ще потрібна' });
-    expect(await record(id)).toMatchObject({ fields: { retired: false } });
-    expect(await retiredColumn(id)).toEqual([false]);
-
-    // The first batch's collection changed since, so a create rolls back in a batch of its own.
-    const added = await publishedAtOnce(
-      backend.database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    const { id: _id, ...fields } = (await record(id)).fields;
-    const created = await agent.admin.content.create({
-      editionId: 'uk',
-      kind: 'curatedCollection',
-      batchId: added.batchId,
-      fields: { ...fields, name: 'Слова весни' },
-    });
-    await owner.admin.contentQueue.rollback({ batchId: added.batchId, reason: 'Зайва' });
-    expect(await record(created.id)).toMatchObject({ fields: { retired: true } });
-    expect(await retiredColumn(created.id)).toEqual([true]);
   });
 
   it('keeps the pictogram a save names, and refuses one that names no Category', async () => {
