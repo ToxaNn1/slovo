@@ -71,7 +71,6 @@ export {
 } from './feed/feed-notices';
 export {
   answerBanner,
-  answerBannerDelay,
   answerOutcome,
   askedOutcome,
   gameEndOutcome,
