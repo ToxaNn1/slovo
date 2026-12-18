@@ -1,10 +1,10 @@
 ---
-summary: Proposed, not in force until the owner's yes. An outside change (a sync pull that wrote a record, a Patch, a changed Feature Switch) no longer reopens the composition; the shell calls the one entry `changedOutside()` and the composition reads its records again in place, keeps the Game in play and the open onboarding until they end, and writes the Widget Snapshot itself, so every handle a caller holds stays live; on the backend, Sync's "later change wins" becomes one pure server-core function the Postgres adapter only feeds and writes, with no second store adapter (amends 0041).
+summary: Accepted 18.12.2026. An outside change (a sync pull that wrote a record, a Patch, a changed Feature Switch) no longer reopens the composition; the shell calls the one entry `changedOutside()` and the composition reads its records again in place, keeps the Game in play and the open onboarding until they end, and writes the Widget Snapshot itself, so every handle a caller holds stays live; on the backend, Sync's "later change wins" becomes one pure server-core function the Postgres adapter only feeds and writes, with no second store adapter (amends 0041).
 ---
 
 # The composition takes an outside change itself
 
-Proposed by ticket #2753 (spec #2747, feed 1 and backend 5). Status: **proposed**; nothing of it is built before the owner's yes. Once accepted, the sentence of ADR 0041 that says the shell reopens what keeps the user state in memory is rewritten to point here.
+Proposed by ticket #2753 (spec #2747, feed 1 and backend 5). Status: **accepted** by the owner on 18.12.2026. ADR 0041's changed signal now points here.
 
 **Why.** The Core keeps the user state in memory, so today the shell answers every outside change by throwing the composition away and opening a new one (ADR 0041, the changed signal; three triggers in `apps/mobile/src/shell/lifecycle.tsx`). The shell then has to know what lives only in the composition: `busy()` in `apps/mobile/src/sync/background-sync.ts` holds a reopen while a Game or the onboarding is open, the Widget Snapshot is written again by hand after each reopen, the Reader's Place is lifted out of the composition to survive it, and every undo must find "the composition open now" again (`useUndo`). One caller missed that rule: the Collection undo wrote to a closed composition and did nothing (fixed in #2767). Each new handle a screen keeps across a toast or a sheet can repeat that bug.
 
