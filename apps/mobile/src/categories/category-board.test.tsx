@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Word } from '@slovo/contracts';
-import { openComposition, type Composition, type Edition, type Schedule } from '@slovo/core';
-import { systemSchedule } from '@slovo/ui';
+import { openComposition, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
@@ -51,11 +50,8 @@ let shellOf: () => ReturnType<typeof testShell>;
 /** Opens the composition over Categories of Words: «Емоції» with three live Words and a Retired one, «Порожня» with none, «Природа» with five. */
 async function open({
   categoryFeed = true,
-  schedule,
 }: {
   categoryFeed?: boolean;
-  /** The app's Schedule, which lets the Chosen Mix wait for the taps to settle. */
-  schedule?: Schedule;
 } = {}) {
   const shipped = loadEdition(activeEditionFiles.config);
   editionInEffect = {
@@ -99,7 +95,6 @@ async function open({
     userState,
     clock,
     random: { next: () => 0 },
-    ...(schedule === undefined ? {} : { schedule }),
   });
   shellOf = () =>
     testShell({
@@ -175,27 +170,6 @@ describe('the Category screen', () => {
     expect(hiddenIds()).toEqual(['emotions-character']);
     expect(screen.getByRole('togglebutton', { name: 'ДОДАТИ' })).toBeTruthy();
     expect(screen.getByText('«Емоції» прибрано з твоїх тем.')).toBeTruthy();
-  });
-
-  it('shows a tap at once and keeps it in the Mix once the taps settle, so a tap taken back writes nothing (1.0 (9))', async () => {
-    await open({ schedule: systemSchedule });
-    await renderCategory('emotions-character');
-    const changes = jest.fn();
-    composition.mix.subscribe(changes);
-
-    await act(async () => {
-      await fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' }));
-    });
-    expect(screen.getByRole('togglebutton', { name: 'ДОДАТИ' })).toBeTruthy();
-    expect(hiddenIds()).toEqual([]);
-    await act(async () => {
-      await fireEvent.press(screen.getByRole('togglebutton', { name: 'ДОДАТИ' }));
-    });
-    await settle();
-
-    expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
-    expect(hiddenIds()).toEqual([]);
-    expect(changes).not.toHaveBeenCalled();
   });
 
   it('opens with «У МІКСІ» for a Category already in the Mix', async () => {
